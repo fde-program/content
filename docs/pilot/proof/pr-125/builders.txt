@@ -1,7 +1,9 @@
-# branch claude/rewrite-w02d2 at 7ed3666
+# branch claude/rewrite-w02d2 at 2c62958
 $ node next/tools/build-w01d1.cjs --check
 exit 0
 $ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/build-hub-core.cjs --check
 exit 0
 $ node next/tools/content-check.cjs w02d2
 
