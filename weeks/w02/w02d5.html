@@ -86,8 +86,8 @@
         breaks, then spaces, then single characters. So it keeps paragraphs, then sentences, whole before it ever cuts
         mid-word.</p>
         <p>The second knob is <strong>chunk overlap</strong>. It repeats the end of one chunk at the start of the next,
-        so a fact that straddles a boundary isn't orphaned. The library's base defaults are 4,000 characters per chunk and
-        200 of overlap: starting points you tune per corpus, not laws. When retrieval is mysteriously bad, check the
+        so a fact that straddles a boundary isn't orphaned. The base <code>TextSplitter</code> defaults are 4,000 characters per
+        chunk and 200 of overlap (this lesson's code uses 500 and 75): starting points you tune per corpus, not laws. When retrieval is mysteriously bad, check the
         chunker early. Every later stage inherits the boundaries it drew.</p>
         <div class="ix-chunk" data-core-interaction></div>
       </section>
@@ -260,7 +260,7 @@
         <p>It works in two phases. First it <strong>builds a KnowledgeGraph</strong> from the documents and
         <strong>enriches it with transformations</strong>, extracting entities, relationships and summaries so a pile of
         text becomes something it can query. Then its <strong>TestsetGenerator synthesizes questions</strong> in a
-        deliberate mix.</p>
+        deliberate mix. Ragas's documented example uses this split:</p>
         <ul>
           <li>About <strong>50% SingleHopSpecific</strong>: answerable from one chunk.</li>
           <li>About <strong>25% MultiHopAbstract</strong> and <strong>25% MultiHopSpecific</strong>: questions that need
@@ -407,7 +407,7 @@ window.DIAGRAM = {
     { id:"eval",  step:6, x:280, y:228, w:200, h:120, label:"RAGAS EVAL HARNESS",
       detail:"Four canonical metrics. Faithfulness: an LLM judge decomposes the answer into atomic claims and scores supported ÷ total (0–1) against the retrieved context — the grounding / hallucination alarm. Response Relevancy: generate ~3 artificial questions from the answer, average their cosine similarity to the user input. Context Precision (relevant chunks, rank-aware) + Context Recall (did retrieval get everything) cover the retrieval side." },
     { id:"test",  step:7, x:280, y:92, w:200, h:96, label:"Synthetic test set\n(TestsetGenerator)",
-      detail:"No labeled set on a real engagement? Ragas builds a KnowledgeGraph from your docs, enriches it with transformations, then synthesizes queries: ~50% SingleHopSpecific, ~25% MultiHopAbstract, ~25% MultiHopSpecific. A mix on purpose — single-hop-only would flatter a pipeline that's bad at multi-hop reasoning." }
+      detail:"No labeled set on a real engagement? Ragas builds a KnowledgeGraph from your docs, enriches it with transformations, then synthesizes queries (documented example mix: ~50% SingleHopSpecific, ~25% MultiHopAbstract, ~25% MultiHopSpecific). A mix on purpose — single-hop-only would flatter a pipeline that's bad at multi-hop reasoning." }
   ],
   edges: [
     { id:"e1", step:1, from:"docs",   to:"chunk",  label:"split", lx:-4 },
