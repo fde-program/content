@@ -78,3 +78,14 @@ Source: https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag
 ## Not claimed
 
 Prices, quotas, regional availability, and per-unit costs for either cloud are not stated on this page.
+
+## AWS: Titan Text Embeddings V2 request parameters and launch post (accessed 2026-12-03)
+
+Source: https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-embed-text.html
+
+- V2 request: "normalize – (optional) Flag indicating whether or not to normalize the output embedding. Defaults to true."
+- "dimensions – (optional) The number of dimensions the output embedding should have. The following values are accepted: 1024 (default), 512, 256."
+
+Source: https://aws.amazon.com/about-aws/whats-new/2024/04/amazon-titan-text-embeddings-v2-amazon-bedrock
+
+- Launch post for the Matryoshka accuracy retention cited on the page (512 ≈ 99%, 256 ≈ 97% of 1,024-dim accuracy); the user-guide pages above state no retention figures.

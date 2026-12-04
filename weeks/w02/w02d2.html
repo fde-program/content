@@ -368,7 +368,9 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2</a>: the 1024/512/256 dimension options, the 8,192-token input limit, the <code>normalize</code> flag, and the Matryoshka accuracy retention (512 ≈ 99%, 256 ≈ 97%).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2</a>: the 1024/512/256 dimension options and the 8,192-token input limit.</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-embed-text.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2 request parameters</a>: the <code>normalize</code> flag, which defaults to true.</li>
+          <li><a href="https://aws.amazon.com/about-aws/whats-new/2024/04/amazon-titan-text-embeddings-v2-amazon-bedrock" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2 launch announcement</a>: the Matryoshka accuracy retention (512 ≈ 99%, 256 ≈ 97% of 1,024-dim accuracy).</li>
           <li><a href="https://arxiv.org/abs/2205.13147" target="_blank" rel="noopener">Matryoshka Representation Learning (arXiv:2205.13147)</a>: why a single embedding can be truncated coarse-to-fine and stay useful.</li>
           <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector (GitHub)</a>: the six distance operators, HNSW/IVFFlat indexes and defaults, and the storage-vs-index dimensionality limits.</li>
           <li><a href="https://docs.pinecone.io/guides/index-data/create-an-index" target="_blank" rel="noopener">Pinecone: Create an index</a>: metrics chosen at index creation, dense vs sparse indexes, and the dotproduct rule for sparse.</li>
