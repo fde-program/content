@@ -235,8 +235,8 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
     assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
-    // a rewritten day (a note in next/tools/rewritten/) carries no placeholder note at all (next/tools/content-check.cjs)
-    if (fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md"))) assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) leaves no placeholder note");
+    // a rewritten day (a note in next/tools/rewritten/) has no placeholder notes: next/tools/content-check.cjs fails on them
+    if (fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md"))) assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
     else assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
     assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
