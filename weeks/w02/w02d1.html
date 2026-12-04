@@ -41,11 +41,11 @@
         </div>
         <p class="summary">Last week you learned that the model can only reason over what sits inside its context window.
         This week you learn how to <em>choose what goes in there</em> when the source material is far too big to paste.
-        That is <strong>retrieval-augmented generation</strong> — RAG — and it is the single most common thing an FDE
-        builds at a client. Today is the foundation: what RAG is, when to reach for it instead of fine-tuning, and the
-        unglamorous-but-decisive craft of <strong>chunking</strong> — cutting documents into pieces small enough to
-        retrieve and large enough to mean something. Scroll the reading; the panel on the right assembles a real RAG
-        pipeline stage by stage, from raw corpus to a grounded answer.</p>
+        That is <strong>retrieval-augmented generation</strong> (RAG), and it is the most common thing an FDE builds at a
+        client. Today is the foundation: what RAG is, when to reach for it instead of fine-tuning, and
+        <strong>chunking</strong>, the craft of cutting documents into pieces small enough to retrieve and large enough
+        to mean something. The live diagram builds a real RAG pipeline stage by stage, from raw corpus to a grounded
+        answer.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: inventory a synthetic document corpus, label every assumption, and commit a retrieval-vs-fine-tuning decision plus chunking baseline.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Choose retrieval, fine-tuning, both, or neither for the synthetic corpus; then name the load, split, embed, and index evidence.</p><details><summary>Check your reasoning</summary><p>Changing facts favor retrieval; behavior/style may favor fine-tuning; a corpus that fits the window may need neither. Label assumptions.</p></details></section></noscript>
@@ -54,203 +54,206 @@
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
         <h2>Two kinds of memory, joined</h2>
-        <p>An LLM ships with everything it knows baked into its weights during training. That is <strong>parametric
-        memory</strong> — frozen at a cutoff date, impossible to update without retraining, and with no idea what's in
-        <em>your</em> company's wiki, ticket history, or contracts. RAG fixes this by bolting on a second kind of memory:
-        a <strong>non-parametric</strong> store — an external index of your documents that you can search at query time
-        and read fresh into the window.</p>
-        <p>The original RAG paper put it precisely: combine a pre-trained parametric model with a non-parametric memory
-        (a dense vector index of an external corpus), and the system produces <strong>"more specific, diverse and
-        factual language"</strong> than the same model working from its weights alone. That phrase is the whole pitch.
-        RAG doesn't make the model smarter; it makes the model <em>better informed</em> for this one answer, by placing
-        the right source text in front of it.</p>
-        <p>Here's the mental model to carry through the week: RAG is a <strong>library card, not a brain transplant.</strong>
-        The model is still the same reader it always was. What changes is that, instead of answering from memory, it
-        first walks to the right shelf, pulls the relevant pages, and answers with those pages open on the desk. Every
-        design decision today — how you cut the books into pages, how you index them, how you find the right ones — is in
-        service of that one moment: getting the correct small slice of your corpus into the window beside the question.</p>
-        <p>And because retrieval feeds the window, everything from last week still applies. Retrieved context is budget
-        spent. Precision beats volume. The fact has to actually make it into the window to be used. RAG is the
-        discipline of <em>winning</em> the context-engineering problem you met on Day 1, at the scale of millions of
-        tokens you could never paste by hand.</p>
+        <p>RAG gives a model a second memory that it reads at the moment it answers. Its first memory is its weights.
+        That is <strong>parametric memory</strong>: frozen at a training cutoff, impossible to update without retraining,
+        and blind to <em>your</em> company's wiki, tickets and contracts. RAG adds a <strong>non-parametric</strong>
+        memory: an external index of your documents that you search at query time and read fresh into the window.</p>
+        <p>The original RAG paper joined the two kinds and found that the system produces <strong>"more specific, diverse
+        and factual language"</strong> than the same model working from its weights alone. RAG does not make the model
+        smarter. It makes the model <em>better informed</em> for one answer, by putting the right source text in front
+        of it.</p>
+        <p>Carry this picture through the week: RAG is a <strong>library card, not a brain transplant.</strong> The
+        reader stays the same. Before it answers, it walks to the right shelf, pulls the relevant pages and answers with
+        them open on the desk. Every choice you make today serves that one moment. Last week's rules still hold, too:
+        retrieved text spends window budget, and precision beats volume.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">The first decision</div>
-        <h2>Retrieval vs fine-tuning — and when to skip both</h2>
-        <p>Before you build anything, you make a choice that clients constantly get wrong: should this knowledge live in
-        <strong>retrieval</strong> or in <strong>fine-tuning</strong>? They are not the same tool. Fine-tuning continues
-        training the model on your data, baking new behavior into the weights. Retrieval leaves the weights untouched and
-        supplies knowledge at runtime from an index you control.</p>
-        <p>The dividing line is mostly about <em>how often the knowledge changes</em>. Retrieval is the right call for
-        <strong>dynamic, frequently-changing knowledge and broad knowledge bases</strong>, because you can add or correct
-        information in the index without retraining anything — change a document, re-index it, done. Fine-tuning bakes
-        knowledge into weights, which makes it slow and expensive to update but excellent at <strong>stylistic and domain
-        nuance</strong>: a house voice, a legal register, a specialized jargon the base model fumbles. The mature answer
-        is usually <strong>not "either/or" but "both"</strong> — fine-tune for how the model should <em>sound</em>, use
+        <h2>Retrieval vs fine-tuning: facts or voice</h2>
+        <p>Before you build anything, decide where the knowledge should live. Clients get this wrong often.
+        <strong>Fine-tuning</strong> keeps training the model on your data and bakes new behavior into the weights.
+        <strong>Retrieval</strong> leaves the weights alone and supplies knowledge at runtime, from an index you
+        control.</p>
+        <p>The deciding question is how often the knowledge changes. Retrieval fits <strong>dynamic, frequently changing
+        knowledge and broad knowledge bases</strong>: change a document, re-index it, done, with no retraining.
+        Fine-tuning is slow and costly to update, but good at <strong>stylistic and domain nuance</strong>: a house
+        voice, a legal register, jargon the base model fumbles.</p>
+        <p>Mature systems usually do <strong>both</strong>. Fine-tune for how the model should <em>sound</em>, and use
         RAG for the facts it must <em>get right today</em>. When a client says "we fine-tuned a model on our docs and it
-        still gives stale answers," you've found a team that used the wrong tool for changing facts.</p>
-        <p>There's a third option people forget, and it's often the correct one: <strong>do neither.</strong> If the
-        entire knowledge base fits in the context window, you can skip retrieval and just put the whole corpus in the
-        prompt. Anthropic's guidance draws the line concretely — for knowledge bases under roughly <strong>200,000 tokens
-        (about 500 pages)</strong>, paste it all in; RAG and chunking become <em>necessary</em> only when the corpus
-        exceeds what the window can hold. This matters because RAG is real engineering with real failure modes. Don't
-        build a retrieval pipeline for a 40-page employee handbook. The FDE move is to size the corpus first, then reach
-        for the simplest thing that fits.</p>
+        still gives stale answers," you have found a team that used the wrong tool for changing facts.</p>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">The forgotten option</div>
+        <h2>Size the corpus first: you may need neither</h2>
+        <p>There is a third option people forget, and it is often the right one: <strong>do neither.</strong> If the
+        whole knowledge base fits in the context window, skip retrieval and put the corpus in the prompt.</p>
+        <p>Anthropic's guidance draws the line. For knowledge bases under roughly <strong>200,000 tokens (about 500
+        pages)</strong>, include it all. RAG and chunking become <em>necessary</em> only when the corpus outgrows what
+        the window can hold.</p>
+        <p>This matters because RAG is real engineering with real failure modes. Don't build a retrieval pipeline for a
+        40-page employee handbook. The FDE move is to size the corpus first, then reach for the simplest thing that
+        fits. Write down the size you measured and the assumptions behind it, so the client can check your choice.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">The pipeline</div>
         <h2>Ingestion: load, split, embed, index</h2>
-        <p>Once you've decided the corpus is too big to paste, you build an <strong>ingestion pipeline</strong> — the
-        offline process that turns a pile of documents into a searchable index. It has four stages, and every RAG system
-        you'll ever touch is some version of these four: <strong>load</strong> the raw documents (PDFs, HTML, wiki pages,
-        database rows) into text; <strong>split</strong> that text into chunks; <strong>embed</strong> each chunk into a
-        vector; and <strong>index</strong> those vectors into a store you can query by similarity.</p>
-        <p>The reason to see it as a pipeline — rather than a black box — is that quality problems are almost always
-        traceable to one specific stage. A retrieval system returning garbage is rarely "the embeddings are bad." It's
-        far more often that the <em>load</em> step mangled tables into nonsense, or the <em>split</em> step cut a sentence
-        in half, or the <em>index</em> step is doing the wrong distance math. Knowing the four stages gives you a
-        checklist to walk when retrieval misbehaves, exactly like walking the window did for hallucinations last week.</p>
-        <p>The decisive stage — the one that quietly determines how good the whole system can ever be — is
-        <strong>split</strong>. Everything downstream inherits its choices. Embeddings can only represent the chunks you
-        give them; retrieval can only return the chunks you stored. If a chunk is a meaningless fragment, no amount of
-        clever indexing rescues it. So we spend the heart of today on splitting, which has a proper name: chunking.</p>
+        <p>Once the corpus is too big to paste, you build an <strong>ingestion pipeline</strong>. It is the offline
+        process that turns a pile of documents into a searchable index, and every RAG system has the same four
+        stages.</p>
+        <ol>
+          <li><strong>Load</strong> the raw documents (PDFs, HTML, wiki pages, database rows) into text.</li>
+          <li><strong>Split</strong> the text into chunks.</li>
+          <li><strong>Embed</strong> each chunk into a vector.</li>
+          <li><strong>Index</strong> the vectors in a store you can query by similarity.</li>
+        </ol>
+        <p>See it as a pipeline, not a black box, because quality problems trace back to one stage. Bad retrieval is
+        rarely "the embeddings are bad." More often the load step mangled tables, the split step cut a sentence in half,
+        or the index step uses the wrong distance math. The four stages are your checklist when retrieval misbehaves,
+        the way walking the window was for hallucinations last week.</p>
+        <p>The stage that decides how good the whole system can be is <strong>split</strong>. Embeddings can only
+        represent the chunks you give them, and retrieval can only return the chunks you stored. No clever indexing
+        rescues a meaningless fragment. So the rest of today is about splitting, which has a proper name, chunking.</p>
       </section>
+
+      <details class="deep" data-core="optional"><summary>Optional depth: embeddings, vector stores and hybrid retrieval</summary>
+      <section class="step w1-optional" data-core="optional" data-diagram="0" data-step="5">
+        <div class="tag">Embeddings</div>
+        <h2>Turning chunks into vectors, and why dimensions matter</h2>
+        <p>Read this to see what the embed stage produces, and why the size of a vector is a cost dial.</p>
+        <p>Each chunk becomes an <strong>embedding</strong>: a list of numbers, a vector, that captures the chunk's
+        meaning, so similar text lands nearby in vector space. That is how a query about "resetting my password" can
+        match a chunk about "credential recovery" with no shared words. Retrieval, mechanically, finds the stored
+        vectors nearest the query's vector.</p>
+        <p>The vector's length, its <strong>number of dimensions</strong>, is a real lever. The model we use in this
+        program, <strong>Amazon Titan Text Embeddings V2</strong> (on AWS Bedrock), lets you choose
+        <strong>1024</strong> (default), <strong>512</strong> or <strong>256</strong> dimensions. More dimensions can
+        capture more nuance, but cost more to store and compare across millions of chunks.</p>
+        <p>Titan V2 was trained with <strong>Matryoshka representation</strong>, so you can shorten the vector and keep
+        most of its quality. <strong>512 dimensions retain about 99%</strong> of the 1024-dimension accuracy, and
+        <strong>256 dimensions about 97%</strong>. Bigger is not automatically better: you can often trade a little
+        accuracy for much less storage and latency.</p>
+        <p>One rule trips up every beginner. Use the <strong>same embedding model for ingestion and for queries.</strong>
+        Vectors from two models live in different spaces, so distances between them mean nothing. Changing models later
+        means re-embedding the whole corpus.</p>
+        <div class="ix-sim" data-mode="dims"></div>
+      </section>
+
+      <section class="step w1-optional" data-core="optional" data-diagram="0" data-step="6">
+        <div class="tag">The store</div>
+        <h2>Where vectors live: the vector store</h2>
+        <p>Read this before you choose where a client's vectors will live.</p>
+        <p>A <strong>vector store</strong> answers one question fast: which stored vectors are nearest this query
+        vector, across millions of entries? You will meet two shapes in the field: a vector extension on a database the
+        client already runs, and a purpose-built vector database.</p>
+        <p><strong>pgvector</strong> turns Postgres into a vector store, which suits a client that already runs Postgres
+        and does not want a new system to babysit. It offers two approximate-nearest-neighbour index types.
+        <strong>HNSW</strong> gives a better speed-versus-recall tradeoff, needs no training step and can be built on an
+        empty table. <strong>IVFFlat</strong> is the other. One statement creates an index. Its two build settings,
+        <code>m</code> (links per node) and <code>ef_construction</code> (build effort), trade build time and memory for
+        recall. Pick the operator class that matches the distance you query with: L2, cosine or negative inner product.
+        This one uses L2.</p>
+        <p><code>CREATE INDEX ON items USING hnsw (embedding vector_l2_ops) WITH (m = 16, ef_construction = 64);</code></p>
+        <p><strong>Without an index, pgvector falls back to exact search.</strong> It is correct, but slow at scale.
+        Exact versus approximate is a distinction you will explain to clients often.</p>
+        <p><strong>Chroma</strong> is the purpose-built option, and it does a lot for you. You attach an
+        <strong>embedding function to a collection</strong>, and Chroma applies it on every add, update, upsert and
+        query. If you name no function, it uses Sentence Transformers' <strong>all-MiniLM-L6-v2</strong>, a
+        <strong>384-dimension</strong> model that runs locally with no API key. That is great for prototypes. When you
+        move to production, remember the same-model rule.</p>
+      </section>
+
+      <section class="step w1-optional" data-core="optional" data-diagram="0" data-step="7">
+        <div class="tag">Retrieval quality</div>
+        <h2>Hybrid retrieval: two ways of finding, fused</h2>
+        <p>Read this for a first look at retrieval quality, which Day 3 covers in full.</p>
+        <p>At query time you embed the question and find the nearest chunks. Dense vector search has a blind spot: it is
+        strong on <em>meaning</em> and weak on <em>exact terms</em>, such as product codes, error strings, names and rare
+        jargon. <strong>Hybrid retrieval</strong> runs dense search alongside lexical search (<strong>BM25</strong>) and
+        fuses the results. It <strong>outperforms either alone</strong>, because embeddings catch semantic matches and
+        BM25 catches exact terms and phrases.</p>
+        <p>Anthropic's <strong>Contextual Retrieval</strong> pushes further. It prepends chunk-specific context to each
+        chunk before embedding and BM25 indexing. A chunk that just says "the limit is 500" also carries "this is from
+        the rate-limiting section of the API docs."</p>
+        <p>The numbers are worth remembering. Contextual embeddings alone cut top-20 retrieval failures by
+        <strong>35%</strong>. Adding BM25 reached <strong>49%</strong>. Adding <strong>reranking</strong> on top brought
+        the cut to <strong>67%</strong>. Reranking means fetching extra candidates, then using a more expensive model to
+        re-score them and keep only the best few for the window.</p>
+        <div class="ix-retrieve" data-scenario="apikey" data-mode="hybrid" data-live="1"></div>
+      </section>
+      </details>
 
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">Chunking</div>
         <h2>Three families of chunking</h2>
-        <p><strong>Chunking</strong> is cutting documents into pieces that are small enough to retrieve precisely and
-        large enough to carry self-contained meaning. That tension is the whole art: chunks too big and you retrieve a
-        wall of text where one paragraph was relevant (and you blow the budget, and you bury the signal — last week's
-        lesson, again); chunks too small and you shred the context so badly that no single piece answers anything. There
-        are three core families, and the right one depends on your document structure and query patterns.</p>
-        <p><strong>Fixed-size</strong> is the simplest: cut every <em>N</em> characters or tokens, with an optional
-        overlap. It's fast, predictable, and completely blind to meaning — it will happily slice mid-sentence. It's a
-        fine baseline and sometimes all you need.</p>
-        <p><strong>Recursive</strong> is the recommended default for most prose. Instead of cutting blindly, it tries to
-        split along a hierarchy of natural boundaries — paragraphs first, then lines, then words, then individual
-        characters — only descending to the next level when a chunk is still too big. LangChain's
-        <code>RecursiveCharacterTextSplitter</code> does exactly this, with the default separator order
-        <code>["\n\n", "\n", " ", ""]</code>: paragraphs, then lines, then words, then characters. The effect is that it
-        keeps semantically-related text together as long as possible, only breaking finer when it has to. For ordinary
-        documents this is the one you reach for first.</p>
-        <p><strong>Semantic</strong> chunking is the most sophisticated: it embeds individual sentences and groups them by
-        similarity, so a chunk boundary falls where the <em>topic</em> shifts rather than where a character count runs
-        out. It produces the most context-aware chunks, at the cost of more computation up front. Reach for it when
-        document structure is messy and topic coherence matters more than speed.</p>
+        <p><strong>Chunking</strong> cuts documents into pieces small enough to retrieve precisely and large enough to
+        carry meaning on their own. Too big, and you retrieve a wall of text where one paragraph mattered, which spends
+        budget and buries the signal. Too small, and no single piece answers anything. Three families cover most cases.
+        Pick by your document structure and the questions people ask.</p>
+        <p><strong>Fixed-size</strong> cuts every <em>N</em> characters or tokens, with optional overlap. It is fast and
+        predictable, and blind to meaning: it will happily slice mid-sentence. It is a fine baseline, and sometimes all
+        you need.</p>
+        <p><strong>Recursive</strong> is the default for most prose. It splits along natural boundaries, and only goes
+        finer when a piece is still too big. LangChain's <code>RecursiveCharacterTextSplitter</code> tries the
+        separators <code>["\n\n", "\n", " ", ""]</code> in that order: paragraphs, then lines, then words, then
+        characters. Related text stays together as long as possible. For ordinary documents, reach for it first.</p>
+        <p><strong>Semantic</strong> chunking embeds sentences and groups them by similarity, so a boundary falls where
+        the <em>topic</em> shifts, not where a count runs out. It gives the most context-aware chunks, at the cost of
+        more computation up front. Use it when document structure is messy and topic coherence matters more than
+        speed.</p>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="4">
+        <div class="tag">The seam</div>
+        <h2>Overlap: stitching context across the cut</h2>
+        <p>Whichever family you pick, cutting creates a new risk: a fact can land <em>across</em> a boundary. One chunk
+        ends "...the maximum retry count is" and the next begins "5, after which the job is marked failed." Retrieve
+        either alone and the answer is broken in half. The standard remedy is <strong>chunk overlap</strong>.</p>
+        <p>Overlap repeats the last slice of each chunk at the start of the next, so a fact that straddles a boundary
+        survives whole in at least one chunk. Common guidance is <strong>10 to 20% of the chunk size</strong>, which is
+        50 to 100 characters on a 500-character chunk. Too little reopens the seam. Too much stores and pays for
+        repeated text, bloating the index for little gain.</p>
+        <p>Chunk size and overlap together decide how many chunks you get, how much each means alone, and how much you
+        repeat. No setting is right everywhere. Treat them as <strong>knobs you evaluate</strong>, not constants copied
+        from a tutorial. Later this week you will measure retrieval quality and tune them against numbers instead of
+        vibes.</p>
+        <p>Try it in the chunk splitter. Switch between fixed and recursive splits, then raise the overlap until one
+        chunk holds the whole retry fact.</p>
         <div class="ix-chunk" data-core-interaction></div>
         <button class="code-cta" type="button" data-modal="code-d1"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· ingest.py</span></button>
       </section>
 
-      <details class="deep" data-core="optional"><summary>Optional depth: overlap, embedding dimensions, stores &amp; hybrid retrieval</summary>
-      <section class="step" data-diagram="0" data-step="4">
-        <div class="tag">The seam</div>
-        <h2>Overlap: stitching context across the cut</h2>
-        <p>Whichever family you pick, you've created a new problem the moment you cut: a fact can land <em>across</em> a
-        boundary. The chunk ends "...the maximum retry count is" and the next chunk begins "5, after which the job is
-        marked failed." Retrieve either chunk alone and the answer is broken in half. This is the single most common
-        chunking failure, and it has a standard remedy: <strong>chunk overlap</strong>.</p>
-        <p>Overlap means each chunk repeats the last slice of the previous one, so context that straddles a boundary
-        survives in at least one chunk intact. It exists specifically to <strong>mitigate information loss when context
-        is split across chunk boundaries</strong>. The common guidance is to set overlap to <strong>10–20% of the chunk
-        size</strong> — for a 500-character chunk, that's 50–100 characters of overlap. Too little and you reopen the seam
-        problem; too much and you're storing and paying for the same text many times over, bloating the index for
-        diminishing returns. It's the same buy-quality-against-a-budget reasoning from Day 1, applied to the index this
-        time.</p>
-        <p>Notice how the parameters compound: chunk size and overlap together decide how many chunks you produce, how
-        much each one means in isolation, and how much redundancy you carry. There is no universal "correct" setting —
-        it depends on your documents and the questions people ask of them. The FDE habit is to treat chunk size and
-        overlap as <strong>tunable knobs you evaluate</strong>, not constants you copy from a tutorial. Later this week
-        you'll measure retrieval quality directly and tune these against numbers instead of vibes.</p>
-        <div class="ix-chunk" data-strategy="0" data-overlap="1"></div>
+      <details class="deep" data-core="optional"><summary>Optional depth: chunk and overlap math</summary>
+      <section class="step w1-optional" data-core="optional" data-diagram="0" data-step="4">
+        <div class="tag">Worked example</div>
+        <h2>Chunk and overlap math, worked</h2>
+        <p>Read this to see what overlap costs in chunks and storage, with real numbers.</p>
+        <ul>
+          <li>Chunk size: 500 characters.</li>
+          <li>Overlap at 15%: about 75 characters repeated at each boundary.</li>
+          <li>A 50,000-character document: about 118 chunks, against about 100 with no overlap.</li>
+          <li>Each chunk embedded once with <code>amazon.titan-embed-text-v2:0</code> (1024 dimensions).</li>
+        </ul>
+        <p>The overlap costs about 18% more chunks, and the storage that goes with them. In return, a fact that
+        straddles a boundary survives whole, as long as it fits in the overlap. Drop overlap to 0 and you save storage
+        but reopen the seam. Push it to 40% and you get about two thirds more chunks, with boundary text stored twice.
+        That is why 10 to 20% is the usual place to start.</p>
       </section>
-
-      <section class="step" data-diagram="0" data-step="5">
-        <div class="tag">Embeddings</div>
-        <h2>Turning chunks into vectors — and why dimensions matter</h2>
-        <p>Each chunk now gets turned into an <strong>embedding</strong>: a list of numbers — a vector — that captures the
-        chunk's meaning so that semantically similar text lands near it in vector space. This is what makes retrieval
-        "understand" that a query about "resetting my password" should match a chunk about "credential recovery" even
-        with no shared words. Retrieval is, mechanically, finding the stored vectors nearest the query's vector.</p>
-        <p>The vector's length — its <strong>number of dimensions</strong> — is a real engineering lever, not a detail.
-        The model we use in this program, <strong>Amazon Titan Text Embeddings V2</strong> (on AWS Bedrock), lets you
-        choose the output size: <strong>1024</strong> (default), <strong>512</strong>, or <strong>256</strong> dimensions.
-        More dimensions can capture more nuance but cost more to store and compare across millions of chunks. Titan V2 was
-        trained with <strong>Matryoshka representation</strong>, so you can <strong>shorten the vector</strong> while keeping
-        most of its quality — <strong>512 dims retain about 99%</strong> of the 1024-dim accuracy, and <strong>256 dims
-        about 97%</strong>. The lesson: bigger isn't automatically better, and you can often trade a little accuracy for a
-        large reduction in storage and latency — a classic FDE cost-vs-quality dial.</p>
-        <p>One rule that trips up every beginner: the <strong>same embedding model must be used for both ingestion and
-        queries.</strong> Vectors from two different models live in different, incompatible spaces — nearest-neighbour
-        math between them is meaningless. Pick a model, embed your whole corpus with it, and embed every query with it
-        too. Changing embedding models later means re-embedding the entire corpus.</p>
-        <div class="ix-sim" data-mode="dims"></div>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="6">
-        <div class="tag">The store</div>
-        <h2>Where vectors live: the vector index</h2>
-        <p>The vectors need a home that can answer "which stored vectors are nearest this query vector?" quickly, across
-        potentially millions of entries. That's a <strong>vector store</strong>, and you'll meet two common shapes of it
-        in the field: a vector extension on a database you already run, and a purpose-built vector database.</p>
-        <p><strong>pgvector</strong> turns Postgres into a vector store — attractive because the client already operates
-        Postgres and does not want a new system to babysit. It offers two approximate-nearest-neighbour index types:
-        <strong>HNSW</strong>, which gives a better speed-versus-recall tradeoff, needs no training step, and can even
-        be built on an empty table; and <strong>IVFFlat</strong>. You create one with a single statement, and you
-        choose a distance operator to match your embeddings — one each for L2, cosine and negative inner product:</p>
-        <p style="margin:6px 0 0"><code>CREATE INDEX ON items USING hnsw (embedding vector_l2_ops) WITH (m = 16, ef_construction = 64);</code></p>
-        <p>Crucially, <strong>without an index pgvector falls back to exact search</strong> — correct, but slow at
-        scale. The approximate index is what makes it fast, and that distinction, exact versus approximate, is one you
-        will explain to clients often.</p>
-        <p><strong>Chroma</strong> represents the purpose-built option, and it is notable for how much it does for you. You
-        attach an <strong>embedding function to a collection</strong>, and Chroma applies it transparently on every
-        add, update, upsert and query — you hand it text, it handles the vectors. If you do not specify a function it
-        uses a sensible default: Sentence Transformers' <strong>all-MiniLM-L6-v2</strong>, a
-        <strong>384-dimension</strong> model that runs locally with no API key. That makes it excellent for
-        prototyping — but note the dimension gap with the Titan model above, and remember the don't-mix-embedders rule
-        when you graduate from prototype to production.</p>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="7">
-        <div class="tag">Retrieval quality</div>
-        <h2>Hybrid retrieval: two ways of finding, fused</h2>
-        <p>Now the payoff stage. A query comes in, you embed it, and you find the nearest chunks. But dense vector search
-        has a blind spot: it's brilliant at <em>meaning</em> and weak at <em>exact terms</em> — product codes, error
-        strings, names, rare jargon — where the literal token is what matters. The fix is <strong>hybrid
-        retrieval</strong>: run dense embedding search alongside classic lexical search (<strong>BM25</strong>) and fuse
-        the results. Hybrid <strong>outperforms either alone</strong> because embeddings catch semantic matches while
-        BM25 catches exact term and phrase matches. The two methods cover each other's weaknesses.</p>
-        <p>You can push retrieval quality further still, and Anthropic's <strong>Contextual Retrieval</strong> gives
-        concrete numbers worth memorizing. The technique prepends chunk-specific context to each chunk before embedding
-        and BM25 indexing — so a chunk that just says "the limit is 500" also carries "this is from the rate-limiting
-        section of the API docs." That change alone cut top-20 retrieval failures by <strong>35%</strong>; combined with
-        BM25 it reached <strong>49%</strong>; and adding a <strong>reranking</strong> step on top brought the total
-        reduction to <strong>67%</strong>. Reranking means over-fetching candidates, then using a more expensive model to
-        re-score and keep only the best few before they go in the window.</p>
-        <p>Step back and see the shape of the day. Each technique — recursive splitting, overlap, the right embedding
-        dimensions, an ANN index, hybrid search, contextual prefixes, reranking — is a lever on the same goal: get the
-        <em>right</em> small slice of a giant corpus into the window beside the question. That's RAG. It is the bridge
-        between last week's "the model can only use what's in the window" and the rest of the program, where you'll build,
-        measure, and harden these pipelines at a client. Tomorrow we go deeper into making retrieval actually accurate;
-        today you've built the map of the whole pipeline.</p>
-        <div class="ix-retrieve" data-scenario="apikey" data-mode="hybrid" data-live="1"></div>
-      </section>
-
       </details>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al. — Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a> — the original RAG paper: parametric + non-parametric memory, "more specific, diverse and factual" output.</li>
-          <li><a href="https://www.glean.com/blog/retrieval-augemented-generation-vs-fine-tuning" target="_blank" rel="noopener">Glean — RAG vs fine-tuning: complete guide</a> — when to retrieve, when to fine-tune, and why mature systems layer both.</li>
-          <li><a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Anthropic — Contextual Retrieval</a> — the &lt;200K-token skip-RAG rule, and the 35% / 49% / 67% failure-reduction numbers.</li>
-          <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain — Splitting recursively</a> — <code>RecursiveCharacterTextSplitter</code> separator order and chunk-overlap guidance.</li>
-          <li><a href="https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai" target="_blank" rel="noopener">IBM — Chunking strategies for RAG</a> — fixed-size vs recursive vs semantic, and how to choose.</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS — Titan Text Embeddings V2</a> — the 1024/512/256 dimension options, the <code>normalize</code> flag, and the Matryoshka accuracy retention.</li>
-          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector — README (v0.8.7)</a> — HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
-          <li><a href="https://docs.trychroma.com/docs/embeddings/embedding-functions" target="_blank" rel="noopener">Chroma — Embedding Functions</a> — collection-attached embedders and the all-MiniLM-L6-v2 default.</li>
+          <li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al.: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a>: the original RAG paper: parametric + non-parametric memory, "more specific, diverse and factual" output.</li>
+          <li><a href="https://www.glean.com/blog/retrieval-augemented-generation-vs-fine-tuning" target="_blank" rel="noopener">Glean: RAG vs fine-tuning: complete guide</a>: when to retrieve, when to fine-tune, and why mature systems layer both.</li>
+          <li><a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Anthropic: Contextual Retrieval</a>: the &lt;200K-token skip-RAG rule, and the 35% / 49% / 67% failure-reduction numbers.</li>
+          <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain: Splitting recursively</a>: <code>RecursiveCharacterTextSplitter</code> separator order and chunk-overlap guidance.</li>
+          <li><a href="https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai" target="_blank" rel="noopener">IBM: Chunking strategies for RAG</a>: fixed-size vs recursive vs semantic, and how to choose.</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2</a>: the 1024/512/256 dimension options, the <code>normalize</code> flag, and the Matryoshka accuracy retention.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: README (v0.8.7)</a>: HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
+          <li><a href="https://docs.trychroma.com/docs/embeddings/embedding-functions" target="_blank" rel="noopener">Chroma: Embedding Functions</a>: collection-attached embedders and the all-MiniLM-L6-v2 default.</li>
         </ul>
       </section>
 
@@ -264,11 +267,6 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Contextual Retrieval, pgvector DDL &amp; dimension math</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">6 quick questions on RAG &amp; chunking</div>
@@ -288,43 +286,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 2 Day 1</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: the numbers behind the pipeline</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. The math and the knobs.</p>
-    <p><strong>When NOT to build RAG.</strong> If your whole corpus fits the window — Anthropic's rule of thumb is under
-    ~200,000 tokens, roughly 500 pages — skip retrieval and paste it all in. RAG and chunking earn their complexity only
-    once the corpus outgrows the window. Always size the corpus before you build a pipeline.</p>
-    <p><strong>The pgvector index, decoded.</strong> HNSW is the approximate index type — better speed and recall than
-    IVFFlat, no training step, and buildable on an empty table. The two build parameters, the neighbour-link count and
-    the construction effort, trade build time and memory for recall. Match the operator class in the index to the
-    distance you actually query with, whether that is L2, cosine or negative inner product. And with no index at all,
-    pgvector falls back to exact — that is, slow — search.</p>
-    <p style="margin:6px 0 0"><code>CREATE INDEX ON items USING hnsw (embedding vector_l2_ops) WITH (m = 16, ef_construction = 64);</code></p>
-    <div class="model-answer show">
-      <div class="ma-k">Worked example — chunk + overlap math</div>
-      <ul class="deliv-list">
-        <li>Chunk size: 500 characters</li>
-        <li>Overlap at 15%: ~75 characters repeated per boundary</li>
-        <li>A 50,000-character doc → ~118 chunks (vs ~100 with no overlap)</li>
-        <li>Each chunk embedded once with <code>amazon.titan-embed-text-v2:0</code> (1024-dim)</li>
-      </ul>
-      <p style="margin:8px 0 0">The overlap costs ~18% more chunks (and storage) but rescues every fact that straddles a
-      boundary. Drop overlap to 0 and you save storage but reopen the seam problem; push it to 40% and you get about two thirds
-      more chunks, with boundary text stored twice. 10–20% is the sweet spot for a reason.</p>
-    </div>
-    <p style="margin-top:14px"><strong>Dimensions are a dial.</strong> Titan V2 at 512 dims keeps ~99% of its 1024-dim
-    accuracy, and 256 dims ~97%. Shortening vectors (Matryoshka) cuts storage and comparison cost across millions of
-    chunks — often a better lever than chasing the highest-dimension model. Just never mix embedding models between
-    ingestion and query: different models, incompatible spaces.</p>
-    <p style="margin-top:14px"><strong>Contextual Retrieval, in one line.</strong> Prepend chunk-specific context before
-    embedding + BM25 indexing → top-20 failures down 35%; with BM25 hybrid → 49%; add reranking → 67%. Cheap technique,
-    large effect.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -338,7 +299,7 @@
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Day 1 — goals &amp; deliverable</h2>
+    <h2>Day 1: goals &amp; deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
       <li>Explain RAG as joining parametric (weights) and non-parametric (indexed corpus) memory</li>
@@ -346,15 +307,15 @@
       <li>Name the four ingestion stages and pick a chunking strategy with the right size and overlap</li>
       <li>Reason about embedding dimensions, vector indexes, and why hybrid retrieval beats either method alone</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
+    <div class="ma-k">Deliverable: commit to your project repo</div>
     <ul class="deliv-list check">
       <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> one knowledge problem you'd solve with RAG, and one you'd solve with fine-tuning — and why</li>
+      <li><b>①</b> one knowledge problem you'd solve with RAG, and one you'd solve with fine-tuning, and why</li>
       <li><b>②</b> a chunk size + overlap you'd start with for your docs, with a one-line justification</li>
       <li><b>③</b> one place hybrid retrieval (dense + BM25) would beat dense-only for your corpus</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 2, where we turn retrieval <em>accuracy</em> into something you can measure and
-    tune. Keep building that running engineering journal.</p>
+    <p class="goals-foot">Bring it to Day 2, where you choose the embedding model and the vector store. Keep building
+    that running engineering journal.</p>
   </div>
 </div>
 
@@ -368,7 +329,7 @@ window.DIAGRAM = {
       label:"QUERY  \"how do I rotate the API key?\"\n  corpus = 5,000 pages · far past a 200K window\n  → retrieve the right few chunks → answer, grounded" },
 
     { id:"corpus", step:0, x:24, y:96, w:214, h:44, label:"Your corpus\n(non-parametric memory)" },
-    { id:"llm",    step:0, x:262, y:96, w:214, h:44, label:"LLM weights — frozen\n(parametric memory)" },
+    { id:"llm",    step:0, x:262, y:96, w:214, h:44, label:"LLM weights, frozen\n(parametric memory)" },
 
     { id:"choose", step:1, x:110, y:156, w:280, h:42, label:"Retrieval vs fine-tuning?",
       detail:"Retrieval for dynamic, frequently-changing facts (re-index, no retraining). Fine-tuning for voice / jargon, baked into weights. Mature systems do both. And if the whole corpus fits under ~200K tokens, skip retrieval entirely and paste it in." },
@@ -380,7 +341,7 @@ window.DIAGRAM = {
 
     { id:"fixed", step:3, x:18,  y:290, w:140, h:40, label:"fixed-size" },
     { id:"recur", step:3, x:180, y:290, w:140, h:40, label:"recursive ★",
-      detail:"RecursiveCharacterTextSplitter splits along [\"\\n\\n\",\"\\n\",\" \",\"\"] — paragraphs, then lines, then words, then characters — keeping related text together as long as possible. The default for prose." },
+      detail:"RecursiveCharacterTextSplitter splits along [\"\\n\\n\",\"\\n\",\" \",\"\"]: paragraphs, then lines, then words, then characters, keeping related text together as long as possible. The default for prose." },
     { id:"seman", step:3, x:342, y:290, w:140, h:40, label:"semantic" },
 
     { id:"overlap", step:4, x:150, y:350, w:200, h:44, label:"chunk_overlap 10–20%",
@@ -412,13 +373,13 @@ window.DIAGRAM = {
     { id:"e_b_t", step:7, from:"bm25", to:"topk", dir:"-" }
   ],
   captions: [
-    "RAG joins two memories: the LLM's <b>frozen weights</b> (parametric) and <b>your corpus</b> (non-parametric). The corpus can change without retraining — a library card, not a brain transplant.",
-    "First decision: <b>retrieval vs fine-tuning</b>. RAG for fresh, changing facts; fine-tuning for voice/jargon; often both — and if it fits under ~200K tokens, neither. <span style='opacity:.7'>(tap)</span>",
+    "RAG joins two memories: the LLM's <b>frozen weights</b> (parametric) and <b>your corpus</b> (non-parametric). The corpus can change without retraining: a library card, not a brain transplant.",
+    "First decision: <b>retrieval vs fine-tuning</b>. RAG for fresh, changing facts; fine-tuning for voice/jargon; often both; and if it fits under ~200K tokens, neither. <span style='opacity:.7'>(tap)</span>",
     "Ingestion is a pipeline: <b>load → split → embed → index</b>. Everything downstream inherits the <b>split</b>.",
     "Three chunking families: fixed-size, <b>recursive</b> (the prose default), and semantic. <span style='opacity:.7'>(tap recursive)</span>",
     "<b>chunk_overlap</b> (10–20%) repeats the seam so a fact split across a boundary isn't lost. <span style='opacity:.7'>(tap)</span>",
-    "Each chunk becomes a <b>vector</b>. Dimensions are a dial — Titan V2: 1024 / 512 / 256d, shrinkable via Matryoshka. <span style='opacity:.7'>(tap)</span>",
-    "Vectors live in a <b>vector store</b> — pgvector (HNSW/IVFFlat) or Chroma — indexed for fast nearest-neighbour search. <span style='opacity:.7'>(tap)</span>",
+    "Each chunk becomes a <b>vector</b>. Dimensions are a dial. Titan V2: 1024 / 512 / 256d, shrinkable via Matryoshka. <span style='opacity:.7'>(tap)</span>",
+    "Vectors live in a <b>vector store</b> (pgvector with HNSW/IVFFlat, or Chroma), indexed for fast nearest-neighbour search. <span style='opacity:.7'>(tap)</span>",
     "At query time, <b>hybrid retrieval</b> fuses dense + BM25; contextual prefixes + reranking push failures down further. <span style='opacity:.7'>(tap)</span>"
   ]
 };
@@ -430,7 +391,7 @@ window.QUIZ = {
       stem: "A client's knowledge base changes daily and is far larger than any context window. Which approach fits best?",
       options: [
         "Fine-tune a model on the knowledge base every morning",
-        "Retrieval (RAG) — add/update documents in the index without retraining",
+        "Retrieval (RAG): add/update documents in the index without retraining",
         "Paste the entire knowledge base into every prompt",
         "Raise the model's temperature so it's more creative" ],
       answer: 1,
@@ -439,15 +400,15 @@ window.QUIZ = {
       stem: "When can you skip RAG and just put the whole corpus in the prompt?",
       options: [
         "Whenever the documents are PDFs",
-        "When the corpus fits the window — roughly under 200,000 tokens (~500 pages)",
+        "When the corpus fits the window: roughly under 200,000 tokens (~500 pages)",
         "Only if you fine-tune first",
-        "Never — RAG is always required for documents" ],
+        "Never: RAG is always required for documents" ],
       answer: 1,
       explain: "Anthropic's guidance: for knowledge bases under ~200K tokens (~500 pages) you can skip retrieval and put it all in the prompt. RAG and chunking become necessary only once the corpus exceeds the context window." },
     { type: "tf",
       stem: "RecursiveCharacterTextSplitter tries to split on paragraphs first, then lines, then words, then individual characters.",
       answer: true,
-      explain: "True. Its default separator order is [\"\\n\\n\", \"\\n\", \" \", \"\"] — paragraphs → lines → words → characters — descending only when a chunk is still too big, so it keeps related text together as long as possible." },
+      explain: "True. Its default separator order is [\"\\n\\n\", \"\\n\", \" \", \"\"]: paragraphs → lines → words → characters, descending only when a chunk is still too big, so it keeps related text together as long as possible." },
     { type: "mcq",
       stem: "Which statements about embeddings and vector stores are correct? (select all that apply)",
       options: [
@@ -457,7 +418,7 @@ window.QUIZ = {
         "Without an index, pgvector falls back to exact (slower) search",
         "Chroma's default embedding function is all-MiniLM-L6-v2 at 384 dimensions" ],
       answer: [0, 1, 3, 4],
-      explain: "Titan V2 emits 1024/512/256 dims; the Matryoshka dimensions parameter shortens vectors with little quality loss (512d ≈ 99%, 256d ≈ 97% of 1024d); pgvector does exact search with no index; Chroma defaults to all-MiniLM-L6-v2 (384d). The false one: you must use the SAME embedding model for ingest and query — different models live in incompatible spaces." },
+      explain: "Titan V2 emits 1024/512/256 dims; the Matryoshka dimensions parameter shortens vectors with little quality loss (512d ≈ 99%, 256d ≈ 97% of 1024d); pgvector does exact search with no index; Chroma defaults to all-MiniLM-L6-v2 (384d). The false one: you must use the SAME embedding model for ingest and query, because different models live in incompatible spaces." },
     { type: "match",
       stem: "Match each technique to what it does.",
       pairs: [
@@ -468,8 +429,8 @@ window.QUIZ = {
       explain: "Overlap stitches facts split across boundaries; HNSW is an ANN index for speed/recall; BM25 covers the literal-term matches dense vectors miss; the dimensions parameter trades a little accuracy for much smaller, faster vectors." },
     { type: "open",
       stem: "In one or two sentences: why does hybrid retrieval (dense embeddings + BM25) outperform either method alone, and name one technique that pushes retrieval quality even further.",
-      hint: "Think about what dense vectors are good at vs what they miss — and Anthropic's failure-reduction numbers.",
-      model: "Dense embeddings catch semantic matches (different words, same meaning) but miss exact terms like product codes and error strings, which is exactly what BM25's lexical matching catches — so fusing them covers both failure modes and beats either alone. You can push further with Contextual Retrieval (prepending chunk-specific context before indexing) and reranking, which together cut top-20 retrieval failures by up to 67%." }
+      hint: "Think about what dense vectors are good at vs what they miss, and Anthropic's failure-reduction numbers.",
+      model: "Dense embeddings catch semantic matches (different words, same meaning) but miss exact terms like product codes and error strings, which is exactly what BM25's lexical matching catches, so fusing them covers both failure modes and beats either alone. You can push further with Contextual Retrieval (prepending chunk-specific context before indexing) and reranking, which together cut top-20 retrieval failures by up to 67%." }
   ]
 };
 </script>
