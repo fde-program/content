@@ -1,0 +1,18 @@
+# verify-content on claude/rewrite-w02d5 d1b8fec
+$ control.mjs serve
+READY http://127.0.0.1:34765/ pid=14536 root=<checkout>
+$ control.mjs doctor
+{
+  "ok": true,
+  "url": "http://127.0.0.1:34765/",
+  "pid": 14536,
+  "root": "<checkout>",
+  "rev": "d1b8fec",
+  "served_rev": "d1b8fec",
+  "title": "2463-FDE · Forward Deployed Engineer Program"
+}
+$ control.mjs drive --path next/w02d5.html --step 'expect text="Go deeper"'
+browserType.launch: Executable doesn't exist at /opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+(/opt/pw-browsers does not exist in this session, and browser installs were refused earlier today and not retried, so drive cannot run here: how the page looks at desktop and phone width is browser-unverified.)
+$ control.mjs stop
+stopped pid 14536; evidence kept under $VERIFY_CONTENT_STATE/evidence
