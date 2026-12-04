@@ -1,13 +1,13 @@
 {
-  "pr": null,
+  "pr": 124,
   "audited": "2026-12-04",
   "size": "feature + slim spec (the spec and reviewer note is `next/tools/rewritten/w02d1.md`)",
-  "files": 9,
-  "lines": 559,
+  "files": 5,
+  "lines": 504,
   "criteria": [
     "AC-CHECK-2"
   ],
-  "claims": 6,
+  "claims": 7,
   "claims_without_proof": 0,
   "unproven": [],
   "principles": {
@@ -23,5 +23,5 @@
     "checks-before-prompts",
     "intent-you-can-run"
   ],
-  "ref": "claude/rewrite-w02d1@571dcef"
+  "ref": "claude/rewrite-w02d1@58aec1e"
 }
