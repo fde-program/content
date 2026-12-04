@@ -205,6 +205,11 @@
         </div>
       </details>
 
+      <details class="deep" data-core="optional">
+        <summary>Practice (optional): walk a tools/list → tools/call exchange</summary>
+        <div class="ix-mcp"></div>
+      </details>
+
       <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Transports</div>
         <h2>Two ways the bytes travel: stdio and Streamable HTTP</h2>
@@ -239,6 +244,11 @@
         expect to interoperate with <strong>2025-11-25</strong>, the widely deployed baseline. Pin every implementation
         to a dated revision rather than trusting undated examples.</p>
         </div>
+      </details>
+
+      <details class="deep" data-core="optional">
+        <summary>Practice (optional): pick the transport for the deployment</summary>
+        <div class="ix-transport"></div>
       </details>
 
       <section class="step" data-diagram="0" data-step="5">
@@ -365,8 +375,10 @@
         <p>Second, "clients MUST consider tool annotations to be untrusted unless they come from trusted servers." A tool
         that labels itself read-only is making a claim, and a compromised server will mislabel a destructive tool. Never
         let a self-reported annotation stand in for a consent gate.</p>
-        <div class="ix-predict" data-core-interaction data-q="The model wants to call &lt;code&gt;issue_refund&lt;/code&gt; to refund $1,850 on order A1002. The tool comes from a server nobody has verified, and its annotations say it is not destructive. Do you let the call run without asking anyone? What happens next?" data-a="&lt;b&gt;No: gate it.&lt;/b&gt; The server is untrusted, so its annotation is only a claim, and a hostile server can lie. Treat the call as destructive and ask a human. If they deny it, no refund is issued: the model gets an explicit denial as the tool result, and the loop carries on without the side effect. If they approve it, the refund runs on a person's decision, not on the server's word."></div>
+        <div class="ix-predict" data-core="optional" data-q="The model wants to call &lt;code&gt;issue_refund&lt;/code&gt; to refund $1,850 on order A1002. The tool comes from a server nobody has verified, and its annotations say it is not destructive. Do you let the call run without asking anyone? What happens next?" data-a="&lt;b&gt;No: gate it.&lt;/b&gt; The server is untrusted, so its annotation is only a claim, and a hostile server can lie. Treat the call as destructive and ask a human. If they deny it, no refund is issued: the model gets an explicit denial as the tool result, and the loop carries on without the side effect. If they approve it, the refund runs on a person's decision, not on the server's word."></div>
       </section>
+
+      <div class="ix-consent" data-core-interaction></div>
 
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="7">
         <summary>Deeper: Origin validation and localhost binding · outside Core 30</summary>
