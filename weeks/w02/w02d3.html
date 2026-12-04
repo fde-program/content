@@ -38,16 +38,14 @@
         <div class="meta">
           <span><b>Week 2</b> · Day 3</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 2 interactions · 7-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 2 interactions · 7-Q check</span>
+          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~11 min read · 2 interactions · 7-Q check</span>
+          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~11 min read · 2 interactions · 7-Q check</span>
         </div>
-        <p class="summary">A RAG system is only as good as the slice of text it puts in the window — and the job of
-        choosing that slice is <strong>retrieval</strong>. Today you learn the two ways a system can find relevant text
-        (<strong>dense</strong> semantic search and <strong>sparse</strong> keyword search), why each one fails on the
-        queries the other handles, how to <strong>fuse</strong> them into one ranked list, and how a second-stage
-        <strong>re-ranker</strong> turns a wide, recall-heavy candidate set into a small, precise one. This is the
-        machinery behind "why didn't it find the right document?" — the single most common RAG complaint you'll hear at a
-        client. The panel on the right builds the production pipeline one stage at a time.</p>
+        <p class="summary">A RAG answer is only as good as the chunks retrieval puts in the window. Today you learn the two
+        ways a system finds relevant text, <strong>dense</strong> search by meaning and <strong>sparse</strong> search by
+        exact words, and why each fails where the other works. Then you <strong>fuse</strong> their results into one list
+        and let a <strong>re-ranker</strong> cut a wide candidate set down to a precise few. This is the machinery behind the
+        RAG complaint you will hear most at a client: "why didn't it find the right document?"</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: add a dense/sparse/hybrid retrieval plan, reranking boundary, selected-cloud placement, and one labeled data-comprehension question.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Choose dense, sparse, or hybrid retrieval and decide whether to rerank.</p><details><summary>Check your reasoning</summary><p>Hybrid improves the candidate net; reranking restores precision after retrieval. The selected cloud is primary.</p></details></section></noscript>
@@ -56,280 +54,253 @@
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
         <h2>Retrieval is where RAG lives or dies</h2>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why retrieval is the whole ballgame</summary>
-        <p>Yesterday's window lesson left you with one rule: <strong>more retrieved text is not more intelligence</strong> —
-        precision of retrieval is. Today we open that black box. When a user asks a question, the system has to reach into
-        a corpus of thousands or millions of chunks and pull back the handful that actually answer it. <em>How</em> it
-        decides which chunks are relevant is the whole ballgame. Get retrieval right and a small, cheap model looks
-        brilliant; get it wrong and the best model on earth confidently answers from the wrong passage.</p>
-        </details>
-        <p>There are two fundamentally different ways to score "is this chunk relevant to this query," and they come from
-        two different views of what text <em>means</em>. <strong>Dense (semantic) search</strong> compares the meaning of
-        the query and the chunk. <strong>Sparse (lexical / keyword) search</strong> compares the literal words they share.
-        Here is the fact that organizes the entire day: these two approaches <strong>fail on opposite kinds of
-        queries</strong>, which is precisely why mature systems run both. That complementarity is the entire motivation
-        for hybrid search.</p>
-        <p>Keep a running example in your head, the one Weaviate uses: a user asks <em>"How to catch an Alaskan
-        Pollock."</em> A dense system reads "catch" as a concept and may surface documents about fishing technique in
-        general. A sparse system locks onto the literal phrase "Alaskan Pollock" and finds the exact species page. Each
-        one is right about part of the query and blind to the other part. Hold that example — we'll walk it through every
-        stage of the pipeline.</p>
+        <p>A user asks a question. The system reaches into thousands or millions of chunks and pulls back the handful
+        that answer it. How it picks those chunks decides the answer: get retrieval right and a small, cheap model looks
+        brilliant; get it wrong and the best model answers confidently from the wrong passage.</p>
+        <p>There are two ways to score "is this chunk relevant to this query." <strong>Dense (semantic) search</strong>
+        compares meaning. <strong>Sparse (keyword) search</strong> compares the literal words. The two <strong>fail on
+        opposite kinds of queries</strong>, which is why mature systems run both.</p>
+        <p>Keep one running example, from Weaviate. A user asks <em>"How to catch an Alaskan Pollock."</em> Dense search
+        reads "catch" as a concept and may surface fishing technique in general. Sparse search locks onto the phrase
+        "Alaskan Pollock" and finds the species page. Each is right about part of the query and blind to the rest.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Approach 1</div>
-        <h2>Dense search understands meaning — and only meaning</h2>
-        <p><strong>Dense retrieval</strong> turns both the query and every chunk into an embedding — a vector of a few
-        hundred to a few thousand numbers that positions the text in a "meaning space." Texts that mean similar things
-        land near each other, even when they share no words. So a query about "automobile maintenance" can match a chunk
-        about "car repair," and a question phrased one way can find a document phrased another way. This is the superpower:
-        dense search <strong>captures meaning and matches synonyms and paraphrases</strong>. It is what makes RAG feel like
-        the system "understands" the question rather than grepping for strings.</p>
-        <p>But that strength is also the failure mode. Because dense search reasons in meaning-space, it is weak exactly
-        where the literal token matters more than the concept: <strong>exact-keyword hits and domain-specific
-        terminology</strong>. Product SKUs, error codes, part numbers, drug names, legal citations, a rare proper noun —
-        these are tokens whose <em>identity</em> is the point, and an embedding tends to smear them toward "things that
-        look semantically similar" instead of demanding the exact match. Ask a dense system for "error TS-4471" and it may
-        cheerfully return passages about errors in general, because in meaning-space "TS-4471" isn't very far from
-        "TS-4470."</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the Pollock query through dense eyes</summary>
-        <p>That is the trade you are buying: dense search reads <em>"catch"</em> in our Pollock query as the fishing
-        concept and pulls general fishing content, while potentially under-weighting the specific phrase the user actually
-        cares about. Brilliant on intent, shaky on exactness.</p>
-        </details>
+        <h2>Dense search matches meaning, not exact tokens</h2>
+        <p><strong>Dense retrieval</strong> turns the query and every chunk into an embedding: a vector of a few hundred to
+        a few thousand numbers that places the text in a space of meaning. Texts that mean similar things land near each
+        other, even with no words in common. So "automobile maintenance" can match "car repair." That is the strength:
+        dense search <strong>matches synonyms and paraphrases</strong>.</p>
+        <p>It is weak where the literal token matters more than the concept: <strong>exact keywords and domain
+        terms</strong>. SKUs, error codes, part numbers, drug names and legal citations are tokens whose identity is the
+        point, and an embedding blurs them toward things that look similar. Ask a dense system for "error TS-4471" and it
+        may return passages about errors in general.</p>
+        <p>In the Pollock query, dense search reads "catch" as fishing and pulls general fishing content, while it may
+        under-weight the species the user named. Strong on intent, shaky on exactness.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Approach 2</div>
-        <h2>Sparse search nails exact terms — and only exact terms</h2>
-        <p><strong>Sparse retrieval</strong> is the classical information-retrieval approach, the family that includes
-        <strong>BM25</strong>. It represents text as a sparse vector over the vocabulary — mostly zeros, with weights on
-        the specific terms a document contains — and scores a chunk by how well its terms match the query's terms,
-        adjusted for how rare and how frequent each term is. It is, in spirit, a very smart keyword search. Its strength
-        is the mirror image of dense's weakness: sparse retrieval <strong>excels at exact term matching</strong>, so the
-        literal phrase "Alaskan Pollock," the SKU, the error code, the rare proper noun all light up reliably.</p>
-        <p>And its weakness is the mirror image of dense's strength. Sparse search has no notion of meaning. If the user
-        writes "car repair" and the document says "automobile maintenance," sparse search sees zero shared terms and
-        scores it near nothing — it cannot disambiguate or bridge synonyms and paraphrases. In our example, sparse
-        retrieval matches the literal "Alaskan Pollock" perfectly but is oblivious to whether the surrounding query is
-        about fishing, cooking, or conservation; it matched the string, not the intent.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: complementary signals, not competitors</summary>
-        <p>So now you have the full picture and the reason hybrid exists. <strong>Dense vectors disambiguate meaning;
-        sparse keyword scoring catches the exact tokens</strong> — and each is blind precisely where the other sees. They
-        are not competitors to choose between. They are <strong>complementary signals</strong>, and the engineer's move is
-        to run both and combine them. That combination is hybrid search, and the rest of the pipeline is about doing the
-        combining well.</p>
-        </details>
+        <h2>Sparse search matches exact terms, not meaning</h2>
+        <p><strong>Sparse retrieval</strong> is classic keyword search, the family that includes <strong>BM25</strong>. It
+        represents text as a sparse vector over the vocabulary, mostly zeros, with weights on the terms a chunk contains.
+        It scores a chunk by how well its terms match the query's, adjusted for how rare and how frequent each term is. So
+        "Alaskan Pollock," the SKU and the error code all <strong>match reliably</strong>.</p>
+        <p>But sparse search has no idea of meaning. If the user writes "car repair" and the document says "automobile
+        maintenance," it sees no shared terms and scores the document near zero. It matches the species name perfectly,
+        but cannot tell whether the query is about fishing, cooking or conservation.</p>
+        <p>So the two are not competitors. <strong>Dense reads meaning; sparse catches exact tokens</strong>, and each is
+        blind where the other sees. Run both and combine them: that is hybrid search.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">The merge problem</div>
         <h2>You can't just add the two scores together</h2>
-        <p>Running dense and sparse in parallel is easy. Combining their outputs correctly is where naïve implementations
-        quietly break. Here's the trap: <strong>BM25 scores and sparse-weight outputs are not normalized to the dense
-        vector's range.</strong> A cosine similarity from a dense index typically lives between 0 and 1; a BM25 score can
-        be any positive number — 8, 23, 40 — depending on term rarity and document length. If you simply add the two
-        scores, the sparse component, living on a much larger numeric scale, <strong>dominates the combined score</strong>
-        and your "hybrid" system is really just sparse search wearing a costume.</p>
-        <p>So normalization and explicit weighting are <strong>mandatory before production</strong>, not a nice-to-have.
-        The most common control is an <strong>alpha convex combination</strong>: you scale both signals into a comparable
-        range and compute <code>alpha · dense + (1 − alpha) · sparse</code>, where alpha is a dial between 0 (pure sparse)
-        and 1 (pure dense). Tuning that single number is one of the highest-leverage things you'll do on a RAG engagement,
-        and the defaults are worth memorizing.</p>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): hybrid that only matches keywords</summary>
-        <div class="ix-predict"
-          data-q="A client's catalog search uses hybrid retrieval but users complain it 'ignores meaning and only matches on keywords.' Inspecting the config, you see dense and sparse scores are summed with no normalization. What's happening, and what's the fix?"
-          data-a="The <b>sparse (BM25) scores aren't normalized to the dense range</b>, so on their larger numeric scale they <b>dominate the sum</b> — the system is effectively pure keyword search even though dense is 'on.' Fix: normalize both signals into a comparable range and combine with an explicit weight, e.g. an <b>alpha convex combination</b> <code>alpha·dense + (1−alpha)·sparse</code>, then tune alpha (≈0.75 favors natural-language meaning, ≈0.25 favors keyword specificity).">
-        </div>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: alpha rules of thumb by query type</summary>
-        <p>The rules of thumb: <strong>alpha ≈ 0.75</strong> is a good default for natural-language queries (lean on
-        meaning), <strong>alpha ≈ 0.5</strong> balances both signals evenly, and <strong>alpha ≈ 0.25</strong> favors
-        high-keyword-specificity queries — SKUs, technical IDs, named entities — where the literal token matters most. A
-        single product can even pick alpha per query type: conversational questions ride high alpha, while a query that's
-        obviously a part number drops alpha toward sparse. That's not a parlor trick; it's reading the query and spending
-        your retrieval budget where the signal is.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): slide alpha between sparse and dense</summary>
-        <div class="ix-retrieve" data-scenario="apikey" data-mode="alpha"></div>
-        </details>
+        <p>Running dense and sparse side by side is easy. Combining their scores is where naive systems break, because
+        <strong>BM25 scores are not on the dense scale</strong>. A cosine similarity from a dense index usually sits between
+        0 and 1. A BM25 score can be 8, 23 or 40. Add them and the sparse score <strong>dominates</strong>: your "hybrid"
+        system is keyword search in disguise.</p>
+        <p>So normalize and weight both signals before production. The common control is an <strong>alpha convex
+        combination</strong>. Scale both into a comparable range, then compute <code>alpha · dense + (1 − alpha) ·
+        sparse</code>, where alpha runs from 0 (pure sparse) to 1 (pure dense). Three defaults are worth knowing.</p>
+        <ul>
+          <li><strong>alpha ≈ 0.75</strong> for natural-language questions, to lean on meaning.</li>
+          <li><strong>alpha ≈ 0.5</strong> to weight both evenly.</li>
+          <li><strong>alpha ≈ 0.25</strong> for keyword-heavy queries: SKUs, technical IDs, named entities.</li>
+        </ul>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: Practice: a hybrid that only matches keywords · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Practice: a hybrid that only matches keywords</h2>
+        <p><em>Try this to check you can spot the normalization trap in a client's config.</em></p>
+        <div class="ix-predict"
+          data-q="A client's catalog search uses hybrid retrieval, but users complain it 'ignores meaning and only matches on keywords.' The config sums dense and sparse scores with no normalization. What's happening, and what's the fix?"
+          data-a="The <b>sparse (BM25) scores aren't normalized to the dense range</b>, so on their larger scale they <b>dominate the sum</b>. The system is effectively keyword search even though dense is on. Fix: normalize both signals into a comparable range and combine them with an explicit weight, such as an <b>alpha convex combination</b> <code>alpha·dense + (1−alpha)·sparse</code>, then tune alpha (≈0.75 favors natural-language meaning, ≈0.25 favors keyword specificity). Or fuse by rank with RRF.">
+        </div>
+        </div>
+      </details>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: Set alpha per query type · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Set alpha per query type</h2>
+        <p><em>Read this if one product serves both chatty questions and ID lookups.</em></p>
+        <p>Alpha does not have to be one number for the whole product. Treat it as a per-query dial. Conversational
+        questions ride a high alpha, near 0.75, so meaning leads. A query that is plainly a part number drops toward 0.25,
+        so the exact token leads.</p>
+        <p>The switch can be cheap. A lightweight classifier, or even a regex that spots ID-shaped queries, can pick alpha
+        per request: "reset my password" rides high alpha, while "TS-4471" drops toward sparse. That is reading the query
+        and spending your retrieval budget where the signal is.</p>
+        <p>Slide alpha between sparse and dense on a sample query and watch the ranking change.</p>
+        <div class="ix-retrieve" data-scenario="apikey" data-mode="alpha"></div>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="4">
         <div class="tag">Fusion done right</div>
         <h2>RRF: fuse by rank, not by score</h2>
-        <p>Weighting works, but it still asks you to make two incompatible score scales commensurable. There's a more
-        robust trick that sidesteps the whole normalization headache: <strong>Reciprocal Rank Fusion (RRF)</strong>.
-        Instead of combining raw scores, RRF combines the two <em>ranked lists</em>. Each document gets a fused score from
-        the sum of its reciprocal ranks across the lists — roughly <code>Σ 1 / (k + rank)</code> over each retriever that
-        returned it. A document ranked #1 by dense and #3 by sparse accumulates a strong combined score; a document only
-        one retriever liked, far down its list, contributes little.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why rank fusion shrugs off score scales</summary>
-        <p>The beauty is that <strong>rank is unitless</strong>. RRF never looks at the magnitude of a BM25 score or a
-        cosine similarity — only at the <em>order</em> each retriever produced. That makes it inherently
-        <strong>robust to incompatible score scales</strong> between BM25 and dense retrieval, which is exactly the
-        problem that sinks naïve score-summing. It's why RRF is the default fusion method in production stacks: Weaviate
-        ships it as the default <code>rankedFusion</code>, with a score-based <code>relativeScoreFusion</code> available as
-        the alternative when you specifically want magnitudes to matter.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: when to reach for RRF vs alpha</summary>
-        <p>Practically, you'll choose between the two families a lot. Reach for <strong>RRF / rank fusion</strong> when
-        your two retrievers have wildly different score distributions and you want a safe, low-tuning default. Reach for a
-        <strong>weighted score combination (alpha)</strong> when you've done the normalization work and want fine,
-        per-query-type control over how much meaning vs keyword matters. Either way the goal is identical: one merged,
-        sensibly-ordered candidate list out of two very different retrievers.</p>
-        </details>
+        <p>Weighting works, but you still have to make two unlike score scales comparable. <strong>Reciprocal Rank Fusion
+        (RRF)</strong> skips that problem: it combines the two <em>ranked lists</em>, not the raw scores. A document's fused
+        score is the sum of <code>1 / (k + rank)</code> over every retriever that returned it. A document ranked #1 by
+        dense and #3 by sparse scores high; one that a single retriever ranked far down adds little.</p>
+        <p>The point is that <strong>rank has no units</strong>. RRF never looks at how big a BM25 score or a cosine
+        similarity is, only at the order each retriever produced. So it is <strong>robust to incompatible score
+        scales</strong>, the exact problem that breaks naive score-summing. Weaviate makes it the default hybrid fusion,
+        <code>rankedFusion</code>, with the score-based <code>relativeScoreFusion</code> as the alternative.</p>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: RRF by hand, and when to choose it over alpha · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>RRF by hand, and when to choose it over alpha</h2>
+        <p><em>Work this example once and the formula stops being abstract.</em></p>
+        <p>With the common constant <code>k = 60</code>, each list a document appears in adds <code>1 / (60 + rank)</code>
+        to its score.</p>
+        <ul>
+          <li>Doc A, dense rank 1 and sparse rank 30: 1/61 + 1/90 ≈ 0.0164 + 0.0111 = <strong>0.0275</strong></li>
+          <li>Doc B, dense rank 4 and sparse rank 2: 1/64 + 1/62 ≈ 0.0156 + 0.0161 = <strong>0.0317</strong></li>
+          <li>Doc C, dense rank 2 and not in the sparse list: 1/62 + 0 ≈ <strong>0.0161</strong></li>
+        </ul>
+        <p>Doc B wins. Neither retriever ranked it first, but both ranked it high, and no BM25 magnitude ever entered the
+        math.</p>
+        <p>Reach for <strong>RRF</strong> when your two retrievers have very different score distributions and you want a
+        safe default with little tuning. Reach for <strong>weighted alpha</strong> when you have done the normalization
+        work and want fine control, per query type, over how much meaning or keywords count. Either way the goal is one
+        merged, sensibly ordered candidate list.</p>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Stage 1 of 2</div>
-        <h2>Hybrid retrieval buys recall — on purpose</h2>
-        <p>Now zoom out to the shape of a real production system, because this is the pattern clients actually run. It's
-        <strong>two-stage</strong>. Stage one is <strong>hybrid retrieval</strong>: dense and sparse each pull a
-        <em>wide</em> candidate set — say each returns the top ~100 — and you fuse them. The explicit goal of stage one is
-        <strong>recall</strong>: cast a wide net so that the truly relevant chunk is somewhere in the candidate pool, even
-        if it's not yet at the top. You are deliberately accepting some junk in exchange for near-certainty that the right
-        answer is in the bucket.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why stage one over-retrieves on purpose</summary>
-        <p>This is a mindset shift worth naming. In stage one you are <em>not</em> trying to be precise. A hundred-plus
-        candidates is far too many to hand a language model — yesterday's lesson tells you stuffing all of them into the
-        window is the amateur move that buries the signal and shrinks the answer room. So why pull so many? Because
-        <strong>you can't re-rank a document you never retrieved.</strong> Stage one's only job is to make sure nothing
-        important got missed. Precision is somebody else's problem — specifically, stage two's.</p>
-        </details>
-        <p>The phrase to carry to a client whiteboard: <strong>"hybrid boosts recall; reranking restores precision."</strong>
-        That single sentence explains the whole architecture and tells a team why both stages exist. Skip stage two and
-        you drown the model in candidates; skip stage one's width and stage two has nothing good to promote. They're a
-        matched pair.</p>
+        <h2>Hybrid retrieval buys recall, on purpose</h2>
+        <p>Production systems run in <strong>two stages</strong>. Stage one is <strong>hybrid retrieval</strong>: dense and
+        sparse each pull a <em>wide</em> candidate set, say the top 100 each, and you fuse them. The goal is
+        <strong>recall</strong>, a net wide enough that the right chunk is somewhere in the pool, even if not yet at the
+        top.</p>
+        <p>That means accepting some junk on purpose. A hundred-plus candidates is far too many to hand a model; Week 1,
+        Day 1 showed that stuffing the window buries the signal. You pull that many anyway because <strong>you can't
+        re-rank a document you never retrieved</strong>. Precision is stage two's job.</p>
+        <p>The line for a client whiteboard: <strong>"hybrid boosts recall; reranking restores precision."</strong> Skip
+        stage two and you drown the model in candidates. Skip stage one's width and stage two has nothing good to
+        promote.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">Stage 2 of 2</div>
         <h2>Re-ranking restores precision</h2>
-        <p>Stage two takes that wide candidate set and collapses it to the small final set the model will actually see —
-        the top 3, 5, or 10. The workhorse here is a <strong>cross-encoder re-ranker</strong>, and the architectural
-        difference from stage one is the whole point. Dense retrieval embeds the query and the document
-        <em>separately</em> and compares the two vectors — fast, because you precompute every document's embedding once,
-        but coarse, because the model never sees the query and document together. A <strong>cross-encoder</strong> feeds
-        the query and each candidate document <strong>jointly</strong> through a transformer and outputs a single, precise
-        relevance score. It can reason about how the query and that specific document interact — which is far more accurate
-        and far too expensive to run across the whole corpus, but perfectly affordable across ~100 candidates.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: a production cross-encoder, and what re-ranking buys in numbers</summary>
-        <p>The production-standard example is <strong>Cohere Rerank 3.5</strong>: a cross-encoder that takes the query
-        plus candidate documents and returns a relevance-scored ordering, with a <strong>4096-token context window</strong>
-        and state-of-the-art results on the BEIR and multilingual retrieval benchmarks. You hand it your fused 100, it
-        hands you back the same documents re-ordered by true relevance, and you keep the top few. That reordering is where
-        the precision the user feels actually comes from.</p>
-        <p>And the payoff is measurable, not hand-wavy. Pinecone's <strong>cascading retrieval</strong> runs dense and
-        sparse in parallel, then re-ranks the merged candidates into one unified score; adding the reranker
-        <strong>improved performance by up to 48%, averaging 24%, over dense-only vector search.</strong> That's the
-        single most important number to take to a skeptical client: the re-ranking stage is not polish, it's often a
-        double-digit accuracy jump for a bounded, cheap-per-query cost. When someone asks "is re-ranking worth the extra
-        hop?", that range is your answer.</p>
-        </details>
+        <p>Stage two cuts the wide candidate set down to the few chunks the model will see, the top 3, 5 or 10. The
+        workhorse is a <strong>cross-encoder re-ranker</strong>.</p>
+        <p>Dense retrieval embeds the query and each document <em>separately</em> and compares the vectors. That is fast,
+        because each document is embedded once ahead of time, but coarse, because the model never sees query and document
+        together. A cross-encoder feeds the query and one candidate <strong>together</strong> through a transformer and
+        returns one precise relevance score. That is far more accurate, too expensive for a whole corpus, and affordable
+        across 100 candidates.</p>
+        <p>The gain is measurable. Pinecone's cascading retrieval runs dense and sparse in parallel, then re-ranks the
+        merged list; rerankers improved results by <strong>up to 48%, and 24% on average, over dense-only
+        search</strong>.</p>
         <div class="ix-retrieve" data-scenario="apikey" data-mode="rerank" data-core-interaction></div>
         <button class="code-cta" type="button" data-modal="code-d3"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· retrieve.py</span></button>
       </section>
 
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="6">
+        <summary>Deeper: Cohere Rerank 3.5, a production cross-encoder · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Cohere Rerank 3.5, a production cross-encoder</h2>
+        <p><em>Read this before you name a reranker in a client design.</em></p>
+        <p>The common production example is <strong>Cohere Rerank 3.5</strong>. It takes the query plus candidate
+        documents and returns them ordered by relevance score. It has a <strong>4096-token context window</strong> and
+        state-of-the-art results on the BEIR and multilingual retrieval benchmarks. You hand it your fused 100, it hands
+        back the same documents re-ordered, and you keep the top few. That reordering is where the precision the user
+        feels comes from.</p>
+        <p>When a client asks whether re-ranking is worth the extra hop, the cascading-retrieval numbers are your answer:
+        often a double-digit accuracy gain, at a bounded cost per query, because the reranker only ever scores the
+        shortlist.</p>
+        </div>
+      </details>
+
       <section class="step" data-diagram="0" data-step="7">
-        <div class="tag">Variations &amp; where it runs</div>
-        <h2>Late interaction, and hybrid right in Postgres</h2>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: late interaction (ColBERT) and hybrid inside Postgres</summary>
-        <p>Cross-encoders aren't the only re-ranking tool, and you should know the one clients increasingly ask about:
-        <strong>late-interaction models</strong>, the ColBERT family. Instead of crushing a whole document into one
-        vector, ColBERT stores a <strong>per-token embedding</strong> for the document and scores a query against it with
-        <strong>MaxSim</strong> — for each query token, take its best-matching document token, then sum those maxima. This
-        recovers fine-grained linguistic nuance that a single document vector flattens away. Because storing per-token
-        embeddings for an entire corpus is heavy, the practical pattern is the same two-stage shape: <strong>retrieve
-        cheaply with single-vector search, then re-rank the candidates with the late-interaction model</strong> — getting
-        ColBERT's nuance without scanning the whole corpus token-by-token. Qdrant supports exactly this as a
-        late-interaction rerank stage.</p>
-        <p>Finally, a grounding fact for the many clients who would rather not add another database: <strong>you can do
-        hybrid natively in Postgres.</strong> The <strong>pgvector</strong> extension ships a sparse-vector type for
-        keyword and lexical vectors alongside a half-precision type — both introduced in version 0.7.0 — which means
-        you can keep a dense vector column and a sparse vector column <em>in the same table</em> and run both halves
-        of hybrid retrieval inside one database. Version 0.8.0 also added <strong>iterative index scans</strong>,
-        which prevent over-filtering by continuing to scan the index until enough rows pass your
-        <code>WHERE</code>-clause filters — a real fix for the classic "my metadata filter starved the vector search"
-        bug. Version hygiene matters: the current stable release as of December 2026 is <strong>0.8.7</strong>, so any
-        "we're on a current version" claim should point past 0.8.0.</p>
-        </details>
-        <p>Step back and you have a portable mental model that survives whichever vendor a client has chosen. Whether it's
-        Pinecone's cascading retrieval, Weaviate's rankedFusion, Qdrant's server-side hybrid with ColBERT rerank, or
-        pgvector columns in plain Postgres, the <em>shape</em> is identical: <strong>run dense and sparse, fuse them into a
-        wide high-recall candidate set, then re-rank down to a small high-precision final set.</strong> Learn the shape,
-        and every product is just a different set of knobs on the same machine.</p>
+        <div class="tag">Variations</div>
+        <h2>One shape, many products</h2>
+        <p><strong>Late-interaction models</strong>, the ColBERT family, store one embedding per token instead of one per
+        document. They score with <strong>MaxSim</strong>: each query token takes its best-matching document token, and
+        those maxima are summed. That keeps nuance a single vector flattens. Per-token storage is heavy, so ColBERT usually
+        runs as a <strong>re-ranking stage</strong> after cheap single-vector retrieval.</p>
+        <p>Clients who don't want another database can run <strong>hybrid inside Postgres</strong>: pgvector keeps a dense
+        vector column and a sparse vector column in the same table.</p>
+        <p>Pinecone's cascading retrieval, Weaviate's rankedFusion, Qdrant's hybrid with a ColBERT rerank, pgvector in
+        plain Postgres: the shape is the same. <strong>Run dense and sparse, fuse them into a wide, high-recall set, then
+        re-rank down to a small, precise one.</strong> Every product is a different set of knobs on that machine.</p>
         <div class="callout mindset" data-core="optional">
           <div class="k">FDE mindset</div>
-          <p>When a client says "our RAG can't find the right document," resist the urge to swap the embedding model.
-          Walk the retrieval pipeline instead: <strong>Is sparse even in the mix, or is it dense-only missing the exact
-          terms? Are the two scores normalized, or is BM25 silently dominating? Is the candidate set wide enough to
-          contain the answer? Is there a re-ranking stage at all?</strong> Most "bad retrieval" is one of those four knobs
-          set wrong — and each has a fix you can ship this week, none of which is "buy a bigger model."</p>
+          <p>When a client says "our RAG can't find the right document," don't reach for a new embedding model first.
+          Walk the pipeline. <strong>Is sparse in the mix? Are the two scores normalized? Is the candidate set wide enough
+          to hold the answer? Is there a re-rank stage at all?</strong> Most bad retrieval is one of those four knobs set
+          wrong, and each has a fix you can ship this week.</p>
         </div>
       </section>
 
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="7">
+        <summary>Deeper: Hybrid in Postgres with pgvector · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Hybrid in Postgres with pgvector</h2>
+        <p><em>Read this when a client's data already lives in Postgres and they ask whether they need a vector
+        database.</em></p>
+        <p>Often they don't. The <strong>pgvector</strong> extension has a <code>sparsevec</code> type for keyword vectors,
+        beside the half-precision <code>halfvec</code> type; both arrived in version 0.7.0. So one table can hold a dense
+        vector column and a sparse vector column, and both halves of hybrid retrieval run inside one database.</p>
+        <p>Version 0.8.0 added <strong>iterative index scans</strong>. When <code>WHERE</code>-clause filters reject most of
+        the nearest rows, the scan keeps going until enough rows pass, instead of returning too few. That fixes the classic
+        "my metadata filter starved the vector search" bug.</p>
+        <p>Check the version when a client says they are current. The stable release as of December 2026 is
+        <strong>0.8.7</strong>, so a "we're on a current version" claim should point past 0.8.0.</p>
+        </div>
+      </details>
+
       <section class="step" data-diagram="0" data-step="7">
-        <div class="tag">On your cloud · managed retrieval</div>
-        <h2>Managed retrieval: the same two stages, pre-packaged</h2>
-        <p>The strategy decision is the same on either cloud: run dense and sparse, fuse them, re-rank the shortlist.
-        What a managed service changes is how much of that pipeline arrives pre-packaged, and which knobs it still hands
-        you. Before you trust a "hybrid" checkbox, ask it the same questions: is sparse really in the mix, how are the
-        lists fused, and is there a re-rank stage? Open your path; the other cloud stays as an optional comparison.</p>
+        <div class="tag">On your cloud · managed hybrid</div>
+        <h2>Managed hybrid search: check that it really ran</h2>
+        <p>On either cloud the strategy is the same: run dense and sparse, fuse, re-rank the shortlist. A managed service
+        changes how much arrives pre-packaged and which knobs you still hold. Before you trust a "hybrid" switch, check that
+        the sparse half really runs and how the lists are fused. Open your path; the other cloud stays as an optional
+        comparison.</p>
 
         <details class="cloud-block" data-cloud="aws" open>
-          <summary><span class="cloud-tag">AWS</span>Knowledge Bases hybrid search + Bedrock rerankers<span class="cloud-role"></span></summary>
+          <summary><span class="cloud-tag">AWS</span>Knowledge Bases hybrid search<span class="cloud-role"></span></summary>
           <p>In <strong>Bedrock Knowledge Bases</strong> the strategy is a per-query setting. A Retrieve or
           RetrieveAndGenerate call can set <code>overrideSearchType</code> to <code>HYBRID</code>, which searches the
-          vector embeddings <em>and</em> the raw text, or <code>SEMANTIC</code>, vectors only; leave it out and Bedrock
-          picks. The catch: hybrid works only on Amazon RDS (Aurora), OpenSearch Serverless and MongoDB stores that have a
-          filterable text field. On any other store, the query quietly runs as semantic search. On Aurora, the sparse half
-          is a Postgres full-text index on the chunk text, sitting beside the HNSW index. Re-ranking is a second, optional
-          step: call the <strong>Rerank</strong> operation directly, or attach a reranker to the knowledge base query,
-          and its order overrides the default ranking. The models are Amazon Rerank 1.0 and Cohere Rerank 3.5 — the
-          cross-encoder from Stage 2 — and they rerank text only. Bedrock hands you the switch and the reranker; whether
-          hybrid actually ran depends on the store you chose on Day 2.</p>
+          vector embeddings <em>and</em> the raw text, or to <code>SEMANTIC</code>, vectors only. Leave it out and Bedrock
+          picks.</p>
+          <p>The catch: hybrid works only on Amazon RDS (Aurora), OpenSearch Serverless and MongoDB stores that have a
+          filterable text field. On any other store the query quietly runs as semantic search. On Aurora, the sparse half is
+          a Postgres full-text index on the chunk text, beside the HNSW index.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="aws">
             <div class="ix-k">✓ Practice · did hybrid actually run?</div>
             <p class="ix-cloud-q">Your knowledge base stores vectors in Pinecone. You set <code>overrideSearchType</code>
             to <code>HYBRID</code>, yet exact part numbers still miss. What's going on?</p>
             <ol class="ix-cloud-options">
               <li data-why="Reranking is a separate, optional step; hybrid search doesn't depend on it.">Hybrid search needs a reranker attached before it works</li>
-              <li data-correct data-why="That's the documented limit: on Pinecone the query falls back to semantic search, so the sparse half you wanted never ran.">Hybrid is supported only on Amazon RDS, OpenSearch Serverless and MongoDB stores with a filterable text field — elsewhere the query runs as semantic search</li>
-              <li data-why="The documented setting is a search type, not an alpha weight — and the real problem is that hybrid never ran on this store.">The alpha weight is set too high</li>
+              <li data-correct data-why="That's the documented limit: on Pinecone the query falls back to semantic search, so the sparse half you wanted never ran.">Hybrid runs only on RDS, OpenSearch Serverless and MongoDB stores with a filterable text field; on Pinecone the query runs as semantic search</li>
+              <li data-why="The documented setting is a search type, not an alpha weight, and the real problem is that hybrid never ran on this store.">The alpha weight is set too high</li>
               <li data-why="The embedding model isn't the issue; the store decides whether the raw-text half of hybrid exists.">Titan V2 can't embed part numbers</li>
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Hybrid never ran.</strong> Bedrock runs hybrid only on RDS, OpenSearch Serverless and MongoDB
-              stores with a filterable text field; on Pinecone the same request is semantic-only. Check the store before
-              you trust the switch.</p>
+              <p><strong>Hybrid never ran.</strong> On Pinecone the same request is semantic only. Check the store, the one
+              you chose on Day 2, before you trust the switch.</p>
             </details>
           </div>
         </details>
 
         <details class="cloud-block" data-cloud="gcp" open>
-          <summary><span class="cloud-tag">GCP</span>Agent Search, Vector Search hybrid + ranking API<span class="cloud-role"></span></summary>
-          <p>GCP gives you three levels of packaging. <strong>Agent Search</strong> (formerly Vertex AI Search) is the
-          whole pipeline: an out-of-the-box semantic-and-keyword search engine for RAG, with layout-aware chunking and
-          connectors to your sources. To build it yourself, <strong>Vector Search</strong> keeps dense and sparse
-          embeddings (TF-IDF, BM25 or SPLADE) in <em>one</em> index, and a <code>HybridQuery</code> fuses the two lists
-          with RRF, because the two distances live in different spaces. Its <code>rrf_ranking_alpha</code> is a weight on
-          ranks: 1 is dense only, 0 is sparse only, 0.5 weights them equally — and if you <em>don't set it</em>, you get
-          dense only. Re-ranking is the <strong>ranking API</strong>. It's stateless, so you pass a query and up to 1,000
-          records and get back relevance scores from 0 to 1. RAG Engine can call it as its reranker, or use a slower LLM
-          reranker instead. Same two stages: Agent Search hides them, while Vector Search plus the ranking API lets you
-          set each one yourself.</p>
+          <summary><span class="cloud-tag">GCP</span>Agent Search and Vector Search hybrid<span class="cloud-role"></span></summary>
+          <p><strong>Agent Search</strong> (formerly Vertex AI Search) is the whole pipeline, packaged: an out-of-the-box
+          semantic and keyword search engine for RAG, with layout-aware chunking and connectors to your sources.</p>
+          <p>To build it yourself, <strong>Vector Search</strong> keeps dense and sparse embeddings (TF-IDF, BM25 or SPLADE)
+          in <em>one</em> index. A <code>HybridQuery</code> fuses the two lists with RRF, because the two distances live in
+          different spaces. Its <code>rrf_ranking_alpha</code> weights the ranks: 1 is dense only, 0 is sparse only, 0.5
+          weights them equally. Leave it <em>unset</em> and you get dense only.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="gcp">
             <div class="ix-k">✓ Practice · where did the sparse half go?</div>
             <p class="ix-cloud-q">Your Vector Search index holds dense and sparse embeddings. You query it with a
@@ -343,33 +314,57 @@
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
               <p><strong>The alpha default.</strong> Left unset, <code>rrf_ranking_alpha</code> means dense only, so your
-              "hybrid" query is pure semantic search. Set a weight below 1 and the exact-term matches come back into the
-              fused list.</p>
+              "hybrid" query is pure semantic search. Set a weight below 1 and the exact-term matches come back.</p>
             </details>
           </div>
+        </details>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="7">
+        <div class="tag">On your cloud · managed re-ranking</div>
+        <h2>Managed re-ranking: stage two as an API call</h2>
+        <p>On both clouds, stage two is a single call. You send the query and your fused shortlist, and you get back the
+        same candidates, scored and re-ordered.</p>
+
+        <details class="cloud-block" data-cloud="aws" open>
+          <summary><span class="cloud-tag">AWS</span>Bedrock rerankers<span class="cloud-role"></span></summary>
+          <p>Call the <strong>Rerank</strong> operation directly, or attach a reranker to a Retrieve or RetrieveAndGenerate
+          call, where its order overrides the knowledge base's default ranking. The models are <strong>Amazon Rerank
+          1.0</strong> and <strong>Cohere Rerank 3.5</strong>, the cross-encoder from stage two, and they rerank text
+          only.</p>
+          <p>One regional catch: Amazon Rerank 1.0 is not offered in US East (N. Virginia), so the day's production code,
+          which runs there, uses Cohere Rerank 3.5.</p>
+        </details>
+
+        <details class="cloud-block" data-cloud="gcp" open>
+          <summary><span class="cloud-tag">GCP</span>The ranking API<span class="cloud-role"></span></summary>
+          <p>Re-ranking is the <strong>ranking API</strong>. It is stateless, so there is nothing to index first: you pass a
+          query and up to 1,000 records and get back relevance scores from 0 to 1. RAG Engine can use it as its reranker
+          (under 100 milliseconds) or call a slower LLM reranker, a separate Gemini call that takes 1 to 2 seconds.</p>
+          <p>Agent Search hides both stages. Vector Search plus the ranking API lets you set each one yourself.</p>
         </details>
       </section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.pinecone.io/guides/search/hybrid-search" target="_blank" rel="noopener">Pinecone — Hybrid search</a> — why dense and sparse are complementary, the BM25 normalization trap, and the alpha convex-combination defaults (0.75 / 0.5 / 0.25).</li>
-          <li><a href="https://weaviate.io/blog/hybrid-search-explained" target="_blank" rel="noopener">Weaviate — Hybrid Search Explained</a> — the "Alaskan Pollock" example, and RRF (<code>rankedFusion</code>) vs <code>relativeScoreFusion</code>.</li>
-          <li><a href="https://qdrant.tech/articles/hybrid-search/" target="_blank" rel="noopener">Qdrant — Hybrid Search with Reranking</a> — the two-stage "hybrid boosts recall; reranking restores precision" pattern and ColBERT late-interaction reranking.</li>
-          <li><a href="https://docs.cohere.com/changelog/rerank-v3.5" target="_blank" rel="noopener">Cohere — Announcing Rerank-v3.5</a> — cross-encoder reranker, 4096-token context, SOTA on BEIR and multilingual retrieval.</li>
-          <li><a href="https://www.pinecone.io/blog/cascading-retrieval/" target="_blank" rel="noopener">Pinecone — Introducing cascading retrieval</a> — dense + sparse in parallel then rerank; up to 48% (avg 24%) improvement over dense-only.</li>
-          <li><a href="https://www.postgresql.org/about/news/pgvector-080-released-2952/" target="_blank" rel="noopener">PostgreSQL — pgvector 0.8.0 Released</a> — iterative index scans that prevent over-filtering under <code>WHERE</code>-clause filters.</li>
-          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector — README</a> — the <code>sparsevec</code> and <code>halfvec</code> types enabling dense + sparse columns in one Postgres table.</li>
-          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector — CHANGELOG</a> — release history; current stable is 0.8.7 (2026-10-01).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html" target="_blank" rel="noopener">AWS — Configure and customize queries and response generation</a> — the HYBRID / SEMANTIC search type, the stores that support hybrid, and rerankers in knowledge base queries (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS — Prerequisites for using a vector store you created for a knowledge base</a> — the Aurora HNSW and full-text (GIN) indexes behind hybrid search (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html" target="_blank" rel="noopener">AWS — Improve the relevance of query responses with a reranker model</a> — the Rerank operation and reranking inside Retrieve / RetrieveAndGenerate (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html" target="_blank" rel="noopener">AWS — Supported Regions and models for reranking</a> — Amazon Rerank 1.0 and Cohere Rerank 3.5 model IDs, and the us-east-1 note behind the code tab (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/builder-apis" target="_blank" rel="noopener">Google Cloud — APIs for building search and RAG experiences</a> — Agent Search as an out-of-the-box semantic and keyword search engine for RAG, vs building your own retrieval (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/parse-chunk-documents" target="_blank" rel="noopener">Google Cloud — Parse and chunk documents</a> — Agent Search document chunking and the layout parser for RAG (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search" target="_blank" rel="noopener">Google Cloud — About hybrid search (Vector Search)</a> — dense + sparse in one index, RRF fusion, and <code>rrf_ranking_alpha</code> (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking" target="_blank" rel="noopener">Google Cloud — Improve search and RAG quality with ranking API</a> — the stateless reranker, its limits and scores, and the Python sample behind the GCP code tab (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/retrieval-and-ranking" target="_blank" rel="noopener">Google Cloud — Reranking for RAG Engine</a> — ranking API vs LLM reranker inside RAG Engine (accessed 2026-10-14).</li>
+          <li><a href="https://docs.pinecone.io/guides/search/hybrid-search" target="_blank" rel="noopener">Pinecone: Hybrid search</a>: why dense and sparse are complementary, the BM25 normalization trap, and the alpha convex-combination defaults (0.75 / 0.5 / 0.25).</li>
+          <li><a href="https://weaviate.io/blog/hybrid-search-explained" target="_blank" rel="noopener">Weaviate: Hybrid Search Explained</a>: the "Alaskan Pollock" example, and RRF (<code>rankedFusion</code>) vs <code>relativeScoreFusion</code>.</li>
+          <li><a href="https://qdrant.tech/articles/hybrid-search/" target="_blank" rel="noopener">Qdrant: Hybrid Search with Reranking</a>: the two-stage "hybrid boosts recall; reranking restores precision" pattern and ColBERT late-interaction reranking.</li>
+          <li><a href="https://docs.cohere.com/changelog/rerank-v3.5" target="_blank" rel="noopener">Cohere: Announcing Rerank-v3.5</a>: cross-encoder reranker, 4096-token context, SOTA on BEIR and multilingual retrieval.</li>
+          <li><a href="https://www.pinecone.io/blog/cascading-retrieval/" target="_blank" rel="noopener">Pinecone: Introducing cascading retrieval</a>: dense + sparse in parallel then rerank; up to 48% (avg 24%) improvement over dense-only.</li>
+          <li><a href="https://www.postgresql.org/about/news/pgvector-080-released-2952/" target="_blank" rel="noopener">PostgreSQL: pgvector 0.8.0 Released</a>: iterative index scans that prevent over-filtering under <code>WHERE</code>-clause filters.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: README</a>: the <code>sparsevec</code> and <code>halfvec</code> types enabling dense + sparse columns in one Postgres table.</li>
+          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector: CHANGELOG</a>: release history; current stable is 0.8.7 (2026-10-01).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html" target="_blank" rel="noopener">AWS: Configure and customize queries and response generation</a>: the HYBRID / SEMANTIC search type, the stores that support hybrid, and rerankers in knowledge base queries (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS: Prerequisites for using a vector store you created for a knowledge base</a>: the Aurora HNSW and full-text (GIN) indexes behind hybrid search (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html" target="_blank" rel="noopener">AWS: Improve the relevance of query responses with a reranker model</a>: the Rerank operation and reranking inside Retrieve / RetrieveAndGenerate (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html" target="_blank" rel="noopener">AWS: Supported Regions and models for reranking</a>: Amazon Rerank 1.0 and Cohere Rerank 3.5 model IDs, and the us-east-1 note behind the code tab (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/builder-apis" target="_blank" rel="noopener">Google Cloud: APIs for building search and RAG experiences</a>: Agent Search as an out-of-the-box semantic and keyword search engine for RAG, vs building your own retrieval (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/parse-chunk-documents" target="_blank" rel="noopener">Google Cloud: Parse and chunk documents</a>: Agent Search document chunking and the layout parser for RAG (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search" target="_blank" rel="noopener">Google Cloud: About hybrid search (Vector Search)</a>: dense + sparse in one index, RRF fusion, and <code>rrf_ranking_alpha</code> (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/ranking" target="_blank" rel="noopener">Google Cloud: Improve search and RAG quality with ranking API</a>: the stateless reranker, its limits and scores, and the Python sample behind the GCP code tab (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/retrieval-and-ranking" target="_blank" rel="noopener">Google Cloud: Reranking for RAG Engine</a>: ranking API vs LLM reranker inside RAG Engine (accessed 2026-10-14).</li>
         </ul>
       </section>
 
@@ -383,11 +378,6 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">RRF math &amp; tuning alpha by query type</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">7 quick questions on retrieval strategies</div>
@@ -406,37 +396,6 @@
 </main>
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 2 Day 3</footer>
-
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: RRF math &amp; tuning alpha</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. The arithmetic behind fusion and the dial behind hybrid.</p>
-    <p><strong>Why raw scores don't add up.</strong> A dense cosine similarity sits in a tidy 0–1 range. A BM25 score has
-    no fixed ceiling — it grows with how rare a query term is and how concentrated it is in the document, so it routinely
-    lands at 8, 20, 40. Add them directly and the sparse number simply swamps the dense one. That's the trap: an
-    un-normalized sum is sparse search pretending to be hybrid.</p>
-    <div class="model-answer show">
-      <div class="ma-k">Worked example — Reciprocal Rank Fusion</div>
-      <p>RRF ignores magnitudes entirely and fuses by <em>rank</em>. With the common constant <code>k = 60</code>, a
-      document's fused score is the sum over each list of <code>1 / (k + rank)</code>:</p>
-      <ul class="deliv-list">
-        <li>Doc A — dense rank 1, sparse rank 30 → 1/61 + 1/90 ≈ 0.0164 + 0.0111 = <strong>0.0275</strong></li>
-        <li>Doc B — dense rank 4, sparse rank 2 → 1/64 + 1/62 ≈ 0.0156 + 0.0161 = <strong>0.0317</strong></li>
-        <li>Doc C — dense rank 2, not in sparse list → 1/62 + 0 ≈ <strong>0.0161</strong></li>
-      </ul>
-      <p style="margin:8px 0 0">Doc B wins — not because either retriever ranked it #1, but because <em>both</em> ranked
-      it high. Notice no BM25 magnitude ever entered the math; that's why RRF shrugs off incompatible score scales and is
-      the sane default fusion method.</p>
-    </div>
-    <p style="margin-top:14px"><strong>Tuning alpha by query type.</strong> If you use weighted fusion instead, treat
-    alpha as a per-query-type dial: <strong>≈0.75</strong> for conversational natural-language questions (lean on
-    meaning), <strong>≈0.5</strong> to balance, and <strong>≈0.25</strong> when the query is dominated by exact tokens —
-    SKUs, error codes, part numbers, named entities. A lightweight classifier (or even a regex that detects ID-shaped
-    queries) can pick alpha per request, so "reset my password" rides high alpha while "TS-4471" drops toward sparse.</p>
-  </div>
-</div>
 
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
@@ -541,7 +500,7 @@ window.QUIZ = {
         "The temperature is set too high",
         "The context window overflowed" ],
       answer: 1,
-      explain: "Dense / semantic search captures meaning and synonyms but is weak exactly where the literal token matters — SKUs, error codes, rare proper nouns. That's the canonical case for adding sparse (BM25) retrieval, which excels at exact term matching." },
+      explain: "Dense / semantic search captures meaning and synonyms but is weak exactly where the literal token matters: SKUs, error codes, rare proper nouns. That's the canonical case for adding sparse (BM25) retrieval, which excels at exact term matching." },
     { type: "scq",
       stem: "Your 'hybrid' system sums dense cosine scores (0–1) and BM25 scores directly. Users say it behaves like pure keyword search. What's wrong?",
       options: [
@@ -550,11 +509,11 @@ window.QUIZ = {
         "Alpha is set to 1.0",
         "The re-ranker is missing" ],
       answer: 1,
-      explain: "BM25 scores aren't normalized to the dense vector range; without explicit weighting/normalization the sparse component dominates the combined score. Normalize and weight (alpha convex combination) — or fuse by rank with RRF instead." },
+      explain: "BM25 scores aren't normalized to the dense vector range; without explicit weighting/normalization the sparse component dominates the combined score. Normalize and weight (alpha convex combination), or fuse by rank with RRF instead." },
     { type: "tf",
       stem: "Reciprocal Rank Fusion (RRF) combines retrievers by summing their raw relevance scores.",
       answer: false,
-      explain: "No — RRF sums reciprocal ranks (Σ 1/(k+rank)), not raw scores. Using rank instead of magnitude is exactly what makes it robust to incompatible score scales between BM25 and dense retrieval. It's Weaviate's default rankedFusion." },
+      explain: "No. RRF sums reciprocal ranks (Σ 1/(k+rank)), not raw scores. Using rank instead of magnitude is exactly what makes it robust to incompatible score scales between BM25 and dense retrieval. It's Weaviate's default rankedFusion." },
     { type: "mcq",
       stem: "In the standard two-stage pipeline, which statements are true? (select all that apply)",
       options: [
@@ -564,7 +523,7 @@ window.QUIZ = {
         "You should feed all ~100 candidates straight to the LLM to maximize accuracy",
         "Re-ranking the whole corpus is cheaper than re-ranking the candidate set" ],
       answer: [0, 1, 2],
-      explain: "Hybrid boosts recall (wide net so the answer is in the bucket); re-ranking restores precision (cross-encoder scores query+doc jointly, then keep the top few). You do NOT dump all candidates into the window, and cross-encoders are too expensive to run over the whole corpus — that's why re-ranking operates on the candidate set." },
+      explain: "Hybrid boosts recall (wide net so the answer is in the bucket); re-ranking restores precision (cross-encoder scores query+doc jointly, then keep the top few). You do NOT dump all candidates into the window, and cross-encoders are too expensive to run over the whole corpus. That's why re-ranking operates on the candidate set." },
     { type: "match",
       stem: "Match each retrieval concept to what it does.",
       pairs: [
@@ -581,12 +540,12 @@ window.QUIZ = {
         "It reranks images and tables, not text",
         "It has to run over the whole corpus before retrieval" ],
       answer: 1,
-      explain: "Bedrock's reranker models (Amazon Rerank 1.0, Cohere Rerank 3.5) score retrieved chunks against the query and reorder them — text only. Use one inside a knowledge base query, where its results override the default ranking, or through the standalone Rerank operation." },
+      explain: "Bedrock's reranker models (Amazon Rerank 1.0, Cohere Rerank 3.5) score retrieved chunks against the query and reorder them, text only. Use one inside a knowledge base query, where its results override the default ranking, or through the standalone Rerank operation." },
     { type: "scq", cloud: "gcp",
       stem: "On the GCP path, what does the ranking API need before you can call it?",
       options: [
         "An Agent Search data store that has already indexed the documents",
-        "Only the query and the candidate records — it's stateless, takes up to 1,000 records per request, and returns relevance scores from 0 to 1",
+        "Only the query and the candidate records: it's stateless, takes up to 1,000 records per request, and returns relevance scores from 0 to 1",
         "A Vector Search hybrid index",
         "A model fine-tuned on your corpus" ],
       answer: 1,
@@ -594,7 +553,7 @@ window.QUIZ = {
     { type: "open",
       stem: "In one or two sentences: when would you set alpha ≈ 0.25 in an alpha convex-combination hybrid, and what does that choice do to dense vs sparse?",
       hint: "Think about what kind of query has its meaning IN the literal tokens.",
-      model: "Set alpha ≈ 0.25 for high-keyword-specificity queries — SKUs, technical IDs, part numbers, named entities — where the exact token is the point. Since the formula is alpha·dense + (1−alpha)·sparse, a low alpha down-weights dense (meaning) and up-weights sparse (exact keyword), which is what those queries need; natural-language questions would instead use alpha ≈ 0.75 to lean on meaning." }
+      model: "Set alpha ≈ 0.25 for high-keyword-specificity queries (SKUs, technical IDs, part numbers, named entities), where the exact token is the point. Since the formula is alpha·dense + (1−alpha)·sparse, a low alpha down-weights dense (meaning) and up-weights sparse (exact keyword), which is what those queries need; natural-language questions would instead use alpha ≈ 0.75 to lean on meaning." }
   ]
 };
 </script>
