@@ -38,8 +38,8 @@
         <div class="meta">
           <span><b>Week 3</b> · Day 3</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~11 min read · 2 interactions · 6-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~11 min read · 2 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, three interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~11 min read · 3 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, three interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~11 min read · 3 interactions · 6-Q check</span>
         </div>
         <p class="summary">Once a task needs an agent, the client asks <em>"which framework?"</em> In 2026 there are four
         serious answers, and each changed shape in the last year. <strong>LangChain/LangGraph</strong> shipped stable 1.0.
@@ -154,6 +154,7 @@
         </div>
         <button class="code-cta" type="button" data-modal="code-w03d3" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· handoff_router.py</span></button>
       </section>
+      <div class="ix-handoff" data-core-interaction></div>
 
       <section class="step" data-diagram="0" data-step="4">
         <div class="tag">Framework 3</div>
@@ -271,6 +272,10 @@
           data-a="<b>Score it first.</b> Control model: the steps are known and must pause for approval, so this wants an explicit graph, not a free loop. State: it must persist and resume across days, with a human-in-the-loop gate. Lock-in: the model stays open. <b>LangChain on the LangGraph durable runtime</b> fits all three: persistence, resumable state and human-in-the-loop control, with any model provider. For a Microsoft shop, <b>Agent Framework Workflows</b> (checkpointing, human-in-the-loop) is also defensible. Either way, defend the pick on the axes, and first ask which parts are plain functions.">
         </div>
         </div>
+      </details>
+      <details class="deep" data-core="optional">
+        <summary>Practice (optional): the framework picker</summary>
+        <div class="ix-frameworks"></div>
       </details>
 
       <section class="step" data-diagram="0" data-step="7">
