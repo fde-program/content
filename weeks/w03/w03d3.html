@@ -38,18 +38,15 @@
         <div class="meta">
           <span><b>Week 3</b> · Day 3</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 2 interactions · 6-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 2 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~11 min read · 2 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~11 min read · 2 interactions · 6-Q check</span>
         </div>
-        <p class="summary">Once you decide to build an agent, the next question a client asks is
-        <em>"which framework?"</em> — and in 2026 there are four serious answers, all of which changed shape in the last
-        year. <strong>LangChain/LangGraph</strong> shipped stable 1.0, <strong>OpenAI's Agents SDK</strong> graduated
-        from the experimental Swarm project, <strong>CrewAI</strong> matured into a standalone Crews-plus-Flows engine,
-        and Microsoft <strong>merged AutoGen and Semantic Kernel</strong> into a single Agent Framework. Today you learn
-        what each one actually is, the primitives it gives you, and — the part that earns your fee — how to pick between
-        them on real decision axes instead of hype. The panel on the right assembles the landscape one framework at a
-        time. <strong>One warning up front:</strong> if you learned this space before 2026, half of what you remember is
-        now wrong, and this lesson tells you exactly where.</p>
+        <p class="summary">Once a task needs an agent, the client asks <em>"which framework?"</em> In 2026 there are four
+        serious answers, and each changed shape in the last year. <strong>LangChain/LangGraph</strong> shipped stable 1.0.
+        <strong>OpenAI's Agents SDK</strong> is the production upgrade of the experimental Swarm. <strong>CrewAI</strong> pairs autonomous
+        Crews with deterministic Flows. Microsoft <strong>merged AutoGen and Semantic Kernel</strong> into one Agent
+        Framework. Today you learn what each one gives you and how to pick between them on real decision axes, not
+        hype.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: record a framework-boundary decision and the evidence that keeps the current synthetic workflow simple or earns an agent framework.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Defend a framework or the no-framework option against control, state, audit, and maturity needs.</p><details><summary>Check your reasoning</summary><p>Start by asking whether an agent is needed; then use explicit constraints rather than choosing a favorite.</p></details></section></noscript>
@@ -57,271 +54,287 @@
 
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
-        <h2>What an agent framework is — and why 2026 reset the board</h2>
-        <p>Strip away the branding and an <strong>agent orchestration framework</strong> is one thing: a library that
-        gives you the runtime and abstractions for building LLM agents — the agent loop, tool calling, state and memory,
-        and multi-agent coordination — so you don't hand-roll that plumbing yourself. Every framework on today's board
-        wraps the same beating heart, the <strong>agent loop</strong>: send a request to the model, handle any tool
-        calls it asks for or return the final answer, and repeat until the task is done. What differs is everything built
-        <em>around</em> that loop — how you define agents, how they hand work to each other, how state persists, and how
-        much explicit control the framework hands you versus hides.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the two stale-memory traps, and the four names on the board</summary>
-        <p>Here is the trap you must not fall into. If your mental model of this space predates 2026 — or if you let a
-        model trained before 2026 seed your answer — you will describe it wrong in two specific ways. First, you'll talk
-        about <strong>AutoGen</strong> and <strong>Semantic Kernel</strong> as two separate, live Microsoft frameworks.
-        They aren't anymore: Microsoft unified them into one <strong>Agent Framework</strong> that went GA on
-        2026-04-03, and AutoGen is now a legacy/migration source. Second, you'll describe <strong>LangChain</strong> as
-        a pre-1.0 "chains" library. It isn't: LangChain and LangGraph both shipped stable <strong>1.0 on
-        2025-10-22</strong>, re-centered on the agent loop. Getting these two facts wrong in front of a client instantly
-        marks you as out of date, so we anchor the whole day on the current, verified state of the board.</p>
-        <p>The 2026 landscape has four names worth knowing: <strong>LangChain/LangGraph</strong>, the <strong>OpenAI
-        Agents SDK</strong>, <strong>CrewAI</strong>, and the <strong>Microsoft Agent Framework</strong>. They are not
-        interchangeable, and they are not ranked — each makes a different bet about the control model, provider lock-in,
-        and enterprise features you get. Your job is not to have a favorite; it's to map the client's constraints onto
-        the framework whose bets match. We'll take them one at a time, then turn the differences into a decision
-        procedure you can run at a whiteboard.</p>
-        </details>
+        <h2>What an agent framework gives you</h2>
+        <p>An <strong>agent orchestration framework</strong> is a library that gives you the runtime and building blocks
+        for LLM agents: the agent loop, tool calling, state and memory, and coordination between agents, so you don't
+        hand-roll that plumbing.</p>
+        <p>Every framework wraps the same <strong>agent loop</strong>: send a request to the model, handle any tool calls
+        it asks for or return its final answer, and repeat until the task is done. What differs is everything
+        <em>around</em> the loop: how you define agents, how they hand work to each other, how state persists, and how
+        much control the framework gives you.</p>
+        <p>Four names matter in 2026: <strong>LangChain/LangGraph</strong>, the <strong>OpenAI Agents SDK</strong>,
+        <strong>CrewAI</strong> and the <strong>Microsoft Agent Framework</strong>. They are not ranked; each makes a
+        different bet, and your job is to match the client's constraints to it. Beware stale memory, yours or a model's:
+        AutoGen and Semantic Kernel are no longer two live frameworks, and LangChain is no longer a pre-1.0 "chains"
+        library.</p>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: The 2026 version board, and the two stale traps · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>The 2026 version board, and the two stale traps</h2>
+        <p><em>Keep this list handy for when a client quotes a version or a date.</em></p>
+        <p>Two corrections come up most. "Use AutoGen or Semantic Kernel": both were unified into the Microsoft Agent
+        Framework, and AutoGen is now a migration source. "LangChain is a pre-1.0 chains library": LangChain and LangGraph
+        shipped stable 1.0, re-centered on the agent loop.</p>
+        <ul>
+          <li><b>LangChain 1.0 and LangGraph 1.0</b>: both GA on <b>2025-10-22</b>, with the <code>create_agent</code>
+          loop, middleware and standard content blocks on the LangGraph durable runtime. LangGraph has since moved to its
+          1.2 line (current patch <b>1.2.25</b>, 2026-12-01). Current <code>langchain</code> (1.5.x, from 2026-11-11)
+          needs Python <b>3.11+</b>; LangGraph still allows 3.10.</li>
+          <li><b>OpenAI Agents SDK</b>: the production successor to the experimental <b>Swarm</b>. Its primitives are
+          agents, handoffs, guardrails, sessions and tracing, and it reaches other providers through LiteLLM and
+          Any-LLM.</li>
+          <li><b>CrewAI 1.15</b>: current stable patch <b>1.15.48</b> (2026-12-02); 1.15.1 (2026-06-27) was this lesson's
+          June snapshot. Standalone, independent of LangChain, with autonomous Crews and deterministic Flows. Python
+          <code>&gt;=3.10,&lt;3.14</code>.</li>
+          <li><b>Microsoft Agent Framework 1.0</b>: GA <b>2026-04-03</b>. The merge of AutoGen and Semantic Kernel, with
+          Agents and graph-based Workflows. AutoGen is now legacy, a migration source. The current Python package, 1.26.0
+          (2026-11-12), needs Python <b>3.11+</b>.</li>
+        </ul>
+        <p>Framework facts verified 2026-07; the LangGraph, LangChain, CrewAI and Agent Framework versions rechecked
+        2026-12-02 UTC.</p>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Framework 1</div>
-        <h2>LangChain + LangGraph 1.0: a loop on a durable runtime</h2>
-        <p>LangChain and LangGraph reached their first stable major versions <strong>together on 2025-10-22</strong>, and
-        LangGraph 1.0 is billed as the first stable major release in the "durable agent framework" space after a
-        year-plus of real production adoption. That simultaneity is the tell: these are not competitors you choose
-        between but <strong>two layers of one stack</strong>. The mistake is to imagine LangChain-versus-LangGraph as a
-        fork in the road. It's a staircase — you start high and drop down when you need to.</p>
-        <p>The high layer is LangChain's new <strong><code>create_agent</code></strong> abstraction, pitched as "the
-        fastest way to build an agent with any model provider." It runs exactly the simple loop we named a moment ago:
-        send the request to the model, handle its tool calls or return the final answer, repeat. On top of that loop
-        1.0 adds two things worth memorizing. <strong>Middleware</strong> is a set of customizable hooks throughout
-        agent execution — for example, a human-in-the-loop gate that lets a person approve, edit, or reject a tool call
-        before it runs, or automatic context-summarization to keep the window under control. And <strong>standard
-        content blocks</strong> give you consistent content types — reasoning traces, citations, tool calls — across
-        providers, so you can swap the underlying model without rewriting the code that parses its output.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: dropping down to the LangGraph durable runtime</summary>
-        <p>The low layer is the <strong>LangGraph durable runtime</strong>, and this is the piece clients under-rate.
-        LangChain agents are <em>built on</em> LangGraph, so when the high-level API stops being enough you drop into an
-        explicit graph with built-in persistence, resumable state, and human-in-the-loop control. The practical FDE
-        reading: reach for <code>create_agent</code> to move fast on the common case, and descend to LangGraph when the
-        task needs a long-running, checkpointed, resumable process rather than a single loop. Same stack, two altitudes
-        — you don't migrate frameworks to get durability, you just go one layer down.</p>
-        </details>
+        <h2>LangChain and LangGraph 1.0: one stack, two layers</h2>
+        <p>LangChain and LangGraph reached stable 1.0 <strong>together, on 2025-10-22</strong>. They are not rivals but
+        <strong>two layers of one stack</strong>: you start high and drop down when you need to.</p>
+        <p>The high layer is LangChain's <strong><code>create_agent</code></strong>, "the fastest way to build an agent
+        with any model provider." It runs the simple loop, and 1.0 adds two things on top.</p>
+        <ul>
+          <li><strong>Middleware</strong>: hooks throughout the agent's run, such as a human-in-the-loop gate to approve,
+          edit or reject a tool call, or automatic summarization to keep the context window in check.</li>
+          <li><strong>Standard content blocks</strong>: the same content types (reasoning traces, citations, tool calls)
+          from every provider, so you can swap the model without rewriting the code that reads its output.</li>
+        </ul>
+        <p>The low layer is the <strong>LangGraph durable runtime</strong>. LangChain agents are built on it, so when the
+        loop is not enough you drop into an explicit graph with built-in persistence, resumable state and
+        human-in-the-loop control. Move fast with <code>create_agent</code>; go down to LangGraph for a long-running,
+        checkpointed process. You get durability without changing frameworks.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Framework 2</div>
         <h2>OpenAI Agents SDK: five primitives, and it isn't OpenAI-only</h2>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: from Swarm to a supported SDK</summary>
-        <p>The <strong>OpenAI Agents SDK</strong> is a deliberately lightweight, production-ready framework, and OpenAI is
-        explicit about its lineage: it's "a production-ready upgrade of our previous experimentation for agents,
-        Swarm." If someone on the client team remembers Swarm as a fun experiment they couldn't ship, this is the
-        answer to "what happened to it" — Swarm grew up into a supported SDK. The design philosophy is minimalism: a
-        small set of primitives you compose, rather than a large framework you configure.</p>
-        </details>
-        <p>There are five primitives, and they're worth holding as a set. <strong>Agents</strong> are LLMs equipped with
-        instructions and tools. <strong>Handoffs</strong> let one agent delegate to another (the star of the next step).
-        <strong>Guardrails</strong> validate inputs and outputs — the checkpoints that catch a bad request before it
-        runs or a bad answer before it ships. <strong>Sessions</strong> provide persistent conversation memory across
-        turns. And running underneath all of it is <strong>built-in tracing</strong> for visualizing and debugging what
-        the agents actually did — which, on a multi-agent system, is the difference between a bug you can see and a bug
-        you can only guess at.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the default is OpenAI, the ceiling is not</summary>
-        <p>Now the fact that saves you from a real misconception. The SDK <em>defaults</em> to OpenAI's Responses API,
-        which makes it look like an OpenAI-lock-in play — but it is <strong>not OpenAI-only</strong>. It ships extension
-        points for other providers through <strong>LiteLLM</strong> and <strong>Any-LLM</strong> adapters, so you can
-        point the same agents at non-OpenAI models. That distinction matters enormously on an engagement: "OpenAI's
-        SDK" does not mean "you must run OpenAI models forever." When a client worries about being trapped on one
-        vendor, this is the nuance you bring — the default is OpenAI, the ceiling is not.</p>
-        </details>
+        <p>The <strong>OpenAI Agents SDK</strong> is a lightweight, production-ready framework. OpenAI calls it "a
+        production-ready upgrade of our previous experimentation for agents, Swarm." It is a small set of primitives you
+        compose.</p>
+        <ul>
+          <li><strong>Agents</strong>: LLMs with instructions and tools.</li>
+          <li><strong>Handoffs</strong>: one agent delegates to another (the next chapter).</li>
+          <li><strong>Guardrails</strong>: checks that validate inputs and outputs.</li>
+          <li><strong>Sessions</strong>: conversation memory that persists across turns.</li>
+          <li><strong>Tracing</strong>, built in: a record of what the agents did, so you can see a multi-agent bug
+          instead of guessing at it.</li>
+        </ul>
+        <p>The SDK <em>defaults</em> to OpenAI's Responses API, which makes it look like lock-in. It is <strong>not
+        OpenAI-only</strong>: adapters for <strong>LiteLLM</strong> and <strong>Any-LLM</strong> let the same agents drive
+        other providers' models. When a client fears vendor lock-in, that is your answer: the default is OpenAI, the
+        ceiling is not.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">The delegation trick</div>
         <h2>Handoffs are just tool calls the model chooses</h2>
-        <p>Handoffs deserve their own beat because they demystify multi-agent systems entirely. In the OpenAI Agents
-        SDK, a <strong>handoff</strong> — one agent transferring control to another — is implemented as a
-        <strong>tool exposed to the LLM</strong>. Concretely: a handoff to an agent named "Refund Agent" surfaces to the
-        model as a tool named <code>transfer_to_refund_agent</code>. The model doesn't invoke some special orchestration
-        machinery; it simply <em>calls a tool</em>, and that tool call routes the conversation to the other agent.</p>
-        <div class="ix-handoff" data-core-interaction></div>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why routing collapses into tool selection</summary>
-        <p>Sit with why that's elegant. Routing and delegation — the thing that sounds like the hard, magical part of
-        "multi-agent AI" — collapses into the exact same mechanism you already learned for tool calling. The model
-        looks at the conversation, decides "this is a refund question," and chooses the <code>transfer_to_refund_agent</code>
-        tool the way it would choose a <code>search_docs</code> tool. There is no separate router model, no rules
-        engine deciding who handles what: the orchestrating LLM makes the routing decision as one more tool selection.
-        Once you see it this way, a triage-plus-specialists system stops being intimidating — it's a handful of agents,
-        each exposed to the others as a transfer tool.</p>
-        </details>
+        <p>In the OpenAI Agents SDK, a <strong>handoff</strong>, one agent passing control to another, is a
+        <strong>tool exposed to the model</strong>. A handoff to an agent named "Refund Agent" shows up to the model as a
+        tool called <code>transfer_to_refund_agent</code>. To delegate, the model simply calls that tool, and the call
+        routes the conversation to the other agent.</p>
+        <p>That takes the magic out of multi-agent systems. No separate router model or rules engine decides who handles
+        what. The model decides "this is a refund question" and picks <code>transfer_to_refund_agent</code> the way it
+        would pick a <code>search_docs</code> tool. So everything you know about tool calling, guardrails and tracing
+        applies to delegation too. Keep that as your baseline: CrewAI and Microsoft answer the same question in their own
+        way.</p>
+        <div class="ix-predict" data-core-interaction
+          data-q="A triage agent built with the OpenAI Agents SDK has two handoffs: one to 'Refund Agent' and one to 'Shipping Agent.' A customer writes 'I was charged twice for the same order.' What does the model actually do to route this, and how do you debug it if it picks the wrong agent?"
+          data-a="<b>It calls a tool.</b> Each handoff is exposed to the model as a tool, so the model routes by choosing <code>transfer_to_refund_agent</code> instead of <code>transfer_to_shipping_agent</code>, exactly as it would choose any other tool. No separate router decides. Debug a wrong route the way you debug a wrong tool choice, starting from the SDK's built-in tracing of what the agents did.">
+        </div>
         <button class="code-cta" type="button" data-modal="code-w03d3" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· handoff_router.py</span></button>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: handoffs as the baseline for every framework</summary>
-        <p>This is also the mental bridge to the other frameworks. Every multi-agent system on today's board is, under
-        the hood, answering the same question — <em>how does one agent decide to hand work to another?</em> — and the
-        OpenAI SDK gives the cleanest answer: it's a tool call, so it's governed by everything you already know about
-        tool calling, guardrails, and tracing. Hold that as your baseline as we look at how CrewAI and Microsoft frame
-        the same problem differently.</p>
-        </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="4">
         <div class="tag">Framework 3</div>
         <h2>CrewAI: autonomous Crews and deterministic Flows</h2>
-        <p><strong>CrewAI</strong> makes a bet the others don't state as sharply: it gives you <em>two</em> complementary
-        orchestration models and expects you to combine them. <strong>Crews</strong> are autonomous, role-based agent
-        collaboration — you define agents by <em>role, goal, and backstory</em> and let them collaborate with flexible,
-        model-driven decision-making. <strong>Flows</strong> are the opposite temperament: event-driven, deterministic
-        control with precise state management and conditional branching. The README says it plainly — "the true power of
-        CrewAI emerges when combining Crews and Flows." Crews for the parts where you want judgement; Flows for the parts
-        where you want guarantees.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: how Flows work, and why CrewAI is standalone</summary>
-        <p>The Flows machinery is concrete enough to picture. A Flow is built from decorated entry-point methods and
-        listener methods that fire when a prior method produces output, with <code>or</code> and <code>and</code>
-        operators to wait on multiple upstream steps, router-based conditional branching, and per-execution state that
-        is either unstructured, as a plain dictionary, or structured, as a Pydantic model. If that reads like an
-        event-driven workflow engine, that is exactly right — and the payoff is that you can embed an autonomous Crew
-        as a <em>step</em> inside a deterministic Flow, getting model judgement where you want it and hard control
-        everywhere else.</p>
-        <p>One grounding fact that changes how you position CrewAI to a client: it is a <strong>standalone
-        framework</strong>. The dated PyPI snapshot used for this lesson (<strong>1.15.1, 2026-06-27</strong>) describes CrewAI as "built
-        entirely from scratch — completely independent of LangChain or other agent frameworks," and it requires Python
-        <code>&gt;=3.10,&lt;3.14</code>. That independence is a genuine architectural choice, not marketing — it means
-        adopting CrewAI doesn't drag in the LangChain stack, and its dual Crews/Flows model is its own thing to learn on
-        its own terms. When a team asks "is this just a LangChain wrapper?", the answer is a clean no.</p>
-        </details>
+        <p><strong>CrewAI</strong> gives you <em>two</em> orchestration models and expects you to combine them.</p>
+        <ul>
+          <li><strong>Crews</strong> are autonomous, role-based teams. You define each agent by <em>role, goal and
+          backstory</em>, and the agents collaborate with flexible, model-driven decisions.</li>
+          <li><strong>Flows</strong> are the opposite temperament: event-driven, deterministic control with precise state
+          and conditional branching. Methods marked <code>@start()</code> begin a Flow, and methods marked
+          <code>@listen()</code> run when an earlier step produces output.</li>
+        </ul>
+        <p>As the README says, "the true power of CrewAI emerges when combining Crews and Flows": Crews where you want
+        judgement, Flows where you want guarantees.</p>
+        <p>CrewAI is also <strong>standalone</strong>, "built entirely from scratch" and "completely independent of
+        LangChain or other agent frameworks," in its PyPI page's words. Adopting it doesn't pull in the LangChain stack,
+        so "is this just a LangChain wrapper?" gets a clean no.</p>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: How a Flow runs, step by step · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>How a Flow runs, step by step</h2>
+        <p><em>Read this before you sketch a CrewAI Flow on a whiteboard with a client.</em></p>
+        <p>A Flow is an event-driven workflow. Its entry points are methods marked <code>@start()</code>. Its other steps
+        are methods marked <code>@listen()</code>, which fire when an earlier method produces output.</p>
+        <ul>
+          <li><strong>Several inputs</strong>: the <code>or_</code> and <code>and_</code> operators let one step listen to
+          more than one upstream step.</li>
+          <li><strong>Branching</strong>: a router method decides which path runs next.</li>
+          <li><strong>State</strong>: each run carries its own state, either unstructured as a plain dictionary or
+          structured as a Pydantic model.</li>
+        </ul>
+        <p>The payoff is that an autonomous Crew can run as one <em>step</em> inside a deterministic Flow. You get model
+        judgement where you want it and hard control everywhere else.</p>
+        <p>This lesson's dated snapshot is CrewAI <strong>1.15.1</strong> (2026-06-27); the current stable patch is
+        <strong>1.15.48</strong> (2026-12-02). Both need Python <code>&gt;=3.10,&lt;3.14</code>.</p>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Framework 4</div>
         <h2>Microsoft Agent Framework: AutoGen and Semantic Kernel, merged</h2>
-        <p>This is the framework most likely to trip up anyone running on pre-2026 memory, so read it carefully. The
-        <strong>Microsoft Agent Framework</strong> (pip package <code>agent-framework</code>, GA
-        <strong>2026-04-03</strong>) is the <strong>direct successor to BOTH AutoGen and Semantic Kernel</strong>, built
-        by the same teams. It didn't replace one with the other; it <em>merged</em> them. It takes AutoGen's simple
-        single- and multi-agent abstractions and combines them with Semantic Kernel's enterprise features — session
-        state, type safety, filters, telemetry — then adds graph-based <strong>Workflows</strong> for explicit
-        multi-agent orchestration. Two frameworks became one.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: Agents vs Workflows inside the Microsoft Agent Framework</summary>
-        <p>The internal split mirrors a distinction you're now seeing everywhere. Microsoft Agent Framework divides
-        capabilities into <strong>Agents</strong> — an LLM plus tools plus MCP access, aimed at open-ended,
-        conversational tasks — and <strong>Workflows</strong>, which are graph-based, type-safe routing with
-        checkpointing and human-in-the-loop for well-defined, multi-step processes. Agents for when you don't know the
-        path in advance; Workflows for when you do. And the framework hands you a piece of advice worth quoting to
-        every client: <strong>"if you can write a function to handle the task, do that instead of using an AI
-        agent."</strong> Even the vendor selling you the agent framework tells you not to reach for an agent when plain
-        code will do.</p>
-        </details>
-        <p>Now the fact you must not get wrong: <strong>AutoGen is legacy.</strong> Microsoft ships an official
-        <em>AutoGen-to-Agent-Framework migration guide</em> (the page is dated 2026-04-01), which confirms AutoGen is
-        now a migration <em>source</em>, not the recommended target for new work. So if a client says "we're building
-        on AutoGen" or "we're standardizing on Semantic Kernel," the correct, current guidance is: those have been
-        unified into the Microsoft Agent Framework, and new projects should target the merged framework and migrate
-        existing AutoGen code toward it. Saying "use AutoGen for new agents" in 2026 is the single clearest way to sound
-        a year out of date.</p>
+        <p>The <strong>Microsoft Agent Framework</strong> (pip package <code>agent-framework</code>, GA
+        <strong>2026-04-03</strong>) is the direct successor to <strong>both AutoGen and Semantic Kernel</strong>, built by
+        the same teams, which <em>merged</em> them. AutoGen's simple agent abstractions now sit beside Semantic Kernel's
+        enterprise features: session state, type safety, filters and telemetry.</p>
+        <p>It splits the work in two. <strong>Agents</strong> pair an LLM with tools and MCP access for open-ended,
+        conversational tasks. <strong>Workflows</strong> are graph-based, type-safe routing with checkpointing and
+        human-in-the-loop for well-defined multi-step processes.</p>
+        <p>The fact you must not get wrong: <strong>AutoGen is legacy.</strong> Microsoft publishes an official
+        <em>AutoGen to Agent Framework migration guide</em>. If a client says "we're building on AutoGen" or "we're
+        standardizing on Semantic Kernel," the current answer is that both now live in the Agent Framework: start new work
+        there and migrate AutoGen code toward it.</p>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="5">
+        <summary>Deeper: Practice: AutoGen or Semantic Kernel? · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Practice: AutoGen or Semantic Kernel?</h2>
+        <p><em>Try this to rehearse the answer a Microsoft shop will ask you for.</em></p>
+        <div class="ix-predict"
+          data-q="A client has an existing .NET and Semantic Kernel investment, needs type-safe, checkpointed, multi-step workflows with human-in-the-loop approvals, and is nervous about betting on anything 'experimental.' They ask you: AutoGen or Semantic Kernel, which do we build the new system on? What do you tell them?"
+          data-a="<b>Neither, as separate frameworks. Both were unified into the Microsoft Agent Framework (GA 2026-04-03).</b> Their Semantic Kernel enterprise features (session state, type safety, filters, telemetry) and AutoGen's agent abstractions now live in one SDK, and their needs map straight onto its graph-based <b>Workflows</b> (type-safe routing, checkpointing, human-in-the-loop). Point them at the merged <code>agent-framework</code> package and Microsoft's official AutoGen migration guide. Building new work on standalone AutoGen in 2026 means building on a legacy, migration-only source.">
+        </div>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">The decision</div>
-        <h2>Choosing: control model, lock-in, and enterprise features</h2>
-        <p>Four frameworks, one decision. The way to pick is not "which is best" — none dominates — but to score the
-        client's situation on a handful of <strong>decision axes</strong> and let the constraints choose. The first and
-        biggest axis is the <strong>control model</strong>: do you want an autonomous agent loop that decides its own
-        path, or an explicit graph/workflow where you specify the steps? Every framework on the board actually offers
-        <em>both</em> ends of this spectrum, which is the deepest pattern of the day — LangChain's <code>create_agent</code>
-        loop drops to LangGraph's explicit graph; CrewAI's autonomous Crews embed inside deterministic Flows; Microsoft's
-        open-ended Agents sit beside graph-based Workflows. The recurring shape is <em>"loop when you don't know the
-        path, graph when you do."</em> Pick the framework, then pick the altitude within it.</p>
-        <p>The second axis is <strong>provider lock-in</strong>. Is the framework provider-agnostic or vendor-first? The
-        OpenAI Agents SDK defaults to OpenAI but reaches other providers via LiteLLM/Any-LLM; LangChain's
-        <code>create_agent</code> is built to work "with any model provider" and its content blocks explicitly let you
-        swap models without rewriting parsing; CrewAI is standalone and independent of any single stack. The nuance,
-        which you now carry, is that "OpenAI's SDK" doesn't force OpenAI models forever — but the <em>default</em> path
-        of least resistance still points at each vendor's own models, and defaults quietly decide architectures.</p>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): AutoGen or Semantic Kernel?</summary>
-        <div class="ix-predict"
-          data-q="A client has an existing .NET and Semantic Kernel investment, needs type-safe, checkpointed, multi-step workflows with human-in-the-loop approvals, and is nervous about betting on anything 'experimental.' They ask you: AutoGen or Semantic Kernel — which do we build the new system on? What do you tell them?"
-          data-a="<b>Neither, as separate frameworks — both have been unified into the Microsoft Agent Framework (GA 2026-04-03).</b> Their Semantic Kernel enterprise features (session state, type safety, filters, telemetry) and AutoGen's agent abstractions now live in one SDK, and their needs map straight onto its graph-based <b>Workflows</b> (type-safe routing, checkpointing, human-in-the-loop). Point them at the merged <code>agent-framework</code> package and Microsoft's official AutoGen migration guide; building net-new on standalone AutoGen in 2026 is building on a legacy/migration source.">
-        </div>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the remaining axes on the scorecard</summary>
-        <p>The remaining axes round out the scorecard. <strong>Enterprise / state features</strong>: does it give you
-        durable persistence, checkpointing, session state, type safety, and telemetry out of the box (LangGraph's durable
-        runtime, Microsoft's Semantic-Kernel-derived features) or do you bolt those on? <strong>Ecosystem
-        maturity</strong>: LangChain/LangGraph's year-plus of production adoption before 1.0 versus newer entrants.
-        Score the client against these axes, and the "which framework" argument stops being a taste debate and becomes a
-        short, defensible mapping from their constraints to a choice.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): score a client against the frameworks</summary>
-        <div class="ix-frameworks"></div>
-        </details>
+        <h2>Choosing: score the client, don't crown a winner</h2>
+        <p>None of the four dominates. Score the client on a few <strong>decision axes</strong> and let the constraints
+        choose.</p>
+        <ul>
+          <li><strong>Control model.</strong> An autonomous loop that finds its own path, or an explicit graph where you set
+          the steps? Every framework offers both: <code>create_agent</code> drops to LangGraph, Crews run inside Flows,
+          Microsoft's Agents sit beside Workflows. <em>Loop when you don't know the path, graph when you do.</em></li>
+          <li><strong>Provider lock-in.</strong> LangChain works "with any model provider," the OpenAI SDK defaults to
+          OpenAI but reaches others, and CrewAI stands alone. Defaults still shape the architecture.</li>
+          <li><strong>Enterprise and state features.</strong> Durable persistence, checkpoints, type safety and telemetry
+          out of the box (LangGraph's runtime, Microsoft's Semantic Kernel features), or bolted on?</li>
+          <li><strong>Ecosystem maturity.</strong> LangGraph reached 1.0 after more than a year in production; newer
+          entrants have less of a track record.</li>
+        </ul>
+        <p>Scored this way, "which framework?" stops being a taste debate and becomes a defensible mapping from
+        constraints to a choice.</p>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="6">
+        <summary>Deeper: The four bets side by side · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>The four bets side by side</h2>
+        <p><em>Read this for a one-line summary of each framework to take into a client meeting.</em></p>
+        <ul>
+          <li><strong>LangChain/LangGraph</strong>: a fast loop over a durable runtime with more than a year of
+          production use behind it.</li>
+          <li><strong>OpenAI Agents SDK</strong>: five small primitives, handoffs as tool calls, and tracing built
+          in.</li>
+          <li><strong>CrewAI</strong>: a standalone engine that pairs autonomous Crews with deterministic Flows.</li>
+          <li><strong>Microsoft Agent Framework</strong>: AutoGen and Semantic Kernel in one SDK, with enterprise features
+          and graph Workflows.</li>
+        </ul>
+        <p>Match the client's control model, lock-in tolerance and enterprise needs to the framework whose bets fit. Be
+        ready to justify the pick on those axes, not on which name you've heard most.</p>
+        </div>
+      </details>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="6">
+        <summary>Deeper: Practice: score a client against the frameworks · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Practice: score a client against the frameworks</h2>
+        <p><em>Try this to run the scorecard once on a realistic ask.</em></p>
+        <div class="ix-predict"
+          data-q="A client wants an agent that drafts a claim summary, pauses for an adjuster to approve each payout recommendation, and resumes the next day where it left off. The team wants to keep its choice of model open. Score it on the axes: which framework, and which layer of it, fits?"
+          data-a="<b>Score it first.</b> Control model: the steps are known and must pause for approval, so this wants an explicit graph, not a free loop. State: it must persist and resume across days, with a human-in-the-loop gate. Lock-in: the model stays open. <b>LangChain on the LangGraph durable runtime</b> fits all three: persistence, resumable state and human-in-the-loop control, with any model provider. For a Microsoft shop, <b>Agent Framework Workflows</b> (checkpointing, human-in-the-loop) is also defensible. Either way, defend the pick on the axes, and first ask which parts are plain functions.">
+        </div>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="7">
         <div class="tag">The FDE move</div>
         <h2>The best framework is sometimes no framework</h2>
-        <p>Before any of this framework comparison matters, ask the question every one of these vendors quietly agrees
-        on. Microsoft says it out loud — <strong>"if you can write a function to handle the task, do that instead of
-        using an AI agent"</strong> — and it's the most valuable sentence in the whole landscape. An agent framework buys
-        you an autonomous, tool-calling, sometimes-multi-agent loop; that loop is worth it exactly when the path isn't
-        knowable in advance. When the path <em>is</em> knowable, an agent is slower, costlier, and less predictable than
-        the function you could have written. The first FDE instinct is not "which framework," it's <strong>"does this
-        task even need an agent?"</strong></p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: no universal winner — the four bets side by side</summary>
-        <p>When the answer is yes, the axes from the last step turn a religious debate into an engineering decision.
-        There's no universal winner: LangChain/LangGraph gives you a fast loop over a battle-tested durable runtime; the
-        OpenAI Agents SDK gives you five clean primitives and handoffs-as-tool-calls with tracing built in; CrewAI gives
-        you an independent Crews-plus-Flows engine that pairs autonomy with determinism; the Microsoft Agent Framework
-        gives you the unified AutoGen-plus-Semantic-Kernel enterprise story with graph Workflows. Match the client's
-        control model, lock-in tolerance, and enterprise needs to the framework whose bets fit — and be ready to justify
-        the pick on those axes, not on which name you've heard most.</p>
-        </details>
+        <p>Before you compare frameworks, ask the question the vendors quietly agree on. Microsoft's own guidance:
+        <strong>"if you can write a function to handle the task, do that instead of using an AI agent."</strong></p>
+        <p>An agent framework buys you an autonomous, tool-calling loop. That loop is worth its cost when the path can't be
+        known in advance. When it can, an agent is slower, costlier and less predictable than the function you could have
+        written. So the first FDE question is not "which framework?" It is <strong>"does this task even need an
+        agent?"</strong></p>
         <div class="callout mindset" data-core="optional">
           <div class="k">FDE mindset</div>
-          <p>When a client asks "which agent framework should we standardize on?", don't answer with a favorite. Answer
-          with three questions: <strong>Does this task even need an agent, or would a function do? Do we want an
-          autonomous loop or an explicit graph? And how much does provider-agnosticism and enterprise state actually
-          matter here?</strong> And keep your facts current — it's LangChain/LangGraph <em>1.0</em>, the OpenAI Agents
-          SDK (not Swarm), CrewAI's Crews <em>and</em> Flows, and the Microsoft Agent Framework that <em>merged</em>
-          AutoGen and Semantic Kernel. Getting the map right is half of getting the choice right.</p>
+          <p>When a client asks "which agent framework should we standardize on?", answer with three questions, not a
+          favorite. <strong>Does this task need an agent, or would a function do? Do we want an autonomous loop or an
+          explicit graph? How much do provider choice and enterprise state matter here?</strong> Then keep your facts
+          current: LangChain/LangGraph <em>1.0</em>, the OpenAI Agents SDK (not Swarm), CrewAI's Crews <em>and</em>
+          Flows, and the Microsoft Agent Framework that <em>merged</em> AutoGen and Semantic Kernel.</p>
         </div>
       </section>
 
       <section class="step" data-diagram="0" data-step="7">
         <div class="tag">On your cloud · the provider SDK</div>
-        <h2>Your spine is create_agent — defend it next to the cloud's own SDK</h2>
-        <p>This program builds on LangChain v1 <code>create_agent</code>. Each cloud also ships its own open-source
-        agent SDK and a managed runtime to deploy agents into, and when a client has standardized on that SDK, it is the
-        comparison you must be able to defend. Score it on the same axes — control model, lock-in, enterprise
-        features — and check where each runtime lets your LangChain agent run. Open your path; the other cloud stays as
-        an optional comparison.</p>
+        <h2>Each cloud ships its own agent SDK</h2>
+        <p>This program builds on LangChain's <code>create_agent</code>, but each cloud ships an open-source agent SDK of
+        its own. When a client has standardized on it, score it on the same axes. Open your path; the other cloud is an
+        optional comparison.</p>
 
         <details class="cloud-block" data-cloud="aws" open>
-          <summary><span class="cloud-tag">AWS</span>Strands Agents on AgentCore Runtime<span class="cloud-role"></span></summary>
-          <p><strong>Strands Agents</strong> is an open-source SDK initially released by AWS, built
-          <strong>model-first</strong>: an agent is a model, tools, and a prompt, and the model drives the loop. Strands
-          invokes the model with the prompt, context, and tool descriptions; if the model selects a tool, Strands runs it
-          and feeds the result back; repeat until the task is done — the same loop <code>create_agent</code> runs. Any
-          Python function becomes a tool with the <code>@tool</code> decorator, MCP servers plug in as tools, and
-          multi-agent work uses built-in <strong>Swarm, Graph, and Workflow</strong> patterns. It isn't Bedrock-only:
-          models in Amazon Bedrock, Anthropic, Ollama, and others through LiteLLM. To deploy, <strong>Amazon Bedrock
-          AgentCore Runtime</strong> is framework-agnostic: you wrap the agent in a <code>BedrockAgentCoreApp</code>
-          with an <code>@app.entrypoint</code> handler, and AWS documents that pattern for Strands, LangGraph, Google ADK,
-          and the OpenAI Agents SDK, with each user session in its own isolated microVM. The defensible comparison:
-          Strands buys tight AWS-service integration, but a LangGraph-based agent — which is what
-          <code>create_agent</code> builds — gets the same runtime through the same entrypoint. Same loop; different
-          defaults.</p>
+          <summary><span class="cloud-tag">AWS</span>Strands Agents<span class="cloud-role"></span></summary>
+          <p><strong>Strands Agents</strong> is an open-source SDK first released by AWS, built
+          <strong>model-first</strong>: an agent is a model, tools and a prompt, and the model directs its own steps.
+          Strands runs any tool the model selects, feeds back the result and repeats until the task is done: the same loop
+          <code>create_agent</code> runs.</p>
+          <p>Any Python function becomes a tool with the <code>@tool</code> decorator, MCP servers plug in as tools, and
+          multi-agent work uses built-in <strong>Swarm, Graph and Workflow</strong> patterns. It isn't Bedrock-only: it
+          runs models in Amazon Bedrock, Anthropic, Ollama and others through LiteLLM. What it buys over your spine is
+          tight integration with AWS services such as Lambda and Step Functions.</p>
+        </details>
+
+        <details class="cloud-block" data-cloud="gcp" open>
+          <summary><span class="cloud-tag">GCP</span>Agent Development Kit (ADK)<span class="cloud-role"></span></summary>
+          <p><strong>Agent Development Kit (ADK)</strong> is Google's open-source agent framework, available in Python,
+          TypeScript, Go and Java. It covers both ends of the control-model axis: <strong>workflow agents</strong> for
+          predictable pipelines, or agent-coordinated <strong>dynamic routing</strong> for adaptive behavior.</p>
+          <p>Specialist agents collaborate and delegate natively, and evaluation tools test an agent's execution
+          trajectory. It runs on Agent Runtime, Cloud Run or GKE. What it buys over your spine is the tightest fit with
+          Agent Runtime, Google's managed runtime for agents.</p>
+        </details>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="7">
+        <div class="tag">On your cloud · the managed runtime</div>
+        <h2>Your LangChain agent still runs on the cloud's runtime</h2>
+        <p>Each cloud also runs a managed runtime for agents. Before anyone asks you to rewrite in the cloud's SDK, check
+        how that runtime hosts a LangChain agent.</p>
+
+        <details class="cloud-block" data-cloud="aws" open>
+          <summary><span class="cloud-tag">AWS</span>Amazon Bedrock AgentCore Runtime<span class="cloud-role"></span></summary>
+          <p><strong>Amazon Bedrock AgentCore Runtime</strong> is framework-agnostic. You wrap the agent in a
+          <code>BedrockAgentCoreApp</code> with an <code>@app.entrypoint</code> handler, and AWS documents that pattern for
+          Strands, LangGraph, Google ADK and the OpenAI Agents SDK. Each user session runs in its own isolated microVM. A
+          LangGraph-based agent, which is what <code>create_agent</code> builds, gets the same runtime through the same
+          entrypoint as Strands. Same loop, different defaults.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="aws">
             <div class="ix-k">✓ Practice · defend the spine</div>
             <p class="ix-cloud-q">A client standardized on Strands asks whether your LangChain agent can run on their
@@ -340,19 +353,13 @@
         </details>
 
         <details class="cloud-block" data-cloud="gcp" open>
-          <summary><span class="cloud-tag">GCP</span>ADK on Agent Runtime<span class="cloud-role"></span></summary>
-          <p><strong>Agent Development Kit (ADK)</strong> is Google's open-source agent framework, available in Python,
-          TypeScript, Go, and Java. It covers both ends of the control-model axis: <strong>workflow agents</strong> for
-          predictable pipelines, or agent-coordinated <strong>dynamic routing</strong> for adaptive behavior, with native
-          multi-agent composition so specialist agents can collaborate and delegate, plus evaluation tools that test
-          execution trajectories. You deploy it to <strong>Agent Runtime (formerly Agent Engine)</strong> on Gemini
-          Enterprise Agent Platform — a fully managed runtime — or run it on Cloud Run or GKE. Agent Runtime grades its
-          framework support: ADK gets <strong>full integration</strong> (deploy with the <code>adk</code> CLI, or wrap the
-          agent in <code>AdkApp</code>); LangChain and LangGraph get <strong>managed templates</strong> in the Agent
-          Platform SDK, such as the <code>LangchainAgent</code> class; CrewAI and custom frameworks use a custom template
-          or any container that meets the runtime contract. The defensible comparison: ADK buys the deepest Agent
-          Platform integration, while your LangChain agent still has a documented, supported path onto the same runtime.
-          Same decision axes; different defaults.</p>
+          <summary><span class="cloud-tag">GCP</span>Agent Runtime<span class="cloud-role"></span></summary>
+          <p><strong>Agent Runtime</strong> (formerly Agent Engine) is the fully managed runtime on Gemini Enterprise Agent
+          Platform. It grades its framework support. ADK gets <strong>full integration</strong>: deploy with the
+          <code>adk</code> CLI, or wrap the agent in <code>AdkApp</code>. LangChain and LangGraph get <strong>managed
+          templates</strong> in the Agent Platform SDK, such as the <code>LangchainAgent</code> class. CrewAI and custom
+          frameworks use a custom template or any container that meets the runtime contract. Same decision axes, different
+          defaults.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="gcp">
             <div class="ix-k">✓ Practice · defend the spine</div>
             <p class="ix-cloud-q">A client standardized on ADK asks whether your LangChain agent can be deployed to Agent
@@ -376,25 +383,25 @@
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://www.langchain.com/blog/langchain-langgraph-1dot0" target="_blank" rel="noopener">LangChain — LangChain and LangGraph reach v1.0</a> — the 2025-10-22 release, the <code>create_agent</code> loop, middleware hooks, standard content blocks, and the LangChain-on-LangGraph durable runtime layering.</li>
-          <li><a href="https://openai.github.io/openai-agents-python/" target="_blank" rel="noopener">OpenAI Agents SDK — official docs</a> — the Swarm successor framing, the primitives (agents / handoffs / guardrails / sessions / tracing), and the LiteLLM / Any-LLM multi-provider extension points.</li>
-          <li><a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">OpenAI Agents SDK — Handoffs</a> — how a handoff to "Refund Agent" surfaces to the model as the <code>transfer_to_refund_agent</code> tool.</li>
-          <li><a href="https://github.com/crewAIInc/crewAI/blob/main/README.md" target="_blank" rel="noopener">crewAI — README</a> — Crews (autonomous, role-based) vs Flows (event-driven, deterministic), and "the true power of CrewAI emerges when combining Crews and Flows."</li>
-          <li><a href="https://docs.crewai.com/en/concepts/flows" target="_blank" rel="noopener">CrewAI — Flows</a> — <code>@start()</code>/<code>@listen()</code> methods, <code>or_</code>/<code>and_</code> operators, router branching, and unstructured vs Pydantic state.</li>
-          <li><a href="https://pypi.org/project/langchain/" target="_blank" rel="noopener">langchain — PyPI</a> — current release 1.5.2 (2026-11-18, accessed 2026-12-02 UTC); from 1.5.0 Python <code>&gt;=3.11</code>.</li>
-          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework — PyPI</a> — current release 1.26.0 (2026-11-12, accessed 2026-12-02 UTC); Python <code>&gt;=3.11</code>.</li>
-          <li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">langgraph — PyPI</a> — current patch 1.2.25 (2026-12-01, accessed 2026-12-02 UTC) on the 1.2 line; Python <code>&gt;=3.10</code>.</li>
-          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — June snapshot 1.15.1 (2026-06-27); current stable 1.15.48 (2026-12-02, accessed 2026-12-02 UTC); "built entirely from scratch — completely independent of LangChain," Python <code>&gt;=3.10,&lt;3.14</code>.</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework — Overview</a> — the successor to both AutoGen and Semantic Kernel, the Agents vs graph-based Workflows split, and "if you can write a function to handle the task, do that instead of using an AI agent."</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">Microsoft — AutoGen to Agent Framework migration guide</a> — confirms AutoGen is now a legacy/migration source, not the recommended target for new work.</li>
-          <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html" target="_blank" rel="noopener">AWS — Strands Agents (AWS Prescriptive Guidance)</a> — open-source SDK initially released by AWS, model-first design, Swarm / Graph / Workflow patterns, native MCP support (accessed 2026-10-14).</li>
-          <li><a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-an-open-source-ai-agents-sdk/" target="_blank" rel="noopener">AWS — Introducing Strands Agents, an Open Source AI Agents SDK</a> — model + tools + prompt, the agentic loop, the <code>@tool</code> decorator, and model providers (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/using-any-agent-framework.html" target="_blank" rel="noopener">AWS — Use any agent framework with AgentCore Runtime</a> — <code>BedrockAgentCoreApp</code> entrypoints for Strands, LangGraph, Google ADK, and the OpenAI Agents SDK (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html" target="_blank" rel="noopener">AWS — Host agent or tools with AgentCore Runtime</a> — framework-agnostic and model-flexible hosting with per-session microVM isolation (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/adk" target="_blank" rel="noopener">Google Cloud — Agent Development Kit</a> — open-source framework, workflow agents vs dynamic routing, multi-agent delegation, trajectory evaluation, languages, and where it runs (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime" target="_blank" rel="noopener">Google Cloud — Agent Runtime overview</a> — the managed runtime and its framework support levels: ADK full integration, LangChain/LangGraph SDK templates, custom containers (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/create-a-langchain-agent" target="_blank" rel="noopener">Google Cloud — Develop a LangChain agent on Agent Runtime</a> — the <code>LangchainAgent</code> template in the Agent Platform SDK (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">Google Cloud — Gemini Enterprise Agent Platform release notes</a> — "Agent Engine is now Agent Runtime" (accessed 2026-10-14).</li>
+          <li><a href="https://www.langchain.com/blog/langchain-langgraph-1dot0" target="_blank" rel="noopener">LangChain: LangChain and LangGraph reach v1.0</a>: the 2025-10-22 release, the <code>create_agent</code> loop, middleware hooks, standard content blocks, and the LangChain-on-LangGraph durable runtime layering.</li>
+          <li><a href="https://openai.github.io/openai-agents-python/" target="_blank" rel="noopener">OpenAI Agents SDK: official docs</a>: the Swarm successor framing, the primitives (agents / handoffs / guardrails / sessions / tracing), and the LiteLLM / Any-LLM multi-provider extension points.</li>
+          <li><a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">OpenAI Agents SDK: Handoffs</a>: how a handoff to "Refund Agent" surfaces to the model as the <code>transfer_to_refund_agent</code> tool.</li>
+          <li><a href="https://github.com/crewAIInc/crewAI/blob/main/README.md" target="_blank" rel="noopener">crewAI: README</a>: Crews (autonomous, role-based) vs Flows (event-driven, deterministic), and "the true power of CrewAI emerges when combining Crews and Flows."</li>
+          <li><a href="https://docs.crewai.com/en/concepts/flows" target="_blank" rel="noopener">CrewAI: Flows</a>: <code>@start()</code>/<code>@listen()</code> methods, <code>or_</code>/<code>and_</code> operators, router branching, and unstructured vs Pydantic state.</li>
+          <li><a href="https://pypi.org/project/langchain/" target="_blank" rel="noopener">langchain: PyPI</a>: current release 1.5.2 (2026-11-18, accessed 2026-12-02 UTC); from 1.5.0 Python <code>&gt;=3.11</code>.</li>
+          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework: PyPI</a>: current release 1.26.0 (2026-11-12, accessed 2026-12-02 UTC); Python <code>&gt;=3.11</code>.</li>
+          <li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">langgraph: PyPI</a>: current patch 1.2.25 (2026-12-01, accessed 2026-12-02 UTC) on the 1.2 line; Python <code>&gt;=3.10</code>.</li>
+          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai: PyPI</a>: June snapshot 1.15.1 (2026-06-27); current stable 1.15.48 (2026-12-02, accessed 2026-12-02 UTC); "built entirely from scratch — completely independent of LangChain," Python <code>&gt;=3.10,&lt;3.14</code>.</li>
+          <li><a href="https://learn.microsoft.com/en-us/agent-framework/overview/" target="_blank" rel="noopener">Microsoft Agent Framework: Overview</a>: the successor to both AutoGen and Semantic Kernel, the Agents vs graph-based Workflows split, and "if you can write a function to handle the task, do that instead of using an AI agent."</li>
+          <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">Microsoft: AutoGen to Agent Framework migration guide</a>: confirms AutoGen is now a legacy/migration source, not the recommended target for new work.</li>
+          <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html" target="_blank" rel="noopener">AWS: Strands Agents (AWS Prescriptive Guidance)</a>: open-source SDK initially released by AWS, model-first design, Swarm / Graph / Workflow patterns, native MCP support (accessed 2026-10-14).</li>
+          <li><a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-an-open-source-ai-agents-sdk/" target="_blank" rel="noopener">AWS: Introducing Strands Agents, an Open Source AI Agents SDK</a>: model + tools + prompt, the agentic loop, the <code>@tool</code> decorator, and model providers (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/using-any-agent-framework.html" target="_blank" rel="noopener">AWS: Use any agent framework with AgentCore Runtime</a>: <code>BedrockAgentCoreApp</code> entrypoints for Strands, LangGraph, Google ADK, and the OpenAI Agents SDK (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html" target="_blank" rel="noopener">AWS: Host agent or tools with AgentCore Runtime</a>: framework-agnostic and model-flexible hosting with per-session microVM isolation (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/adk" target="_blank" rel="noopener">Google Cloud: Agent Development Kit</a>: open-source framework, workflow agents vs dynamic routing, multi-agent delegation, trajectory evaluation, languages, and where it runs (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime" target="_blank" rel="noopener">Google Cloud: Agent Runtime overview</a>: the managed runtime and its framework support levels: ADK full integration, LangChain/LangGraph SDK templates, custom containers (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime/create-a-langchain-agent" target="_blank" rel="noopener">Google Cloud: Develop a LangChain agent on Agent Runtime</a>: the <code>LangchainAgent</code> template in the Agent Platform SDK (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/release-notes" target="_blank" rel="noopener">Google Cloud: Gemini Enterprise Agent Platform release notes</a>: "Agent Engine is now Agent Runtime" (accessed 2026-10-14).</li>
         </ul>
       </section>
 
@@ -408,11 +415,6 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Version cheat-sheet &amp; the stale-advice traps</div>
-          <div class="ac-meta">optional · +8 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">6 quick questions on the framework landscape</div>
@@ -431,37 +433,6 @@
 </main>
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 3 Day 3</footer>
-
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: version cheat-sheet &amp; the stale-advice traps</h2>
-    <p class="quiz-sub">Optional. ~8 minutes. The dates and names that mark you as current — or a year behind.</p>
-    <p><strong>Why this matters.</strong> Models (and engineers) trained before 2026 describe this space with two
-    confident errors: they treat AutoGen and Semantic Kernel as two separate live Microsoft frameworks, and they treat
-    LangChain as a pre-1.0 "chains" library. Both are wrong now. Memorize the corrections below and you'll never seed a
-    client conversation from stale memory.</p>
-    <div class="model-answer show">
-      <div class="ma-k">The 2026 version board (verified 2026-07; LangGraph, LangChain, CrewAI and Agent Framework versions rechecked 2026-12-02 UTC)</div>
-      <ul class="deliv-list">
-        <li><b>LangChain 1.0 + LangGraph 1.0</b> — both GA <b>2025-10-22</b>; <code>create_agent</code> loop + middleware + standard content blocks, layered on the LangGraph durable runtime. LangGraph has since moved to the 1.2 line: current patch <b>1.2.25</b> (2026-12-01). Current <code>langchain</code> (1.5.x, from 2026-11-11) needs Python <b>3.11+</b>; LangGraph still allows 3.10.</li>
-        <li><b>OpenAI Agents SDK</b> — the production successor to the experimental <b>Swarm</b>; primitives = agents / handoffs / guardrails / sessions / tracing; multi-provider via LiteLLM &amp; Any-LLM.</li>
-        <li><b>CrewAI 1.15</b> — current stable patch <b>1.15.48</b> (2026-12-02); 1.15.1 (2026-06-27) was this lesson's June snapshot; standalone (independent of LangChain); dual model of autonomous Crews + deterministic Flows; Python <code>&gt;=3.10,&lt;3.14</code>.</li>
-        <li><b>Microsoft Agent Framework 1.0</b> — GA <b>2026-04-03</b>; the <b>merge</b> of AutoGen + Semantic Kernel; Agents + graph-based Workflows; AutoGen is now legacy/migration-only. Current Python package 1.26.0 (2026-11-12) needs Python <b>3.11+</b>.</li>
-      </ul>
-    </div>
-    <p style="margin-top:14px"><strong>The two traps, stated as corrections.</strong> (1) "Use AutoGen or Semantic
-    Kernel" → both were unified into the <b>Microsoft Agent Framework</b> (GA 2026-04-03); there's an official AutoGen
-    migration guide, so AutoGen is a source, not a target. (2) "LangChain is a pre-1.0 chains library" → LangChain and
-    LangGraph shipped stable <b>1.0 on 2025-10-22</b>, re-centered on the agent loop. Say the current version out loud
-    and you've already out-classed the room.</p>
-    <p style="margin-top:14px"><strong>The pattern under the names.</strong> Every framework offers both an autonomous
-    loop and an explicit graph/workflow — LangChain→LangGraph, CrewAI Crews→Flows, MS Agents→Workflows. The portable
-    rule: <b>loop when you don't know the path, graph when you do</b> — and, per Microsoft, write a plain function when
-    you don't need an agent at all.</p>
-  </div>
-</div>
 
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
@@ -482,13 +453,13 @@
       <li>Name the four 2026 agent frameworks and state what each one actually is, with the lesson's dated 1.x snapshots labeled correctly</li>
       <li>Explain LangChain's <code>create_agent</code>-over-LangGraph layering and the OpenAI SDK's five primitives</li>
       <li>Describe handoffs as tool calls, CrewAI's Crews-vs-Flows split, and why AutoGen + Semantic Kernel are now one framework</li>
-      <li>Pick a framework for a given client by scoring control model, provider lock-in, and enterprise/state needs — and ask first whether an agent is even needed</li>
+      <li>Pick a framework for a given client by scoring control model, provider lock-in, and enterprise/state needs, after first asking whether an agent is even needed</li>
       <li>Produce a stack-onboarding note for the synthetic insurance project</li>
     </ul>
     <div class="ma-k">Deliverable — commit to your project repo</div>
     <ul class="deliv-list check">
       <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> for a task in your domain, whether it needs an agent at all — and why</li>
+      <li><b>①</b> for a task in your domain, whether it needs an agent at all, and why</li>
       <li><b>②</b> which of the four frameworks you'd pick for it, scored on control model + lock-in + enterprise needs</li>
       <li><b>③</b> one stale-advice trap (AutoGen/SK as separate, or LangChain as pre-1.0) and the current correction</li>
       <li><b>④</b> a stack-onboarding note: framework, runtime, tool/MCP boundary, state store, and owner, each labeled as a synthetic assumption</li>
@@ -531,7 +502,7 @@ def route_handoff(response):
 
 
 handoff = route_handoff(SYNTHETIC_RESPONSE)</pre></div>
-    <p class="cv-foot">The fixture shows the portable mechanism—handoff as tool selection—without importing an agent framework or contacting a provider.</p>
+    <p class="cv-foot">The fixture shows the portable mechanism, handoff as tool selection, without importing an agent framework or contacting a provider.</p>
   </div>
 </div>
 
@@ -604,25 +575,25 @@ window.QUIZ = {
     { type: "scq",
       stem: "A teammate says 'for the new Microsoft build let's use AutoGen for the agents and Semantic Kernel for the enterprise bits.' What's the current, correct guidance?",
       options: [
-        "That's right — they're two separate Microsoft frameworks you combine",
+        "That's right: they're two separate Microsoft frameworks you combine",
         "Use AutoGen only; Semantic Kernel was discontinued",
         "Both were unified into the Microsoft Agent Framework (GA 2026-04-03); build new work on the merged SDK and migrate AutoGen",
         "Neither is a Microsoft project" ],
       answer: 2,
-      explain: "As of 2026-04-03 the Microsoft Agent Framework is the direct successor to BOTH AutoGen and Semantic Kernel — merged into one SDK (AutoGen's agent abstractions + Semantic Kernel's enterprise features + graph Workflows). Microsoft ships an official AutoGen migration guide, so AutoGen is a legacy/migration source, not a target for new work." },
+      explain: "As of 2026-04-03 the Microsoft Agent Framework is the direct successor to BOTH AutoGen and Semantic Kernel, merged into one SDK (AutoGen's agent abstractions + Semantic Kernel's enterprise features + graph Workflows). Microsoft ships an official AutoGen migration guide, so AutoGen is a legacy/migration source, not a target for new work." },
     { type: "scq",
       stem: "In the OpenAI Agents SDK, how is a handoff from a triage agent to a 'Refund Agent' actually implemented?",
       options: [
         "A separate router model decides who handles the request",
-        "As a tool exposed to the LLM named transfer_to_refund_agent — the model routes by choosing that tool",
+        "As a tool exposed to the LLM named transfer_to_refund_agent; the model routes by choosing that tool",
         "By restarting the conversation with a new system prompt",
         "Through a hard-coded if/else rules engine" ],
       answer: 1,
-      explain: "Handoffs are implemented as tools: a handoff to 'Refund Agent' surfaces as a tool named transfer_to_refund_agent, so delegation/routing is just the orchestrating model choosing a tool — the same mechanism as any other tool call." },
+      explain: "Handoffs are implemented as tools: a handoff to 'Refund Agent' surfaces as a tool named transfer_to_refund_agent, so delegation/routing is just the orchestrating model choosing a tool, the same mechanism as any other tool call." },
     { type: "tf",
       stem: "The OpenAI Agents SDK can only drive OpenAI models.",
       answer: false,
-      explain: "False. It defaults to the OpenAI Responses API, but it is not OpenAI-only — it ships extension points for other providers via LiteLLM and Any-LLM adapters, so it can drive non-OpenAI models." },
+      explain: "False. It defaults to the OpenAI Responses API, but it is not OpenAI-only: it ships extension points for other providers via LiteLLM and Any-LLM adapters, so it can drive non-OpenAI models." },
     { type: "mcq",
       stem: "Which statements about the 2026 framework landscape are correct? (select all that apply)",
       options: [
@@ -643,8 +614,8 @@ window.QUIZ = {
       explain: "create_agent is LangChain's loop over LangGraph's durable runtime; an OpenAI SDK handoff is a tool call (transfer_to_...); CrewAI Flows are deterministic event-driven pipelines (Crews are the autonomous half); Microsoft Workflows are graph-based type-safe orchestration for well-defined multi-step processes." },
     { type: "open",
       stem: "In one or two sentences: a client asks 'which agent framework should we standardize on?' What should your FIRST response be, and what axes do you use to actually choose?",
-      hint: "There's a question that comes before 'which framework' — and choosing is a scorecard, not a favorite.",
-      model: "First ask whether the task even needs an agent — Microsoft's own guidance is 'if you can write a function to handle the task, do that instead of using an AI agent,' since agents only earn their cost when the path isn't knowable in advance. If it genuinely needs one, choose by scoring the client on decision axes — control model (autonomous loop vs explicit graph), provider lock-in (OpenAI-first-but-LiteLLM vs provider-agnostic vs standalone), enterprise/state features, and ecosystem maturity — rather than picking a favorite." }
+      hint: "There's a question that comes before 'which framework', and choosing is a scorecard, not a favorite.",
+      model: "First ask whether the task even needs an agent. Microsoft's own guidance is 'if you can write a function to handle the task, do that instead of using an AI agent,' since agents only earn their cost when the path isn't knowable in advance. If it genuinely needs one, choose by scoring the client on decision axes (control model: autonomous loop vs explicit graph; provider lock-in: OpenAI-first-but-LiteLLM vs provider-agnostic vs standalone; enterprise/state features; ecosystem maturity) rather than picking a favorite." }
   ]
 };
 </script>
