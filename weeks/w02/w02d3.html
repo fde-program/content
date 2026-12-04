@@ -199,8 +199,8 @@
         returns one precise relevance score. That is far more accurate, too expensive for a whole corpus, and affordable
         across 100 candidates.</p>
         <p>The gain is measurable. Pinecone's cascading retrieval runs dense and sparse in parallel, then re-ranks the
-        merged list; rerankers improved results by <strong>up to 48%, and 24% on average, over dense-only
-        search</strong>.</p>
+        merged list. On Pinecone's own benchmark runs, rerankers improved results by <strong>up to 48%, and 24% on
+        average, over dense-only search</strong>. Quote it as a benchmark result, not a guarantee.</p>
         <div class="ix-retrieve" data-scenario="apikey" data-mode="rerank" data-core-interaction></div>
         <button class="code-cta" type="button" data-modal="code-d3"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· retrieve.py</span></button>
       </section>
@@ -458,7 +458,7 @@ window.DIAGRAM = {
 
     // stage 2: re-rank
     { id:"rerank", step:6, x:110, y:404, w:280, h:64, label:"CROSS-ENCODER re-rank\n(Cohere Rerank 3.5, 4096-tok)\nSTAGE 2 — restores PRECISION",
-      detail:"A cross-encoder feeds query + each candidate jointly through a transformer for a precise relevance score — too costly for the whole corpus, affordable over ~100. Pinecone cascading retrieval: up to 48% (avg 24%) better than dense-only." },
+      detail:"A cross-encoder feeds query + each candidate jointly through a transformer for a precise relevance score — too costly for the whole corpus, affordable over ~100. Pinecone cascading retrieval: up to 48% (avg 24%) better than dense-only on Pinecone's own benchmarks." },
     { id:"final", step:6, x:170, y:486, w:160, h:44, label:"final top-k → LLM" },
 
     // variations
