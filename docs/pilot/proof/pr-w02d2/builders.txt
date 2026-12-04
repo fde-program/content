@@ -1,0 +1,10 @@
+# branch claude/rewrite-w02d2 at 7ed3666
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/content-check.cjs w02d2
+
+w02d2 (rewritten): 10 chapters, 7 deep dives, required text 1606 words AWS / 1590 GCP, longest chapter 224
+  0 errors, 0 warnings
+exit 0

@@ -1,0 +1,27 @@
+{
+  "pr": null,
+  "audited": "2026-12-04",
+  "size": "feature + slim spec (the spec and reviewer note is `next/tools/rewritten/w02d2.md`)",
+  "files": 9,
+  "lines": 677,
+  "criteria": [
+    "AC-CHECK-2"
+  ],
+  "claims": 7,
+  "claims_without_proof": 0,
+  "unproven": [],
+  "principles": {
+    "checks-before-prompts": "skipped: code changed with no test added or changed",
+    "intent-you-can-run": "skipped: criteria with no test: AC-CHECK-2",
+    "small-slices": "followed",
+    "proof-not-reading": "followed",
+    "short-judgment-review": "check by hand",
+    "people-own-the-gates": "followed",
+    "shared-skills": "followed"
+  },
+  "skipped": [
+    "checks-before-prompts",
+    "intent-you-can-run"
+  ],
+  "ref": "claude/rewrite-w02d2@dd25e2b"
+}
