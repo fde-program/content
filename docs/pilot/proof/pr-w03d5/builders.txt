@@ -1,0 +1,10 @@
+# branch claude/rewrite-w03d5 at 87613e8
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0
+$ node next/tools/content-check.cjs w03d5
+
+w03d5 (rewritten): 11 chapters, 5 deep dives, required text 1602 words AWS / 1604 GCP, longest chapter 239
+  0 errors, 0 warnings
+exit 0
