@@ -38,16 +38,15 @@
         <div class="meta">
           <span><b>Week 2</b> · Day 2</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 2 interactions · 7-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 2 interactions · 7-Q check</span>
+          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path (reading, diagram, two interactions and the check) fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 2 interactions · 7-Q check</span>
+          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path (reading, diagram, two interactions and the check) fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 2 interactions · 7-Q check</span>
         </div>
-        <p class="summary">Yesterday you chunked documents; today you make those chunks <em>findable</em>. An
-        <strong>embedding</strong> turns a piece of text into one fixed-length list of numbers — a vector — and a
-        <strong>vector store</strong> is the database that holds millions of them and answers "what's closest to this?"
-        in milliseconds. Every retrieval decision an FDE makes downstream — quality, speed, memory, monthly bill — is
-        set here, by four small choices: how long the vector is, how you measure closeness, how you index, and where you
-        store it. The panel on the right builds the whole pipeline one stage at a time. Get these four right and RAG
-        works; get them wrong and no amount of prompt tuning saves you.</p>
+        <p class="summary">Yesterday you chunked documents. Today you make those chunks <em>findable</em>. An
+        <strong>embedding</strong> turns a piece of text into one fixed-length list of numbers, a vector. A
+        <strong>vector store</strong> holds millions of them and answers "what's closest to this?" in milliseconds.
+        Four small choices made here set retrieval quality, speed, memory and the monthly bill: how long the vector is,
+        how you measure closeness, how you index, and where you store it. Get them right and RAG works. Get them wrong
+        and no amount of prompt tuning saves you.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: record the selected embedding dimensions, distance metric, index shape, metadata fields, and cost/quality rationale for the synthetic corpus.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Select embedding dimensions, similarity, index, and storage for the synthetic corpus.</p><details><summary>Check your reasoning</summary><p>The dimensions must fit the chosen index; measure recall, latency, and storage instead of assuming bigger is better.</p></details></section></noscript>
@@ -55,87 +54,76 @@
 
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
-        <h2>One model turns text into one fixed-length vector</h2>
-        <p>Start with the single operation everything else hangs on. An <strong>embedding model</strong> takes a piece of
-        text — a chunk, a query, a product description — and returns a <strong>fixed-length vector</strong>: an ordered
-        list of floating-point numbers. "Fixed-length" is the part to hold onto. Whether you feed it one word or a full
-        page, the output is the <em>same</em> length every time. The worked example on this page, <strong>Amazon Titan Text Embeddings V2</strong>
-        (on AWS Bedrock), makes this concrete: it returns <strong>1,024</strong> numbers by default — and you can request
-        <strong>512</strong> or <strong>256</strong> instead — accepting up to <strong>8,192 input tokens</strong> per call.</p>
-        <p>So the FDE framing for today is deliberately narrow. You are not training embedding models; you are
-        <em>operating</em> them. Four operational choices flow from this one vector: <strong>how many dimensions</strong>
-        it should have, <strong>which similarity metric</strong> ranks it, <strong>which index</strong> makes the search
-        fast at scale, and <strong>which vector store</strong> you run it in. Each choice trades quality against cost and
-        speed, and — critically — several of them are <em>locked at index-creation time</em>, so getting them right up
-        front is cheaper than discovering them in production. The rest of the reading walks those four choices in order.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why a vector turns search into math</summary>
-        <p>Why bother? Because once text is a vector, "related meaning" becomes "near in space," and "find me relevant
-        documents" becomes a math problem a computer can do fast: rank every stored vector by its distance to the query
-        vector and return the closest. That is the entire mechanical basis of semantic search and of the retrieval half
-        of RAG. The model does the hard part — mapping language into a geometry where distance tracks meaning — and your
-        job is to manage the consequences of that geometry.</p>
-        </details>
+        <h2>An embedding turns text into a point in space</h2>
+        <p>An <strong>embedding model</strong> takes a piece of text (a chunk, a query, a product description) and
+        returns a <strong>fixed-length vector</strong>: an ordered list of numbers. Fixed length is the part to hold
+        onto. Feed it one word or a full page and the output is the same length every time. Today's worked example is
+        <strong>Amazon Titan Text Embeddings V2</strong> on Bedrock. It returns <strong>1,024</strong> numbers by
+        default, or <strong>512</strong> or <strong>256</strong> if you ask, and accepts up to <strong>8,192 input
+        tokens</strong> per call.</p>
+        <p>Once text is a vector, related meaning becomes nearness in space. Finding relevant documents becomes math:
+        rank every stored vector by its distance to the query vector and return the closest. That is how semantic search
+        works, and it is the retrieval half of RAG.</p>
+        <p>You won't train embedding models. You <em>operate</em> them, and that comes down to four choices: how many
+        <strong>dimensions</strong> the vector has, which <strong>similarity metric</strong> ranks it, which
+        <strong>index</strong> makes search fast, and which <strong>vector store</strong> holds it. Each trades quality
+        against cost and speed. Several are locked when you create the index, so getting them right up front is far
+        cheaper than finding out in production.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Choice 1 · dimensionality</div>
-        <h2>Dimensionality is a budget decision, not a "bigger is better" one</h2>
-        <p>The length of the vector — its <strong>dimensionality</strong> — is your first lever. More dimensions can
-        capture more nuance, and that is exactly why Titan V2 at its full <strong>1,024</strong> dims scores higher than
-        the same model truncated to <strong>512</strong> or <strong>256</strong>. But every extra dimension
-        is a real cost paid on every vector you ever store: more <strong>storage</strong> on disk, more
-        <strong>memory</strong> in the index, and more <strong>compute</strong> per comparison. Double the dimensions and
-        you roughly double the bytes for your entire corpus.</p>
+        <h2>Dimensionality is a budget decision, not "bigger is better"</h2>
+        <p>The vector's length, its <strong>dimensionality</strong>, is your first lever. More dimensions can capture
+        more nuance. That is why Titan V2 at its full 1,024 scores a little higher than the same model cut to 512 or
+        256.</p>
+        <p>But you pay for every dimension on every vector you store: more <strong>storage</strong> on disk, more
+        <strong>memory</strong> in the index and more <strong>compute</strong> per comparison. A million chunks at
+        1,024 dimensions take four times the space of a million at 256, and every distance calculation has four times
+        as many numbers to work through. When a client asks why their vector database is expensive or slow, "we picked
+        the biggest embedding by reflex" is a common answer.</p>
+        <p>There is a hard ceiling too. The most popular Postgres extension for vectors won't build its fast index past
+        <strong>2,000 dimensions</strong>, a trap this lesson comes back to. So size the vector against a budget, the
+        way you sized the context window on Day 1: how good, at what cost, and will the index accept it?</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: what a big vector costs, and the index ceiling</summary>
-        <p>That cost is the part beginners ignore and FDEs lead with. A million chunks at 1,024 float dimensions is a very
-        different memory and infrastructure footprint than a million at 256 — and the search itself is slower because
-        every distance calculation has four times as many numbers to chew through. When a client asks why their vector
-        database is expensive or their latency is creeping up, "we picked the biggest embedding by reflex" is one of the
-        most common answers.</p>
-        <p>There is also a hard ceiling lurking here that catches teams off guard: <strong>dimensionality can exceed an
-        index's limits.</strong> As you'll see in a moment, the most popular Postgres extension for vectors won't build
-        its fast index on vectors beyond <strong>2,000 dimensions</strong> — so a raw 3,072-dim model is out unless you
-        shorten it. Titan V2 at 1,024 sits comfortably under that cap, which is one reason its default is convenient. So
-        dimensionality is never just "how good is it?" — it's "how good, at what storage and memory cost, and will my
-        chosen index even accept it?" Decide it against a budget, the same way you sized the context window on Day 1.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): 5M chunks at 1,024 dims — what first?</summary>
+          <summary>Practice: 5M chunks at 1,024 dimensions, what to check first</summary>
+        <p><em>Try this before you size a real corpus: it is the first question an expensive, slow vector store
+        raises.</em></p>
         <div class="ix-predict"
-          data-q="A team picks Titan V2 at its full 1,024 dims for a 5-million-chunk corpus 'to be safe,' then complains storage and query latency are both high. What's the first thing you'd investigate — before changing the model?"
-          data-a="Whether the <b>dimensionality</b> is buying quality they actually need. 1,024 dims means four times the storage and per-comparison compute of 256 across <i>all 5M</i> vectors. The FDE move is to measure retrieval quality at a <b>shorter</b> dimension — Titan V2 is built for exactly this (512 keeps ~99%, 256 ~97% of the accuracy) — and keep the smaller vector if quality holds. Bigger embeddings are a cost decision, not a free upgrade.">
+          data-q="A team picks Titan V2 at its full 1,024 dims for a 5-million-chunk corpus 'to be safe,' then complains storage and query latency are both high. What's the first thing you'd investigate, before changing the model?"
+          data-a="Whether the <b>dimensionality</b> is buying quality they actually need. 1,024 dims means four times the storage and per-comparison compute of 256, across <i>all 5M</i> vectors. The FDE move is to measure retrieval quality at a <b>shorter</b> dimension (Titan V2 is built for this: 512 keeps about 99% of the accuracy, 256 about 97%) and keep the smaller vector if quality holds. Bigger embeddings are a cost decision, not a free upgrade.">
         </div>
         </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Choice 1b · Matryoshka</div>
-        <h2>You can shorten the vector — by design</h2>
-        <p>Here is the lever that makes dimensionality genuinely tunable instead of fixed at the model's default. Titan
-        Text Embeddings V2 was <strong>trained so you can shorten the vector</strong> — keeping the leading numbers and
-        dropping the rest — <em>without</em> the embedding losing its concept-representing properties. You request a
-        shorter vector by passing the <code>dimensions</code> parameter (1024, 512, or 256), and you get back a smaller,
-        faster, cheaper-to-store embedding that still works.</p>
+        <h2>You can shorten the vector, by design</h2>
+        <p>Titan Text Embeddings V2 was <strong>trained so you can shorten its vector</strong>: keep the leading
+        numbers, drop the rest, and the embedding still represents the same concepts. You ask for a shorter vector with
+        the <code>dimensions</code> parameter (1024, 512 or 256) and get back a smaller embedding that is faster to
+        search and cheaper to store.</p>
+        <p>The numbers to quote to a skeptical client: cut to <strong>512</strong> dimensions, Titan V2 keeps about
+        <strong>99%</strong> of its full accuracy, and at <strong>256</strong> about <strong>97%</strong>. That is a
+        vector four times smaller for a few points of quality.</p>
+        <p>One warning. Titan returns a normalized vector by default (<code>normalize: true</code>). If you cut a vector
+        <strong>yourself</strong> after generation instead of using the <code>dimensions</code> parameter, you must
+        <strong>re-normalize</strong> it, or your similarity scores quietly go wrong. Shorten on purpose, and
+        re-normalize if you do it by hand.</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: where the dial comes from — Matryoshka Representation Learning</summary>
-        <p>This isn't a hack; it comes from a training technique called <strong>Matryoshka Representation Learning</strong>
-        (MRL) — named for the nesting dolls. A single embedding is trained to encode information
-        <strong>coarse-to-fine</strong>, so the first <em>k</em> dimensions are usable as a standalone embedding all by
-        themselves. The leading numbers carry the broad strokes; later numbers add detail. MRL can yield embeddings up to
-        much smaller with faster retrieval and <em>no extra inference cost</em> — you run the same model, you just keep
-        fewer of the outputs.</p>
+          <summary>Where the dial comes from: Matryoshka Representation Learning</summary>
+        <p><em>Read this when a client asks whether shortening a vector is a hack. It isn't, and here is why.</em></p>
+        <p>The dial comes from a training technique called <strong>Matryoshka Representation Learning</strong> (MRL),
+        named for the nesting dolls. One embedding is trained to hold information <strong>coarse-to-fine</strong>: the
+        leading numbers carry the broad strokes, and later numbers add detail. So the first <em>k</em> dimensions work
+        as an embedding on their own.</p>
+        <p>The MRL paper reports embeddings up to about 14 times smaller, with faster retrieval and <em>no extra
+        inference cost</em>. You run the same model and keep fewer of its outputs. That is why a smaller Titan V2 vector
+        costs nothing extra to produce, and only a little accuracy to use.</p>
         </details>
-        <p>The headline result is the one to quote to a skeptical client: Titan V2 cut to <strong>512 dimensions</strong>
-        retains about <strong>99%</strong> of its full 1,024-dim accuracy, and <strong>256 dimensions</strong> about
-        <strong>97%</strong> — a 4× smaller vector for a couple of points of quality. One operational warning, though: Titan
-        returns a normalized vector by default (<code>normalize: true</code>), but if you truncate the vector
-        <strong>yourself</strong> after generation rather than via the <code>dimensions</code> parameter, you must
-        <strong>re-normalize</strong> the result — otherwise the distance math (next step) silently goes wrong. Shorten on
-        purpose, and re-normalize if you do it by hand.</p>
         <details class="deep" data-core="optional">
-          <summary>Practice (optional): drag the dimension dial</summary>
+          <summary>Practice: drag the dimension dial</summary>
+        <p><em>Drag the dial to see what each Titan V2 size keeps in accuracy and saves in storage.</em></p>
         <div class="ix-dims"></div>
         </details>
         <button class="code-cta" type="button" data-modal="code-d2"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· embed.py</span></button>
@@ -144,141 +132,143 @@
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">Choice 2 · similarity metric</div>
         <h2>The similarity metric decides what "closest" means</h2>
-        <p>You have vectors; now you need to rank them. A <strong>similarity metric</strong> is the distance or similarity
-        function that scores how close two vectors are, and there are three you'll meet constantly:
-        <strong>cosine</strong> similarity (the angle between vectors), <strong>dot product / inner product</strong>, and
-        <strong>Euclidean / L2</strong> distance (straight-line distance). For normalized text embeddings, cosine is the
-        common choice — it ignores magnitude and compares direction, and it normalizes scores to a tidy
-        <strong>[-1, 1]</strong> range.</p>
-        <p>Two rules make this an FDE topic rather than trivia. First, <strong>the metric must match how the embeddings
-        were trained</strong> — pick the wrong one and your "closest" results are quietly garbage even though nothing
-        errors out. Second, in most vector stores the metric is <strong>fixed at index creation</strong> and cannot be
-        changed afterward. Choosing it is a one-way door; switching later means rebuilding the index. So this is a
-        decision you make deliberately on day one, not something you tune later.</p>
+        <p>You have vectors. Now you rank them. A <strong>similarity metric</strong> scores how close two vectors are,
+        and you will meet three: <strong>cosine</strong> similarity (the angle between vectors), <strong>dot
+        product</strong> (also called inner product) and <strong>Euclidean</strong> or <strong>L2</strong> distance
+        (the straight-line distance). For normalized text embeddings, cosine is the common choice. It compares direction,
+        ignores length, and its scores fall in a tidy <strong>[-1, 1]</strong> range.</p>
+        <p>Two rules make this an FDE decision rather than trivia. First, <strong>the metric must match how the
+        embeddings were trained</strong>. Pick the wrong one and your "closest" results are quietly wrong, with no error
+        to warn you. Second, in most vector stores the metric is <strong>fixed when you create the index</strong>.
+        Switching later means rebuilding the index, so decide it on day one.</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: each store's metric menu — Pinecone, Chroma, pgvector</summary>
-        <p>Every store exposes its own menu of distance metrics. <strong>Pinecone</strong> offers cosine, squared Euclidean
-        and dot product, chosen when the index is created. <strong>Chroma</strong> supports squared Euclidean, cosine
-        and inner product — and its <em>default is squared Euclidean</em>, which cannot be changed after the index
-        exists, so if you wanted cosine you had to say so up front. <strong>pgvector</strong> is the most generous,
-        exposing six distance operators: L2, negative inner product, cosine, L1, and binary Hamming and Jaccard. The
-        defaults differ across stores, so "we used cosine in dev, why are the results different in the new database?"
-        usually means somebody accepted a different default metric without noticing.</p>
+          <summary>Each store's metric menu: Pinecone, Chroma, pgvector</summary>
+        <p><em>Read this when results change after a move to a new database: a different default metric is the usual
+        cause.</em></p>
+        <p>Every store has its own menu. <strong>Pinecone</strong> offers cosine, squared Euclidean and dot product,
+        chosen when you create the index. <strong>Chroma</strong> supports squared Euclidean, cosine and inner product.
+        Its <em>default is squared Euclidean</em>, and it can't be changed once the index exists, so if you want cosine
+        you say so up front. <strong>pgvector</strong> is the most generous, with six distance operators: L2, negative
+        inner product, cosine, L1, and binary Hamming and Jaccard.</p>
+        <p>Because the defaults differ, "we used cosine in dev, so why are the results different in the new database?"
+        usually means someone accepted a different default metric without noticing.</p>
         </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="4">
         <div class="tag">Choice 3 · ANN index · HNSW</div>
         <h2>HNSW: high recall and fast queries, paid for in build time and memory</h2>
-        <p>Comparing the query against <em>every</em> stored vector — exact search — is accurate but doesn't scale; at
-        millions of vectors it's too slow. So vector stores use <strong>approximate nearest neighbor (ANN)</strong>
-        indexes that trade a little accuracy for enormous speed. The dominant one is <strong>HNSW</strong> — Hierarchical
-        Navigable Small World. It builds a multilayer graph you can navigate quickly, giving <strong>high recall and fast
-        queries</strong>. The price: it is <strong>slower to build</strong> and uses <strong>more memory</strong> than the
-        alternatives.</p>
+        <p>Comparing a query with <em>every</em> stored vector, exact search, is accurate but too slow at millions of
+        vectors. So vector stores use <strong>approximate nearest neighbor (ANN)</strong> indexes, which give up a
+        little accuracy for a lot of speed.</p>
+        <p>The most common is <strong>HNSW</strong>, short for Hierarchical Navigable Small World. It builds a layered
+        graph of the vectors that a query can hop through quickly, which gives <strong>high recall and fast
+        queries</strong>. The price: it is <strong>slower to build</strong> and uses <strong>more memory</strong> than
+        the alternatives.</p>
+        <p>One setting is worth knowing on day one. <code>ef_search</code> sets how hard each query searches the graph.
+        Raise it and recall improves while queries slow a little, and nothing has to be re-embedded.</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: the three HNSW knobs and their defaults in pgvector and Chroma</summary>
-        <p>HNSW behaviour is governed by three knobs worth memorizing, because they show up in every store. The first is
-        how many neighbour links each node keeps, which sets graph density. The second is how hard the index works
-        while building — higher means a better graph and a slower build. The third is how hard it works at query time
-        — higher means better recall and slower queries. In <strong>pgvector</strong> the build defaults are 16 links
-        and a construction effort of 64, with query-time effort defaulting to <strong>40</strong>.
-        <strong>Chroma</strong> uses the same family of knobs with different names: construction effort defaults to
-        <strong>100</strong>, search effort to <strong>100</strong>, and maximum neighbours to <strong>16</strong>.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: which HNSW knob to turn for which complaint</summary>
-        <p>The practical reading: these are your recall-versus-speed dials. If a client's retrieval is "fast but
-        occasionally misses the obvious document," raising <code>ef_search</code> trades a little query latency for better
-        recall <em>without</em> re-embedding anything. If index <em>builds</em> are painfully slow on a large corpus,
-        <code>ef_construction</code> is where that time is going. Knowing which knob moves which cost is exactly the kind
-        of thing that turns a vague "search feels off" complaint into a one-line config change.</p>
+          <summary>HNSW's three knobs, their defaults, and which to turn</summary>
+        <p><em>Read this when a client says "search feels off": most HNSW complaints map to one of three
+        settings.</em></p>
+        <p>HNSW has three knobs, and every store exposes them under some name. <code>m</code> is how many neighbor
+        links each node keeps, which sets how dense the graph is. <code>ef_construction</code> is how hard the index
+        works while building: higher means a better graph and a slower build. <code>ef_search</code> is how hard it
+        works at query time: higher means better recall and slower queries.</p>
+        <p><strong>pgvector</strong> builds with 16 links and a construction effort of 64, and searches with an effort
+        of <strong>40</strong>. <strong>Chroma</strong> builds with a construction effort of <strong>100</strong> and
+        16 maximum neighbors, and searches with an effort of <strong>100</strong>.</p>
+        <p>Match the knob to the complaint. Retrieval that is "fast but sometimes misses the obvious document" wants a
+        higher <code>ef_search</code>: a little latency for better recall, with no re-embedding. Index builds that are
+        painfully slow on a large corpus point at <code>ef_construction</code>. Knowing which knob moves which cost
+        turns a vague complaint into a one-line config change.</p>
         </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Choice 3b · ANN index · IVFFlat</div>
         <h2>IVFFlat: lighter and faster to build, but you trade recall</h2>
-        <p>HNSW isn't the only option, and the alternative teaches the tradeoff clearly. <strong>IVFFlat</strong>
-        (inverted-file flat) takes a different approach: it <strong>partitions the vectors into lists</strong> — clusters
-        — and at query time only <strong>probes a subset</strong> of those lists rather than scanning everything. Because
-        it isn't maintaining a rich navigable graph, it is <strong>faster to build and lighter on memory</strong> than
-        HNSW.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: IVFFlat's two catches — training data and recall</summary>
-        <p>The catch comes in two parts. First, IVFFlat <strong>needs training data</strong>: it has to see a
-        representative sample of your vectors to choose where the cluster boundaries go, which means you generally build
-        it <em>after</em> you have data loaded, not on an empty table. Second, it <strong>generally delivers lower
-        recall</strong> than HNSW — if the relevant vector lives in a list you didn't probe, you simply miss it.</p>
-        </details>
-        <p>So the FDE decision rule is straightforward. Reach for <strong>HNSW</strong> when recall and query speed matter
-        most and you can afford the heavier build and memory — which is most production semantic-search workloads. Reach
-        for <strong>IVFFlat</strong> when you need fast, cheap index builds and lighter memory and can tolerate somewhat
-        lower recall, or when your corpus changes often enough that HNSW's slow builds hurt. Both are exposed by
-        pgvector, so you can switch between them on the same data without leaving Postgres — but you choose with the
-        recall/build/memory triangle in mind, not by habit.</p>
+        <p><strong>IVFFlat</strong> (inverted file, flat) works differently. It <strong>partitions the vectors into
+        lists</strong>, clusters of nearby vectors, and a query <strong>probes only a subset</strong> of those lists.
+        With no graph to maintain, it is <strong>faster to build and lighter on memory</strong> than HNSW.</p>
+        <p>It has two catches. It <strong>needs training data</strong>: it must see a representative sample of your
+        vectors to place the cluster boundaries, so you build it after the data is loaded, not on an empty table. And it
+        <strong>generally has lower recall</strong>. If the right vector sits in a list the query didn't probe, you
+        miss it.</p>
+        <p>The rule of thumb: reach for <strong>HNSW</strong> when recall and query speed matter most and you can
+        afford the build time and memory, which covers most production semantic search. Reach for
+        <strong>IVFFlat</strong> when cheap, fast builds and light memory matter more than the last bit of recall, or
+        when the corpus changes so often that slow HNSW builds hurt. pgvector offers both, so you can switch on the same
+        data without leaving Postgres.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">Choice 4 · where it lives</div>
-        <h2>Vector stores — and the dimensionality limit that bites teams</h2>
-        <p>Now, where do these vectors actually live? You'll meet three workhorses. <strong>pgvector</strong> (current
-        release 0.8.7) is an extension that puts vectors <em>inside Postgres</em>, so your embeddings sit alongside your
-        relational data with no extra service to run; it provides both HNSW and IVFFlat indexes.
-        <strong>Chroma</strong> is a developer-friendly store with a simple collections API and a newer
-        <strong>SPANN</strong> index for distributed / Chroma Cloud deployments (its configuration isn't yet
-        user-customizable). <strong>Pinecone</strong> is a managed, serverless vector database that supports dense
-        indexes for semantic search, sparse indexes for lexical search, and document records that mix dense + sparse +
-        full-text ranking. A sparse index there must use the <code>dotproduct</code> metric — the only valid choice.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: pgvector's two limits — storage vs index</summary>
-        <p>Now the gotcha that connects today's first choice to its last. In pgvector there are <em>two different
-        limits</em> and they are far apart. The <strong>storage</strong> limit — how many dimensions a column can hold
-        — is generous at 16,000, for both full-precision and half-precision columns. But the <strong>index</strong>
-        limit, the maximum number of dimensions the index types can actually cover, is much lower: 2,000 dimensions
-        for a full-precision <code>vector</code> column, and 4,000 for a half-precision one.</p>
-        </details>
-        <p>Put those together with a <strong>high-dimensional model</strong> — say a raw 3,072-dim embedding — and you get
-        the classic trap: the vector is <strong>fully storable</strong> in a <code>vector</code> column (3,072 is well under
-        16,000), so inserts succeed and everything looks fine — but it <strong>exceeds the 2,000-dim index limit</strong>,
-        so the moment you try to build an ANN index the whole thing fails. The fixes are exactly the levers from earlier
-        in the reading: store it as <strong>halfvec</strong> (indexable to 4,000), or <strong>shorten</strong> the
-        embedding below 2,000 dims. This is one more reason <strong>Titan V2's 1,024-dim default is convenient</strong> —
-        it indexes directly, no workaround. But the principle stands: dimensionality and store choice aren't separate
-        decisions — they constrain each other, and the time to notice is before you load five million rows.</p>
+        <h2>Three stores you'll meet: pgvector, Chroma and Pinecone</h2>
+        <p><strong>pgvector</strong> (current release 0.8.7) is an extension that puts vectors <em>inside
+        Postgres</em>. Your embeddings sit next to your relational data, with no extra service to run, and you get both
+        HNSW and IVFFlat indexes.</p>
+        <p><strong>Chroma</strong> is a developer-friendly store with a simple collections API, and it is the program's
+        self-hosted store for the labs. It also has a newer <strong>SPANN</strong> index for distributed and Chroma Cloud
+        deployments, though you can't configure that one yourself yet.</p>
+        <p><strong>Pinecone</strong> is a managed, serverless vector database. It offers dense indexes for semantic
+        search, sparse indexes for lexical search, and document records that mix dense, sparse and full-text ranking. A
+        sparse index there must use the <code>dotproduct</code> metric, the only valid choice.</p>
+        <p>Each store has limits of its own. The one that bites teams most often is pgvector's dimension limit.</p>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="6">
+        <div class="tag">The dimension trap</div>
+        <h2>Storable is not indexable: pgvector's dimension trap</h2>
+        <p>pgvector has <em>two</em> dimension limits, and they are far apart. A <code>vector</code> column can
+        <strong>store</strong> up to 16,000 dimensions, but its HNSW and IVFFlat indexes can only <strong>index</strong>
+        up to 2,000. The half-precision <code>halfvec</code> type stores up to 16,000 too, and indexes up to 4,000.</p>
+        <p>Put a raw 3,072-dimension embedding in a <code>vector</code> column and you walk into the classic trap. Every
+        insert succeeds, so everything looks fine. Then the index build fails, because 3,072 is over the 2,000 index
+        limit. There are two fixes: store it as <strong>halfvec</strong>, or <strong>shorten</strong> the embedding
+        below 2,000 dimensions. Titan V2's 1,024 default indexes directly, which is one more reason it is a convenient
+        default.</p>
+        <p>Dimensionality and store choice constrain each other. The time to notice is before you load five million
+        rows.</p>
         <div class="ix-spot" data-core-interaction
           data-snippet="-- Postgres + pgvector
 CREATE TABLE chunks (id bigserial, embedding vector(3072));  -- a 3,072-dim model
 -- inserts: all succeed, looks fine ✓
 CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
 -- ERROR: column cannot be indexed"
-          data-q="The table accepted every row, but the index build fails. Why — and what are the two fixes, in today's terms?"
-          data-a="A 3,072-dim vector is <b>storable</b> in a <code>vector</code> column (limit 16,000) but <b>exceeds the 2,000-dim index limit</b> for <code>vector</code>, so HNSW won't build. Two grounded fixes: (1) use <b><code>halfvec</code></b>, which is indexable up to 4,000 dims, or (2) <b>shorten the embedding below 2,000 dims</b> (re-normalize if you truncate by hand). Titan V2 at 1,024 dims sidesteps this entirely — but the decision is made <i>before</i> you load the corpus.">
+          data-q="The table accepted every row, but the index build fails. Why, and what are the two fixes, in today's terms?"
+          data-a="A 3,072-dim vector is <b>storable</b> in a <code>vector</code> column (limit 16,000) but <b>exceeds the 2,000-dim index limit</b> for <code>vector</code>, so HNSW won't build. Two grounded fixes: (1) use <b><code>halfvec</code></b>, which is indexable up to 4,000 dims, or (2) <b>shorten the embedding below 2,000 dims</b> (re-normalize if you truncate by hand). Titan V2 at 1,024 dims sidesteps this entirely, but the decision is made <i>before</i> you load the corpus.">
         </div>
+        <details class="deep" data-core="optional">
+          <summary>pgvector's limits, type by type</summary>
+        <p><em>Keep this list handy when you pick a column type: storage and index limits differ for each one.</em></p>
+        <ul>
+          <li><code>vector</code>: stores up to <b>16,000</b> dimensions; HNSW and IVFFlat index up to <b>2,000</b>.</li>
+          <li><code>halfvec</code>: stores up to <b>16,000</b> dimensions; indexes up to <b>4,000</b>.</li>
+          <li><code>bit</code>: stores up to <b>64,000</b> dimensions.</li>
+          <li><code>sparsevec</code>: stores up to <b>16,000</b> non-zero elements; an HNSW index takes up to
+          <b>1,000</b> non-zero elements.</li>
+        </ul>
+        <p>So a 3,072-dimension vector fits every storage limit and still fails the <code>vector</code> index limit.
+        <code>halfvec</code> keeps the full length and indexes it; shortening below 2,000 keeps the plain
+        <code>vector</code> type.</p>
+        </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">On your cloud · managed store</div>
         <h2>The managed vector store: the same four choices, set in a form</h2>
-        <p>Everything above you can run yourself — <strong>Chroma</strong> stays the program's self-hosted store for
-        the labs. Each cloud also sells a <strong>managed alternative</strong>: its own embedding model plus a vector store
-        it provisions and runs for you. The trade is control for operations. The four choices don't go away; they become
-        setup fields, and several are still locked the moment you create the index. Open your path; the other cloud
-        stays as an optional comparison.</p>
+        <p>You can run everything so far yourself. Each cloud also sells a <strong>managed alternative</strong>: its own
+        embedding model plus a vector store it runs for you. You trade control for less operations work. The four
+        choices don't go away. They become setup fields, and several still lock when you create the index.</p>
 
         <details class="cloud-block" data-cloud="aws" open>
           <summary><span class="cloud-tag">AWS</span>Bedrock Knowledge Bases + Titan V2<span class="cloud-role"></span></summary>
-          <p>On AWS the managed path is <strong>Amazon Bedrock Knowledge Bases</strong>, embedding with <strong>Titan
-          Text Embeddings V2</strong> — 1,024 dimensions by default, or 512 or 256. A <strong>Managed Knowledge
-          Base</strong> hands Bedrock the ingestion, indexing, storage and retrieval, with service-managed embedding
-          models by default. A <strong>customer-managed</strong> one points at a vector store you run: OpenSearch
-          Serverless, Aurora PostgreSQL, S3 Vectors, Neptune Analytics, or Pinecone, Redis Enterprise Cloud or MongoDB
-          Atlas. The four choices come back as setup fields. The index's dimensions must match the model, and AWS warns
-          that your model and dimension choice narrows which stores you can use. Aurora is pgvector underneath: you create
-          the table with an <code>embedding</code> column and an HNSW <code>vector_cosine_ops</code> index, and those
-          field mappings <em>cannot be updated after the knowledge base is created</em>. S3 Vectors takes 1 to 4,096
-          dimensions with cosine or Euclidean, and is built for infrequent queries. It's the same one-way door as
-          Chroma's distance space, just behind a console.</p>
+          <p>On AWS the managed path is <strong>Amazon Bedrock Knowledge Bases</strong>, embedding with Titan Text
+          Embeddings V2. A <strong>managed</strong> knowledge base runs ingestion, indexing, storage and retrieval for
+          you. A <strong>customer-managed</strong> one points at a vector store you run, such as OpenSearch Serverless or
+          Aurora PostgreSQL. The index's dimensions must match the model, and Aurora's field mappings <em>cannot be
+          updated after the knowledge base is created</em>.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="aws">
             <div class="ix-k">✓ Practice · change the dimension later?</div>
             <p class="ix-cloud-q">Your Aurora PostgreSQL knowledge base was created with a 1,024-dim
@@ -286,9 +276,9 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
             take?</p>
             <ol class="ix-cloud-options">
               <li data-why="The query vector has to match the stored vectors; a 256-dim query can't be compared against 1,024-dim rows.">Pass 256 dimensions on each Retrieve call</li>
-              <li data-why="Nothing documented truncates stored vectors for you; the column is sized when you create it.">Nothing — Bedrock truncates the stored vectors automatically</li>
-              <li data-correct data-why="The field mappings can't be updated after creation, and the column must match the model's output size — so you rebuild and re-embed.">A new 256-dim vector field and knowledge base, then a re-sync of the documents</li>
-              <li data-why="That changes the distance metric, not the dimensionality — and the metric is its own one-way door.">Switch the HNSW index to <code>vector_l2_ops</code></li>
+              <li data-why="Nothing documented truncates stored vectors for you; the column is sized when you create it.">Nothing: Bedrock truncates the stored vectors automatically</li>
+              <li data-correct data-why="The field mappings can't be updated after creation, and the column must match the model's output size, so you rebuild and re-embed.">A new 256-dim vector field and knowledge base, then a re-sync of the documents</li>
+              <li data-why="That changes the distance metric, not the dimensionality, and the metric is its own one-way door.">Switch the HNSW index to <code>vector_l2_ops</code></li>
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
               <p><strong>A rebuild.</strong> The vector field is sized to the model at creation and the mapping can't be
@@ -301,16 +291,10 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
         <details class="cloud-block" data-cloud="gcp" open>
           <summary><span class="cloud-tag">GCP</span>gemini-embedding-001 + Vector Search<span class="cloud-role"></span></summary>
           <p>On GCP you embed with <strong>gemini-embedding-001</strong>, which returns <strong>3,072</strong> dimensions
-          by default. The <code>output_dimensionality</code> parameter shrinks it, and Google recommends 768, 1,536 or
-          3,072. Two catches you already know from this page. 3,072 is over pgvector's 2,000-dim index limit, so if you
-          bring your own Postgres, shrink it. And only the full 3,072-dim vector comes back normalized: at any other size,
-          gemini-embedding-001 leaves the normalizing to you. The managed store is <strong>Vector Search</strong>, built
-          on Google's ScaNN algorithm. Its index config fixes <code>dimensions</code> and a distance measure, which
-          defaults to dot product; for cosine, Google suggests dot product plus <code>UNIT_L2_NORM</code>. It searches
-          with an approximate tree-AH index or brute force. Or let <strong>RAG Engine</strong> manage the store: its
-          default <strong>RagManagedDb</strong> runs on Spanner and uses exact KNN until you switch to ANN for large
-          corpora, and it can plug in Vector Search, Pinecone or Weaviate instead. Same four choices — with a 3,072-dim
-          default you have to plan around.</p>
+          by default, over pgvector's 2,000-dim index limit. Its <code>output_dimensionality</code> parameter shrinks
+          the vector, but only the full 3,072-dim vector comes back normalized: shorter ones you normalize yourself. The managed store is <strong>Vector
+          Search</strong>. Its index config fixes <code>dimensions</code> and a distance measure, which defaults to dot
+          product.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="gcp">
             <div class="ix-k">✓ Practice · why do the rankings drift?</div>
             <p class="ix-cloud-q">You request 768-dim vectors from gemini-embedding-001 and index them in Vector Search
@@ -324,70 +308,78 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
               <p><strong>Normalization.</strong> gemini-embedding-001 only normalizes its full 3,072-dim output. Shorten
-              it and you re-normalize — the same rule this page gave for truncating a vector by hand.</p>
+              it and you re-normalize, the same rule as for a vector you truncate by hand.</p>
             </details>
           </div>
+        </details>
+
+        <details class="deep" data-core="optional">
+          <summary>The setup fields, cloud by cloud</summary>
+        <p><em>Read this before you fill in the setup form: it lists the stores you can pick and what each locks.</em></p>
+        <h4>AWS: Bedrock Knowledge Bases</h4>
+        <p>A <strong>managed</strong> knowledge base uses service-managed embedding models by default. A
+        <strong>customer-managed</strong> one can point at OpenSearch Serverless, Aurora PostgreSQL, S3 Vectors, Neptune
+        Analytics, Pinecone, Redis Enterprise Cloud or MongoDB Atlas. AWS warns that your model and dimension choice
+        narrows which stores you can use. Aurora is pgvector underneath: you create the table with an
+        <code>embedding</code> column and an HNSW <code>vector_cosine_ops</code> index before the knowledge base, and
+        those field mappings are fixed from then on. S3 Vectors takes 1 to 4,096 dimensions with cosine or Euclidean
+        distance, and is built for infrequent queries.</p>
+        <h4>GCP: Vector Search and RAG Engine</h4>
+        <p>Google recommends 768, 1,536 or 3,072 dimensions for gemini-embedding-001. If you bring your own Postgres,
+        pick 768 or 1,536 so pgvector can index it. <strong>Vector Search</strong> is built on Google's ScaNN
+        algorithm. For cosine, Google suggests dot product plus <code>UNIT_L2_NORM</code>, and it searches with an
+        approximate tree-AH index or brute force. Or let <strong>RAG Engine</strong> manage the store: its default
+        <strong>RagManagedDb</strong> runs on Spanner and uses exact KNN until you switch to ANN for large corpora, and
+        it can plug in Vector Search, Pinecone or Weaviate instead.</p>
+        <p>On either cloud, the fields you set at creation are the same one-way door as Chroma's distance space, just
+        behind a console.</p>
         </details>
       </section>
 
       <section class="step" data-diagram="0" data-step="7">
         <div class="tag">Beyond dense · hybrid</div>
-        <h2>Dense isn't the only kind of vector — sparse + dense = hybrid</h2>
-        <p>One last reframe before tomorrow. Everything so far has been <strong>dense</strong> retrieval: the embedding
-        is a few thousand mostly-nonzero numbers that capture <em>meaning</em>, so "car" and "automobile" land near each
-        other. But meaning isn't everything. Sometimes you need an <strong>exact term</strong> — a part number, an error
-        code, a surname — and a semantic embedding can blur right past it. That's the job of <strong>sparse</strong>
-        retrieval: lexical vectors (think BM25 or SPLADE) that are mostly zeros with weight on the specific words that
-        appear. Sparse captures exact matches; dense captures meaning.</p>
+        <h2>Dense isn't the only kind of vector: sparse + dense = hybrid</h2>
+        <p>Everything so far has been <strong>dense</strong> retrieval: a vector of mostly nonzero numbers that captures
+        <em>meaning</em>, so "car" and "automobile" land close together. But sometimes you need an <strong>exact
+        term</strong>: a part number, an error code, a surname. A semantic embedding can blur right past it.</p>
+        <p>That is the job of <strong>sparse</strong> retrieval: lexical vectors (think BM25 or SPLADE) that are mostly
+        zeros, with weight on the specific words that appear. Dense captures meaning; sparse captures exact matches.
+        <strong>Hybrid retrieval</strong> combines both in one query, which is why production RAG so often ends up
+        hybrid. Sparse vectors typically require a <strong>dot-product</strong> metric.</p>
+        <p>Day 3 builds on this: dense versus sparse, fusing their results, and re-ranking. All of it runs on the
+        geometry you set up today.</p>
         <details class="deep" data-core="optional">
-          <summary>Deeper: hybrid in one query, and why sparse needs dot product</summary>
-        <p><strong>Hybrid retrieval</strong> combines both, so you get semantic recall <em>and</em> exact-term precision in
-        one query — which is why production RAG so often ends up hybrid rather than pure dense. One technical constraint
-        rides along with sparse vectors: they <strong>typically require a dot-product metric</strong>. Pinecone makes
-        this explicit — a sparse (lexical) index <strong>must use the <code>dotproduct</code> metric</strong>; it's the
-        only valid option for sparse. This is also why Pinecone exposes dense indexes, sparse indexes, and document
-        records that fuse dense + sparse + full-text ranking as distinct things.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the whole day in one paragraph</summary>
-        <p>Tie the day together. The vector you create has a <strong>length</strong> (dimensionality, tunable via
-        Matryoshka), it's ranked by a <strong>metric</strong> (cosine / dot / L2, fixed at index creation), made fast by
-        an <strong>index</strong> (HNSW for recall, IVFFlat for cheap builds), kept in a <strong>store</strong> (pgvector,
-        Chroma, or Pinecone, each with its own limits), and optionally paired with a <strong>sparse</strong> partner for
-        hybrid search. Tomorrow we go deep on retrieval strategies — dense vs sparse, fusion, and re-ranking — but those
-        all run on the geometry you wired up today. Get the four choices right here and retrieval has a fighting chance;
-        get them wrong and there's nothing downstream that fixes it.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): hybrid on a part number, and metrics side by side</summary>
+          <summary>Practice: hybrid on a part number, and metrics side by side</summary>
+        <p><em>Try these to watch dense search miss a part number that hybrid finds, then see one pair of phrases scored
+        by all three metrics.</em></p>
         <div class="ix-retrieve" data-scenario="partno" data-mode="hybrid"></div>
         <div class="ix-sim" data-mode="metric"></div>
         </details>
 
         <div class="callout mindset" data-core="optional">
           <div class="k">FDE mindset</div>
-          <p>When an FDE designs a retrieval layer, the first questions aren't about models — they're
-          <strong>"how long are the vectors, which metric ranks them, which index serves them, and does my store accept
-          that dimensionality?"</strong> Several of those answers are locked at index-creation time, so you decide them on
-          a whiteboard before loading data — not after a five-million-row migration tells you the index won't build.</p>
+          <p>When an FDE designs a retrieval layer, the first questions aren't about models. They are: <strong>how long
+          are the vectors, which metric ranks them, which index serves them, and does my store accept that
+          dimensionality?</strong> Several of those answers lock when you create the index, so decide them on a
+          whiteboard before loading data, not after a five-million-row migration tells you the index won't build.</p>
         </div>
       </section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS — Titan Text Embeddings V2</a> — the 1024/512/256 dimension options, the 8,192-token input limit, the <code>normalize</code> flag, and the Matryoshka accuracy retention (512 ≈ 99%, 256 ≈ 97%).</li>
-          <li><a href="https://arxiv.org/abs/2205.13147" target="_blank" rel="noopener">Matryoshka Representation Learning (arXiv:2205.13147)</a> — why a single embedding can be truncated coarse-to-fine and stay useful.</li>
-          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector (GitHub)</a> — the six distance operators, HNSW/IVFFlat indexes and defaults, and the storage-vs-index dimensionality limits.</li>
-          <li><a href="https://docs.pinecone.io/guides/index-data/create-an-index" target="_blank" rel="noopener">Pinecone — Create an index</a> — metrics chosen at index creation, dense vs sparse indexes, and the dotproduct rule for sparse.</li>
-          <li><a href="https://docs.trychroma.com/docs/collections/configure" target="_blank" rel="noopener">Chroma — Configure Collections</a> — the l2/cosine/ip spaces (default l2, fixed at creation), HNSW knobs, and SPANN on Chroma Cloud.</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html" target="_blank" rel="noopener">AWS — Amazon Bedrock Knowledge Bases</a> — managed vs customer-managed knowledge bases, and who runs embedding, indexing and storage (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS — Prerequisites for using a vector store you created for a knowledge base</a> — the supported stores, dimension tables, the Aurora pgvector table and HNSW index, fields fixed at creation, and S3 Vectors limits (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/embeddings/get-text-embeddings" target="_blank" rel="noopener">Google Cloud — Get text embeddings</a> — gemini-embedding-001's 3,072-dim default, <code>output_dimensionality</code>, and the Python sample behind the GCP code tab (accessed 2026-10-14).</li>
-          <li><a href="https://ai.google.dev/gemini-api/docs/embeddings" target="_blank" rel="noopener">Google — Gemini API embeddings</a> — recommended 768 / 1,536 / 3,072 sizes and manual normalization for shortened gemini-embedding-001 vectors (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/configuring-indexes" target="_blank" rel="noopener">Google Cloud — Vector Search index configuration</a> — required dimensions, distance measures (dot product default; dot product + UNIT_L2_NORM for cosine), tree-AH vs brute force (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/vector-db-choices" target="_blank" rel="noopener">Google Cloud — Vector database choices in RAG Engine</a> — RagManagedDb as the default, and the bring-your-own stores (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/use-ragmanageddb-with-rag" target="_blank" rel="noopener">Google Cloud — Use RagManagedDb with RAG Engine</a> — Spanner-backed store, exact KNN by default, ANN for large corpora (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2</a>: the 1024/512/256 dimension options, the 8,192-token input limit, the <code>normalize</code> flag, and the Matryoshka accuracy retention (512 ≈ 99%, 256 ≈ 97%).</li>
+          <li><a href="https://arxiv.org/abs/2205.13147" target="_blank" rel="noopener">Matryoshka Representation Learning (arXiv:2205.13147)</a>: why a single embedding can be truncated coarse-to-fine and stay useful.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector (GitHub)</a>: the six distance operators, HNSW/IVFFlat indexes and defaults, and the storage-vs-index dimensionality limits.</li>
+          <li><a href="https://docs.pinecone.io/guides/index-data/create-an-index" target="_blank" rel="noopener">Pinecone: Create an index</a>: metrics chosen at index creation, dense vs sparse indexes, and the dotproduct rule for sparse.</li>
+          <li><a href="https://docs.trychroma.com/docs/collections/configure" target="_blank" rel="noopener">Chroma: Configure Collections</a>: the l2/cosine/ip spaces (default l2, fixed at creation), HNSW knobs, and SPANN on Chroma Cloud.</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html" target="_blank" rel="noopener">AWS: Amazon Bedrock Knowledge Bases</a>: managed vs customer-managed knowledge bases, and who runs embedding, indexing and storage (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS: Prerequisites for using a vector store you created for a knowledge base</a>: the supported stores, dimension tables, the Aurora pgvector table and HNSW index, fields fixed at creation, and S3 Vectors limits (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/embeddings/get-text-embeddings" target="_blank" rel="noopener">Google Cloud: Get text embeddings</a>: gemini-embedding-001's 3,072-dim default, <code>output_dimensionality</code>, and the Python sample behind the GCP code tab (accessed 2026-10-14).</li>
+          <li><a href="https://ai.google.dev/gemini-api/docs/embeddings" target="_blank" rel="noopener">Google: Gemini API embeddings</a>: recommended 768 / 1,536 / 3,072 sizes and manual normalization for shortened gemini-embedding-001 vectors (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/configuring-indexes" target="_blank" rel="noopener">Google Cloud: Vector Search index configuration</a>: required dimensions, distance measures (dot product default; dot product + UNIT_L2_NORM for cosine), tree-AH vs brute force (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/vector-db-choices" target="_blank" rel="noopener">Google Cloud: Vector database choices in RAG Engine</a>: RagManagedDb as the default, and the bring-your-own stores (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/use-ragmanageddb-with-rag" target="_blank" rel="noopener">Google Cloud: Use RagManagedDb with RAG Engine</a>: Spanner-backed store, exact KNN by default, ANN for large corpora (accessed 2026-10-14).</li>
         </ul>
       </section>
 
@@ -401,11 +393,6 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">The dimensionality-vs-index-limit math</div>
-          <div class="ac-meta">optional · +8 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">7 quick questions on embeddings &amp; vector stores</div>
@@ -425,39 +412,6 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 2 Day 2</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: dimensionality vs index limits</h2>
-    <p class="quiz-sub">Optional. ~8 minutes. The numbers behind the picture.</p>
-    <p><strong>Two limits, far apart.</strong> In pgvector, how many dimensions a column can <em>store</em> is not the
-    same as how many it can <em>index</em>. Storage is generous; the ANN index is the bottleneck.</p>
-    <div class="model-answer show">
-      <div class="ma-k">pgvector limits (storage vs index)</div>
-      <ul class="deliv-list">
-        <li><code>vector</code> — store up to <b>16,000</b> dims · index (HNSW/IVFFlat) up to <b>2,000</b> dims</li>
-        <li><code>halfvec</code> — store up to <b>16,000</b> dims · index up to <b>4,000</b> dims</li>
-        <li><code>bit</code> — store up to <b>64,000</b> dims</li>
-        <li><code>sparsevec</code> — store up to <b>16,000</b> non-zero elements · HNSW index up to <b>1,000</b> non-zeros</li>
-      </ul>
-      <p style="margin:8px 0 0">A high-dimensional (<b>3,072</b>-dim) vector stores fine in a
-      <code>vector</code> column (under 16,000) but <b>exceeds the 2,000-dim index limit</b> — so the ANN index won't
-      build. Fix it by storing as <b><code>halfvec</code></b> (indexable to 4,000) or <b>shortening</b> below 2,000 dims.
-      Titan V2 at <b>1,024</b> dims indexes directly — no workaround needed.</p>
-    </div>
-    <p style="margin-top:14px"><strong>Why shortening is safe.</strong> Titan Text Embeddings V2 is trained
-    with Matryoshka Representation Learning, encoding information coarse-to-fine so the leading <em>k</em> dimensions stand
-    alone. A Titan V2 vector cut to <b>512</b> dims keeps ~<b>99%</b> of its 1,024-dim accuracy, and <b>256</b> dims
-    ~<b>97%</b> — a 4× smaller vector with no extra inference cost. Caveat: request the size via the
-    <code>dimensions</code> parameter, or <b>re-normalize</b> if you cut the vector by hand.</p>
-    <p style="margin-top:14px"><strong>HNSW defaults to keep handy.</strong> pgvector builds with 16 links per node
-    and a construction effort of 64, and searches with an effort of 40. Chroma builds with a construction effort of
-    100 and 16 maximum neighbours, and searches with an effort of 100. Raising the search effort buys recall at the
-    cost of query latency — and it is tunable at query time, without re-embedding anything.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -471,7 +425,7 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Day 2 — goals &amp; deliverable</h2>
+    <h2>Day 2: goals &amp; deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
       <li>Explain what an embedding is and why dimensionality is a storage / memory / compute budget decision</li>
@@ -480,14 +434,14 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
       <li>Choose between HNSW and IVFFlat on the recall / build-time / memory triangle, and tune <code>ef_search</code></li>
       <li>Spot the pgvector storage-vs-index dimensionality trap and apply both fixes (halfvec or shorten)</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
+    <div class="ma-k">Deliverable: commit to your project repo</div>
     <ul class="deliv-list check">
       <li>Add to your <code>NOTES.md</code></li>
       <li><b>①</b> the embedding model + dimensionality you'd pick for your project, with the cost rationale</li>
       <li><b>②</b> the similarity metric you'd set at index creation, and why</li>
       <li><b>③</b> the vector store you'd run, and one limit it imposes on your dimensionality choice</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 3, where we turn this geometry into real retrieval strategies — dense vs sparse,
+    <p class="goals-foot">Bring it to Day 3, where we turn this geometry into real retrieval strategies: dense vs sparse,
     hybrid fusion, and re-ranking.</p>
   </div>
 </div>
@@ -506,7 +460,7 @@ window.DIAGRAM = {
     { id:"vec",  step:0, x:28, y:112, w:336, h:56, label:"EMBEDDING VECTOR\n[ 0.021, -0.134, 0.087, ... ]",
       detail:"Titan Text Embeddings V2 returns 1,024 dims by default (or 512 / 256), accepting up to 8,192 input tokens. Once text is a vector, 'related meaning' becomes 'near in space' and retrieval becomes ranking by distance." },
     { id:"dims", step:1, x:374, y:112, w:112, h:56, label:"1024 / 512 / 256\ndims",
-      detail:"Dimensionality is a budget: more dims can capture more nuance but cost more storage, memory, and compute on EVERY vector — and may exceed an index's limits. Decide it against a budget, not by reflex." },
+      detail:"Dimensionality is a budget: more dims can capture more nuance but cost more storage, memory, and compute on EVERY vector, and may exceed an index's limits. Decide it against a budget, not by reflex." },
 
     // matryoshka shortening
     { id:"mrl",  step:2, x:28, y:184, w:458, h:46, label:"Matryoshka: cut the tail -> 256 dims (re-normalize if manual)",
@@ -524,11 +478,11 @@ window.DIAGRAM = {
 
     // vector stores + the limit gotcha
     { id:"store", step:6, x:28, y:412, w:458, h:78, label:"VECTOR STORES\npgvector  ·  Chroma  ·  Pinecone",
-      detail:"pgvector 0.8.7 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit — use halfvec (4,000) or shorten." },
+      detail:"pgvector 0.8.7 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit. Use halfvec (4,000) or shorten." },
 
     // hybrid
     { id:"sparse", step:7, x:28, y:506, w:458, h:62, label:"SPARSE + DENSE = HYBRID   (sparse -> dotproduct)",
-      detail:"Dense = meaning; sparse (BM25 / SPLADE) = exact terms. Hybrid captures both. Sparse indexes typically require a dot-product metric — Pinecone's sparse index MUST use dotproduct." }
+      detail:"Dense = meaning; sparse (BM25 / SPLADE) = exact terms. Hybrid captures both. Sparse indexes typically require a dot-product metric; Pinecone's sparse index MUST use dotproduct." }
   ],
   edges: [
     { id:"e_embed",  step:0, from:"task",   to:"vec",    label:"embed()", ly:-2 },
@@ -543,12 +497,12 @@ window.DIAGRAM = {
   ],
   captions: [
     "One model turns any text into <b>one fixed-length vector</b>. Related meaning becomes 'near in space.' <span style='opacity:.7'>(tap nodes for detail)</span>",
-    "The vector's length — its <b>dimensionality</b> (Titan V2: 1024 / 512 / 256) — is a storage, memory, and compute budget, not a free upgrade. <span style='opacity:.7'>(tap)</span>",
-    "<b>Matryoshka</b> lets you cut the tail to a shorter vector and keep the meaning — 512 dims ≈ 99%, 256 ≈ 97% of full accuracy. Re-normalize if you truncate by hand. <span style='opacity:.7'>(tap)</span>",
-    "A <b>similarity metric</b> (cosine / dot / L2) decides what 'closest' means — and it's <b>fixed at index creation</b>. <span style='opacity:.7'>(tap)</span>",
+    "The vector's length, its <b>dimensionality</b> (Titan V2: 1024 / 512 / 256), is a storage, memory, and compute budget, not a free upgrade. <span style='opacity:.7'>(tap)</span>",
+    "<b>Matryoshka</b> lets you cut the tail to a shorter vector and keep the meaning: 512 dims ≈ 99%, 256 ≈ 97% of full accuracy. Re-normalize if you truncate by hand. <span style='opacity:.7'>(tap)</span>",
+    "A <b>similarity metric</b> (cosine / dot / L2) decides what 'closest' means, and it's <b>fixed at index creation</b>. <span style='opacity:.7'>(tap)</span>",
     "<b>HNSW</b> gives high recall and fast queries, paid for in slow builds and memory. Tune m / ef_construction / ef_search. <span style='opacity:.7'>(tap)</span>",
-    "<b>IVFFlat</b> partitions into lists and probes a subset — lighter and faster to build, but lower recall. <span style='opacity:.7'>(tap)</span>",
-    "Pick a <b>store</b>: pgvector, Chroma, or Pinecone — each with its own limits. The pgvector trap: storable != indexable for 3072-dim vectors. <span style='opacity:.7'>(tap)</span>",
+    "<b>IVFFlat</b> partitions into lists and probes a subset: lighter and faster to build, but lower recall. <span style='opacity:.7'>(tap)</span>",
+    "Pick a <b>store</b>: pgvector, Chroma, or Pinecone, each with its own limits. The pgvector trap: storable != indexable for 3072-dim vectors. <span style='opacity:.7'>(tap)</span>",
     "Add a <b>sparse</b> lexical partner for exact terms -> <b>hybrid</b>. Sparse needs a dot-product metric. <span style='opacity:.7'>(tap)</span>"
   ]
 };
@@ -571,13 +525,13 @@ window.QUIZ = {
         "cosine",
         "euclidean (squared)",
         "dotproduct",
-        "any of them — sparse works with all metrics" ],
+        "any of them: sparse works with all metrics" ],
       answer: 2,
-      explain: "Sparse-vector indexes in Pinecone must use the dotproduct metric — it is the only valid option for sparse. Sparse indexes generally require a dot-product metric." },
+      explain: "Sparse-vector indexes in Pinecone must use the dotproduct metric; it is the only valid option for sparse. Sparse indexes generally require a dot-product metric." },
     { type: "tf",
       stem: "After creating a Chroma collection with the default space, you can switch its distance metric to cosine without rebuilding.",
       answer: false,
-      explain: "No. Chroma's default space is l2, and the space cannot be changed after the index is created. In most vector stores the metric is fixed at index creation — choose it up front." },
+      explain: "No. Chroma's default space is l2, and the space cannot be changed after the index is created. In most vector stores the metric is fixed at index creation, so choose it up front." },
     { type: "mcq",
       stem: "Which statements about HNSW vs IVFFlat are correct? (select all that apply)",
       options: [
@@ -600,24 +554,24 @@ window.QUIZ = {
       stem: "On the AWS path, which statement about Amazon Bedrock Knowledge Bases is accurate?",
       options: [
         "Every knowledge base stores vectors in Chroma",
-        "A customer-managed knowledge base uses a vector store you run — such as OpenSearch Serverless or Aurora PostgreSQL — and its vector dimensions must match the embedding model (Titan V2: 1,024, 512 or 256)",
+        "A customer-managed knowledge base uses a vector store you run, such as OpenSearch Serverless or Aurora PostgreSQL, and its vector dimensions must match the embedding model (Titan V2: 1,024, 512 or 256)",
         "You can change the Aurora vector column's dimensions after the knowledge base is created",
         "Knowledge Bases compute similarity inside the Titan embedding model" ],
       answer: 1,
-      explain: "Customer-managed knowledge bases point at a store you run (OpenSearch Serverless, Aurora, S3 Vectors, Pinecone and others); the index dimensions must match the model, and the Aurora field mappings can't be updated after creation. Titan only produces the vector — the vector database does the similarity search." },
+      explain: "Customer-managed knowledge bases point at a store you run (OpenSearch Serverless, Aurora, S3 Vectors, Pinecone and others); the index dimensions must match the model, and the Aurora field mappings can't be updated after creation. Titan only produces the vector; the vector database does the similarity search." },
     { type: "scq", cloud: "gcp",
       stem: "On the GCP path, you embed with gemini-embedding-001 and plan to index in your own Postgres with pgvector. What do you do first?",
       options: [
-        "Nothing — its default output fits any pgvector index",
+        "Nothing: its default output fits any pgvector index",
         "Set output_dimensionality below 2,000 (e.g. 768 or 1,536) and normalize the shortened vectors",
         "Switch Vector Search to COSINE_DISTANCE",
         "Store the vectors in RagManagedDb instead" ],
       answer: 1,
-      explain: "gemini-embedding-001 returns 3,072 dims by default — over pgvector's 2,000-dim index limit for a vector column. Shrink it with output_dimensionality (Google recommends 768, 1,536 or 3,072), and normalize anything shorter than 3,072 yourself." },
+      explain: "gemini-embedding-001 returns 3,072 dims by default, over pgvector's 2,000-dim index limit for a vector column. Shrink it with output_dimensionality (Google recommends 768, 1,536 or 3,072), and normalize anything shorter than 3,072 yourself." },
     { type: "open",
       stem: "In one or two sentences: why can you shorten a Titan V2 vector with little quality loss, and what's the one operational gotcha you'd warn a teammate about?",
       hint: "Think about how the model was trained (coarse-to-fine) and what happens if you cut the vector yourself.",
-      model: "Titan Text Embeddings V2 is trained with Matryoshka Representation Learning, encoding information coarse-to-fine so the leading k dimensions stand alone as a usable embedding — that's why 512 dims keep ~99% of the 1,024-dim accuracy and 256 dims ~97%. The gotcha: request the size via the dimensions parameter, and if you truncate the vector yourself after generation you must re-normalize it or the distance math goes wrong." }
+      model: "Titan Text Embeddings V2 is trained with Matryoshka Representation Learning, encoding information coarse-to-fine so the leading k dimensions stand alone as a usable embedding. That's why 512 dims keep ~99% of the 1,024-dim accuracy and 256 dims ~97%. The gotcha: request the size via the dimensions parameter, and if you truncate the vector yourself after generation you must re-normalize it or the distance math goes wrong." }
   ]
 };
 </script>
@@ -626,7 +580,7 @@ window.QUIZ = {
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: embeddings and the dimension dial</h2>
-    <p class="cv-cap">Both clouds ship a Matryoshka dimension dial. On AWS, Titan Text Embeddings V2 takes 1024, 512, or 256; on GCP, gemini-embedding-001 takes an output_dimensionality below its 3072 default -- trade a little accuracy for storage and latency.</p>
+    <p class="cv-cap">Use this when you write the embedding call. Both clouds ship a Matryoshka dimension dial: on AWS, Titan Text Embeddings V2 takes 1024, 512 or 256; on GCP, gemini-embedding-001 takes an output_dimensionality below its 3072 default. You trade a little accuracy for storage and latency.</p>
     <div class="cv" data-file="embed.py" data-lang="python"><pre class="cv-raw" data-cloud="aws" data-file="aws · embed.py"># Embedding with Titan V2&#x27;s built-in dimension dial (Matryoshka).
 # Auth: AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) -- no IAM credentials.
 import json, boto3
