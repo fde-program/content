@@ -455,7 +455,7 @@ window.DIAGRAM = {
       detail:"The app re-sends the whole prior conversation each turn to fake memory, so cost grows as the chat grows. When it overflows the window, the oldest tokens drop off the front — usually the system prompt and the user's original instructions." },
     { id:"q",    step:5, x:46, y:340, w:294, h:40, label:"User question" },
     { id:"ans",  step:6, x:46, y:388, w:294, h:104, label:"← room left for the ANSWER",
-      detail:"Input and output share one pool — whatever you didn't spend on input is the room to answer. cost ≈ (input + output tokens) × price-per-token, so a token budget ('system ≤ 800, context ≤ 4,000, reserve 1,500 to answer') is also your cost model." },
+      detail:"Input and output share one pool — whatever you didn't spend on input is the room to answer. cost ≈ input tokens × input price + output tokens × output price, so a token budget ('system ≤ 800, context ≤ 4,000, reserve 1,500 to answer') is also your cost model." },
 
     // overflow / eviction — spills out the top-right of the window
     { id:"evict",step:4, x:366, y:140, w:120, h:56, label:"⚠ OVERFLOW\noldest evicted",
