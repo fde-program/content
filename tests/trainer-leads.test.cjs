@@ -91,3 +91,97 @@ test('trainer.html loads the leads helper before the desk', () => {
   const css = read('assets/css/trainer-desk.css');
   for (const sel of ['.dk-lc-sc', '[data-tone="scope"]', '.tl-row', '.tl-msg--lead']) assert.ok(css.includes(sel), `trainer-desk.css needs ${sel}`);
 });
+
+// ---- Dec 6 rebuild for Monday: quoted replies from the client lead page (PR 134),
+// direction D's learner tabs, worded status pills and the Announce dialog.
+
+/* Just enough DOM for renderLearner and openBanner, which build with createElement and textContent. */
+function fakeDoc() {
+  const byId = {};
+  class N {
+    constructor(tag) { this.tagName = String(tag).toUpperCase(); this.childNodes = []; this.attrs = {}; this.className = ''; this._t = ''; this.listeners = {}; this.style = {}; this.value = ''; }
+    get children() { return this.childNodes.filter((c) => c instanceof N); }
+    get textContent() { return this._t + this.childNodes.map((c) => c.textContent).join(''); }
+    set textContent(v) { this.childNodes = []; this._t = String(v); }
+    set id(v) { this.attrs.id = v; byId[v] = this; } get id() { return this.attrs.id; }
+    appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; }
+    append(...cs) { cs.forEach((c) => this.appendChild(typeof c === 'string' ? { textContent: c } : c)); }
+    setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') byId[v] = this; }
+    getAttribute(k) { return this.attrs[k] == null ? null : this.attrs[k]; }
+    removeAttribute(k) { delete this.attrs[k]; }
+    hasAttribute(k) { return k in this.attrs; }
+    addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+    focus() {} showModal() { this.open = true; } close() { this.open = false; }
+    all(pred, out = []) { for (const c of this.children) { if (pred(c)) out.push(c); c.all(pred, out); } return out; }
+  }
+  const doc = { createElement: (t) => { const n = new N(t); n.ownerDocument = doc; return n; }, createTextNode: (s) => ({ textContent: String(s) }), getElementById: (id) => byId[id] || null };
+  doc.body = doc.createElement('body');
+  return doc;
+}
+const ok = (data) => ({ ok: true, status: 200, data: { ok: true, ...data } });
+
+test('AC-TL-QUOTE: a quoted reply from the client lead page splits the same way the page does', () => {
+  const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
+  const q = t.splitQuote('> Dana Whitfield: Can you cap spend per adjuster?\n\nYes, at $5 a day.');
+  assert.deepEqual({ ...q.quote }, { who: 'Dana Whitfield', text: 'Can you cap spend per adjuster?' });
+  assert.equal(q.text, 'Yes, at $5 a day.');
+  assert.equal(t.splitQuote('plain words').quote, null);
+  assert.equal(t.splitQuote('> not a quote line').quote, null);
+});
+
+test('AC-TL-CONVO: the conversation shows a quote as a quote, never as a raw "> Who:" line', async () => {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  const doc = fakeDoc(), box = doc.createElement('div');
+  const api = async () => ok({ messages: [{ sender: 'learner', channel: 'chat', created_at: 1, body: '> Dana: Which model?\n\nHaiku behind the gateway.' }], items: [], signoffs: [], notes: [], scopeChanges: [], escalations: [] });
+  await L.renderLearner(box, { id: A, name: 'Mira Okafor' }, api, {});
+  const quote = box.all((n) => /\btl-quote\b/.test(n.className))[0];
+  assert.ok(quote, 'a tl-quote element');
+  assert.match(quote.textContent, /Dana/);
+  assert.match(quote.textContent, /Which model\?/);
+  const body = box.all((n) => /\btl-msg-body\b/.test(n.className))[0];
+  assert.equal(body.textContent, 'Haiku behind the gateway.');
+});
+
+test('AC-TL-PILL: open trainer flags carry a worded status pill and rows use no side stripes', async () => {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  const doc = fakeDoc(), box = doc.createElement('div');
+  const api = async () => ok({ messages: [], items: [], signoffs: [], notes: [], scopeChanges: [], escalations: [{ esc_id: C, status: 'open', reason: 'distress', week: 1, created_at: 1 }, { esc_id: B, status: 'open', reason: 'learner_flag', week: 1, created_at: 2 }] });
+  await L.renderLearner(box, { id: A, name: 'Mira Okafor' }, api, {});
+  const pills = box.all((n) => /\btl-chip\b/.test(n.className)).map((n) => n.textContent);
+  assert.ok(pills.includes('Urgent'), pills.join('|'));
+  assert.ok(pills.includes('Open'), pills.join('|'));
+  const blocks = box.all((n) => /\bdk-blk\b/.test(n.className));
+  assert.ok(blocks.length >= 1, 'sections are direction D blocks');
+  const css = read('assets/css/trainer-desk.css');
+  const rule = (sel) => (css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || [, ''])[1];
+  assert.doesNotMatch(rule('.tl-row'), /border-left/);
+  assert.doesNotMatch(rule('.tl-msg--lead'), /border-left/);
+});
+
+test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the lead lives in Client work', () => {
+  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
+  const over = D.learnerHTML(l, null, 'overview', true);
+  assert.match(over, /role="tablist"/);
+  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Overview</);
+  assert.match(over, /role="tab"[^>]*data-tab="work"[^>]*aria-selected="false"[^>]*>Client work</);
+  assert.match(over, /id="dk-tab-overview"[^>]*role="tabpanel"/);
+  assert.match(over, /id="dk-tab-work"[^>]*role="tabpanel"[^>]*hidden/);
+  const work = D.learnerHTML(l, null, 'work', true);
+  assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
+  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'));
+  assert.ok(workPanel.includes('id="dk-lead"'), 'the lead box sits in Client work');
+  assert.ok(workPanel.includes('Code review'), 'Code review sits in Client work');
+  assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
+  assert.equal(D.tabFor({ change: C }), 'work');
+  assert.equal(D.tabFor(null), 'overview');
+});
+
+test('AC-TL-ANNOUNCE: the banner composer is the Announce dialog', () => {
+  const L = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']);
+  const doc = fakeDoc();
+  L.FDETrainerLeads.openBanner(doc, async () => ({ ok: false, status: 404, data: null }), { slug: 'c12', label: 'Cohort 12' }, null);
+  const h = doc.getElementById('dk-bn-h');
+  assert.equal(h.textContent, 'Announce to Cohort 12');
+  assert.match(read('assets/js/trainer-desk.js'), /id="dk-banner">' \+ ic\("banner"\) \+ "Announce<\/button>/);
+});

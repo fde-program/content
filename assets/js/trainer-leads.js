@@ -57,6 +57,14 @@
   }
   function reasonWord(r) { return REASONS[r] || "Needs a trainer"; }
   function decisionOf(d) { return DECISIONS[d] || { w: "Decision recorded", tone: "muted" }; }
+  /* The client lead page (PR 134) sends a quoted reply with its first line as "> Who: text".
+     Same pattern as that page, so the desk shows the quote instead of the raw marker. */
+  var QUOTE = /^> ([^:\n]{1,80}): ([^\n]*)\n\n?([\s\S]*)$/;
+  function splitQuote(body) {
+    var b = String(body == null ? "" : body), m = QUOTE.exec(b);
+    return m ? { quote: { who: m[1], text: m[2] }, text: m[3] } : { quote: null, text: b };
+  }
+
   function chipEl(doc, word, tone) { var c = el(doc, "span", "tl-chip", word); c.setAttribute("data-tone", tone || "muted"); return c; }
   function firstName(s) { return str(s, 80).trim().split(/\s+/)[0] || "the learner"; }
 
@@ -158,7 +166,7 @@
     }
 
     function section(title, count) {
-      var s = el(doc, "section", "tl-sec");
+      var s = el(doc, "section", "tl-sec dk-blk");
       var h = el(doc, "h4", "tl-h", title);
       if (count != null) h.appendChild(el(doc, "span", "dk-cnt", count));
       s.appendChild(h);
@@ -197,6 +205,7 @@
           if (opts.focus && opts.focus.escalation === e.esc_id) li.id = "tl-focus";
           var head = el(doc, "p", "tl-row-top");
           head.appendChild(el(doc, "b", "", reasonWord(e.reason)));
+          head.appendChild(chipEl(doc, URGENT[e.reason] ? "Urgent" : "Open", URGENT[e.reason] ? "bad" : "warn"));
           head.appendChild(el(doc, "span", "tl-meta", "Week " + str(e.week, 4) + " · " + when(e.created_at)));
           li.appendChild(head);
           if (e.detail) li.appendChild(el(doc, "p", "tl-text", str(e.detail, 800)));
@@ -361,7 +370,14 @@
         if (m.flag && FLAGS[m.flag]) meta.appendChild(chipEl(doc, FLAGS[m.flag], m.flag === "scope_change" ? "scope" : m.flag === "distress" ? "bad" : "warn"));
         li.appendChild(meta);
         if (m.subject) li.appendChild(el(doc, "p", "tl-msg-subject", str(m.subject, 200)));
-        li.appendChild(el(doc, "p", "tl-msg-body", str(m.body, 8000)));
+        var parts = splitQuote(str(m.body, 8000));
+        if (parts.quote) {
+          var q = el(doc, "blockquote", "tl-quote");
+          q.appendChild(el(doc, "b", "", parts.quote.who));
+          q.appendChild(el(doc, "span", "", " " + parts.quote.text));
+          li.appendChild(q);
+        }
+        li.appendChild(el(doc, "p", "tl-msg-body", parts.text));
         log.appendChild(li);
       });
       det2.appendChild(log);
@@ -394,7 +410,7 @@
     var label = str(cohort.label || cohort.slug, 80);
     d.textContent = "";
     var form = el(doc, "form", "dk-dlg-in"); form.noValidate = true;
-    var h = el(doc, "h2", "", "Post a banner to " + label); h.id = "dk-bn-h"; h.tabIndex = -1;
+    var h = el(doc, "h2", "", "Announce to " + label); h.id = "dk-bn-h"; h.tabIndex = -1;
     form.appendChild(h);
     form.appendChild(el(doc, "p", "dk-muted", "Every learner in " + label + " sees it at the top of each page, and in their bell, until they close it or it ends."));
     function field(lbl, node, hint) {
@@ -504,6 +520,6 @@
     openBanner: openBanner,
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
-    _test: { bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
+    _test: { splitQuote: splitQuote, bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);

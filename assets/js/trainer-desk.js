@@ -106,7 +106,7 @@
       '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' +
         S.cohorts.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x.slug === S.cohort ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>"; }).join("") + "</select></div>" : "") +
       (c ? '<button type="button" class="btn secondary" id="dk-sched">' + ic("cal") + "Dates and holidays</button>" : "") +
-      (c && TL() ? '<button type="button" class="btn secondary" id="dk-banner">' + ic("banner") + "Post a banner</button>" : "") + "</div></div>";
+      (c && TL() ? '<button type="button" class="btn" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
       S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
@@ -242,27 +242,66 @@
     if (!m) return null;
     var o = {}; o[m[1]] = m[2]; return o;
   }
-  function openLearner(id, from, focus) {
-    var l = S.learners.find(function (x) { return x.id === id; });
-    if (!l) return;
-    S.lastFocus = from || document.activeElement;
-    var sch = sched(), t = sch ? todayDay(sch) : 0, p = sch && t ? pace(l, sch, t) : null;
-    var d = dialog("dk-learner", "dk-l-h");
-    d.innerHTML = '<div class="dk-dlg-in"><div class="dk-dlg-top"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + esc(l.cohort) + " · " + esc(l.role) +
-      (p ? ' · <span class="dk-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + '</p></div><button type="button" class="btn secondary" data-x>Close</button></div>' +
-      '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
+  /* Direction D's learner dialog (the site redesign mockup d/trainer.html, its Learner dialog):
+     a head with name and pace, then tabs. The rebuild keeps two: Overview and Client work,
+     and a bell link about a scope change or escalation opens on Client work. */
+  function tabFor(focus) { return focus ? "work" : "overview"; }
+  function learnerHTML(l, p, tab, hasLead) {
+    var on = tab === "work" ? "work" : "overview";
+    function tabBtn(key, word) {
+      return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + word + "</button>";
+    }
+    function panel(key, html) {
+      return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" class="dk-tabpanel"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
+    }
+    var overview = '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
       "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
       "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
       "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
       "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
       '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
       "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
-      '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>" +
-      (TL() ? '<h3 class="dk-h3">Client lead</h3><div class="tl-box" id="dk-lead"></div>' : "") +
-      '<h3 class="dk-h3">' + ic("git") + 'Code review</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p>' +
+      '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>";
+    var work = (hasLead ? '<h3 class="dk-h3">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "") +
+      '<section class="dk-blk"><h3 class="dk-h3">' + ic("git") + 'Code review</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p></section>';
+    return '<div class="dk-dlg-in"><div class="dk-dlg-top"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + esc(l.cohort) + " · " + esc(l.role) +
+      (p ? ' · <span class="dk-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + '</p></div><button type="button" class="btn secondary" data-x>Close</button></div>' +
+      '<div class="dk-tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + tabBtn("overview", "Overview") + tabBtn("work", "Client work") + "</div>" +
+      panel("overview", overview) + panel("work", work) +
       '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button>' +
       (l.role === "trainer" ? "" : '<button type="button" class="btn secondary dk-danger" data-erase>Delete their data</button>') + "</div></div>";
+  }
+  /* Tabs per the ARIA tabs pattern: click or arrow keys move the selection. */
+  function wireTabs(d) {
+    var tabs = Array.prototype.slice.call(d.querySelectorAll('[role="tab"]'));
+    function pick(t, focusIt) {
+      tabs.forEach(function (x) {
+        var sel = x === t;
+        x.setAttribute("aria-selected", String(sel));
+        if (sel) x.removeAttribute("tabindex"); else x.setAttribute("tabindex", "-1");
+        var pnl = d.querySelector("#" + x.getAttribute("aria-controls"));
+        if (pnl) pnl.hidden = !sel;
+      });
+      if (focusIt) t.focus();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { pick(t, false); });
+      t.addEventListener("keydown", function (e) {
+        var k = e.key, n = k === "ArrowRight" ? i + 1 : k === "ArrowLeft" ? i - 1 : k === "Home" ? 0 : k === "End" ? tabs.length - 1 : null;
+        if (n == null) return;
+        e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true);
+      });
+    });
+  }
+  function openLearner(id, from, focus) {
+    var l = S.learners.find(function (x) { return x.id === id; });
+    if (!l) return;
+    S.lastFocus = from || document.activeElement;
+    var sch = sched(), t = sch ? todayDay(sch) : 0, p = sch && t ? pace(l, sch, t) : null;
+    var d = dialog("dk-learner", "dk-l-h");
+    d.innerHTML = learnerHTML(l, p, tabFor(focus), !!TL());
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
+    wireTabs(d);
     d.querySelectorAll("[data-go]").forEach(function (b) {
       b.addEventListener("click", function () {
         var go = b.getAttribute("data-go"); S.lastFocus = null; hide(d);
@@ -417,6 +456,6 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink }
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, learnerHTML: learnerHTML, tabFor: tabFor }
   };
 })(typeof window !== "undefined" ? window : globalThis);
