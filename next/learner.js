@@ -72,10 +72,10 @@
 
   /* ---------- the finish block's end-of-day summary ---------- */
   var box = null, node = null, status = null, sendBtn = null, revisit = null, gateLine = null, busy = false, info = {};
-  var stopDictation = function () {};
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function done() { return !!(window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) === "completed"); }
   function draftKey() { var i = ident(); return "fde_summary_draft_" + ((i && i.code) ? "me" : "anon") + "_" + DAY; }
+  var stopDictation = function () {};               // set by build() when the browser can dictate
 
   function build() {
     node = el("section", "lsum");
