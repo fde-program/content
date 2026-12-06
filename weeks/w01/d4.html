@@ -38,8 +38,8 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 4</span>
           <span>Spending fewer tokens, trusting no response raw</span>
-          <span class="core30-meta" data-cloud="aws" data-core-words="1405" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · AWS · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
-          <span class="core30-meta" data-cloud="gcp" data-core-words="1408" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · GCP · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
+          <span class="core30-meta" data-cloud="aws" data-core-words="1407" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · AWS · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
+          <span class="core30-meta" data-cloud="gcp" data-core-words="1410" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · GCP · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
         </div>
         <p class="summary">Two halves of one production rule: <strong>control what goes into the window, and never trust
         what comes out of it raw.</strong> First you trim the input and track what it costs. Then you check every output
@@ -58,7 +58,7 @@
         <h2>Cost comes from the window, just like capability did</h2>
         <p>On Day 1 you learned that capabilities and limits both come from the window. Today adds the part that shows up
         on the client's invoice: <strong>cost comes from the window too.</strong> You pay for every token you send and
-        every token the model writes back, so <strong>cost ≈ (input tokens + output tokens) × price per token</strong>,
+        every token the model writes back, so <strong>cost ≈ input tokens × input price + output tokens × output price</strong>,
         with output usually priced higher. A prototype runs twice, so its cost never shows. A feature that runs ten
         thousand times a day turns a two-cent call into a real line item.</p>
         <p>Four levers cut that cost, and they work together. <strong>Prompt caching</strong> stops you paying full price
