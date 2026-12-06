@@ -185,3 +185,15 @@ test('AC-TL-ANNOUNCE: the banner composer is the Announce dialog', () => {
   assert.equal(h.textContent, 'Announce to Cohort 12');
   assert.match(read('assets/js/trainer-desk.js'), /id="dk-banner">' \+ ic\("banner"\) \+ "Announce<\/button>/);
 });
+
+test('AC-TL-FOCUS: closing the learner dialog returns focus to that learner even after the desk redraws', () => {
+  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const kept = { isConnected: true, focus() {} };
+  assert.equal(D.returnTo(kept, null, A), kept, 'the same button when it is still on the page');
+  const fresh = { focus() {} };
+  let asked = '';
+  const deskEl = { querySelector: (s) => { asked = s; return fresh; } };
+  assert.equal(D.returnTo({ isConnected: false, focus() {} }, deskEl, A), fresh, 'the redrawn button for that learner');
+  assert.equal(asked, '[data-open="' + A + '"]');
+  assert.equal(D.returnTo(null, deskEl, 'not-an-id"]'), null, 'no selector built from a bad id');
+});

@@ -230,8 +230,15 @@
   /* ---- dialogs ---- */
   function dialog(id, label) {
     var d = document.getElementById(id);
-    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { if (S.lastFocus && S.lastFocus.focus) S.lastFocus.focus(); }); }
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { var t = returnTo(S.lastFocus, S.el, S.lastId); if (t && t.focus) t.focus(); }); }
     return d;
+  }
+  /* Where focus goes when a dialog closes: the button that opened it, or, when the desk
+     redrew while the dialog was open, that learner's new button. */
+  function returnTo(last, deskEl, id) {
+    if (last && last.isConnected !== false) return last;
+    if (!deskEl || !/^[0-9a-f]{32}$/.test(String(id || ""))) return null;
+    return deskEl.querySelector('[data-open="' + id + '"]');
   }
   function show(d) { if (typeof d.showModal === "function") { if (!d.open) d.showModal(); } else d.setAttribute("open", ""); }
   function hide(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
@@ -252,7 +259,7 @@
       return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + word + "</button>";
     }
     function panel(key, html) {
-      return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" class="dk-tabpanel"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
+      return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" tabindex="0" class="dk-tabpanel"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
     }
     var overview = '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
       "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
@@ -296,7 +303,7 @@
   function openLearner(id, from, focus) {
     var l = S.learners.find(function (x) { return x.id === id; });
     if (!l) return;
-    S.lastFocus = from || document.activeElement;
+    S.lastFocus = from || document.activeElement; S.lastId = id;
     var sch = sched(), t = sch ? todayDay(sch) : 0, p = sch && t ? pace(l, sch, t) : null;
     var d = dialog("dk-learner", "dk-l-h");
     d.innerHTML = learnerHTML(l, p, tabFor(focus), !!TL());
@@ -403,7 +410,7 @@
   }
   function openSchedule(from) {
     var c = cohortRec(); if (!c) return;
-    S.lastFocus = from || document.activeElement;
+    S.lastFocus = from || document.activeElement; S.lastId = null;
     var d = dialog("dk-sched-dlg", "dk-s-h"), all = (c.holidays || []).slice(), start = c.start || "";
     var past = all.filter(function (s) { return s <= S.today; }), pick = all.filter(function (s) { return s > S.today; }), days = upcoming(20);
     function lastDay(h) { return start && ISO.test(start) ? schedule(start, h)[DAYS - 1] : ""; }
@@ -456,6 +463,6 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, learnerHTML: learnerHTML, tabFor: tabFor }
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo }
   };
 })(typeof window !== "undefined" ? window : globalThis);

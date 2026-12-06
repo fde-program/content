@@ -373,7 +373,7 @@
         var parts = splitQuote(str(m.body, 8000));
         if (parts.quote) {
           var q = el(doc, "blockquote", "tl-quote");
-          q.appendChild(el(doc, "b", "", parts.quote.who));
+          q.appendChild(el(doc, "b", "", parts.quote.who + ":"));
           q.appendChild(el(doc, "span", "", " " + parts.quote.text));
           li.appendChild(q);
         }
