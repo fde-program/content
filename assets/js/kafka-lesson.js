@@ -150,7 +150,7 @@
     var dayId = "w06d" + lesson.day;
     var next = route(dayId);
     var order = drillOrder(lesson.drill.options.length, options && options.random);
-    doc.title = "W6·D" + lesson.day + " — " + lesson.title + " | 2463-FDE";
+    doc.title = "W6·D" + lesson.day + " — " + lesson.title + " | FDE program";
     setMeta(doc, "fde-day", dayId);
     setMeta(doc, "fde-concepts", lesson.concepts.join(","));
 

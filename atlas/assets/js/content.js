@@ -1,5 +1,5 @@
 /* =====================================================================
-   FDE MINDSET ATLAS — content model (2463-FDE, generic program)
+   FDE MINDSET ATLAS — content model (FDE program, generic program)
    Data-driven so the page is a living document: edit this file to grow it.
    Every factual claim carries an inline citation token [[ID]] that app.js
    renders as a linked chip and rolls up into each branch's Sources list.

@@ -1,4 +1,4 @@
-# AI Market Brief retrieval pipeline (2463 FDE program)
+# AI Market Brief retrieval pipeline (FDE program)
 
 The weekly AI Market Brief, stored as data a model can search and cite. Trainees ask a question, the query script pulls the newest matching items with their dates and source links, and a model answers only from those items.
 

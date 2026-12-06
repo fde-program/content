@@ -25,7 +25,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 | Rule | Enforced by |
 | --- | --- |
 | Both suites pass before an agent stops with changes | Stop hook `.claude/hooks/stop_tests.py` |
-| Say "FDE program", never add "2463" to learner-facing files | `tests/test_naming_ratchet.py` (ratchet; lower `BASELINE` when you remove uses) and `tests/signin-brand.test.cjs` |
+| Say "FDE program", never "2463", in learner-facing files | `tests/test_naming_ratchet.py` (baseline 0: any use in a served page, script or stylesheet fails) and `tests/signin-brand.test.cjs` |
 | Never hand-edit `brief-pipeline/data/index.json` | PreToolUse hook `.claude/hooks/guard_generated.py` |
 | Run `./bump-css.sh` after editing `style.css` | PostToolUse hook `.claude/hooks/css_cache_bust.py` (a reminder; nothing fails yet) |
 | Learner-facing changes are proven in a browser | `verify-content` skill and feature map, cited in the PR's Proof; audit counts missing proof |

@@ -1,6 +1,6 @@
 # The FDE Mindset Paradigm: scoring your own AI usage
 
-> For 2463-FDE learners. Companion to the [FDE Mindset Atlas](../atlas/index.html).
+> For FDE program learners. Companion to the [FDE Mindset Atlas](../atlas/index.html).
 > Rubric sources: Vinoo Ganesh's six traits and four core moves (Atlas), and Galent's
 > published delivery model (operating model, Grand Prix, Loop Engineering).
 

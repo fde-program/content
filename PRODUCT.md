@@ -8,7 +8,7 @@ web
 
 ## Users
 
-- Primary: mid-to-senior technical learners in the 2463-FDE (Forward Deployed Engineer) ten-week program, reading daily curriculum pages, completing comprehension checks, and tracking their own progress. [source: launch brief + repo]
+- Primary: mid-to-senior technical learners in the FDE (Forward Deployed Engineer) program, a ten-week program, reading daily curriculum pages, completing comprehension checks, and tracking their own progress. [source: launch brief + repo]
 - Secondary: trainers who run cohorts from the curriculum hub, launch lessons, manage access codes, and read per-learner reports on a role-gated dashboard. [source: repo `trainer.html`, `auth.js`]
 
 ## Product Purpose
@@ -35,7 +35,7 @@ Cohort-as-curriculum: a supported batch resolves to an explicit content model (`
 
 ## Brand Commitments
 
-- Name/wordmark: "2463·FDE" with program name "Forward Deployed Engineer Program". Client identity string: "LTM, formerly LTIMindtree" (from curriculum-config; appears via `data-client-name`).
+- Name/wordmark: "FDE program" with program name "Forward Deployed Engineer Program". Client identity string: "LTM, formerly LTIMindtree" (from curriculum-config; appears via `data-client-name`).
 - Accent heritage: Revature-ish orange accent is the incumbent identity signal. [inference: treated as evolvable, not pinned — no explicit user pin exists]
 - System font stack is a deliberate zero-dependency choice. [inference from "no new remote fonts" constraint]
 

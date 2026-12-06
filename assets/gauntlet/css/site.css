@@ -1,4 +1,4 @@
-/* AI Interview — warm light theme, matched to the 2463-FDE content site
+/* AI Interview — warm light theme, matched to the FDE program content site
    (bg #fbfaf7, brand orange accent, subtle borders, soft shadows). */
 
 :root {
@@ -619,7 +619,7 @@ html, body {
 @media (max-width: 680px) { .sd-guide-cols { grid-template-columns: 1fr; } }
 .sd-guide-resources li { margin: 6px 0; }
 
-/* --- 2463 port additions: gate back-link + lobby day-focus selector --- */
+/* --- FDE program port additions: gate back-link + lobby day-focus selector --- */
 .gate-back { margin-top: 16px; text-align: center; }
 .gate-back__link { color: var(--muted); text-decoration: none; font-size: .9rem; font-weight: 600; }
 .gate-back__link:hover { color: var(--accent); }

@@ -249,7 +249,7 @@
     }
     var dayId = "w" + String(lesson.week).padStart(2, "0") + "d" + lesson.day;
     var order = drillOrder(lesson.drill.options.length, options && options.random);
-    doc.title = "W" + lesson.week + "·D" + lesson.day + " — " + lesson.title + " | 2463-FDE";
+    doc.title = "W" + lesson.week + "·D" + lesson.day + " — " + lesson.title + " | FDE program";
     setMeta(doc, "fde-day", dayId); setMeta(doc, "fde-concepts", lesson.concepts.join(","));
     var sections = lesson.sections.map(function (section, index) {
       return '<section class="step" data-diagram="0" data-step="' + index + '"><div class="tag">Required decision ' + (index + 1) + '</div><h2>' + esc(section[0]) + '</h2><p>' + esc(section[1]) + '</p>' + (index === 3 ? interactionHtml(lesson, dayId, order) : "") + '</section>' + activityBlocks(lesson, dayId, index);

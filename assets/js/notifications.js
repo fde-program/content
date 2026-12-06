@@ -16,7 +16,7 @@
   var FALLBACK_RUN = "https://fde-backend.jestercharles.workers.dev";
   var POLL_MS = 60000, PAGE = 20;
   /* Site paths the backend uses, mapped onto this static site's pages. */
-  var ROUTES = { "/leads": "client-lead.html", "/trainer": "trainer.html", "/": "index.html" };
+  var ROUTES = { "/leads": "client-lead.html", "/trainer": "trainer.html", "/trainer/leads": "trainer.html", "/": "index.html" };
   var BELL = '<path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.5 6 2 6.5H4c.5-.5 2-2 2-6.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/>';
   var KIND_WORD = { banner: "Announcement", scope_change: "Scope change", digest: "Daily digest", nudge: "Reminder", delivery_report: "Delivery report", info: "Update" };
 
