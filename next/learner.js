@@ -95,15 +95,22 @@
     if (SR) {
       // Interim results show the words while they are being spoken; each final result replaces them.
       // base: the settled text (typed, or dictated and final). live: the words not yet final.
-      var rec = new SR(), on = false, base = box.value, live = "", own = false;
+      var rec = new SR(), on = false, base = box.value, live = "", own = false, dropping = false;
       rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
       var mic = el("button", "btn btn-quiet", "Dictate"); mic.type = "button";
       mic.setAttribute("aria-pressed", "false");
       var join = function (a, b) { return b ? a + (a && !/\s$/.test(a) ? " " : "") + b : a; };
       var show = function () { own = true; box.value = join(base, live); box.dispatchEvent(new Event("input")); own = false; };
       // The learner typing takes over: what is in the box becomes the settled text.
-      box.addEventListener("input", function () { if (!own) { base = box.value; live = ""; } });
+      // Typing while words are still live (say, fixing a misheard one) also drops the rest of that utterance,
+      // so its final words do not land a second time; dictation restarts on its own once it has ended.
+      box.addEventListener("input", function () {
+        if (own) return;
+        if (live) { dropping = true; try { rec.abort(); } catch (x) {} }
+        base = box.value; live = "";
+      });
       rec.onresult = function (e) {
+        if (dropping) return;
         live = "";
         for (var i = e.resultIndex; i < e.results.length; i++) {
           var t = String(e.results[i][0].transcript || "").trim();
@@ -114,6 +121,7 @@
       };
       // A session can end with words still live (a pause, or Stop); keep them rather than let them vanish.
       rec.onend = function () {
+        dropping = false;
         if (live) { base = join(base, live); live = ""; show(); }
         if (on) { try { rec.start(); } catch (x) {} }
       };

@@ -18,7 +18,7 @@ function page() {
   const proto = Object.getPrototypeOf(doc.createElement("div"));
   proto.dispatchEvent = function (e) { return this.dispatch(e.type, e); };
   const recs = [];
-  class FakeSR { constructor() { recs.push(this); this.started = 0; this.stopped = 0; } start() { this.started++; } stop() { this.stopped++; } }
+  class FakeSR { constructor() { recs.push(this); this.started = 0; this.stopped = 0; } start() { this.started++; } stop() { this.stopped++; } abort() { this.aborted = (this.aborted || 0) + 1; } }
   const local = store(); local.setItem("fde_identity", JSON.stringify({ code: "SYNTHETIC", name: "Learner", role: "learner" }));
   const win = { document: doc, localStorage: local, sessionStorage: store(), FDE: {}, FDE_RUN_URL: "", webkitSpeechRecognition: FakeSR,
     CustomEvent: class { constructor(t) { this.type = t; } }, Event: class { constructor(t) { this.type = t; } }, addEventListener() {}, setTimeout, clearTimeout };
@@ -109,4 +109,18 @@ test("AC-LIVE-8: sending while dictating stops the recognizer first", () => {
   p.btn("Send and complete the day").click();
   assert.ok(p.rec.stopped >= 1, "dictation stopped");
   assert.equal(p.btn("Dictate") ? "Dictate" : "", "Dictate", "the button reads Dictate again");
+});
+
+test("AC-LIVE-9: typing or fixing a word while it is still being spoken keeps the learner's text, once", () => {
+  const p = page();
+  p.btn("Dictate").click();
+  said(p.rec, 0, [["the contest window", false]]);
+  p.box.value = "the context window"; p.box.dispatch("input");      // the learner corrects a misheard word
+  said(p.rec, 0, [["the contest window holds", true]]);              // the recognizer settles that same utterance
+  assert.equal(p.box.value, "the context window", "the utterance the learner edited is not added a second time");
+  assert.ok(p.rec.aborted >= 1, "the rest of that utterance is dropped");
+  p.rec.onend();                                                      // the recognizer ends after the abort and restarts
+  assert.equal(p.rec.started, 2, "dictation carries on");
+  said(p.rec, 0, [["everything", true]]);
+  assert.equal(p.box.value, "the context window everything");
 });
