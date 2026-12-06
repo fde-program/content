@@ -404,11 +404,16 @@
     });
   }
   function backBtn(attr, label) { var a = { type: "button", class: "icon-btn sim-back", "aria-label": label }; a[attr] = true; return h("button", a, ico(I.back)); }
+  // The live ask wins; then the week's pin (the lead service's ask); then the mockup's one-line ask.
+  function pinnedAsk(x, live, full) {
+    if (live) return { line: live.title || (x.pin && x.pin.title) || x.askLine || "", full: live.request || "" };
+    if (x.pin) return { line: x.pin.title || "", full: x.pin.request || "" };
+    return { line: x.askLine || "", full: full || "" };
+  }
   function askOf(w) {
     var x = CW(w) || {}, c = root.CLIENT && x.e && CL().projects[x.e] ? root.CLIENT[CL().projects[x.e].client] : null;
     var cw = c && c.weeks ? c.weeks[w] : null;
-    if (isCur(w) && S.data && S.data.ask) return { line: S.data.ask.title || x.askLine || "", full: S.data.ask.request || "" };
-    return { line: x.askLine || "", full: cw ? String(cw.ask || "").replace(/<\/?code>/g, "") : "" };
+    return pinnedAsk(x, isCur(w) && S.data && S.data.ask ? S.data.ask : null, cw ? String(cw.ask || "").replace(/<\/?code>/g, "") : "");
   }
   function drawChat(focusHead) {
     var w = S.sel, l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused), ask = askOf(w);
@@ -1247,7 +1252,7 @@
       signoffsOf(w).forEach(function (s) { (s.conditions || []).forEach(function (c0) { if (typeof c0 === "string") conds.push(c0); }); });
       var out = [
         "I am a forward-deployed engineer on " + (p.label || x.e) + ", Week " + w + ": " + x.label + ". Help me plan and build this week's delivery. Ask me before you assume anything about the client's system.",
-        "", "Goal: " + (ask && ask.title ? ask.title : x.askLine),
+        "", "Goal: " + pinnedAsk(x, ask, "").line,
         "", "Requirements:", bullets(x.deliverParts && x.deliverParts.length ? x.deliverParts : [x.deliverHead || x.askLine])
       ];
       if (open.length) out.push("", "Still open on my task list with the client:", bullets(open));
@@ -1384,7 +1389,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
       threadKey: threadKey, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, pinnedAsk: pinnedAsk, state: S
     }
   };
   if (root.document) {

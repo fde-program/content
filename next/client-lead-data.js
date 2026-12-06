@@ -3,7 +3,9 @@
    It holds only what the mockup derived from window.CLIENT: each week's short label, the one-line ask, the
    deliverable split into checklist items, and each handover file's name, kind and sub-label.
    The full text (ask, handover, questions, stated problems, quota) stays in client-delivery-data.js.
-   tools/build-client-lead.cjs checks every line here against window.CLIENT and fails if they drift. */
+   tools/build-client-lead.cjs checks every line here against window.CLIENT and fails if they drift.
+   One exception: a week's "pin" is the lead service's own ask (fde-backend src/leads/weeks.data.js), shown in the
+   chat's pinned ask when the live ask has not loaded. Week 1 pins JVM-101, the budgeted model gateway (Charles, Dec 6). */
 window.CLIENT_LEAD = {
  "projects": {
   "juniper-vale": {
@@ -38,6 +40,11 @@ window.CLIENT_LEAD = {
    "e": "juniper-vale",
    "label": "Claimant-data boundary",
    "askLine": "Could you stand up a little assistant that drafts a claimant-friendly version of our first-notice-of-loss instructions?",
+   "pin": {
+    "id": "JVM-101",
+    "title": "Put a budgeted model gateway behind claim summaries",
+    "request": "The claims director wants a concise evidence summary before morning review, but the starter must remain useful when no provider is configured."
+   },
    "deliverHead": "",
    "deliverParts": [
     "Production LLM client wrapper (timeout, retry w/ backoff, structured-output parsing, token/cost guard)",
