@@ -323,22 +323,85 @@ test("lessons carry one position marker: the step row, with no clashing counters
   assert.doesNotMatch(lcss, /\.read \{ max-width: 54rem; margin-inline: auto; \}/);
 });
 
-test("the client lead page keeps the lead script's hooks and adds chat and email filters", () => {
+test("the client lead page is the direction D client workspace (d/client.html), wired to the lead service", () => {
   const html = read("client-lead.html");
-  const ids = ["cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-app", "cl-week", "cl-client", "cl-lead-name", "cl-lead-title", "cl-ask",
-    "cl-tasks-empty", "cl-tasks", "cl-tasks-status", "cl-signoff-note", "cl-signoff-go", "cl-appeal", "cl-signoff-cap", "cl-signoff-status",
-    "cl-signoff-result", "cl-signoffs-empty", "cl-signoffs", "cl-log-empty", "cl-log", "cl-form", "cl-subject-row", "cl-subject", "cl-msg",
-    "cl-send", "cl-send-hint", "cl-usage", "cl-send-status", "cl-flag-note", "cl-flag-go", "cl-flag-status"];
+  // the mockup's app bar, tabs, workspace host, requirements, architecture, toasts and starter sheet (d/client.html lines 37-572)
+  const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch", "cl-bar-r", "cl-starter-open", "cl-bell", "cl-bell-n",
+    "cl-menu", "cl-npanel", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "cl-starter", "cl-starter-h", "cl-starter-sub",
+    "cl-starter-t", "cl-starter-copy", "cl-starter-msg", "client-arch",
+    // this page's own sign-in and not-open-yet gate, over the workspace only
+    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
-  for (const f of ["all", "chat", "email"]) assert.match(html, new RegExp(`data-cl-filter="${f}"`));
-  assert.match(html, /name="cl-chan" value="chat"/);
-  assert.match(html, /name="cl-chan" value="email"/);
+  assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host is the mockup's");
+  assert.match(html, /<body data-page="client-lead"/);
+  for (let w = 1; w <= 10; w++) assert.ok(html.includes(`<article class="cl-week" id="cl-w${w}" data-week="${w}"`), "requirements for Week " + w);
+  const built = require(path.join(dir, "tools", "build-client-lead.cjs")).build();
+  assert.ok(html.includes(built), "the requirements are what tools/build-client-lead.cjs writes from client-delivery-data.js (run it after editing the data)");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
-  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("../assets/js/client-lead.js"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js"));
+  assert.ok(!scripts.includes("../assets/js/client-lead.js"), "the next/ page runs its own workspace script");
+  const js = read("client-lead.js");
+  assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
+  assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
+  assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
+  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/signoff", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
-  assert.match(lcss, /\.cl-log\[data-filter="chat"\] \.is-email/);
+  for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift"].includes(tok)) continue; // set by the page itself
+    assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
+  }
+  // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
+  assert.match(lcss, /@media \(min-width: 768px\) \{\s*\.sim-ws \{ grid-template-columns: 280px minmax\(0, 1fr\); \}/);
+  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: 288px minmax\(0, 1fr\) 300px; \}/);
+  assert.match(lcss, /@container \(min-width: 640px\)/, "mail list and reading pane side by side when there is room");
+  assert.match(lcss, /prefers-reduced-motion/);
+  assert.match(lcss, /forced-colors/);
+});
+
+test("the client lead workspace groups chat and email the way the design shows them", () => {
+  const vm = require("node:vm");
+  const box = {};
+  vm.runInNewContext(read("client-lead.js"), box);
+  const t = box.FDELeadWorkspace._test;
+  assert.equal(t.threadKey("Re: RE:  Surge mornings"), "surge mornings");
+  assert.equal(t.threadKey("Fwd: Surge Mornings"), "surge mornings");
+  assert.equal(t.initials("Dana Whitfield"), "DW");
+  assert.equal(t.initials(""), "?");
+  const now = Date.UTC(2026, 11, 4, 18);
+  const msgs = [
+    { channel: "email", sender: "lead", subject: "Surge mornings", body: "a", at: now - 9e6 },
+    { channel: "email", sender: "learner", subject: "Re: Surge mornings", body: "b", at: now - 8e6 },
+    { channel: "email", sender: "learner", subject: "Quick question", body: "c", at: now - 7e6 },
+    { channel: "chat", sender: "learner", body: "hi", at: now - 6e5 },
+    { channel: "chat", sender: "learner", body: "one more", at: now - 5e5 },
+    { channel: "chat", sender: "lead", body: "hello", at: now - 4e5 },
+  ];
+  const threads = t.groupThreads(msgs);
+  assert.equal(threads.length, 2);
+  assert.equal(threads[0].subject, "Quick question", "newest thread first");
+  assert.equal(threads[1].msgs.length, 2, "a reply joins its thread");
+  assert.ok(threads[1].fromLead && threads[1].fromMe && !threads[0].fromLead, "only threads with the lead's mail are in the inbox");
+  const items = t.groupChat(msgs.filter((m) => m.channel === "chat"), now);
+  assert.deepEqual(JSON.parse(JSON.stringify(items.map((i) => i.type))), ["day", "group", "group"], "same sender within five minutes is one group");
+  assert.equal(items[1].msgs.length, 2);
+  // the unread mark from the server's count: with one unread lead email, the mark sits before it
+  assert.equal(t.markFromCount(msgs, "email", 0), now - 9e6);
+  assert.equal(t.markFromCount(msgs, "email", 1), 0);
+  assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
+  assert.equal(t.canAppeal([{ decision: "changes_requested", at: 2 }, { decision: "approved", at: 1 }]), true);
+  assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
+  // the mockup's own helpers (d/sim.js): question detection, reply-time words, the Monday-Wednesday-Monday rhythm
+  assert.ok(t.isQuestion("what does done look like") && t.isQuestion("Is that ok?") && !t.isQuestion("Sounds good."));
+  assert.equal(t.span(45), "about 45 min");
+  assert.equal(t.span(20 * 60), "about a day");
+  const r = t.rhythm(new Date(2026, 11, 2, 12).getTime()); // a Wednesday, noon
+  assert.equal(new Date(r.ask).getDay(), 1);
+  assert.equal(r.step, "check");
+  // a quoted reply travels as plain text and comes back as a quote
+  assert.deepEqual(JSON.parse(JSON.stringify(t.splitQuote("> Dana Whitfield: the ask\n\nGot it"))), { quote: { who: "Dana Whitfield", text: "the ask" }, text: "Got it" });
 });
 
 test("Client links in next/ stay in next/: the lead page, its chat and email, and the client brief", () => {
@@ -492,4 +555,21 @@ test("the step count read to screen readers matches the stepper's numbered dots"
   const js = read("lesson.js");
   assert.match(js, /el\.textContent = n < 0 \? "Introduction, before step 1 of " \+ total : "Step " \+ \(n \+ 1\) \+ " of " \+ total;/);
   assert.doesNotMatch(js, /"Step " \+ \(pathSteps\.indexOf/, "the opening section is not counted as a step");
+});
+
+test("AC-PIN-1: Week 1's pinned ask is the budgeted model gateway (JVM-101), as the lead service has it", () => {
+  const vm = require("node:vm");
+  const data = {};
+  vm.runInNewContext(read("client-lead-data.js"), { window: data });
+  const pin = data.CLIENT_LEAD.weeks["1"].pin;
+  assert.ok(pin, "week 1 carries the lead service's ask");
+  assert.equal(pin.id, "JVM-101");
+  assert.equal(pin.title, "Put a budgeted model gateway behind claim summaries");
+  assert.match(pin.request, /^The claims director wants a concise evidence summary before morning review/);
+  const box = {};
+  vm.runInNewContext(read("client-lead.js"), box);
+  const pinned = box.FDELeadWorkspace._test.pinnedAsk;
+  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "FNOL assistant", pin }, null, "full text"))), { line: pin.title, full: pin.request }, "no live ask: the pin, not the mockup's FNOL line");
+  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "x", pin }, { title: "Live", request: "Live request" }, ""))), { line: "Live", full: "Live request" }, "the live ask still wins");
+  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "Week 2 line" }, null, "Week 2 full"))), { line: "Week 2 line", full: "Week 2 full" }, "weeks without a pin keep the mockup's line");
 });

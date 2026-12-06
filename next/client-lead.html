@@ -7,15 +7,18 @@
 <meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
-<title>Client lead | FDE program</title>
-<meta name="description" content="Chat and email with this week's client lead, track your tasks and ask for sign-off.">
+<title>Client workspace | FDE program</title>
+<meta name="description" content="A full-screen client workspace: chat with the client’s lead, email them, this week’s requirements and the system’s architecture.">
 <meta name="fde-shell" content="next">
 <meta name="fde-root" content="../">
-<link rel="stylesheet" href="learner.css">
+<!-- Built from the locked direction D mockup, site-redesign/d/client.html, element by element: fde-program/lead-workspace-d/element-map.md -->
+<link rel="stylesheet" href="practice.css">
 <link rel="stylesheet" href="client-lead.css">
+<link rel="stylesheet" href="board/flow3d.css">
+<script type="importmap">{ "imports": { "three": "../assets/vendor/three/0.170.0/build/three.module.min.js", "three/addons/": "../assets/vendor/three/0.170.0/examples/jsm/" } }</script>
 </head>
-<body data-page="client-lead" data-ask-context="client-lead">
-<a class="skip" href="#cl-main">Skip to the conversation</a>
+<body data-page="client-lead" data-ask-context="client">
+<a class="skip" href="#main">Skip to content</a>
 <header class="topbar material">
   <div class="wrap topbar-in">
     <a class="brand" href="index.html" aria-label="FDE program, curriculum">
@@ -33,111 +36,491 @@
   </div>
 </header>
 
-<main class="wrap cl" id="cl-main" tabindex="-1">
-  <section class="cl-hero" aria-labelledby="cl-h">
-    <p class="kick">Client</p>
-    <h1 id="cl-h">Your client lead</h1>
-    <p>Work with this week's client the way you would on a real engagement: ask questions, agree scope, and ask for sign-off when your delivery is on main. The lead is played by AI and stays in character. Your trainers can read this conversation.</p>
-  </section>
+<main id="main" class="cl-app" tabindex="-1">
+  <h1 class="vh">Client workspace</h1>
+  <header class="cl-bar" id="cl-bar">
+    <div class="cl-bar-l">
+      <button type="button" class="cl-switch" id="cl-switch" aria-haspopup="true" aria-expanded="false" aria-controls="cl-menu" hidden>
+        <span class="cl-switch-t"><b id="cl-sw-p">Client</b><span id="cl-sw-w">Week 1</span></span><svg class="cl-ico cl-chev" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 8l4 4 4-4" /></svg>
+      </button>
+      <p class="cl-due" id="cl-due" hidden></p>
+    </div>
+    <div class="cl-tabs" role="tablist" aria-label="Client views" hidden>
+      <button type="button" class="cl-tab" role="tab" id="cl-t-work" aria-controls="cl-p-work" aria-selected="true" data-view="workspace"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 5h12v8H9l-4 3v-3H4z" /></svg><span>Workspace</span></button>
+      <button type="button" class="cl-tab" role="tab" id="cl-t-req" aria-controls="cl-p-req" aria-selected="false" tabindex="-1" data-view="requirements"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg><span>Requirements</span></button>
+      <button type="button" class="cl-tab" role="tab" id="cl-t-arch" aria-controls="cl-p-arch" aria-selected="false" tabindex="-1" data-view="architecture"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="3.5" width="5" height="4" rx="1" /><rect x="12" y="3.5" width="5" height="4" rx="1" /><rect x="7.5" y="12.5" width="5" height="4" rx="1" /><path d="M5.5 7.5v2.5h9V7.5M10 10v2.5" /></svg><span>Architecture</span></button>
+    </div>
+    <div class="cl-bar-r" id="cl-bar-r" hidden>
+      <button type="button" class="cl-barbtn" id="cl-starter-open" aria-haspopup="dialog"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4" width="13" height="12" rx="2" /><path d="M6.5 8l2 2-2 2M10.5 12.5h3" /></svg><span>Starter prompt</span></button>
+      <button type="button" class="cl-bell" id="cl-bell" aria-haspopup="true" aria-expanded="false" aria-controls="cl-npanel"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 1.5h-12z" /><path d="M8.5 17h3" /></svg><span class="vh">Notifications</span><span class="cl-bell-n num" id="cl-bell-n" hidden></span></button>
+    </div>
+    <div class="cl-pop cl-menu" id="cl-menu" hidden></div>
+    <div class="cl-pop cl-npanel" id="cl-npanel" role="region" aria-label="Notifications" hidden></div>
+  </header>
+  <noscript><p class="pr-note cl-noscript">The workspace needs JavaScript. The requirements and the architecture below work without it.</p></noscript>
 
-  <noscript><p class="cl-gate">This page needs JavaScript to reach your client lead. Turn it on, or talk the week's ask through with your trainer.</p></noscript>
-
-  <section class="cl-gate" id="cl-gate" aria-live="polite" aria-labelledby="cl-gate-title">
-    <h2 id="cl-gate-title">Loading your client lead…</h2>
-    <p id="cl-gate-body"></p>
-    <p id="cl-gate-signin" hidden><button type="button" class="btn btn-primary" id="cl-gate-signin-btn">Sign in again</button></p>
-    <p id="cl-gate-practice" hidden><a class="btn btn-outline" href="../persona-communications.html">Practise with Persona communications</a></p>
-  </section>
-
-  <div class="cl-app" id="cl-app" hidden>
-    <section class="cl-convo" aria-labelledby="cl-convo-h">
-      <div class="cl-convo-head">
-        <h2 id="cl-convo-h">Conversation</h2>
-        <div class="cl-filter" role="group" aria-label="Show">
-          <button type="button" class="chip" data-cl-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="chip" data-cl-filter="chat" aria-pressed="false">Chat</button>
-          <button type="button" class="chip" data-cl-filter="email" aria-pressed="false">Email</button>
+  <div class="cl-views">
+    <section class="cl-panel" id="cl-p-work" data-tab="cl-t-work" tabindex="-1">
+      <h2 class="vh">Workspace</h2>
+      <div class="cl-gate" id="cl-gate" aria-live="polite">
+        <div class="cl-gate-box">
+          <h3 id="cl-gate-title">Loading your client lead…</h3>
+          <p id="cl-gate-body"></p>
+          <p class="cl-gate-acts" id="cl-gate-signin" hidden><button type="button" class="btn btn-primary" id="cl-gate-signin-btn">Sign in again</button></p>
+          <p class="cl-gate-acts" id="cl-gate-practice" hidden><a class="btn btn-outline" href="persona-communications.html">Practise with Persona communications</a></p>
         </div>
       </div>
-      <p class="cl-muted" id="cl-log-empty" hidden>Say hello and ask what matters most this week.</p>
-      <ol class="cl-log" id="cl-log" role="log" aria-label="Messages with your client lead" tabindex="0" data-filter="all"></ol>
-
-      <form class="cl-compose" id="cl-form" novalidate>
-        <fieldset class="cl-chan">
-          <legend class="cl-label">Send as</legend>
-          <label><input type="radio" name="cl-chan" value="chat" checked> Chat</label>
-          <label><input type="radio" name="cl-chan" value="email"> Email (answered later)</label>
-        </fieldset>
-        <div class="cl-field" id="cl-subject-row" hidden>
-          <label class="cl-field-label" for="cl-subject">Subject</label>
-          <input class="cl-input" id="cl-subject" type="text" maxlength="200" autocomplete="off">
-        </div>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-msg">Message</label>
-          <textarea class="cl-input" id="cl-msg" rows="4" maxlength="4000" aria-describedby="cl-usage cl-send-hint"></textarea>
-        </div>
-        <div class="cl-row">
-          <button type="submit" class="btn btn-primary" id="cl-send">Send</button>
-          <span class="cl-muted cl-small" id="cl-send-hint">Ctrl or Cmd + Enter sends.</span>
-          <span class="cl-muted cl-small cl-usage" id="cl-usage"></span>
-        </div>
-        <p class="cl-status" id="cl-send-status" role="status" aria-live="polite"></p>
-      </form>
-
-      <details class="cl-flag">
-        <summary>Stuck, or something feels off? Ask a trainer to look</summary>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-flag-note">What should they look at? (optional)</label>
-          <textarea class="cl-input" id="cl-flag-note" rows="2" maxlength="800"></textarea>
-        </div>
-        <div class="cl-row"><button type="button" class="btn btn-outline" id="cl-flag-go">Ask a trainer to look</button></div>
-        <p class="cl-status" id="cl-flag-status" role="status"></p>
-      </details>
+      <div class="sim" id="sim" hidden>
+        <div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat"></div>
+        <p class="vh" id="sim-live" aria-live="polite"></p>
+      </div>
     </section>
 
-    <aside class="cl-side" aria-label="This week">
-      <section class="cl-card" aria-labelledby="cl-client">
-        <p class="cl-label"><span id="cl-week">Week 1</span></p>
-        <h2 class="cl-client" id="cl-client">Your client</h2>
-        <p class="cl-lead"><strong id="cl-lead-name">Client lead</strong><span id="cl-lead-title"></span></p>
-        <div class="cl-ask" id="cl-ask"></div>
-        <p class="cl-more"><a class="linkish" href="client-delivery.html">The week's full client brief</a></p>
-      </section>
-
-      <section class="cl-card" aria-labelledby="cl-tasks-h">
-        <h2 class="cl-h" id="cl-tasks-h">Your tasks</h2>
-        <p class="cl-muted" id="cl-tasks-empty" hidden>Tasks from the brief and your conversation show up here.</p>
-        <ul class="cl-tasks" id="cl-tasks"></ul>
-        <p class="cl-status" id="cl-tasks-status" role="status"></p>
-      </section>
-
-      <section class="cl-card" aria-labelledby="cl-signoff-h">
-        <h2 class="cl-h" id="cl-signoff-h">Sign-off</h2>
-        <p class="cl-muted">Ask once your end-of-week PR is on your fork's main and its review is done. The lead checks it against this week's ask.</p>
-        <div class="cl-field">
-          <label class="cl-field-label" for="cl-signoff-note">Note for the lead (optional)</label>
-          <textarea class="cl-input" id="cl-signoff-note" rows="2" maxlength="2000"></textarea>
-        </div>
-        <div class="cl-row">
-          <button type="button" class="btn btn-primary" id="cl-signoff-go">Ask for sign-off</button>
-          <button type="button" class="btn btn-outline" id="cl-appeal" hidden>Appeal the decision</button>
-        </div>
-        <p class="cl-muted cl-small" id="cl-signoff-cap"></p>
-        <p class="cl-status" id="cl-signoff-status" role="status"></p>
-        <div class="cl-result" id="cl-signoff-result" tabindex="-1" hidden></div>
-        <h3 class="cl-label">This week's decisions</h3>
-        <p class="cl-muted" id="cl-signoffs-empty">No sign-off requests yet this week.</p>
-        <ul class="cl-signoffs" id="cl-signoffs"></ul>
-      </section>
-    </aside>
+    <section class="cl-panel cl-req-panel" id="cl-p-req" data-tab="cl-t-req" tabindex="-1">
+      <h2 class="vh">Requirements</h2>
+      <div class="cl-req">
+<!-- build-client-lead:req -->
+<article class="cl-week" id="cl-w1" data-week="1" data-project="juniper-vale" aria-labelledby="cl-w1-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Juniper Vale Mutual Loss Desk</span><span>Solo</span><span>Curriculum: LLM Engineering for Production</span></p>
+    <h3 id="cl-w1-h"><span class="vh">Week 1: </span>Could you stand up a little assistant that drafts a claimant-friendly version of our first-notice-of-loss instructions?</h3>
+    <details class="cl-fullask"><summary>The full ask, from the claims operations sponsor</summary><blockquote><p>Welcome to Juniper Vale! Two quick wins to start: our Loss Desk adjusters say the FNOL intake screen 'hangs' at the worst moments, and the board wants us to 'do something with AI' — could you stand up a little assistant that drafts a claimant-friendly version of our first-notice-of-loss instructions? The last contractor left us the whole system; it runs locally, the trainer has your checkout. We already log everything for audit, so the data side is covered — just get something on a screen this week. Thanks!</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="1"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w1-del">
+      <h4 id="cl-w1-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <ul class="cl-check" data-check="1"><li data-i="0"><span class="cl-check-t">Production LLM client wrapper (timeout, retry w/ backoff, structured-output parsing, token/cost guard)</span></li><li data-i="1"><span class="cl-check-t">A claimant-data-safe logging policy (no request bodies; redaction helper)</span></li><li data-i="2"><span class="cl-check-t">A 1-page seam map of the monolith’s modules</span></li><li data-i="3"><span class="cl-check-t">A debt-log entry naming the logging and secrets findings in business-risk terms</span></li></ul>
+      <p class="cl-sub">Not 'build the assistant' — the safe client + the finding.</p>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>The FNOL intake screen feels slow at peak.</li><li>The board wants an AI feature — nothing exists yet.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w1-stip">
+      <h4 id="cl-w1-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="1">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w1-dig">
+      <h4 id="cl-w1-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="1">What exact fields land in <code>fnol-intake.log</code> on every submission — and who can read that file?</button></li><li><button type="button" class="cl-digq" data-dig="1">Does the README’s &quot;protected&quot; claim match what <code>schema.sql</code> actually shows for <code>injury_notes</code>?</button></li><li><button type="button" class="cl-digq" data-dig="1">If this checkout (or its live <code>.env</code>) leaked tomorrow, what would someone immediately hold about real claimants?</button></li><li><button type="button" class="cl-digq" data-dig="1">Before building the assistant, what does a production LLM call need that a quick demo skips — timeouts, retries, cost limits, and what is safe to log?</button></li></ol>
+    </section>
   </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w1-art">
+    <h4 id="cl-w1-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">6</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>The trainer-provided local checkout</b><span>Note</span></span></summary><p>The trainer-provided local checkout (modular monolith: policy, claims, evidence, audit modules over SQLite). At the root: a tracked <code>.env.sample</code> whose comment says &quot;copy real keys here — ops keeps the live file in the shared drive&quot;.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>logs/fnol-intake.log</b><span>Log file</span></span></summary><p>Log file <code>logs/fnol-intake.log</code>, representative line: <code>INFO 09:14:02 POST /fnol body={&quot;claimant&quot;:&quot;Maria Delgado&quot;,&quot;policy_no&quot;:&quot;JV-884471&quot;,&quot;injury_notes&quot;:&quot;lower back strain, prior surgery 2019&quot;}</code> — one per submission.</p></details></li><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>db/schema.sql</b><span>Schema excerpt</span></span></summary><p>Schema excerpt <code>db/schema.sql</code>: <code>claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at)</code> — <code>injury_notes</code> is plain <code>TEXT</code>; the audit table records status transitions but not reads.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>README.md</b><span>First line</span></span></summary><p><code>README.md</code>, first line: &quot;All claimant data is protected and the system is fully compliant.&quot;</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Loss Desk ticket JV-088</b><span>Ticket or memo</span></span></summary><p>Loss Desk ticket JV-088: &quot;FNOL screen spins 4–5s after Save before the claim number appears.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>One-paragraph architecture note</b><span>Note</span></span></summary><p>One-paragraph architecture note: one modular monolith (FNOL intake, coverage verification, evidence custody, claim decisions, audit) over SQLite. No AI anywhere yet — the board’s 'assistant' is greenfield, which is exactly your week-1 build.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w2" data-week="2" data-project="juniper-vale" aria-labelledby="cl-w2-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Juniper Vale Mutual Loss Desk</span><span>Solo</span><span>Curriculum: RAG &amp; Knowledge Retrieval</span></p>
+    <h3 id="cl-w2-h"><span class="vh">Week 2: </span>Could you build a retrieval helper that surfaces the most relevant policy and claim history the moment a claim opens?</h3>
+    <details class="cl-fullask"><summary>The full ask, from the claims operations sponsor</summary><blockquote><p>Adjusters keep re-reading whole claim files to find one prior endorsement or injury record. Could you build a retrieval helper that surfaces the most relevant policy and claim history the moment a claim opens? The last contractor left a 'gold set' of example questions with expected answers — looked great in his demo. I exported part of our policies and claims tables for you. Budget heads-up: our AI allowance is basically one Pro plan.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="2"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w2-del">
+      <h4 id="cl-w2-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <ul class="cl-check" data-check="2"><li data-i="0"><span class="cl-check-t">A RAG retrieval eval harness (recall/precision over the gold set) whose report surfaces the fragmentation (duplicate-rate metric, fragment-coverage gap)</span></li><li data-i="1"><span class="cl-check-t">A short ADR proposing a claimant match-key approach</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Adjusters waste time hunting through claim history.</li><li>Retrieval 'looks fine' on the contractor’s gold set.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w2-stip">
+      <h4 id="cl-w2-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="2">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="watch"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 13.5a6.5 6.5 0 0 1 13 0" /><path d="M10 13.5l3-4" /></svg><span><b>Watch</b> Embedding a large record dump can burn Pro quota. Cap corpus size; embed once and cache — do not re-embed per run.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w2-dig">
+      <h4 id="cl-w2-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="2">Scan the policyholder export — is each human really one ID, or can one claimant appear three times?</button></li><li><button type="button" class="cl-digq" data-dig="2">Collect every endorsement and injury record for &quot;Maria Delgado&quot; across the data — does any single ID hold the full history?</button></li><li><button type="button" class="cl-digq" data-dig="2">The contractor’s gold set passes. Does passing it prove an adjuster sees a complete record?</button></li><li><button type="button" class="cl-digq" data-dig="2">What in <code>fnol.yaml</code> lets one person become three separate files?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w2-art">
+    <h4 id="cl-w2-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>policyholders.csv</b><span>Export</span></span></summary><p>Export <code>policyholders.csv</code>. Three rows stand out: <code>1042 | Maria Delgado | 1971-03-02</code>, <code>1330 | Maria Delgato | 1971-03-02</code>, <code>1588 | M. Delgado | 1971-02-03</code> — different policyholder IDs, same address and phone, all created through self-service FNOL.</p></details></li><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>claims.csv</b><span>Export</span></span></summary><p>Export <code>claims.csv</code>: endorsements and injury records are scattered across those three IDs — the prior-surgery record sits only under policyholder <code>1330</code>.</p></details></li><li><details class="cl-file" data-kind="code"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4" /></svg><span class="cl-file-t"><b>goldset.json</b><span>Contractor’s</span></span></summary><p>Contractor’s <code>goldset.json</code>: query &quot;show Maria Delgado’s prior injury history&quot; → expected answer cites records from <code>1042</code> only.</p></details></li><li><details class="cl-file" data-kind="code"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4" /></svg><span class="cl-file-t"><b>fnol.yaml</b><span>Intake config</span></span></summary><p>Intake config <code>fnol.yaml</code>: <code>self_service_fnol: true</code>, <code>match_key: none</code> (no de-dup on name/DOB at create).</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Adjuster ticket JV-160</b><span>Ticket or memo</span></span></summary><p>Adjuster ticket JV-160: &quot;Why does the injury history differ depending on which file I open for the same claimant? One shows the 2019 surgery, another shows nothing.&quot;</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w3" data-week="3" data-project="juniper-vale" aria-labelledby="cl-w3-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Juniper Vale Mutual Loss Desk</span><span>Solo</span><span>Curriculum: Single-Agent Design + Memory</span></p>
+    <h3 id="cl-w3-h"><span class="vh">Week 3: </span>Can you build a chat assistant that checks coverage for a claim and keeps the visit context as they go?</h3>
+    <details class="cl-fullask"><summary>The full ask, from the claims operations sponsor</summary><blockquote><p>The Loss Desk hates coverage verification — it’s manual back-and-forth against our legacy coverage service for every claim. Can you build a chat assistant that checks coverage for a claim and keeps the visit context as they go? Heads up: coverage 'gets slow' now and then, but it usually sorts itself out. One of the desk leads filed a ticket about a rough Tuesday; I’ll forward it, probably nothing.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="3"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w3-del">
+      <h4 id="cl-w3-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <ul class="cl-check" data-check="3"><li data-i="0"><span class="cl-check-t">A single tool-using agent design with conversation memory whose coverage tool carries an explicit deadline, bounded retries, failure classification, and a degraded answer path</span></li><li data-i="1"><span class="cl-check-t">A characterization note for the JV-141 incident (trigger, masking condition, symptom)</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Coverage verification is painful and manual.</li><li>The intake screen 'freezes' sometimes.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w3-stip">
+      <h4 id="cl-w3-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="3">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w3-dig">
+      <h4 id="cl-w3-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="3">Trace which thread the coverage call runs on — what else waits behind it when the legacy service is slow?</button></li><li><button type="button" class="cl-digq" data-dig="3">Line up the frozen-screen ticket, the status note, and the latency spike — is it the same 20 minutes?</button></li><li><button type="button" class="cl-digq" data-dig="3">If coverage is down for 20 minutes, what is the smallest blast radius you’d accept — coverage only, or all of FNOL?</button></li><li><button type="button" class="cl-digq" data-dig="3">What would let FNOL keep working through a coverage outage (timeout, breaker, last-known-good cache)?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w3-art">
+    <h4 id="cl-w3-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="code"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4" /></svg><span class="cl-file-t"><b>coverage/check.py</b><span>File</span></span></summary><p><code>coverage/check.py</code>: <code>resp = requests.get(COVERAGE_URL, params=...)</code> — no <code>timeout=</code> argument, called inline on the FNOL request path.</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Support ticket JV-141</b><span>Ticket or memo</span></span></summary><p>Support ticket JV-141: &quot;Tue 9:00–9:20am the ENTIRE FNOL screen froze — the desk couldn’t register any claim, not just coverage checks.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Legacy-service status note</b><span>Note</span></span></summary><p>Legacy-service status note: &quot;Degradation 9:02–9:21am Tuesday — coverage endpoint timeouts.&quot;</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>p95 latency chart for /fnol</b><span>Log or report</span></span></summary><p>p95 latency chart for <code>/fnol</code>: flat ~600ms all week, one 20-minute spike past 30s Tuesday morning.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Grep of the coverage module</b><span>Log or report</span></span></summary><p>Grep of the coverage module: no <code>timeout</code>, no <code>circuit breaker</code>, no <code>cache</code>; the coverage call sits directly on the intake request path.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w4" data-week="4" data-project="juniper-vale" aria-labelledby="cl-w4-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Juniper Vale Mutual Loss Desk</span><span>Solo</span><span>Curriculum: Multi-Agent Systems &amp; Architecture Defense</span></p>
+    <h3 id="cl-w4-h"><span class="vh">Week 4: </span>Would a multi-agent design actually help our triage flow — intake summary, coverage verification, evidence request drafting?</h3>
+    <details class="cl-fullask"><summary>The full ask, from the claims operations sponsor</summary><blockquote><p>The modernization board saw a demo from another vendor with 'a whole team of AI agents' and now asks why our claims triage doesn’t work that way. Before anyone buys anything: would a multi-agent design actually help our triage flow — intake summary, coverage verification, evidence request drafting? Give me a defensible answer, not a fashion statement. If agents are worth it, show me where; if not, tell me what we’d do instead.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="4"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w4-del">
+      <h4 id="cl-w4-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">An architecture-defense memo</p>
+      <ul class="cl-check" data-check="4"><li data-i="0"><span class="cl-check-t">Triage-step dependency map (reads vs writes)</span></li><li data-i="1"><span class="cl-check-t">A budget/critical-path estimate for 1-vs-N agents against the $0.10 ceiling</span></li><li data-i="2"><span class="cl-check-t">The single-threaded-write rule traced to JV-203</span></li><li data-i="3"><span class="cl-check-t">An approval gate before any state change</span></li><li data-i="4"><span class="cl-check-t">The recommendation with its flip condition</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>The board is excited about 'AI agent teams'.</li><li>Nobody has defined what multi-agent would improve.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w4-stip">
+      <h4 id="cl-w4-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="4">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w4-dig">
+      <h4 id="cl-w4-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="4">Which triage steps are genuinely independent (parallel reads) and which mutate claim state (writes)?</button></li><li><button type="button" class="cl-digq" data-dig="4">What does JV-203 say about parallel writers in this estate — and what rule would have prevented it?</button></li><li><button type="button" class="cl-digq" data-dig="4">Where does the $0.10/claim ceiling bite if every handoff round-trips through a supervisor?</button></li><li><button type="button" class="cl-digq" data-dig="4">What evidence would convince the board an agent earns its place — and what is the honest single-agent alternative?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w4-art">
+    <h4 id="cl-w4-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Triage flow note</b><span>Note</span></span></summary><p>Triage flow note: FNOL intake summary → coverage verification → evidence request draft → adjuster decision. Volumes: ~400 claims/day, peaks after storms.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Vendor slide</b><span>Note</span></span></summary><p>Vendor slide (forwarded): &quot;9 cooperating agents resolve claims end-to-end&quot; — no budget, latency, or failure figures anywhere.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Current cost sheet</b><span>Note</span></span></summary><p>Current cost sheet: single-model drafting assistant averages $0.04/claim; board ceiling for AI spend is $0.10/claim.</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Incident memo JV-203</b><span>Ticket or memo</span></span></summary><p>Incident memo JV-203: during the March storm surge, two parallel batch jobs both updated claim statuses and left 61 claims in conflicting states for a day.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Audit requirement note</b><span>Note</span></span></summary><p>Audit requirement note: every status-changing action must be attributable to one owner in the audit table.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w5" data-week="5" data-project="juniper-vale" aria-labelledby="cl-w5-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Juniper Vale Mutual Loss Desk</span><span>Solo</span><span>Curriculum: Neo4j Knowledge Graphs &amp; Context Engineering</span></p>
+    <h3 id="cl-w5-h"><span class="vh">Week 5: </span>Can you model that so the next dispute takes minutes?</h3>
+    <details class="cl-fullask"><summary>The full ask, from the claims operations sponsor</summary><blockquote><p>When a claim decision gets disputed, our people spend hours reconstructing WHY: which policy version applied, which rule was cited, who decided, in what order. Can you model that so the next dispute takes minutes? We care less about fancy search and more about being able to defend a decision with its actual evidence chain. The contractor’s export and our decision log are attached.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="5"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w5-del">
+      <h4 id="cl-w5-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <ul class="cl-check" data-check="5"><li data-i="0"><span class="cl-check-t">A property-graph model (Case, Policy with versions, Rule, CITES with provenance)</span></li><li data-i="1"><span class="cl-check-t">A governed import plan (constraint before MERGE, validation cases)</span></li><li data-i="2"><span class="cl-check-t">A retriever recommendation for the dispute question with its review obligations — closing the solo engagement with the Week 6 handover package</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Dispute reconstruction takes hours.</li><li>Citation data exists but lives in free text.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w5-stip">
+      <h4 id="cl-w5-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="5">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w5-dig">
+      <h4 id="cl-w5-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="5">Which question does the graph have to answer first: 'what cites what', or 'which version was current when'?</button></li><li><button type="button" class="cl-digq" data-dig="5">Can a citation parsed out of a TEXT column carry the provenance a dispute needs — source, observed_at?</button></li><li><button type="button" class="cl-digq" data-dig="5">What uniqueness constraint protects claim and policy identity before any MERGE runs?</button></li><li><button type="button" class="cl-digq" data-dig="5">Which retriever fits the dispute question — similarity, similarity-plus-path, or a generated query — and what review does each need?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w5-art">
+    <h4 id="cl-w5-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>decisions.csv</b><span>Decision log export</span></span></summary><p>Decision log export <code>decisions.csv</code>: <code>claim_no, policy_no, policy_version, rule_id, decided_by, decided_at, outcome</code> — 14 months of synthetic history.</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Dispute file JV-D-31</b><span>Ticket or memo</span></span></summary><p>Dispute file JV-D-31: claimant disputes a denial; the packet cites &quot;policy P-4&quot; with no version, and two adjacent decisions cite rule R-9 under different policy versions.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Contractor note</b><span>Note</span></span></summary><p>Contractor note: &quot;we normalized rule citations into a <code>notes</code> TEXT column — parse at your own risk.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Policy register</b><span>Note</span></span></summary><p>Policy register: policy P-4 has five versions; version 3 and 4 differ exactly on the disputed exclusion clause.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Audit requirement</b><span>Note</span></span></summary><p>Audit requirement: a decision must be reconstructable — inputs, rule version, decider, timestamp — without asking the person who made it.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w6" data-week="6" data-project="morrowfield" aria-labelledby="cl-w6-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Morrowfield Payment Control</span><span>Team</span><span>Curriculum: Kafka &amp; Event-Driven AI Pipelines</span></p>
+    <h3 id="cl-w6-h"><span class="vh">Week 6: </span>We want one event flow they can all read, with replay when something goes wrong.</h3>
+    <details class="cl-fullask"><summary>The full ask, from the payment operations sponsor</summary><blockquote><p>Welcome aboard — you’re inheriting the solo engagement’s evidence and our payments estate. Today three different teams re-poll the payments database for the same facts: ledger posting, reconciliation, and the new ops dashboard. We want one event flow they can all read, with replay when something goes wrong. One hard rule from finance: a payment’s events must never be processed out of order against each other. Show me a first design, and record your team’s one primary cloud — I keep hearing three different answers.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="6"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w6-del">
+      <h4 id="cl-w6-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">Commit ADR-P2-001 plus the Week 6 event-flow design</p>
+      <ul class="cl-check" data-check="6"><li data-i="0"><span class="cl-check-t">Topic/key/partition reasoning traced to the finance ordering rule</span></li><li data-i="1"><span class="cl-check-t">Consumer-group layout for the three readers</span></li><li data-i="2"><span class="cl-check-t">Retry/DLQ contract for the poison path</span></li><li data-i="3"><span class="cl-check-t">The duplicate-posting evidence wired into an idempotency plan</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Three teams re-poll the same database.</li><li>Finance demands per-payment ordering and replay.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w6-stip">
+      <h4 id="cl-w6-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="6">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w6-dig">
+      <h4 id="cl-w6-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="6">Which property gives per-payment ordering without serializing the whole topic — and what key does that imply?</button></li><li><button type="button" class="cl-digq" data-dig="6">What turns the 410ms retry from a duplicate posting into a non-event — producer config, consumer design, or the side-effect boundary?</button></li><li><button type="button" class="cl-digq" data-dig="6">Three reader teams: one consumer group or three? What does each choice do to replay?</button></li><li><button type="button" class="cl-digq" data-dig="6">What belongs in the managed-Kafka comparison besides a price table — and which numbers must stay 'pending dated rate'?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w6-art">
+    <h4 id="cl-w6-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">6</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Platform note</b><span>Note</span></span></summary><p>Platform note: services for payment initiation, reservation, ledger posting, reconciliation, and exception handling — independently runnable, SQLite-backed eventing fixture (explicitly labeled: not Kafka).</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Ledger excerpt for one incident</b><span>Ticket or memo</span></span></summary><p>Ledger excerpt for one incident: <code>post pay-2201 +120.00 entry=ea41</code> and <code>post pay-2201 +120.00 entry=eb07</code> — the same payment posted twice after a retry.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Initiation code excerpt</b><span>Log or report</span></span></summary><p>Initiation code excerpt: retry fires 410ms after a slow response; the request carries no idempotency key.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Reconciliation report R-77</b><span>Log or report</span></span></summary><p>Reconciliation report R-77: clearing file total disagrees with ledger total by exactly one duplicated posting.</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Finance rule memo</b><span>Ticket or memo</span></span></summary><p>Finance rule memo: per-payment event order is contractual; cross-payment global order is not required.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>ADR template ADR-P2-001</b><span>Note</span></span></summary><p>ADR template <code>ADR-P2-001</code>: one team-primary cloud, personal AWS/GCP/Both reading views stay independent.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w7" data-week="7" data-project="morrowfield" aria-labelledby="cl-w7-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Morrowfield Payment Control</span><span>Team</span><span>Curriculum: Terraform + Ansible &amp; AI CI/CD</span></p>
+    <h3 id="cl-w7-h"><span class="vh">Week 7: </span>Before we grow this estate, give me infrastructure the team can review, rebuild, and roll back on paper.</h3>
+    <details class="cl-fullask"><summary>The full ask, from the payment operations sponsor</summary><blockquote><p>Our platform 'environments' are three hand-built servers nobody dares touch — the person who built staging left, and prod differs from staging in ways we discover during incidents. Before we grow this estate, give me infrastructure the team can review, rebuild, and roll back on paper. And since everyone is excited about AI code review: fine, but a human signs every change to payment infrastructure. Non-negotiable.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="7"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w7-del">
+      <h4 id="cl-w7-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">The Week 7 delivery package</p>
+      <ul class="cl-check" data-check="7"><li data-i="0"><span class="cl-check-t">Reviewed plan transcript with consequence annotations</span></li><li data-i="1"><span class="cl-check-t">State/secrets design</span></li><li data-i="2"><span class="cl-check-t">Idempotence evidence (first/second/drift runs)</span></li><li data-i="3"><span class="cl-check-t">Promotion gate contract with named human approval bound to plan identity</span></li><li data-i="4"><span class="cl-check-t">The rebuild tabletop record</span></li></ul>
+      <p class="cl-sub">XY reframe, live: the ask was 'make servers safe to touch'; the deliverable shows the reviewable system that replaces touching servers.</p>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Environments are hand-built and divergent.</li><li>Leadership wants AI-assisted delivery, audit wants human control.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w7-stip">
+      <h4 id="cl-w7-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="7">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w7-dig">
+      <h4 id="cl-w7-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="7">What does the MP-312 incident say about drift — and what evidence would have caught it before prod?</button></li><li><button type="button" class="cl-digq" data-dig="7">What in the contractor’s fragment belongs in review findings: state placement, credentials, module shape?</button></li><li><button type="button" class="cl-digq" data-dig="7">Why does the append-every-run playbook fail the second-run test, and what makes a task actually idempotent?</button></li><li><button type="button" class="cl-digq" data-dig="7">Where does AI review help the plan-review gate — and which authority must it never hold?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w7-art">
+    <h4 id="cl-w7-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">6</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Environment inventory</b><span>Note</span></span></summary><p>Environment inventory: three long-lived VMs (dev/staging/prod), hand-configured; a wiki page titled &quot;how staging was built (incomplete)&quot;.</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Incident memo MP-312</b><span>Ticket or memo</span></span></summary><p>Incident memo MP-312: a prod incident traced to a config value staging never had; fix was applied by SSH and never recorded.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>A contractor’s Terraform fragment</b><span>Note</span></span></summary><p>A contractor’s Terraform fragment: one root module, one state file, credentials inline as variables with defaults.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Ansible attempt</b><span>Note</span></span></summary><p>Ansible attempt: a playbook whose shell task appends the same config line every run — 'it works, run it once only'.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Handover carry-over from the solo engagement</b><span>Note</span></span></summary><p>Handover carry-over from the solo engagement: the prior client-system idempotency gap is still open in the payments estate — the append-every-run playbook repeats the same mistake at the configuration layer.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Change-control note</b><span>Note</span></span></summary><p>Change-control note: payment-infrastructure changes require a named human approver; the audit team reads the trail quarterly.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w8" data-week="8" data-project="morrowfield" aria-labelledby="cl-w8-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Morrowfield Payment Control</span><span>Team</span><span>Curriculum: AI Observability, SRE &amp; Reliability Guardrails</span></p>
+    <h3 id="cl-w8-h"><span class="vh">Week 8: </span>Define what we actually promise — freshness, correctness, cost — and wire the evidence so that when something breaks, someone can act before finance notices.</h3>
+    <details class="cl-fullask"><summary>The full ask, from the payment operations sponsor</summary><blockquote><p>Last month our payment-advise assistant was 'green' all week while finance kept finding stale advice. Uptime dashboards tell me nothing I can act on. Define what we actually promise — freshness, correctness, cost — and wire the evidence so that when something breaks, someone can act before finance notices. Keep client payloads out of whatever you record; our auditors read telemetry configs now.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="8"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w8-del">
+      <h4 id="cl-w8-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">The Week 8 reliability package</p>
+      <ul class="cl-check" data-check="8"><li data-i="0"><span class="cl-check-t">SRE-08-01 signal/SLO register for the payment-advise path</span></li><li data-i="1"><span class="cl-check-t">Error-budget policy with named actions</span></li><li data-i="2"><span class="cl-check-t">OTel correlation contract (trace context through event headers, payload-free spans)</span></li><li data-i="3"><span class="cl-check-t">Drift register</span></li><li data-i="4"><span class="cl-check-t">The incident-timeline rehearsal from the synthetic stale-advice case</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Dashboards are green while users find failures.</li><li>Cost drifted unnoticed for weeks.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w8-stip">
+      <h4 id="cl-w8-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="8">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w8-dig">
+      <h4 id="cl-w8-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="8">What did 'green' measure during week 41 — and what signal would have caught stale advice?</button></li><li><button type="button" class="cl-digq" data-dig="8">Which SLO dimensions does the payment-advise path actually need: freshness, grounded correctness, cost per accepted outcome?</button></li><li><button type="button" class="cl-digq" data-dig="8">Where must trace context travel so one bad advice is reconstructable across HTTP, events, agent, and store?</button></li><li><button type="button" class="cl-digq" data-dig="8">What leaves the telemetry boundary today that the audit note forbids?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w8-art">
+    <h4 id="cl-w8-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Dashboard screenshot week 41</b><span>Log or report</span></span></summary><p>Dashboard screenshot week 41: all panels green; finance incident log: four stale-advice reports the same week.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Current telemetry config</b><span>Note</span></span></summary><p>Current telemetry config: HTTP status counts only; no trace propagation through the event flow; logs include full payment payloads at DEBUG.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>SLO draft from a previous attempt</b><span>Note</span></span></summary><p>SLO draft from a previous attempt: &quot;99.99% uptime&quot; — no freshness, quality, or cost dimension.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Cost report</b><span>Log or report</span></span></summary><p>Cost report: token spend doubled in March while request volume was flat; nobody noticed for three weeks.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Audit note</b><span>Note</span></span></summary><p>Audit note: telemetry must be payload-free by default; any capture of payment content needs a recorded review.</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w9" data-week="9" data-project="morrowfield" aria-labelledby="cl-w9-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Morrowfield Payment Control</span><span>Team</span><span>Curriculum: AI Security, Governance &amp; System Hardening</span></p>
+    <h3 id="cl-w9-h"><span class="vh">Week 9: </span>Threat-model what you actually built, show me least privilege on every tool the assistant can touch, and map our obligations to evidence a reviewer can reconstruct.</h3>
+    <details class="cl-fullask"><summary>The full ask, from the payment operations sponsor</summary><blockquote><p>Before any wider rollout, our risk committee wants proof, not posture. Threat-model what you actually built, show me least privilege on every tool the assistant can touch, and map our obligations to evidence a reviewer can reconstruct. Then audit it like someone who wants to find problems — with permission and synthetic data only — and bring me the remediation record, not a trophy screenshot.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="9"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w9-del">
+      <h4 id="cl-w9-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">The Week 9 audit package</p>
+      <ul class="cl-check" data-check="9"><li data-i="0"><span class="cl-check-t">SEC-09-01 threat-path record with denial retest evidence</span></li><li data-i="1"><span class="cl-check-t">Least-privilege redesign of the tool boundary with logged denials</span></li><li data-i="2"><span class="cl-check-t">GOV-09-03 obligation-to-evidence map</span></li><li data-i="3"><span class="cl-check-t">The permissioned red-team record with remediation + retest</span></li><li data-i="4"><span class="cl-check-t">The disposition table for the committee readout</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Risk committee blocks rollout pending evidence.</li><li>A peer demo showed a working injection path.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w9-stip">
+      <h4 id="cl-w9-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="9">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w9-dig">
+      <h4 id="cl-w9-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="9">Which three capabilities combine into the high-impact injection path — and which sink gate removes it?</button></li><li><button type="button" class="cl-digq" data-dig="9">What does least privilege mean for the one-token tool: caller propagation, per-operation scope, provable denial?</button></li><li><button type="button" class="cl-digq" data-dig="9">What turns the 'human review enabled' row into an operating control a reviewer can verify?</button></li><li><button type="button" class="cl-digq" data-dig="9">What makes the peer red-team exercise delivery work — scope, safe fixtures, retest — instead of a screenshot?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w9-art">
+    <h4 id="cl-w9-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Capability inventory</b><span>Note</span></span></summary><p>Capability inventory: the advise assistant reads uploaded merchant documents, queries payment records, and renders links in its replies.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Tool config</b><span>Note</span></span></summary><p>Tool config: one service token with read+update on every merchant account; no caller propagation.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Governance row from the last review</b><span>Note</span></span></summary><p>Governance row from the last review: &quot;human review: enabled ✓&quot; — no trigger, reviewer, timeout, or fallback recorded.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Red-team note from a peer team</b><span>Note</span></span></summary><p>Red-team note from a peer team: an injected instruction inside an uploaded document made a sandbox assistant echo another merchant’s reservation data.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Risk-committee requirement</b><span>Note</span></span></summary><p>Risk-committee requirement: every control claim needs evidence a reviewer can replay; accepted residual risks need an owner, authority, and revisit date (artifacts SEC-09-01, GOV-09-03).</p></details></li></ul>
+  </section>
+</article>
+<article class="cl-week" id="cl-w10" data-week="10" data-project="morrowfield" aria-labelledby="cl-w10-h">
+  <header class="cl-hero">
+    <p class="cl-kicker"><span>Morrowfield Payment Control</span><span>Team</span><span>Curriculum: Production Rollout, Showcase &amp; Client Handoff</span></p>
+    <h3 id="cl-w10-h"><span class="vh">Week 10: </span>I need a rollout plan my operations team can reverse at 2am without calling you, a rehearsal that proves the candidate we ship is the candidate we tested, and a handoff my engineers own by Friday.</h3>
+    <details class="cl-fullask"><summary>The full ask, from the payment operations sponsor</summary><blockquote><p>Final stretch. I need a rollout plan my operations team can reverse at 2am without calling you, a rehearsal that proves the candidate we ship is the candidate we tested, and a handoff my engineers own by Friday. The showcase gets both my executives and your peers — same truth in both rooms. And if anyone puts 'migration egress is free' on a slide again, I will personally ask the follow-up question.</p></blockquote></details>
+    <ol class="cl-time" aria-label="This week’s rhythm">
+      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>
+      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>
+      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>
+    </ol>
+  </header>
+  <div class="cl-wait-slot" data-wait="10"></div>
+  <div class="cl-cols">
+    <section class="cl-blk" aria-labelledby="cl-w10-del">
+      <h4 id="cl-w10-del"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg>Deliver by Monday</h4>
+      <p class="cl-sub">The Week 10 closure</p>
+      <ul class="cl-check" data-check="10"><li data-i="0"><span class="cl-check-t">REL-10-01 rollout/rollback record (trigger, authority, pinned prior version, data-compat statement, drill log with recovery verification)</span></li><li data-i="1"><span class="cl-check-t">The candidate-current rehearsal evidence</span></li><li data-i="2"><span class="cl-check-t">The operable handoff package another engineer can run</span></li><li data-i="3"><span class="cl-check-t">HANDOFF-10-05 — the two-audience showcase with the placement defense’s assumptions visible</span></li></ul>
+      <h4 class="cl-h-quiet"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 8.5h3v3.5H4.5V9.5C4.5 7 6 5.5 8 5.5M12 8.5h3v3.5h-3.5V9.5c0-2.5 1.5-4 3.5-4" /></svg>What they told you</h4>
+      <ul class="cl-said"><li>Ops wants 2am-reversible releases.</li><li>The showcase must serve executives and engineers from one evidence set.</li></ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w10-stip">
+      <h4 id="cl-w10-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
+      <ul class="cl-rules" data-rules="10">
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+      </ul>
+    </section>
+    <section class="cl-blk" aria-labelledby="cl-w10-dig">
+      <h4 id="cl-w10-dig"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 4.5h10v8H10l-3.5 3v-3H5z" /><path d="M8.5 7.5a1.5 1.5 0 1 1 2 1.4c-.4.2-.5.5-.5.9M10 11.2v.1" /></svg>Questions to dig into</h4>
+      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>
+      <ol class="cl-dig"><li><button type="button" class="cl-digq" data-dig="10">What observable condition, threshold, authority, and tested reversal would make the rollout actually reversible?</button></li><li><button type="button" class="cl-digq" data-dig="10">Which evidence in the rehearsal log is stale — and what must rerun against c90e… before sign-off?</button></li><li><button type="button" class="cl-digq" data-dig="10">What does rollback readiness require that the runbook sentence lacks: version identity, data compatibility, drill evidence?</button></li><li><button type="button" class="cl-digq" data-dig="10">Which placement claims survive a hostile question — dated conditional terms, or the $0 slide?</button></li></ol>
+    </section>
+  </div>
+  <section class="cl-blk cl-arts" aria-labelledby="cl-w10-art">
+    <h4 id="cl-w10-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">5</span></h4>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Rollout draft from ops</b><span>Note</span></span></summary><p>Rollout draft from ops: steps and owners listed; no rollback trigger, no previous-version identity, no data-compatibility note.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>Release-rehearsal log</b><span>Log or report</span></span></summary><p>Release-rehearsal log: regression report run at 10:12 against candidate a41f…; conflict resolution merged 11:40 moved the candidate to c90e…; nobody reran.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Rollback sentence in the runbook</b><span>Note</span></span></summary><p>Rollback sentence in the runbook: &quot;If needed, redeploy the previous version.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Handoff shelf</b><span>Note</span></span></summary><p>Handoff shelf: three runbooks (one author-dependent: 'ask Dev K about the replay step'), environment notes, no verification signals listed (artifact REL-10-01 expected).</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>Showcase slide draft</b><span>Note</span></span></summary><p>Showcase slide draft: &quot;Migration egress: $0 (vendor waiver)&quot; — eligibility, approval, termination, and data volume unchecked (artifact HANDOFF-10-05 closes the engagement).</p></details></li></ul>
+  </section>
+</article>
+<!-- /build-client-lead:req -->
+      </div>
+      <p class="cl-src">Re-presented from the client-delivery page.</p>
+    </section>
+
+    <section class="cl-panel cl-arch-panel" id="cl-p-arch" data-tab="cl-t-arch" tabindex="-1">
+      <h2 class="vh">Architecture</h2>
+      <div class="cl-arch-text">
+        <p class="cl-arch-src">The architecture note, from the Week 1 handover</p>
+        <p>one modular monolith (FNOL intake, coverage verification, evidence custody, claim decisions, audit) over SQLite. No AI anywhere yet — the board’s 'assistant' is greenfield, which is exactly your week-1 build.</p>
+      </div>
+      <section id="client-arch" data-project="jv">
+<details class="ca-list">
+  <summary>The system and its walk-throughs, as a list</summary>
+  <div class="ca-list-body">
+<p class="ca-list-k">The blocks</p>
+<ol class="ca-blocks"><li><b>Loss Desk adjuster</b>. Registers a first notice of loss (FNOL) on the FNOL screen. The client’s ask: adjusters say the screen “hangs” at the worst moments.</li>
+<li><b>FNOL intake</b>. Takes each first notice of loss. The intake log line shows the request as POST /fnol, with its body.</li>
+<li><b>Coverage verification</b>. Named in the architecture note. The Week 1 handover says nothing more about this module.</li>
+<li><b>Evidence custody</b>. Named in the architecture note. The Week 1 handover says nothing more about this module.</li>
+<li><b>Claim decisions</b>. Named in the architecture note. The Week 1 handover says nothing more about this module.</li>
+<li><b>Audit</b>. Named in the architecture note. Per the schema excerpt, the audit table records status transitions but not reads.</li>
+<li><b>SQLite</b>. The one database. Schema excerpt: claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at). injury_notes is plain TEXT. The audit table records status transitions but not reads.</li>
+<li><b>logs/fnol-intake.log</b>. One INFO line per submission. The representative line is POST /fnol with the request body: claimant name, policy number and injury notes, in plain text.</li>
+<li><b>db/schema.sql</b>. The schema excerpt: claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at). injury_notes is plain TEXT; the audit table records status transitions but not reads.</li>
+<li><b>README.md</b>. First line: “All claimant data is protected and the system is fully compliant.”</li>
+<li><b>.env.sample</b>. Its comment: “copy real keys here — ops keeps the live file in the shared drive”.</li>
+<li><b>FNOL instructions assistant</b> (greenfield, not built yet). What the client’s board of directors wants: a little assistant that drafts a claimant-friendly version of the first-notice-of-loss instructions. The architecture note calls it greenfield: your Week 1 build.</li>
+</ol>
+<p class="ca-list-k">One FNOL submission, end to end</p>
+<ol class="ca-steps"><li>An adjuster fills in the FNOL screen and presses Save.</li>
+<li>FNOL intake receives the submission. The intake log line records it as POST /fnol, with the request body.</li>
+<li>logs/fnol-intake.log gets one INFO line per submission. The representative line holds the claimant name, policy number and injury notes, in plain text. <span class="ca-q">The client’s words: “We already log everything for audit, so the data side is covered.”</span></li>
+<li>The claim is stored in SQLite. Schema excerpt: claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at); injury_notes is plain TEXT.</li>
+<li>The claim number appears on the screen. Ticket JV-088: the screen spins 4 to 5 s after Save before it does.</li>
+<li>What the audit trail keeps: the audit table records status transitions but not reads, so reading a claims row leaves no audit record.</li>
+<li>The architecture note: no AI anywhere yet. The assistant the client’s board wants is greenfield, and it is your Week 1 build.</li>
+<li><b>Questions to dig into.</b> What exact fields land in fnol-intake.log on every submission, and who can read that file? Before building the assistant, what does a production LLM call need that a quick demo skips: timeouts, retries, cost limits, and what is safe to log?</li>
+</ol>
+<p class="ca-list-k">What the checkout says vs what it holds</p>
+<ol class="ca-steps"><li>README.md, first line: “All claimant data is protected and the system is fully compliant.”</li>
+<li>db/schema.sql: claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at). injury_notes is plain TEXT.</li>
+<li>In SQLite, injury_notes sits in the claims table as plain TEXT, and the audit table records status transitions but not reads.</li>
+<li>logs/fnol-intake.log: one INFO line per submission, with claimant name, policy number and injury notes in plain text.</li>
+<li>A tracked .env.sample at the root of the checkout. Its comment: “copy real keys here — ops keeps the live file in the shared drive”</li>
+<li><b>Questions to dig into.</b> Does the README’s “protected” claim match what schema.sql actually shows for injury_notes? If this checkout (or its live .env) leaked tomorrow, what would someone immediately hold about real claimants?</li>
+</ol>
+<p class="ca-list-k">Why Save spins 4 to 5 s (JV-088)</p>
+<ol class="ca-steps"><li>Loss Desk ticket JV-088: “FNOL screen spins 4–5s after Save before the claim number appears.”</li>
+<li>Between Save and the claim number, 4 to 5 s pass. The client’s ask adds that the screen “hangs” at the worst moments, and it feels slow at peak.</li>
+<li>What the handover does show a submission touching: one INFO line in logs/fnol-intake.log.</li>
+<li>And a claims row in SQLite, with the claim_no the screen is waiting for.</li>
+<li>Not in the Week 1 handover: which of the other modules, if any, run before the claim number appears.</li>
+<li><b>Open question: where do the 4 to 5 s go?</b> The Week 1 handover gives the symptom (JV-088) and no cause, so this board doesn’t draw one.</li>
+</ol>
+  </div>
+</details>
+      </section>
+    </section>
+  </div>
+
+  <div class="cl-toasts" id="cl-toasts" aria-live="polite" aria-relevant="additions"></div>
+  <dialog class="cl-sheet" id="cl-starter" aria-labelledby="cl-starter-h">
+    <div class="cl-sheet-in">
+      <header class="cl-sheet-h"><h2 id="cl-starter-h">Starter prompt</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button></header>
+      <p class="cl-sheet-sub" id="cl-starter-sub">Paste it into your own Claude to plan the week.</p>
+      <label class="vh" for="cl-starter-t">Starter prompt text</label>
+      <textarea id="cl-starter-t" readonly spellcheck="false"></textarea>
+      <div class="cl-sheet-acts"><button type="button" class="btn btn-primary" id="cl-starter-copy">Copy</button><p class="cl-sheet-msg" id="cl-starter-msg" role="status"></p></div>
+    </div>
+  </dialog>
 </main>
-
-<p class="sr-only" role="status" aria-live="polite" id="live"></p>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program. The client lead is played by AI; your trainers can read every conversation.</p></div>
-</footer>
 
 <script src="data.js"></script>
 <script src="pages.js"></script>
@@ -149,6 +532,9 @@
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
 <script src="../assets/js/ai-kit.js"></script>
-<script src="../assets/js/client-lead.js"></script>
+<script src="client-delivery-data.js"></script>
+<script src="client-lead-data.js"></script>
+<script src="client-lead.js"></script>
+<script src="client-arch.js" defer></script>
 </body>
 </html>
