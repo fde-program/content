@@ -1,6 +1,6 @@
-# 2463-FDE · Content Site
+# FDE program · Content Site
 
-Reading content + live diagrams + comprehension checks for the **2463-FDE Forward Deployed Engineer** 10-week program. Served as a GitHub Pages site.
+Reading content + live diagrams + comprehension checks for the **FDE program** (Forward Deployed Engineer), a 10-week program. Served as a GitHub Pages site.
 
 **Live:** https://fde-program.github.io/content/
 

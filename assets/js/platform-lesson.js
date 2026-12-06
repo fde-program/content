@@ -154,7 +154,7 @@
     var dayId = "w" + String(lesson.week).padStart(2, "0") + "d" + lesson.day;
     var next = route(dayId);
     var order = drillOrder(lesson.drill.options.length, options && options.random);
-    doc.title = "W" + lesson.week + "·D" + lesson.day + " — " + lesson.title + " | 2463-FDE";
+    doc.title = "W" + lesson.week + "·D" + lesson.day + " — " + lesson.title + " | FDE program";
     setMeta(doc, "fde-day", dayId);
     setMeta(doc, "fde-concepts", lesson.concepts.join(","));
     var visualTitleEarly = lesson.week === 7 ? "Essential delivery-control boundary" : "Essential reliability-evidence boundary";

@@ -23,21 +23,21 @@ function page(id, lesson) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="${id}">
 <meta name="fde-concepts" content="${concepts}">
-<title>W${lesson.week}·D${lesson.day} — ${renderer.esc(lesson.title)} | 2463-FDE</title>
+<title>W${lesson.week}·D${lesson.day} — ${renderer.esc(lesson.title)} | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body data-lesson="${id}">
 <div class="topbar">
-  <div class="topbar-left"><span class="brand"><a href="../../index.html"><b>2463</b>·FDE</a></span><a class="topnav" href="../../index.html">Home</a></div>
+  <div class="topbar-left"><span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span><a class="topnav" href="../../index.html">Home</a></div>
   <nav class="topbar-center" aria-label="Program"><a class="topnav" href="../../atlas/">FDE Mindset Atlas</a><a class="topnav" href="../../client-delivery.html?w=${lesson.week}&amp;p=finance">Team delivery</a><a class="topnav" href="../../gauntlet.html">AI Interview</a></nav>
   <div class="topbar-right"><span class="progressbar" aria-hidden="true"><i></i></span></div>
 </div>
 ${crumbs.crumbsHtml(crumbs.pageFor(routePath(id).split(path.sep).join("/")))}
 <main id="lesson-root" class="lesson2"><section class="lesson-loading" role="status"><h1>${renderer.esc(lesson.title)}</h1><p>Loading the interactive route. The complete static lesson follows when JavaScript is unavailable.</p></section></main>
 <noscript><style>#lesson-root{display:none}</style><main class="lesson2 nojs-lesson">${staticArticle}</main></noscript>
-<footer class="foot">2463-FDE · Forward Deployed Engineer Program · Week ${lesson.week} Day ${lesson.day} · <span data-client-name>Client curriculum</span> · Batch <span data-batch-value>loading</span></footer>
+<footer class="foot">FDE program · Forward Deployed Engineer Program · Week ${lesson.week} Day ${lesson.day} · <span data-client-name>Client curriculum</span> · Batch <span data-batch-value>loading</span></footer>
 <div id="lesson-overlays"></div>
 ${quizScript(id, lesson)}
 <script src="../../assets/js/roster.js?v=20260706"></script>

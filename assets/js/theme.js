@@ -1,4 +1,4 @@
-// theme.js — light/dark theme for the 2463-FDE site.
+// theme.js — light/dark theme for the FDE program site.
 //
 // Loaded in <head> (render-blocking, before <body>) so the saved/system theme is
 // applied to <html data-theme> before first paint — no flash of the wrong theme.

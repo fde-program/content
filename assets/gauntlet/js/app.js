@@ -243,7 +243,7 @@
     return !!(state.session && state.session.practice);
   }
 
-  // Shared 2463 identity, written by the program site's auth.js as
+  // Shared FDE program identity, written by the program site's auth.js as
   // localStorage["fde_identity"] = {code, name, role}. The `code` doubles as the
   // gauntlet passcode, so a learner who signed in on the program site never sees
   // a second login.
@@ -283,7 +283,7 @@
 
   // ---- Header / TTS toggle ------------------------------------------------
   // Mirrors the content site's .topbar (index.html / client-delivery.html) so the
-  // navbar is identical across the whole program: 2463·FDE brand + crumb + the
+  // navbar is identical across the whole program: FDE program brand + crumb + the
   // shared nav links. App-specific controls (TTS, whoami) sit on the right.
   function renderHeader() {
     var head = $("#appHeader");
@@ -292,7 +292,7 @@
     // 3-zone navbar mirroring the content site: brand + Home (left), shared
     // page nav (center), app controls + whoami (right).
     head.appendChild(el("div", { class: "topbar-left" }, [
-      el("span", { class: "brand" }, [el("a", { href: "index.html", html: "<b>2463</b>·FDE" })]),
+      el("span", { class: "brand" }, [el("a", { href: "index.html", html: "<b>FDE</b> program" })]),
       el("a", { class: "topnav", href: "index.html", text: "Home" })
     ]));
 
@@ -333,7 +333,7 @@
     var root = app();
     clear(root);
 
-    // Identity comes from the shared 2463 access code. If the learner already
+    // Identity comes from the shared FDE program access code. If the learner already
     // signed in on the program site (auth.js wrote localStorage.fde_identity),
     // boot() auto-logs them in and this gate never shows. This is the fallback
     // for a direct visit with no prior identity: one access-code box. The code
@@ -344,7 +344,7 @@
       class: "field",
       id: "codeInput",
       type: "password",
-      placeholder: "Your 2463 access code",
+      placeholder: "Your access code",
       autocomplete: "off"
     });
     if (pid && pid.code) code.value = pid.code;
@@ -390,7 +390,7 @@
       el("p", { class: "gate-sub", text: "Speak your answers. Design real systems. AI critics score them — sharpen your interview and system-design reps." }),
       form,
       el("p", { class: "gate-back" }, [
-        el("a", { href: "index.html", class: "gate-back__link", text: "← Back to the 2463 program" })
+        el("a", { href: "index.html", class: "gate-back__link", text: "← Back to the FDE program" })
       ])
     ]);
 
@@ -1569,7 +1569,7 @@
     return "<!DOCTYPE html><html><head><meta charset='utf-8'/>" +
       "<title>" + esc(title) + "</title><style>" + css + "</style></head>" +
       "<body><div class='report'>" +
-      "<p class='brandline'>🎤 2463-FDE · AI Interview</p>" +
+      "<p class='brandline'>🎤 FDE program · AI Interview</p>" +
       "<h1>Interview Feedback</h1>" +
       "<div class='meta'>" + metaBits.join("") + "</div>" +
       overallHtml +
@@ -1665,7 +1665,7 @@
         else state.deepLinkScenario = sd;
       }
     } catch (e) { /* no-op */ }
-    // Prefer the shared 2463 identity (entered on the program site). If present,
+    // Prefer the shared FDE program identity (entered on the program site). If present,
     // sign in silently and land on the hub. Otherwise show the access-code gate.
     var pid = readFdeIdentity();
     if (pid && pid.code) {

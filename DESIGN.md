@@ -1,5 +1,5 @@
 ---
-name: 2463-FDE Content Site
+name: FDE program Content Site
 description: Dispatch-board design system for the ten-week FDE curriculum hub and reading pages
 colors:
   paper-ground: "#faf9f6"
@@ -75,7 +75,7 @@ components:
     padding: "12px 13px"
 ---
 
-# Design System: 2463-FDE Content Site
+# Design System: FDE program Content Site
 
 ## Overview
 

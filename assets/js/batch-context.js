@@ -135,11 +135,11 @@
     if (status.textContent !== message) status.textContent = message;
 
     if (!doc.documentElement.getAttribute("data-curriculum-original-title")) {
-      doc.documentElement.setAttribute("data-curriculum-original-title", doc.title || "2463-FDE");
+      doc.documentElement.setAttribute("data-curriculum-original-title", doc.title || "FDE program");
     }
     doc.title = supported
       ? doc.documentElement.getAttribute("data-curriculum-original-title")
-      : "Curriculum unavailable · Batch " + value + " | 2463-FDE";
+      : "Curriculum unavailable · Batch " + value + " | FDE program";
     return model;
   }
 
