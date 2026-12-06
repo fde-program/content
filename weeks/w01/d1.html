@@ -38,7 +38,7 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 1</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-core-words="1287" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
+          <span class="core30-meta" data-core-words="1289" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
         </div>
         <p class="summary">Every superpower and every failure of an LLM traces back to one finite resource: the
         <strong>context window</strong>. Today you learn to think like the model's accountant — to work out what the
@@ -213,7 +213,7 @@
         mid-sentence, because there is no room left.</p>
         <p>A <strong>token budget</strong> decides in advance how many tokens each slice may use, so the answer always has
         the space it needs. For example: system prompt at most 800, retrieved context at most 4,000, and 1,500 reserved for
-        the answer. Every token is metered, <strong>cost ≈ (input tokens + output tokens) × price per token</strong>, so the
+        the answer. Every token is metered, <strong>cost ≈ input tokens × input price + output tokens × output price</strong>, so the
         same budget is also your cost model. <strong>Token budgeting is cost engineering wearing a different hat.</strong></p>
         <p>Set the reserve <em>first</em>, then fit the inputs around it. Beginners do the reverse: they cram in context
         until something breaks and let the answer take what's left. Decide the answer needs 1,500 tokens, subtract that
@@ -455,7 +455,7 @@ window.DIAGRAM = {
       detail:"The app re-sends the whole prior conversation each turn to fake memory, so cost grows as the chat grows. When it overflows the window, the oldest tokens drop off the front — usually the system prompt and the user's original instructions." },
     { id:"q",    step:5, x:46, y:340, w:294, h:40, label:"User question" },
     { id:"ans",  step:6, x:46, y:388, w:294, h:104, label:"← room left for the ANSWER",
-      detail:"Input and output share one pool — whatever you didn't spend on input is the room to answer. cost ≈ (input + output tokens) × price-per-token, so a token budget ('system ≤ 800, context ≤ 4,000, reserve 1,500 to answer') is also your cost model." },
+      detail:"Input and output share one pool — whatever you didn't spend on input is the room to answer. cost ≈ input tokens × input price + output tokens × output price, so a token budget ('system ≤ 800, context ≤ 4,000, reserve 1,500 to answer') is also your cost model." },
 
     // overflow / eviction — spills out the top-right of the window
     { id:"evict",step:4, x:366, y:140, w:120, h:56, label:"⚠ OVERFLOW\noldest evicted",

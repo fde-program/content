@@ -38,8 +38,8 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 4</span>
           <span>Spending fewer tokens, trusting no response raw</span>
-          <span class="core30-meta" data-cloud="aws" data-core-words="1405" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · AWS · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
-          <span class="core30-meta" data-cloud="gcp" data-core-words="1408" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · GCP · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
+          <span class="core30-meta" data-cloud="aws" data-core-words="1407" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · AWS · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
+          <span class="core30-meta" data-cloud="gcp" data-core-words="1410" title="Required path: measured reading, essential diagrams, three objective-aligned interactions with feedback, and the selected-provider check. Optional details and the other provider are outside the cap."><b>Core 30</b> · GCP · ~9 min read · 3 interactions · 7-Q check · ~29 min required</span>
         </div>
         <p class="summary">Two halves of one production rule: <strong>control what goes into the window, and never trust
         what comes out of it raw.</strong> First you trim the input and track what it costs. Then you check every output
@@ -58,7 +58,7 @@
         <h2>Cost comes from the window, just like capability did</h2>
         <p>On Day 1 you learned that capabilities and limits both come from the window. Today adds the part that shows up
         on the client's invoice: <strong>cost comes from the window too.</strong> You pay for every token you send and
-        every token the model writes back, so <strong>cost ≈ (input tokens + output tokens) × price per token</strong>,
+        every token the model writes back, so <strong>cost ≈ input tokens × input price + output tokens × output price</strong>,
         with output usually priced higher. A prototype runs twice, so its cost never shows. A feature that runs ten
         thousand times a day turns a two-cent call into a real line item.</p>
         <p>Four levers cut that cost, and they work together. <strong>Prompt caching</strong> stops you paying full price
@@ -716,8 +716,8 @@ window.DIAGRAMS = [
       "y": 444,
       "w": 300,
       "h": 64,
-      "label": "API CALL · ~2,400 tok\ncost = (in + out) × price",
-      "detail": "The lean window — ~2,400 tokens instead of ~12,000 — is what actually gets metered. cost = (input + output tokens) × price, with output billed several× higher than input. You read the exact numbers off the usage fields the API returns on every response (including the cached-vs-uncached split), then slice them per feature, per user, and per run. That dashboard is the feedback loop that proves which lever moved the bill — you can't optimize what you don't measure."
+      "label": "API CALL · ~2,400 tok\ncost = in × in price + out × out price",
+      "detail": "The lean window — ~2,400 tokens instead of ~12,000 — is what actually gets metered. cost = input tokens × input price + output tokens × output price, with output billed several× higher than input. You read the exact numbers off the usage fields the API returns on every response (including the cached-vs-uncached split), then slice them per feature, per user, and per run. That dashboard is the feedback loop that proves which lever moved the bill — you can't optimize what you don't measure."
     }
   ],
   "edges": [
@@ -771,7 +771,7 @@ window.DIAGRAMS = [
     "\u003cb>① Prompt caching\u003c/b>: the stable prefix (system + manual) is reused at 0.05× input price on Sonnet 5.5, so it stops counting against you: the dark bar drops to ~7k and answer room opens up. Keep volatile content \u003ci>after\u003c/i> the cache boundary or nothing caches. \u003cspan style='opacity:.7'>(tap ① cache)\u003c/span>",
     "\u003cb>② Compress\u003c/b>: replace 20 verbatim turns with a 300-token summary and extract only the relevant slice of retrieved docs: input falls to ~4k. More text is not more intelligence; it's more budget spent. \u003cspan style='opacity:.7'>(tap ② compress)\u003c/span>",
     "\u003cb>③ Dynamic assembly\u003c/b>: include only the instructions, tools, and examples \u003cb>this\u003c/b> request needs: done \u003ci>after\u003c/i> the cache boundary so the prefix still caches. The dark bar bottoms out at ~2.4k; the window is now mostly answer room. \u003cspan style='opacity:.7'>(tap ③ assemble)\u003c/span>",
-    "The window is lean, so the \u003cb>metered call\u003c/b> costs a fraction of the bloated one: ~2,400 tokens, not ~12,000. cost = (input + output) × price; track it per feature, per user, per run. \u003cspan style='opacity:.7'>(tap API CALL)\u003c/span>"
+    "The window is lean, so the \u003cb>metered call\u003c/b> costs a fraction of the bloated one: ~2,400 tokens, not ~12,000. cost = input × input price + output × output price; track it per feature, per user, per run. \u003cspan style='opacity:.7'>(tap API CALL)\u003c/span>"
   ]
 },
 {
@@ -949,8 +949,8 @@ window.QUIZ = {
     {
       "type": "open",
       "stem": "In two or three sentences: a client asks why an AI feature is so expensive. Why is 'cost' really a window-management problem, and what would you actually hand them?",
-      "hint": "Four levers, three slices, and the equation cost = (in + out) × price.",
-      "model": "Cost ≈ (input + output tokens) × price, so spend is set by how many tokens you put in the window and how many you let the model generate back. It's a window-management problem, not a model problem. I'd hand the client a per-feature / per-user / per-run cost breakdown built from the API's usage fields, plus the lever for each line: cache the repeated prefix, compress bulky history and retrieved context, and dynamically assemble only what each call needs. Then I'd show the before/after number proving which lever moved the bill."
+      "hint": "Four levers, three slices, and the equation cost = in × in price + out × out price.",
+      "model": "Cost ≈ input tokens × input price + output tokens × output price, so spend is set by how many tokens you put in the window and how many you let the model generate back. It's a window-management problem, not a model problem. I'd hand the client a per-feature / per-user / per-run cost breakdown built from the API's usage fields, plus the lever for each line: cache the repeated prefix, compress bulky history and retrieved context, and dynamically assemble only what each call needs. Then I'd show the before/after number proving which lever moved the bill."
     },
     {
       "type": "scq",

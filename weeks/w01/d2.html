@@ -1293,7 +1293,7 @@ window.QUIZ = {
         "Cost is the same for both because they both call an LLM"
       ],
       "answer": 1,
-      "explain": "Cost ≈ (input + output tokens) × price, with output billed higher and the total compounding with volume. A is a huge volume of cheap classification, so a small tier saves enormous money. B generates expensive output but runs rarely, so a capable tier is affordable. Two 'AI' features can differ 20× in cost profile; you size the model to each feature's shape."
+      "explain": "Cost ≈ input tokens × input price + output tokens × output price, with output billed higher and the total compounding with volume. A is a huge volume of cheap classification, so a small tier saves enormous money. B generates expensive output but runs rarely, so a capable tier is affordable. Two 'AI' features can differ 20× in cost profile; you size the model to each feature's shape."
     },
     {
       "type": "match",
