@@ -72,6 +72,7 @@
 
   /* ---------- the finish block's end-of-day summary ---------- */
   var box = null, node = null, status = null, sendBtn = null, revisit = null, gateLine = null, busy = false, info = {};
+  var stopDictation = function () {};
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function done() { return !!(window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) === "completed"); }
   function draftKey() { var i = ident(); return "fde_summary_draft_" + ((i && i.code) ? "me" : "anon") + "_" + DAY; }
@@ -92,19 +93,36 @@
     node.appendChild(box);
     var row = el("div", "lsum-row");
     if (SR) {
-      var rec = new SR(), on = false;
-      rec.continuous = true; rec.interimResults = false; rec.lang = "en-US";
+      // Interim results show the words while they are being spoken; each final result replaces them.
+      // base: the settled text (typed, or dictated and final). live: the words not yet final.
+      var rec = new SR(), on = false, base = box.value, live = "", own = false;
+      rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
       var mic = el("button", "btn btn-quiet", "Dictate"); mic.type = "button";
       mic.setAttribute("aria-pressed", "false");
+      var join = function (a, b) { return b ? a + (a && !/\s$/.test(a) ? " " : "") + b : a; };
+      var show = function () { own = true; box.value = join(base, live); box.dispatchEvent(new Event("input")); own = false; };
+      // The learner typing takes over: what is in the box becomes the settled text.
+      box.addEventListener("input", function () { if (!own) { base = box.value; live = ""; } });
       rec.onresult = function (e) {
-        for (var i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) box.value += (box.value && !/\s$/.test(box.value) ? " " : "") + e.results[i][0].transcript.trim();
-        box.dispatchEvent(new Event("input"));
+        live = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var t = String(e.results[i][0].transcript || "").trim();
+          if (!t) continue;
+          if (e.results[i].isFinal) base = join(base, t); else live = join(live, t);
+        }
+        show();
       };
-      rec.onend = function () { if (on) { try { rec.start(); } catch (x) {} } };
-      mic.addEventListener("click", function () {
-        on = !on; mic.setAttribute("aria-pressed", String(on)); mic.textContent = on ? "Stop dictating" : "Dictate";
+      // A session can end with words still live (a pause, or Stop); keep them rather than let them vanish.
+      rec.onend = function () {
+        if (live) { base = join(base, live); live = ""; show(); }
+        if (on) { try { rec.start(); } catch (x) {} }
+      };
+      var setOn = function (v) {
+        on = v; mic.setAttribute("aria-pressed", String(on)); mic.textContent = on ? "Stop dictating" : "Dictate";
         try { on ? rec.start() : rec.stop(); } catch (x) {}
-      });
+      };
+      mic.addEventListener("click", function () { setOn(!on); });
+      stopDictation = function () { if (on) setOn(false); };
       row.appendChild(mic);
     }
     sendBtn = el("button", "btn btn-primary", "Send and complete the day"); sendBtn.type = "button";
@@ -164,6 +182,7 @@
   function send() {
     var i = ident();
     if (!i || !i.code || busy) return;
+    stopDictation();
     var text = box.value.trim();
     if (text.length < MIN_CHARS) return;
     busy = true; update(); status.textContent = "Checking your summary…";
