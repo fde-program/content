@@ -72,6 +72,7 @@
 
   /* ---------- the finish block's end-of-day summary ---------- */
   var box = null, node = null, status = null, sendBtn = null, revisit = null, gateLine = null, busy = false, info = {};
+  var meter = null, meterFill = null, meterText = null;
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   function done() { return !!(window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) === "completed"); }
   function draftKey() { var i = ident(); return "fde_summary_draft_" + ((i && i.code) ? "me" : "anon") + "_" + DAY; }
@@ -90,6 +91,7 @@
     try { box.value = sessionStorage.getItem(draftKey()) || ""; } catch (e) {}
     box.addEventListener("input", function () { try { sessionStorage.setItem(draftKey(), box.value); } catch (e) {} update(); });
     node.appendChild(box);
+    buildMeter();
     var row = el("div", "lsum-row");
     if (SR) {
       var rec = new SR(), on = false;
@@ -117,9 +119,34 @@
     node.appendChild(revisit);
   }
 
+  // How far the summary is toward MIN_CHARS, the minimum send() and update() enforce. Typed and dictated text both move it.
+  function buildMeter() {
+    var wrap = el("div", "lsum-meter");
+    meter = el("div", "lsum-bar");
+    meter.setAttribute("role", "progressbar");
+    meter.setAttribute("aria-label", "Summary length toward the minimum");
+    meter.setAttribute("aria-valuemin", "0");
+    meter.setAttribute("aria-valuemax", String(MIN_CHARS));
+    meterFill = el("i");
+    meter.appendChild(meterFill);
+    meterText = el("span", "hint num lsum-count");
+    wrap.appendChild(meter);
+    wrap.appendChild(meterText);
+    node.appendChild(wrap);
+  }
+  function showLength(len) {
+    var n = Math.min(len, MIN_CHARS);
+    meter.setAttribute("aria-valuenow", String(n));
+    meter.setAttribute("aria-valuetext", n + " of " + MIN_CHARS + " characters");
+    if (n >= MIN_CHARS) meter.setAttribute("data-full", ""); else meter.removeAttribute("data-full");
+    meterFill.style.transform = "scaleX(" + (n / MIN_CHARS).toFixed(3) + ")";
+    meterText.textContent = n >= MIN_CHARS ? "Minimum reached, " + len + " characters" : len + " of " + MIN_CHARS + " characters";
+  }
+
   function update() {
     if (!node) return;
     var len = box.value.trim().length;
+    showLength(len);
     var checksOk = info.checksTotal ? info.checksDone >= info.checksTotal : true;
     if (done()) {
       gateLine.textContent = "Day complete. Your summary is saved with your trainer.";
