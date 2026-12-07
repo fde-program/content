@@ -31,7 +31,7 @@ const LINKS = {
   nextDay: "w01d2.html",
   resources: "index.html#resources",
   client: "client-delivery.html",
-  clientWeek1: "client-delivery.html?w=1",
+  clientWeek1: "client-lead.html?w=1#requirements",
   news: "news.html",
   atlas: "atlas.html",
 };

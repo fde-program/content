@@ -181,7 +181,7 @@
   var D = null;          // the document
   var S = {
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
-    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1]
+    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0
   };
   var typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
@@ -244,6 +244,13 @@
   function CW(w) { return CL().weeks[w] || null; }
   function projOf(w) { var x = CW(w); return x ? x.e : ""; }
   function projInfo(w) { return CL().projects[projOf(w)] || {}; }
+  /* A week asked for in the link (client-lead.html?w=2#requirements, from a lesson's client ask). It only picks
+     among weeks that are open; a closed or unknown week falls back to the usual choice. */
+  function wantedWeek(search) {
+    var m = /(?:^|[?&])w=(\d{1,2})(?:&|$)/.exec(String(search || ""));
+    var w = m ? +m[1] : 0;
+    return w && CW(w) ? w : 0;
+  }
   function allWeeks() { return Object.keys(CL().weeks).map(Number).sort(function (a, b) { return a - b; }); }
   function openWeeks() { return S.open.slice(); }
   function curWeek() { return S.data ? Number(S.data.week) || 1 : Math.max.apply(null, S.open); }
@@ -830,7 +837,8 @@
     S.data = d;
     var cw = Number(d.week) || 1, ws0 = allWeeks().filter(function (w) { return w <= cw; });
     S.open = ws0.length ? ws0 : [cw];
-    if (first || S.open.indexOf(S.sel) < 0) S.sel = cw;
+    if (first) S.sel = S.open.indexOf(S.want) >= 0 ? S.want : cw;
+    else if (S.open.indexOf(S.sel) < 0) S.sel = cw;
     nudge(d, first);
     forkPrompt(d);
   }
@@ -1392,7 +1400,8 @@
     if (!ws || !$(".cl-tabs")) return false;
     REACT = store(KEYS.reacts) || {}; DRAFTS = store(KEYS.drafts) || {}; CHECK = store(KEYS.check) || {};
     var ow = Array.isArray(root.FDE_OPEN_WEEKS) && root.FDE_OPEN_WEEKS.length ? root.FDE_OPEN_WEEKS.map(Number) : [1];
-    S.open = ow; S.sel = Math.max.apply(null, ow);
+    S.open = ow; S.want = wantedWeek(root.location && root.location.search);
+    S.sel = ow.indexOf(S.want) >= 0 ? S.want : Math.max.apply(null, ow);
     ws.replaceChildren(
       h("nav", { class: "sim-rail", "aria-labelledby": "sim-rail-h" }, [h("h3", { class: "vh", id: "sim-rail-h", text: "Conversations and email" }),
         h("div", { class: "sim-switch", role: "group", "aria-label": "Workspace view" }), h("div", { class: "sim-list", id: "sim-list" })]),
@@ -1416,7 +1425,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
       threadKey: threadKey, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
     }
   };
   if (root.document) {
