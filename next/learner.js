@@ -84,22 +84,24 @@
     s.onload = function () { paintAvatars(seed); };
     document.head.appendChild(s);
   }
-  // "Your fork" lives in fork-link.js (the client lead page loads it; elsewhere it loads on first use).
-  function openFork() {
-    if (window.FDE_FORK) { window.FDE_FORK.open(); return; }
+  // "Your fork" (fork-link.js) and "Your cloud" (cloud-pick.js) load on first use; the client lead page loads fork-link.js itself.
+  function lazyOpen(file, attr, ready, api) {
+    if (window[api]) { window[api].open(); return; }
     if (!SELF) return;
-    var s = document.querySelector("script[data-fork-link]");
+    var s = document.querySelector("script[" + attr + "]");
     if (!s) {
       s = document.createElement("script");
-      s.src = new URL("fork-link.js", SELF).href;
-      s.async = true; s.setAttribute("data-fork-link", "");
+      s.src = new URL(file, SELF).href;
+      s.async = true; s.setAttribute(attr, "");
       document.head.appendChild(s);
     }
-    document.addEventListener("fde-fork-ready", function go() {
-      document.removeEventListener("fde-fork-ready", go);
-      if (window.FDE_FORK) window.FDE_FORK.open();
+    document.addEventListener(ready, function go() {
+      document.removeEventListener(ready, go);
+      if (window[api]) window[api].open();
     });
   }
+  function openFork() { lazyOpen("fork-link.js", "data-fork-link", "fde-fork-ready", "FDE_FORK"); }
+  function openCloud() { lazyOpen("cloud-pick.js", "data-cloud-pick", "fde-cloud-ready", "FDE_CLOUD"); }
   function logOut() {
     try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
     location.reload();
@@ -143,6 +145,16 @@
     fork.appendChild(el("span", "d", "Link your fork in fde-program"));
     fork.addEventListener("click", function () { setOpen(false); openFork(); });
     menu.appendChild(fork);
+    var rows = [prog, fork];
+    if (!ROLE_WORD[idt.role]) {                                  // learners pick a cloud; trainers and admins don't
+      var cloud = el("button", "nm-item av-cloud");
+      cloud.type = "button";
+      cloud.appendChild(el("b", null, "Your cloud"));
+      cloud.appendChild(el("span", "d", "AWS or Google Cloud"));
+      cloud.addEventListener("click", function () { setOpen(false); openCloud(); });
+      menu.appendChild(cloud);
+      rows.push(cloud);
+    }
     var out = el("button", "nm-item av-out");
     out.type = "button";
     out.appendChild(el("b", null, "Log out"));
@@ -170,7 +182,7 @@
     });
     menu.addEventListener("keydown", function (e) {             // up and down move between the menu's rows
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      var items = [prog, fork, out], i = items.indexOf(document.activeElement);
+      var items = rows.concat([out]), i = items.indexOf(document.activeElement);
       items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
       e.preventDefault();
     });
