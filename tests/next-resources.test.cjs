@@ -223,3 +223,27 @@ test("every resource page in next/ shows the signed-in badge (learner.js after s
     assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
   }
 });
+
+test("reading pages hold up on phones: every table scrolls in a frame, tabs stack, bars and pager follow the D shapes", () => {
+  const css = read("reading.css");
+  for (const f of ["alt-research-example.html", "atlas.html", "certifications.html", "delivery-track.html", "estimating-delivery.html"]) {
+    const html = read(f);
+    const tables = html.match(/<table[\s\S]*?<\/table>/g) || [];
+    for (const t of tables) {
+      const before = html.slice(Math.max(0, html.indexOf(t) - 40), html.indexOf(t));
+      assert.match(before, /class="r[dx]-table-wrap">\s*$/, f + ": every table sits in a scroll frame");
+    }
+  }
+  assert.match(css, /\.rd-table-wrap, \.rx-table-wrap \{[^}]*overflow-x: auto/, "both wrapper class names scroll");
+  assert.doesNotMatch(css, /thead th \{[^}]*white-space: nowrap/, "header cells may wrap");
+  assert.doesNotMatch(css, /td:first-child \{[^}]*nowrap/, "the first column may wrap");
+  assert.match(css, /@media \(max-width: 719px\) \{\s*\.rd-tablist \{ flex-direction: column;/, "tabs stack as rows on phones");
+  assert.match(css, /\.rd-pager \.btn \{[^}]*border-radius: var\(--r-ctl\)/, "pager buttons use the control radius, not a pill");
+  assert.doesNotMatch(css, /scaleX\(calc\(var\(--w\)/, "exam-weight bars use a width, not the broken scaleX");
+  assert.match(css, /\.rd-wbar i \{[^}]*width: min\(100%, calc\(var\(--w\) \* 2\)\)/);
+  assert.match(css, /\.rx-seg\.rx-work \{ flex: 2; \}/);
+  assert.match(css, /\.rx-seg\.rx-pad \{ flex: 1;/);
+  assert.match(css, /\.rx-seg\.rx-buf \{ flex: 3;/, "three pads add up to the one shared buffer");
+  assert.doesNotMatch(css, /\.rd-map-twig \{[^}]*stroke:[^;]*;[^}]*stroke:/, "the twig stroke is set once");
+  assert.match(read("shell.css"), /\.topnav a\[aria-current="true"\]/, "resource pages mark their place in the top bar");
+});
