@@ -14,7 +14,10 @@
   .drafts .where { margin: 0 0 14px; font-size: var(--t-small); color: var(--text-muted); }
   .spend { display: grid; grid-template-columns: 7rem 1fr; gap: 8px; align-items: center; min-width: 11rem; }
   .spend .sp-bar { width: 100%; }
-  .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+  .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+  .add-row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 12px; }
+  .add-row .fl { flex: 0 1 12rem; }
+  .cards2.one { grid-template-columns: minmax(0, 560px); }
   .site-meter { display: grid; gap: 6px; margin: 4px 0 14px; max-width: 420px; }
   .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 8px; margin: 0 0 12px; }
   .kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
@@ -78,7 +81,7 @@
   <!-- 3. Cohorts -->
   <h2 class="dh">3. Cohorts</h2>
   <p class="where">Logins tab, beside Add a login. Only an owner adds or removes a cohort. Dates and Zoom stay in the header’s “Dates, holidays and Zoom”.</p>
-  <div class="cards2">
+  <div class="cards2 one">
     <div class="card">
       <h2 class="sub-h">Cohorts</h2>
       <p class="muted" style="font-size:var(--t-small)">You see learners in your own cohorts only. Anyone not in a cohort is a UAT login.</p>
@@ -87,7 +90,7 @@
         <li><span><b>Cohort 14</b> <span class="muted">· 6 learners · starts Mon, Dec 7</span></span><span class="wst" data-on="watch">No Zoom link</span></li>
         <li><span><b>UAT</b> <span class="muted">· 2 logins · not in a cohort</span></span><span></span></li>
       </ul>
-      <div class="form row" style="margin-top:12px"><label class="fl">Cohort number<input placeholder="e.g. 16"></label><button type="button" class="btn btn-quiet">Add cohort</button></div>
+      <div class="add-row"><label class="fl">Cohort number<input placeholder="e.g. 16"></label><button type="button" class="btn btn-quiet">Add cohort</button></div>
     </div>
   </div>
 
@@ -140,7 +143,7 @@
       <h2>Delete Mira Okafor’s data?</h2>
       <p>Stored now: 8 days of progress, 14 answers, 2 lead chats, 3 reports, 96 AI calls.</p>
       <p class="muted">It can’t be undone.</p>
-      <label class="fl">Type <b>delete mira okafor</b> to confirm<input autocomplete="off"></label>
+      <label class="fl"><span>Type <b>delete mira okafor</b> to confirm</span><input autocomplete="off"></label>
       <div class="dlg-acts"><button type="button" class="btn btn-quiet">Cancel</button><button type="button" class="btn btn-quiet" style="color:var(--fault)" disabled>Delete in 10</button></div>
     </div>
   </div>
@@ -148,7 +151,7 @@
   <!-- 7. Alert emails -->
   <h2 class="dh">7. Alert emails</h2>
   <p class="where">Admin tab, owners only, beside What trainers did. Shows how many people get alerts, never their addresses.</p>
-  <div class="cards2">
+  <div class="cards2 one">
     <div class="card">
       <h2 class="sub-h">Alert emails</h2>
       <p class="muted" style="font-size:var(--t-small)">Sent to <b>2 people</b> when the site reaches 80% or 100% of its daily AI ceiling, a learner is paused for a loop, or a message is flagged as an injection try.</p>
