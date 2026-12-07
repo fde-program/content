@@ -1,0 +1,91 @@
+/* progress.css: the Your progress page (next/progress.html), in the direction D shell.
+   One calm centred column like the curriculum page: title and summary, an example note, four total tiles,
+   then two cards (the weekly chart and the week-by-week table). Every colour comes from shell.css. */
+.pg main { padding-block: 16px 48px; }
+.pg-wrap {
+  width: 100%;
+  max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r));
+  margin-inline: auto;
+  padding-inline: var(--gutter-l) var(--gutter-r);
+}
+.pg .site-foot { margin-top: 32px; }
+
+.pg-head { padding-block: 12px 12px; }
+.pg-head h1 { margin: 0; font-size: var(--t-page); line-height: 1.05; letter-spacing: -0.025em; }
+.pg-sub { margin: 4px 0 0; color: var(--text-muted); font-size: var(--t-small); }
+.pg-sub .num { color: var(--text); font-weight: 600; }
+.pg-tourbtn { margin-left: 4px; font-size: var(--t-small); }
+
+.pg-note {
+  margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-ctl);
+  background: var(--accent-wash); color: var(--text); font-size: var(--t-small); line-height: 1.45;
+}
+.pg-note[hidden] { display: none; }
+
+/* "Example" label on anything that is still sample work */
+.pg-ex {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; line-height: 1.5;
+}
+
+/* ---------- totals ---------- */
+.pg-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.pg-tile {
+  min-width: 0; padding: 14px 16px; border-radius: var(--r-panel);
+  background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
+}
+.pg-tile p { margin: 0; }
+.pg-tile-l { color: var(--text-muted); font-size: var(--t-label); font-weight: 600; }
+.pg-tile-v { margin-top: 6px !important; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.pg-tile-s { margin-top: 2px !important; color: var(--text-muted); font-size: var(--t-label); }
+.pg-tile.is-ex .pg-tile-v { color: var(--text-muted); }
+
+/* ---------- cards ---------- */
+.pg-card {
+  margin-bottom: 16px; padding: 16px; border-radius: var(--r-panel);
+  background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
+}
+.pg-card-head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.pg-card-head h2 { margin: 0; font-size: var(--t-title); letter-spacing: -0.01em; }
+
+.pg-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; color: var(--text-muted); font-size: var(--t-label); }
+.pg-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pg-legend .pg-ex { margin-left: 2px; }
+.pg-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.pg-key-bar { border-radius: 3px; background: var(--accent); }
+.pg-key-merged { background: var(--healthy); }
+.pg-key-open { box-shadow: inset 0 0 0 2px var(--accent-ink); }
+.pg-key-missing { background: var(--fault); }
+
+.pg-fig { margin: 0; }
+.pg-fig svg { display: block; width: 100%; height: auto; max-height: 280px; overflow: visible; }
+.pg-grid { stroke: var(--hairline); stroke-width: 1; }
+.pg-axis { fill: var(--text-muted); font-size: 11px; font-family: var(--font-body); }
+.pg-axis.is-now { fill: var(--text); font-weight: 700; }
+.pg-bar { fill: var(--accent); }
+.pg-bar.is-ex { fill: color-mix(in srgb, var(--accent) 38%, var(--surface-2)); }
+.pg-col.is-now .pg-bar { fill: var(--accent-ink); }
+.pg-col.is-now .pg-bar.is-ex { fill: color-mix(in srgb, var(--accent) 55%, var(--surface-2)); }
+.pg-bar-empty { fill: var(--hairline); }
+.pg-dot-merged { fill: var(--healthy); }
+.pg-dot-open { fill: var(--surface-1); stroke: var(--accent-ink); stroke-width: 2; }
+.pg-dot-missing, .pg-dot-closed { fill: var(--fault); }
+.pg-dot.is-ex { opacity: 0.55; }
+
+/* ---------- table: scrolls sideways inside its card on a phone ---------- */
+.pg-tablewrap { overflow-x: auto; margin-inline: -4px; padding-inline: 4px; }
+.pg-tablewrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-ctl); }
+.pg-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: var(--t-small); }
+.pg-table th, .pg-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--hairline); white-space: nowrap; }
+.pg-table thead th { color: var(--text-muted); font-size: var(--t-label); font-weight: 600; }
+.pg-table tbody th { font-weight: 600; }
+.pg-table tr.is-now { background: var(--accent-wash); }
+.pg-nowtag { margin-left: 8px; color: var(--accent-ink); font-size: var(--t-label); font-weight: 600; }
+.pg-table td[data-pr="merged"] { color: var(--healthy-ink, var(--healthy)); font-weight: 600; }
+.pg-table td[data-pr="missing"] { color: var(--fault); font-weight: 600; }
+.pg-table td[data-pr="upcoming"] { color: var(--text-muted); }
+
+@media (max-width: 899px) { .pg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 379px) { .pg-tiles { grid-template-columns: minmax(0, 1fr); } }
+@media print { .pg-tourbtn { display: none; } .pg-card, .pg-tile { box-shadow: none; border: 1px solid #ccc; } }
