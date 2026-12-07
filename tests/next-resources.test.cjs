@@ -273,3 +273,13 @@ test("the lead page's Requirements tab fills wide screens and stacks its rhythm 
   assert.match(css, /@media \(max-width: 479px\) \{\n\s+\.cl-time \{ grid-template-columns: minmax\(0, 1fr\);/, "the rhythm stacks on small phones");
   assert.match(css, /\.cl-rule-src \{ white-space: normal; \}/, "rule sources wrap on phones");
 });
+
+test("no page in next/ is cut short: Delivery track carries the full week and the Week 8 to 10 estimating layers", () => {
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "next")).filter((n) => n.endsWith(".html"))) {
+    assert.doesNotMatch(read(f), /Cut short in this draft|rd-cut/, f + " has no cut-short placeholder");
+  }
+  const html = read("delivery-track.html");
+  for (const w of ["8", "9", "10"]) assert.match(html, new RegExp('<div class="rx-layer" data-from="' + w + '">'), "Week " + w + " layer is on the page");
+  assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due by 11:59 PM/, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
+  assert.doesNotMatch(html, /personas\//, "no trainer-only paths on a learner page");
+});
