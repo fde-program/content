@@ -103,7 +103,7 @@
     <section class="cl-blk" aria-labelledby="cl-w1-stip">
       <h4 id="cl-w1-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="1">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w1-dig">
@@ -114,7 +114,7 @@
   </div>
   <section class="cl-blk cl-arts" aria-labelledby="cl-w1-art">
     <h4 id="cl-w1-art"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5L10 3.5l6.5 3v7L10 16.5l-6.5-3z" /><path d="M3.5 6.5L10 9.5l6.5-3M10 9.5v7" /></svg>What they handed over <span class="num cl-count">6</span></h4>
-    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>The trainer-provided local checkout</b><span>Note</span></span></summary><p>The trainer-provided local checkout (modular monolith: policy, claims, evidence, audit modules over SQLite). At the root: a tracked <code>.env.sample</code> whose comment says &quot;copy real keys here — ops keeps the live file in the shared drive&quot;.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>logs/fnol-intake.log</b><span>Log file</span></span></summary><p>Log file <code>logs/fnol-intake.log</code>, representative line: <code>INFO 09:14:02 POST /fnol body={&quot;claimant&quot;:&quot;Maria Delgado&quot;,&quot;policy_no&quot;:&quot;JV-884471&quot;,&quot;injury_notes&quot;:&quot;lower back strain, prior surgery 2019&quot;}</code> — one per submission.</p></details></li><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>db/schema.sql</b><span>Schema excerpt</span></span></summary><p>Schema excerpt <code>db/schema.sql</code>: <code>claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at)</code> — <code>injury_notes</code> is plain <code>TEXT</code>; the audit table records status transitions but not reads.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>README.md</b><span>First line</span></span></summary><p><code>README.md</code>, first line: &quot;All claimant data is protected and the system is fully compliant.&quot;</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Loss Desk ticket JV-088</b><span>Ticket or memo</span></span></summary><p>Loss Desk ticket JV-088: &quot;FNOL screen spins 4–5s after Save before the claim number appears.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>One-paragraph architecture note</b><span>Note</span></span></summary><p>One-paragraph architecture note: one modular monolith (FNOL intake, coverage verification, evidence custody, claim decisions, audit) over SQLite. No AI anywhere yet — the board’s 'assistant' is greenfield, which is exactly your week-1 build.</p></details></li></ul>
+    <ul class="cl-files"><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>The starter repository</b><span>Note</span></span></summary><p>The starter repository (modular monolith: policy, claims, evidence, audit modules over SQLite). At the root: a tracked <code>.env.sample</code> whose comment says &quot;copy real keys here — ops keeps the live file in the shared drive&quot;.</p></details></li><li><details class="cl-file" data-kind="log"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 15.5h12M6 12.5V9M9.5 12.5V5M13 12.5V8" /></svg><span class="cl-file-t"><b>logs/fnol-intake.log</b><span>Log file</span></span></summary><p>Log file <code>logs/fnol-intake.log</code>, representative line: <code>INFO 09:14:02 POST /fnol body={&quot;claimant&quot;:&quot;Maria Delgado&quot;,&quot;policy_no&quot;:&quot;JV-884471&quot;,&quot;injury_notes&quot;:&quot;lower back strain, prior surgery 2019&quot;}</code> — one per submission.</p></details></li><li><details class="cl-file" data-kind="table"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5" /><path d="M3.5 8.5h13M8.5 8.5v7" /></svg><span class="cl-file-t"><b>db/schema.sql</b><span>Schema excerpt</span></span></summary><p>Schema excerpt <code>db/schema.sql</code>: <code>claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at)</code> — <code>injury_notes</code> is plain <code>TEXT</code>; the audit table records status transitions but not reads.</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>README.md</b><span>First line</span></span></summary><p><code>README.md</code>, first line: &quot;All claimant data is protected and the system is fully compliant.&quot;</p></details></li><li><details class="cl-file" data-kind="ticket"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 6.5h13v2a1.5 1.5 0 0 0 0 3v2h-13v-2a1.5 1.5 0 0 0 0-3z" /><path d="M8 6.5v7" /></svg><span class="cl-file-t"><b>Loss Desk ticket JV-088</b><span>Ticket or memo</span></span></summary><p>Loss Desk ticket JV-088: &quot;FNOL screen spins 4–5s after Save before the claim number appears.&quot;</p></details></li><li><details class="cl-file" data-kind="doc"><summary><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 3h6l3 3v11H6z" /><path d="M12 3v3h3M8.5 10h4M8.5 13h4" /></svg><span class="cl-file-t"><b>One-paragraph architecture note</b><span>Note</span></span></summary><p>One-paragraph architecture note: one modular monolith (FNOL intake, coverage verification, evidence custody, claim decisions, audit) over SQLite. No AI anywhere yet — the board’s 'assistant' is greenfield, which is exactly your week-1 build.</p></details></li></ul>
   </section>
 </article>
 <article class="cl-week" id="cl-w2" data-week="2" data-project="juniper-vale" aria-labelledby="cl-w2-h">
@@ -139,7 +139,7 @@
     <section class="cl-blk" aria-labelledby="cl-w2-stip">
       <h4 id="cl-w2-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="2">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
         <li data-k="watch"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 13.5a6.5 6.5 0 0 1 13 0" /><path d="M10 13.5l3-4" /></svg><span><b>Watch</b> Embedding a large record dump can burn Pro quota. Cap corpus size; embed once and cache — do not re-embed per run.</span></li>
       </ul>
     </section>
@@ -176,7 +176,7 @@
     <section class="cl-blk" aria-labelledby="cl-w3-stip">
       <h4 id="cl-w3-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="3">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w3-dig">
@@ -213,7 +213,7 @@
     <section class="cl-blk" aria-labelledby="cl-w4-stip">
       <h4 id="cl-w4-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="4">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w4-dig">
@@ -249,7 +249,7 @@
     <section class="cl-blk" aria-labelledby="cl-w5-stip">
       <h4 id="cl-w5-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="5">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-pc-insurance-modernization</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w5-dig">
@@ -286,7 +286,7 @@
     <section class="cl-blk" aria-labelledby="cl-w6-stip">
       <h4 id="cl-w6-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="6">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-payments-service-platform</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w6-dig">
@@ -324,7 +324,7 @@
     <section class="cl-blk" aria-labelledby="cl-w7-stip">
       <h4 id="cl-w7-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="7">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-payments-service-platform</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w7-dig">
@@ -361,7 +361,7 @@
     <section class="cl-blk" aria-labelledby="cl-w8-stip">
       <h4 id="cl-w8-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="8">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-payments-service-platform</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w8-dig">
@@ -398,7 +398,7 @@
     <section class="cl-blk" aria-labelledby="cl-w9-stip">
       <h4 id="cl-w9-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="9">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-payments-service-platform</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w9-dig">
@@ -435,7 +435,7 @@
     <section class="cl-blk" aria-labelledby="cl-w10-stip">
       <h4 id="cl-w10-stip"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg>Stipulations</h4>
       <ul class="cl-rules" data-rules="10">
-        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in the trainer-provided local starter (project identity <code>fde-payments-service-platform</code>). No public repository link.</span></li>
+        <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-payments-service-platform</code>.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w10-dig">

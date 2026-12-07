@@ -25,7 +25,7 @@
 
   /* The two active client projects. Weeks 1-5 are solo on the P&C insurance
      brownfield; Weeks 6-10 are teams of 2-3 on the payments brownfield.
-     Starters are trainer-provided/local; there is no public repository link. */
+     Each starter is a public repository under fde-program that learners fork. */
   var projects = {
     insurance: {
       label: "Juniper Vale Mutual · Loss Desk",

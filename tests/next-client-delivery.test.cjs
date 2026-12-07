@@ -105,7 +105,7 @@ test("search lists the page and the registry records its pieces", () => {
 });
 
 /* ---------- behaviour, in the repository's small page model ---------- */
-function mount({ search = "", stored = null } = {}) {
+function mount({ search = "", stored = null, data = null } = {}) {
   const doc = new Document(page);
   const store = new Map(stored == null ? [] : [["fde-d:client-week", String(stored)]]);
   const calls = [];
@@ -120,7 +120,7 @@ function mount({ search = "", stored = null } = {}) {
   ctx.window = ctx;
   ctx.FDEViz = { stepDiagram: (host, specs) => ({ set: (p, s) => calls.push([specs[p].width, s]) }) };
   vm.createContext(ctx);
-  vm.runInContext(read("next/client-delivery-data.js"), ctx);
+  vm.runInContext(data || read("next/client-delivery-data.js"), ctx);
   vm.runInContext(read("next/client-delivery.js"), ctx);
   const $ = (id) => doc.getElementById(id);
   const tabs = () => doc.querySelectorAll('[role="tab"]');
@@ -179,4 +179,36 @@ test("arrow keys move between projects, and the picked week is remembered for th
   assert.equal(again.pressed().textContent, "Week 4");
   const broken = mount({ stored: 99 });
   assert.equal(broken.pressed().textContent, "Week 1", "a stored week that does not exist falls back to Week 1");
+});
+
+test("each project links its public starter repository, and only a link under the program's GitHub organisation is drawn", () => {
+  assert.equal(NEW.insurance.repo, "https://github.com/fde-program/fde-pc-insurance-modernization");
+  assert.equal(NEW.payments.repo, "https://github.com/fde-program/fde-payments-service-platform");
+  for (const k of Object.keys(NEW)) {
+    assert.doesNotMatch(NEW[k].starter, /trainer-provided|no public repository/i, k + " starter no longer sends learners to the trainer for a checkout");
+    assert.match(NEW[k].starter, /fork/, k + " starter says to fork");
+  }
+  for (const [search, url] of [["?w=1", NEW.insurance.repo], ["?w=7", NEW.payments.repo]]) {
+    const p = mount({ search });
+    const a = p.doc.querySelector(".cd-starter a.cd-repo");
+    assert.ok(a, "the starter line carries the repository link for " + search);
+    assert.equal(a.href, url);
+    assert.equal(a.textContent, "Open the starter repository");
+  }
+  const lead = read("next/client-lead.html");
+  assert.doesNotMatch(lead, /trainer-provided local starter|No public repository link/, "the lead page's stipulation says to work in a fork");
+  assert.match(lead, /Work in your fork of the public starter repository <code>fde-program\/fde-pc-insurance-modernization<\/code>/);
+});
+
+test("the starter repository opens in a new tab, and a repo outside the program's organisation is not drawn", () => {
+  const p = mount({ search: "?w=1" });
+  const a = p.doc.querySelector(".cd-starter a.cd-repo");
+  assert.equal(a.target, "_blank");
+  assert.equal(a.rel, "noopener");
+  for (const bad of ["https://github.com/someone-else/fde-pc-insurance-modernization", "http://github.com/fde-program/fde-pc-insurance-modernization", "https://github.com/fde-program/x/../y", "javascript:alert(1)"]) {
+    const data = read("next/client-delivery-data.js").replace(NEW.insurance.repo, bad);
+    const q = mount({ search: "?w=1", data });
+    assert.ok(q.doc.querySelector(".cd-starter"), "the starter line still shows");
+    assert.equal(q.doc.querySelector(".cd-starter a.cd-repo"), null, "no link is drawn for " + bad);
+  }
 });
