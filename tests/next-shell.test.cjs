@@ -573,3 +573,13 @@ test("AC-PIN-1: Week 1's pinned ask is the budgeted model gateway (JVM-101), as 
   assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "x", pin }, { title: "Live", request: "Live request" }, ""))), { line: "Live", full: "Live request" }, "the live ask still wins");
   assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "Week 2 line" }, null, "Week 2 full"))), { line: "Week 2 line", full: "Week 2 full" }, "weeks without a pin keep the mockup's line");
 });
+
+test("lesson footers no longer call the site a staging copy beside the old lesson", () => {
+  const lessons = files.filter((f) => /^w\d{2}d\d\.html$/.test(f));
+  assert.ok(lessons.length >= 25, "found the lesson pages");
+  for (const f of lessons.concat(["tools/lesson.tpl.html"])) {
+    assert.doesNotMatch(read(f), /staged beside the current lesson|while the new site is built/, f);
+  }
+  const m = /<div class="wrap"><p>FDE program · (Week \d+ Day \d)<\/p><\/div>/.exec(read("w01d1.html"));
+  assert.ok(m && m[1] === "Week 1 Day 1", "Week 1 Day 1 footer names its day");
+});
