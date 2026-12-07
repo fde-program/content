@@ -1,40 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Interview — Interview &amp; System Design · FDE program</title>
-  <meta name="description" content="Speak your answers. Design real systems. AI critics score them." />
-
-  <!-- Excalidraw diagram canvas (System Design Simulator). React + ReactDOM +
-       the Excalidraw UMD bundle from CDN — no build step. EXCALIDRAW_ASSET_PATH
-       must be set BEFORE the bundle so fonts/assets resolve. -->
-  <script>window.EXCALIDRAW_ASSET_PATH = "https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/";</script>
-  <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/excalidraw.production.min.js"></script>
-
-  <link rel="stylesheet" href="assets/gauntlet/css/site.css?v=20260814-1" />
-  <script src="assets/js/theme.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI interview | FDE program</title>
+<!-- Retired old page. It only forwards to next/ai-interview.html, keeping the address's ?query and #hash
+     for links people bookmarked or got in an email.
+     The new page reads ?sd= the same way, and the desk has the simulator's trainer report. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("next/ai-interview.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=next/ai-interview.html"></noscript>
+<link rel="canonical" href="next/ai-interview.html">
 </head>
 <body>
-  <header id="appHeader" class="app-header"></header>
-  <main id="app" class="app-main"></main>
-  <div id="toasts" class="toasts" aria-live="polite"></div>
-
-  <!-- Shared FDE program identity: roster.js + auth.js write localStorage["fde_identity"]
-       = {code,name,role}. The gauntlet reads that and uses `code` as its passcode,
-       so entering from the program site needs no second login. -->
-  <script src="assets/js/roster.js?v=20260706"></script>
-  <script src="assets/js/auth.js?v=20261203-e"></script>
-
-  <!-- config first, then helpers, then features. Bump ?v= on every change. -->
-  <script src="assets/gauntlet/config.js?v=20260720-1"></script>
-  <script src="assets/gauntlet/js/api.js?v=20260814-1"></script>
-  <script src="assets/gauntlet/js/stt.js?v=20260720-1"></script>
-  <script src="assets/gauntlet/js/design.js?v=20260814-1"></script>
-  <script src="assets/gauntlet/js/collab.js?v=20260720-2"></script>
-  <script src="assets/gauntlet/js/trainer.js?v=20260720-1"></script>
-  <script src="assets/gauntlet/js/app.js?v=20260814-1"></script>
+<main>
+  <p>This page has moved. <a href="next/ai-interview.html">Open the AI interview</a>.</p>
+</main>
 </body>
 </html>

@@ -30,7 +30,7 @@ const LINKS = {
   hub: "index.html",
   nextDay: "w01d2.html",
   resources: "index.html#resources",
-  client: "client-delivery.html",
+  client: "client-lead.html",
   clientWeek1: "client-lead.html?w=1#requirements",
   news: "news.html",
   atlas: "atlas.html",

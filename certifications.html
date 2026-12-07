@@ -3,188 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cloud Paths &amp; Certifications | FDE program</title>
-<link rel="stylesheet" href="assets/css/style.css?v=20261203-pnb">
-<link rel="stylesheet" href="assets/css/cloud-path.css?v=20261014-c2">
-<script src="assets/js/theme.js"></script>
+<meta name="robots" content="noindex">
+<title>Certifications | FDE program</title>
+<!-- Retired old page. It only forwards to next/certifications.html, keeping the address's ?query and #hash
+     for links people bookmarked or got in an email. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("next/certifications.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=next/certifications.html"></noscript>
+<link rel="canonical" href="next/certifications.html">
 </head>
 <body>
-
-<div class="topbar">
-  <div class="topbar-left">
-    <span class="brand"><a href="index.html"><b>FDE</b> program</a></span>
-    <a class="topnav" href="index.html">Home</a>
-  </div>
-  <nav class="topbar-center">
-    <a class="topnav" href="atlas/">FDE Mindset Atlas</a>
-    <a class="topnav" href="client-delivery.html">Client Delivery</a>
-    <a class="topnav" href="delivery-track.html">Delivery Track</a>
-    <a class="topnav" href="gauntlet.html">AI Interview</a>
-  </nav>
-  <div class="topbar-right"></div>
-</div>
-
-<main class="cert-wrap" id="main">
-  <header class="cert-hero">
-    <div class="cert-kicker">AWS · GCP · Both</div>
-    <h1>Cloud paths &amp; certifications</h1>
-    <p>Pick one cloud and follow it. Your chosen cloud is your <strong>primary implementation plane</strong>; the
-    other cloud appears as the <strong>comparison substrate</strong> in optional depth. Shared concepts are written
-    once for both paths, and every lesson's required path fits inside <strong>Core 30</strong> on whichever cloud you
-    choose. <strong>Both</strong> shows everything and runs longer.</p>
-  </header>
-
-  <div id="cloud-path-mount"></div>
-
-  <section class="cert-sec" aria-labelledby="how-title">
-    <h2 id="how-title">How the paths work</h2>
-    <ul class="cert-points">
-      <li><strong>One cloud is the expected route.</strong> Lessons with provider content show your cloud's block
-      open and the other cloud's block collapsed as an optional comparison. Nothing is removed.</li>
-      <li><strong>Core 30 holds per path.</strong> Each lesson publishes one pacing label per cloud, measured on that
-      cloud's required path: reading, one or two interactions, and the check.</li>
-      <li><strong>Links keep the path.</strong> Add <code>?cloud=aws</code>, <code>?cloud=gcp</code> or
-      <code>?cloud=both</code> to any lesson link to share a view; it applies to that browser tab and does not change
-      the viewer's saved choice.</li>
-      <li><strong>Works without JavaScript.</strong> Every provider block is open and labelled AWS or GCP, and both
-      pacing labels are visible.</li>
-      <li><strong>No cloud accounts are used.</strong> Provider labs in this curriculum are in-page simulations and
-      read-only code — nothing is provisioned, billed, or deployed.</li>
-    </ul>
-  </section>
-
-  <section class="cert-sec" aria-labelledby="project-title">
-    <h2 id="project-title">Project progression by path</h2>
-    <div class="cert-table-wrap">
-      <table class="cert-table">
-        <caption>Primary implementation plane and comparison substrate for each project phase</caption>
-        <thead>
-          <tr><th scope="col">Phase</th><th scope="col">AWS path</th><th scope="col">GCP path</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Weeks 1–5 · solo project<br><span class="cert-sub">local-first; cloud use is model APIs</span></th>
-            <td>Amazon Bedrock is the model plane. Gemini Enterprise Agent Platform appears as the comparison.</td>
-            <td>Gemini Enterprise Agent Platform is the model plane. Amazon Bedrock appears as the comparison.</td>
-          </tr>
-          <tr>
-            <th scope="row">Weeks 6–10 · teams of 2–3<br><span class="cert-sub">inherits the solo project's decisions and artifacts</span></th>
-            <td colspan="2">Each team records <strong>one team-primary cloud</strong> in an ADR at the Week 6 handover.
-            The team implementation, the shared repository, deployment examples, and the required Core-30 work follow
-            that cloud; the other provider is the comparison substrate and optional depth. Members keep their personal AWS,
-            GCP, or Both view for reading — views do not need to match, and a team never splits its primary
-            architecture across clouds. A GCP-primary team does not inherit an AWS-primary topology.</td>
-          </tr>
-          <tr>
-            <th scope="row">Cross-cloud judgement days</th>
-            <td colspan="2">Required on both paths: placement, egress, identity federation, and the final
-            workload-placement memo are judgements across two clouds, so they are written once for everyone.</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="cert-note">Infrastructure as code stays in its later week; nothing here moves it earlier.</p>
-  </section>
-
-  <section class="cert-sec" id="team-primary-cloud" aria-labelledby="team-title">
-    <h2 id="team-title">Week 6 handover: negotiate the team-primary cloud</h2>
-    <p class="cert-lede">A required team exercise at the Project 2 kickoff. It practises the same skills the curriculum
-    assesses: an architecture decision recorded with lock-vs-defer reasoning, requirements read from the client's
-    request cards (the client's written Project 2 asks — requested feature, constraints, and acceptance criteria),
-    and a position defended with evidence rather than preference.</p>
-    <ol class="cert-points">
-      <li><strong>Bring your evidence.</strong> Each member states their personal view and what their Project 1 build ran
-      on, with one number — an eval score, a latency, or a cost note from their own work.</li>
-      <li><strong>Read the client constraints.</strong> Separate hard constraints in the request cards from negotiable
-      preferences; a stated client constraint outranks anyone's familiarity.</li>
-      <li><strong>Compare both options.</strong> Fill the options table for AWS and GCP as the team primary, including the
-      cost of re-platforming each member's Project 1 work.</li>
-      <li><strong>Decide one primary.</strong> One cloud for the team implementation, shared repository, deployment
-      examples, and required Core-30 work. No split primary architecture; the other provider stays as comparison.</li>
-      <li><strong>Record it.</strong> Commit a concise ADR using the
-      <a href="docs/templates/team-primary-cloud-adr.md">team-primary cloud ADR template</a>,
-      including the negotiation record, and cite it in the team's first readout.</li>
-    </ol>
-    <p class="cert-note">Curriculum ties: ADRs and lock-vs-defer decisions
-    (<a href="weeks/w05/w05d2.html">Week 5 · Day 2</a>), requirements synthesis
-    (<a href="weeks/w01/d3.html">Week 1 · Day 3</a>), and the Project 2 handover that inherits Project 1's decisions.
-    Individual learners keep their own curriculum view; only the team's build follows the recorded cloud.</p>
-  </section>
-
-  <section class="cert-sec" aria-labelledby="lessons-title">
-    <h2 id="lessons-title">Lessons with AWS and GCP blocks</h2>
-    <ul id="provider-pages" class="cert-lessons">
-      <li><a href="weeks/w01/d2.html">Week 1 · Day 2 — Model selection &amp; API patterns</a></li>
-      <li><a href="weeks/w01/d4.html">Week 1 · Day 4 — Token optimization &amp; guardrails</a></li>
-      <li><a href="weeks/w02/w02d2.html">Week 2 · Day 2 — Embeddings &amp; vector stores</a></li>
-      <li><a href="weeks/w02/w02d3.html">Week 2 · Day 3 — Retrieval strategies</a></li>
-      <li><a href="weeks/w03/w03d2.html">Week 3 · Day 2 — Tools &amp; MCP</a></li>
-      <li><a href="weeks/w03/w03d3.html">Week 3 · Day 3 — Agent framework landscape</a></li>
-      <li><a href="weeks/w03/w03d4.html">Week 3 · Day 4 — Agent memory</a></li>
-      <li><a href="weeks/w03/w03d5.html">Week 3 · Day 5 — Production single agent and tracing</a></li>
-      <li><a href="weeks/w04/w04d3.html">Week 4 · Day 3 — Multi-agent framework landscape</a></li>
-      <li><a href="weeks/w04/w04d4.html">Week 4 · Day 4 — Knowledge graphs &amp; Cypher</a></li>
-      <li><a href="weeks/w09/w09d3.html">Week 9 · Day 3: Governance, compliance, and federated trust</a></li>
-      <li><a href="weeks/w09/w09d4.html">Week 9 · Day 4: Security audit, red team, and guardrail normalization</a></li>
-      <li><a href="weeks/w09/w09d5.html">Week 9 · Day 5: Hardening package and certification decision</a></li>
-      <li><a href="weeks/w10/w10d1.html">Week 10 · Day 1: Rollout and workload-placement memo</a></li>
-      <li><a href="weeks/w10/w10d5.html">Week 10 · Day 5: Handoff and cloud-placement defense</a></li>
-    </ul>
-  </section>
-
-  <section class="cert-sec" aria-labelledby="aws-title">
-    <h2 id="aws-title">AWS path</h2>
-    <p class="cert-lede">Aligned to AWS's Professional generative-AI certification. Each objective lists the live
-    lessons that teach it.</p>
-    <div id="cert-aws" class="cert-slot">
-      <article class="cert-card" data-cert="aip-c01">
-        <h3>AWS Certified Generative AI Developer – Professional (AIP-C01)</h3>
-        <p class="cert-links"><a href="https://aws.amazon.com/certification/certified-generative-ai-developer-professional/" target="_blank" rel="noopener">Certification page</a> ·
-        <a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">Official exam guide</a></p>
-        <noscript><p class="cert-note">Turn on JavaScript to see each objective and the lessons that teach it.</p></noscript>
-      </article>
-    </div>
-  </section>
-
-  <section class="cert-sec" aria-labelledby="gcp-title">
-    <h2 id="gcp-title">GCP path</h2>
-    <p class="cert-lede">Aligned to Google's AI Professional Certificate. Each of its courses lists the live lessons
-    that teach the same theme.</p>
-    <p class="cert-note cert-fit" role="note"><strong>What this certificate is.</strong> A Google career certificate
-    for using AI at work — "no previous experience is required" — taught through Gemini, Gemini Notebook, Gemini in
-    Google Workspace, and Google AI Studio, with 20+ hands-on activities and graded assessments. It is not an exam and
-    publishes no domains or weights. This program covers the overlapping themes at engineering depth; three of its courses
-    (content creation; data analysis in Sheets; app deployment) have no lesson here. Google's page lists eight courses but also says
-    seven; the list below follows the eight named courses.</p>
-    <div id="cert-gcp" class="cert-slot" data-target="gaipc">
-      <article class="cert-card" data-cert="gaipc">
-        <h3>Google AI Professional Certificate</h3>
-        <p class="cert-links"><a href="https://grow.google/enroll-certificates/ai-professional-certificate-mid/" target="_blank" rel="noopener">Certificate page</a></p>
-        <noscript><p class="cert-note">Turn on JavaScript to see each course and the lessons that teach it.</p></noscript>
-      </article>
-    </div>
-  </section>
-
-  <section class="cert-sec" aria-labelledby="adjacent-title">
-    <h2 id="adjacent-title">Adjacent credentials (optional)</h2>
-    <ul id="cert-adjacent" class="cert-lessons">
-      <li><a href="https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/" target="_blank" rel="noopener">AWS Certified Machine Learning Engineer – Associate</a></li>
-      <li><a href="https://cloud.google.com/learn/certification/generative-ai-leader" target="_blank" rel="noopener">Google Cloud Generative AI Leader</a></li>
-    </ul>
-  </section>
-
-  <p class="cert-foot">Curriculum alignment, not an exam-prep guarantee. Certification facts are from AWS's
-  certification page and exam guide and from Google's certificate page, accessed
-  <time datetime="2026-10-14">October 14, 2026</time>.</p>
+<main>
+  <p>This page has moved. <a href="next/certifications.html">Open Certifications</a>.</p>
 </main>
-
-<footer class="foot">FDE program · Forward Deployed Engineer Program · Cloud paths</footer>
-
-<script src="assets/js/cert-objectives.js?v=20261202-c1"></script>
-<script src="assets/js/cloud-map.js?v=20261014-c1"></script>
-<script src="assets/js/cloud-path.js?v=20261014-c1"></script>
-<script src="assets/js/cert-page.js?v=20261014-c1"></script>
-<script src="assets/js/roster.js?v=20260706"></script>
-<script src="assets/js/auth.js?v=20261203-e"></script>
 </body>
 </html>

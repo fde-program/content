@@ -140,7 +140,7 @@ function weekData(D, id) {
     quiz: { id: id + "-check", title: "Check your understanding", questions: L.checks || [] } };
 }
 
-const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-delivery.html", news: "news.html" };
+const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-lead.html", news: "news.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
 /* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week on the lead page's Requirements tab */

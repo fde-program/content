@@ -254,24 +254,7 @@ test("filled accent controls use the AA fill token, not the raw accent", () => {
   assert.deepEqual(offenders, [], `white-on-raw-accent controls: ${offenders.join(" | ")}`);
 });
 
-test("hub shell keeps its workflow contracts", () => {
-  const elements = parseHtmlElements(hub);
-  const byId = (id) => elements.find((e) => e.attrs.get("id") === id);
-  for (const [id, tag] of [["hub-week", "select"], ["hub-day", "select"], ["hub-open", null]]) {
-    const el = byId(id);
-    assert.ok(el, `index.html must keep #${id}`);
-    if (tag) assert.equal(el.tag, tag, `#${id} must be a <${tag}>`);
-  }
-  const cal = byId("cal");
-  assert.ok(cal, "index.html must keep #cal");
-  assert.equal(cal.tag, "div");
-  assert.ok(cal.attrs.get("class").split(/\s+/).includes("cal"));
-  assert.ok(cal.attrs.has("data-curriculum-surface"));
-  for (const attr of ["data-client-name", "data-batch-value", "data-cloud-path-status"]) {
-    assert.ok(elements.some((e) => e.attrs.has(attr)), `index.html must keep a [${attr}] mount`);
-  }
-  assert.ok(elements.some((e) => e.attrs.get("aria-live") === "polite"), "a polite live region is required");
-});
+// Retired: this checked the old root hub (index.html), which only forwards to next/index.html now.
 
 test("hub chrome carries no emoji glyphs", () => {
   const emoji = hub.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || [];

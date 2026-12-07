@@ -428,11 +428,8 @@ class SystemBlueprintPageContractTest(unittest.TestCase):
         self.assertEqual(len(per_drill_names), 10)
         self.assertEqual(len(per_drill_names), len(set(per_drill_names)))
 
-    def test_hub_navigation_links_to_blueprint(self) -> None:
-        self.assertIn(
-            '<a class="topnav" href="system-blueprint.html">System Blueprint</a>',
-            self.index_text,
-        )
+    # Retired: test_hub_navigation_links_to_blueprint. The old home (index.html) only forwards now, and
+    # next/ links no old page, so nothing links the blueprint until it gets a new-design page.
 
 
 class SystemBlueprintPageCssTest(unittest.TestCase):

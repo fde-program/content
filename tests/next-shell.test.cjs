@@ -459,9 +459,10 @@ test("the curriculum page follows the approved hub draft: Today, week tabs, the 
   for (const s of ['role="tab"', 'role="tabpanel"', "aria-selected", "aria-controls", '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'id="week-', "FDE_weekOpen", "Opens soon"]) {
     assert.ok(hub.includes(s), "hub.js must keep " + s);
   }
-  // the client column reads the per-week ask from client-delivery-data.js and links that week's packet
+  // the client column reads the per-week ask from client-delivery-data.js and links that week on the lead page
   assert.match(hub, /window\.CLIENT\b/);
-  assert.match(hub, /client-delivery\.html\?w=/);
+  assert.match(hub, /client-lead\.html\?w=/);
+  assert.doesNotMatch(hub, /client-delivery\.html/, "no link to the old client page");
   for (const s of ["This week with the client", "The ask", "Talking to", "Next steps", "Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress"]) assert.ok(hub.includes(s), s);
   // one uniform look: shell tokens only, and the same 1240px column as every page
   assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");

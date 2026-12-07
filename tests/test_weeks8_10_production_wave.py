@@ -119,11 +119,11 @@ class WeeksEightToTenProductionWave(unittest.TestCase):
                     self.assertIn(href, cited, f"{day} renders {href} without a research citation")
 
     def test_navigation_and_banking_project_continue_through_handoff(self):
-        index = (ROOT / "index.html").read_text()
+        # The old home that listed these days, and the old client page, only forward now. The old capstone
+        # lessons stay until they move to next/; the client artifacts live in the new data file.
         for day in CAPSTONE_DAYS:
-            self.assertIn(f"weeks/{day[:3]}/{day}.html", index)
-        # The trainer desk (next/trainer.html) links no old page; the curriculum above carries the routes.
-        delivery = (ROOT / "client-delivery.html").read_text()
+            self.assertTrue((ROOT / "weeks" / day[:3] / f"{day}.html").exists(), day)
+        delivery = (ROOT / "next" / "client-delivery-data.js").read_text()
         for artifact in ("SRE-08-01", "SEC-09-01", "GOV-09-03", "REL-10-01", "HANDOFF-10-05"):
             self.assertIn(artifact, delivery)
 

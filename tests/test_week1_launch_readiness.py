@@ -203,24 +203,15 @@ class Week1LaunchReadinessTests(unittest.TestCase):
                     self.assertNotIn(f'href="{stub}"', html, "day routes never navigate to a retired part page")
 
     def test_hub_and_trainer_have_honest_static_recovery_paths(self) -> None:
-        hub = core30.parse(ROOT / "index.html")
         trainer = core30.parse(ROOT / "next" / "trainer.html")  # trainer.html now only forwards here
-        hub_text = core30.text_of(hub)
         trainer_text = core30.text_of(trainer)
-        static_links = [node.attrs.get("href", "") for node in hub.find_all("a")
-                        if "weeks/w01/" in node.attrs.get("href", "")]
-
-        self.assertIn("Next batch: number not provided", hub_text)
-        # The static launchpad now covers the full program (all ten weeks).
-        self.assertIn("Full program static launchpad", hub_text)
-        self.assertTrue(all("batch=2567" in href for href in static_links if "?" in href))
+        # The old home and its static launchpad only forward to next/index.html now.
         self.assertIn("JavaScript is required for the private trainer dashboard", trainer_text)
         self.assertIn("authorization cannot be verified", trainer_text)
         self.assertNotIn("reference solution", trainer_text.lower())
         self.assertNotIn("answer key", trainer_text.lower())
 
     def test_week1_service_order_and_cloud_choices_are_preserved(self) -> None:
-        hub = (ROOT / "index.html").read_text(encoding="utf-8")
         d2 = core30.text_of(core30.parse(ROOT / "weeks/w01/d2.html"))
         d5 = core30.text_of(core30.parse(ROOT / "weeks/w01/d5.html"))
         self.assertLess(d2.index("model access and inference profiles"), d2.index("Converse/streaming"))
@@ -234,7 +225,7 @@ class Week1LaunchReadinessTests(unittest.TestCase):
             "Production LLM Engineering on Bedrock & Claude Code",
             (ROOT / "assets/js/curriculum-map.js").read_text(encoding="utf-8"),
         )
-        self.assertIn("Production LLM Engineering on Bedrock &amp; Claude Code", hub)
+        self.assertIn("Production LLM Engineering on Bedrock", (ROOT / "next/data.js").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

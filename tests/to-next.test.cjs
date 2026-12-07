@@ -44,8 +44,8 @@ test("AC-SWITCH-5: only a relative page path is followed", () => {
   for (const to of ["https://example.com/x.html", "/next/w01d1.html", "javascript:alert(1)", "next/w01d1.html?x=1"]) assert.equal(visit({ to }), null, to);
 });
 
-test("AC-SWITCH-6: the home page and all five Week 1 lessons load it first in <head>, each pointing at its own next/ page", () => {
-  const pages = { "index.html": "next/index.html" };
+test("AC-SWITCH-6: all five Week 1 lessons load it first in <head>, each pointing at its own next/ page", () => {
+  const pages = {};
   for (let d = 1; d <= 5; d++) pages["weeks/w01/d" + d + ".html"] = "../../next/w01d" + d + ".html";
   for (const [page, to] of Object.entries(pages)) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
@@ -62,4 +62,31 @@ test("AC-SWITCH-7: a locked week's page shows learners only the notice, and its 
   assert.ok(ow.indexOf("\n  gateThisPage();") > ow.indexOf("function gateThisPage"), "the gate runs as the file loads, before dayvideo.js");
   const css = fs.readFileSync(path.join(root, "next", "learner.css"), "utf8");
   assert.match(css, /html\.week-locked body > \*:not\(\.topbar\):not\(\.lock-gate\)[^{]*\{ display: none !important; \}/);
+});
+
+test("retired old pages forward to their new page, keeping ?query and #hash", () => {
+  const forwards = {
+    "index.html": "next/index.html", "alt-research.html": "next/alt-research.html",
+    "alt-research-example.html": "next/alt-research-example.html", "certifications.html": "next/certifications.html",
+    "client-delivery.html": "next/client-lead.html", "client-lead.html": "next/client-lead.html",
+    "coding-prep.html": "next/coding-prep.html", "delivery-track.html": "next/delivery-track.html",
+    "estimating-delivery.html": "next/estimating-delivery.html", "fde-insights.html": "next/index.html",
+    "gauntlet.html": "next/ai-interview.html", "persona-communications.html": "next/persona-communications.html",
+    "system-design.html": "next/system-design.html", "atlas/index.html": "../next/atlas.html",
+    "trainer.html": "next/trainer.html",
+  };
+  for (const [page, to] of Object.entries(forwards)) {
+    const html = fs.readFileSync(path.join(root, page), "utf8");
+    assert.ok(html.length < 1600, page + " is only a forwarder");
+    assert.ok(html.includes('l.replace("' + to + '" + (l.search || "") + (l.hash || '), page + " forwards to " + to);
+    assert.match(html, /<noscript><meta http-equiv="refresh"/, page + " forwards without JavaScript too");
+    assert.ok(fs.existsSync(path.join(path.dirname(path.join(root, page)), to)), page + " -> " + to + " exists");
+  }
+  for (const page of ["client-delivery.html", "fde-insights.html"]) {
+    assert.match(fs.readFileSync(path.join(root, page), "utf8"), /\(l\.hash \|\| "#(requirements|resources)"\)/, page + " opens the right section");
+  }
+  // kept until they have a new home: the market brief, the system blueprint and the old lessons
+  for (const page of ["market-brief.html", "system-blueprint.html", "weeks/w06/w06d1.html"]) {
+    assert.ok(fs.readFileSync(path.join(root, page), "utf8").length > 3000, page + " is still a full page");
+  }
 });
