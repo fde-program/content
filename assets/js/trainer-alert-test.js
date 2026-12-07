@@ -61,10 +61,11 @@
     if (!card || card.querySelector("[data-alert-test]")) return;
     var box = document.createElement("div");
     box.setAttribute("data-alert-test", "");
+    box.className = "card"; // the mockup's card (d/trainer.css .card); the mockup has no alert-email card, so it keeps its words
     box.innerHTML =
-      '<h3 style="font-size:15px;margin:18px 0 6px">Alert emails</h3>' +
-      '<p class="tr-sub">Send one test alert to the program’s alert address to check that alert emails arrive.</p>' +
-      '<button class="btn secondary" type="button" data-alert-test-go>Send test alert</button>' +
+      '<h2 class="sub-h">Alert emails</h2>' +
+      '<p class="muted">Send one test alert to the program’s alert address to check that alert emails arrive.</p>' +
+      '<button class="btn btn-quiet btn-sm" type="button" data-alert-test-go>Send test alert</button>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
     card.appendChild(box);
     var btn = box.querySelector("[data-alert-test-go]");

@@ -132,7 +132,7 @@ test('AC-TDESK-9: the learner Overview shows each section\'s progress (mockup dr
   const D = freshDesk();
   globalThis.FDETrainerLeads = { forLearner: () => ({ changes: [], escalations: [], markers: [], scope: false }), urgent: () => false };
   const html = D._test.learnerHTML({ id: 'a', name: 'A B', role: 'learner', cohort: 'C12', furthestDay: 12 }, null, 'overview', true);
-  assert.match(html, /<h3 class="dk-h3">Sections<\/h3>/);
+  assert.match(html, /<div class="ld-blk"><h3>Sections<\/h3>/);
   assert.match(html, /Foundation AI Engineering <span class="dk-muted">Weeks 1–2<\/span><\/span><span class="dk-sp-bar"><i style="width:100%"><\/i><\/span><span>10\/10</);
   assert.match(html, /Agentic Systems <span class="dk-muted">Weeks 3–5<\/span><\/span><span class="dk-sp-bar"><i style="width:13%"><\/i><\/span><span>2\/15</);
   assert.match(html, /Furthest: Week 3, Day 2\. Cohort is on Week 1, Day 4\./);
@@ -162,4 +162,75 @@ test('AC-TDESK-11: the new parts take the mockup look', () => {
   for (const rule of ['.tr-chips {', '.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.dk-ld-sp {', '.dk-cw-stats {']) {
     assert.ok(css.includes(rule), rule);
   }
+});
+
+// AC-TDESK-12..15: Charles, Dec 7 (17:29): "the bottom section still looks pretty poor. It doesn't look like anything
+// like how we initially designed ... whenever we're updating pages, we should always be referencing that design."
+// The Roster, Logins and Admin tabs and the learner panel are rebuilt on the mockup's own markup:
+// d/trainer.js renderRoster, renderLogins, renderOwner and drawLearner (fde-program/site-redesign-d).
+test('AC-TDESK-12: Roster is the mockup roster: chips in .rtools, then a .tbl-wrap table.rt whose names open the learner', () => {
+  assert.match(page, /'<div class="rtools">' \+\n\s+'<div class="chips" role="group" aria-label="Show">'/);
+  assert.match(page, /'<div class="tbl-wrap">' \+\n\s+'<table class="rt" id="ov-tbl"/);
+  assert.match(page, /<th scope="col">Learner<\/th><th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col">Mock interview this week<\/th><th scope="col">System design best<\/th>/);
+  assert.match(page, /class="linkish rname" data-open="/, 'the name is the mockup .rname button');
+  assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
+});
+
+test('AC-TDESK-13: Logins is the mockup logins: Add a login and Revoked side by side, then the table with Access', () => {
+  const at = page.indexOf('// ----- Logins panel');
+  const logins = page.slice(at, page.indexOf('// ----- Admin panel'));
+  assert.match(logins, /'<div class="cards2">' \+\n\s+'<div class="card"><h2 class="sub-h">Add a login<\/h2>' \+/);
+  assert.match(logins, /'<label class="fl">Name<input id="f-name"/);
+  assert.match(logins, /id="f-go" type="button">Create code<\/button>/);
+  assert.match(logins, /<h2 class="sub-h">Revoked<\/h2>' \+\n\s+'<p id="rv-msg" class="muted">Nothing revoked\.<\/p><ul class="lst" id="rv-list"><\/ul>'/);
+  assert.ok(logins.indexOf('id="list-tbl"') > logins.indexOf('Revoked'), 'the table comes after the two cards, as in the mockup');
+  assert.match(page, /class="linkish" data-access="/, 'each row has Access, which opens the learner panel');
+  assert.match(page, /window\.FDETrainerDesk\.openLearner\(l\.id, b, null, "access", l\)/);
+  assert.doesNotMatch(page, /class="tr-reset" data-id|class="tr-revoke" data-id|class="tr-cohort"/, 'reset, revoke and cohort moved into the Access tab');
+  // No mockup page yet: Cohorts and Email sign-in stay as they were, after the mockup parts, until a design is approved.
+  assert.match(logins, /\/\/ Cohorts and Email sign-in: no mockup page yet/);
+  assert.ok(logins.indexOf('<h2>Cohorts</h2>') > logins.indexOf('id="list-tbl"'));
+  assert.ok(logins.includes('id="ei-card"'));
+});
+
+test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback moved into the learner panel', () => {
+  assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'the mockup hides Admin from non-owners (class="owner-only")');
+  const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
+  assert.match(admin, /<h2 class="sub-h">Trainers and their cohorts<\/h2>/);
+  assert.match(admin, /'<div class="cards2">' \+\n\s+'<div class="card"><h2 class="sub-h">What trainers did<\/h2>'/);
+  assert.match(admin, /<div class="card danger-card" id="bk-card"><h2 class="sub-h">Whole-cohort changes<\/h2>/);
+  assert.match(admin, /<button class="hold" id="bk-hold" type="button" disabled><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
+  assert.match(admin, /<ul class="audit" id="au-list"><\/ul>/);
+  assert.doesNotMatch(page, /id="sn-who"|Roll back reading progress<\/h2>/, 'per-learner rollback is on the Access tab now');
+  const ui = read('assets/js/trainer-ui.js');
+  assert.match(ui, /const shown = tabs\.filter\(function \(t\) \{ return !t\.hidden; \}\);/, 'arrow keys skip the hidden Admin tab');
+});
+
+test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access tab wired to the live routes', () => {
+  const D = freshDesk();
+  const l = { id: 'a', name: 'Ada Byron', role: 'learner', cohort: 'C12', furthestDay: 3, lastActive: '2026-12-10' };
+  const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
+  assert.match(html, /^<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">Ada Byron<\/h2><p class="dk-sub">Cohort 12 · last active today<\/p><\/div><div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close">/);
+  assert.match(html, /<div class="tabs" role="tablist" aria-label="About Ada Byron">/);
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'access']);
+  assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
+  assert.match(html, /<h3>Roll back reading progress<\/h3>/);
+  assert.match(html, /<h3>Access code<\/h3>.*data-do="reissue">Issue a new code<\/button><p class="code-out" id="dk-code-out" hidden><\/p>/);
+  assert.match(html, /<h3 class="mt">Revoke<\/h3>.*class="btn btn-outline btn-sm danger" data-do="revoke">Revoke Ada<\/button>/);
+  assert.match(html, /<h3 class="mt">Cohort<\/h3><label class="fl">Move to<select id="dk-mv">/);
+  assert.match(html, /<p class="privacy">Learners’ Ask chats stay private\./);
+  assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
+  // A trainer login (owner view) opened from Logins: Access only, no rollback or move.
+  const t = D._test.learnerHTML({ id: 't', name: 'Tess Trainer', role: 'trainer', cohort: '', _loginOnly: true }, null, 'access', false, { reset: true, move: false, rollback: false, only: true });
+  assert.deepEqual([...t.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['access']);
+  assert.doesNotMatch(t, /Roll back reading progress|id="dk-mv"/);
+  // What a trainer may do follows the old Logins rules: no change to yourself; only an owner changes a trainer.
+  D._test.state.bridge = { you: () => ({ id: 'me', owner: false }), loginOf: (id) => ({ t: { id: 't', role: 'trainer' }, me: { id: 'me', role: 'trainer' } })[id] || null };
+  assert.deepEqual(D._test.accessFor({ id: 'a', role: 'learner' }), { reset: true, move: true, rollback: true, only: false });
+  assert.deepEqual(D._test.accessFor({ id: 't', role: 'trainer' }), { reset: false, move: false, rollback: false, only: false });
+  assert.equal(D._test.accessFor({ id: 'me', role: 'trainer' }).reset, false);
+  const desk = read('assets/js/trainer-desk.js');
+  for (const route of ['"/trainer/learner/snapshots?id="', '"/trainer/learner/rollback"', '"/auth/reset"', '"/auth/revoke"', '"/auth/set-cohort"']) assert.ok(desk.includes(route), route);
+  const css = read('next/trainer.css');
+  for (const rule of ['.ld-head {', '.ld-blk {', '.ld .tabs button[aria-selected="true"]::after', '.rt th, .rt td {', '.cards2 {', '.audit li {', '.hold .fill {', '.dk-dlg.dk-full {']) assert.ok(css.includes(rule), rule);
 });

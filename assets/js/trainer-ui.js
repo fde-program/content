@@ -24,15 +24,18 @@
 
   function bindTabs(container) {
     const tabs = tabsFor(container);
-    tabs.forEach(function (tab, index) {
+    tabs.forEach(function (tab) {
       tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
       tab.addEventListener("click", function () { activateTab(container, tab, false); });
       tab.addEventListener("keydown", function (event) {
+        // A hidden tab (Admin, for owners only) is skipped.
+        const shown = tabs.filter(function (t) { return !t.hidden; });
+        const at = Math.max(0, shown.indexOf(tab));
         let next = null;
-        if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
-        else if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
-        else if (event.key === "Home") next = tabs[0];
-        else if (event.key === "End") next = tabs[tabs.length - 1];
+        if (event.key === "ArrowRight") next = shown[(at + 1) % shown.length];
+        else if (event.key === "ArrowLeft") next = shown[(at - 1 + shown.length) % shown.length];
+        else if (event.key === "Home") next = shown[0];
+        else if (event.key === "End") next = shown[shown.length - 1];
         if (!next) return;
         event.preventDefault();
         activateTab(container, next, true);
