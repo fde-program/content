@@ -187,10 +187,17 @@ test('AC-TDESK-13: Logins is the mockup logins: Add a login and Revoked side by 
   assert.match(page, /class="linkish" data-access="/, 'each row has Access, which opens the learner panel');
   assert.match(page, /window\.FDETrainerDesk\.openLearner\(l\.id, b, null, "access", l\)/);
   assert.doesNotMatch(page, /class="tr-reset" data-id|class="tr-revoke" data-id|class="tr-cohort"/, 'reset, revoke and cohort moved into the Access tab');
-  // No mockup page yet: Cohorts and Email sign-in stay as they were, after the mockup parts, until a design is approved.
-  assert.match(logins, /\/\/ Cohorts and Email sign-in: no mockup page yet/);
-  assert.ok(logins.indexOf('<h2>Cohorts</h2>') > logins.indexOf('id="list-tbl"'));
-  assert.ok(logins.includes('id="ei-card"'));
+  // AC-TDESK-13, updated Dec 7: Cohorts and Email invites follow trainer-additions.html sections 3 and 4: Cohorts sits beside Add a login and
+  // Revoked, the two invite cards come next, then the logins table.
+  assert.match(logins, /<div class="card"><h2 class="sub-h">Cohorts<\/h2>/);
+  assert.match(logins, /<ul class="lst" id="c-list">/);
+  assert.match(logins, /<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num"/);
+  assert.ok(logins.indexOf('Cohorts</h2>') < logins.indexOf('id="ei-card"'), 'Cohorts comes before the invites');
+  assert.match(logins, /'<div class="cards2" id="ei-card" hidden>' \+\n\s+'<div class="card"><h2 class="sub-h">Invite by email<\/h2>'/);
+  assert.match(logins, /<h2 class="sub-h">Invites not used yet<\/h2>/);
+  assert.match(logins, /<table class="rt" id="ei-tbl"/);
+  assert.ok(logins.indexOf('id="ei-card"') < logins.indexOf('id="list-tbl"'), 'the invites come before the logins table');
+  assert.doesNotMatch(logins, /no mockup page yet|<h2>Cohorts<\/h2>/, 'the old Cohorts and Email cards are gone');
 });
 
 test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback moved into the learner panel', () => {
@@ -212,13 +219,16 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
   assert.match(html, /^<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">Ada Byron<\/h2><p class="dk-sub">Cohort 12 · last active today<\/p><\/div><div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close">/);
   assert.match(html, /<div class="tabs" role="tablist" aria-label="About Ada Byron">/);
-  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'access']);
+  // AC-TDESK-15, updated Dec 7: learner-panel-draft.html tabs: Overview, Client work, AI use, Mock interviews, Designs, Access.
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'ai', 'interviews', 'designs', 'access']);
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
   assert.match(html, /<h3>Access code<\/h3>.*data-do="reissue">Issue a new code<\/button><p class="code-out" id="dk-code-out" hidden><\/p>/);
   assert.match(html, /<h3 class="mt">Revoke<\/h3>.*class="btn btn-outline btn-sm danger" data-do="revoke">Revoke Ada<\/button>/);
   assert.match(html, /<h3 class="mt">Cohort<\/h3><label class="fl">Move to<select id="dk-mv">/);
-  assert.match(html, /<p class="privacy">Learners’ Ask chats stay private\./);
+  assert.match(html, /<p class="privacy">Learners’ Ask chats and lead chats stay private\. You see progress, counts, summaries and what they submit\./);
+  // Delete their data sits at the foot of Access (trainer-additions.html section 6).
+  assert.ok(html.indexOf('data-erase') > html.indexOf('Roll back reading progress'), 'the danger block is on Access');
   assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
   // A trainer login (owner view) opened from Logins: Access only, no rollback or move.
   const t = D._test.learnerHTML({ id: 't', name: 'Tess Trainer', role: 'trainer', cohort: '', _loginOnly: true }, null, 'access', false, { reset: true, move: false, rollback: false, only: true });
