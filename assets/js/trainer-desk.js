@@ -106,7 +106,7 @@
       (c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + '</p><h1 class="dk-h" id="dk-title">Trainer desk</h1></div>' +
       '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' +
         S.cohorts.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x.slug === S.cohort ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>"; }).join("") + "</select></div>" : "") +
-      (c ? '<button type="button" class="btn btn-quiet" id="dk-sched">' + ic("cal") + "Dates and holidays</button>" : "") +
+      (c ? '<button type="button" class="btn btn-quiet" id="dk-sched">' + ic("cal") + "Dates, holidays and Zoom</button>" : "") +
       (c && TL() ? '<button type="button" class="btn btn-primary" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
@@ -404,6 +404,25 @@
     } catch (x) { what.textContent = "The service is unavailable. Nothing changed."; }
   }
 
+  // The cohort's class Zoom link: https, on zoom.us or a subdomain, no user, password or port (fde-backend checks
+  // the same on save and again before it serves the link to learners).
+  function zoomOk(v) {
+    var s = String(v == null ? "" : v);
+    if (!s || s.length > 500) return false;
+    var u;
+    try { u = new URL(s); } catch (e) { return false; }
+    var h = u.hostname.toLowerCase();
+    return u.protocol === "https:" && !u.username && !u.password && !u.port && (h === "zoom.us" || /\.zoom\.us$/.test(h));
+  }
+  // What Save sends. zoom goes only when it changed, so saving dates never clears a link set elsewhere; "" clears it.
+  function scheduleBody(c, start, holidays, zoom) {
+    var body = { cohort: c.slug, holidays: holidays };
+    if (start) body.start = start;
+    var z = String(zoom == null ? "" : zoom).trim();
+    if (z !== String(c.zoom || "")) body.zoom = z;
+    return body;
+  }
+
   function upcoming(n) {
     var dt = parse(S.today), out = [];
     while (out.length < n) { dt.setDate(dt.getDate() + 1); var w = dt.getDay(); if (w && w !== 6) out.push(iso(dt)); }
@@ -412,13 +431,15 @@
   function openSchedule(from) {
     var c = cohortRec(); if (!c) return;
     S.lastFocus = from || document.activeElement; S.lastId = null;
-    var d = dialog("dk-sched-dlg", "dk-s-h"), all = (c.holidays || []).slice(), start = c.start || "";
+    var d = dialog("dk-sched-dlg", "dk-s-h"), all = (c.holidays || []).slice(), start = c.start || "", zoom = c.zoom || "";
     var past = all.filter(function (s) { return s <= S.today; }), pick = all.filter(function (s) { return s > S.today; }), days = upcoming(20);
     function lastDay(h) { return start && ISO.test(start) ? schedule(start, h)[DAYS - 1] : ""; }
     function draw(focusDay) {
       var before = lastDay(all), after = lastDay(past.concat(pick));
-      d.innerHTML = '<form class="dk-dlg-in" id="dk-s-form" novalidate><h2 id="dk-s-h">' + esc(c.label || c.slug) + ' dates and holidays</h2>' +
+      d.innerHTML = '<form class="dk-dlg-in" id="dk-s-form" novalidate><h2 id="dk-s-h">' + esc(c.label || c.slug) + ' dates, holidays and Zoom</h2>' +
         '<div class="tr-field"><label for="dk-start">First class day</label><input id="dk-start" type="date" value="' + esc(start) + '"></div>' +
+        '<div class="tr-field"><label for="dk-zoom">Class Zoom link</label><input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" aria-describedby="dk-zoom-h" value="' + esc(zoom) + '"></div>' +
+        '<p class="dk-muted" id="dk-zoom-h">Signed-in learners in this cohort get a Join class button on the curriculum. Leave it empty to hide the button.</p>' +
         '<p class="dk-muted">Tap a day to mark it as a holiday. Lessons after it move one workday later.</p>' +
         '<div class="dk-hd">' + days.map(function (s) { return '<button type="button" class="dk-hd-d" data-d="' + s + '" aria-pressed="' + (pick.indexOf(s) > -1) + '"><span>' + parse(s).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + parse(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "</b></button>"; }).join("") + "</div>" +
         '<p class="dk-muted">Already passed: ' + (past.length ? past.map(function (s) { return esc(fmt(s)); }).join(", ") : "none") + "</p>" +
@@ -426,6 +447,7 @@
         '<p class="tr-err" id="dk-s-err" role="status" aria-live="polite"></p>' +
         '<div class="dk-acts"><button type="button" class="btn secondary" data-x>Cancel</button><button type="submit" class="btn">Save</button></div></form>';
       d.querySelector("#dk-start").addEventListener("change", function (e) { start = e.target.value; draw(); d.querySelector("#dk-start").focus(); });
+      d.querySelector("#dk-zoom").addEventListener("input", function (e) { zoom = e.target.value; });
       d.querySelectorAll("[data-d]").forEach(function (b) {
         b.addEventListener("click", function () { var s = b.getAttribute("data-d"), i = pick.indexOf(s); if (i > -1) pick.splice(i, 1); else pick.push(s); draw(s); });
       });
@@ -437,12 +459,12 @@
       e.preventDefault();
       var err = d.querySelector("#dk-s-err"), btn = d.querySelector('button[type="submit"]');
       if (start && !ISO.test(start)) { err.textContent = "Pick a valid first class day."; return; }
-      var body = { cohort: c.slug, holidays: past.concat(pick).sort() };
-      if (start) body.start = start;
+      if (zoom.trim() && !zoomOk(zoom.trim())) { err.textContent = "Paste the class link from Zoom. It starts with https:// and is on zoom.us."; return; }
+      var body = scheduleBody(c, start, past.concat(pick).sort(), zoom);
       btn.disabled = true; err.textContent = "Saving…";
       try {
         var res = await S.bridge.api("/trainer/cohort/schedule", { method: "POST", body: JSON.stringify(body) });
-        if (!res.ok) { err.textContent = res.status === 403 ? "You can only change cohorts you train." : "Could not save the dates. Nothing changed."; btn.disabled = false; return; }
+        if (!res.ok) { err.textContent = res.status === 403 ? "You can only change cohorts you train." : res.data && res.data.error === "bad_zoom" ? "That Zoom link wasn't accepted. Nothing changed." : "Could not save the dates. Nothing changed."; btn.disabled = false; return; }
         if (res.data && res.data.cohort) c = Object.assign(c, res.data.cohort); else { c.start = body.start || c.start; c.holidays = body.holidays; }
         hide(d); render();
         if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
@@ -464,6 +486,6 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo }
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo }
   };
 })(typeof window !== "undefined" ? window : globalThis);
