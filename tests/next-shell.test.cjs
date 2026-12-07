@@ -88,6 +88,12 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     // Each client project names its public starter repository in its "repo" field; client-delivery.js draws it only
     // as a new-tab noopener link, and only under github.com/fde-program (tests/next-client-delivery.test.cjs).
     if (f === "client-delivery-data.js") s = s.replace(STARTER_REPO_URL, 'repo: ""');
+    // The fork setup popup names the Juniper Vale starter repository once, as the address of its new-tab noopener
+    // "Open the starter repository" button (tests/next-brownfield-setup.test.cjs).
+    if (f === "brownfield-setup.js") {
+      assert.equal((s.match(/https?:\/\//g) || []).length, 1, "brownfield-setup.js names one address");
+      s = s.replace('var REPO = "https://github.com/fde-program/fde-pc-insurance-modernization";', 'var REPO = "";');
+    }
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }

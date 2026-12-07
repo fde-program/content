@@ -99,3 +99,30 @@ html.week-locked body > *:not(.topbar):not(.lock-gate):not(.site-foot):not(.skip
 .privacy-card .privacy-more { font-size: var(--t-small); }
 .privacy-check { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); font-weight: 600; cursor: pointer; min-height: 44px; }
 .privacy-check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ---------- brownfield setup popup (brownfield-setup.js): the fork steps, shown the first time a learner opens the
+   Juniper Vale starter repository. Same dialog look as today's video (lesson.css .dv). ---------- */
+.bf {
+  width: min(600px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-panel);
+  background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); overflow: auto; overscroll-behavior: contain;
+}
+.bf::backdrop { background: var(--scrim-solid); }
+@media (prefers-reduced-transparency: reduce) { .bf::backdrop { background: var(--bg); } }
+.bf[open] { animation: bf-in var(--dur-ui) var(--ease-out); }
+@keyframes bf-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bf[open] { animation: none; } }
+.bf-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 12px 4px 20px; }
+.bf-kick { margin: 0 0 4px; font-size: var(--t-label); font-weight: 600; letter-spacing: 0.02em; color: var(--accent); }
+.bf-head h2 { margin: 0; font-size: var(--t-title); line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+.bf-body { padding: 8px 20px 4px; font-size: var(--t-small); line-height: 1.55; }
+.bf-body p { margin: 0 0 10px; max-width: var(--measure); }
+.bf-steps { margin: 0 0 12px; padding-left: 1.3em; max-width: var(--measure); }
+.bf-steps li { margin: 0 0 8px; overflow-wrap: anywhere; }
+.bf-note { color: var(--text-muted); }
+.bf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px 20px;
+  position: sticky; bottom: 0; background: var(--surface-1); } /* the two actions stay in view on a short screen */
+.bf-again { margin: 4px 0 16px; }
+@media (max-width: 599px) {
+  .bf { width: 100%; max-height: 100dvh; border-radius: 0; margin: auto 0 0; }
+  .bf-foot .btn { flex: 1 1 100%; justify-content: center; }
+}
