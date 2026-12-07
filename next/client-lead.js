@@ -783,7 +783,7 @@
     g.hidden = kind === "ready"; sim.hidden = kind !== "ready";
     var words = {
       loading: ["Loading your client lead…", ""],
-      signin: ["Sign in to talk to your client lead", "Use the access code from your trainer. The requirements and the architecture work without signing in."],
+      signin: ["Sign in to talk to your client lead", "Use the access code from your trainer to see the requirements and the architecture and to talk to your client lead."],
       closed: ["Your client lead isn’t open yet", "Your trainer opens the client lead for your cohort. Until then, practise with Persona communications."],
       error: ["Your client lead couldn’t load", "Check your connection and reload the page. If it keeps happening, tell your trainer."]
     }[kind];
