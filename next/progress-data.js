@@ -174,7 +174,7 @@
     return {
       signedIn: signedIn,
       live: !!route,
-      week: mine.week || currentWeek(),
+      week: mine.week || (signedIn ? currentWeek() : EXAMPLE.position.week), // example mode: the example week, so the table's "this week" row matches the kicker
       position: signedIn ? realPosition() : example("position"),
       sections: {
         days: section(signedIn ? realDays() : null, "days"),

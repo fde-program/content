@@ -114,6 +114,8 @@ test("AC-PROG-4: signed out, everything is example work, the note asks them to s
   for (const id of ["pg-sections-h", "pg-report-h", "pg-ai-h", "pg-cert-h"]) assert.ok(doc.querySelector("#" + id + " .pg-ex"), id + " is labelled Example");
   assert.equal(doc.getElementById("pg-report").hidden, false);
   assert.equal(doc.getElementById("pg-cloud").textContent, "AWS");
+  const now = doc.querySelector("#pg-tbody tr.is-now th");
+  assert.equal(now && now.textContent, "Week 4", "the highlighted week matches the example kicker, Week 4");
   assert.equal(tours.length, 0, "no first-visit tour without a learner to remember it for");
 });
 
