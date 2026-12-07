@@ -270,7 +270,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
   font-size: var(--t-small); color: var(--text-muted); text-decoration: none; border-radius: 10px;
   white-space: nowrap;
 }
-.topnav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+.topnav a[aria-current="page"], .topnav a[aria-current="true"] { color: var(--text); font-weight: 600; }
 @media (hover: hover) and (pointer: fine) { .topnav a:hover { color: var(--text); } }
 @media (max-width: 479px) {
   .topbar-in { gap: 8px; }

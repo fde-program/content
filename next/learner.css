@@ -35,6 +35,8 @@
 }
 .login-card .lc-go:disabled { opacity: 0.6; cursor: progress; }
 .login-card .lc-err { min-height: 1.2em; font-size: var(--t-small); color: var(--fault); }
+.login-card .lc-privacy { margin: 16px 0 0; font-size: var(--t-small); }
+.login-card .lc-privacy a { color: var(--text-muted); }
 
 /* ---------- who is signed in, in the top bar: an avatar button and its menu (learner.js) ----------
    The menu reuses the top bar menus' rows (topnav.css .nm-who, .nm-item) with the Client menu's look; its own

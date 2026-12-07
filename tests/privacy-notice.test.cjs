@@ -2,7 +2,7 @@
 
 // First-login privacy notice: shown only when the Worker says the learner still
 // needs the current version, records acceptance with that version, never blocks
-// learning when the route is missing, and matches privacy.html word for word.
+// learning when the route is missing, and matches next/privacy.html word for word.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -11,7 +11,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(require.resolve('../assets/js/privacy-notice.js'), 'utf8');
-const page = fs.readFileSync(path.join(__dirname, '..', 'privacy.html'), 'utf8');
+const page = fs.readFileSync(path.join(__dirname, '..', 'next', 'privacy.html'), 'utf8');
 
 function makeNode(tag) {
   const listeners = {};
@@ -64,7 +64,7 @@ function harness(responses) {
   return { api: window.FDEPrivacyNotice, calls, store, body, main, overlay, find, created };
 }
 
-const V = '2026-12-03';
+const V = '2026-12-07';
 
 test('the page and the notice carry the same version and wording', () => {
   const h = harness({});
@@ -138,4 +138,31 @@ test('a failed save keeps the notice open with a retry message', async () => {
 test('auth.js loads the notice for learners only', () => {
   const auth = fs.readFileSync(require.resolve('../assets/js/auth.js'), 'utf8');
   assert.match(auth, /idt\.role === "learner"[\s\S]{0,120}privacy-notice\.js/);
+});
+
+// The notice is findable: every new-design footer, the sign-in card and the old address all lead to next/privacy.html.
+// The terms draft stays unlinked until legal review.
+test('the notice is linked from the footer, the sign-in card and the old address; the terms draft is not linked', () => {
+  const root = path.join(__dirname, '..');
+  const shell = fs.readFileSync(path.join(root, 'next', 'shell.js'), 'utf8');
+  assert.match(shell, /function footPrivacy\(\)/);
+  assert.match(shell, /SHELL_BASE \+ "privacy\.html"/);
+  assert.match(shell, /loadAsk\(\);\s*footPrivacy\(\);/, 'boot adds the footer link');
+  const auth = fs.readFileSync(path.join(root, 'assets', 'js', 'auth.js'), 'utf8');
+  assert.match(auth, /<p class="lc-privacy"><a><\/a><\/p>/);
+  assert.match(auth, /AUTH_BASE \+ "\.\.\/\.\.\/next\/privacy\.html"/);
+  assert.match(auth, /querySelectorAll\("input, button, a\[href\]"\)/, 'the link is inside the card focus loop');
+  const old = fs.readFileSync(path.join(root, 'privacy.html'), 'utf8');
+  assert.match(old, /http-equiv="refresh" content="0; url=next\/privacy\.html"/);
+  assert.doesNotMatch(page, /src="\.\.\/assets\/js\/auth\.js"/, 'the notice opens without signing in');
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+    e.name.startsWith('.') || e.name === 'node_modules' || e.name === 'docs' ? [] :
+    e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+  for (const f of walk(root).filter((f) => /\.(html|js)$/.test(f))) {
+    assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /terms-draft/, path.relative(root, f) + ' links the terms draft');
+  }
+  const terms = fs.readFileSync(path.join(root, 'docs', 'legal', 'terms-draft.md'), 'utf8');
+  assert.match(terms, /Draft, pending legal review\. Not in effect\./);
+  assert.match(terms, /\[CONTACT TO BE CONFIRMED BY LEGAL REVIEW\]/);
+  assert.doesNotMatch(terms, /2463/);
 });

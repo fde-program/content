@@ -79,6 +79,8 @@ window.PAGES = [
     when: "", purpose: "Tiered modules to clear the coding-screen bar: read, watch, solve the essentials, then the reps." },
   { file: "survey.html", group: "Think and reflect", title: "Weekly survey", need: "",
     when: "Weekly", purpose: "Two minutes on how the week went: time, difficulty and confidence per topic, plus the week as a whole." },
+  { file: "privacy.html", group: "Reference", title: "Privacy notice", need: "",
+    when: "", purpose: "What the site keeps about you, for how long, who sees it and which outside services handle it." },
   { file: "w05d1.html", group: "Curriculum", title: "Week 5, Day 1: Property-graph domain model", need: "required",
     when: "Week 5, Monday", purpose: "Model one client decision as a property graph, then read it with bounded Cypher." },
   { file: "w05d2.html", group: "Curriculum", title: "Week 5, Day 2: Governed graph schema", need: "required",

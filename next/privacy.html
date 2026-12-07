@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<title>Privacy notice | FDE program</title>
+<meta name="description" content="How the FDE program uses your data: what it keeps, for how long, who sees it and which services handle it.">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="privacy.css">
+</head>
+<body data-page="privacy" data-no-ask>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources">Resources</a>
+      <a href="client-delivery.html">Client</a>
+      <a href="news.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" class="pv" data-notice-version="2026-12-07">
+  <div class="wrap">
+    <div class="page-head">
+      <h1>How the FDE program uses your data</h1>
+      <p class="page-sub">Version 2026-12-07. You accept this once when you first sign in. If it changes, you'll be asked again.</p>
+    </div>
+    <ul class="pv-list">
+      <li><b>What we keep:</b> your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost.</li>
+      <li><b>How long:</b> the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time.</li>
+      <li><b>After deletion:</b> the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are.</li>
+      <li><b>Who sees it:</b> you, your trainers and the program owner. Client leads and other learners don't see your interview or design results.</li>
+      <li><b>AI providers:</b> your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data.</li>
+      <li><b>Other services:</b> Cloudflare runs the site's backend and stores your data. Resend sends your sign-in emails. GitHub hosts your fork. In the Week 2 retrieval demos, Cloudflare turns your question into numbers and Chroma Cloud searches the course index with them.</li>
+      <!-- PENDING: once Codex's "improve the model" setting is off for platform-triggered reviews, say so here (and in ../assets/js/privacy-notice.js). -->
+      <li><b>Your code:</b> your fork lives in the program's GitHub organization and is public. The platform can read its commits, changed files and pull requests to track your weekly progress and to show your client lead what you've built. Code reviews on your pull requests run with OpenAI Codex.</li>
+      <li><b>Voice answers:</b> speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google.</li>
+      <li><b>Your browser:</b> the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics.</li>
+      <li><b>Please don't share:</b> passwords, keys, real client or company data, or personal details about anyone, in chats or in your repo.</li>
+      <li><b>Questions or deletion:</b> ask your trainer. To have your data deleted sooner, ask your trainer for a deletion request, and the FDE program team will delete it.</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="learner.js"></script>
+</body>
+</html>

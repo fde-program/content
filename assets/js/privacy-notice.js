@@ -6,7 +6,7 @@
  * on the learner's profile (POST /auth/privacy/ack), where trainers can see it.
  *
  * NOTICE_VERSION must match PRIVACY_NOTICE_VERSION in fde-backend. Bump both, and
- * privacy.html, whenever the wording changes, so every learner sees it again.
+ * next/privacy.html, whenever the wording changes, so every learner sees it again.
  *
  * It never blocks learning on a failure: if the Worker doesn't have the route yet
  * or can't be reached, the page carries on and the learner is asked next time.
@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 
-  var NOTICE_VERSION = "2026-12-03";
+  var NOTICE_VERSION = "2026-12-07";
   var OK_KEY = "fde_privacy_ok";
   var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
   var BASE = document.currentScript && document.currentScript.src
@@ -22,13 +22,15 @@
     : "";
 
   var ITEMS = [
-    ["What we keep", "your name and access code, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads."],
-    ["How long", "your detailed data, including progress, answers, chats, scores, reports and AI call logs, is deleted 14 days after your cohort ends. After that, the FDE program keeps only a short summary record, to answer later recruiting inquiries."],
+    ["What we keep", "your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost."],
+    ["How long", "the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time."],
+    ["After deletion", "the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
-    ["AI providers", "your messages go to Anthropic's Claude API to get a reply, and each call is logged in Langfuse, with your first name, so trainers can review and fix problems. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    ["AI providers", "your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    ["Other services", "Cloudflare runs the site's backend and stores your data. Resend sends your sign-in emails. GitHub hosts your fork. In the Week 2 retrieval demos, Cloudflare turns your question into numbers and Chroma Cloud searches the course index with them."],
     // PENDING: once Codex's "improve the model" setting is off for platform-triggered
-    // reviews, add that here (and in privacy.html).
-    ["Your code", "your fork lives in the program's GitHub organization and is public. Code reviews on your pull requests run with OpenAI Codex."],
+    // reviews, add that here (and in next/privacy.html).
+    ["Your code", "your fork lives in the program's GitHub organization and is public. The platform can read its commits, changed files and pull requests to track your weekly progress and to show your client lead what you've built. Code reviews on your pull requests run with OpenAI Codex."],
     ["Voice answers", "speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google."],
     ["Your browser", "the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics."],
     ["Please don't share", "passwords, keys, real client or company data, or personal details about anyone, in chats or in your repo."],
@@ -74,7 +76,7 @@
     });
     var more = el("p", "privacy-more");
     var a = el("a", null, "Open this notice on its own page");
-    a.href = BASE + "privacy.html";
+    a.href = BASE + "next/privacy.html";
     a.target = "_blank";
     a.rel = "noopener";
     more.appendChild(a);
