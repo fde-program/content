@@ -187,7 +187,7 @@ test('AC-TDESK-13: Logins is the mockup logins: Add a login and Revoked side by 
   assert.match(page, /class="linkish" data-access="/, 'each row has Access, which opens the learner panel');
   assert.match(page, /window\.FDETrainerDesk\.openLearner\(l\.id, b, null, "access", l\)/);
   assert.doesNotMatch(page, /class="tr-reset" data-id|class="tr-revoke" data-id|class="tr-cohort"/, 'reset, revoke and cohort moved into the Access tab');
-  // Cohorts and Email invites follow trainer-additions.html sections 3 and 4: Cohorts sits beside Add a login and
+  // AC-TDESK-13, updated Dec 7: Cohorts and Email invites follow trainer-additions.html sections 3 and 4: Cohorts sits beside Add a login and
   // Revoked, the two invite cards come next, then the logins table.
   assert.match(logins, /<div class="card"><h2 class="sub-h">Cohorts<\/h2>/);
   assert.match(logins, /<ul class="lst" id="c-list">/);
@@ -219,7 +219,7 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
   assert.match(html, /^<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">Ada Byron<\/h2><p class="dk-sub">Cohort 12 · last active today<\/p><\/div><div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close">/);
   assert.match(html, /<div class="tabs" role="tablist" aria-label="About Ada Byron">/);
-  // learner-panel-draft.html tabs: Overview, Client work, AI use, Mock interviews, Designs, Access.
+  // AC-TDESK-15, updated Dec 7: learner-panel-draft.html tabs: Overview, Client work, AI use, Mock interviews, Designs, Access.
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'ai', 'interviews', 'designs', 'access']);
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
