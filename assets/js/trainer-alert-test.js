@@ -1,4 +1,6 @@
-/* trainer-alert-test.js: an owner-only "Send test alert" button on the trainer desk.
+/* trainer-alert-test.js: the owner-only "Alert emails" card on the trainer desk (design:
+   fde-program/site-redesign-d/d/trainer-additions.html section 7): how many people get
+   alerts (a count, never an address), the last test, the last alert, and "Send a test email".
    It sits inside the Admin tab's owner tools card ([data-owner-only]), which trainer.html
    shows only when /auth/list says this session is an owner; the Worker also refuses
    non-owners (owner_only). It calls POST /trainer/alerts/test with the desk's sign-in
@@ -34,47 +36,73 @@
     return { tone: "err", text: "Error: the backend answered " + (Number(status) || "with no status") + "." };
   }
 
-  async function send(btn, out) {
+  // Who gets alerts, as a count only (trainer-additions.html section 7). The backend answers the test with
+  // recipients: the number of addresses set (never the addresses).
+  var WHEN = "when the site reaches 80% or 100% of its daily AI ceiling, a learner nears or reaches their daily limit or is paused for a loop, or a message is flagged as an injection try.";
+  function whoText(n) { return n == null ? "Sent to the program’s alert addresses " + WHEN : "Sent to " + n + (n === 1 ? " person " : " people ") + WHEN; }
+  function pillFor(tone) { return tone === "ok" ? "on" : tone === "warn" ? "watch" : "off"; }
+  function clock() { return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+
+  async function send(btn, box) {
+    var out = box.querySelector("[data-alert-test-out]"), last = box.querySelector("[data-alert-test-last]"), who = box.querySelector("[data-alert-who]");
     btn.disabled = true;
     out.className = "tr-msg";
     out.textContent = "Sending…";
-    var res;
+    var res, data = null;
     try {
       var r = await fetch(RUN + "/trainer/alerts/test", {
         method: "POST",
         headers: { "content-type": "application/json", "Authorization": "Bearer " + token() },
         body: "{}"
       });
-      var data = null;
       try { data = await r.json(); } catch (e) { data = null; }
       res = describe(r.status, data);
     } catch (e) {
       res = { tone: "err", text: "Error: the backend could not be reached. Check your connection and try again." };
     }
+    if (data && typeof data.recipients === "number" && isFinite(data.recipients)) who.textContent = whoText(Math.max(0, Math.floor(data.recipients)));
+    last.textContent = (res.tone === "ok" ? "Sent" : res.tone === "warn" ? "Not sent" : "Failed") + " · Today " + clock();
+    last.className = "wst";
+    last.setAttribute("data-on", pillFor(res.tone));
     out.className = res.tone === "ok" ? "tr-msg" : "tr-err";
     out.textContent = res.text;
     btn.disabled = false;
   }
 
+  // Last alert: the newest meter event that raises an alert email, from GET /trainer/burn (assets/js/trainer-ai-use.js).
+  function drawLast(box) {
+    var el = box.querySelector("[data-alert-last]");
+    var AI = window.FDETrainerAI;
+    var a = AI && AI.lastAlert ? AI.lastAlert() : null;
+    if (!a) { el.textContent = AI ? "None in the recent log" : "—"; return; }
+    var d = new Date(a.at);
+    el.textContent = a.what + (isNaN(d) ? "" : " · " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+  }
+
   function mount() {
-    var card = document.querySelector("#panel-admin [data-owner-only]");
+    // Beside "What trainers did" in the Admin tab's owner-only part (trainer-additions.html section 7).
+    var card = document.querySelector("#panel-admin [data-owner-only] .cards2") || document.querySelector("#panel-admin [data-owner-only]");
     if (!card || card.querySelector("[data-alert-test]")) return;
     var box = document.createElement("div");
     box.setAttribute("data-alert-test", "");
-    box.className = "card"; // the mockup's card (d/trainer.css .card); the mockup has no alert-email card, so it keeps its words
+    box.className = "card";
     box.innerHTML =
       '<h2 class="sub-h">Alert emails</h2>' +
-      '<p class="muted">Send one test alert to the program’s alert address to check that alert emails arrive.</p>' +
-      '<button class="btn btn-quiet btn-sm" type="button" data-alert-test-go>Send test alert</button>' +
+      '<p class="muted" style="font-size:var(--t-small)" data-alert-who></p>' +
+      '<ul class="lst"><li><span>Last test</span><span class="muted" data-alert-test-last>None sent from here yet</span></li>' +
+      '<li><span>Last alert</span><span class="muted" data-alert-last>—</span></li></ul>' +
+      '<div class="row-acts"><button class="btn btn-quiet btn-sm" type="button" data-alert-test-go>Send a test email</button></div>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
+    box.querySelector("[data-alert-who]").textContent = whoText(null);
     card.appendChild(box);
     var btn = box.querySelector("[data-alert-test-go]");
-    var out = box.querySelector("[data-alert-test-out]");
-    btn.addEventListener("click", function () { send(btn, out); });
+    btn.addEventListener("click", function () { send(btn, box); });
+    drawLast(box);
+    if (typeof window.addEventListener === "function") window.addEventListener("fde:burn", function () { drawLast(box); });
   }
 
   if (typeof window !== "undefined" && window.__FDE_ALERT_TEST_EXPORT__) {
-    window.__FDE_ALERT_TEST_EXPORT__({ describe: describe, mount: mount });
+    window.__FDE_ALERT_TEST_EXPORT__({ describe: describe, mount: mount, whoText: whoText });
     return;
   }
   function start() {

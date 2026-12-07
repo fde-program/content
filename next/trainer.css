@@ -314,3 +314,55 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .wl-top h3 { margin: 0; }                                                                             /* [322] */
 .wl .ld-blk p { margin: 6px 0 0; }
 .card .tr-err:empty { margin: 0; }
+
+/* 6. The desk additions approved on Dec 7: fde-program/site-redesign-d/d/trainer-additions.html (sections 1-8)
+      and d/learner-panel-draft.html. Mockup rules they reuse from d/trainer.css (line numbers in brackets),
+      then the drafts' own inline <style> rules. */
+.note { font-size: var(--t-small); color: var(--text-muted); border-left: 2px solid var(--hairline); padding-left: 10px; } /* [60] */
+.sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }                 /* [176] */
+.sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }                  /* [177] */
+.wst[data-on="on"] { color: var(--healthy); }                                                                                  /* [316] */
+.wst[data-on="watch"] { color: var(--degraded); }                                                                              /* [317] */
+.wst[data-on="off"] { color: var(--fault); }                                                                                   /* [318] */
+.dlg-in { padding: 20px; display: grid; gap: 14px; }                                                                            /* [102] */
+.dlg-in h2 { margin: 0; font-size: var(--t-title); }                                                                            /* [103] */
+.dlg-in p { margin: 0; }
+.dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }                                              /* [104] */
+@media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }                                                    /* [148] */
+/* trainer-additions.html <style> */
+.spend { display: grid; grid-template-columns: 7rem 1fr; gap: 8px; align-items: center; min-width: 11rem; }
+.spend .sp-bar { width: 100%; }
+.rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.add-row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 12px; }
+.add-row .fl { flex: 0 1 12rem; }
+.cards2.one { grid-template-columns: minmax(0, 560px); }
+.site-meter { display: grid; gap: 6px; margin: 4px 0 14px; max-width: 420px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
+.kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
+.kv dt { font-size: var(--t-label); color: var(--text-muted); }
+.kv dd { margin: 2px 0 0; font-weight: 650; }
+.rep h4, .tl-lead h4 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
+.rep p, .rep ul { margin: 0; font-size: var(--t-small); }
+.rep ul { padding-left: 18px; }
+/* learner-panel-draft.html <style> */
+.meter { display: grid; gap: 6px; margin: 4px 0 12px; }
+.meter b { font-size: 22px; }
+.ld-blk.danger { border-color: color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
+.ld-blk.danger h3 { color: var(--fault); }
+.btn-danger { color: var(--fault); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 50%, transparent); }
+.btn-danger:disabled { color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--hairline); }
+.empty { font-size: var(--t-small); }
+/* The client lead block's controls inside the mockup's .audit rows (section 2). */
+.tl-box.mt { margin-top: 16px; }
+.tl-lead .audit { max-height: none; }
+.tl-lead .tl-a { display: grid; gap: 6px; min-width: 0; }
+.tl-lead .tl-a p { margin: 0; }
+.tl-lead .tl-line { overflow-wrap: anywhere; }
+.tl-lead .tl-pause { align-items: center; justify-content: space-between; margin: 0 0 4px; }
+.tl-lead .tl-pause-w { margin: 0; font-size: var(--t-small); }
+.tl-lead .tl-more summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.tl-lead .tl-more[open] { display: grid; gap: 8px; }
+.tl-lead .tl-check { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); }
+.tl-lead .tl-crit { margin: 0; padding-left: 18px; font-size: var(--t-label); color: var(--text-muted); }
+.ei-bad { color: var(--fault); font-size: var(--t-label); }
+@media (max-width: 479px) { .audit li { grid-template-columns: 1fr; gap: 2px; } }

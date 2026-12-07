@@ -44,6 +44,16 @@
     cohort_not_yours: "that cohort isn't one of yours",
   };
   const STATE_TEXT = { pending: "Waiting", expired: "Expired", locked: "Locked (5 wrong codes)" };
+  // Pill tones from trainer-additions.html section 4 (.wst data-s): Waiting is submitted, Expired is missing.
+  const STATE_TONE = { pending: "submitted", expired: "missing", locked: "late" };
+  // "Today", "Yesterday" or "3 days ago", as the draft's Sent column.
+  function sentWord(at, now) {
+    const t = Date.parse(at || "");
+    if (!isFinite(t)) return "";
+    const day = (ms) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+    const n = Math.round((day(now == null ? Date.now() : now) - day(t)) / 864e5);
+    return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+  }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c])); }
 
@@ -101,7 +111,8 @@
     const rows = r.data.results || [];
     out.innerHTML = rows.map((x, i) => {
       const who = esc(parsed.entries[i] ? parsed.entries[i].name : "");
-      return "<li>" + who + (x.email ? " · " + esc(x.email) : "") + ": " + (x.ok ? "invite sent" : esc(RESULT_TEXT[x.error] || x.error || "not sent")) + "</li>";
+      return "<li><span>" + who + (x.email ? " <span class=\"muted\">" + esc(x.email) + "</span>" : "") + "</span>" +
+        (x.ok ? "<span class=\"wst\" data-on=\"on\">Invite sent</span>" : "<span class=\"ei-bad\">" + esc(RESULT_TEXT[x.error] || x.error || "not sent") + "</span>") + "</li>";
     }).join("");
     if (r.data.sent) area.value = parsed.entries.filter((_, i) => rows[i] && !rows[i].ok).map(e => e.name + ", " + e.email).join("\n");
     loadInvites();
@@ -113,12 +124,13 @@
     if (!r.ok) { msg.textContent = "Couldn't load invites."; msg.style.display = ""; tbl.style.display = "none"; return; }
     const list = r.data.invites || [];
     if (!list.length) { msg.textContent = "No invites waiting."; msg.style.display = ""; tbl.style.display = "none"; return; }
+    // Rows in the D table (.rt): the name with its email hint under it (.rco), Sent, State as a .wst pill, then actions.
     body.innerHTML = list.map(v =>
-      "<tr><td class=\"who\">" + esc(v.name) + "</td><td>" + esc(v.email || "") + "</td>" +
-      "<td>" + esc((v.sentAt || "").slice(0, 10)) + "</td>" +
-      "<td><span class=\"tr-pill role\">" + esc(STATE_TEXT[v.state] || v.state) + "</span></td>" +
-      "<td style=\"text-align:right\"><button class=\"tr-reset\" type=\"button\" data-resend=\"" + esc(v.ref) + "\">Resend</button>" +
-      "<button class=\"tr-revoke\" type=\"button\" data-cancel=\"" + esc(v.ref) + "\">Cancel</button></td></tr>").join("");
+      "<tr><th scope=\"row\"><span class=\"who\">" + esc(v.name) + "</span>" + (v.email ? "<span class=\"rco ei-hint\">" + esc(v.email) + "</span>" : "") + "</th>" +
+      "<td title=\"" + esc((v.sentAt || "").slice(0, 10)) + "\">" + esc(sentWord(v.sentAt)) + "</td>" +
+      "<td><span class=\"wst\" data-s=\"" + (STATE_TONE[v.state] || "submitted") + "\">" + esc(STATE_TEXT[v.state] || v.state) + "</span></td>" +
+      "<td><span class=\"row-acts\" style=\"margin:0\"><button class=\"btn btn-quiet btn-sm\" type=\"button\" data-resend=\"" + esc(v.ref) + "\">Resend</button>" +
+      "<button class=\"btn btn-quiet btn-sm\" type=\"button\" data-cancel=\"" + esc(v.ref) + "\">Cancel</button></span></td></tr>").join("");
     msg.style.display = "none"; tbl.style.display = "table";
     body.querySelectorAll("[data-resend]").forEach(b => b.addEventListener("click", () => act("resend", b)));
     body.querySelectorAll("[data-cancel]").forEach(b => b.addEventListener("click", () => act("cancel", b)));
@@ -127,7 +139,8 @@
   async function act(kind, btn) {
     const row = btn.closest("tr");
     const name = row ? row.querySelector(".who").textContent : "this learner";
-    const hint = row && row.children[1] ? row.children[1].textContent : "";
+    const hintEl = row ? row.querySelector(".ei-hint") : null;
+    const hint = hintEl ? hintEl.textContent : "";
     const cohort = kind === "resend" ? cohortPick() : "";
     const label = kind === "resend" ? cohortLabel() : "";
     const ask = kind === "resend"
@@ -196,7 +209,7 @@
     return ON;
   }
 
-  const api_ = { parseInviteList, confirmText, mount, emailCell, bindRows, isOn: () => ON };
+  const api_ = { parseInviteList, confirmText, sentWord, mount, emailCell, bindRows, isOn: () => ON };
   if (typeof window !== "undefined") window.FDETrainerEmail = api_;
   if (typeof module !== "undefined" && module.exports) module.exports = api_;
 })();
