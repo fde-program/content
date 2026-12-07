@@ -554,7 +554,8 @@ test("Go deeper reading opens in place under its chapter, and required chapters 
 
 test("the top bar never stacks the signed-in badge over the links, and the lesson Next button fits a phone", () => {
   const nav = read("topnav.css"), badge = read("learner.css"), lesson = read("lesson.css");
-  assert.match(badge, /@media \(max-width: 1099px\) \{ \.id-badge \.id-name, \.id-badge \.id-role \{ display: none; \} \}/, "the badge keeps only its dot and Log out below 1100px");
+  assert.match(badge, /\.av-btn \{\s*display: inline-grid; place-items: center; width: 44px; height: 44px;/, "the signed-in avatar is one 44px button at every width");
+  assert.doesNotMatch(badge, /\.id-badge \.id-name/, "no name in the top bar: it sits in the avatar menu");
   assert.match(nav, /@media \(min-width: 760px\) and \(max-width: 859px\) \{[^}]*--header-h: 96px;[^]*?\.nm \.topnav \{ order: 3; flex: 1 0 100%/, "the links take their own row up to 859px");
   assert.match(nav, /@media \(min-width: 640px\) and \(max-width: 959px\) \{\s*\.nm \.search-btn \.lbl, \.nm \.search-btn kbd \{ display: none; \}/, "Search is icon-only up to 959px");
   assert.match(lesson, /\.step-nav \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/, "the step nav column can shrink to the screen");

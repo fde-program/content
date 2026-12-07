@@ -338,6 +338,24 @@
       "inputs": "The current lesson's section.reading-sources list, cleaned.",
       "used_in": ["every lesson page, Weeks 1 to 5"],
       "could_apply": ["Week 6 to Week 10 lessons", "resource pages that cite sources"]
+    },
+    {
+      "id": "avatar-menu",
+      "decision": "template",
+      "files": ["next/learner.js", "next/learner.css", "next/vendor/dicebear-shapes.js"],
+      "shows": "The signed-in avatar at the far right of the top bar: a DiceBear shapes picture (initials until it draws) that opens a small menu with who is signed in, Your progress, Your fork and Log out. Rows reuse the top bar menus' .nm-who and .nm-item.",
+      "inputs": "The saved sign-in (name, role) and a hash of the session's login id as the picture's seed; nothing is sent.",
+      "used_in": ["every next/ page with a top bar"],
+      "could_apply": ["the trainer desk if it moves to the shell"]
+    },
+    {
+      "id": "fork-link",
+      "decision": "template",
+      "files": ["next/fork-link.js", "next/learner.css"],
+      "shows": "Your fork: one initials field in the brownfield popup's dialog (.bf), the fork name it builds (fde-program/<INITIALS>-<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
+      "used_in": ["avatar menu", "client lead page"],
+      "could_apply": ["the trainer desk's learner detail, read-only"]
     }
   ]
 }

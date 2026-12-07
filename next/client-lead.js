@@ -831,6 +831,17 @@
     S.open = ws0.length ? ws0 : [cw];
     if (first || S.open.indexOf(S.sel) < 0) S.sel = cw;
     nudge(d, first);
+    forkPrompt(d);
+  }
+  /* No fork linked yet: a short prompt above the workspace opens "Your fork" (fork-link.js). */
+  function forkPrompt(d) {
+    var box = $("#cl-fork"); if (!box) return;
+    box.hidden = !!(d && d.fork) || !root.FDE_FORK;
+    var b = $("#cl-fork-btn");
+    if (b && !b._fk) { b._fk = true; b.addEventListener("click", function () { if (root.FDE_FORK) root.FDE_FORK.open(); }); }
+  }
+  function onForkLinked(e) {
+    if (e.detail && e.detail.fork && S.data) { S.data.fork = { repo: e.detail.fork }; forkPrompt(S.data); }
   }
   async function load(quiet) {
     if (!quiet) showGate("loading");
@@ -1375,6 +1386,7 @@
   /* ======================================================================== start */
   function init(doc) {
     D = doc || root.document;
+    D.addEventListener("fde-fork-linked", onForkLinked);
     ws = $("#sim-ws");
     if (!ws || !$(".cl-tabs")) return false;
     REACT = store(KEYS.reacts) || {}; DRAFTS = store(KEYS.drafts) || {}; CHECK = store(KEYS.check) || {};

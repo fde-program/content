@@ -2,7 +2,8 @@
    The new pages reuse the current site's sign-in (../assets/js/auth.js), roster and progress sync
    (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
    This file adds what those scripts leave to the page:
-   - the name, role and log out in the new top bar (auth.js skips its own badge on pages marked fde-shell=next),
+   - the avatar menu in the new top bar: who is signed in, Your progress, Your fork, Log out (auth.js skips its own badge on
+     pages marked fde-shell=next),
    - a Trainer desk link for trainers,
    - the server's day progress mirrored into the shell's day states, so the hub and search show it,
    - on a lesson, "Summarize your day" in the finish block: the end-of-day summary the current lessons use.
@@ -24,22 +25,159 @@
   var ROOT = (document.querySelector('meta[name="fde-root"]') || {}).content || "../";
 
   /* ---------- top bar: who is signed in ---------- */
-  function badge(idt) {
-    var bar = document.querySelector(".topbar-in");
-    if (!bar || bar.querySelector(".id-badge")) return;
-    var b = el("span", "id-badge");
-    b.appendChild(el("span", "id-dot"));
-    b.appendChild(el("span", "id-name", String(idt.name || "Learner")));
-    if (idt.role === "trainer") b.appendChild(el("span", "id-role", "Trainer"));
-    var out = el("button", "linkish id-out", "Log out");
-    out.type = "button";
-    out.addEventListener("click", function () {
-      try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
-      location.reload();
+  // Charles, Dec 7: "instead of full name and logout can we just have an icon maybe even through dicebears with a
+  // drop down for logout and ability for them to view their own progress and reports?"
+  // An avatar button opens a small menu: who is signed in, Your progress (the curriculum page's week strip; no
+  // learner reports page exists yet), Your fork (fork-link.js) and Log out. The picture is a DiceBear "shapes" avatar drawn on the page by
+  // vendor/dicebear-shapes.js; its seed is a hash of the login id made here, so no name, email or code leaves the
+  // page. Until the picture is drawn (or if it can't be), the button shows the name's initials.
+  var SELF = (document.currentScript && document.currentScript.src) || "";
+  var ROLE_WORD = { trainer: "Trainer", admin: "Admin", owner: "Admin" };
+  function initials(name) {
+    var p = String(name || "").trim().split(/\s+/).filter(Boolean);
+    return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+  }
+  // The login id: the session token's subject (code and email sign-ins both carry one), else the sign-in itself.
+  function loginId(idt) {
+    var toks = [];
+    try { toks.push(localStorage.getItem("fde_session") || ""); } catch (e) {}
+    toks.push(String((idt && idt.code) || ""));
+    for (var i = 0; i < toks.length; i++) {
+      try {
+        var b = toks[i].split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+        var sub = JSON.parse(atob(b)).sub;
+        if (sub) return "sub:" + sub;
+      } catch (e) { /* not a token */ }
+    }
+    return "code:" + String((idt && idt.code) || (idt && idt.name) || "");
+  }
+  // FNV-1a, 64 bits as two 32-bit halves: a stable, one-way-enough seed. The id itself is never shown or sent.
+  function seedOf(s) {
+    var h1 = 0x811c9dc5, h2 = 0x050c5d1f;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ c, 0x01000193 ^ 0x5bd1e995) >>> 0;
+    }
+    return "fde-" + h1.toString(16) + h2.toString(16);
+  }
+  function avatarSrc(seed) {
+    try { return window.FDE_AVATAR ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(window.FDE_AVATAR.svg(seed)) : null; }
+    catch (e) { return null; }
+  }
+  // Fill every .av-pic with the picture once the bundle is here; load it once, from next to this script.
+  function paintAvatars(seed) {
+    var src = avatarSrc(seed);
+    if (!src) return false;
+    document.querySelectorAll(".av-pic").forEach(function (n) {
+      if (n.querySelector("img")) return;
+      var img = new Image(); img.alt = ""; img.width = 32; img.height = 32; img.decoding = "async"; img.src = src;
+      n.textContent = ""; n.appendChild(img);
     });
-    b.appendChild(out);
-    var search = bar.querySelector(".search-btn");
-    bar.insertBefore(b, search || null);
+    return true;
+  }
+  function loadAvatar(seed) {
+    if (paintAvatars(seed) || !SELF || document.querySelector("script[data-av-lib]")) return;
+    var s = document.createElement("script");
+    s.src = new URL("vendor/dicebear-shapes.js", SELF).href;
+    s.async = true; s.setAttribute("data-av-lib", "");
+    s.onload = function () { paintAvatars(seed); };
+    document.head.appendChild(s);
+  }
+  // "Your fork" lives in fork-link.js (the client lead page loads it; elsewhere it loads on first use).
+  function openFork() {
+    if (window.FDE_FORK) { window.FDE_FORK.open(); return; }
+    if (!SELF) return;
+    var s = document.querySelector("script[data-fork-link]");
+    if (!s) {
+      s = document.createElement("script");
+      s.src = new URL("fork-link.js", SELF).href;
+      s.async = true; s.setAttribute("data-fork-link", "");
+      document.head.appendChild(s);
+    }
+    document.addEventListener("fde-fork-ready", function go() {
+      document.removeEventListener("fde-fork-ready", go);
+      if (window.FDE_FORK) window.FDE_FORK.open();
+    });
+  }
+  function logOut() {
+    try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
+    location.reload();
+  }
+
+  function badge(idt) {
+    var header = document.querySelector("header.topbar");
+    var bar = document.querySelector(".topbar-in");
+    if (!header || !bar || bar.querySelector(".id-badge")) return;
+    var name = String(idt.name || "Learner");
+    var role = ROLE_WORD[idt.role] || "Learner";
+    var seed = seedOf(loginId(idt));
+
+    var wrap = el("div", "id-badge av");
+    var btn = el("button", "av-btn");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", "av-menu");
+    btn.setAttribute("aria-label", "Your account: " + name);
+    btn.appendChild(el("span", "av-pic", initials(name)));
+    wrap.appendChild(btn);
+
+    var menu = el("div", "av-menu");
+    menu.id = "av-menu"; menu.hidden = true;
+    var who = el("div", "nm-who");
+    var pic = el("span", "av-pic av-pic-lg", initials(name)); pic.setAttribute("aria-hidden", "true");
+    who.appendChild(pic);
+    var wt = el("div");
+    wt.appendChild(el("b", "av-name", name));
+    wt.appendChild(el("span", "av-role", role));
+    who.appendChild(wt);
+    menu.appendChild(who);
+    var prog = el("a", "nm-item av-prog");
+    prog.setAttribute("href", "index.html");
+    prog.appendChild(el("b", null, "Your progress"));
+    prog.appendChild(el("span", "d", "Days you've finished, week by week"));
+    menu.appendChild(prog);
+    var fork = el("button", "nm-item av-fork");
+    fork.type = "button";
+    fork.appendChild(el("b", null, "Your fork"));
+    fork.appendChild(el("span", "d", "Link your fork in fde-program"));
+    fork.addEventListener("click", function () { setOpen(false); openFork(); });
+    menu.appendChild(fork);
+    var out = el("button", "nm-item av-out");
+    out.type = "button";
+    out.appendChild(el("b", null, "Log out"));
+    out.addEventListener("click", logOut);
+    menu.appendChild(out);
+    wrap.appendChild(menu);
+
+    function setOpen(on) {
+      if (on === !menu.hidden) return;
+      menu.hidden = !on;
+      btn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on && window.FDE_topnav && window.FDE_topnav.close) window.FDE_topnav.close();
+    }
+    btn.addEventListener("click", function () {
+      var on = menu.hidden;
+      setOpen(on);
+      if (on) prog.focus();
+    });
+    document.addEventListener("click", function (e) { if (!menu.hidden && !wrap.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !menu.hidden) { setOpen(false); btn.focus(); }
+    });
+    wrap.addEventListener("focusout", function (e) {
+      if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) setOpen(false);
+    });
+    menu.addEventListener("keydown", function (e) {             // up and down move between the menu's rows
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var items = [prog, fork, out], i = items.indexOf(document.activeElement);
+      items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+      e.preventDefault();
+    });
+
+    bar.appendChild(wrap);                                   // the far right of the bar, after Search and the theme switch
+    loadAvatar(seed);
+
     var nav = bar.querySelector(".topnav");
     // The client lead's chat and email page (current site, client-lead.html); open-weeks.js switches it on.
     // With the top bar menus (topnav.js), the lead lives under Client instead.
@@ -56,6 +194,7 @@
       }
     }
   }
+  window.FDE_AV = { seedOf: seedOf, loginId: loginId, initials: initials };
 
   /* ---------- server progress -> the shell's day states ---------- */
   var TO_SHELL = { completed: "done", started: "in-progress" };

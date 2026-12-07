@@ -11,7 +11,7 @@
 (function () {
   "use strict";
   var REPO = "https://github.com/fde-program/fde-pc-insurance-modernization";
-  var INTRO = "Fork it to your own GitHub account, clone your fork, and follow its README to run it locally.";
+  var INTRO = "Fork it into the fde-program organization with your initials in front of its name (for example AB-fde-pc-insurance-modernization), clone your fork, and follow its README to run it locally.";
   var LEAD = "A fork does not copy the starter repository's branch rules, so add them once before you start work.";
   var STEPS = [
     "In your fork, create a <code>dev</code> branch from <code>main</code>.",
