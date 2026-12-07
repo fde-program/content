@@ -1,0 +1,17 @@
+# branch claude/w01-switch-to-next at 4cf57d8, on top of main 1c377c1
+$ python3 -m unittest discover -s tests -v   # tail
+----------------------------------------------------------------------
+Ran 193 tests in 8.180s
+
+OK (skipped=19)
+exit 0
+$ node --test tests/*.test.cjs   # tail
+# tests 208
+# suites 0
+# pass 208
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1121.519416
+exit 0

@@ -56,6 +56,9 @@ window.FDE_LEAD_PAGE = true;
     }
     var main = document.getElementById("lesson") || document.querySelector("main");
     if (!main) return;
+    // Learners see only the notice: the day's video sheet would otherwise open over it (dayvideo.js runs after this file).
+    ["dv", "dv-fab"].forEach(function (id) { var n = document.getElementById(id); if (n) n.parentNode.removeChild(n); });
+    document.documentElement.classList.add("week-locked");
     var box = document.createElement("section");
     box.className = "lock-gate wrap";
     box.setAttribute("aria-labelledby", "lock-h");
@@ -66,8 +69,10 @@ window.FDE_LEAD_PAGE = true;
     main.parentNode.insertBefore(box, main);
   }
 
-  function boot() { gateThisPage(); softenLinks(document); }
   window.FDE_softenLockedLinks = softenLinks;
+  // The gate runs now, while the page is still loading: this file sits after the lesson markup and before dayvideo.js.
+  gateThisPage();
+  function boot() { softenLinks(document); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

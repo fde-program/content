@@ -1,0 +1,5 @@
+# branch claude/w01-switch-to-next at 4cf57d8
+$ node next/tools/build-w01d1.cjs --check
+exit 0
+$ node next/tools/build-lessons.cjs --check
+exit 0

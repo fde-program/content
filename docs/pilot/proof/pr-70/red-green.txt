@@ -1,0 +1,15 @@
+# tests/to-next.test.cjs was added after the change, so it is run here against main 1c377c1's files (to-next.js does not exist there, and nothing loads it), then against this branch
+$ git checkout 1c377c1 -- index.html weeks/w01 next/open-weeks.js next/learner.css; mv assets/js/to-next.js /tmp; node --test tests/to-next.test.cjs   # main's files
+not ok 1 - tests/to-next.test.cjs
+# pass 0
+# fail 1
+$ node --test tests/to-next.test.cjs   # this branch
+ok 1 - AC-SWITCH-1: a learner on a Week 1 lesson goes to its next/ page, keeping the \#section
+ok 2 - AC-SWITCH-2: ?classic keeps anyone on the current page
+ok 3 - AC-SWITCH-3: a visitor who came from a next/ page stays (its links reach live widgets only the current lessons have)
+ok 4 - AC-SWITCH-4: a trainer keeps the current site
+ok 5 - AC-SWITCH-5: only a relative page path is followed
+ok 6 - AC-SWITCH-6: the home page and all five Week 1 lessons load it first in <head>, each pointing at its own next/ page
+ok 7 - AC-SWITCH-7: a locked week's page shows learners only the notice, and its video can't open over it
+# pass 7
+# fail 0
