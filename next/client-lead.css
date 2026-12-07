@@ -499,7 +499,8 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-small { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
 
 /* ======================================================================== requirements */
-.cl-req { max-width: 1180px; margin: 0 auto; padding: 20px var(--gutter-r) 112px var(--gutter-l); }
+/* The tab uses the workspace's full width (capped only on very wide screens), like the Workspace tab beside it. */
+.cl-req { max-width: 1680px; margin: 0 auto; padding: 20px var(--gutter-r) 112px var(--gutter-l); }
 .cl-week + .cl-week { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--hairline); }
 html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-hero { display: grid; gap: 10px; }
@@ -511,6 +512,13 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-fullask summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .cl-fullask blockquote { margin: 4px 0 8px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); }
 .cl-time { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 40rem; margin: 6px 0 0; padding: 0; counter-reset: s; }
+/* Wide screens: the ask on the left, the week's rhythm on the right, so the header fills the row instead of a 48rem column. */
+@media (min-width: 1100px) {
+  .cl-hero { grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem); column-gap: 40px; align-items: start; }
+  .cl-hero > * { grid-column: 1; }
+  .cl-hero > .cl-time { grid-column: 2; grid-row: 1 / span 3; align-self: end; max-width: none; }
+  .cl-hero h3, .cl-fullask { max-width: 60rem; }
+}
 .cl-time li { position: relative; display: grid; gap: 1px; padding-top: 14px; font-size: var(--t-label); }
 .cl-time li::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 2px; background: var(--surface-3); }
 .cl-time li[data-s="past"]::before { background: var(--control-line); }
@@ -520,7 +528,7 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 
 .cl-wait-slot:not(:empty) { margin-top: 16px; }
 .cl-wait {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 48rem; padding: 12px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 72rem; padding: 12px 14px;
   border: 1px solid var(--degraded); border-radius: 16px; background: var(--surface-1); font-size: var(--t-small);
 }
 .cl-wait > .cl-ico { color: var(--degraded); align-self: flex-start; margin-top: 2px; }
@@ -626,6 +634,14 @@ html:not(.js) .cl-digq { pointer-events: none; }
   .sim-send { padding: 0 14px; }
   .cl-req { padding-top: 16px; }
   .cl-time { gap: 6px; }
+  .cl-rule-src { white-space: normal; }
+  .cl-rules li { flex-wrap: wrap; }
+}
+/* Small phones: the rhythm reads top to bottom, a bar beside each step, so long step names don't wrap into three lines. */
+@media (max-width: 479px) {
+  .cl-time { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .cl-time li { padding: 2px 0 2px 14px; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; gap: 8px; }
+  .cl-time li::before { top: 0; bottom: 0; right: auto; width: 4px; height: auto; }
 }
 @media (max-width: 379px) {
   .sim-atbtn { display: none; }

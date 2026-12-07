@@ -265,3 +265,11 @@ test("every page gets the same Client menu: shell.js loads open-weeks.js before 
   assert.match(read("hub.js"), /leadOn\(\) \? "client-lead\.html#requirements"/);
   assert.match(nav, /a\[href\$="client-delivery\.html"\], a\[href\$="client-lead\.html"\]/, "the Client link becomes the menu on every page");
 });
+
+test("the lead page's Requirements tab fills wide screens and stacks its rhythm on small phones", () => {
+  const css = read("client-lead.css");
+  assert.match(css, /\.cl-req \{ max-width: 1680px;/, "no 1180px column on a full-screen workspace");
+  assert.match(css, /@media \(min-width: 1100px\) \{\n\s+\.cl-hero \{ grid-template-columns: minmax\(0, 1fr\) minmax\(18rem, 26rem\);/, "ask and rhythm share the header row");
+  assert.match(css, /@media \(max-width: 479px\) \{\n\s+\.cl-time \{ grid-template-columns: minmax\(0, 1fr\);/, "the rhythm stacks on small phones");
+  assert.match(css, /\.cl-rule-src \{ white-space: normal; \}/, "rule sources wrap on phones");
+});
