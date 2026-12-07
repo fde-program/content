@@ -72,7 +72,7 @@ test("AC-CLOUD-3: learners get a Your cloud row in the avatar menu; trainers and
 });
 
 test("AC-CLOUD-4: the trainer desk shows each learner's cloud and a running count, with no assignment", () => {
-  const html = read("trainer.html");
+  const html = read("next/trainer.html");
   assert.match(html, /<th>Cohort<\/th><th>Cloud<\/th><th>Source<\/th>/);
   assert.match(html, /<p class="tr-sub" id="cloud-count" role="status" hidden><\/p>/);
   const fn = html.slice(html.indexOf("const CLOUD_NAMES"), html.indexOf("function cloudCount(list)"));

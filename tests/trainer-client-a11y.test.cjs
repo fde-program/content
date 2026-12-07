@@ -25,7 +25,7 @@ function storage(values) {
 }
 
 function mountTrainer() {
-  const page = loadPage('trainer.html');
+  const page = loadPage('next/trainer.html');
   const requests = [];
   runInlineScripts(page, {
     localStorage: storage({ fde_identity: JSON.stringify({ name: 'Synthetic Trainer', role: 'trainer' }), fde_session: 'synthetic' }),
@@ -173,17 +173,16 @@ test('trainer tabs use roving tabindex and arrow/Home/End selection movement', (
   assert.equal(h.reportsPanel.hidden, false);
 });
 
-test('trainer Curriculum Hub target renders at least 24 CSS pixels tall', () => {
-  const page = loadPage('trainer.html');
-  const links = page.doc.querySelectorAll('a').filter((link) => link.textContent.trim() === 'Curriculum Hub');
-  assert.equal(links.length, 1);
-  const [link] = links;
-  assert.ok(link.classList.contains('topnav'));
-  for (const width of [320, 390, 1280]) {
-    const styles = page.styles({ width });
-    assert.equal(styles.computed(link, 'display'), 'inline-flex', `${width}px: hub link display`);
-    assert.ok(px(styles.computed(link, 'min-height')) >= 24, `${width}px: hub link target must be at least 24px`);
-  }
+test('the trainer desk sits in the D top bar: Curriculum, then Trainer desk as the current page', () => {
+  const page = loadPage('next/trainer.html');
+  const nav = page.doc.querySelector('nav.topnav');
+  assert.ok(nav, 'the D top bar has its primary nav');
+  const links = nav.querySelectorAll('a');
+  assert.deepEqual(links.map((a) => a.textContent.trim()), ['Curriculum', 'Trainer desk']);
+  assert.equal(links[0].getAttribute('href'), 'index.html');
+  assert.equal(links[1].getAttribute('href'), 'trainer.html');
+  assert.equal(links[1].getAttribute('aria-current'), 'page');
+  assert.ok(links[1].classList.contains('trainer-nav'), 'learner.js adds no second desk link');
 });
 
 test('Client Delivery has exactly one main landmark around both rendered persona states', () => {

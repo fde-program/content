@@ -204,7 +204,7 @@ class Week1LaunchReadinessTests(unittest.TestCase):
 
     def test_hub_and_trainer_have_honest_static_recovery_paths(self) -> None:
         hub = core30.parse(ROOT / "index.html")
-        trainer = core30.parse(ROOT / "trainer.html")
+        trainer = core30.parse(ROOT / "next" / "trainer.html")  # trainer.html now only forwards here
         hub_text = core30.text_of(hub)
         trainer_text = core30.text_of(trainer)
         static_links = [node.attrs.get("href", "") for node in hub.find_all("a")
