@@ -155,7 +155,7 @@
 
     var acts = el("p", "cd-acts");
     var comms = el("a", "btn btn-outline", "Practice this project's persona communications");
-    comms.href = "../persona-communications.html?project=" + (COMMS[state.proj] || "juniper-vale");
+    comms.href = "persona-communications.html?project=" + (COMMS[state.proj] || "juniper-vale");
     acts.appendChild(comms);
     weekEl.appendChild(acts);
     if (proj.starter) weekEl.appendChild(rich(el("p", "cd-starter"), proj.starter));
