@@ -10,7 +10,7 @@
 <meta name="fde-shell" content="next">
 <meta name="fde-root" content="../">
 <title>Your progress | FDE program</title>
-<meta name="description" content="Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and sign-offs, and AI use.">
+<meta name="description" content="Your work in the program: days finished by section, your weekly PR to main, tickets, today's AI use, your weekly report's next steps and your certification.">
 <link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="progress.css">
 <link rel="stylesheet" href="viz/walkthrough.css">
@@ -36,35 +36,62 @@
 
 <main id="main" tabindex="-1">
   <div class="pg-wrap">
-    <div class="pg-head" id="pg-head">
-      <h1>Your progress</h1>
-      <p class="pg-sub"><span class="num" id="pg-sum">Week 1 of 10.</span> <button type="button" class="linkish pg-tourbtn" id="pg-tour" hidden>Show the tour</button></p>
+    <!-- Draft "Your progress" header: kicker, title, Show the tour -->
+    <div class="tr-head pg-head" id="pg-head">
+      <div><p class="tr-kicker num" id="pg-kicker">Week 1, Day 1</p><h1>Your progress</h1></div>
+      <div class="tr-head-act"><button type="button" class="btn btn-quiet btn-sm" id="pg-tour" hidden>Show the tour</button></div>
     </div>
 
     <p class="pg-note" id="pg-note" role="note" hidden></p>
 
-    <section class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></section>
+    <!-- Draft tiles: Days finished, PRs merged to main, Tickets, AI used today -->
+    <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
 
-    <section class="pg-card" id="pg-chart" aria-labelledby="pg-chart-h">
-      <div class="pg-card-head">
-        <h2 id="pg-chart-h">Days finished each week</h2>
-        <ul class="pg-legend" id="pg-legend" aria-label="What the marks mean"></ul>
+    <div class="ld-grid">
+      <div>
+        <!-- Draft "Sections" block with the plain pace fact -->
+        <section class="ld-blk" id="pg-sections" aria-labelledby="pg-sections-h">
+          <h2 id="pg-sections-h">Sections</h2>
+          <div id="pg-sp"></div>
+          <p class="muted pg-pace" id="pg-pace"></p>
+        </section>
+        <!-- Draft "Your weekly report": Focus next week and Action items; hidden until GET /me/report has one -->
+        <section class="ld-blk pg-rep" id="pg-report" aria-labelledby="pg-report-h" hidden>
+          <div class="wl-top"><h2 id="pg-report-h">Your weekly report</h2><span class="muted pg-rep-date" id="pg-report-date"></span></div>
+          <h3 id="pg-focus-h">Focus next week</h3>
+          <p id="pg-focus"></p>
+          <h3 id="pg-actions-h">Action items</h3>
+          <ul id="pg-actions"></ul>
+        </section>
       </div>
-      <figure class="pg-fig">
-        <svg id="pg-svg" viewBox="0 0 640 220" role="img" aria-labelledby="pg-chart-h pg-chart-d" preserveAspectRatio="xMidYMid meet"></svg>
-        <figcaption class="sr-only" id="pg-chart-d">Bars show how many of each week's five days you finished. The dot above a bar is that week's PR to main. The table below gives the same numbers.</figcaption>
-      </figure>
-    </section>
-
-    <section class="pg-card" id="pg-weeks" aria-labelledby="pg-weeks-h">
-      <div class="pg-card-head"><h2 id="pg-weeks-h">Week by week</h2></div>
-      <div class="pg-tablewrap" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
-        <table class="pg-table" id="pg-table">
-          <thead><tr id="pg-thead"></tr></thead>
-          <tbody id="pg-tbody"></tbody>
-        </table>
+      <div>
+        <!-- Draft "Week by week" table -->
+        <section class="ld-blk" id="pg-weeks" aria-labelledby="pg-weeks-h">
+          <h2 id="pg-weeks-h">Week by week</h2>
+          <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
+            <table class="rt" id="pg-table">
+              <thead><tr id="pg-thead"></tr></thead>
+              <tbody id="pg-tbody"></tbody>
+            </table>
+          </div>
+          <p class="muted">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
+        </section>
+        <!-- Draft "AI use today" -->
+        <section class="ld-blk" id="pg-ai" aria-labelledby="pg-ai-h" hidden>
+          <div class="wl-top"><h2 id="pg-ai-h">AI use today</h2><span class="wst" id="pg-ai-state"></span></div>
+          <div class="pg-meter"><span><b class="num" id="pg-ai-usd"></b> <span class="muted" id="pg-ai-of"></span></span><span class="sp-bar" aria-hidden="true"><i id="pg-ai-bar"></i></span></div>
+          <dl class="pg-kv"><div><dt>Requests</dt><dd class="num" id="pg-ai-n"></dd></div><div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>
+          <p class="muted" id="pg-ai-note"></p>
+        </section>
+        <!-- Draft "Certification" -->
+        <section class="ld-blk" id="pg-cert" aria-labelledby="pg-cert-h">
+          <h2 id="pg-cert-h">Certification</h2>
+          <dl class="pg-kv"><div><dt>Your cloud</dt><dd id="pg-cloud"></dd></div><div><dt>Cert</dt><dd id="pg-certname"></dd></div></dl>
+          <p class="muted" id="pg-cert-note" hidden></p>
+          <div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" id="pg-cloud-btn">Change cloud</button><a class="btn btn-quiet btn-sm" href="certifications.html#step-certs">About the certifications</a></div>
+        </section>
       </div>
-    </section>
+    </div>
     <noscript><p class="mat-note">Your progress needs JavaScript.</p></noscript>
   </div>
 </main>
@@ -85,6 +112,7 @@
 <script src="open-weeks.js"></script>
 <script src="viz/walkthrough.js"></script>
 <script src="progress-data.js"></script>
+<script src="cloud-pick.js" data-cloud-pick></script>
 <script src="progress.js"></script>
 </body>
 </html>

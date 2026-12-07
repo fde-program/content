@@ -2,7 +2,9 @@
 // The Your progress page (next/progress.html, progress.js, progress-data.js).
 // Charles, Dec 7: "draft and design a 'Your progress page' that shows a breakdown and graph of their work, you can
 // have an example there while they still haven't completed any tasks which will get replaced one they finish some
-// work on the system. Consider having a tour on that page when they first land there".
+// work on the system. Consider having a tour on that page when they first land there". Redrawn Dec 7 to the approved
+// learner page draft (site-redesign-d/d/learner-progress-draft.html): weak points shown as "Focus next week", the pace
+// as a plain fact with no "Behind"/"On pace" label, no injection flags or trainer-only parts.
 // Runs the real scripts against the page model (tests/support/page-model.cjs) with a fake sign-in.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -19,82 +21,111 @@ function store(init) { const m = new Map(Object.entries(init || {})); return { g
 function body() { return html.slice(html.indexOf("<main"), html.indexOf("</main>") + 7); }
 
 // Loads progress-data.js and progress.js into a page built from progress.html's <main>.
-async function render({ identity, done, walkthrough } = {}) {
+// reply(url) -> {status, body} answers the backend; without it there is no backend (FDE_RUN_URL unset).
+async function render({ identity, done, walkthrough, reply, cloud } = {}) {
   const doc = new Document("<html><head></head><body>" + body() + "</body></html>");
   doc.readyState = "complete";
   const status = (d) => ((done || []).includes(d) ? "completed" : "none");
-  const calls = [];
-  const win = { document: doc, localStorage: store(identity ? { fde_identity: JSON.stringify(identity) } : {}), FDE_OPEN_WEEKS: [1],
-    FDE_PROGRESS: { status }, setTimeout: (f) => calls.push(f), addEventListener() {},
+  const calls = [], fetched = [], opened = [];
+  const ls = identity ? { fde_identity: JSON.stringify(identity), fde_session: "SESSION-T" } : {};
+  if (cloud) ls.fde_cloud_path = cloud;
+  const win = { document: doc, localStorage: store(ls), FDE_OPEN_WEEKS: [1],
+    FDE_PROGRESS: { status }, setTimeout: (f) => calls.push(f), addEventListener() {}, CustomEvent: function (t, i) { this.type = t; this.detail = i && i.detail; },
     FDE_AV: { seedOf: (s) => "fde-" + s.length, loginId: (i) => "code:" + i.code },
+    FDE_CLOUD: { open: () => opened.push("cloud") },
     FDEViz: walkthrough === false ? undefined : { walkthrough: {
       start: (id, steps) => calls.push({ how: "start", id, steps }),
       firstVisit: (id, steps) => calls.push({ how: "first", id, steps }) } } };
+  if (reply) {
+    win.FDE_RUN_URL = "https://run.example.test";
+    win.fetch = async (url, init) => { fetched.push({ url, init }); const r = reply(url); return { ok: r.status === 200, status: r.status, json: async () => r.body }; };
+  }
   win.window = win;
   vm.runInNewContext(read("progress-data.js"), win);
   vm.runInNewContext(read("progress.js"), win);
-  await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
   calls.filter((c) => typeof c === "function").forEach((f) => f());
-  return { doc, win, tours: calls.filter((c) => typeof c === "object"), later: () => calls.filter((c) => typeof c === "object") };
+  return { doc, win, fetched, opened, tours: calls.filter((c) => typeof c === "object"), later: () => calls.filter((c) => typeof c === "object") };
 }
 const exampleKeys = (doc) => doc.querySelectorAll(".pg-tile.is-ex").map((t) => t.getAttribute("data-key"));
+const tile = (doc, k) => doc.querySelector('.pg-tile[data-key="' + k + '"] dd').textContent;
+const SIGNED = { code: "SYNTHETIC-CODE", name: "Avery Quinn" };
 
 test("AC-PROG-1: one data function feeds the page; days finished are real once a day is done, the rest are labelled example", async () => {
   const src = read("progress-data.js");
   assert.match(src, /root\.FDE_PROGRESS_DATA = \{ load: load/);
-  assert.match(src, /root\.fetch\(run\(\) \+ "\/me\/progress", \{ headers: \{ authorization: "Bearer " \+ t \} \}\)/, "the one request: the learner's own progress");
+  assert.match(src, /root\.fetch\(run\(\) \+ path, \{ headers: \{ authorization: "Bearer " \+ t \} \}\)/, "one learner-scoped GET with the session");
+  assert.match(src, /get\("\/me\/progress"\)/);
+  assert.match(src, /get\("\/me\/report", false, true\)/, "the report never forces a second session refresh");
   assert.doesNotMatch(src, /XMLHttpRequest|sendBeacon|\?id=|learnerId|[?&]week=/, "nothing names a learner or week; the session does");
   const ctx = { window: {} }; ctx.window.window = ctx.window;
-  ctx.window.localStorage = store({ fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", name: "Avery Quinn" }) });
+  ctx.window.localStorage = store({ fde_identity: JSON.stringify(SIGNED) });
   ctx.window.FDE_PROGRESS = { status: (d) => (["w01d1", "w01d2"].includes(d) ? "completed" : "none") };
   vm.runInNewContext(src, ctx.window);
   const d = await ctx.window.FDE_PROGRESS_DATA.load();
   assert.equal(d.signedIn, true);
   assert.equal(d.sections.days.source, "real");
   assert.deepEqual([...d.sections.days.weeks], [2, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual({ ...d.position }, { source: "real", week: 1, day: 3 }, "the day after the last day finished");
   for (const k of ["pr", "codex", "tickets", "ai"]) { assert.equal(d.sections[k].source, "example", k); assert.equal(d.sections[k].weeks.length, 10, k); }
+  assert.equal(d.report, null, "no backend: no report");
+  assert.equal(d.aiToday, null, "no backend: no meter");
 });
 
-test("AC-PROG-2: a signed-in learner with no work sees every section as example work, with the note saying so", async () => {
-  const { doc } = await render({ identity: { code: "SYNTHETIC-CODE", name: "Avery Quinn" } });
-  assert.deepEqual(exampleKeys(doc), ["days", "pr", "codex", "tickets"]);
-  assert.equal(doc.querySelectorAll(".pg-tile").length, 4);
+test("AC-PROG-2: a signed-in learner with no work sees the draft's blocks, example parts labelled, with the note saying so", async () => {
+  const { doc } = await render({ identity: SIGNED });
+  assert.deepEqual(exampleKeys(doc), ["days", "pr", "tickets"]);
+  assert.deepEqual(doc.querySelectorAll(".pg-tile dt").map((t) => t.childNodes[0].data), ["Days finished", "PRs merged to main", "Tickets done", "AI used today"]);
+  assert.equal(tile(doc, "ai"), "Not available", "no meter answer: says so instead of a made-up number");
   const note = doc.getElementById("pg-note");
   assert.equal(note.hidden, false);
-  assert.match(note.textContent, /Sections marked Example show sample work/);
-  assert.equal(doc.getElementById("pg-sum").textContent, "Week 1 of 10.", "no day count until days are real");
-  assert.equal(doc.querySelectorAll("#pg-tbody tr").length, 10, "a row for each week");
-  assert.equal(doc.querySelectorAll("#pg-thead th .pg-ex").length, 5, "each example column says so in its header");
-  assert.equal(doc.querySelectorAll("#pg-svg rect.pg-bar.is-ex").length, 4, "example bars are drawn in the example colour");
+  assert.match(note.textContent, /Parts marked Example show sample work/);
+  assert.equal(doc.getElementById("pg-kicker").textContent, "Week 1, Day 1");
+  assert.equal(doc.querySelectorAll("#pg-sp .ld-sp").length, 6, "the program's six sections");
+  assert.ok(doc.querySelector("#pg-sections-h .pg-ex"), "example days are labelled");
+  assert.equal(doc.getElementById("pg-pace").textContent, "You're on Week 1, Day 1.");
+  assert.equal(doc.getElementById("pg-report").hidden, true, "no report route answer: the block is hidden");
+  assert.equal(doc.getElementById("pg-ai").hidden, true, "no meter: the block is hidden");
+  assert.deepEqual(doc.querySelectorAll("#pg-thead th").map((t) => t.childNodes[0].data), ["Week", "PR to main", "Tickets done", "AI requests"]);
+  assert.equal(doc.querySelectorAll("#pg-thead th .pg-ex").length, 3, "each example column says so in its header");
+  assert.deepEqual(doc.querySelectorAll("#pg-tbody th").map((t) => t.textContent), ["Week 4", "Week 3", "Week 2", "Week 1"], "newest first, as far as the example work goes");
 });
 
-test("AC-PROG-3: finished days replace the example days at once; the current week is marked", async () => {
-  const { doc } = await render({ identity: { code: "SYNTHETIC-CODE", name: "Avery Quinn" }, done: ["w01d1", "w01d2", "w01d3"] });
-  assert.deepEqual(exampleKeys(doc), ["pr", "codex", "tickets"]);
-  assert.equal(doc.querySelector('.pg-tile[data-key="days"] .pg-tile-v').textContent, "3 of 50");
-  assert.equal(doc.getElementById("pg-sum").textContent, "Week 1 of 10. 3 of 50 days finished.");
-  const row1 = doc.querySelectorAll("#pg-tbody tr")[0];
-  assert.equal(row1.getAttribute("aria-current"), "true");
-  assert.match(row1.textContent, /Week 1This week3 of 5/);
-  assert.equal(doc.querySelectorAll("#pg-svg rect.pg-bar").length, 1);
-  assert.equal(doc.querySelectorAll("#pg-svg rect.pg-bar.is-ex").length, 0);
+test("AC-PROG-3: finished days replace the example days at once; the kicker, sections and pace follow", async () => {
+  const { doc } = await render({ identity: SIGNED, done: ["w01d1", "w01d2", "w01d3"] });
+  assert.deepEqual(exampleKeys(doc), ["pr", "tickets"]);
+  assert.equal(tile(doc, "days"), "3 of 50");
+  assert.equal(doc.getElementById("pg-kicker").textContent, "Week 1, Day 4");
+  assert.equal(doc.getElementById("pg-pace").textContent, "You're on Week 1, Day 4.");
+  const first = doc.querySelectorAll("#pg-sp .ld-sp")[0];
+  assert.match(first.textContent, /^Foundation AI Engineering Weeks 1–2/);
+  assert.equal(first.querySelector(".num").textContent, "3/10");
+  assert.equal(first.querySelector(".sp-bar i").getAttribute("style"), "width:30%");
+  assert.equal(doc.querySelector("#pg-sections-h .pg-ex"), null);
+  const now = doc.querySelector('#pg-tbody tr[aria-current="true"]');
+  assert.equal(now.querySelector("th").textContent, "Week 1");
 });
 
-test("AC-PROG-4: signed out, everything is example work and the note asks them to sign in", async () => {
-  const { doc, tours } = await render({});
+test("AC-PROG-4: signed out, everything is example work, the note asks them to sign in, and nothing is fetched", async () => {
+  const { doc, tours, fetched } = await render({ reply: () => ({ status: 200, body: routeBody() }) });
+  assert.equal(fetched.length, 0);
   assert.match(doc.getElementById("pg-note").textContent, /not signed in, so everything here is example work/);
-  assert.equal(exampleKeys(doc).length, 4);
+  assert.deepEqual(exampleKeys(doc), ["days", "pr", "tickets", "ai"]);
+  for (const id of ["pg-sections-h", "pg-report-h", "pg-ai-h", "pg-cert-h"]) assert.ok(doc.querySelector("#" + id + " .pg-ex"), id + " is labelled Example");
+  assert.equal(doc.getElementById("pg-report").hidden, false);
+  assert.equal(doc.getElementById("pg-cloud").textContent, "AWS");
   assert.equal(tours.length, 0, "no first-visit tour without a learner to remember it for");
 });
 
 test("AC-PROG-5: the first-visit tour runs once per learner, skips missing parts, and Show the tour replays it", async () => {
-  const { doc, tours, later } = await render({ identity: { code: "SYNTHETIC-CODE", name: "Avery Quinn" } });
+  const { doc, tours, later } = await render({ identity: SIGNED });
   assert.equal(tours.length, 1);
   assert.equal(tours[0].how, "first");
   assert.equal(tours[0].id, "progress-fde-19", "keyed to this learner's hashed login id, not to the browser alone");
-  assert.deepEqual([...tours[0].steps.map((s) => s.title)], ["Your progress", "Example work", "Your totals", "Each week at a glance", "Week by week", "Come back any time"]);
+  assert.deepEqual([...tours[0].steps.map((s) => s.title)], ["Your progress", "Example work", "Your totals", "Sections", "Your weekly report", "Week by week", "AI use today", "Certification", "Come back any time"]);
   const btn = doc.getElementById("pg-tour");
   assert.equal(btn.hidden, false);
+  assert.equal(btn.textContent, "Show the tour");
   btn.dispatch("click");
   assert.equal(later()[1].how, "start", "the button always replays");
   const wt = read("viz/walkthrough.js");
@@ -106,18 +137,99 @@ test("AC-PROG-6: the page is in the shell, linked from the avatar menu and liste
   assert.match(html, /<header class="topbar material">/);
   assert.match(html, /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, "the avatar menu shows here too");
   assert.ok(html.indexOf('src="progress-data.js"') < html.indexOf('src="progress.js"'));
+  assert.match(html, /<script src="cloud-pick\.js" data-cloud-pick><\/script>/, "Change cloud opens the same Your cloud dialog; learner.js won't load it twice");
   assert.match(html, /<link rel="stylesheet" href="viz\/walkthrough\.css">/);
+  assert.doesNotMatch(html, /trainer\.css|trainer-desk|trainer\.js/, "a learner page loads no trainer files");
   assert.doesNotMatch(html, /href="\.\.\/(?!assets\/)/, "no links to old pages");
+  assert.match(html, /href="certifications\.html#step-certs"/);
   assert.match(read("learner.js"), /prog\.setAttribute\("href", "progress\.html"\)/);
   assert.match(read("pages.js"), /file: "progress\.html", group: "Weekly work", title: "Your progress"/);
-  assert.doesNotMatch(read("progress.js"), /fetch\(|XMLHttpRequest|sendBeacon|innerHTML/, "the page itself makes no calls");
-  assert.equal((read("progress-data.js").match(/fetch\(/g) || []).length, 1, "one call, GET /me/progress");
+  assert.doesNotMatch(read("progress.js"), /fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|outerHTML/, "the page itself makes no calls and writes no markup");
+  assert.equal((read("progress-data.js").match(/fetch\(/g) || []).length, 1, "one call site, for GET /me/progress and GET /me/report");
   assert.doesNotMatch(read("progress-data.js"), /innerHTML/);
   const css = read("progress.css");
-  assert.match(css, /\.pg-table \{ width: 100%; min-width: 600px;/);
-  assert.match(css, /\.pg-tablewrap \{ overflow-x: auto;/, "the table scrolls inside its card on a phone");
-  assert.match(css, /@media \(max-width: 899px\) \{ \.pg-tiles \{ grid-template-columns: repeat\(2/, "two tiles a row on narrow screens");
+  for (const r of [".pg .ld-grid", ".pg .ld-blk", ".pg .ld-sp", ".pg .sp-bar", ".pg .wl-top", ".pg .wst", ".pg .rt", ".pg .tbl-wrap", ".pg .tr-head"]) assert.ok(css.includes(r + " {"), r + " is in progress.css");
+  assert.match(css, /\.pg \.tbl-wrap \{ overflow-x: auto;/, "the table scrolls inside its block on a phone");
   assert.doesNotMatch(css.replace(/@media print[^]*$/, ""), /#[0-9a-f]{3,6}\b/i, "colours come from shell.css");
+});
+
+test("AC-PROG-10: the pace is a plain fact; no Behind or On pace label, no injection flags and no trainer-only parts", async () => {
+  const src = read("progress.js").replace(/\/\*[^]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  const page = body() + read("progress-data.js").replace(/\/\*[^]*?\*\//g, "") + src;
+  assert.doesNotMatch(page, /\bBehind\b|\bOn pace\b/i, "no pace label in what the page can draw");
+  assert.doesNotMatch(page, /injection|flagged|\bflags?\b|trainer note|whole-site|site spend|Set limit|roll back|sign-in link/i, "no trainer-only parts");
+  for (const opts of [{ identity: SIGNED, done: ["w01d1"] }, {}, { identity: SIGNED, reply: (u) => (u.endsWith("/me/report") ? { status: 200, body: reportBody() } : { status: 200, body: routeBody() }) }]) {
+    const { doc } = await render(opts);
+    const text = doc.getElementById("main").textContent;
+    assert.doesNotMatch(text, /\bBehind\b|\bOn pace\b|injection|flag/i);
+    assert.match(doc.getElementById("pg-pace").textContent, /^You're on Week \d+, Day \d\.$/);
+  }
+});
+
+test("AC-PROG-11: the weekly report shows Focus next week and Action items as text, and hides until the route has one", async () => {
+  const both = (rep) => (u) => (u.endsWith("/me/report") ? rep : { status: 200, body: routeBody() });
+  const hostile = reportBody({ focus: ["Retries and backoff", "<img src=x onerror=alert(1)>"], actionItems: ["Add jitter <b>now</b>.", "Rewrite one ticket."] });
+  const { doc, fetched } = await render({ identity: SIGNED, reply: both({ status: 200, body: hostile }) });
+  assert.deepEqual(fetched.map((f) => f.url), ["https://run.example.test/me/progress", "https://run.example.test/me/report"]);
+  assert.equal(fetched[1].init.headers.authorization, "Bearer SESSION-T");
+  const box = doc.getElementById("pg-report");
+  assert.equal(box.hidden, false);
+  assert.equal(doc.getElementById("pg-focus-h").textContent, "Focus next week");
+  assert.equal(doc.getElementById("pg-actions-h").textContent, "Action items");
+  assert.doesNotMatch(box.textContent, /Weak points|weak/i, "the owner's heading, not the desk's");
+  assert.equal(doc.getElementById("pg-focus").textContent, "Retries and backoff · <img src=x onerror=alert(1)>", "report text is set as text");
+  assert.deepEqual(doc.querySelectorAll("#pg-actions li").map((li) => li.textContent), ["Add jitter <b>now</b>.", "Rewrite one ticket."]);
+  assert.equal(box.querySelectorAll("img, b").length, 0, "no markup from the report becomes an element");
+  assert.equal(doc.getElementById("pg-report-date").textContent, "Fri, Dec 11", "made Friday evening Eastern");
+  assert.equal(doc.querySelector("#pg-report-h .pg-ex"), null);
+  assert.match(read("progress.js"), /focus\.textContent = r\.focus\.join\(" · "\)/);
+  assert.match(read("progress.js"), /list\.appendChild\(el\("li", null, t\)\)/);
+  for (const r of [{ status: 404, body: { ok: false, error: "not_found" } }, { status: 200, body: { ok: true, report: null } }, { status: 200, body: reportBody({ focus: [], actionItems: [] }) }, { status: 500, body: null }]) {
+    const out = await render({ identity: SIGNED, reply: both(r) });
+    assert.equal(out.doc.getElementById("pg-report").hidden, true, JSON.stringify(r));
+  }
+});
+
+test("AC-PROG-12: AI use today shows the meter against the limit, requests, a midnight Eastern reset and the paused state", async () => {
+  const ai = (over) => routeBody({ ai: Object.assign({ metered: true, today: { usd: 0.25, n: 31, byFeature: {} }, limit: 1, paused: null, trend: [] }, over) });
+  const { doc } = await render({ identity: SIGNED, reply: (u) => (u.endsWith("/me/report") ? { status: 404, body: {} } : { status: 200, body: ai() }) });
+  assert.equal(doc.getElementById("pg-ai").hidden, false);
+  assert.equal(tile(doc, "ai"), "$0.25 of $1.00");
+  assert.equal(doc.getElementById("pg-ai-usd").textContent, "$0.25");
+  assert.equal(doc.getElementById("pg-ai-of").textContent, "of your $1.00 daily limit");
+  assert.equal(doc.getElementById("pg-ai-bar").getAttribute("style"), "width:25%");
+  assert.equal(doc.getElementById("pg-ai-n").textContent, "31");
+  assert.match(doc.getElementById("pg-ai").textContent, /ResetsMidnight ET/);
+  assert.equal(doc.getElementById("pg-ai-state").textContent, "On");
+  const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
+  vm.runInNewContext(read("progress.js"), page.window);
+  const st = page.window.FDE_PROGRESS_PAGE._test.aiState;
+  assert.equal(st({ usd: 0.85, limit: 1, n: 1, paused: null }).word, "Near your limit");
+  const paused = st({ usd: 1, limit: 1, n: 1, paused: { reason: "daily_cap" } });
+  assert.equal(paused.word, "Paused");
+  assert.equal(paused.tone, "off");
+  assert.match(paused.note, /resets at midnight Eastern, and your trainer can lift it/);
+  const off = await render({ identity: SIGNED, reply: (u) => (u.endsWith("/me/report") ? { status: 404, body: {} } : { status: 200, body: ai({ metered: false }) }) });
+  assert.equal(off.doc.getElementById("pg-ai").hidden, true, "not metered: nothing made up");
+});
+
+test("AC-PROG-13: Certification names the picked cloud's cert as the certifications page does, and Change cloud opens the picker", async () => {
+  const certs = read("certifications.html");
+  const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
+  vm.runInNewContext(read("progress.js"), page.window);
+  const CERT = page.window.FDE_PROGRESS_PAGE._test.CERT;
+  for (const k of ["aws", "gcp"]) assert.ok(certs.includes("<h3>" + CERT[k] + "</h3>"), k + " cert name matches certifications.html");
+  const both = (cloud) => (u) => (u.endsWith("/me/report") ? { status: 404, body: {} } : { status: 200, body: routeBody({ cloud }) });
+  const g = await render({ identity: SIGNED, reply: both("gcp") });
+  assert.equal(g.doc.getElementById("pg-cloud").textContent, "Google Cloud");
+  assert.equal(g.doc.getElementById("pg-certname").textContent, "Google Cloud Professional Agentic Architect");
+  assert.equal(g.doc.getElementById("pg-cloud-btn").textContent, "Change cloud");
+  g.doc.getElementById("pg-cloud-btn").dispatch("click");
+  assert.deepEqual(g.opened, ["cloud"]);
+  assert.doesNotMatch(g.doc.getElementById("pg-cert").textContent, /Practice questions/, "the site keeps no practice count");
+  const none = await render({ identity: SIGNED, reply: both(null) });
+  assert.equal(none.doc.getElementById("pg-cloud").textContent, "Not picked yet");
+  assert.equal(none.doc.getElementById("pg-cloud-btn").textContent, "Pick your cloud");
 });
 
 // The backend's GET /me/progress (fde-backend PR 43, src/progress.js), as its shape is in that PR.
@@ -131,6 +243,10 @@ function routeBody(over) {
     codex: { available: false, reason: "not_connected" },
     ai: { metered: true, today: { usd: 0.02, n: 9, byFeature: {} }, limit: 1, paused: null, trend: [] } }, over || {});
 }
+// The backend's GET /me/report (fde-backend draft PR 53, src/progress.js "/me/report").
+function reportBody(over) {
+  return { ok: true, report: Object.assign({ week: "2026-W50", generatedAt: "2026-12-11T23:30:00Z", focus: ["Retries and backoff"], actionItems: ["Add jitter to the retries."] }, over || {}) };
+}
 async function loadWith({ identity, reply, done }) {
   const calls = [];
   const win = { localStorage: store(identity ? { fde_identity: JSON.stringify(identity), fde_session: "SESSION-T" } : {}), FDE_OPEN_WEEKS: [1],
@@ -143,8 +259,9 @@ async function loadWith({ identity, reply, done }) {
 
 test("AC-PROG-7: signed in, the page asks GET /me/progress with the session and fills PR, tickets and AI from it", async () => {
   const { data, calls } = await loadWith({ identity: { code: "SYNTHETIC-CODE", name: "Avery Quinn" }, reply: { status: 200, body: routeBody() } });
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2, "GET /me/progress, then GET /me/report");
   assert.equal(calls[0].url, "https://run.example.test/me/progress");
+  assert.equal(calls[1].url, "https://run.example.test/me/report");
   assert.equal(calls[0].init.headers.authorization, "Bearer SESSION-T");
   assert.equal(calls[0].init.method, undefined, "a plain GET with no body");
   assert.equal(data.live, true);
@@ -155,6 +272,9 @@ test("AC-PROG-7: signed in, the page asks GET /me/progress with the session and 
   assert.deepEqual({ ...data.sections.tickets.weeks[0] }, { sent: 6, signed: 4 });
   assert.equal(data.sections.ai.source, "real");
   assert.deepEqual([...data.sections.ai.weeks.slice(0, 3)], [41, 9, 0]);
+  assert.deepEqual({ ...data.aiToday }, { source: "real", usd: 0.02, limit: 1, n: 9, paused: null });
+  assert.deepEqual({ ...data.cloud }, { source: "real", value: "aws" });
+  assert.equal(data.report, null, "this answer isn't a report");
 });
 
 test("AC-PROG-8: Codex stays example work marked not connected while codex.available is false; empty sections stay example", async () => {
@@ -165,9 +285,9 @@ test("AC-PROG-8: Codex stays example work marked not connected while codex.avail
   for (const k of ["pr", "tickets", "ai"]) assert.equal(data.sections[k].source, "example", k + " has nothing of theirs yet");
   const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
   vm.runInNewContext(read("progress.js"), page.window);
-  const codexTile = page.window.FDE_PROGRESS_PAGE._test.tiles(data).find((t) => t.key === "codex");
-  assert.equal(codexTile.example, true);
-  assert.equal(codexTile.sub, "Codex reviews aren't connected yet");
+  // The draft's Code review block is left out while Codex isn't connected: no tile, column or block for it.
+  assert.deepEqual([...page.window.FDE_PROGRESS_PAGE._test.tiles(data).map((t) => t.key)], ["days", "pr", "tickets", "ai"]);
+  assert.doesNotMatch(body(), /Codex|Code review/);
   // a past week with no PR reads as not opened
   const mapped = (await loadWith({ identity: { code: "SYNTHETIC-CODE" }, reply: { status: 200, body: routeBody({ week: 3, weeks: routeBody().weeks.concat([{ week: 3, pr: { state: "closed" }, ai: { n: 0 }, tickets: {} }]) }) } })).data;
   assert.deepEqual([...mapped.sections.pr.weeks.slice(0, 4)], ["merged", "missing", "closed", "upcoming"]);
@@ -180,7 +300,8 @@ test("AC-PROG-9: signed out there is no request; a failed or refused request lea
   assert.equal(bad.data.live, false);
   for (const k of ["pr", "codex", "tickets", "ai"]) assert.equal(bad.data.sections[k].source, "example", k);
   const twice = await loadWith({ identity: { code: "SYNTHETIC-CODE" }, reply: (n) => (n === 1 ? { status: 401, body: { ok: false } } : { status: 200, body: routeBody() }) });
-  assert.equal(twice.calls.length, 2, "one retry after a 401 with a fresh session");
+  assert.equal(twice.calls.length, 3, "one retry after a 401 with a fresh session, then the report once");
+  assert.deepEqual(twice.calls.map((c) => c.url.replace("https://run.example.test", "")), ["/me/progress", "/me/progress", "/me/report"]);
   assert.equal(twice.data.live, true);
   const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
   vm.runInNewContext(read("progress.js"), page.window);
