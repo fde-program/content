@@ -27,12 +27,11 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar material">
   <div class="wrap topbar-in">
-    <a class="brand" href="../index.html" aria-label="FDE program, current site">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
       <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="brand-text">FDE program</span>
     </a>
     <nav class="topnav" aria-label="Primary">
-      <a href="../index.html">Current site</a>
       <a href="index.html">Curriculum</a> <a href="shell.html" aria-current="page">Shell</a>
     </nav>
     <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
@@ -95,7 +94,7 @@
 </main>
 
 <footer class="site-foot">
-  <div class="wrap"><p>FDE program. New site shell, staged. Not linked from the current site yet.</p><p><a class="linkish" href="../index.html">Back to the current site</a></p></div>
+  <div class="wrap"><p>FDE program. Design reference: the shared tokens and controls for the site.</p><p><a class="linkish" href="index.html">Back to the curriculum</a></p></div>
 </footer>
 
 <script>window.ASK_EXTRA={shell:{kind:"page",page:"New site shell",delivers:["The shared tokens, controls, search and Ask for the redesigned pages."],questions:["What is this page for?","Which pages come next?"]}};</script>
@@ -103,11 +102,6 @@
 <script src="pages.js"></script>
 <script src="shell.js"></script>
 <script>
-// Until the new lesson pages land, a day picked in search opens the current site's lesson page.
-window.FDE.onJump = function (it) {
-  var m = /^w(\d{2})d([1-5])$/.exec(it.id || "");
-  if (m) location.href = "../weeks/w" + m[1] + "/" + (m[1] === "01" ? "d" + m[2] : "w" + m[1] + "d" + m[2]) + ".html";
-};
 (function () {
   var names = ["--bg", "--surface-1", "--surface-2", "--surface-3", "--hairline", "--control-line", "--text", "--text-muted",
     "--accent", "--accent-fill", "--accent-ink", "--accent-wash", "--healthy", "--degraded", "--fault", "--advisor"];
