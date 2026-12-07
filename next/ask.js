@@ -143,6 +143,9 @@
   function who() { try { return window.FDE_getIdentity ? window.FDE_getIdentity() : null; } catch (e) { return null; } }
   function live() { var i = who(); return RUN && LIVE_DAY && /^w\d{2}d[1-5]$/.test(LIVE_DAY) && i && i.code ? i : null; }
   function sidKey() { return "fde-ask-sid-" + LIVE_DAY; }
+  // The service knows Week 1 Days 2-4 by their reading parts (a, b), not by the day. A "b" session also
+  // lets the assistant load that day's "a" part, so a day page starts there and the whole day is covered.
+  var READING_ID = { w01d2: "w01d2b", w01d3: "w01d3b", w01d4: "w01d4b" };
   function post(path, body) {
     return fetch(RUN + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }); });
@@ -157,7 +160,7 @@
   function session(i) {
     var sid = ""; try { sid = sessionStorage.getItem(sidKey()) || ""; } catch (e) {}
     if (sid) return Promise.resolve(sid);
-    return post("/reading/start", { passcode: i.code, reading: LIVE_DAY }).then(function (d) {
+    return post("/reading/start", { passcode: i.code, reading: READING_ID[LIVE_DAY] || LIVE_DAY }).then(function (d) {
       if (!d || !d.ok || !d.sessionId) throw new Error((d && d.error) || "start");
       try { sessionStorage.setItem(sidKey(), d.sessionId); } catch (e) {}
       budget(d);
