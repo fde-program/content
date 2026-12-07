@@ -15,8 +15,8 @@ function load() {
   return api;
 }
 
-test('trainer.html loads the test alert script after the desk', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'trainer.html'), 'utf8');
+test('the trainer desk (next/trainer.html) loads the test alert script after the desk', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'next', 'trainer.html'), 'utf8');
   const at = html.indexOf('assets/js/trainer-alert-test.js');
   assert.ok(at > html.indexOf('assets/js/trainer-desk.js'), 'loaded after trainer-desk.js');
 });

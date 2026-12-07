@@ -181,8 +181,8 @@ test('desk: pasted invite lists parse in the usual shapes and flag bad lines', (
 });
 
 test('desk: the email card ships hidden and the page loads its script', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'trainer.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'next', 'trainer.html'), 'utf8');
   assert.match(html, /id="ei-card" hidden/);
-  assert.match(html, /<script src="assets\/js\/trainer-email-signin\.js\?v=/);
+  assert.match(html, /<script src="\.\.\/assets\/js\/trainer-email-signin\.js">/);
   assert.equal(desk.emailCell({ id: 'x', role: 'learner', email: 'a…@example.test' }), '', 'no email cell while off');
 });

@@ -106,10 +106,13 @@ class WeeksTwoToFourProductionWave(unittest.TestCase):
                     self.assertIn(term.lower(), rendered_text)
 
     def test_trainer_navigation_reaches_daily_evidence_routes(self) -> None:
-        root = core30.parse(ROOT / "trainer.html")
+        # The desk moved to the new design (next/trainer.html), which links no old page; trainers reach
+        # each day from the curriculum in its top bar. The old trainer.html only forwards to the desk.
+        root = core30.parse(ROOT / "next" / "trainer.html")
         hrefs = {node.attrs.get("href") for node in root.find_all("a")}
-        for route in ("weeks/w02/w02d5.html", "weeks/w03/w03d5.html", "weeks/w04/w04d5.html"):
-            self.assertIn(route, hrefs)
+        self.assertIn("index.html", hrefs)
+        self.assertFalse(any("weeks/" in (h or "") for h in hrefs))
+        self.assertIn('l.replace("next/trainer.html"', (ROOT / "trainer.html").read_text())
 
 
 if __name__ == "__main__":

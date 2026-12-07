@@ -65,12 +65,13 @@
     if (!idt || idt.role !== "trainer") return;
     const center = document.querySelector(".topbar-center");
     if (!center || center.querySelector(".trainer-nav")) return;
-    // Derive the path to trainer.html from an existing site-root link (brand/Home
+    // Derive the path to the desk from an existing site-root link (brand/Home
     // point at .../index.html), so the link resolves from subpages (weeks/, atlas/)
     // too — they use relative ../../ prefixes, not absolute paths.
-    let href = "trainer.html";
+    // The desk lives in the new design (next/trainer.html); the old trainer.html only forwards there.
+    let href = "next/trainer.html";
     const root = document.querySelector('.topbar a[href$="index.html"]');
-    if (root) href = root.getAttribute("href").replace(/index\.html$/, "trainer.html");
+    if (root) href = root.getAttribute("href").replace(/index\.html$/, "next/trainer.html");
     const a = document.createElement("a");
     a.className = "topnav trainer-nav";
     a.href = href;

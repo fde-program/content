@@ -223,7 +223,7 @@
     if (idt.role === "trainer") {
       if (nav && !nav.querySelector(".trainer-nav")) {
         var a = el("a", "trainer-nav", "Trainer desk");
-        a.href = ROOT + "trainer.html";
+        a.href = ROOT + "next/trainer.html";   // the desk in the new design; the old trainer.html only forwards here
         nav.appendChild(a);
       }
     }
