@@ -3,9 +3,11 @@
    the group relatively evenly", then "They will pick but I'll also give them the details and have them work out who
    wants to work with what". So: the learner picks, nothing is assigned for them, and the trainer desk shows each
    learner's pick with a running count (trainer.html, Existing logins).
-   - Saved with POST /auth/cloud {cloud: "aws" | "gcp"} on the learner's own login; read back from GET /auth/profile
-     (profile.cloud). Those two backend changes are a separate backend PR; until they're live the dialog says saving
-     isn't switched on yet and keeps the pick in this browser only.
+   - Saved with POST /auth/cloud {cloud: "aws" | "gcp"} on the learner's own login, which answers {ok, cloud}, or 401
+     signed out, 403 for a trainer, 400 for anything else; read back from GET /auth/profile (profile.cloud), and shown
+     on the desk from GET /auth/list (cloud on each learner). That is fde-backend PR 43 (D1 learner_profile). Until it
+     is deployed the route answers 404, and the dialog says saving isn't switched on yet and keeps the pick in this
+     browser only.
    - The pick also sets the lessons' cloud view (localStorage "fde_cloud_path", next/viz/cloudpath.js), so lessons
      open on the chosen cloud. The lesson switch can still show both for a visit; that doesn't change the profile.
    - A native <dialog> with the brownfield setup popup's look (learner.css .bf). Nothing here is sent anywhere else. */
@@ -92,6 +94,7 @@
     else if (key === "current") { title = "On your profile"; text = NAMES[v] + "."; }
     else if (key === "local") { title = "Saved in this browser"; text = "Saving your cloud to your profile isn't switched on yet. Lessons open on " + NAMES[v] + " here."; }
     else if (key === "unsigned") { title = "Sign in first"; text = "Sign in with your access code, then pick your cloud."; }
+    else if (key === "trainer") { title = "Learners only"; text = "Learners pick their own cloud. A trainer login doesn't have one."; }
     else { title = "Couldn't save"; text = "Check your connection and try again."; }
     st.appendChild(make("b", "fk-state-t", title));
     st.appendChild(make("span", null, " " + text));
@@ -104,10 +107,13 @@
     var r = await call("/auth/cloud", { cloud: v });
     busy = false; ui.go.disabled = false; ui.go.textContent = "Save my cloud";
     if (r.status === 401) return showState("unsigned");
+    if (r.status === 403) return showState("trainer");
+    if (r.status === 400) { ui.err.textContent = "Pick AWS or Google Cloud."; return; }
     if (r.status === 404) { setLocal(v); notify(v, false); return showState("local", v); }
-    if (!r.ok) return showState("error");
-    setLocal(v); notify(v, true);
-    showState("saved", v);
+    if (!r.ok || !valid(r.body.cloud)) return showState("error");
+    setLocal(r.body.cloud); notify(r.body.cloud, true);
+    check(r.body.cloud);
+    showState("saved", r.body.cloud);
   }
   function notify(v, saved) {
     try { D.dispatchEvent(new CustomEvent("fde-cloud-path-change", { detail: { path: v } })); } catch (e) { /* old browser */ }

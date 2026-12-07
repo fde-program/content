@@ -85,3 +85,35 @@ test("AC-CLOUD-4: the trainer desk shows each learner's cloud and a running coun
   assert.match(ctx.cloudCell({ role: "learner", cloud: "<b>" }), /Not picked/, "only aws or gcp is shown");
   assert.doesNotMatch(html.slice(html.indexOf("const CLOUD_NAMES"), html.indexOf("// Email sign-in (assets")), /fetch\(/, "the desk only reads; it never sets a cloud");
 });
+
+// fde-backend PR 43's POST /auth/cloud: {ok, cloud} on success, 401 signed out, 403 a trainer, 400 anything else.
+test("AC-CLOUD-5: the dialog follows the backend's answers: 403 says learners only, 400 asks again, and a saved pick shows on reopening", async () => {
+  const pick = async (status, body) => {
+    const d = await dialog(async () => ({ ok: status === 200, status, json: async () => body }));
+    d.doc.getElementById("cp-aws").checked = true;
+    d.doc.querySelector(".cp-form").dispatch("submit");
+    await tick(); await tick();
+    return d;
+  };
+  const tr = await pick(403, { ok: false, error: "learners_only" });
+  assert.equal(tr.doc.querySelector(".fk-state").getAttribute("data-state"), "trainer");
+  assert.equal(tr.local.getItem("fde_cloud_path"), null, "nothing is kept for a refused pick");
+  const bad = await pick(400, { ok: false, error: "bad_cloud" });
+  assert.equal(bad.doc.getElementById("cp-err").textContent, "Pick AWS or Google Cloud.");
+  const odd = await pick(200, { ok: true, cloud: "azure" });
+  assert.equal(odd.doc.querySelector(".fk-state").getAttribute("data-state"), "error", "only aws or gcp is taken back from the route");
+  const off = await pick(503, { ok: false, error: "unavailable" });
+  assert.equal(off.doc.querySelector(".fk-state").getAttribute("data-state"), "error");
+  // reopening reads profile.cloud from GET /auth/profile
+  const doc = new Document("<html><head></head><body></body></html>");
+  const proto = Object.getPrototypeOf(doc.createElement("div"));
+  proto.showModal = function () { this.setAttribute("open", ""); this.open = true; };
+  const win = { document: doc, FDE_RUN_URL: "https://service.example", localStorage: store({ fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE" }), fde_session: "tok.sig" }),
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ ok: true, profile: { displayName: "Avery Quinn", cloud: "gcp" } }) }),
+    CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } } };
+  win.window = win; doc.dispatchEvent = () => {};
+  vm.runInNewContext(cloudSrc, win);
+  await win.FDE_CLOUD.open();
+  assert.equal(doc.getElementById("cp-gcp").checked, true);
+  assert.equal(doc.querySelector(".fk-state").getAttribute("data-state"), "current");
+});
