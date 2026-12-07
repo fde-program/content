@@ -119,7 +119,7 @@
             '<div class="chips" role="group" aria-label="Show">' +
               '<button type="button" class="chip" data-ovf="all" aria-pressed="true">Everyone</button>' +
               '<button type="button" class="chip" data-ovf="behind" aria-pressed="false">Behind or inactive</button>' +
-              '<button type="button" class="chip" data-ovf="due" aria-pressed="false">Mock interview due</button>' +
+              '<button type="button" class="chip" data-ovf="due" aria-pressed="false">Weekly work missing</button>' +
             '</div>' +
             '<div class="rt-side"><label class="sortl" for="ov-cohort">Cohort <select id="ov-cohort"></select></label>' +
               '<span class="muted" id="ov-count"></span>' +
@@ -127,7 +127,7 @@
           '</div>' +
           '<div class="tbl-wrap">' +
             '<table class="rt" id="ov-tbl" style="display:none"><thead><tr>' +
-              '<th scope="col">Learner</th><th scope="col">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col">Mock interview this week</th><th scope="col">System design best</th>' +
+              '<th scope="col">Learner</th><th scope="col">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">Interview, this week</th><th scope="col">System design best</th><th scope="col">Client work</th>' +
             '</tr></thead><tbody id="ov-body"></tbody></table>' +
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
@@ -415,6 +415,8 @@
     const rows = inCohort.filter(l => {
       if (OV_FILTER === "all") return true;
       if (l.role === "practice") return false;
+      // Mockup "Weekly work missing" (trainer.js:245): this week's interview or design not in. Designs
+      // aren't kept per week, and client work is due Friday, so it counts the interview.
       if (OV_FILTER === "due") return !l.weeklyInterviewDone;
       const i = info(l);
       return !!(i && (i.pace.k === "behind" || i.pace.k === "stuck"));
@@ -437,8 +439,12 @@
         '<td>' + (i ? '<span class="tr-pace" data-tone="' + esc(i.pace.tone) + '">' + esc(i.pace.w) + '</span>' : na) + '</td>' +
         '<td>' + (i ? esc(i.last) : na) + '</td>' +
         '<td>' + weekly + '</td>' +
-        '<td>' + sd + '</td></tr>';
+        '<td>' + sd + '</td>' +
+        '<td>' + (i ? i.work : na) + '</td></tr>';
     }).join("");
+    const wk = rows.map(r => r.i && r.i.week).find(Boolean);
+    const ivh = document.getElementById("ov-iv-h");
+    if (ivh) ivh.textContent = wk && filter !== "__all" ? "Interview, week " + wk : "Interview, this week";
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b);
     }));
@@ -542,7 +548,10 @@
     const role = document.getElementById("f-role");
     if (role && !YOU.owner && role.value === "trainer") role.value = "learner";
     renderCohortList();
+    // The mockup's "What trainers did" (trainer.js:116) shows the log without a click.
+    if (YOU.owner && !AUDIT_LOADED) { AUDIT_LOADED = true; loadAudit(); }
   }
+  let AUDIT_LOADED = false;
 
   function cohortName(slug) { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : "UAT"; }
   async function loadList() {

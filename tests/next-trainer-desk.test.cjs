@@ -116,10 +116,10 @@ test('AC-TDESK-7: the roster gets pace, the section ticks and last active from t
 });
 
 test('AC-TDESK-8: roster filter chips, and Needs you opens the roster filtered (mockup data-filter)', () => {
-  for (const [f, word] of [['all', 'Everyone'], ['behind', 'Behind or inactive'], ['due', 'Mock interview due']]) {
+  for (const [f, word] of [['all', 'Everyone'], ['behind', 'Behind or inactive'], ['due', 'Weekly work missing']]) {
     assert.match(page, new RegExp('class="chip" data-ovf="' + f + '" aria-pressed="(true|false)">' + word + '<'), word);
   }
-  assert.match(page, /<th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col">Mock interview this week<\/th>/);
+  assert.match(page, /<th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">Interview, this week<\/th>/);
   assert.match(page, /roster: function \(cohort, filter\) \{\n\s+if \(filter === "behind" \|\| filter === "due"\) setOvFilter\(filter\);/);
   assert.match(page, /deskUpdate\(\);\s+\/\/ the desk first/, 'the roster renders after the desk has the dates');
   const desk = read('assets/js/trainer-desk.js');
@@ -171,7 +171,7 @@ test('AC-TDESK-11: the new parts take the mockup look', () => {
 test('AC-TDESK-12: Roster is the mockup roster: chips in .rtools, then a .tbl-wrap table.rt whose names open the learner', () => {
   assert.match(page, /'<div class="rtools">' \+\n\s+'<div class="chips" role="group" aria-label="Show">'/);
   assert.match(page, /'<div class="tbl-wrap">' \+\n\s+'<table class="rt" id="ov-tbl"/);
-  assert.match(page, /<th scope="col">Learner<\/th><th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col">Mock interview this week<\/th><th scope="col">System design best<\/th>/);
+  assert.match(page, /<th scope="col">Learner<\/th><th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">Interview, this week<\/th><th scope="col">System design best<\/th><th scope="col">Client work<\/th>/);
   assert.match(page, /class="linkish rname" data-open="/, 'the name is the mockup .rname button');
   assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
 });
@@ -233,4 +233,38 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   for (const route of ['"/trainer/learner/snapshots?id="', '"/trainer/learner/rollback"', '"/auth/reset"', '"/auth/revoke"', '"/auth/set-cohort"']) assert.ok(desk.includes(route), route);
   const css = read('next/trainer.css');
   for (const rule of ['.ld-head {', '.ld-blk {', '.ld .tabs button[aria-selected="true"]::after', '.rt th, .rt td {', '.cards2 {', '.audit li {', '.hold .fill {', '.dk-dlg.dk-full {']) assert.ok(css.includes(rule), rule);
+});
+
+// Week by week, Deliverables and the Client work column (D mockup trainer.js:256, 280-284, 305-307),
+// fed by fde-backend GET /trainer/learner/progress and /trainer/overview weekPrs.
+test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the trainer progress route; roster has Client work', () => {
+  require('../assets/js/trainer-desk.js');
+  const T = globalThis.FDETrainerDesk._test;
+  const prog = { week: 2, weeks: [
+    { week: 1, pr: { number: 4, title: 'Week 1 <intake>', state: 'merged', url: 'https://github.com/fde-program/x/pull/4' }, tickets: { total: 3, done: 2, open: 1, byKind: { task: 1, requirement: 1, user_story: 1 } }, signoff: { decision: 'approved', overridden: false, summary: 'Looks good' }, ai: { n: 12, usd: 0.034 } },
+    { week: 2, pr: null, tickets: { total: 0, done: 0, open: 0, byKind: { task: 0, requirement: 0, user_story: 0 } }, signoff: null, ai: { n: 1, usd: 0 } }] };
+  const l = { id: 'a', name: 'Ada', weeklyInterviewDone: true };
+  const html = T.weeksHTML(prog, l);
+  assert.ok(html.indexOf('Week 2') < html.indexOf('Week 1'), 'newest week first');
+  assert.match(html, /<details class="wk" open><summary><b>Week 2<\/b>/);
+  assert.match(html, /<b>Interview done<\/b>/);
+  assert.match(html, /<span class="wst" data-s="reviewed">Merged<\/span>/);
+  assert.match(html, /<b class="num">2\/3<\/b> tickets/);
+  assert.match(html, /<b class="num">12<\/b> AI/);
+  assert.match(html, /Week 1 &lt;intake&gt;/, 'titles are escaped');
+  assert.match(html, /href="https:\/\/github\.com\/fde-program\/x\/pull\/4"/);
+  assert.match(html, /1 request</);
+  const bad = T.weeksHTML({ week: 1, weeks: [{ week: 1, pr: { number: 1, title: 't', state: 'open', url: 'javascript:alert(1)' }, tickets: { byKind: {} }, ai: {} }] }, l);
+  assert.doesNotMatch(bad, /javascript:/, 'only github.com links');
+  const dl = T.delivHTML(prog);
+  assert.match(dl, /<h3>Week 1 client deliverable<\/h3><span class="wst" data-s="reviewed">Merged<\/span>/);
+  assert.doesNotMatch(dl, /Week 2 client deliverable/, 'this week is not due yet');
+  assert.match(T.delivHTML({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] }), /Week 1 client deliverable<\/h3><span class="wst" data-s="missing">Not in/);
+  assert.match(T.weeksHTML({ fail: 'Could not load their weeks (404).' }, l), /Could not load their weeks/);
+  const js = read('assets/js/trainer-desk.js');
+  assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
+  assert.match(js, /<h3>Week by week<\/h3>/);
+  assert.match(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
+  const css = read('next/trainer.css');
+  for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top', '.cw-dh']) assert.ok(css.includes(sel), sel);
 });

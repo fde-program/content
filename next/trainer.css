@@ -293,3 +293,24 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .ld-blk .dk-facts { margin-top: 0; }
 .cw .dk-ic { width: 17px; height: 17px; color: var(--text-muted); }
 .ld .lst li { padding: 6px 0; }
+
+/* 5. Week by week, Deliverables and the roster's Client work column (D mockup d/trainer.css:270-275, 311-322). */
+.ld-grid.mt { margin-top: 16px; }
+.wk { border-top: 1px solid var(--hairline); }                                                       /* [270] */
+.wk summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-small); } /* [271] */
+.wk-s { display: inline-flex; align-items: center; gap: 5px; }                                       /* [272] */
+.wk-s .dk-ic { width: 15px; height: 15px; color: var(--text-muted); }                                 /* [273] */
+.wk-b { padding: 0 0 12px; }                                                                          /* [274] */
+.wk-b h4 { font-size: var(--t-label); margin: 8px 0 6px; color: var(--text-muted); font-weight: 600; } /* [275] */
+.wk-b p { margin: 0; font-size: var(--t-small); }
+.wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); } /* [311] */
+.wst[data-s="reviewed"] { color: var(--healthy); }                                                    /* [312] */
+.wst[data-s="submitted"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }    /* [313] */
+.wst[data-s="late"] { color: var(--degraded); }                                                       /* [314] */
+.wst[data-s="missing"] { color: var(--fault); }                                                       /* [315] */
+.cw-dh { margin: 20px 0 8px; font-size: var(--t-small); }                                            /* [319] */
+.wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }                          /* [320] */
+.wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } /* [321] */
+.wl-top h3 { margin: 0; }                                                                             /* [322] */
+.wl .ld-blk p { margin: 6px 0 0; }
+.card .tr-err:empty { margin: 0; }

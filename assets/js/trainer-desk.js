@@ -23,6 +23,7 @@
     git: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M18 11.2c0 3-3 3.8-9.8 5.6"/>',
     scope: '<path d="M4 7h11M4 12h7M4 17h9"/><path d="m15 15 2.5 2.5L21 13"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    spark: '<path d="M12 3.5 13.8 9 19.5 10.5 13.8 12 12 17.5 10.2 12 4.5 10.5 10.2 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>',
     banner: '<path d="M4 10v4l3 .5V9.5zM7 9.5 18 5v14L7 14.5"/><path d="M9 15l1 4.5h2.5L12 16"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[n] + "</svg>"; }
@@ -99,11 +100,86 @@
   /* What the roster table needs from the desk for one learner: pace, the section ticks and
      last active, from the same schedule the pace map uses. Null for practice logins and
      for cohorts with no start date yet. */
+  /* Client work by week. Mockup trainer.js:256 (roster column), :282 (Week by week), :305-307 (Deliverables).
+     A week's client work is the pull request into their fork's main, as fde-backend reads it
+     (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
+     review step yet, so merged stands where the mockup says Reviewed. */
+  var PR_WORD = { merged: ["reviewed", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
+  function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
+  function workState(prs, wk, cur) {
+    var st = prs && prs[wk];
+    if (st && PR_WORD[st]) return { s: PR_WORD[st][0], w: PR_WORD[st][1] };
+    if (wk < cur) return { s: "missing", w: "Not in" };
+    return null; // this week's isn't due until Friday
+  }
+  function workCell(l) {
+    var sch = schedFor(l.cohort), cur = sch ? weekOf(todayDay(sch)) : 0;
+    if (!cur || !l || l.role === "practice") return '<span class="muted">—</span>';
+    var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
+    if (wk < 1) return '<span class="muted">Due Friday</span>';
+    var st = workState(prs, wk, cur);
+    return '<span class="wst" data-s="' + st.s + '">W' + wk + " · " + esc(st.w) + "</span>";
+  }
+  function prMap(prog) {
+    var m = {};
+    (prog.weeks || []).forEach(function (w) { if (w.pr && w.pr.state) m[w.week] = w.pr.state; });
+    return m;
+  }
+  function prLink(pr) {
+    var t = esc(pr.title || ("Pull request " + pr.number));
+    return /^https:\/\/github\.com\//.test(String(pr.url || "")) ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">' + t + "</a>" : t;
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function signoffWord(so) {
+    if (!so) return "";
+    var w = { approved: "Signed off", changes_requested: "Changes asked for", rejected: "Not signed off" }[so.decision] || String(so.decision || "");
+    return w + (so.overridden ? " (trainer decision)" : "");
+  }
+  function weeksHTML(prog, l) {
+    if (!prog) return '<p class="dk-muted">Loading their weeks…</p>';
+    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
+    var list = (prog.weeks || []).slice().reverse(), prs = prMap(prog);
+    if (!list.length) return '<p class="dk-muted">No weeks yet.</p>';
+    return list.map(function (w) {
+      var st = workState(prs, w.week, prog.week), t = w.tickets || {}, ai = w.ai || {}, cur = w.week === prog.week;
+      var iv = cur ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
+      var body = "<h4>Pull request</h4><p>" + (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>") + "</p>" +
+        "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done · " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
+        "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
+        "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? " · about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
+      return '<details class="wk"' + (cur ? " open" : "") + '><summary><b>Week ' + w.week + "</b>" + iv +
+        '<span class="wk-s">' + ic("scope") + (t.total ? '<b class="num">' + t.done + "/" + t.total + "</b> tickets" : '<span class="dk-muted">No tickets</span>') + "</span>" +
+        '<span class="wk-s">' + ic("spark") + '<b class="num">' + (ai.n || 0) + "</b> AI</span>" +
+        (st ? '<span class="wst" data-s="' + st.s + '">' + esc(st.w) + "</span>" : "") + "</summary>" +
+        '<div class="wk-b">' + body + "</div></details>";
+    }).join("");
+  }
+  function delivHTML(prog) {
+    if (!prog) return '<p class="dk-muted">Loading…</p>';
+    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
+    var prs = prMap(prog), rows = (prog.weeks || []).slice().reverse().map(function (w) {
+      var st = workState(prs, w.week, prog.week);
+      if (!st) return "";
+      return '<li class="ld-blk"><div class="wl-top"><h3>Week ' + w.week + ' client deliverable</h3><span class="wst" data-s="' + st.s + '">' + esc(st.w) + "</span></div>" +
+        (w.pr ? "<p>" + prLink(w.pr) + "</p>" : "") + (w.signoff ? '<p class="dk-muted">' + esc(signoffWord(w.signoff)) + "</p>" : "") + "</li>";
+    }).join("");
+    return rows ? '<ul class="wl">' + rows + "</ul>" : '<p class="dk-muted">Nothing due yet. Week ' + esc(prog.week) + "’s pull request is due Friday.</p>";
+  }
+  async function loadProgress(d, l) {
+    if (!S.bridge || !S.bridge.api) return;
+    var res = await S.bridge.api("/trainer/learner/progress?id=" + encodeURIComponent(l.id)), prog;
+    if (res.ok && res.data && res.data.weeks) prog = res.data;
+    else prog = { fail: res.status === 403 ? "That learner isn’t in your cohorts." : "Could not load their weeks (" + failWord(res) + ")." };
+    var a = d.querySelector("#dk-weeks"), b = d.querySelector("#dk-deliv");
+    if (a) a.innerHTML = weeksHTML(prog, l);
+    if (b) b.innerHTML = delivHTML(prog);
+  }
+
   function rosterInfo(l) {
     if (!l || l.role === "practice") return null;
     var sch = schedFor(l.cohort), t = sch ? todayDay(sch) : 0;
     if (!t) return null;
-    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive) };
+    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: workCell(l), week: weekOf(t) };
   }
 
   /* ---- render ---- */
@@ -343,18 +419,22 @@
       var a = (s.a - 1) * 5 + 1, n = s.b * 5 - a + 1, done = Math.max(0, Math.min(n, f - a + 1));
       return '<div class="dk-ld-sp" style="--pc:' + s.c + '"><span>' + esc(s.name) + ' <span class="dk-muted">' + esc(wks(s)) + '</span></span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span>' + done + "/" + n + "</span></div>";
     }).join("") + '<p class="dk-muted">Furthest: ' + (f ? esc(dayName(f)) : "none yet") + "." + (lt ? " Cohort is on " + esc(dayName(lt)) + "." : "") + "</p></div>";
-    // The mockup's second block is "Week by week" (one interview and one design a week). The backend keeps
-    // best scores only, so this block shows those until weekly scores are stored.
+    // Mockup trainer.js:280-284: "Week by week", one row a week, newest first, this week open. Each row
+    // holds what the backend keeps per week: tickets, AI requests, the pull request and the client's
+    // sign-off. Interview and design scores are kept as bests only, so they sit in "Scores so far" below
+    // (no mockup block; the mockup's Mock interviews and Designs tabs need weekly scores stored first).
+    var weekBlk = '<div class="ld-blk"><h3>Week by week</h3><p class="muted">Open a week to see its pull request, tickets, sign-off and AI use.</p><div id="dk-weeks">' + weeksHTML(null, l) + "</div></div>";
     var scores = '<div class="ld-blk"><h3>Scores so far</h3><dl class="dk-facts"><div><dt>Days finished</dt><dd>' + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
       "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
       "<div><dt>Mock interview best</dt><dd>" + score(l.interviewBest) + "</dd></div><div><dt>Pair work best</dt><dd>" + score(l.collabBest) +
       "</dd></div><div><dt>System design best</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div>" +
       "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
       '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p></div>";
-    var overview = '<div class="ld-grid">' + secs + scores + "</div>";
+    var overview = '<div class="ld-grid">' + secs + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
     var work = (hasLead ? '<h3 class="dk-h3">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "") +
       '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
-      '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>';
+      '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>' +
+      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>";
     var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
       esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
     var extra = acc.only ? "" : '<div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" data-go="report">Weekly report</button>' +
@@ -413,6 +493,7 @@
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
     var sel = d.querySelector('[role="tab"][aria-selected="true"]'); if (sel) onTab(sel.getAttribute("data-tab"));
+    if (!acc.only) loadProgress(d, l);
     var box = d.querySelector("#dk-lead");
     if (box && TL()) TL().renderLearner(box, l, S.bridge.api, { focus: focus || null, openLog: !!focus, onChange: leadChanged, onData: function (data) { var r = d.querySelector("#dk-repo"); if (r) r.innerHTML = repoHTML(data); } });
   }
@@ -433,9 +514,9 @@
     if (!res.ok) { msg.textContent = res.status === 403 ? "That learner isn't in your cohorts." : "Could not load saved points."; return; }
     var list = (res.data.snapshots || []).slice().reverse();
     if (!list.length) { msg.textContent = "No saved points yet. One is taken each day they have progress."; return; }
-    msg.textContent = (res.data.name || l.name) + " has " + (Number(res.data.daysCompleted) || 0) + " days done now.";
+    msg.textContent = (res.data.name || l.name) + " has " + plural(Number(res.data.daysCompleted) || 0, "day", "days") + " done now.";
     ul.innerHTML = list.map(function (sn) {
-      return "<li><span>" + esc(snapLabel(sn)) + " · " + (Number(sn.daysCompleted) || 0) + " days done</span>" +
+      return "<li><span>" + esc(snapLabel(sn)) + " · " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
         '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back</button></li>';
     }).join("");
     ul.querySelectorAll("[data-snap]").forEach(function (b) {
@@ -645,6 +726,6 @@
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML }
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);
