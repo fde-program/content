@@ -5,7 +5,7 @@
 
    Two brownfield engagements: Juniper Vale Mutual Loss Desk (fde-pc-insurance-modernization, solo, Weeks 1-5)
    and Morrowfield Payment Control (fde-payments-service-platform, teams of 2-3, Weeks 6-10). Every client,
-   person, ticket and record is fictional; starters are trainer-provided local checkouts with no public link.
+   person, ticket and record is fictional; each starter is a public repository under fde-program (repo) that learners fork.
    Learner-visible: ask (client message), handover[], dig[] (questions to dig into), stated (known problems),
    deliverable, quota. The hidden problems and facilitator notes live in the trainer guide, outside this
    public repository, and are never shipped in page code.
@@ -15,14 +15,15 @@ window.CLIENT = {
     label: "Juniper Vale Mutual · Loss Desk",
     short: "P&C claims intake + policy evidence (solo · Weeks 1–5)",
     persona: "Dana Whitfield, Claims Operations Director — Juniper Vale Mutual",
-    starter: "Trainer-provided local starter · project identity <code>fde-pc-insurance-modernization</code> · no public repository link; ask your trainer for the checkout.",
+    starter: "Public starter repository <code>fde-program/fde-pc-insurance-modernization</code> · fork it to your own GitHub account, clone your fork, and follow its README to run it locally.",
+    repo: "https://github.com/fde-program/fde-pc-insurance-modernization",
     weeks: {
       1: {
         title: "LLM Engineering for Production",
         tie: "Production-grade LLM clients — retries, timeouts, structured output, cost/latency, safe logging.",
         ask: "Welcome to Juniper Vale! Two quick wins to start: our Loss Desk adjusters say the FNOL intake screen 'hangs' at the worst moments, and the board wants us to 'do something with AI' — could you stand up a little assistant that drafts a claimant-friendly version of our first-notice-of-loss instructions? The last contractor left us the whole system; it runs locally, the trainer has your checkout. We already log everything for audit, so the data side is covered — just get something on a screen this week. Thanks!",
         handover: [
-          "The trainer-provided local checkout (modular monolith: policy, claims, evidence, audit modules over SQLite). At the root: a tracked <code>.env.sample</code> whose comment says \"copy real keys here — ops keeps the live file in the shared drive\".",
+          "The starter repository (modular monolith: policy, claims, evidence, audit modules over SQLite). At the root: a tracked <code>.env.sample</code> whose comment says \"copy real keys here — ops keeps the live file in the shared drive\".",
           "Log file <code>logs/fnol-intake.log</code>, representative line: <code>INFO 09:14:02 POST /fnol body={\"claimant\":\"Maria Delgado\",\"policy_no\":\"JV-884471\",\"injury_notes\":\"lower back strain, prior surgery 2019\"}</code> — one per submission.",
           "Schema excerpt <code>db/schema.sql</code>: <code>claims(id, claim_no, claimant_name, policy_no, injury_notes, status, created_at)</code> — <code>injury_notes</code> is plain <code>TEXT</code>; the audit table records status transitions but not reads.",
           "<code>README.md</code>, first line: \"All claimant data is protected and the system is fully compliant.\"",
@@ -140,7 +141,8 @@ window.CLIENT = {
     label: "Morrowfield Payment Control",
     short: "payments service platform (team of 2–3 · Weeks 6–10)",
     persona: "Marcus Ibarra, Payment Operations Lead — Morrowfield Payment Control",
-    starter: "Trainer-provided local starter · project identity <code>fde-payments-service-platform</code> · no public repository link; ask your trainer for the checkout.",
+    starter: "Public starter repository <code>fde-program/fde-payments-service-platform</code> · fork it to your own GitHub account, clone your fork, and follow its README to run it locally.",
+    repo: "https://github.com/fde-program/fde-payments-service-platform",
     weeks: {
       6: {
         title: "Kafka & Event-Driven AI Pipelines",

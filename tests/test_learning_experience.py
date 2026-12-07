@@ -271,18 +271,22 @@ class PersonaBinding(unittest.TestCase):
         self.assertEqual(failures, [])
 
     def test_no_fabricated_starter_links(self):
-        """Starter availability is trainer-provided/local until separately
-        authorized: the new project repo identities never render as GitHub
-        URLs anywhere on the learner surface."""
+        """Each starter is a public repository under fde-program that learners
+        fork. Its address appears only as the project's exact repo field, never
+        as a guessed or look-alike GitHub URL anywhere on the learner surface."""
         pattern = re.compile(
             r"github\.com/[^\"'\s]*(fde-pc-insurance-modernization|"
             r"fde-payments-service-platform)"
+        )
+        exact = re.compile(
+            r'repo: "https://github\.com/fde-program/'
+            r'(fde-pc-insurance-modernization|fde-payments-service-platform)"'
         )
         offenders = []
         for path in list(ROOT.glob("*.html")) + list(WEEKS_DIR.glob("w*/*.html")) + list(
             (ROOT / "assets/js").glob("*.js")
         ):
-            if pattern.search(path.read_text(encoding="utf-8")):
+            if pattern.search(exact.sub("", path.read_text(encoding="utf-8"))):
                 offenders.append(str(path.relative_to(ROOT)))
         self.assertEqual(offenders, [])
 

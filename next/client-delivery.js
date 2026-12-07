@@ -158,7 +158,19 @@
     comms.href = "persona-communications.html?project=" + (COMMS[state.proj] || "juniper-vale");
     acts.appendChild(comms);
     weekEl.appendChild(acts);
-    if (proj.starter) weekEl.appendChild(rich(el("p", "cd-starter"), proj.starter));
+    if (proj.starter) {
+      var st = rich(el("p", "cd-starter"), proj.starter);
+      // the starter repository: only a link under the program's own GitHub organisation is drawn
+      if (/^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+$/.test(proj.repo || "")) {
+        st.appendChild(document.createTextNode(" "));
+        var repo = el("a", "cd-repo", "Open the starter repository");
+        repo.href = proj.repo;
+        repo.target = "_blank";
+        repo.rel = "noopener";
+        st.appendChild(repo);
+      }
+      weekEl.appendChild(st);
+    }
 
     var ask = el("div", "cd-ask");
     ask.appendChild(rich(el("p"), wk.ask));
