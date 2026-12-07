@@ -1,5 +1,5 @@
 /* reading.js: the reading-guide template for the resource pages (see viz/registry.json): guides you step through,
-   tabs, example carousels, local forms, checklists, drills, the cloud path switch and the atlas map.
+   tabs, worked examples, local forms, checklists, drills, the cloud path switch and the atlas map.
    Everything here enhances static HTML in each page, so every page reads in full
    without JavaScript. State lives in the shell's store (FDE.get/FDE.set, already wrapped in try/catch)
    under "rd:" keys. No network calls. */
@@ -213,49 +213,6 @@
     };
     tabApis[name] = api;
     return api;
-  }
-
-  /* ---------------------------------------------------------------- example carousels */
-  function initCarousel(det) {
-    var track = det.querySelector(".rd-eg-track");
-    var slides = $$(".rd-slide", track);
-    if (slides.length < 2) return;
-    var head = document.createElement("div");
-    head.className = "rd-eg-head";
-    head.innerHTML = '<span class="rd-eg-pos num" aria-live="polite"></span>' +
-      '<button type="button" class="icon-btn" data-d="-1" aria-label="Previous example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
-      '<button type="button" class="icon-btn" data-d="1" aria-label="Next example"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
-    det.insertBefore(head, track);
-    var pos = head.querySelector(".rd-eg-pos");
-    var idx = 0;
-    function paint() {
-      pos.textContent = (idx + 1) + " of " + slides.length;
-      head.querySelector('[data-d="-1"]').disabled = idx === 0;
-      head.querySelector('[data-d="1"]').disabled = idx === slides.length - 1;
-    }
-    function goTo(i) {
-      idx = Math.max(0, Math.min(slides.length - 1, i));
-      track.scrollTo({ left: slides[idx].offsetLeft - slides[0].offsetLeft, behavior: reduced() ? "auto" : "smooth" });
-      paint();
-    }
-    head.addEventListener("click", function (e) {
-      var b = e.target.closest("button[data-d]");
-      if (b) goTo(idx + Number(b.getAttribute("data-d")));
-    });
-    track.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowRight") { e.preventDefault(); goTo(idx + 1); }
-      if (e.key === "ArrowLeft") { e.preventDefault(); goTo(idx - 1); }
-    });
-    var raf = 0;
-    track.addEventListener("scroll", function () {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(function () {
-        var w = track.clientWidth || 1;
-        var i = Math.round(track.scrollLeft / w);
-        if (i !== idx) { idx = Math.max(0, Math.min(slides.length - 1, i)); paint(); }
-      });
-    }, { passive: true });
-    paint();
   }
 
   /* ---------------------------------------------------------------- local forms (pre-mortem, blocker card) */
@@ -598,7 +555,6 @@
     $$("[data-tabs]").forEach(initTabs);
     var guides = {};
     $$("[data-guide]").forEach(function (g) { guides[g.getAttribute("data-guide")] = initGuide(g); });
-    $$("details[data-eg]").forEach(initCarousel);
     $$("[data-form]").forEach(initForm);
     initPrompts();
     initChecks();

@@ -283,3 +283,14 @@ test("no page in next/ is cut short: Delivery track carries the full week and th
   assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due by 11:59 PM/, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
   assert.doesNotMatch(html, /personas\//, "no trainer-only paths on a learner page");
 });
+
+test("reading pages: worked examples open stacked in place (no carousel), tags read as one line, Delivery track has no eyebrow labels", () => {
+  const css = read("reading.css"), js = read("reading.js"), html = read("delivery-track.html");
+  assert.doesNotMatch(js, /initCarousel|rd-eg-head/, "no carousel code");
+  assert.doesNotMatch(css, /scroll-snap-type: x mandatory/, "examples don't scroll sideways");
+  assert.match(css, /\.rd-eg-track \{ display: grid;/);
+  assert.match(css, /\.rx-egtags \.rx-wk \{ min-height: 0; padding: 0; background: none;/, "tags are text, not pills");
+  assert.doesNotMatch(html, /class="rx-k"/, "no eyebrow above a heading");
+  assert.doesNotMatch(html, /rd-eg-track"[^>]*tabindex/, "the examples list adds no extra tab stop");
+  assert.doesNotMatch(html, /wearing a (suit|lab coat)/);
+});
