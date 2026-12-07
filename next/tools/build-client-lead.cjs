@@ -73,13 +73,13 @@ function build() {
     a.push('    <ol class="cl-time" aria-label="This week’s rhythm">');
     a.push('      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>');
     a.push('      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>');
-    a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Next Monday</span><b>Delivery</b></li>');
+    a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Friday</span><b>Delivery: PR to your fork’s main</b></li>');
     a.push("    </ol>");
     a.push("  </header>");
     a.push('  <div class="cl-wait-slot" data-wait="' + w + '"></div>');
     a.push('  <div class="cl-cols">');
     a.push('    <section class="cl-blk" aria-labelledby="' + id + '-del">');
-    a.push('      <h4 id="' + id + '-del">' + ico("deliver") + "Deliver by Monday</h4>");
+    a.push('      <h4 id="' + id + '-del">' + ico("deliver") + "Deliver by Friday night</h4>");
     if (x.deliverHead) a.push('      <p class="cl-sub">' + esc(x.deliverHead) + "</p>");
     a.push('      <ul class="cl-check" data-check="' + w + '">' + x.deliverParts.map((d, i) => '<li data-i="' + i + '"><span class="cl-check-t">' + esc(d) + "</span></li>").join("") + "</ul>");
     if (x.deliverNote) a.push('      <p class="cl-sub">' + esc(x.deliverNote) + "</p>");

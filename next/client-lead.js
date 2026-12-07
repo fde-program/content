@@ -105,14 +105,14 @@
     if (mins < 36 * 60) { var hr = Math.round(mins / 60); return hr >= 18 && mins < 30 * 60 ? "about a day" : "about " + hr + " hours"; }
     return "about " + Math.round(mins / 1440) + " days";
   }
-  /* sim.js lines 164-171: Monday's ask at 9 AM, the Wednesday check-in, delivery the next Monday */
+  /* Monday's ask at 9 AM, the Wednesday check-in, and delivery Friday night: the PR to the fork's main by 11:59 PM (Charles's rule) */
   /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
      moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week. */
   function rhythm(now, w) {
     var t = now || Date.now(), d = new Date(t); d.setHours(9, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
-    var ask = d.getTime(), check = ask + 2 * 864e5, due = ask + 7 * 864e5;
+    var ask = d.getTime(), check = ask + 2 * 864e5, due = ask + 4 * 864e5 + (14 * 60 + 59) * 6e4;
     return { ask: ask, check: check, due: due, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
