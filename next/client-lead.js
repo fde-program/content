@@ -105,14 +105,15 @@
     if (mins < 36 * 60) { var hr = Math.round(mins / 60); return hr >= 18 && mins < 30 * 60 ? "about a day" : "about " + hr + " hours"; }
     return "about " + Math.round(mins / 1440) + " days";
   }
-  /* Monday's ask at 9 AM, the Wednesday check-in, and delivery Friday night: the PR to the fork's main by 11:59 PM (Charles's rule) */
+  /* Monday's ask at 9 AM (plan and break it down), tickets by email by Tuesday, and delivery Friday night: the PR to the
+     fork's main by 11:59 PM (Charles's rule, Dec 7; the lead follows the same days, fde-backend src/leads/prompts.js dayNote). */
   /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
      moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week. */
   function rhythm(now, w) {
     var t = now || Date.now(), d = new Date(t); d.setHours(9, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
-    var ask = d.getTime(), check = ask + 2 * 864e5, due = ask + 4 * 864e5 + (14 * 60 + 59) * 6e4;
+    var ask = d.getTime(), check = ask + 864e5, due = ask + 4 * 864e5 + (14 * 60 + 59) * 6e4;
     return { ask: ask, check: check, due: due, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
@@ -668,7 +669,7 @@
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
   function drawSide() {
     var w = S.sel, r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
-    var steps = [["ask", "Ask", r.ask], ["check", "Check-in", r.check], ["due", "Delivery", r.due]], order = ["ask", "check", "due"];
+    var steps = [["ask", "Plan", r.ask], ["check", "Tickets", r.check], ["due", "Delivery", r.due]], order = ["ask", "check", "due"];
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     var tasks = cur && S.data && Array.isArray(S.data.tasks) ? S.data.tasks : [];
