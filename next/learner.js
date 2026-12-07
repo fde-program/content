@@ -217,7 +217,7 @@
     // With the top bar menus (topnav.js), the lead lives under Client instead.
     if (window.FDE_LEAD_PAGE && !window.FDE_TOPNAV && nav && !nav.querySelector(".lead-nav")) {
       var lead = el("a", "lead-nav", "Client lead");
-      lead.href = ROOT + "client-lead.html";
+      lead.href = ROOT + "next/client-lead.html";
       nav.appendChild(lead);
     }
     if (idt.role === "trainer") {

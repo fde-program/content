@@ -10,7 +10,7 @@ function lead() { const box = {}; vm.runInNewContext(read("client-lead.js"), box
 
 test("AC-LEADFIX-1: the curriculum page's full ask opens the lead page's Requirements tab", () => {
   const hub = read("hub.js");
-  assert.match(hub, /class="cl-more" href="' \+ \(leadOn\(\) \? "client-lead\.html#requirements"/);
+  assert.match(hub, /class="cl-more" href="' \+ "client-lead\.html\?w=" \+ w \+ "#requirements"/);
   assert.doesNotMatch(hub, /class="cl-more" href="client-delivery\.html/);
   assert.match(read("client-lead.js"), /#requirements and #architecture their tabs/, "the lead page opens that tab from the hash");
 });

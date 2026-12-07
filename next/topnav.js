@@ -98,8 +98,8 @@
       mail.appendChild(count("email")); mail.appendChild(srCount("email"));
       out.push(chat, mail);
     }
-    // With the lead page live, the week's ask is its Requirements tab (as on the curriculum page, hub.js); before that, the client page.
-    out.push(link("nm-item", leadOn() ? "client-lead.html#requirements" : "client-delivery.html", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
+    // The week's ask is the lead page's Requirements tab (as on the curriculum page, hub.js).
+    out.push(link("nm-item", "client-lead.html#requirements", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
     return out;
   }
   function fillClient(p) {

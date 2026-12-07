@@ -109,7 +109,8 @@ class DomDocument {
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
 }
 
-const PAGE_HTML = fs.readFileSync(path.resolve(__dirname, "..", "persona-communications.html"), "utf8");
+// The old root page only forwards now; the simulation runs on the new-design page.
+const PAGE_HTML = fs.readFileSync(path.resolve(__dirname, "..", "next", "persona-communications.html"), "utf8");
 const LEARNER = { code: "SYN-LEARNER-01", name: "Synthetic Learner", role: "learner" };
 
 function brightened(color, factor) {
@@ -122,37 +123,7 @@ function filterFactor(filter) {
   return Number(match[1]) / (match[2] ? 100 : 1);
 }
 
-test("persona-owned filled CTAs keep AA contrast at rest, on hover, and with a visible focus ring in both themes", () => {
-  const surfaces = [
-    ["persona-communications.html", ".pc-send"],
-    ["client-delivery.html", ".cc-launch"],
-  ];
-  for (const [file, selector] of surfaces) {
-    const page = loadPage(file);
-    const ctas = page.doc.querySelectorAll(selector);
-    assert.ok(ctas.length > 0, `${file} must render ${selector}`);
-    for (const theme of ["light", "dark"]) {
-      if (theme === "dark") page.doc.documentElement.setAttribute("data-theme", "dark");
-      else page.doc.documentElement.removeAttribute("data-theme");
-      const styles = page.styles({ colorScheme: theme });
-      for (const cta of ctas) {
-        const label = `${file} ${selector} (${theme})`;
-        const text = hexRgb(styles.computed(cta, "color"));
-        const fill = hexRgb(styles.computed(cta, "background"));
-        assert.ok(parseFloat(styles.computed(cta, "font-size")) >= 14, `${label} keeps its 14px label`);
-        assert.ok(contrast(text, fill) >= 4.5, `${label} fell below 4.5:1 at rest`);
-
-        const factor = filterFactor(styles.computed(cta, "filter", { states: new Set(["hover"]) }));
-        assert.ok(contrast(brightened(text, factor), brightened(fill, factor)) >= 4.5, `${label} fell below 4.5:1 on hover`);
-
-        const outline = styles.computed(cta, "outline", { states: new Set(["focus-visible"]) });
-        assert.ok(outline, `${label} must draw a focus-visible outline`);
-        const [width, style] = outline.split(/\s+/);
-        assert.ok(parseFloat(width) >= 3 && style === "solid", `${label} focus outline is ${outline}`);
-      }
-    }
-  }
-});
+// Retired: this checked the old root persona and client pages' buttons (.pc-send, .cc-launch). Both pages only forward now.
 
 function mountPage({ storage = new SpyStorage({ fde_identity: JSON.stringify(LEARNER) }), query = "?simClock=accelerated", clock, html = PAGE_HTML } = {}) {
   const network = [];
@@ -579,7 +550,7 @@ test("the new-design page runs the same simulation and opens the project its lin
   const out = mountPage({ html: NEXT_HTML, storage: new SpyStorage(), query: "?project=morrowfield" });
   assert.equal(out.$("pc-auth-gate").hidden, false, "signed out: the sign-in note shows");
   assert.equal(out.$("pc-experience").hidden, true);
-  assert.match(NEXT_HTML, /href="client-delivery\.html">Return to Client Delivery to sign in/);
+  assert.match(NEXT_HTML, /href="client-lead\.html">Go to your client lead to sign in/);
   const reg = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "next", "viz", "registry.json"), "utf8"));
   const entry = reg.components.find((c) => c.id === "persona-sim");
   assert.ok(entry && entry.decision === "one-off" && entry.used_in.includes("persona-communications"));

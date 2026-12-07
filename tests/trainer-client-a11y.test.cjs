@@ -185,26 +185,4 @@ test('the trainer desk sits in the D top bar: Curriculum, then Trainer desk as t
   assert.ok(links[1].classList.contains('trainer-nav'), 'learner.js adds no second desk link');
 });
 
-test('Client Delivery has exactly one main landmark around both rendered persona states', () => {
-  const page = loadPage('client-delivery.html');
-  runInlineScripts(page, { location: { search: '' }, localStorage: storage({}) });
-  const mains = page.doc.querySelectorAll('main');
-  assert.equal(mains.length, 1);
-  const [main] = mains;
-  const heading = page.doc.querySelector('h1');
-  assert.equal(heading.textContent, 'Client Delivery');
-  assert.ok(heading.closest('main') === main, 'page heading must be inside main');
-  const tabs = page.doc.getElementById('projtabs');
-  const panel = page.doc.getElementById('panel');
-  assert.ok(tabs.closest('main') === main && panel.closest('main') === main);
-
-  const projects = tabs.querySelectorAll('.cd-proj');
-  assert.deepEqual(projects.map((button) => button.dataset.proj), ['insurance', 'payments']);
-  for (const button of projects) {
-    button.click();
-    assert.ok(button.classList.contains('on'));
-    assert.ok(panel.querySelector('h2').textContent.trim(), `${button.dataset.proj} panel renders a week title`);
-    assert.ok(panel.querySelector('.cd-eyebrow').textContent.startsWith(button.querySelector('.pj-t').textContent));
-    assert.equal(page.doc.querySelectorAll('main').length, 1, `${button.dataset.proj} state keeps one main landmark`);
-  }
-});
+// Retired: this checked the old root client-delivery.html, which only forwards to the lead page's Requirements tab now.
