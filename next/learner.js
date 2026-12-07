@@ -2,7 +2,8 @@
    The new pages reuse the current site's sign-in (../assets/js/auth.js), roster and progress sync
    (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
    This file adds what those scripts leave to the page:
-   - the avatar menu in the new top bar: who is signed in, Your progress, Your fork, Log out (auth.js skips its own badge on
+   - the avatar menu in the new top bar: who is signed in, today's AI use for learners (ai-ring.js: a ring around the
+     avatar and the exact share in the menu), Your progress, Your fork, Log out (auth.js skips its own badge on
      pages marked fde-shell=next),
    - a Trainer desk link for trainers,
    - the server's day progress mirrored into the shell's day states, so the hub and search show it,
@@ -102,6 +103,19 @@
   }
   function openFork() { lazyOpen("fork-link.js", "data-fork-link", "fde-fork-ready", "FDE_FORK"); }
   function openCloud() { lazyOpen("cloud-pick.js", "data-cloud-pick", "fde-cloud-ready", "FDE_CLOUD"); }
+  // The AI ring (ai-ring.js) loads once, from next to this script, for learners only.
+  function loadAiRing(btn, row) {
+    if (window.FDE_AI_RING) { window.FDE_AI_RING.mount(btn, row); return; }
+    if (!SELF || document.querySelector("script[data-ai-ring]")) return;
+    document.addEventListener("fde-ai-ring-ready", function go() {
+      document.removeEventListener("fde-ai-ring-ready", go);
+      if (window.FDE_AI_RING) window.FDE_AI_RING.mount(btn, row);
+    });
+    var s = document.createElement("script");
+    s.src = new URL("ai-ring.js", SELF).href;
+    s.async = true; s.setAttribute("data-ai-ring", "");
+    document.head.appendChild(s);
+  }
   function logOut() {
     try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
     location.reload();
@@ -134,15 +148,21 @@
     wt.appendChild(el("span", "av-role", role));
     who.appendChild(wt);
     menu.appendChild(who);
+    // Learners: today's AI use as a ring around the avatar and the exact share here (ai-ring.js, GET /me/progress).
+    var aiRow = null;
+    if (!ROLE_WORD[idt.role]) {
+      aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
+      menu.appendChild(aiRow);
+    }
     var prog = el("a", "nm-item av-prog");
-    prog.setAttribute("href", "index.html");
+    prog.setAttribute("href", "progress.html");
     prog.appendChild(el("b", null, "Your progress"));
-    prog.appendChild(el("span", "d", "Days you've finished, week by week"));
+    prog.appendChild(el("span", "d", "Your work, week by week"));
     menu.appendChild(prog);
     var fork = el("button", "nm-item av-fork");
     fork.type = "button";
     fork.appendChild(el("b", null, "Your fork"));
-    fork.appendChild(el("span", "d", "Link your fork in fde-program"));
+    fork.appendChild(el("span", "d", "Paste your fork's link"));
     fork.addEventListener("click", function () { setOpen(false); openFork(); });
     menu.appendChild(fork);
     var rows = [prog, fork];
@@ -172,6 +192,7 @@
       var on = menu.hidden;
       setOpen(on);
       if (on) prog.focus();
+      if (on && aiRow && window.FDE_AI_RING) window.FDE_AI_RING.refresh(false);
     });
     document.addEventListener("click", function (e) { if (!menu.hidden && !wrap.contains(e.target)) setOpen(false); });
     document.addEventListener("keydown", function (e) {
@@ -189,6 +210,7 @@
 
     bar.appendChild(wrap);                                   // the far right of the bar, after Search and the theme switch
     loadAvatar(seed);
+    if (aiRow) loadAiRing(btn, aiRow);
 
     var nav = bar.querySelector(".topnav");
     // The client lead's chat and email page (current site, client-lead.html); open-weeks.js switches it on.
