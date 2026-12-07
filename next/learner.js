@@ -133,14 +133,14 @@
     who.appendChild(wt);
     menu.appendChild(who);
     var prog = el("a", "nm-item av-prog");
-    prog.setAttribute("href", "index.html");
+    prog.setAttribute("href", "progress.html");
     prog.appendChild(el("b", null, "Your progress"));
-    prog.appendChild(el("span", "d", "Days you've finished, week by week"));
+    prog.appendChild(el("span", "d", "Your work, week by week"));
     menu.appendChild(prog);
     var fork = el("button", "nm-item av-fork");
     fork.type = "button";
     fork.appendChild(el("b", null, "Your fork"));
-    fork.appendChild(el("span", "d", "Link your fork in fde-program"));
+    fork.appendChild(el("span", "d", "Paste your fork's link"));
     fork.addEventListener("click", function () { setOpen(false); openFork(); });
     menu.appendChild(fork);
     var out = el("button", "nm-item av-out");

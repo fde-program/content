@@ -2,7 +2,8 @@
 // The signed-in avatar menu (next/learner.js) and "Your fork" (next/fork-link.js).
 // Charles, Dec 7: "instead of full name and logout can we just have an icon maybe even through dicebears with a drop
 // down for logout and ability for them to view their own progress and reports?" and, on forks: "Repo name will just
-// include their initials in front of original name no initials overlap" (forks go in the fde-program org).
+// include their initials in front of original name no initials overlap" (forks go in the fde-program org), then
+// "I think we just ask them to link their repo" (one field for the fork's link, no initials).
 // Runs the real scripts against the page model (tests/support/page-model.cjs) with a fake sign-in and a fake service.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -80,7 +81,7 @@ test("AC-AVATAR-2: the menu holds who is signed in, Your progress, Your fork and
   const rows = menu.querySelectorAll(".nm-item").map((n) => n.querySelector("b").textContent);
   assert.deepEqual(rows, ["Your progress", "Your fork", "Log out"]);
   const prog = menu.querySelector(".av-prog");
-  assert.equal(prog.getAttribute("href"), "index.html", "Your progress opens the curriculum page's week strip (no learner reports page exists yet)");
+  assert.equal(prog.getAttribute("href"), "progress.html", "Your progress opens the Your progress page");
   assert.equal(p.doc.activeElement, prog, "opening moves focus to the first row");
   menu.dispatch("keydown", { key: "ArrowDown" });
   assert.equal(p.doc.activeElement, menu.querySelector(".av-fork"));
@@ -151,18 +152,24 @@ test("AC-AVATAR-6: every new-design page with a top bar gets the menu (learner.j
 /* ---------- Your fork ---------- */
 function forkApi() { const w = {}; vm.runInNewContext(forkSrc, { window: w, document: { dispatchEvent() {} }, CustomEvent: class {} }); return w.FDE_FORK._test; }
 
-test("AC-FORK-1: a fork is fde-program/<INITIALS>-<starter>, initials prefilled from the name and checked on the page", () => {
+test("AC-FORK-1: the learner pastes their fork's link; the page checks it is in fde-program and named after the starter", () => {
   const f = forkApi();
-  assert.equal(f.initialsOf("Avery Quinn"), "AQ");
-  assert.equal(f.initialsOf("María José de la Cruz"), "MC");
-  assert.equal(f.initialsOf("Avery"), "A", "one name gives one letter, which the learner completes");
-  assert.equal(f.clean(" aq "), "AQ");
-  for (const ok of ["AQ", "abc", "WXYZ"]) assert.equal(f.valid(ok), true, ok);
-  for (const bad of ["A", "ABCDE", "A1", "A-Q", "", "../x"]) assert.equal(f.valid(bad), false, bad);
-  assert.equal(f.forkName("aq", "fde-pc-insurance-modernization"), "fde-program/AQ-fde-pc-insurance-modernization");
-  assert.equal(f.forkName("AQ", "fde-payments-service-platform"), "fde-program/AQ-fde-payments-service-platform", "weeks 6 to 10 use their own starter");
-  assert.equal(f.initialsFrom("fde-program/aq-fde-pc-insurance-modernization", "fde-pc-insurance-modernization"), "AQ");
-  assert.equal(f.initialsFrom("someone/fde-pc-insurance-modernization", "fde-pc-insurance-modernization"), "");
+  const R = "fde-pc-insurance-modernization";
+  for (const ok of ["https://github.com/fde-program/AQ-" + R, "github.com/fde-program/AQ-" + R + ".git", "www.github.com/fde-program/AQ-" + R + "/tree/dev",
+    "fde-program/AQ-" + R, "  FDE-Program/AQ-" + R + "/  ", "https://github.com/fde-program/AQ-" + R + "?tab=readme"]) {
+    assert.deepEqual({ ...f.check(ok, R) }, { fork: "fde-program/AQ-" + R }, ok);
+  }
+  assert.deepEqual({ ...f.check("fde-program/avq-" + R, R) }, { fork: "fde-program/avq-" + R }, "the name's case is kept");
+  assert.deepEqual({ ...f.check("fde-program/AQ-fde-payments-service-platform", "fde-payments-service-platform") }, { fork: "fde-program/AQ-fde-payments-service-platform" }, "weeks 6 to 10 use their own starter");
+  assert.match(f.check("", R).err, /Paste your fork's link, like github\.com\/fde-program\/AB-fde-pc-insurance-modernization/);
+  assert.match(f.check("AQ", R).err, /Paste your fork's link/);
+  assert.match(f.check("averyq/AQ-" + R, R).err, /isn't in fde-program/, "a fork in a personal account is refused");
+  assert.match(f.check("fde-program/" + R, R).err, /starter repository itself/);
+  assert.match(f.check("fde-program/AQ-other-repo", R).err, /initials, a hyphen, then fde-pc-insurance-modernization/);
+  assert.match(f.check("fde-program/-" + R, R).err, /initials, a hyphen/);
+  assert.equal(f.check("fde-program/../x", R).err && true, true, "only GitHub name characters");
+  assert.equal(f.parse("fde-program/a b"), null);
+  assert.doesNotMatch(forkSrc, /initialsOf|fk-ini/, "no initials field is left");
 });
 
 test("AC-FORK-2: the backend's answer shows as linked, not found, not a fork of the starter, or private", () => {
@@ -193,13 +200,13 @@ test("AC-FORK-3: linking sends only the fork's name to POST /leads/fork and show
   doc.dispatchEvent = (e) => events.push(e);
   vm.runInNewContext(forkSrc, win);
   await win.FDE_FORK.open();
-  const inp = doc.getElementById("fk-ini");
-  assert.equal(inp.value, "AQ", "prefilled from the name");
-  assert.match(doc.getElementById("fk-name").textContent, /fde-program\/AQ-fde-pc-insurance-modernization$/);
-  inp.value = "a"; doc.querySelector(".fk-form").dispatch("submit");
-  assert.match(doc.getElementById("fk-err").textContent, /two to four letters/, "checked before anything is sent");
+  const inp = doc.getElementById("fk-url");
+  assert.equal(inp.value, "", "nothing saved yet, so the field starts empty");
+  assert.match(doc.getElementById("fk-name").textContent, /For example github\.com\/fde-program\/AB-fde-pc-insurance-modernization$/);
+  inp.value = "averyq/AQ-fde-pc-insurance-modernization"; doc.querySelector(".fk-form").dispatch("submit");
+  assert.match(doc.getElementById("fk-err").textContent, /isn't in fde-program/, "checked before anything is sent");
   assert.equal(sent.length, 1);
-  inp.value = "avq"; doc.querySelector(".fk-form").dispatch("submit");
+  inp.value = "https://github.com/fde-program/AVQ-fde-pc-insurance-modernization"; doc.querySelector(".fk-form").dispatch("submit");
   await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
   const post = sent[1];
   assert.equal(post.url, "https://service.example/leads/fork");

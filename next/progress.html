@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<title>Your progress | FDE program</title>
+<meta name="description" content="Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and sign-offs, and AI use.">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="viz/walkthrough.css">
+</head>
+<body class="pg" data-page="progress">
+<a class="skip" href="#main">Skip to your progress</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources">Resources</a>
+      <a href="client-delivery.html">Client</a>
+      <a href="news.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="pg-wrap">
+    <div class="pg-head" id="pg-head">
+      <h1>Your progress</h1>
+      <p class="pg-sub"><span class="num" id="pg-sum">Week 1 of 10.</span> <button type="button" class="linkish pg-tourbtn" id="pg-tour" hidden>Show the tour</button></p>
+    </div>
+
+    <p class="pg-note" id="pg-note" role="note" hidden></p>
+
+    <section class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></section>
+
+    <section class="pg-card" id="pg-chart" aria-labelledby="pg-chart-h">
+      <div class="pg-card-head">
+        <h2 id="pg-chart-h">Days finished each week</h2>
+        <ul class="pg-legend" id="pg-legend" aria-label="What the marks mean"></ul>
+      </div>
+      <figure class="pg-fig">
+        <svg id="pg-svg" viewBox="0 0 640 220" role="img" aria-labelledby="pg-chart-h pg-chart-d" preserveAspectRatio="xMidYMid meet"></svg>
+        <figcaption class="sr-only" id="pg-chart-d">Bars show how many of each week's five days you finished. The dot above a bar is that week's PR to main. The table below gives the same numbers.</figcaption>
+      </figure>
+    </section>
+
+    <section class="pg-card" id="pg-weeks" aria-labelledby="pg-weeks-h">
+      <div class="pg-card-head"><h2 id="pg-weeks-h">Week by week</h2></div>
+      <div class="pg-tablewrap" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
+        <table class="pg-table" id="pg-table">
+          <thead><tr id="pg-thead"></tr></thead>
+          <tbody id="pg-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+    <noscript><p class="mat-note">Your progress needs JavaScript.</p></noscript>
+  </div>
+</main>
+
+<p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
+<footer class="site-foot">
+  <div class="pg-wrap"><p>FDE program. Each section fills in from your own work as it is recorded.</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="learner.js"></script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="open-weeks.js"></script>
+<script src="viz/walkthrough.js"></script>
+<script src="progress-data.js"></script>
+<script src="progress.js"></script>
+</body>
+</html>

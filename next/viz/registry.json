@@ -352,10 +352,19 @@
       "id": "fork-link",
       "decision": "template",
       "files": ["next/fork-link.js", "next/learner.css"],
-      "shows": "Your fork: one initials field in the brownfield popup's dialog (.bf), the fork name it builds (fde-program/<INITIALS>-<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "shows": "Your fork: one field for the fork's GitHub link or owner/name in the brownfield popup's dialog (.bf), checked on the page (owner fde-program, name ending in -<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
       "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
       "used_in": ["avatar menu", "client lead page"],
       "could_apply": ["the trainer desk's learner detail, read-only"]
+    },
+    {
+      "id": "progress-page",
+      "decision": "one-off",
+      "files": ["next/progress.html", "next/progress.css", "next/progress.js", "next/progress-data.js"],
+      "shows": "Your progress: four total tiles, a bar chart of days finished per week with a dot for that week's PR to main, and a week-by-week table (days, PR, Codex review, tickets signed off, AI requests). Sections without the learner's own records show example work under an Example label. A first-visit tour reuses the walkthrough template.",
+      "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; the other sections are example data until a learner-scoped route exists.",
+      "used_in": ["avatar menu, Your progress"],
+      "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
     }
   ]
 }

@@ -1,11 +1,13 @@
 /* fork-link.js: "Your fork" — the learner tells the platform which fork in fde-program is theirs.
    Charles, Dec 7: learners fork the starter repository into the fde-program organization (he adds them to the org),
-   and "Repo name will just include their initials in front of original name no initials overlap".
-   So a fork is named <INITIALS>-<starter repository>, for example AB-fde-pc-insurance-modernization: two to four
-   letters, upper case, then a hyphen. The learner enters their initials (prefilled from their name, editable);
-   the page builds fde-program/<INITIALS>-<starter> and sends it to the backend's POST /leads/fork, which saves it
-   and reads it on GitHub (fde-backend src/leads/index.js:119-125, src/leads/fork.js:69-77). The answer is shown as:
-   linked, not found, private, or not a fork of the starter repository.
+   and "Repo name will just include their initials in front of original name no initials overlap". Then, 9:33 AM ET:
+   "Why do you need their initials if you have their name? I think we just ask them to link their repo".
+   So the learner pastes one thing: their fork's GitHub link (github.com/fde-program/AB-<starter>) or its
+   owner/name. The page checks it before sending: the owner must be fde-program, and the name must be something,
+   a hyphen, then this week's starter repository's name (a fork in the same org can't share the starter's name).
+   It sends fde-program/<name> to the backend's POST /leads/fork, which saves it and reads it on GitHub
+   (fde-backend src/leads/index.js:119-125, src/leads/fork.js), and shows the answer as linked, not found, private,
+   or not a fork of the starter repository.
    - Opened from the avatar menu (learner.js loads this file on demand) and from the client lead page's prompt.
    - GET /leads/state gives this week's starter repository (client.repo) and the saved fork, if any.
    - A native <dialog> with the brownfield setup popup's look (learner.css .bf). Nothing here is sent anywhere else. */
@@ -13,9 +15,9 @@
   "use strict";
   var D = root.document;
   var ORG = "fde-program";
-  var INITIALS = /^[A-Za-z]{2,4}$/;
+  var PART = /^[A-Za-z0-9._-]{1,100}$/;
   var REASON = {
-    not_found: ["Not found", "There's no fde-program repository with that name yet. Fork the starter repository into fde-program and name it with your initials in front, then check again."],
+    not_found: ["Not found", "There's no fde-program repository with that name yet. Check the link, or fork the starter repository into fde-program with your initials in front of its name, then check again."],
     not_a_fork: ["Not a fork of the starter", "That repository exists in fde-program, but it isn't a fork of this week's starter repository. Fork the starter repository again with your initials in front."],
     private: ["Private", "That fork is private, so the platform can't see it. Forks in the program stay public."],
     rate_limited: ["GitHub is busy", "GitHub isn't answering right now. Your fork is saved; check again in a few minutes."],
@@ -24,18 +26,27 @@
 
   function run() { return String(root.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function ident() { try { return JSON.parse(root.localStorage.getItem("fde_identity") || "null"); } catch (e) { return null; } }
-  function initialsOf(name) {
-    var p = String(name || "").replace(/[^A-Za-z\s'-]/g, " ").trim().split(/\s+/).filter(Boolean);
-    if (!p.length) return "";
-    return (p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
+  // A pasted GitHub link (with or without its scheme, www. or .git) or "fde-program/AB-x" -> { owner, name }, else null.
+  function parse(v) {
+    var t = String(v == null ? "" : v).trim().replace(/[?#].*$/, "");
+    t = t.replace(/^[a-z]+:\/*/i, "").replace(/^(www\.)?github\.com\//i, "");
+    var p = t.split("/").filter(Boolean);
+    if (p.length < 2) return null;
+    var owner = p[0], name = p[1].replace(/\.git$/i, "");
+    return PART.test(owner) && PART.test(name) ? { owner: owner, name: name } : null;
   }
-  function clean(v) { return String(v == null ? "" : v).trim().replace(/[\s.-]+$/, "").toUpperCase(); }
-  function valid(v) { return INITIALS.test(String(v || "")); }
-  function forkName(ini, repo) { return ORG + "/" + clean(ini) + "-" + repo; }
-  // "fde-program/AB-fde-pc-insurance-modernization" -> "AB" when it follows the program's naming, else "".
-  function initialsFrom(fork, repo) {
-    var m = String(fork || "").match(/^fde-program\/([A-Za-z]{2,4})-(.+)$/i);
-    return m && m[2].toLowerCase() === String(repo || "").toLowerCase() ? m[1].toUpperCase() : "";
+  function example(repo) { return "github.com/" + ORG + "/AB-" + (repo || "starter-repository"); }
+  // What the learner typed -> { fork: "fde-program/<name>" } or { err: "what to fix" }.
+  function check(v, repo) {
+    var f = parse(v);
+    if (!f) return { err: "Paste your fork's link, like " + example(repo) + "." };
+    if (f.owner.toLowerCase() !== ORG) return { err: "That repository isn't in fde-program. Fork the starter repository into the fde-program organization, then link that fork." };
+    var n = f.name.toLowerCase(), want = String(repo || "").toLowerCase();
+    if (want && n === want) return { err: "That's the starter repository itself. Link your fork of it." };
+    if (want && (n.length <= want.length + 1 || n.slice(-(want.length + 1)) !== "-" + want)) {
+      return { err: "Your fork's name should be your initials, a hyphen, then " + repo + "." };
+    }
+    return { fork: ORG + "/" + f.name };
   }
   // The backend's answer -> one of: linked, not_found, not_a_fork, private, busy.
   function stateOf(body) {
@@ -84,11 +95,11 @@
     head.appendChild(x); dlg.appendChild(head);
 
     var body = make("div", "bf-body");
-    body.appendChild(make("p", null, "Fork the starter repository into fde-program with your initials in front of its name. Then link it here so the platform knows which fork is yours."));
+    body.appendChild(make("p", null, "Paste the link to your fork of the starter repository in fde-program, so the platform knows which fork is yours."));
     var form = make("form", "fk-form"); form.noValidate = true;
-    var lab = make("label", "fk-label", "Your initials"); lab.setAttribute("for", "fk-ini");
-    var inp = make("input", "fk-input"); inp.id = "fk-ini"; inp.type = "text"; inp.maxLength = 4;
-    inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "characters");
+    var lab = make("label", "fk-label", "Your fork's link"); lab.setAttribute("for", "fk-url");
+    var inp = make("input", "fk-input"); inp.id = "fk-url"; inp.type = "text"; inp.maxLength = 200;
+    inp.autocomplete = "off"; inp.spellcheck = false; inp.setAttribute("autocapitalize", "none"); inp.setAttribute("inputmode", "url");
     inp.setAttribute("aria-describedby", "fk-name fk-err");
     var name = make("p", "fk-name"); name.id = "fk-name";
     var err = make("p", "fk-err"); err.id = "fk-err"; err.setAttribute("aria-live", "polite");
@@ -99,14 +110,14 @@
     body.appendChild(st);
     dlg.appendChild(body);
 
-    inp.addEventListener("input", function () { paintName(); err.textContent = ""; });
+    inp.addEventListener("input", function () { err.textContent = ""; });
     form.addEventListener("submit", function (e) { e.preventDefault(); link(); });
     D.body.appendChild(dlg);
     ui = { inp: inp, name: name, err: err, go: go, st: st };
   }
   function paintName() {
-    var v = clean(ui.inp.value);
-    ui.name.textContent = repo ? "The platform looks for " + forkName(valid(v) ? v : "XX", repo) : "";
+    ui.name.textContent = "For example " + example(repo);
+    ui.inp.placeholder = example(repo);
   }
   function showState(s) {
     var st = ui.st;
@@ -123,16 +134,16 @@
   }
   async function link() {
     if (busy) return;
-    var v = clean(ui.inp.value);
-    if (!valid(v)) { ui.err.textContent = "Use two to four letters, like AB."; ui.inp.focus(); return; }
     if (!repo) { showState({ key: "error" }); return; }
-    ui.inp.value = v; busy = true; ui.go.disabled = true; ui.go.textContent = "Checking…";
-    var r = await call("/leads/fork", { fork: forkName(v, repo) });
+    var c = check(ui.inp.value, repo);
+    if (c.err) { ui.err.textContent = c.err; ui.inp.focus(); return; }
+    busy = true; ui.go.disabled = true; ui.go.textContent = "Checking…";
+    var r = await call("/leads/fork", { fork: c.fork });
     busy = false; ui.go.disabled = false; ui.go.textContent = "Link my fork";
     if (r.status === 401) return showState({ key: "unsigned" });
     if (r.status === 503 && r.body && r.body.error === "leads_disabled") return showState({ key: "closed" });
     if (!r.ok) {
-      if (r.status === 400) { ui.err.textContent = "That name doesn't work on GitHub. Use two to four letters."; return; }
+      if (r.status === 400) { ui.err.textContent = "The platform couldn't read that as a fork in fde-program. Check the link."; return; }
       return showState({ key: "error" });
     }
     var s = stateOf(r.body);
@@ -150,12 +161,12 @@
     if (!r.ok) return showState({ key: r.status === 503 || r.status === 404 ? "closed" : "error" });
     repo = (r.body.client && r.body.client.repo) || "";
     var saved = r.body.fork && r.body.fork.repo;
-    ui.inp.value = initialsFrom(saved, repo) || initialsOf(me.name);
+    ui.inp.value = saved || "";
     paintName();
     if (saved) showState({ key: "saved", repo: saved });
     ui.inp.focus();
   }
 
-  root.FDE_FORK = { open: open, _test: { initialsOf: initialsOf, clean: clean, valid: valid, forkName: forkName, initialsFrom: initialsFrom, stateOf: stateOf } };
+  root.FDE_FORK = { open: open, _test: { parse: parse, check: check, stateOf: stateOf } };
   try { D.dispatchEvent(new CustomEvent("fde-fork-ready")); } catch (e) { /* old browser */ }
 })(typeof window !== "undefined" ? window : this);
