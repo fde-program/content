@@ -74,3 +74,11 @@ test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, 
   assert.match(js, /check = ask \+ 864e5/);
   assert.match(js, /\["check", "Tickets", r\.check\]/);
 });
+
+test("AC-W1RHY-6: Week 1 is solo, so Day 5's code review is the Codex review of the end-of-week PR (Charles, Dec 7)", () => {
+  const items = lesson(5).deliverable.join(" ");
+  assert.match(items, /Codex review run on your pull request to your fork's main/);
+  for (const p of ["weeks/w01/d5.html", "next/w01d5.html", "next/w01d5-data.js"]) {
+    assert.doesNotMatch(read(p), /partner's client|your partner's\)/, p);
+  }
+});

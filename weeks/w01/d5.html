@@ -286,8 +286,8 @@ def ask(prompt):
       <section class="step" data-diagram="0" data-step="8">
         <div class="tag">Friday reference</div>
         <h2>Friday reference: the checklist before your pull request</h2>
-        <p>Use this list twice today: on your own client before you open your end-of-week pull request, and on your
-        partner's client when you review it. Each line is a question, and every "no" is a finding.</p>
+        <p>Use this list twice today: on your own client before you open your end-of-week pull request, and to check
+        each finding from its Codex review. Each line is a question, and every "no" is a finding.</p>
         <ul>
           <li><strong>Config.</strong> Is the key read only from the environment, and does the client fail loudly at boot
           without it? Are the timeout and max tokens set on purpose?</li>
@@ -406,7 +406,7 @@ def ask(prompt):
     <div class="ma-k">Friday deliverables — hand in / commit to your repo</div>
     <ul class="deliv-list check">
       <li><b>①</b> <b>Project milestone: LLM API Client.</b> A working client with config, model adapter, request builder + token budget, resilient transport, output validation, and safe logging.</li>
-      <li><b>②</b> <b>Code review, done.</b> Reviewed against the Friday reference checklist (your own client and your partner's), with comments tagged by layer.</li>
+      <li><b>②</b> <b>Code review, done.</b> Your client checked against the Friday reference checklist, then the Codex review run on your pull request to your fork's main, with each finding fixed or answered and tagged by layer.</li>
       <li><b>③</b> <b>Prompt library, submitted.</b> Your best prompts pulled into named, documented, reusable templates.</li>
       <li><b>Project:</b> open your pull request to your fork's main by 11:59 PM tonight, with the demo, your honest read of the system and your tickets. You demo it on Monday</li>
     </ul>
