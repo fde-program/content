@@ -105,9 +105,7 @@ class V3SourceReconciliationTests(unittest.TestCase):
         self.assertEqual(contract["certs"]["aip-c01"]["code"], "AIP-C01")
         self.assertEqual(contract["paths"]["gcp"]["target"], "gaipc")
         self.assertEqual(contract["certs"]["gaipc"]["name"], "Google AI Professional Certificate")
-        hub = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("AWS/GCP evidence integrated", hub)
-        self.assertNotIn("AWS/GCP evidence seam pending", hub)
+        # The old home that showed this label only forwards to next/index.html now.
 
 
 if __name__ == "__main__":

@@ -154,18 +154,7 @@ test('new scripts only write fixed markup through innerHTML', () => {
   }
 });
 
-test('client-lead.html loads roster before auth, then the AI kit and its script', () => {
-  const html = read('client-lead.html');
-  const scripts = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => path.basename(m[1]));
-  const at = (n) => scripts.indexOf(n);
-  assert.ok(at('roster.js') >= 0 && at('roster.js') < at('auth.js'));
-  assert.ok(at('auth.js') < at('ai-kit.js') && at('ai-kit.js') < at('client-lead.js'));
-  assert.ok(!/<script>(?!\s*<\/script>)/.test(html), 'no inline scripts');
-  for (const id of ['cl-gate', 'cl-app', 'cl-log', 'cl-form', 'cl-msg', 'cl-send', 'cl-signoff-go', 'cl-appeal', 'cl-signoff-result', 'cl-tasks', 'cl-flag-go']) {
-    assert.ok(html.includes(`id="${id}"`), `client-lead.html must keep #${id}`);
-  }
-  assert.match(html, /<noscript>/);
-});
+// Retired: the old root client-lead.html only forwards to next/client-lead.html now (tests/to-next.test.cjs checks the forwarders).
 
 test('auth.js wires the AI kit everywhere and the bell for signed-in people', () => {
   const src = read('assets/js/auth.js');

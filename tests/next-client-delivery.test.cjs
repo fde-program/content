@@ -26,8 +26,6 @@ function clientFrom(src) {
   vm.runInContext(src, ctx);
   return ctx.window.CLIENT;
 }
-const oldInline = /<script>\s*(\/\*[\s\S]*?\*\/\s*window\.CLIENT\s*=\s*\{[\s\S]*?\n\};)/.exec(read("client-delivery.html"));
-const OLD = clientFrom(oldInline[1]);
 const NEW = clientFrom(read("next/client-delivery-data.js"));
 
 test("the page loads the shared shell exactly as the curriculum page does", () => {
@@ -50,7 +48,7 @@ test("the top bar is the curriculum page's, with Client as the current page", ()
   assert.match(mine, /<a href="index\.html#resources" data-nav="resources">Resources<\/a>/);
   assert.match(mine, /<a href="news\.html" data-nav="news">News<\/a>/);
   assert.equal((mine.match(/aria-current/g) || []).length, 1);
-  assert.match(theirs, /<a href="client-delivery\.html">Client<\/a>/, "the curriculum page's Client link opens the new page");
+  assert.match(theirs, /<a href="client-lead\.html">Client<\/a>/, "the curriculum page's Client link opens the lead page");
   const bar = (s) => /<header class="topbar material">[\s\S]*?<nav/.exec(s)[0];
   assert.equal(bar(page), bar(hub), "same brand and top bar markup");
 });
@@ -69,16 +67,15 @@ test("no link in next/ points at the old client page or an old lesson", () => {
 test("the lessons link the client ask to that week on the lead page's Requirements tab", () => {
   for (const [id, w] of [["w01d1", 1], ["w01d3", 1], ["w02d1", 2], ["w02d5", 2]]) {
     const s = read("next/" + id + ".html");
-    assert.match(s, /<a href="client-delivery\.html">Client<\/a>/, id + " top bar");
+    assert.match(s, /<a href="client-lead\.html">Client<\/a>/, id + " top bar goes to the lead page");
     assert.match(s, new RegExp('class="lede-ask">[^\\n]*<a href="client-lead\\.html\\?w=' + w + '#requirements">'), id + " client ask");
   }
 });
 
-test("the data file carries both projects and every week of the current page, unchanged", () => {
+test("the data file carries both projects and every week (the old root page only forwards now, so this file is the source)", () => {
   assert.deepEqual(Object.keys(NEW), ["insurance", "payments"]);
   assert.deepEqual(Object.keys(NEW.insurance.weeks), ["1", "2", "3", "4", "5"]);
   assert.deepEqual(Object.keys(NEW.payments.weeks), ["6", "7", "8", "9", "10"]);
-  assert.deepEqual(JSON.parse(JSON.stringify(NEW)), JSON.parse(JSON.stringify(OLD)), "next/client-delivery-data.js and client-delivery.html have drifted");
   for (const k of Object.keys(NEW)) for (const [w, wk] of Object.entries(NEW[k].weeks)) {
     for (const f of ["title", "tie", "ask", "deliverable"]) assert.ok(wk[f], k + " week " + w + " has " + f);
     for (const f of ["handover", "dig", "stated"]) assert.ok(wk[f].length, k + " week " + w + " has " + f);

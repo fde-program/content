@@ -23,6 +23,7 @@
     git: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M18 11.2c0 3-3 3.8-9.8 5.6"/>',
     scope: '<path d="M4 7h11M4 12h7M4 17h9"/><path d="m15 15 2.5 2.5L21 13"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+    spark: '<path d="M12 3.5 13.8 9 19.5 10.5 13.8 12 12 17.5 10.2 12 4.5 10.5 10.2 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>',
     banner: '<path d="M4 10v4l3 .5V9.5zM7 9.5 18 5v14L7 14.5"/><path d="M9 15l1 4.5h2.5L12 16"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[n] + "</svg>"; }
@@ -55,9 +56,24 @@
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
   function cohortRec() { return S.cohorts.find(function (c) { return c.slug === S.cohort; }) || null; }
-  function sched() { var c = cohortRec(); return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function schedOf(c) { return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function sched() { return schedOf(cohortRec()); }
+  function schedFor(slug) { return schedOf(S.cohorts.find(function (c) { return c.slug === slug; }) || null); }
   function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
-  function cohortLearners() { return S.learners.filter(function (l) { return l.cohort === S.cohort && l.role !== "practice"; }); }
+  function cohortLearners() { return S.learners.filter(function (l) { return (S.cohort === ALL || l.cohort === S.cohort) && l.role !== "practice"; }); }
+  /* One cohort picker (trainer-additions.html section 8): the header select drives the pace map,
+     Needs you and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
+  var ALL = "__all", UAT = "UAT";
+  function hasUat() { return S.learners.some(function (l) { return l.cohort === UAT && l.role !== "practice"; }); }
+  function validCohort(v) { return v === ALL || (v === UAT && hasUat()) || S.cohorts.some(function (c) { return c.slug === v; }); }
+  /* What each pace map and Needs you reads: one group per cohort shown. */
+  function groups() {
+    var slugs = S.cohort === ALL ? S.cohorts.map(function (c) { return c.slug; }) : [S.cohort];
+    return slugs.map(function (slug) {
+      var c = S.cohorts.find(function (x) { return x.slug === slug; }) || null, sch = schedOf(c);
+      return { c: c, sch: sch, t: sch ? todayDay(sch) : 0, ls: S.learners.filter(function (l) { return l.cohort === slug && l.role !== "practice"; }) };
+    });
+  }
   /* Class days since the learner last finished anything: weekends and holidays don't count. */
   function idle(l, sch) {
     if (!l.lastActive) return null;
@@ -87,6 +103,98 @@
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
     return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
   }
+  /* The roster's "This section" column (mockup d/trainer.js sprintTicks): one tick per
+     class day of the current section, filled up to the learner's furthest day. */
+  function ticksHTML(l, t) {
+    var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, h = "";
+    for (var d = a; d <= b; d++) h += '<i class="' + (d <= f ? "done" : "") + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"></i>';
+    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + ' days done">' + h + "</span>";
+  }
+  /* What the roster table needs from the desk for one learner: pace, the section ticks and
+     last active, from the same schedule the pace map uses. Null for practice logins and
+     for cohorts with no start date yet. */
+  /* Client work by week. Mockup trainer.js:256 (roster column), :282 (Week by week), :305-307 (Deliverables).
+     A week's client work is the pull request into their fork's main, as fde-backend reads it
+     (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
+     review step yet, so merged stands where the mockup says Reviewed. */
+  var PR_WORD = { merged: ["reviewed", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
+  function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
+  function workState(prs, wk, cur) {
+    var st = prs && prs[wk];
+    if (st && PR_WORD[st]) return { s: PR_WORD[st][0], w: PR_WORD[st][1] };
+    if (wk < cur) return { s: "missing", w: "Not in" };
+    return null; // this week's isn't due until Friday
+  }
+  function workCell(l) {
+    var sch = schedFor(l.cohort), cur = sch ? weekOf(todayDay(sch)) : 0;
+    if (!cur || !l || l.role === "practice") return '<span class="muted">—</span>';
+    var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
+    if (wk < 1) return '<span class="muted">Due Friday</span>';
+    var st = workState(prs, wk, cur);
+    return '<span class="wst" data-s="' + st.s + '">W' + wk + " · " + esc(st.w) + "</span>";
+  }
+  function prMap(prog) {
+    var m = {};
+    (prog.weeks || []).forEach(function (w) { if (w.pr && w.pr.state) m[w.week] = w.pr.state; });
+    return m;
+  }
+  function prLink(pr) {
+    var t = esc(pr.title || ("Pull request " + pr.number));
+    return /^https:\/\/github\.com\//.test(String(pr.url || "")) ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">' + t + "</a>" : t;
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function signoffWord(so) {
+    if (!so) return "";
+    var w = { approved: "Signed off", changes_requested: "Changes asked for", rejected: "Not signed off" }[so.decision] || String(so.decision || "");
+    return w + (so.overridden ? " (trainer decision)" : "");
+  }
+  function weeksHTML(prog, l) {
+    if (!prog) return '<p class="dk-muted">Loading their weeks…</p>';
+    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
+    var list = (prog.weeks || []).slice().reverse(), prs = prMap(prog);
+    if (!list.length) return '<p class="dk-muted">No weeks yet.</p>';
+    return list.map(function (w) {
+      var st = workState(prs, w.week, prog.week), t = w.tickets || {}, ai = w.ai || {}, cur = w.week === prog.week;
+      var iv = cur ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
+      var body = "<h4>Pull request</h4><p>" + (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>") + "</p>" +
+        "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done · " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
+        "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
+        "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? " · about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
+      return '<details class="wk"' + (cur ? " open" : "") + '><summary><b>Week ' + w.week + "</b>" + iv +
+        '<span class="wk-s">' + ic("scope") + (t.total ? '<b class="num">' + t.done + "/" + t.total + "</b> tickets" : '<span class="dk-muted">No tickets</span>') + "</span>" +
+        '<span class="wk-s">' + ic("spark") + '<b class="num">' + (ai.n || 0) + "</b> AI</span>" +
+        (st ? '<span class="wst" data-s="' + st.s + '">' + esc(st.w) + "</span>" : "") + "</summary>" +
+        '<div class="wk-b">' + body + "</div></details>";
+    }).join("");
+  }
+  function delivHTML(prog) {
+    if (!prog) return '<p class="dk-muted">Loading…</p>';
+    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
+    var prs = prMap(prog), rows = (prog.weeks || []).slice().reverse().map(function (w) {
+      var st = workState(prs, w.week, prog.week);
+      if (!st) return "";
+      return '<li class="ld-blk"><div class="wl-top"><h3>Week ' + w.week + ' client deliverable</h3><span class="wst" data-s="' + st.s + '">' + esc(st.w) + "</span></div>" +
+        (w.pr ? "<p>" + prLink(w.pr) + "</p>" : "") + (w.signoff ? '<p class="dk-muted">' + esc(signoffWord(w.signoff)) + "</p>" : "") + "</li>";
+    }).join("");
+    return rows ? '<ul class="wl">' + rows + "</ul>" : '<p class="dk-muted">Nothing due yet. Week ' + esc(prog.week) + "’s pull request is due Friday.</p>";
+  }
+  async function loadProgress(d, l, ctx) {
+    if (!S.bridge || !S.bridge.api) return;
+    var res = await S.bridge.api("/trainer/learner/progress?id=" + encodeURIComponent(l.id)), prog;
+    if (res.ok && res.data && res.data.weeks) prog = res.data;
+    else prog = { fail: res.status === 403 ? "That learner isn’t in your cohorts." : "Could not load their weeks (" + failWord(res) + ")." };
+    var a = d.querySelector("#dk-weeks"), b = d.querySelector("#dk-deliv");
+    if (a) a.innerHTML = weeksHTML(prog, l);
+    if (b) b.innerHTML = delivHTML(prog);
+    if (ctx) { ctx.prog = prog; ctx.draw(); }
+  }
+
+  function rosterInfo(l) {
+    if (!l || l.role === "practice") return null;
+    var sch = schedFor(l.cohort), t = sch ? todayDay(sch) : 0;
+    if (!t) return null;
+    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: workCell(l), week: weekOf(t) };
+  }
 
   /* ---- render ---- */
   function defaultCohort() {
@@ -99,23 +207,38 @@
 
   function render() {
     if (!S.el) return;
-    if (!S.cohort || !S.cohorts.some(function (c) { return c.slug === S.cohort; })) S.cohort = defaultCohort();
-    var c = cohortRec(), sch = sched();
-    /* Direction D's head (d/trainer.html .tr-head): today as the kicker, the page title, then the cohort and actions */
+    if (!S.cohort || !validCohort(S.cohort)) S.cohort = defaultCohort();
+    var c = cohortRec(), sch = sched(), all = S.cohort === ALL;
+    /* Direction D's head (d/trainer.html .tr-head): today as the kicker, the page title, then the cohort and actions.
+       The select gains "All cohorts" (and UAT when someone is in no cohort): trainer-additions.html section 8. */
+    var opt = function (v, w) { return '<option value="' + esc(v) + '"' + (v === S.cohort ? " selected" : "") + ">" + esc(w) + "</option>"; };
     var head = '<div class="dk-head"><div><p class="dk-sub" id="dk-today">' + esc(fmt(S.today, true)) +
-      (c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + '</p><h1 class="dk-h" id="dk-title">Trainer desk</h1></div>' +
-      '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' +
-        S.cohorts.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x.slug === S.cohort ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>"; }).join("") + "</select></div>" : "") +
+      (all ? " · All cohorts" : S.cohort === UAT ? " · UAT" : c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + '</p><h1 class="dk-h" id="dk-title">Trainer desk</h1></div>' +
+      '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' + opt(ALL, "All cohorts") +
+        S.cohorts.map(function (x) { return opt(x.slug, x.label || x.slug); }).join("") + (hasUat() ? opt(UAT, "UAT") : "") + "</select></div>" : "") +
+      // Dates and Announce act on one cohort, so they show once one is picked.
       (c ? '<button type="button" class="btn btn-quiet" id="dk-sched">' + ic("cal") + "Dates, holidays and Zoom</button>" : "") +
       (c && TL() ? '<button type="button" class="btn btn-primary" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
+    if (all) { S.el.innerHTML = head + allHTML(); bind(); return; }
+    if (S.cohort === UAT) { S.el.innerHTML = head + '<p class="tr-msg">UAT logins aren’t in a cohort, so there’s no pace map.</p>' + undatedHTML(); bind(); return; }
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
       S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
       bind(); return;
     }
     var t = todayDay(sch);
-    S.el.innerHTML = head + sectionsHTML(sch, t) + boardHTML(sch, t) + alertsHTML(sch, t);
+    S.el.innerHTML = head + sectionsHTML(sch, t) + boardHTML(groups()[0], "") + alertsHTML(groups());
     bind();
+  }
+  /* All cohorts: one pace map per cohort with dates, then one Needs you across them. */
+  function allHTML() {
+    var gs = groups().filter(function (g) { return g.ls.length; });
+    if (!gs.length) return '<p class="tr-msg">No learners in your cohorts yet.</p>';
+    return gs.map(function (g, i) {
+      var name = esc(g.c.label || g.c.slug);
+      if (!g.sch) return '<p class="tr-msg"><b>' + name + "</b> has no start date yet. Pick it above to set one.</p>";
+      return boardHTML(g, String(i + 1), name + (g.t ? " · " + esc(dayName(Math.max(1, g.t))) : ""));
+    }).join("") + alertsHTML(gs);
   }
 
   // A cohort with no start date still lists its learners, so a trainer can switch to
@@ -149,14 +272,14 @@
       '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + '</span><span class="dk-lc-p" aria-hidden="true"><b class="' + (iv ? "on" : "") + '">I</b></span></button>';
   }
 
-  function boardHTML(sch, t) {
-    var ls = cohortLearners();
+  function boardHTML(g, key, title) {
+    var ls = g.ls, sch = g.sch, t = g.t, hid = "dk-board-h" + (key ? "-" + key : "");
     if (!ls.length) return '<p class="tr-msg">No learners in this cohort yet.</p>';
-    if (!t) return '<p class="tr-msg">This cohort starts ' + esc(fmt(sch[0], true)) + ".</p>";
+    if (!t) return '<p class="tr-msg">' + (title ? "<b>" + title + "</b> starts " : "This cohort starts ") + esc(fmt(sch[0], true)) + ".</p>";
     var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
-    var hol = (cohortRec().holidays || []);
+    var hol = ((g.c && g.c.holidays) || []);
     var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
-    var h = '<h3 class="dk-h3" id="dk-board-h">Pace map</h3><div class="dk-bd-scroll" role="region" aria-labelledby="dk-board-h" tabindex="0"><div class="dk-bd">';
+    var h = '<h3 class="dk-h3" id="' + hid + '">Pace map' + (title ? " · " + title : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
     if (below.length) h += '<div class="dk-col dk-below"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh"><b>Over a week behind</b><span>Before ' + shortDay(lo) + "</span></div></div>";
     weeks.forEach(function (wn) {
       h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? " · this week" : wn < w ? " · last week" : " · next week") + '</div><div class="dk-days">';
@@ -193,15 +316,18 @@
     if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
     return r.sort(function (a, b) { return (RANK[a.k] == null ? 9 : RANK[a.k]) - (RANK[b.k] == null ? 9 : RANK[b.k]); });
   }
-  function alertsHTML(sch, t) {
-    var ls = cohortLearners();
-    if (!ls.length || !t) return "";
-    var cards = ls.map(function (l) { return { l: l, r: reasons(l, sch, t) }; }).filter(function (x) { return x.r.length && RANK[x.r[0].k] != null; });
+  function alertsHTML(gs) {
+    gs = gs.filter(function (g) { return g.ls.length && g.t; });
+    if (!gs.length) return "";
+    var cards = [], owe = 0;
+    gs.forEach(function (g) {
+      g.ls.forEach(function (l) { var x = { l: l, r: reasons(l, g.sch, g.t) }; if (x.r.length && RANK[x.r[0].k] != null) cards.push(x); });
+      if (dIn(g.t) >= 3) owe += g.ls.filter(function (l) { return !l.weeklyInterviewDone; }).length;
+    });
     cards.sort(function (a, b) { return RANK[a.r[0].k] - RANK[b.r[0].k] || (a.l.furthestDay || 0) - (b.l.furthestDay || 0); });
     var shown = cards.slice(0, ALERT_MAX), more = cards.length - shown.length;
     var urgent = cards.filter(function (x) { return x.r[0].tone === "fault"; }).length;
     cards.forEach(function (x) { var f = x.r[0].focus; x.focus = f ? (f.change ? "change:" + f.change : "escalation:" + f.escalation) : ""; });
-    var owe = dIn(t) >= 3 ? ls.filter(function (l) { return !l.weeklyInterviewDone; }).length : 0;
     var h = '<h2 class="dk-sec-h" id="dk-alerts-h">Needs you <span class="dk-cnt">' + cards.length + "</span>" + (urgent ? '<span class="dk-cnt-f">' + ic("alert") + urgent + " urgent</span>" : "") + "</h2>";
     h += shown.length ? '<ul class="dk-al-grid" aria-labelledby="dk-alerts-h">' + shown.map(function (x) {
       var l = x.l, top = x.r[0], also = x.r[1];
@@ -211,8 +337,8 @@
         '<button type="button" class="btn secondary" data-open="' + esc(l.id) + '"' + (x.focus ? ' data-focus="' + esc(x.focus) + '"' : "") + ">" + (x.focus ? "Review" : "Details") + "</button></li>";
     }).join("") + "</ul>" : '<p class="tr-msg">Nothing needs you right now.</p>';
     var later = [];
-    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="1">' + more + " more in the roster</button>");
-    if (owe) later.push('<button type="button" class="dk-link" data-roster="1">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
+    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="behind">' + more + " more in the roster</button>");
+    if (owe) later.push('<button type="button" class="dk-link" data-roster="due">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
     if (later.length) h += '<p class="dk-later">' + later.join("") + "</p>";
     h += '<p class="dk-note">' + (S.lead && S.lead.leadsOn ? "" : "Client lead scope changes and flags show here once client leads are switched on. ") + "One-on-one asks, nudges and code review flags show here once those services are connected.</p>";
     return h;
@@ -220,12 +346,12 @@
 
   function bind() {
     var sel = S.el.querySelector("#dk-cohort");
-    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; render(); });
+    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
     ["#dk-sched", "#dk-sched2"].forEach(function (id) { var b = S.el.querySelector(id); if (b) b.addEventListener("click", function () { openSchedule(b); }); });
     S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus"))); }); });
     var bn = S.el.querySelector("#dk-banner");
     if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
-    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort); }); });
+    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
   }
 
   /* ---- dialogs ---- */
@@ -254,33 +380,169 @@
      a head with name and pace, then tabs. The rebuild keeps two: Overview and Client work,
      and a bell link about a scope change or escalation opens on Client work. */
   function tabFor(focus) { return focus ? "work" : "overview"; }
-  function learnerHTML(l, p, tab, hasLead) {
-    var on = tab === "work" ? "work" : "overview";
-    function tabBtn(key, word) {
-      return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + word + "</button>";
+  /* "Their repo" (mockup d/trainer.js, Client work tab): the fork link a learner gave the
+     platform, read by the backend (GET /trainer/leads/learner, forks[]). Commits ahead and
+     open pull requests are the only numbers it has; nothing here is guessed. */
+  var CLIENT_NAME = { "juniper-vale": "Juniper Vale", "morrowfield": "Morrowfield" };
+  var FORK_WHY = {
+    not_found: "Their fork can't be found. It may be private, renamed or deleted.",
+    private: "Their fork is private, so you can't see it.",
+    not_a_fork: "What they linked isn't a fork of this project.",
+    rate_limited: "GitHub isn't answering right now.",
+    github_unavailable: "GitHub isn't answering right now."
+  };
+  var REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+  function repoHTML(d) {
+    if (!d) return '<p class="dk-muted">Their fork can’t be read right now.</p>';
+    var fs = Array.isArray(d.forks) ? d.forks : [];
+    if (!fs.length) return '<p class="dk-muted">No fork linked yet.</p>';
+    return fs.map(function (x) {
+      var repo = String(x.repo || ""), link = REPO_RE.test(repo) ? '<a href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener noreferrer">' + esc(repo) + "</a>" : esc(repo);
+      var pulls = Array.isArray(x.pulls) ? x.pulls : [];
+      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + " · " : "") + link + "</p>";
+      if (!x.readable) return h + '<p class="dk-muted">' + esc(FORK_WHY[x.reason] || FORK_WHY.github_unavailable) + "</p></div>";
+      h += '<p class="dk-muted">Forked from the brownfield project. Only they push here; the original stays locked.</p>' +
+        '<dl class="dk-cw-stats"><div><dt>Commits ahead of the original</dt><dd>' + (Number(x.aheadBy) || 0) + "</dd></div><div><dt>Open pull requests</dt><dd>" + pulls.length + "</dd></div></dl>";
+      if (pulls.length) h += '<ul class="dk-cw-l">' + pulls.map(function (pr) {
+        return "<li>#" + (Number(pr.number) || 0) + " " + esc(pr.title) + ' <span class="dk-muted">' + esc(pr.head) + " into " + esc(pr.base) + "</span></li>";
+      }).join("") + "</ul>";
+      return h + "</div>";
+    }).join("");
+  }
+  /* The learner panel follows the mockup's drill-down, d/trainer.js drawLearner (fde-program/site-redesign-d):
+     .ld with .ld-head (name, "cohort · pace · last active", close), .tabs, then .ld-blk blocks.
+     Tabs per d/learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
+     Mock interviews and Designs show the mockup's empty state (weekly scores aren't stored yet);
+     Nudge and One-on-one need services the backend doesn't serve yet, so they stay unbuilt.
+     acc says what this trainer may do on the Access tab: { reset, move, only } (only = no overview data). */
+  function accessFor(l) {
+    var b = S.bridge || {}, me = (b.you && b.you()) || {}, lg = (b.loginOf && b.loginOf(l.id)) || l;
+    var trainer = lg.role === "trainer", self = !!me.id && lg.id === me.id;
+    return { reset: !self && !(trainer && !me.owner), move: !trainer && !self, rollback: !trainer, only: !!l._loginOnly };
+  }
+  function cohortWord(slug) { var c = S.cohorts.find(function (x) { return x.slug === slug; }); return c ? (c.label || c.slug) : (slug || "UAT"); }
+  function accessHTML(l, acc) {
+    var first = String(l.name || "").split(" ")[0];
+    var h = '<div class="ld-grid">';
+    if (acc.rollback) h += '<div class="ld-blk"><h3>Roll back reading progress</h3><p class="dk-muted">A point is saved each day they make progress. Rolling back saves what it replaces, so you can undo it here.</p>' +
+      '<p class="dk-muted" id="dk-sn-msg" role="status" aria-live="polite">Loading saved points…</p><ul class="lst" id="dk-snaps"></ul></div>';
+    h += '<div class="ld-blk">';
+    if (acc.reset) h += '<h3>Access code</h3><p>Issue a new code if they lost theirs. The old one stops working and its sessions end. Progress carries over.</p>' +
+      '<button type="button" class="btn btn-quiet btn-sm" data-do="reissue">Issue a new code</button><p class="code-out" id="dk-code-out" hidden></p>' +
+      '<h3 class="mt">Revoke</h3><p>Signs them out everywhere and stops their code. Nothing is deleted, and you can restore them from Logins.</p>' +
+      '<button type="button" class="btn btn-outline btn-sm danger" data-do="revoke">Revoke ' + esc(first) + "</button>";
+    if (acc.move) h += '<h3 class="' + (acc.reset ? "mt" : "") + '">Cohort</h3><label class="fl">Move to<select id="dk-mv">' +
+      (S.bridge && S.bridge.cohortOptions ? S.bridge.cohortOptions(l.cohort) : "") + "</select></label>";
+    if (!acc.reset && !acc.move) h += '<p class="dk-muted">You can’t change this login.</p>';
+    return h + '<p class="dk-muted" id="dk-acc-msg" role="status" aria-live="polite"></p></div></div>';
+  }
+  /* Delete their data, the last block on Access (trainer-additions.html section 6; learner-panel-draft.html,
+     Access). Opens openErase: POST /trainer/learner/erase twice, a typed phrase and a ten-second wait.
+     Never for a trainer login (the backend answers not_a_learner). */
+  function eraseBlockHTML(l) {
+    if (l.role === "trainer") return "";
+    var first = String(l.name || "").trim().split(/\s+/)[0];
+    return '<div class="ld-blk danger"><h3>Delete their data</h3><p>Removes their login, progress, answers, chats, scores, reports and AI call logs. A short record stays: name, cohort, dates, days finished and best scores. It can’t be undone.</p>' +
+      '<button type="button" class="btn btn-sm btn-danger" data-erase>Delete ' + (first ? esc(first) + "’s" : "their") + " data</button></div>";
+  }
+  /* Weekly report, its own block on Overview (trainer-additions.html section 5; learner-panel-draft.html,
+     Overview, "Weekly report"). GET /trainer/report?id= and POST /trainer/report/generate {id}
+     (fde-backend src/index.js handleTrainerReportGet / handleTrainerReportGenerate). There is no
+     route for earlier reports, so the draft's "Earlier reports" button is left out. */
+  function reportWeek(rep, l) {
+    var sch = schedFor(l.cohort), at = rep && rep.generatedAt ? new Date(rep.generatedAt) : null;
+    if (!sch || !at || isNaN(at)) return 0;
+    var day = iso(at), n = 0;
+    sch.forEach(function (d, i) { if (d <= day) n = i + 1; });
+    return n ? wk(n) : 0;
+  }
+  function reportHTML(rep, l, note) {
+    var w = rep && !rep.fail ? reportWeek(rep, l) : 0, at = rep && rep.generatedAt ? new Date(rep.generatedAt) : null;
+    var made = at && !isNaN(at) ? at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+    var h = '<div class="wl-top"><h3>Weekly report' + (w ? " · Week " + w : "") + "</h3>" + (made ? '<span class="muted" style="font-size:var(--t-label)">Made ' + esc(made) + "</span>" : "") + "</div>";
+    var list = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string" && x.trim(); }) : []; };
+    if (rep === undefined) h += '<p class="dk-muted">Loading their latest report…</p>';
+    else if (rep && rep.fail) h += '<p class="dk-muted">' + esc(rep.fail) + "</p>";
+    else if (!rep) h += '<p class="dk-muted">No report yet. One is made each week, or make one now.</p>';
+    else {
+      var wp = list(rep.weakPoints), ai = list(rep.actionItems);
+      h += "<h4>Summary</h4><p>" + esc(rep.summary || "—") + "</p>" +
+        "<h4>Weak points</h4><p>" + (wp.length ? wp.map(esc).join(" · ") : "None.") + "</p>" +
+        "<h4>Action items</h4>" + (ai.length ? "<ul>" + ai.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>None.</p>");
+    }
+    return h + '<div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" data-rep-gen>Make a new report</button></div>' +
+      '<p class="dk-muted" data-rep-msg role="status" aria-live="polite">' + esc(note || "") + "</p>";
+  }
+  async function loadReport(d, l, gen) {
+    var box = d.querySelector("#dk-rep");
+    if (!box || !S.bridge || !S.bridge.api) return;
+    var res;
+    if (gen) {
+      var b = box.querySelector("[data-rep-gen]"), m = box.querySelector("[data-rep-msg]");
+      if (b) b.disabled = true;
+      if (m) m.textContent = "Making a new report. This calls Claude and takes a few seconds…";
+      res = await S.bridge.api("/trainer/report/generate", { method: "POST", body: JSON.stringify({ id: l.id }) });
+    } else res = await S.bridge.api("/trainer/report?id=" + encodeURIComponent(l.id));
+    var rep = res.ok && res.data ? (res.data.report || null) : { fail: res.status === 403 ? "That learner isn’t in your cohorts." : gen ? "Couldn’t make a report (" + failWord(res) + ")." : "Couldn’t load their report (" + failWord(res) + ")." };
+    box.innerHTML = reportHTML(rep, l, gen && res.ok ? "New report made." : "");
+    var nb = box.querySelector("[data-rep-gen]");
+    if (nb) nb.addEventListener("click", function () { loadReport(d, l, true); });
+  }
+
+  function learnerHTML(l, p, tab, hasLead, acc) {
+    acc = acc || { reset: false, move: false, rollback: l.role !== "trainer", only: !!l._loginOnly };
+    // Tabs per learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
+    var keys = acc.only ? ["access"] : ["overview", "work", "ai", "interviews", "designs", "access"];
+    var on = keys.indexOf(tab) > -1 ? tab : keys[0];
+    var WORD = { overview: "Overview", work: "Client work", ai: "AI use", interviews: "Mock interviews", designs: "Designs", access: "Access" };
+    function tabBtn(key) {
+      return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + WORD[key] + "</button>";
     }
     function panel(key, html) {
-      return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" tabindex="0" class="dk-tabpanel"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
+      return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" tabindex="0" class="ld-body"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
     }
-    var overview = '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
-      "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
-      "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
+    var lsch = schedFor(l.cohort), lt = lsch ? todayDay(lsch) : 0, f = l.furthestDay || 0;
+    var secs = '<div class="ld-blk"><h3>Sections</h3>' + SECTIONS.map(function (s) {
+      var a = (s.a - 1) * 5 + 1, n = s.b * 5 - a + 1, done = Math.max(0, Math.min(n, f - a + 1));
+      return '<div class="dk-ld-sp" style="--pc:' + s.c + '"><span>' + esc(s.name) + ' <span class="dk-muted">' + esc(wks(s)) + '</span></span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span>' + done + "/" + n + "</span></div>";
+    }).join("") + '<p class="dk-muted">Furthest: ' + (f ? esc(dayName(f)) : "none yet") + "." + (lt ? " Cohort is on " + esc(dayName(lt)) + "." : "") + "</p></div>";
+    // Mockup trainer.js:280-284: "Week by week", one row a week, newest first, this week open. Each row
+    // holds what the backend keeps per week: tickets, AI requests, the pull request and the client's
+    // sign-off. Interview and design scores are kept as bests only, so they sit in "Scores so far" below
+    // (no mockup block; the mockup's Mock interviews and Designs tabs need weekly scores stored first).
+    var weekBlk = '<div class="ld-blk"><h3>Week by week</h3><p class="muted">Open a week to see its pull request, tickets, sign-off and AI use.</p><div id="dk-weeks">' + weeksHTML(null, l) + "</div></div>";
+    var scores = '<div class="ld-blk"><h3>Scores so far</h3><dl class="dk-facts"><div><dt>Days finished</dt><dd>' + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
       "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
+      "<div><dt>Mock interview best</dt><dd>" + score(l.interviewBest) + "</dd></div><div><dt>Pair work best</dt><dd>" + score(l.collabBest) +
+      "</dd></div><div><dt>System design best</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div>" +
       "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
-      '<h3 class="dk-h3">Best scores</h3><dl class="dk-facts"><div><dt>Mock interview</dt><dd>' + score(l.interviewBest) + "</dd></div><div><dt>Pair work</dt><dd>" + score(l.collabBest) +
-      "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
-      '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>";
-    var work = (hasLead ? '<h3 class="dk-h3">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "") +
-      '<section class="dk-blk"><h3 class="dk-h3">' + ic("git") + 'Code review</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p></section>';
-    return '<div class="dk-dlg-in"><div class="dk-dlg-top"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + esc(l.cohort) + " · " + esc(l.role) +
-      (p ? ' · <span class="dk-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + '</p></div><button type="button" class="btn secondary" data-x>Close</button></div>' +
-      '<div class="dk-tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + tabBtn("overview", "Overview") + tabBtn("work", "Client work") + "</div>" +
-      panel("overview", overview) + panel("work", work) +
-      '<div class="dk-acts"><button type="button" class="btn" data-go="report">Weekly report</button><button type="button" class="btn secondary" data-go="snaps">Saved points</button><button type="button" class="btn secondary" data-go="login">Their login</button>' +
-      (l.role === "trainer" ? "" : '<button type="button" class="btn secondary dk-danger" data-erase>Delete their data</button>') + "</div></div>";
+      '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p></div>";
+    // learner-panel-draft.html, Overview: Sections, then the Weekly report under it; Week by week beside them.
+    var rep = '<div class="ld-blk rep" id="dk-rep">' + reportHTML(undefined, l) + "</div>";
+    var overview = '<div class="ld-grid"><div>' + secs + rep + "</div>" + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
+    // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
+    // no mockup block, so it follows them.
+    var work = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
+      '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>' +
+      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>" +
+      // Client lead after Deliverables (trainer-additions.html section 2): counts and decisions, never the chat.
+      (hasLead ? '<div class="tl-box mt" id="dk-lead"></div>' : "");
+    // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
+    var aiTab = '<div id="dk-ai"><p class="dk-muted">Loading their AI use…</p></div>';
+    // Mock interviews and Designs: the mockup's empty state; only best scores are stored so far.
+    var ivTab = '<p class="empty">None yet. One mock interview a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Overview.</p>';
+    var sdTab = '<p class="empty">None yet. One design a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Overview.</p>';
+    var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
+      esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
+    return '<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + sub + '</p></div>' +
+      '<div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
+      '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
+      (acc.only ? "" : panel("overview", overview) + panel("work", work) + panel("ai", aiTab) + panel("interviews", ivTab) + panel("designs", sdTab)) +
+      panel("access", accessHTML(l, acc) + eraseBlockHTML(l)) +
+      '<p class="privacy">Learners’ Ask chats and lead chats stay private. You see progress, counts, summaries and what they submit.</p></div>';
   }
   /* Tabs per the ARIA tabs pattern: click or arrow keys move the selection. */
-  function wireTabs(d) {
+  function wireTabs(d, onPick) {
     var tabs = Array.prototype.slice.call(d.querySelectorAll('[role="tab"]'));
     function pick(t, focusIt) {
       tabs.forEach(function (x) {
@@ -291,6 +553,7 @@
         if (pnl) pnl.hidden = !sel;
       });
       if (focusIt) t.focus();
+      if (onPick) onPick(t.getAttribute("data-tab"));
     }
     tabs.forEach(function (t, i) {
       t.addEventListener("click", function () { pick(t, false); });
@@ -301,28 +564,115 @@
       });
     });
   }
-  function openLearner(id, from, focus) {
+  function openLearner(id, from, focus, tab, fallback) {
     var l = S.learners.find(function (x) { return x.id === id; });
+    if (!l && fallback && fallback.id === id) l = Object.assign({ _loginOnly: true }, fallback);
     if (!l) return;
     S.lastFocus = from || document.activeElement; S.lastId = id;
-    var sch = sched(), t = sch ? todayDay(sch) : 0, p = sch && t ? pace(l, sch, t) : null;
-    var d = dialog("dk-learner", "dk-l-h");
-    d.innerHTML = learnerHTML(l, p, tabFor(focus), !!TL());
+    var lsch = schedFor(l.cohort), t = lsch ? todayDay(lsch) : 0, p = lsch && t && !l._loginOnly ? pace(l, lsch, t) : null;
+    var d = dialog("dk-learner", "dk-l-h"), acc = accessFor(l);
+    d.innerHTML = learnerHTML(l, p, tab || tabFor(focus), !!TL(), acc);
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
-    wireTabs(d);
-    d.querySelectorAll("[data-go]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var go = b.getAttribute("data-go"); S.lastFocus = null; hide(d);
-        if (S.bridge && S.bridge[go]) S.bridge[go](l.id);
-      });
-    });
+    var snapsLoaded = false;
+    function onTab(k) { if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); } }
+    wireTabs(d, onTab);
+    wireAccess(d, l, acc);
     var eb = d.querySelector("[data-erase]");
     if (eb) eb.addEventListener("click", function () { S.lastFocus = null; hide(d); openErase(l); });
-    d.classList.add("dk-wide");
+    d.classList.add("dk-wide", "dk-full");
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
+    var sel = d.querySelector('[role="tab"][aria-selected="true"]'); if (sel) onTab(sel.getAttribute("data-tab"));
+    // The AI use tab draws from three answers as they arrive: their progress (ai), the lead (counts and
+    // flags) and /trainer/burn (injection flags). Each one redraws it.
+    var week = t ? weekOf(t) : 0;
+    var ctx = { prog: null, lead: null, draw: function () {
+      var AI = root.FDETrainerAI, box = d.querySelector("#dk-ai");
+      if (!AI || !box) return;
+      var c = ctx.lead && TL() && TL().counts ? TL().counts(ctx.lead, week) : null;
+      var ai = ctx.prog ? (ctx.prog.fail ? { fail: ctx.prog.fail } : ctx.prog.ai || { metered: false }) : null;
+      AI.renderPanel(box, ai, l, c ? c.messages + c.emails : null, c ? c.flags : [], function () {
+        var r = AI.row(l.id);
+        if (r && ai && ai.metered) { ai.limit = r.limit; ai.paused = r.paused; }
+        ctx.draw();
+      });
+    } };
+    if (!acc.only) {
+      loadProgress(d, l, ctx);
+      loadReport(d, l, false);
+      if (root.FDETrainerAI) root.FDETrainerAI.load(false).then(ctx.draw);
+    }
     var box = d.querySelector("#dk-lead");
-    if (box && TL()) TL().renderLearner(box, l, S.bridge.api, { focus: focus || null, openLog: !!focus, onChange: leadChanged });
+    if (box && TL()) TL().renderLearner(box, l, S.bridge.api, { focus: focus || null, openLog: !!focus, week: week, onChange: leadChanged, onData: function (data) {
+      var r = d.querySelector("#dk-repo"); if (r) r.innerHTML = repoHTML(data);
+      ctx.lead = data; ctx.draw();
+    } });
+  }
+  /* Access tab (mockup drawLearner, Access): saved points, a new code, revoke, move cohort.
+     Same routes and confirms the Logins and Admin tabs used before: /trainer/learner/snapshots and
+     /rollback, /auth/reset, /auth/revoke, /auth/set-cohort. */
+  function ask(msg) { return typeof root.confirm === "function" ? root.confirm(msg) : false; }
+  function failWord(res) { return (res && res.data && res.data.error) ? res.data.error : (res ? res.status : "no answer"); }
+  function snapLabel(sn) {
+    if (sn.kind === "before-rollback") return "Before a rollback on " + String(sn.at || "").slice(0, 16).replace("T", " ") + " UTC (undo)";
+    return "End of " + String(sn.snapshot || "");
+  }
+  async function loadSnaps(d, l) {
+    var msg = d.querySelector("#dk-sn-msg"), ul = d.querySelector("#dk-snaps");
+    if (!msg || !ul || !S.bridge || !S.bridge.api) return;
+    msg.textContent = "Loading saved points…"; ul.innerHTML = "";
+    var res = await S.bridge.api("/trainer/learner/snapshots?id=" + encodeURIComponent(l.id));
+    if (!res.ok) { msg.textContent = res.status === 403 ? "That learner isn't in your cohorts." : "Could not load saved points."; return; }
+    var list = (res.data.snapshots || []).slice().reverse();
+    if (!list.length) { msg.textContent = "No saved points yet. One is taken each day they have progress."; return; }
+    msg.textContent = (res.data.name || l.name) + " has " + plural(Number(res.data.daysCompleted) || 0, "day", "days") + " done now.";
+    ul.innerHTML = list.map(function (sn) {
+      return "<li><span>" + esc(snapLabel(sn)) + " · " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
+        '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back</button></li>';
+    }).join("");
+    ul.querySelectorAll("[data-snap]").forEach(function (b) {
+      b.addEventListener("click", async function () {
+        if (!ask("Roll " + l.name + "'s reading progress back to this point? What they have now is saved first, so you can undo it from this list.")) return;
+        var r = await S.bridge.api("/trainer/learner/rollback", { method: "POST", body: JSON.stringify({ id: l.id, snapshot: b.getAttribute("data-snap") }) });
+        if (!r.ok) { msg.textContent = "Could not roll back (" + failWord(r) + ")."; return; }
+        await loadSnaps(d, l);
+        msg.textContent = "Rolled back: " + r.data.from + " → " + r.data.to + " days done. It shows on their next page load.";
+        if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+      });
+    });
+  }
+  function wireAccess(d, l, acc) {
+    var out = d.querySelector("#dk-acc-msg"), say = function (t) { if (out) out.textContent = t; };
+    var re = d.querySelector('[data-do="reissue"]');
+    if (re) re.addEventListener("click", async function () {
+      if (!ask("Issue a new code for " + l.name + "? The old code stops working and its sessions end. Their reading progress, interview and system-design history carry over.")) return;
+      re.disabled = true;
+      var r = await S.bridge.api("/auth/reset", { method: "POST", body: JSON.stringify({ id: l.id }) });
+      re.disabled = false;
+      if (!r.ok) { say("Could not issue a new code (" + failWord(r) + ")."); return; }
+      var co = d.querySelector("#dk-code-out");
+      co.innerHTML = "New code for " + esc(l.name) + ': <b class="dk-code">' + esc(r.data.code) + "</b>. Share it now; it won’t be shown again.";
+      co.hidden = false;
+      if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+    });
+    var rv = d.querySelector('[data-do="revoke"]');
+    if (rv) rv.addEventListener("click", async function () {
+      if (!ask("Revoke " + l.name + "? They are signed out everywhere and their code stops working. You can restore them from Revoked on the Logins tab.")) return;
+      var r = await S.bridge.api("/auth/revoke", { method: "POST", body: JSON.stringify({ id: l.id }) });
+      if (!r.ok) { say("Could not revoke (" + failWord(r) + ")."); return; }
+      hide(d);
+      if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+      if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+    });
+    var mv = d.querySelector("#dk-mv");
+    if (mv) mv.addEventListener("change", async function () {
+      say("Saving…");
+      var r = await S.bridge.api("/auth/set-cohort", { method: "POST", body: JSON.stringify({ id: l.id, cohort: mv.value }) });
+      if (!r.ok) { say("Could not move them (" + failWord(r) + ")."); return; }
+      say("Moved to " + (mv.value ? cohortWord(mv.value) : "UAT") + ".");
+      if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+      if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+    });
   }
   /* After a trainer acts on a lead: refresh the markers, and once no scope change
      is left open for that learner, mark their scope-change bell items read. */
@@ -367,19 +717,26 @@
     if (typeof p.d1 === "number" && p.d1) out.push(p.d1 + " curriculum changes");
     return out.join(", ") + ".";
   }
+  /* The dialog follows trainer-additions.html section 6 (.dlg-in, "Stored now", the typed phrase,
+     then "Delete in 10"). The server sets the phrase and the ten-second wait (handleLearnerErase). */
   async function openErase(l) {
     var d = dialog("dk-erase", "dk-e-h"), conf = null, timer = null;
     S.lastFocus = document.activeElement;
-    d.innerHTML = '<form class="dk-dlg-in" id="dk-e-form" novalidate><h2 id="dk-e-h">Delete ' + esc(l.name) + "’s data?</h2>" +
+    d.innerHTML = '<form class="dlg-in" id="dk-e-form" novalidate><h2 id="dk-e-h">Delete ' + esc(l.name) + "’s data?</h2>" +
       '<p id="dk-e-what" aria-live="polite">Checking what’s stored…</p>' +
-      '<p class="dk-muted">This removes their login, progress, answers, chats, scores and reports, and the AI call logs tied to them. A short record stays: name, cohort, dates, days finished and best scores. It can’t be undone.</p>' +
-      '<div class="tr-field"><label for="dk-e-type">Type <b id="dk-e-phrase"></b> to confirm</label><input id="dk-e-type" autocomplete="off" disabled></div>' +
+      '<p class="muted">This removes their login, progress, answers, chats, scores and reports, and the AI call logs tied to them. A short record stays: name, cohort, dates, days finished and best scores. It can’t be undone.</p>' +
+      '<label class="fl" for="dk-e-type"><span>Type <b id="dk-e-phrase"></b> to confirm</span><input id="dk-e-type" autocomplete="off" disabled></label>' +
       '<p class="tr-err" id="dk-e-err" role="status" aria-live="polite"></p>' +
-      '<div class="dk-acts"><button type="button" class="btn secondary" data-x>Cancel</button><button type="submit" class="btn dk-danger" disabled>Delete</button></div></form>';
+      '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-x>Cancel</button><button type="submit" class="btn btn-quiet btn-danger" disabled>Delete</button></div></form>';
     var what = d.querySelector("#dk-e-what"), err = d.querySelector("#dk-e-err"), input = d.querySelector("#dk-e-type"), btn = d.querySelector('button[type="submit"]');
-    function close() { if (timer) clearTimeout(timer); hide(d); }
+    function close() { if (timer) clearInterval(timer); hide(d); }
     d.querySelector("[data-x]").addEventListener("click", close);
-    function ready() { btn.disabled = !conf || Date.now() < conf.notBefore || input.value.trim().replace(/\s+/g, " ").toLowerCase() !== conf.phrase.toLowerCase(); }
+    function ready() {
+      var left = conf ? Math.ceil((conf.notBefore - Date.now()) / 1000) : 0;
+      btn.textContent = conf && left > 0 ? "Delete in " + left : "Delete";
+      btn.disabled = !conf || left > 0 || input.value.trim().replace(/\s+/g, " ").toLowerCase() !== conf.phrase.toLowerCase();
+      if (conf && left <= 0 && timer) { clearInterval(timer); timer = null; }
+    }
     input.addEventListener("input", ready);
     d.querySelector("#dk-e-form").addEventListener("submit", async function (e) {
       e.preventDefault(); ready(); if (btn.disabled) return;
@@ -390,6 +747,7 @@
         S.learners = S.learners.filter(function (x) { return x.id !== l.id; });
         close(); render();
         if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+        if (S.bridge.reloadLogins) S.bridge.reloadLogins();
       } catch (x) { err.textContent = "The service is unavailable. Nothing was removed."; btn.disabled = false; }
     });
     show(d); input.focus();
@@ -397,10 +755,11 @@
       var r = await S.bridge.api("/trainer/learner/erase", { method: "POST", body: JSON.stringify({ id: l.id }) });
       if (!r.ok) { what.textContent = r.status === 403 ? "You can only delete learners in cohorts you train." : "Couldn’t check their data. Nothing changed."; return; }
       conf = r.data;
-      what.textContent = "Found " + eraseSummary(conf.plan || {});
+      what.textContent = "Stored now: " + eraseSummary(conf.plan || {});
       d.querySelector("#dk-e-phrase").textContent = conf.phrase;
       input.disabled = false; input.focus();
-      timer = setTimeout(ready, Math.max(0, conf.notBefore - Date.now()) + 50);
+      ready();
+      timer = setInterval(ready, 250);
     } catch (x) { what.textContent = "The service is unavailable. Nothing changed."; }
   }
 
@@ -475,7 +834,9 @@
   }
 
   root.FDETrainerDesk = {
-    mount: function (el, bridge) { S.el = el; S.bridge = bridge; S.pending = readDeepLink(); render(); refreshLead(true); },
+    mount: function (el, bridge) { S.el = el; S.bridge = bridge; S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(bridge.api); render(); refreshLead(true); },
+    /* The header's cohort: a slug, "__all" or "UAT". The roster and the AI use card follow it. */
+    cohort: function () { return S.cohort || ALL; },
     update: function (data) {
       if (data.learners) S.learners = data.learners;
       if (data.cohorts) S.cohorts = data.cohorts;
@@ -486,6 +847,7 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo }
+    rosterInfo: rosterInfo,
+    _test: { reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -120,42 +120,79 @@ function fakeDoc() {
 }
 const ok = (data) => ({ ok: true, status: 200, data: { ok: true, ...data } });
 
-test('AC-TL-QUOTE: a quoted reply from the client lead page splits the same way the page does', () => {
+// Owner decision, Dec 7: counts only. No client-lead chat or email text anywhere on the desk
+// (trainer-additions.html section 2; learner-panel-draft.html, Client work, "Client lead").
+const BODY = 'Synthetic lead body: the adjuster cap is five dollars';
+const SUBJECT = 'Synthetic subject line for the week two brief';
+const LEARNER_SAID = 'Synthetic learner reply about the gateway';
+function leadData(extra) {
+  return {
+    // An old backend still sends messages with their text: it is counted, never shown.
+    messages: [
+      { week: 2, channel: 'chat', sender: 'lead', status: 'sent', created_at: 1765100000000, body: BODY },
+      { week: 2, channel: 'chat', sender: 'learner', status: 'sent', created_at: 1765100100000, body: LEARNER_SAID, flag: 'break_attempt' },
+      { week: 2, channel: 'email', sender: 'lead', status: 'sent', created_at: 1765100200000, subject: SUBJECT, body: BODY },
+      { week: 1, channel: 'chat', sender: 'lead', status: 'sent', created_at: 1764500000000, body: BODY },
+    ],
+    items: [{ week: 2, kind: 'task', source: 'lead', status: 'done', title: 'Synthetic ticket title', body: BODY }, { week: 2, kind: 'requirement', source: 'lead', status: 'open', title: 't2' }, { week: 2, kind: 'note', source: 'brief', status: 'open' }],
+    signoffs: [], notes: [], scopeChanges: [], escalations: [],
+    ...extra,
+  };
+}
+function allText(n) {
+  const out = [n.textContent || ''];
+  for (const v of Object.values(n.attrs || {})) out.push(String(v));
+  if (n.value) out.push(String(n.value));
+  for (const c of n.children || []) out.push(allText(c));
+  return out.join('\n');
+}
+
+test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, old backend or new', async () => {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  for (const data of [
+    leadData(),
+    leadData({ messageCounts: [{ week: 2, chat: { learner: 1, lead: 1 }, email: { learner: 0, lead: 1 }, held: 0 }], flags: [{ at: 1765100100000, week: 2, channel: 'chat', sender: 'learner', flag: 'break_attempt' }] }),
+  ]) {
+    const doc = fakeDoc(), box = doc.createElement('div');
+    let seen = null;
+    await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, async () => ok(data), { week: 2, onData: (d) => { seen = d; } });
+    const text = allText(box);
+    for (const secret of [BODY, SUBJECT, LEARNER_SAID, 'adjuster', 'gateway', 'Synthetic ticket title']) assert.ok(!text.includes(secret), 'never shown: ' + secret);
+    assert.ok(box.all((n) => /\btl-lead\b/.test(n.className)).length === 1, 'one client lead block');
+    assert.match(text, /Client lead · Dana/);
+    assert.match(text, /Messages this week\s*2/);
+    assert.match(text, /Emails this week\s*1/);
+    assert.match(text, /Tickets sent\s*2/);
+    assert.match(text, /Signed off\s*1 of 2/);
+    assert.match(text, /Break attempt From Synthetic in chat, week 2\./, 'a flag is its time, kind and where');
+    assert.ok(seen, 'the raw data still reaches the panel for counting');
+    assert.equal(box.all((n) => /\btl-msg\b|\btl-quote\b|\btl-convo\b/.test(n.className)).length, 0, 'no conversation log');
+  }
+});
+
+test('AC-TL-COUNTS: counts come from messageCounts and flags, and fall back to counting old messages', () => {
   const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
-  const q = t.splitQuote('> Dana Whitfield: Can you cap spend per adjuster?\n\nYes, at $5 a day.');
-  assert.deepEqual({ ...q.quote }, { who: 'Dana Whitfield', text: 'Can you cap spend per adjuster?' });
-  assert.equal(q.text, 'Yes, at $5 a day.');
-  assert.equal(t.splitQuote('plain words').quote, null);
-  assert.equal(t.splitQuote('> not a quote line').quote, null);
+  const fresh = t.counts({ messageCounts: [{ week: 3, chat: { learner: 4, lead: 5 }, email: { learner: 1, lead: 2 }, held: 1 }, { week: 2, chat: { learner: 9, lead: 9 }, email: { learner: 0, lead: 0 }, held: 0 }], flags: [{ at: 2, week: 3, channel: 'email', sender: 'learner', flag: 'distress' }] }, 3);
+  assert.deepEqual({ week: fresh.week, messages: fresh.messages, emails: fresh.emails, held: fresh.held, flags: fresh.flags.length }, { week: 3, messages: 9, emails: 3, held: 1, flags: 1 });
+  const old = t.counts(leadData(), 2);
+  assert.deepEqual({ messages: old.messages, emails: old.emails, flags: old.flags.length }, { messages: 2, emails: 1, flags: 1 });
+  assert.equal(JSON.stringify(t.summarize(leadData().messages)).includes(BODY), false, 'the fallback keeps no text');
+  assert.equal(t.leadName(2), 'Dana');
+  assert.equal(t.leadName(7), 'Marcus');
+  assert.deepEqual({ ...t.tickets(leadData().items, 2) }, { total: 2, done: 1 });
 });
 
-test('AC-TL-CONVO: the conversation shows a quote as a quote, never as a raw "> Who:" line', async () => {
+test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit list', async () => {
   const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
   const doc = fakeDoc(), box = doc.createElement('div');
-  const api = async () => ok({ messages: [{ sender: 'learner', channel: 'chat', created_at: 1, body: '> Dana: Which model?\n\nHaiku behind the gateway.' }], items: [], signoffs: [], notes: [], scopeChanges: [], escalations: [] });
-  await L.renderLearner(box, { id: A, name: 'Mira Okafor' }, api, {});
-  const quote = box.all((n) => /\btl-quote\b/.test(n.className))[0];
-  assert.ok(quote, 'a tl-quote element');
-  assert.match(quote.textContent, /Dana/);
-  assert.match(quote.textContent, /Which model\?/);
-  const body = box.all((n) => /\btl-msg-body\b/.test(n.className))[0];
-  assert.equal(body.textContent, 'Haiku behind the gateway.');
-});
-
-test('AC-TL-PILL: open trainer flags carry a worded status pill and rows use no side stripes', async () => {
-  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
-  const doc = fakeDoc(), box = doc.createElement('div');
-  const api = async () => ok({ messages: [], items: [], signoffs: [], notes: [], scopeChanges: [], escalations: [{ esc_id: C, status: 'open', reason: 'distress', week: 1, created_at: 1 }, { esc_id: B, status: 'open', reason: 'learner_flag', week: 1, created_at: 2 }] });
-  await L.renderLearner(box, { id: A, name: 'Mira Okafor' }, api, {});
-  const pills = box.all((n) => /\btl-chip\b/.test(n.className)).map((n) => n.textContent);
+  const api = async () => ok(leadData({ escalations: [{ esc_id: C, status: 'open', reason: 'distress', week: 1, created_at: 1 }, { esc_id: B, status: 'open', reason: 'learner_flag', week: 1, created_at: 2 }] }));
+  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, {});
+  const pills = box.all((n) => /\bwst\b/.test(n.className)).map((n) => n.textContent);
   assert.ok(pills.includes('Urgent'), pills.join('|'));
   assert.ok(pills.includes('Open'), pills.join('|'));
-  const blocks = box.all((n) => /\bdk-blk\b/.test(n.className));
-  assert.ok(blocks.length >= 1, 'sections are direction D blocks');
-  const css = read('assets/css/trainer-desk.css');
-  const rule = (sel) => (css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || [, ''])[1];
-  assert.doesNotMatch(rule('.tl-row'), /border-left/);
-  assert.doesNotMatch(rule('.tl-msg--lead'), /border-left/);
+  assert.ok(box.all((n) => n.tagName === 'UL' && /\baudit\b/.test(n.className)).length >= 1, 'rows are the D .audit list');
+  const handled = box.all((n) => n.tagName === 'BUTTON' && n.textContent === 'Mark handled');
+  assert.equal(handled.length, 2, 'the trainer can still close each one');
 });
 
 test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the lead lives in Client work', () => {
@@ -171,7 +208,8 @@ test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the l
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
   const workPanel = work.slice(work.indexOf('id="dk-tab-work"'));
   assert.ok(workPanel.includes('id="dk-lead"'), 'the lead box sits in Client work');
-  assert.ok(workPanel.includes('Code review'), 'Code review sits in Client work');
+  assert.ok(workPanel.includes('Their repo'), 'Their repo sits in Client work (mockup d/trainer.js)');
+  assert.ok(workPanel.includes('Weekly code review'), 'Weekly code review sits in Client work (mockup d/trainer.js)');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
   assert.equal(D.tabFor({ change: C }), 'work');
   assert.equal(D.tabFor(null), 'overview');

@@ -70,7 +70,7 @@
     var c = clientOf(wk.w);
     var w = wk.w;
     var h = '<section class="cl" aria-labelledby="w' + w + '-cl"><h3 class="cl-h" id="w' + w + '-cl">This week with the client</h3><div class="cl-card">';
-    if (!c) return h + '<p class="cl-who">The client ask for this week is on the <a href="client-delivery.html">client page</a>.</p></div></section>';
+    if (!c) return h + '<p class="cl-who">The client ask for this week is on the <a href="client-lead.html#requirements">client page</a>.</p></div></section>';
     var p = c.p, cw = c.wk;
     if (p.label) h += '<p class="cl-who"><b>' + esc(p.label) + "</b>" + (p.short ? " " + esc(p.short) : "") + "</p>";
     var rows = "";
@@ -79,13 +79,13 @@
       (prev && prev.wk.title ? "Deliver Week " + (w - 1) + ": " + esc(prev.wk.title) + ". Then you receive this ask." : "You receive this ask.") + "</dd></div>";
     if (cw.ask) {
       rows += '<div class="cl-row cl-ask"><dt>The ask</dt><dd><q class="cl-quote">' + esc(askLine(cw.ask)) + "</q>" +
-        '<a class="cl-more" href="' + (leadOn() ? "client-lead.html#requirements" : "client-delivery.html?w=" + w) + '">Read the full ask on the client page</a></dd></div>';
+        '<a class="cl-more" href="' + "client-lead.html?w=" + w + "#requirements" + '">Read the full ask on the client page</a></dd></div>';
     }
     if (p.persona) rows += '<div class="cl-row"><dt>Talking to</dt><dd>' + esc(p.persona) + "</dd></div>";
     h += '<dl class="cl-facts">' + rows + "</dl>";
 
     // Next steps: clarify the ask, the day to work on, the delivery.
-    var lead = leadOn() ? "client-lead.html#chat" : "client-delivery.html?w=" + w;
+    var lead = leadOn() ? "client-lead.html#chat" : "client-lead.html?w=" + w + "#requirements";
     var steps = '<li><span class="step-n num" aria-hidden="true">1</span><span class="step-t"><a href="' + lead + '">Clarify the ask with your lead</a></span></li>';
     var cls = "", lbl, sub, target;
     if (nd && !nd.all && nd.w === w) {
@@ -101,7 +101,7 @@
       '<span class="sr-only">, </span><span class="step-s">' + esc(sub) + "</span></span></li>";
     if (cw.deliverable) {
       steps += '<li><span class="step-n num" aria-hidden="true">3</span><span class="step-t"><span class="step-due">Due Friday</span>' +
-        '<span class="sr-only">. </span><a class="step-s" href="client-delivery.html?w=' + w + '">What to deliver</a></span></li>';
+        '<span class="sr-only">. </span><a class="step-s" href="client-lead.html?w=' + w + '#requirements">What to deliver</a></span></li>';
     }
     h += '<h4 class="cl-sub" id="w' + w + '-next">Next steps</h4><ol class="steps" aria-labelledby="w' + w + '-next">' + steps + "</ol>";
     return h + "</div></section>";

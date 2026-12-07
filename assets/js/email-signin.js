@@ -164,44 +164,56 @@
   const INVITE_ERRORS = {
     bad_code: "That access code wasn't recognized. Check it and try again.",
     name_mismatch: "That access code doesn't match this invite. Use your own code, or ask your trainer.",
-    bad_invite: "This invite link was already used, has expired, or was locked after too many wrong codes. If you already finished setup, sign in with your email. Otherwise ask your trainer to resend the invite.",
+    bad_invite: "This invite link was already used or has expired. Each link works once, within 48 hours. If you already finished setup, sign in with your email. Otherwise ask your trainer to resend the invite.",
     invite_locked: "That was the 5th wrong access code, so this invite link is now locked. Ask your trainer to resend the invite.",
     name_shared: "Your trainer needs to add your email by hand. Sign in with your access code for now, and let your trainer know.",
     email_in_use: "This email is already tied to another login. Ask your trainer.",
+    login_has_email: "Your login already has a different email for signing in. Use that one, or ask your trainer.",
     email_signin_off: "Email sign-in isn't switched on yet. Use your access code.",
     try_later: BUSY,
   };
 
-  // #invite=…: the access code once, then the email is tied to the login.
+  // #invite=…: one press signs the learner in and ties the email to their login.
+  // Nothing is sent until the press, so a mail scanner opening the page can't use
+  // the link. Invites sent before Dec 7 answer code_needed: then the access code
+  // field appears, once.
   function inviteLink(card, token, done) {
-    const err = frame(card, "Set up email sign-in",
-      "Type the access code from your trainer, once. After this you can sign in with just your email.");
-    const label = el("label", { class: "lc-label", for: "es-invite-code" }, "Access code");
-    const inp = el("input", { id: "es-invite-code", type: "text", class: "lc-input", autocomplete: "off", spellcheck: "false", maxlength: "128" });
-    const go = el("button", { type: "button", class: "btn lc-go" }, "Finish setup");
-    card.append(label, inp, go, err);
+    let err = frame(card, "Finish setting up",
+      "Press the button to sign in. After this you can sign in with just your email.");
+    const go = el("button", { type: "button", class: "btn lc-go" }, "Sign in");
+    card.append(go, err);
+    let inp = null;
+    function askCode() {
+      err = frame(card, "Finish setting up", "This older invite needs the access code from your trainer, once. After this you can sign in with just your email.");
+      const label = el("label", { class: "lc-label", for: "es-invite-code" }, "Access code");
+      inp = el("input", { id: "es-invite-code", type: "text", class: "lc-input", autocomplete: "off", spellcheck: "false", maxlength: "128" });
+      card.append(label, inp, go, err);
+      go.textContent = "Finish setup";
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") claim(); });
+      setTimeout(() => inp.focus(), 50);
+    }
     async function claim() {
-      const code = inp.value.trim();
-      if (!code) { err.textContent = "Type your access code."; inp.focus(); return; }
+      const code = inp ? inp.value.trim() : "";
+      if (inp && !code) { err.textContent = "Type your access code."; inp.focus(); return; }
       busy(go, err, true);
-      const r = await post("/auth/email/claim", { token, code });
+      const r = await post("/auth/email/claim", inp ? { token, code } : { token });
       if (r.status === 200 && r.data && r.data.ok) { done(r.data); return; }
       busy(go, err, false);
       const why = r.data && r.data.error;
-      err.textContent = INVITE_ERRORS[why] || (r.status === 0 || r.status >= 500 ? UNAVAILABLE : INVITE_ERRORS.bad_code);
+      if (why === "code_needed" && !inp) { askCode(); return; }
+      err.textContent = INVITE_ERRORS[why] || (r.status === 0 || r.status >= 500 ? UNAVAILABLE : inp ? INVITE_ERRORS.bad_code : INVITE_ERRORS.bad_invite);
       const left = r.data && r.data.left;
       if (left > 0 && left <= 2) err.textContent += " " + left + (left === 1 ? " try" : " tries") + " left before this link locks.";
-      if (why === "invite_locked") { go.disabled = true; inp.disabled = true; }
+      if (why === "invite_locked") { go.disabled = true; if (inp) inp.disabled = true; }
       if (why === "bad_invite") {
         const b = altButton("Sign in with my email");
         b.addEventListener("click", () => emailForm(card, done));
         if (!card.querySelector(".lc-alt")) card.appendChild(b);
       }
-      inp.focus();
+      if (inp) inp.focus();
     }
     go.addEventListener("click", claim);
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") claim(); });
-    setTimeout(() => inp.focus(), 50);
+    setTimeout(() => go.focus(), 50);
   }
 
   window.FDEEmailSignin = {

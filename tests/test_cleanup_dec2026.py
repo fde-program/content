@@ -12,12 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class HubFragmentLinks(unittest.TestCase):
     def test_hub_fragment_links_land_on_a_real_hub_anchor(self):
-        hub_ids = set(re.findall(r'\bid="([^"]+)"', (ROOT / "index.html").read_text(encoding="utf-8")))
+        # index.html only forwards (keeping the #hash) to next/index.html, so a fragment must land there.
+        # "curriculum" names the whole page, which is the curriculum.
+        hub_ids = set(re.findall(r'\bid="([^"]+)"', (ROOT / "next" / "index.html").read_text(encoding="utf-8"))) | {"curriculum"}
         sources = list(ROOT.glob("*.html")) + list((ROOT / "weeks").rglob("*.html")) + list((ROOT / "assets" / "js").glob("*.js"))
         misses = []
         for path in sources:
             text = path.read_text(encoding="utf-8")
-            for frag in re.findall(r'index\.html#([A-Za-z][\w-]*)', text):
+            for frag in re.findall(r'(?<!next/)index\.html#([A-Za-z][\w-]*)', text):
                 if frag not in hub_ids:
                     misses.append(f"{path.relative_to(ROOT)} -> #{frag}")
         self.assertEqual(misses, [], f"{len(misses)} hub links name an id index.html lacks")

@@ -195,3 +195,174 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
 .dk-hd-d[aria-pressed="true"] { background: repeating-linear-gradient(135deg, var(--surface-3) 0 6px, var(--surface-2) 6px 12px); border-color: var(--text); }
 @media (max-width: 639px) { .dk-dlg.dk-wide { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
+
+/* ---- Mockup script parity (d/trainer.js): roster chips, section ticks, pace, learner sections, their repo ---- */
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.dk-ticks { display: inline-grid; grid-template-columns: repeat(var(--n, 10), 6px); gap: 2px; align-items: end; height: 16px; vertical-align: middle; }
+.dk-ticks i { height: 10px; background: var(--surface-3); border-radius: 1px; }
+.dk-ticks i.wk { margin-right: 3px; }
+.dk-ticks i.done { background: var(--text-muted); }
+.dk-ticks i.now { height: 16px; background: var(--accent); }
+.tr-pace { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
+.tr-pace::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.tr-pace[data-tone="healthy"] { color: var(--healthy); }
+.tr-pace[data-tone="degraded"] { color: var(--degraded); }
+.tr-pace[data-tone="fault"] { color: var(--fault); }
+.tr-ov th[scope="row"] { font-weight: 400; text-align: left; }
+.dk-ld-sp { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 3rem; gap: 10px; align-items: center; font-size: var(--t-small); padding: 4px 0; }
+.dk-ld-sp > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.dk-cw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+.dk-repo + .dk-repo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.dk-repo-n { margin: 0 0 4px; font-weight: 650; font-size: var(--t-small); overflow-wrap: anywhere; }
+.dk-cw-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
+.dk-cw-stats dt { font-size: var(--t-label); color: var(--text-muted); }
+.dk-cw-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dk-cw-l { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .dk-ld-sp { grid-template-columns: 1fr 3rem; } .dk-ld-sp .dk-sp-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ---------- 4. Roster, Logins, Admin and the learner panel, rebuilt on the mockup's own classes ----------
+   Copied from d/trainer.css (fde-program/site-redesign-d/d/trainer.css; line numbers there in brackets).
+   Charles, Dec 7: "whenever we're updating pages, we should always be referencing that design". */
+body[data-page="trainer"] .muted { color: var(--text-muted); }                                   /* [5] */
+.btn.danger { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 55%, transparent); } /* [8] */
+.sub-h { font-size: var(--t-small); font-weight: 650; margin: 0 0 10px; color: var(--text); }   /* [9] */
+.empty { color: var(--text-muted); padding: 24px 12px; margin: 0; }                              /* [10] */
+.card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; } /* [49] */
+.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; } /* [50] */
+.cards2 .card { margin-bottom: 16px; }
+.fl { display: grid; gap: 6px; font-size: var(--t-label); color: var(--text-muted); }          /* [52] */
+.form { display: grid; gap: 12px; }                                                               /* [53] */
+.lst, .audit { list-style: none; margin: 0; padding: 0; }                                         /* [55] */
+.lst li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); flex-wrap: wrap; font-size: var(--t-small); }
+.audit li { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
+.audit { margin-top: 10px; max-height: 360px; overflow: auto; }
+.code-out { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 12px; font-size: var(--t-small); margin: 12px 0 0; } /* [59] */
+.code-out p { margin: 0 0 8px; }
+.dk-code { font-family: var(--font-mono); font-size: var(--t-body); user-select: all; }
+.privacy { font-size: var(--t-label); color: var(--text-muted); margin: 18px 0 0; }               /* [61] */
+.row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }                         /* [323] */
+
+/* Roster tools and table [84-96] */
+.rtools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sortl { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-label); color: var(--text-muted); }
+.sortl select { min-height: 36px; }
+.rt-side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: var(--t-label); }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); margin-bottom: 16px; }
+.rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.rt th, .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }
+.rt thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
+.rt tbody th { font-weight: 600; }
+.rt input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); }
+.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; }
+.rco { display: block; font-size: var(--t-label); color: var(--text-muted); font-weight: 400; }
+.rt .linkish { min-height: 0; }
+
+/* Admin [130-142, 254] */
+.tc { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.tc label { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; font-size: var(--t-small); }
+.tc input { width: 18px; height: 18px; accent-color: var(--text); }
+.danger-card { border-color: color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
+#bk-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+#bk-step code { font-family: var(--font-mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
+.hold { position: relative; overflow: hidden; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--fault); background: transparent; color: var(--fault); font-weight: 650; font-size: var(--t-small); touch-action: none; user-select: none; }
+.hold:disabled { border-color: var(--hairline); color: var(--text-muted); cursor: not-allowed; }
+.hold .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--fault) 22%, transparent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); pointer-events: none; }
+.hold.holding .fill { transform: scaleX(1); transition: transform 10s linear; }
+.hold span { position: relative; }
+@media (prefers-reduced-motion: reduce) { .hold.holding .fill { transition: none; } }
+
+/* Learner panel (mockup .dlg-full, .ld) [256-281] */
+.dk-dlg.dk-full { width: min(1040px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; }
+@media (max-width: 639px) { .dk-dlg.dk-full { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
+.ld { padding: 20px; padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+.ld-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ld-head h2 { margin: 0 0 2px; font-size: var(--t-title); }
+.ld-head .dk-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+.ld-acts { display: flex; gap: 6px; align-items: center; }
+.ld .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); margin: 14px 0 12px; overflow-x: auto; }
+.ld .tabs button { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--t-small); font-weight: 600; min-height: 44px; padding: 0 14px; position: relative; white-space: nowrap; cursor: pointer; }
+.ld .tabs button[aria-selected="true"] { color: var(--text); }
+.ld .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px; }
+.ld .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+.ld-blk { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
+.ld-blk h3 { font-size: var(--t-small); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.ld-blk h3.mt { margin-top: 16px; }
+.ld-blk p { font-size: var(--t-small); }
+.ld-blk .dk-facts { margin-top: 0; }
+.cw .dk-ic { width: 17px; height: 17px; color: var(--text-muted); }
+.ld .lst li { padding: 6px 0; }
+
+/* 5. Week by week, Deliverables and the roster's Client work column (D mockup d/trainer.css:270-275, 311-322). */
+.ld-grid.mt { margin-top: 16px; }
+.wk { border-top: 1px solid var(--hairline); }                                                       /* [270] */
+.wk summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-small); } /* [271] */
+.wk-s { display: inline-flex; align-items: center; gap: 5px; }                                       /* [272] */
+.wk-s .dk-ic { width: 15px; height: 15px; color: var(--text-muted); }                                 /* [273] */
+.wk-b { padding: 0 0 12px; }                                                                          /* [274] */
+.wk-b h4 { font-size: var(--t-label); margin: 8px 0 6px; color: var(--text-muted); font-weight: 600; } /* [275] */
+.wk-b p { margin: 0; font-size: var(--t-small); }
+.wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); } /* [311] */
+.wst[data-s="reviewed"] { color: var(--healthy); }                                                    /* [312] */
+.wst[data-s="submitted"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }    /* [313] */
+.wst[data-s="late"] { color: var(--degraded); }                                                       /* [314] */
+.wst[data-s="missing"] { color: var(--fault); }                                                       /* [315] */
+.cw-dh { margin: 20px 0 8px; font-size: var(--t-small); }                                            /* [319] */
+.wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }                          /* [320] */
+.wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } /* [321] */
+.wl-top h3 { margin: 0; }                                                                             /* [322] */
+.wl .ld-blk p { margin: 6px 0 0; }
+.card .tr-err:empty { margin: 0; }
+
+/* 6. The desk additions approved on Dec 7: fde-program/site-redesign-d/d/trainer-additions.html (sections 1-8)
+      and d/learner-panel-draft.html. Mockup rules they reuse from d/trainer.css (line numbers in brackets),
+      then the drafts' own inline <style> rules. */
+.note { font-size: var(--t-small); color: var(--text-muted); border-left: 2px solid var(--hairline); padding-left: 10px; } /* [60] */
+.sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }                 /* [176] */
+.sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }                  /* [177] */
+.wst[data-on="on"] { color: var(--healthy); }                                                                                  /* [316] */
+.wst[data-on="watch"] { color: var(--degraded); }                                                                              /* [317] */
+.wst[data-on="off"] { color: var(--fault); }                                                                                   /* [318] */
+.dlg-in { padding: 20px; display: grid; gap: 14px; }                                                                            /* [102] */
+.dlg-in h2 { margin: 0; font-size: var(--t-title); }                                                                            /* [103] */
+.dlg-in p { margin: 0; }
+.dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }                                              /* [104] */
+@media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }                                                    /* [148] */
+/* trainer-additions.html <style> */
+.spend { display: grid; grid-template-columns: 7rem 1fr; gap: 8px; align-items: center; min-width: 11rem; }
+.spend .sp-bar { width: 100%; }
+.rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.add-row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 12px; }
+.add-row .fl { flex: 0 1 12rem; }
+.cards2.one { grid-template-columns: minmax(0, 560px); }
+.site-meter { display: grid; gap: 6px; margin: 4px 0 14px; max-width: 420px; }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
+.kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
+.kv dt { font-size: var(--t-label); color: var(--text-muted); }
+.kv dd { margin: 2px 0 0; font-weight: 650; }
+.rep h4, .tl-lead h4 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
+.rep p, .rep ul { margin: 0; font-size: var(--t-small); }
+.rep ul { padding-left: 18px; }
+/* learner-panel-draft.html <style> */
+.meter { display: grid; gap: 6px; margin: 4px 0 12px; }
+.meter b { font-size: 22px; }
+.ld-blk.danger { border-color: color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
+.ld-blk.danger h3 { color: var(--fault); }
+.btn-danger { color: var(--fault); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 50%, transparent); }
+.btn-danger:disabled { color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--hairline); }
+.empty { font-size: var(--t-small); }
+/* The client lead block's controls inside the mockup's .audit rows (section 2). */
+.tl-box.mt { margin-top: 16px; }
+.tl-lead .audit { max-height: none; }
+.tl-lead .tl-a { display: grid; gap: 6px; min-width: 0; }
+.tl-lead .tl-a p { margin: 0; }
+.tl-lead .tl-line { overflow-wrap: anywhere; }
+.tl-lead .tl-pause { align-items: center; justify-content: space-between; margin: 0 0 4px; }
+.tl-lead .tl-pause-w { margin: 0; font-size: var(--t-small); }
+.tl-lead .tl-more summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.tl-lead .tl-more[open] { display: grid; gap: 8px; }
+.tl-lead .tl-check { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); }
+.tl-lead .tl-crit { margin: 0; padding-left: 18px; font-size: var(--t-label); color: var(--text-muted); }
+.ei-bad { color: var(--fault); font-size: var(--t-label); }
+@media (max-width: 479px) { .audit li { grid-template-columns: 1fr; gap: 2px; } }

@@ -254,15 +254,19 @@ test("FDE insights is retired: no page in next/, and nothing there links to it o
   const files = fs.readdirSync(dir).filter((f) => /\.(html|js|css)$/.test(f));
   for (const f of files) assert.doesNotMatch(read(f), /fde-insights|FDE insights/, f + " still mentions FDE insights");
   assert.doesNotMatch(read("practice.js"), /function insights\(|insights: insights/, "the insights runner is gone");
+  const reg = JSON.parse(read("viz/registry.json"));
+  const all = JSON.stringify(reg);
+  assert.doesNotMatch(all, /fde-insights|insights runs/, "the template registry no longer lists it");
 });
 
 test("every page gets the same Client menu: shell.js loads open-weeks.js before the top bar when a page lacks it", () => {
   const shell = read("shell.js"), nav = read("topnav.js");
   assert.match(shell, /if \(window\.FDE_OPEN_WEEKS\) \{ add\(\); return; \}/, "pages that load open-weeks.js keep their own copy");
   assert.match(shell, /w\.src = SHELL_BASE \+ "open-weeks\.js";\n\s+w\.onload = w\.onerror = add;/, "topnav.js loads only after open-weeks.js");
-  // With the lead page live, the week's ask opens its Requirements tab, as the curriculum page's client card does (hub.js).
-  assert.match(nav, /leadOn\(\) \? "client-lead\.html#requirements" : "client-delivery\.html", "This week's client ask"/);
-  assert.match(read("hub.js"), /leadOn\(\) \? "client-lead\.html#requirements"/);
+  // The week's ask always opens the lead page's Requirements tab, as the curriculum page's client card does (hub.js).
+  assert.match(nav, /link\("nm-item", "client-lead\.html#requirements", "This week's client ask"/);
+  assert.doesNotMatch(nav, /: "client-delivery\.html"/, "no fallback to the old client page");
+  assert.match(read("hub.js"), /"client-lead\.html\?w=" \+ w \+ "#requirements"/);
   assert.match(nav, /a\[href\$="client-delivery\.html"\], a\[href\$="client-lead\.html"\]/, "the Client link becomes the menu on every page");
 });
 

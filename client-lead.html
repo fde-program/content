@@ -3,114 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Client Lead | FDE program</title>
-<link rel="stylesheet" href="assets/css/style.css?v=20261203-pnb">
-<link rel="stylesheet" href="assets/css/client-lead.css?v=20261203">
-<script src="assets/js/theme.js"></script>
+<meta name="robots" content="noindex">
+<title>Your client lead | FDE program</title>
+<!-- Retired old page. It only forwards to next/client-lead.html, keeping the address's ?query and #hash
+     for links people bookmarked or got in an email. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("next/client-lead.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=next/client-lead.html"></noscript>
+<link rel="canonical" href="next/client-lead.html">
 </head>
-<body class="cl-page">
-<a class="skip-link" href="#cl-main">Skip to the conversation</a>
-<div class="topbar">
-  <div class="topbar-left">
-    <span class="brand"><a href="index.html"><b>FDE</b> program</a></span>
-    <a class="topnav" href="index.html">Home</a>
-  </div>
-  <nav class="topbar-center" aria-label="Program">
-    <a class="topnav" href="client-delivery.html">Client Delivery</a>
-    <a class="topnav" href="persona-communications.html">Persona Comms</a>
-    <a class="topnav" href="delivery-track.html">Delivery Track</a>
-    <a class="topnav lead-nav" href="client-lead.html" aria-current="page">Client Lead</a>
-  </nav>
-  <div class="topbar-right"></div>
-</div>
-
-<main class="cl-wrap" id="cl-main" tabindex="-1">
-  <header class="cl-intro">
-    <h1>Your client lead</h1>
-    <p>Work with this week's client the way you would on a real engagement: ask questions, agree scope, and ask for sign-off when your delivery is on main. The lead is played by AI and stays in character. Your trainers can read this conversation.</p>
-  </header>
-
-  <noscript><p class="cl-gate-static">This page needs JavaScript to reach your client lead. Turn it on, or talk the week's ask through with your trainer.</p></noscript>
-
-  <section class="cl-gate" id="cl-gate" aria-live="polite" aria-labelledby="cl-gate-title">
-    <h2 id="cl-gate-title">Loading your client lead…</h2>
-    <p id="cl-gate-body"></p>
-    <p id="cl-gate-practice" hidden><a class="btn-soft" href="persona-communications.html">Open Persona Comms</a></p>
-  </section>
-
-  <div class="cl-app" id="cl-app" hidden>
-    <aside class="cl-side" aria-label="This week">
-      <section class="cl-card" aria-labelledby="cl-client">
-        <p class="cl-label"><span id="cl-week">Week 1</span></p>
-        <h2 class="cl-client" id="cl-client">Your client</h2>
-        <p class="cl-lead"><strong id="cl-lead-name">Client lead</strong><span id="cl-lead-title"></span></p>
-        <div class="cl-ask" id="cl-ask"></div>
-      </section>
-
-      <section class="cl-card" aria-labelledby="cl-tasks-h">
-        <h2 class="cl-h" id="cl-tasks-h">Your tasks</h2>
-        <p class="cl-muted" id="cl-tasks-empty" hidden>Tasks from the brief and your conversation show up here.</p>
-        <ul class="cl-tasks" id="cl-tasks"></ul>
-        <p class="cl-status" id="cl-tasks-status" role="status"></p>
-      </section>
-
-      <section class="cl-card" aria-labelledby="cl-signoff-h">
-        <h2 class="cl-h" id="cl-signoff-h">Sign-off</h2>
-        <p class="cl-muted">Ask once your end-of-week PR is on your fork's main and its review is done. The lead checks it against this week's ask.</p>
-        <label class="cl-field-label" for="cl-signoff-note">Note for the lead (optional)</label>
-        <textarea class="cl-input" id="cl-signoff-note" rows="2" maxlength="2000"></textarea>
-        <div class="cl-row">
-          <button type="button" class="btn" id="cl-signoff-go">Ask for sign-off</button>
-          <button type="button" class="btn-soft" id="cl-appeal" hidden>Appeal the decision</button>
-        </div>
-        <p class="cl-muted cl-small" id="cl-signoff-cap"></p>
-        <p class="cl-status" id="cl-signoff-status" role="status"></p>
-        <div class="cl-result" id="cl-signoff-result" tabindex="-1" hidden></div>
-        <h3 class="cl-label">This week's decisions</h3>
-        <p class="cl-muted" id="cl-signoffs-empty">No sign-off requests yet this week.</p>
-        <ul class="cl-signoffs" id="cl-signoffs"></ul>
-      </section>
-    </aside>
-
-    <section class="cl-convo" aria-labelledby="cl-convo-h">
-      <h2 class="cl-h" id="cl-convo-h">Conversation</h2>
-      <p class="cl-muted" id="cl-log-empty" hidden>Say hello and ask what matters most this week.</p>
-      <ol class="cl-log" id="cl-log" role="log" aria-label="Messages with your client lead" tabindex="0"></ol>
-
-      <form class="cl-compose" id="cl-form" novalidate>
-        <fieldset class="cl-chan">
-          <legend class="cl-label">Send as</legend>
-          <label><input type="radio" name="cl-chan" value="chat" checked> Chat</label>
-          <label><input type="radio" name="cl-chan" value="email"> Email (answered later)</label>
-        </fieldset>
-        <div id="cl-subject-row" hidden>
-          <label class="cl-field-label" for="cl-subject">Subject</label>
-          <input class="cl-input" id="cl-subject" type="text" maxlength="200" autocomplete="off">
-        </div>
-        <label class="cl-field-label" for="cl-msg">Message</label>
-        <textarea class="cl-input" id="cl-msg" rows="4" maxlength="4000" aria-describedby="cl-usage cl-send-hint"></textarea>
-        <div class="cl-row">
-          <button type="submit" class="btn" id="cl-send">Send</button>
-          <span class="cl-muted cl-small" id="cl-send-hint">Ctrl or Cmd + Enter sends.</span>
-          <span class="cl-muted cl-small" id="cl-usage"></span>
-        </div>
-        <p class="cl-status" id="cl-send-status" role="status" aria-live="polite"></p>
-      </form>
-
-      <details class="cl-flag">
-        <summary>Stuck, or something feels off? Ask a trainer to look</summary>
-        <label class="cl-field-label" for="cl-flag-note">What should they look at? (optional)</label>
-        <textarea class="cl-input" id="cl-flag-note" rows="2" maxlength="800"></textarea>
-        <div class="cl-row"><button type="button" class="btn-soft" id="cl-flag-go">Ask a trainer to look</button></div>
-        <p class="cl-status" id="cl-flag-status" role="status"></p>
-      </details>
-    </section>
-  </div>
+<body>
+<main>
+  <p>This page has moved. <a href="next/client-lead.html">Open your client lead</a>.</p>
 </main>
-
-<script src="assets/js/roster.js?v=20260706"></script>
-<script src="assets/js/auth.js"></script>
-<script src="assets/js/ai-kit.js?v=20261203"></script>
-<script src="assets/js/client-lead.js?v=20261203"></script>
 </body>
 </html>

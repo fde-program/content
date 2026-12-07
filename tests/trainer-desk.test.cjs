@@ -57,9 +57,13 @@ function eraseHarness(responses) {
   d.querySelector = sel;
   d.querySelectorAll = () => [];
   const realDoc = globalThis.document, realTimeout = globalThis.setTimeout;
+  const realInterval = globalThis.setInterval, realClear = globalThis.clearInterval;
   globalThis.document = { getElementById: () => d, activeElement: null };
-  const timers = [];
+  const timers = [], ticks = [];
   globalThis.setTimeout = (fn) => { timers.push(fn); return timers.length; };
+  // The "Delete in N" countdown (trainer-additions.html section 6) ticks on an interval; the test drives it by hand.
+  globalThis.setInterval = (fn) => { ticks.push(fn); return ticks.length; };
+  globalThis.clearInterval = () => {};
   const calls = [];
   const state = globalThis.FDETrainerDesk._test.state;
   state.el = null;
@@ -70,8 +74,8 @@ function eraseHarness(responses) {
     api: async (path, opts) => { const b = JSON.parse(opts.body); calls.push(b); return responses(b); },
   };
   return {
-    d, sel, calls, state, timers, reloaded: () => reloaded,
-    restore() { globalThis.document = realDoc; globalThis.setTimeout = realTimeout; },
+    d, sel, calls, state, timers, ticks, reloaded: () => reloaded,
+    restore() { globalThis.document = realDoc; globalThis.setTimeout = realTimeout; globalThis.setInterval = realInterval; globalThis.clearInterval = realClear; },
   };
 }
 
@@ -82,12 +86,14 @@ test('deleting a learner needs the typed phrase and the wait, then sends the con
     : { ok: true, status: 200, data: { ok: true, confirmId: 'c'.repeat(32), phrase: 'delete Synthetic Learner', notBefore, plan: { kv: 20, sessions: 2, parked: 0, langfuse: 7, d1: 0 } } });
   try {
     await globalThis.FDETrainerDesk.openErase({ id: 'L1', name: 'Synthetic Learner', role: 'learner' });
-    assert.equal(h.sel('#dk-e-what').textContent, 'Found 22 saved items on the platform, 7 AI call logs.');
+    assert.equal(h.sel('#dk-e-what').textContent, 'Stored now: 22 saved items on the platform, 7 AI call logs.');
     assert.equal(h.sel('#dk-e-phrase').textContent, 'delete Synthetic Learner');
     const input = h.sel('#dk-e-type'), btn = h.sel('button[type="submit"]');
     input.value = 'delete synthetic  learner';
     await input.fire('input');
     assert.equal(btn.disabled, true, 'still inside the ten-second hold');
+    assert.match(btn.textContent, /^Delete in \d+$/, 'the button counts down the hold');
+    assert.equal(h.ticks.length, 1, 'one countdown ticker');
     await h.sel('#dk-e-form').fire('submit');
     assert.equal(h.calls.length, 1, 'nothing sent before the hold ends');
     h.calls.length = 0;
