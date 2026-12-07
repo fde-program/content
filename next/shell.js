@@ -370,6 +370,18 @@
     initTopbar();
     loadTopnav();
     loadAsk();
+    footPrivacy();
+  }
+  /* Every page footer links the privacy notice (privacy.html, beside this file). */
+  function footPrivacy() {
+    var box = document.querySelector(".site-foot > div");
+    if (!box || box.querySelector("[data-foot-privacy]")) return;
+    var p = document.createElement("p");
+    var a = document.createElement("a");
+    a.className = "linkish"; a.href = SHELL_BASE + "privacy.html"; a.textContent = "Privacy";
+    a.setAttribute("data-foot-privacy", "");
+    if (document.body.getAttribute("data-page") === "privacy") a.setAttribute("aria-current", "page");
+    p.appendChild(a); box.appendChild(p);
   }
   /* Top bar menus (topnav.css, topnav.js): Resources and Client dropdowns, unread counts, the phone sheet. */
   window.FDE_TOPNAV = true;   // read by learner.js: the Client menu replaces its single lead link

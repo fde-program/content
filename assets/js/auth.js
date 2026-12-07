@@ -124,7 +124,11 @@
         '<input id="fde-access-code" type="text" class="lc-input" autocomplete="off" spellcheck="false" maxlength="128" aria-describedby="login-error">' +
         '<button class="btn lc-go" type="button">Sign in</button>' +
         '<div class="lc-err" id="login-error" role="status" aria-live="polite"></div>' +
+        '<p class="lc-privacy"><a></a></p>' +
       '</div>';
+    // The privacy notice is readable before signing in (that page loads no sign-in).
+    const pv = o.querySelector(".lc-privacy a");
+    if (pv) { pv.href = AUTH_BASE + "../../next/privacy.html"; pv.textContent = "How we use your data"; }
     document.body.appendChild(o);
     Array.from(document.body.children).forEach(node => {
       if (node === o || node.tagName === "SCRIPT") return;
@@ -148,7 +152,7 @@
       // The card can switch to the email form (email-signin.js), so look up what is
       // focusable now rather than trusting the first two fields.
       let focusable = typeof o.querySelectorAll === "function"
-        ? Array.from(o.querySelectorAll("input, button")).filter(node => !node.disabled)
+        ? Array.from(o.querySelectorAll("input, button, a[href]")).filter(node => !node.disabled)
         : [];
       if (!focusable.length) focusable = [inp, go].filter(node => !node.disabled);
       if (!focusable.length) { e.preventDefault(); return; }
