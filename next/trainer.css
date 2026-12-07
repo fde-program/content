@@ -195,3 +195,27 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
 .dk-hd-d[aria-pressed="true"] { background: repeating-linear-gradient(135deg, var(--surface-3) 0 6px, var(--surface-2) 6px 12px); border-color: var(--text); }
 @media (max-width: 639px) { .dk-dlg.dk-wide { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
+
+/* ---- Mockup script parity (d/trainer.js): roster chips, section ticks, pace, learner sections, their repo ---- */
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.dk-ticks { display: inline-grid; grid-template-columns: repeat(var(--n, 10), 6px); gap: 2px; align-items: end; height: 16px; vertical-align: middle; }
+.dk-ticks i { height: 10px; background: var(--surface-3); border-radius: 1px; }
+.dk-ticks i.wk { margin-right: 3px; }
+.dk-ticks i.done { background: var(--text-muted); }
+.dk-ticks i.now { height: 16px; background: var(--accent); }
+.tr-pace { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
+.tr-pace::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.tr-pace[data-tone="healthy"] { color: var(--healthy); }
+.tr-pace[data-tone="degraded"] { color: var(--degraded); }
+.tr-pace[data-tone="fault"] { color: var(--fault); }
+.tr-ov th[scope="row"] { font-weight: 400; text-align: left; }
+.dk-ld-sp { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 3rem; gap: 10px; align-items: center; font-size: var(--t-small); padding: 4px 0; }
+.dk-ld-sp > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.dk-cw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
+.dk-repo + .dk-repo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.dk-repo-n { margin: 0 0 4px; font-weight: 650; font-size: var(--t-small); overflow-wrap: anywhere; }
+.dk-cw-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
+.dk-cw-stats dt { font-size: var(--t-label); color: var(--text-muted); }
+.dk-cw-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dk-cw-l { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .dk-ld-sp { grid-template-columns: 1fr 3rem; } .dk-ld-sp .dk-sp-bar { grid-column: 1 / -1; grid-row: 2; } }

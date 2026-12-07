@@ -160,9 +160,11 @@
       if (!keepStatus) say("");
       if (!res.ok) {
         body.appendChild(el(doc, "p", "dk-muted", res.status === 404 ? "No client lead to show for this learner yet." : failWord(res, "Couldn't load the client lead.")));
+        if (typeof opts.onData === "function") opts.onData(null);
         return;
       }
       draw(res.data || {});
+      if (typeof opts.onData === "function") opts.onData(res.data || {});
     }
 
     function section(title, count) {

@@ -171,7 +171,8 @@ test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the l
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
   const workPanel = work.slice(work.indexOf('id="dk-tab-work"'));
   assert.ok(workPanel.includes('id="dk-lead"'), 'the lead box sits in Client work');
-  assert.ok(workPanel.includes('Code review'), 'Code review sits in Client work');
+  assert.ok(workPanel.includes('Their repo'), 'Their repo sits in Client work (mockup d/trainer.js)');
+  assert.ok(workPanel.includes('Weekly code review'), 'Weekly code review sits in Client work (mockup d/trainer.js)');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
   assert.equal(D.tabFor({ change: C }), 'work');
   assert.equal(D.tabFor(null), 'overview');

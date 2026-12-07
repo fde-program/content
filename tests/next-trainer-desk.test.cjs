@@ -88,3 +88,78 @@ test('AC-TDESK-6: the tabs, cards and tables take the mockup look', () => {
   assert.match(css, /\.dk-al \{[^}]*border-top: 3px solid var\(--tone/, 'Needs you cards with a top rule (d/trainer.css .al)');
   assert.match(css, /\.dk-dlg::backdrop \{ background: var\(--scrim\); \}/, 'dialogs (d/trainer.css .dlg)');
 });
+
+// AC-TDESK-7..11: behaviour checked against the mockup's script, d/trainer.js (Dec 7). Only what the
+// backend already serves is built: pace, section ticks and last active come from /trainer/overview
+// (furthestDay, lastActive, weeklyInterviewDone) and the cohort's dates; the fork from
+// /trainer/leads/learner (forks[]). Nudges, one-on-ones, weekly designs, deliverable reviews and the
+// code review have no service yet and stay unbuilt.
+function freshDesk() {
+  delete require.cache[require.resolve('../assets/js/trainer-desk.js')];
+  require('../assets/js/trainer-desk.js');
+  const D = globalThis.FDETrainerDesk;
+  Object.assign(D._test.state, { cohorts: [{ slug: 'C12', label: 'Cohort 12', start: '2026-12-07', holidays: [] }, { slug: 'C14', label: 'Cohort 14' }], cohort: 'C12', today: '2026-12-10' });
+  return D;
+}
+
+test('AC-TDESK-7: the roster gets pace, the section ticks and last active from the desk (mockup renderRoster)', () => {
+  const D = freshDesk();
+  const on = D.rosterInfo({ id: 'a', name: 'A B', role: 'learner', cohort: 'C12', furthestDay: 4, lastActive: '2026-12-10' });
+  assert.deepEqual([on.pace.k, on.pace.w, on.last], ['on', 'On pace', 'Today']);
+  assert.match(on.ticks, /role="img" aria-label="Foundation AI Engineering: 4 of 10 days done"/);
+  assert.equal((on.ticks.match(/<i class="done/g) || []).length, 4, 'one filled tick per finished day');
+  assert.equal((on.ticks.match(/ now"/g) || []).length, 1, 'today is marked once');
+  const behind = D.rosterInfo({ id: 'b', name: 'C D', role: 'learner', cohort: 'C12', furthestDay: 1, lastActive: '2026-12-10' });
+  assert.equal(behind.pace.k, 'behind');
+  assert.equal(D.rosterInfo({ id: 'p', name: 'Practice', role: 'practice', cohort: 'C12', furthestDay: 1 }), null, 'practice logins get no pace');
+  assert.equal(D.rosterInfo({ id: 'c', name: 'E F', role: 'learner', cohort: 'C14', furthestDay: 1 }), null, 'no start date, no pace');
+});
+
+test('AC-TDESK-8: roster filter chips, and Needs you opens the roster filtered (mockup data-filter)', () => {
+  for (const [f, word] of [['all', 'Everyone'], ['behind', 'Behind or inactive'], ['due', 'Mock interview due']]) {
+    assert.match(page, new RegExp('class="chip" data-ovf="' + f + '" aria-pressed="(true|false)">' + word + '<'), word);
+  }
+  assert.match(page, /<th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col">Mock interview this week<\/th>/);
+  assert.match(page, /roster: function \(cohort, filter\) \{\n\s+if \(filter === "behind" \|\| filter === "due"\) setOvFilter\(filter\);/);
+  assert.match(page, /deskUpdate\(\);\s+\/\/ the desk first/, 'the roster renders after the desk has the dates');
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /data-roster="behind">' \+ more \+ " more in the roster/);
+  assert.match(desk, /data-roster="due">' \+ ic\("mic"\) \+ owe/);
+  assert.match(desk, /S\.bridge\.roster\(S\.cohort, b\.getAttribute\("data-roster"\)\)/);
+});
+
+test('AC-TDESK-9: the learner Overview shows each section\'s progress (mockup drawLearner, Sections)', () => {
+  const D = freshDesk();
+  globalThis.FDETrainerLeads = { forLearner: () => ({ changes: [], escalations: [], markers: [], scope: false }), urgent: () => false };
+  const html = D._test.learnerHTML({ id: 'a', name: 'A B', role: 'learner', cohort: 'C12', furthestDay: 12 }, null, 'overview', true);
+  assert.match(html, /<h3 class="dk-h3">Sections<\/h3>/);
+  assert.match(html, /Foundation AI Engineering <span class="dk-muted">Weeks 1–2<\/span><\/span><span class="dk-sp-bar"><i style="width:100%"><\/i><\/span><span>10\/10</);
+  assert.match(html, /Agentic Systems <span class="dk-muted">Weeks 3–5<\/span><\/span><span class="dk-sp-bar"><i style="width:13%"><\/i><\/span><span>2\/15</);
+  assert.match(html, /Furthest: Week 3, Day 2\. Cohort is on Week 1, Day 4\./);
+});
+
+test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and nothing guessed (mockup Client work)', () => {
+  const D = freshDesk();
+  const r = D._test.repoHTML;
+  assert.match(r(null), /can’t be read right now/);
+  assert.match(r({ forks: [] }), /No fork linked yet\./);
+  const ok = r({ forks: [{ client: 'juniper-vale', repo: 'fde-program/AB-fde-pc-insurance-modernization', readable: true, aheadBy: 7,
+    pulls: [{ number: 3, title: 'Claims intake <b>', head: 'feat/intake', base: 'main' }] }] });
+  assert.match(ok, /Juniper Vale · <a href="https:\/\/github\.com\/fde-program\/AB-fde-pc-insurance-modernization" target="_blank" rel="noopener noreferrer">/);
+  assert.match(ok, /<dt>Commits ahead of the original<\/dt><dd>7<\/dd>/);
+  assert.match(ok, /<dt>Open pull requests<\/dt><dd>1<\/dd>/);
+  assert.match(ok, /#3 Claims intake &lt;b&gt; <span class="dk-muted">feat\/intake into main<\/span>/, 'learner-written titles are escaped');
+  const bad = r({ forks: [{ client: 'morrowfield', repo: 'javascript:alert(1)', readable: false, reason: 'private' }] });
+  assert.doesNotMatch(bad, /<a /, 'no link unless it is owner/repo');
+  assert.match(bad, /Their fork is private, so you can't see it\./);
+  const leads = read('assets/js/trainer-leads.js');
+  assert.match(leads, /draw\(res\.data \|\| \{\}\);\n\s+if \(typeof opts\.onData === "function"\) opts\.onData\(res\.data \|\| \{\}\);/, 'one fetch feeds the lead and the repo');
+  assert.match(leads, /opts\.onData\(null\);/);
+});
+
+test('AC-TDESK-11: the new parts take the mockup look', () => {
+  const css = read('next/trainer.css');
+  for (const rule of ['.tr-chips {', '.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.dk-ld-sp {', '.dk-cw-stats {']) {
+    assert.ok(css.includes(rule), rule);
+  }
+});
