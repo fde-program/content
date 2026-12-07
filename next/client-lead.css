@@ -541,6 +541,14 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-fchips li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: 10px; font-size: var(--t-label); font-weight: 600; color: var(--text); }
 .cl-fchips .cl-ico { width: 15px; height: 15px; color: var(--accent); }
 
+/* Week 1 "Get started" block (repository, fork, link it, what to submit when) */
+.cl-start { margin-top: 20px; max-width: 72rem; }
+.cl-steps { display: grid; gap: 8px; margin: 0 0 14px; padding-left: 1.4em; font-size: var(--t-small); }
+.cl-steps li { padding-left: 2px; overflow-wrap: anywhere; }
+.cl-when { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: var(--t-small); }
+.cl-when li { padding: 8px 10px; border-radius: 12px; background: var(--surface-2); overflow-wrap: anywhere; }
+.cl-start a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+
 .cl-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 20px; }
 @media (min-width: 900px) { .cl-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .cl-cols > .cl-blk:last-child { grid-column: 1 / -1; } }
 @media (min-width: 1240px) { .cl-cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); } .cl-cols > .cl-blk:last-child { grid-column: auto; } }
