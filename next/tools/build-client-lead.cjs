@@ -71,8 +71,10 @@ function build() {
     a.push('    <h3 id="' + id + '-h"><span class="vh">Week ' + w + ": </span>" + esc(x.askLine) + "</h3>");
     a.push('    <details class="cl-fullask"><summary>The full ask, from the ' + esc(low(p.sponsor)) + "</summary><blockquote><p>" + rich(cw.ask) + "</p></blockquote></details>");
     a.push('    <ol class="cl-time" aria-label="This week’s rhythm">');
-    a.push('      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives</b></li>');
-    a.push('      <li data-step="check"><span class="cl-time-d" data-date="check">Wednesday</span><b>Mid-week check-in</b></li>');
+    // The week's rhythm (Charles, Dec 7): Monday plan and break the ask down, tickets by email by Tuesday
+    // (Week 1 to the lead; stakeholders from Week 2), Wednesday and Thursday build, Friday the PR to main.
+    a.push('      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives: plan and break it down</b></li>');
+    a.push('      <li data-step="check"><span class="cl-time-d" data-date="check">Tuesday</span><b>' + (w === 1 ? "Tickets to your lead by email" : "Tickets to your stakeholders by email") + "</b></li>");
     a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Friday</span><b>Delivery: PR to your fork’s main</b></li>');
     a.push("    </ol>");
     a.push("  </header>");
