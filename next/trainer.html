@@ -75,6 +75,7 @@
 
   // ---- cohort state (shared across the reports + logins panels) ----
   let COHORTS = [];      // [{slug,label,createdAt}] — registered cohorts
+  let OV_FILTER = "all";  // roster chips: all | behind | due
   let OV_LEARNERS = [];  // last-loaded overview rows (each carries a bucketed .cohort)
   let YOU = { id: "", owner: false, cohorts: [] }; // from /auth/list: owners manage trainers + cohorts
   let LOGINS = [];       // logins this trainer may manage (each has a stable .id)
@@ -119,10 +120,15 @@
               '<div class="tr-field"><label for="ov-cohort">Show cohort</label><select id="ov-cohort"></select></div>' +
               '<span class="tr-msg" id="ov-count"></span>' +
             '</div>' +
+            '<div class="tr-chips" role="group" aria-label="Show">' +
+              '<button type="button" class="chip" data-ovf="all" aria-pressed="true">Everyone</button>' +
+              '<button type="button" class="chip" data-ovf="behind" aria-pressed="false">Behind or inactive</button>' +
+              '<button type="button" class="chip" data-ovf="due" aria-pressed="false">Mock interview due</button>' +
+            '</div>' +
             '<div id="ov-msg" class="tr-msg">Loading…</div>' +
             '<div style="overflow-x:auto">' +
               '<table class="tr-ov" id="ov-tbl" style="display:none"><thead><tr>' +
-                '<th>Name</th><th>Cohort</th><th>Role</th><th>Days done</th><th>Interview best</th><th>Weekly</th><th>Collab best</th><th>SD best</th><th>Mastery</th><th>Top weak concepts</th>' +
+                '<th scope="col">Learner</th><th scope="col">Cohort</th><th scope="col">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col">Mock interview this week</th><th scope="col">Interview best</th><th scope="col">Pair work best</th><th scope="col">System design best</th><th scope="col">Weak spots</th>' +
               '</tr></thead><tbody id="ov-body"></tbody></table>' +
             '</div>' +
           '</div>' +
@@ -248,6 +254,7 @@
     });
     document.getElementById("ov-refresh").addEventListener("click", loadOverview);
     document.getElementById("ov-cohort").addEventListener("change", renderOverview);
+    document.querySelectorAll("[data-ovf]").forEach(b => b.addEventListener("click", () => { setOvFilter(b.getAttribute("data-ovf")); renderOverview(); }));
     document.getElementById("rep-view").addEventListener("click", () => viewReport(document.getElementById("rep-name").value));
     document.getElementById("rep-gen").addEventListener("click", () => genReport(document.getElementById("rep-name").value));
     document.getElementById("sn-load").addEventListener("click", () => loadSnapshots(document.getElementById("sn-who").value));
@@ -291,8 +298,10 @@
       },
       reloadCohorts: loadCohorts,
       reloadLearners: loadOverview,
-      roster: function (cohort) {
-        if (selectValue(document.getElementById("ov-cohort"), cohort)) renderOverview();
+      roster: function (cohort, filter) {
+        if (filter === "behind" || filter === "due") setOvFilter(filter);
+        selectValue(document.getElementById("ov-cohort"), cohort);
+        renderOverview();
         showTab("reports", "tab-reports");
       },
       report: function (id) {
@@ -336,6 +345,7 @@
     if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
     renderCohortList();
     deskUpdate();
+    if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
   }
 
   function renderCohortList() {
@@ -409,8 +419,8 @@
       if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; try Refresh again."; return; }
       OV_LEARNERS = data.learners || [];
       OV_TODAY = data.today || "";
+      deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
-      deskUpdate();
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
@@ -427,36 +437,44 @@
     const msg = document.getElementById("ov-msg");
     const tbl = document.getElementById("ov-tbl");
     const body = document.getElementById("ov-body");
-    const sel = document.getElementById("rep-name");
     const count = document.getElementById("ov-count");
     const filter = (document.getElementById("ov-cohort") || {}).value || "__all";
-    const rows = OV_LEARNERS.filter(l => filter === "__all" || l.cohort === filter);
+    const D = window.FDETrainerDesk;
+    const info = l => (D && D.rosterInfo ? D.rosterInfo(l) : null);
+    const ORDER = { stuck: 0, behind: 1, on: 2, ahead: 3 };
+    const inCohort = OV_LEARNERS.filter(l => filter === "__all" || l.cohort === filter);
+    const rows = inCohort.filter(l => {
+      if (OV_FILTER === "all") return true;
+      if (l.role === "practice") return false;
+      if (OV_FILTER === "due") return !l.weeklyInterviewDone;
+      const i = info(l);
+      return !!(i && (i.pace.k === "behind" || i.pace.k === "stuck"));
+    }).map(l => ({ l, i: info(l) })).sort((a, b) => {
+      const ka = a.i ? ORDER[a.i.pace.k] : 9, kb = b.i ? ORDER[b.i.pace.k] : 9;
+      return ka - kb || (a.l.furthestDay || 0) - (b.l.furthestDay || 0);
+    });
     if (!OV_LEARNERS.length) { msg.style.display = ""; msg.textContent = "No learners yet."; tbl.style.display = "none"; count.textContent = ""; return; }
-    if (!rows.length) { msg.style.display = ""; msg.textContent = "No learners in this cohort."; tbl.style.display = "none"; count.textContent = ""; return; }
-    body.innerHTML = rows.map(l => {
-      const mastery = l.sdMastered
-        ? '<span class="tr-pill mastered">mastered</span>'
-        : (l.sdBest != null ? '<span class="tr-pill notmastered">not yet</span>' : '<span class="ov-na">—</span>');
+    if (!inCohort.length) { msg.style.display = ""; msg.textContent = "No learners in this cohort."; tbl.style.display = "none"; count.textContent = ""; return; }
+    if (!rows.length) { msg.style.display = ""; msg.textContent = "No one matches."; tbl.style.display = "none"; count.textContent = ""; fillReportPicker(inCohort); return; }
+    body.innerHTML = rows.map(({ l, i }) => {
+      const sd = l.sdBest == null ? '<span class="ov-na">—</span>' : esc(String(l.sdBest)) + (l.sdMastered ? ' <span class="tr-pill mastered">mastered</span>' : "");
       const weak = (l.weakConcepts && l.weakConcepts.length)
         ? '<span class="ov-weak">' + l.weakConcepts.slice(0, 4).map(esc).join(" · ") + '</span>'
         : '<span class="ov-na">none open</span>';
-      const days = l.daysCompleted == null ? '<span class="ov-na" title="Login code not recoverable for this account">n/a</span>' : esc(String(l.daysCompleted));
-      // Weekly interview cadence (Feature 1): ✓ done / — not yet this ISO week.
-      // Practice identities are never nagged, so show n/a for them.
+      // Weekly interview cadence (Feature 1). Practice identities are never nagged.
       const weekly = l.role === "practice"
         ? '<span class="ov-na">—</span>'
-        : (l.weeklyInterviewDone
-            ? '<span class="tr-pill mastered">✓</span>'
-            : '<span class="tr-pill notmastered">due</span>');
-      return '<tr><td class="who"><button type="button" class="ov-who" data-open="' + esc(l.id) + '">' + esc(l.name) + '</button></td>' +
+        : (l.weeklyInterviewDone ? '<span class="tr-pill mastered">Done</span>' : '<span class="tr-pill notmastered">Due</span>');
+      const na = '<span class="ov-na">—</span>';
+      return '<tr><th scope="row" class="who"><button type="button" class="ov-who" data-open="' + esc(l.id) + '">' + esc(l.name) + '</button>' + (l.role === "learner" ? "" : ' <span class="tr-pill role">' + esc(l.role) + '</span>') + '</th>' +
         '<td>' + cohortPill(l.cohort) + '</td>' +
-        '<td><span class="tr-pill role">' + esc(l.role) + '</span></td>' +
-        '<td class="num">' + days + '</td>' +
-        '<td class="num">' + fmtNum(l.interviewBest) + '</td>' +
+        '<td>' + (i ? i.ticks : na) + '</td>' +
+        '<td>' + (i ? '<span class="tr-pace" data-tone="' + esc(i.pace.tone) + '">' + esc(i.pace.w) + '</span>' : na) + '</td>' +
+        '<td>' + (i ? esc(i.last) : na) + '</td>' +
         '<td>' + weekly + '</td>' +
+        '<td class="num">' + fmtNum(l.interviewBest) + '</td>' +
         '<td class="num">' + fmtNum(l.collabBest) + '</td>' +
-        '<td class="num">' + fmtNum(l.sdBest) + '</td>' +
-        '<td>' + mastery + '</td>' +
+        '<td class="num">' + sd + '</td>' +
         '<td>' + weak + '</td></tr>';
     }).join("");
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
@@ -464,11 +482,20 @@
     }));
     msg.style.display = "none"; tbl.style.display = "table";
     count.textContent = rows.length + " of " + OV_LEARNERS.length + " shown";
-    // Report picker follows the same filter (learners in the shown cohort only).
+    fillReportPicker(inCohort);
+  }
+  // Report picker follows the cohort picker (learners in the shown cohort only).
+  function fillReportPicker(list) {
+    const sel = document.getElementById("rep-name");
     const cur = sel.value;
     sel.innerHTML = '<option value="">Select a learner…</option>' +
-      rows.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + esc(l.cohort) + ')</option>').join("");
-    if (cur && rows.some(l => l.id === cur)) sel.value = cur;
+      list.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + esc(l.cohort) + ')</option>').join("");
+    if (cur && list.some(l => l.id === cur)) sel.value = cur;
+  }
+  // Roster filter chips (mockup d/trainer.js renderRoster): everyone, behind or inactive, interview due.
+  function setOvFilter(f) {
+    OV_FILTER = f;
+    document.querySelectorAll("[data-ovf]").forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-ovf") === f)));
   }
 
   function renderReport(rep) {

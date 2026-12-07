@@ -55,7 +55,9 @@
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
   function cohortRec() { return S.cohorts.find(function (c) { return c.slug === S.cohort; }) || null; }
-  function sched() { var c = cohortRec(); return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function schedOf(c) { return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function sched() { return schedOf(cohortRec()); }
+  function schedFor(slug) { return schedOf(S.cohorts.find(function (c) { return c.slug === slug; }) || null); }
   function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
   function cohortLearners() { return S.learners.filter(function (l) { return l.cohort === S.cohort && l.role !== "practice"; }); }
   /* Class days since the learner last finished anything: weekends and holidays don't count. */
@@ -86,6 +88,22 @@
     if (!s) return "No activity yet";
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
     return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+  }
+  /* The roster's "This section" column (mockup d/trainer.js sprintTicks): one tick per
+     class day of the current section, filled up to the learner's furthest day. */
+  function ticksHTML(l, t) {
+    var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, h = "";
+    for (var d = a; d <= b; d++) h += '<i class="' + (d <= f ? "done" : "") + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"></i>';
+    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + ' days done">' + h + "</span>";
+  }
+  /* What the roster table needs from the desk for one learner: pace, the section ticks and
+     last active, from the same schedule the pace map uses. Null for practice logins and
+     for cohorts with no start date yet. */
+  function rosterInfo(l) {
+    if (!l || l.role === "practice") return null;
+    var sch = schedFor(l.cohort), t = sch ? todayDay(sch) : 0;
+    if (!t) return null;
+    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive) };
   }
 
   /* ---- render ---- */
@@ -211,8 +229,8 @@
         '<button type="button" class="btn secondary" data-open="' + esc(l.id) + '"' + (x.focus ? ' data-focus="' + esc(x.focus) + '"' : "") + ">" + (x.focus ? "Review" : "Details") + "</button></li>";
     }).join("") + "</ul>" : '<p class="tr-msg">Nothing needs you right now.</p>';
     var later = [];
-    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="1">' + more + " more in the roster</button>");
-    if (owe) later.push('<button type="button" class="dk-link" data-roster="1">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
+    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="behind">' + more + " more in the roster</button>");
+    if (owe) later.push('<button type="button" class="dk-link" data-roster="due">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
     if (later.length) h += '<p class="dk-later">' + later.join("") + "</p>";
     h += '<p class="dk-note">' + (S.lead && S.lead.leadsOn ? "" : "Client lead scope changes and flags show here once client leads are switched on. ") + "One-on-one asks, nudges and code review flags show here once those services are connected.</p>";
     return h;
@@ -225,7 +243,7 @@
     S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus"))); }); });
     var bn = S.el.querySelector("#dk-banner");
     if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
-    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort); }); });
+    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
   }
 
   /* ---- dialogs ---- */
@@ -254,6 +272,35 @@
      a head with name and pace, then tabs. The rebuild keeps two: Overview and Client work,
      and a bell link about a scope change or escalation opens on Client work. */
   function tabFor(focus) { return focus ? "work" : "overview"; }
+  /* "Their repo" (mockup d/trainer.js, Client work tab): the fork link a learner gave the
+     platform, read by the backend (GET /trainer/leads/learner, forks[]). Commits ahead and
+     open pull requests are the only numbers it has; nothing here is guessed. */
+  var CLIENT_NAME = { "juniper-vale": "Juniper Vale", "morrowfield": "Morrowfield" };
+  var FORK_WHY = {
+    not_found: "Their fork can't be found. It may be private, renamed or deleted.",
+    private: "Their fork is private, so you can't see it.",
+    not_a_fork: "What they linked isn't a fork of this project.",
+    rate_limited: "GitHub isn't answering right now.",
+    github_unavailable: "GitHub isn't answering right now."
+  };
+  var REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
+  function repoHTML(d) {
+    if (!d) return '<p class="dk-muted">Their fork can’t be read right now.</p>';
+    var fs = Array.isArray(d.forks) ? d.forks : [];
+    if (!fs.length) return '<p class="dk-muted">No fork linked yet.</p>';
+    return fs.map(function (x) {
+      var repo = String(x.repo || ""), link = REPO_RE.test(repo) ? '<a href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener noreferrer">' + esc(repo) + "</a>" : esc(repo);
+      var pulls = Array.isArray(x.pulls) ? x.pulls : [];
+      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + " · " : "") + link + "</p>";
+      if (!x.readable) return h + '<p class="dk-muted">' + esc(FORK_WHY[x.reason] || FORK_WHY.github_unavailable) + "</p></div>";
+      h += '<p class="dk-muted">Forked from the brownfield project. Only they push here; the original stays locked.</p>' +
+        '<dl class="dk-cw-stats"><div><dt>Commits ahead of the original</dt><dd>' + (Number(x.aheadBy) || 0) + "</dd></div><div><dt>Open pull requests</dt><dd>" + pulls.length + "</dd></div></dl>";
+      if (pulls.length) h += '<ul class="dk-cw-l">' + pulls.map(function (pr) {
+        return "<li>#" + (Number(pr.number) || 0) + " " + esc(pr.title) + ' <span class="dk-muted">' + esc(pr.head) + " into " + esc(pr.base) + "</span></li>";
+      }).join("") + "</ul>";
+      return h + "</div>";
+    }).join("");
+  }
   function learnerHTML(l, p, tab, hasLead) {
     var on = tab === "work" ? "work" : "overview";
     function tabBtn(key, word) {
@@ -262,7 +309,12 @@
     function panel(key, html) {
       return '<div id="dk-tab-' + key + '" role="tabpanel" aria-labelledby="dk-tb-' + key + '" tabindex="0" class="dk-tabpanel"' + (on === key ? "" : " hidden") + ">" + html + "</div>";
     }
-    var overview = '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
+    var lsch = schedFor(l.cohort), lt = lsch ? todayDay(lsch) : 0, f = l.furthestDay || 0;
+    var secs = '<h3 class="dk-h3">Sections</h3>' + SECTIONS.map(function (s) {
+      var a = (s.a - 1) * 5 + 1, n = s.b * 5 - a + 1, done = Math.max(0, Math.min(n, f - a + 1));
+      return '<div class="dk-ld-sp" style="--pc:' + s.c + '"><span>' + esc(s.name) + ' <span class="dk-muted">' + esc(wks(s)) + '</span></span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span>' + done + "/" + n + "</span></div>";
+    }).join("") + '<p class="dk-muted">Furthest: ' + (f ? esc(dayName(f)) : "none yet") + "." + (lt ? " Cohort is on " + esc(dayName(lt)) + "." : "") + "</p>";
+    var overview = secs + '<dl class="dk-facts"><div><dt>Furthest day</dt><dd>' + (l.furthestDay ? esc(dayName(l.furthestDay)) : "None yet") + "</dd></div>" +
       "<div><dt>Last active</dt><dd>" + esc(lastWord(l.lastActive)) + "</dd></div>" +
       "<div><dt>Days finished</dt><dd>" + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
       "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
@@ -271,7 +323,8 @@
       "</dd></div><div><dt>System design</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div></dl>" +
       '<h3 class="dk-h3">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p>";
     var work = (hasLead ? '<h3 class="dk-h3">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "") +
-      '<section class="dk-blk"><h3 class="dk-h3">' + ic("git") + 'Code review</h3><p class="dk-muted">Not connected yet. Their repo and the weekly code review show here once the GitHub link is set up.</p></section>';
+      '<div class="dk-cw"><section class="dk-blk"><h3 class="dk-h3">' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
+      '<section class="dk-blk"><h3 class="dk-h3">' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>';
     return '<div class="dk-dlg-in"><div class="dk-dlg-top"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + esc(l.cohort) + " · " + esc(l.role) +
       (p ? ' · <span class="dk-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + '</p></div><button type="button" class="btn secondary" data-x>Close</button></div>' +
       '<div class="dk-tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + tabBtn("overview", "Overview") + tabBtn("work", "Client work") + "</div>" +
@@ -322,7 +375,7 @@
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
     var box = d.querySelector("#dk-lead");
-    if (box && TL()) TL().renderLearner(box, l, S.bridge.api, { focus: focus || null, openLog: !!focus, onChange: leadChanged });
+    if (box && TL()) TL().renderLearner(box, l, S.bridge.api, { focus: focus || null, openLog: !!focus, onChange: leadChanged, onData: function (data) { var r = d.querySelector("#dk-repo"); if (r) r.innerHTML = repoHTML(data); } });
   }
   /* After a trainer acts on a lead: refresh the markers, and once no scope change
      is left open for that learner, mark their scope-change bell items read. */
@@ -486,6 +539,7 @@
     },
     openLearner: openLearner,
     openErase: openErase,
-    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo }
+    rosterInfo: rosterInfo,
+    _test: { undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);
