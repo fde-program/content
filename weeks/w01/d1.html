@@ -39,7 +39,7 @@
         <div class="meta">
           <span><b>Week 1</b> · Day 1</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta" data-core-words="1287" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
+          <span class="core30-meta" data-core-words="1401" title="Required path: measured reading, essential diagram, one objective-aligned interaction with feedback, and the six-question check. Optional details are outside the cap."><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
         </div>
         <p class="summary">Every superpower and every failure of an LLM traces back to one finite resource: the
         <strong>context window</strong>. Today you learn to think like the model's accountant — to work out what the
@@ -57,6 +57,13 @@
           <li>Record the command and repository boundary you verified; never paste tokens, keys, or client data.</li>
           <li>Write one project-memory rule and a three-line spec-before-code plan for a tiny change.</li>
           <li>Run the relevant local check. Keep the change only when the observed result matches the plan.</li>
+        </ol>
+        <p><strong>Set up your fork.</strong> A fork does not copy the starter repository's branch rules, so add them once before you start work.</p>
+        <ol>
+          <li>In your fork, create a <code>dev</code> branch from <code>main</code>.</li>
+          <li>Open <strong>Settings</strong> › <strong>Rules</strong> › <strong>Rulesets</strong> › <strong>New ruleset</strong> › <strong>New branch ruleset</strong>. Name it <code>main</code>, set Enforcement to <strong>Active</strong>, and under target branches choose <strong>Include default branch</strong>.</li>
+          <li>Turn on <strong>Restrict deletions</strong>, <strong>Block force pushes</strong> and <strong>Require a pull request before merging</strong> with 0 required approvals. Leave status checks and code-owner review off until the course adds CI. Press <strong>Create</strong>.</li>
+          <li>Make a second ruleset the same way, named <code>dev</code>, targeting <strong>Include by pattern</strong> <code>dev</code>.</li>
         </ol>
         <p>This baseline calibrates an AI-assisted development workflow without grading model eloquence. The evidence is the bounded plan, changed artifact, and test result. The required technical exercise below asks you to diagnose the context window that governs the tool and every production LLM call.</p>
       </section>
