@@ -37,6 +37,11 @@
     already_linked: "already set up; they can sign in with their email",
     send_failed: "the email didn't send; try again",
     daily_cap: "today's email limit is reached; try tomorrow",
+    no_login: "no login with this name in your cohorts. Pick a cohort above to add one, or check the spelling",
+    name_shared: "two logins share this name. Use Add email on the right row instead",
+    login_has_email: "this login already has an email",
+    bad_cohort: "that cohort doesn't exist",
+    cohort_not_yours: "that cohort isn't one of yours",
   };
   const STATE_TEXT = { pending: "Waiting", expired: "Expired", locked: "Locked (5 wrong codes)" };
 
@@ -56,6 +61,21 @@
   }
 
   function card() { return document.getElementById("ei-card"); }
+  // The cohort a new learner login goes in when nobody has the invited name yet ("" = don't add).
+  function cohortPick() { const c = document.getElementById("ei-cohort"); return c ? c.value : ""; }
+  function cohortLabel() {
+    const c = document.getElementById("ei-cohort");
+    const o = c && c.options && c.selectedIndex >= 0 ? c.options[c.selectedIndex] : null;
+    return c && c.value ? (o ? o.textContent : c.value) : "";
+  }
+  // What the trainer confirms before anything is sent: each name and address.
+  function confirmText(entries, cohort) {
+    return "Send a sign-in link to " + entries.length + (entries.length === 1 ? " person" : " people") + "?\n\n" +
+      entries.map(e => e.name + "  <" + e.email + ">").join("\n") +
+      "\n\nWhoever opens a link is signed in as that learner, so check each address." +
+      (cohort ? "\nAnyone without a login gets one in cohort " + cohort + "." : "") +
+      "\nEach link works once, within 48 hours.";
+  }
 
   async function sendInvites() {
     const area = document.getElementById("ei-list");
@@ -67,8 +87,10 @@
     if (parsed.bad.length) { err.textContent = "Each line needs a name and an email. Check: " + parsed.bad.slice(0, 3).join(" | "); return; }
     if (!parsed.entries.length) { err.textContent = "Paste at least one line: Name, email."; return; }
     if (parsed.entries.length > 40) { err.textContent = "Up to 40 at a time. Split the list."; return; }
+    const cohort = cohortPick();
+    if (!window.confirm(confirmText(parsed.entries, cohortLabel()))) return;
     go.disabled = true;
-    const r = await api("/auth/email/invite", { entries: parsed.entries });
+    const r = await api("/auth/email/invite", cohort ? { entries: parsed.entries, cohort } : { entries: parsed.entries });
     go.disabled = false;
     if (!r.ok) {
       err.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again."
@@ -105,13 +127,21 @@
   async function act(kind, btn) {
     const row = btn.closest("tr");
     const name = row ? row.querySelector(".who").textContent : "this learner";
+    const hint = row && row.children[1] ? row.children[1].textContent : "";
+    const cohort = kind === "resend" ? cohortPick() : "";
+    const label = kind === "resend" ? cohortLabel() : "";
     const ask = kind === "resend"
-      ? "Send " + name + " a new invite link? The old link stops working."
+      ? "Send " + name + (hint ? " (" + hint + ")" : "") + " a sign-in link? It works once, within 48 hours, and signs them in with no access code. The old link stops working." +
+        (label ? "\nIf they have no login yet, one is added in cohort " + label + "." : "")
       : "Cancel " + name + "'s invite? The link stops working.";
     if (!window.confirm(ask)) return;
     btn.disabled = true;
-    const r = await api("/auth/email/invite/" + kind, { ref: btn.getAttribute(kind === "resend" ? "data-resend" : "data-cancel") });
-    if (!r.ok) window.alert((kind === "resend" ? "Could not resend" : "Could not cancel") + " (" + ((r.data && r.data.error) || r.status) + ").");
+    const ref = btn.getAttribute(kind === "resend" ? "data-resend" : "data-cancel");
+    const r = await api("/auth/email/invite/" + kind, cohort ? { ref, cohort } : { ref });
+    if (!r.ok) {
+      const why = r.data && r.data.error;
+      window.alert((kind === "resend" ? "Could not resend" : "Could not cancel") + ": " + (RESULT_TEXT[why] || why || r.status) + ".");
+    }
     loadInvites();
   }
 
@@ -166,7 +196,7 @@
     return ON;
   }
 
-  const api_ = { parseInviteList, mount, emailCell, bindRows, isOn: () => ON };
+  const api_ = { parseInviteList, confirmText, mount, emailCell, bindRows, isOn: () => ON };
   if (typeof window !== "undefined") window.FDETrainerEmail = api_;
   if (typeof module !== "undefined" && module.exports) module.exports = api_;
 })();

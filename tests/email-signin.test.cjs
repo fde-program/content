@@ -62,34 +62,46 @@ test('a used or expired sign-in link offers a fresh email instead', async () => 
   assert.match(p.doc.body.textContent, /already used or has expired/);
 });
 
-test('an invite asks for the access code once and posts it with the token', async () => {
+test('an invite signs the learner in with one press and no access code', async () => {
   const done = [];
-  let answer = [401, { ok: false, error: 'name_mismatch' }];
-  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => answer });
+  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => [200, { ok: true, token: 'p.s', name: 'Ada Synthetic', role: 'learner' }] });
   p.window.FDEEmailSignin.showLink(p.window.FDEEmailSignin.takeLink(), (r) => done.push(r));
   await tick();
-  assert.equal(p.calls.length, 0);
+  assert.equal(p.calls.length, 0, 'opening the page (or a mail scanner) does not use the link');
+  assert.equal(p.doc.getElementById('es-invite-code'), null, 'no access code field');
+  assert.doesNotMatch(p.doc.body.textContent, /access code/i);
+  p.doc.querySelector('.lc-go').click();
+  await tick();
+  assert.deepEqual(p.calls.map((c) => c.path), ['/auth/email/claim']);
+  assert.deepEqual(p.calls[0].body, { token: TOKEN });
+  assert.equal(done[0].name, 'Ada Synthetic');
+});
+
+test('a used or expired invite says so and offers email sign-in', async () => {
+  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => [401, { ok: false, error: 'bad_invite' }] });
+  p.window.FDEEmailSignin.showLink(p.window.FDEEmailSignin.takeLink(), () => {});
+  p.doc.querySelector('.lc-go').click();
+  await tick();
+  assert.match(p.doc.querySelector('.lc-err').textContent, /within 48 hours.*resend the invite/);
+  assert.ok(p.doc.querySelector('.lc-alt'), 'offers email sign-in');
+});
+
+test('an older invite asks for the access code once, then posts it with the token', async () => {
+  const done = [];
+  let answer = [400, { ok: false, error: 'code_needed' }];
+  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => answer });
+  p.window.FDEEmailSignin.showLink(p.window.FDEEmailSignin.takeLink(), (r) => done.push(r));
+  p.doc.querySelector('.lc-go').click();
+  await tick();
+  assert.deepEqual(p.calls[0].body, { token: TOKEN });
+  assert.ok(p.doc.getElementById('es-invite-code'), 'code field appears for an older invite');
+  answer = [401, { ok: false, error: 'name_mismatch' }];
   p.doc.getElementById('es-invite-code').value = 'SYNTH-CODE';
   p.doc.querySelector('.lc-go').click();
   await tick();
-  assert.deepEqual(p.calls[0].body, { token: TOKEN, code: 'SYNTH-CODE' });
+  assert.deepEqual(p.calls[1].body, { token: TOKEN, code: 'SYNTH-CODE' });
   assert.match(p.doc.querySelector('.lc-err').textContent, /doesn't match this invite/);
-  answer = [401, { ok: false, error: 'bad_invite' }];
-  p.doc.querySelector('.lc-go').click();
-  await tick();
-  assert.match(p.doc.querySelector('.lc-err').textContent, /resend the invite/);
-  assert.ok(p.doc.querySelector('.lc-alt'), 'offers email sign-in');
-  answer = [200, { ok: true, token: 'p.s', name: 'Ada Synthetic', role: 'learner' }];
-  p.doc.querySelector('.lc-go').click();
-  await tick();
-  assert.equal(done.length, 1);
-});
-
-test('an invite warns near the limit and says plainly when the 5th wrong code locks it', async () => {
-  let answer = [401, { ok: false, error: 'bad_code', left: 2 }];
-  const p = page('#invite=' + TOKEN, { '/auth/email/claim': () => answer });
-  p.window.FDEEmailSignin.showLink(p.window.FDEEmailSignin.takeLink(), () => {});
-  p.doc.getElementById('es-invite-code').value = 'SYNTH-WRONG';
+  answer = [401, { ok: false, error: 'bad_code', left: 2 }];
   p.doc.querySelector('.lc-go').click();
   await tick();
   assert.match(p.doc.querySelector('.lc-err').textContent, /2 tries left before this link locks/);
@@ -185,4 +197,20 @@ test('desk: the email card ships hidden and the page loads its script', () => {
   assert.match(html, /id="ei-card" hidden/);
   assert.match(html, /<script src="\.\.\/assets\/js\/trainer-email-signin\.js">/);
   assert.equal(desk.emailCell({ id: 'x', role: 'learner', email: 'a…@example.test' }), '', 'no email cell while off');
+});
+
+test('desk: the confirm before sending lists every name and full address, and the cohort', () => {
+  const t = desk.confirmText([{ name: 'Ada Synthetic', email: 'ada@example.test' }, { name: 'Bea Synthetic', email: 'bea@example.test' }], '2480');
+  assert.match(t, /Send a sign-in link to 2 people\?/);
+  assert.match(t, /Ada Synthetic {2}<ada@example\.test>/);
+  assert.match(t, /Bea Synthetic {2}<bea@example\.test>/);
+  assert.match(t, /cohort 2480/);
+  assert.match(t, /within 48 hours/);
+  assert.doesNotMatch(desk.confirmText([{ name: 'A', email: 'a@example.test' }], ''), /cohort/);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'trainer-email-signin.js'), 'utf8');
+  const send = src.slice(src.indexOf('async function sendInvites'), src.indexOf('async function loadInvites'));
+  assert.ok(send.indexOf('window.confirm(confirmText(') > 0 && send.indexOf('window.confirm(confirmText(') < send.indexOf('api("/auth/email/invite"'), 'confirm comes before the send');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'next', 'trainer.html'), 'utf8');
+  assert.match(html, /<select id="ei-cohort">/);
+  assert.doesNotMatch(html, /type their access code once/);
 });
