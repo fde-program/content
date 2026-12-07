@@ -152,7 +152,7 @@ test("AC-AVATAR-6: every new-design page with a top bar gets the menu (learner.j
 /* ---------- Your fork ---------- */
 function forkApi() { const w = {}; vm.runInNewContext(forkSrc, { window: w, document: { dispatchEvent() {} }, CustomEvent: class {} }); return w.FDE_FORK._test; }
 
-test("AC-FORK-1: the learner pastes their fork's link; the page checks it is in fde-program and named after the starter", () => {
+test("AC-FORK-1: the learner pastes their fork's link; the page checks only that it is in fde-program and isn't the starter", () => {
   const f = forkApi();
   const R = "fde-pc-insurance-modernization";
   for (const ok of ["https://github.com/fde-program/AQ-" + R, "github.com/fde-program/AQ-" + R + ".git", "www.github.com/fde-program/AQ-" + R + "/tree/dev",
@@ -165,8 +165,11 @@ test("AC-FORK-1: the learner pastes their fork's link; the page checks it is in 
   assert.match(f.check("AQ", R).err, /Paste your fork's link/);
   assert.match(f.check("averyq/AQ-" + R, R).err, /isn't in fde-program/, "a fork in a personal account is refused");
   assert.match(f.check("fde-program/" + R, R).err, /starter repository itself/);
-  assert.match(f.check("fde-program/AQ-other-repo", R).err, /initials, a hyphen, then fde-pc-insurance-modernization/);
-  assert.match(f.check("fde-program/-" + R, R).err, /initials, a hyphen/);
+  // no initials check, as in fde-backend PR 42: any name in fde-program goes to the backend's parent check
+  assert.deepEqual({ ...f.check("fde-program/my-claims-work", R) }, { fork: "fde-program/my-claims-work" }, "no initials or name-shape check");
+  assert.deepEqual({ ...f.check("https://github.com/fde-program/" + R + "-avery", R) }, { fork: "fde-program/" + R + "-avery" });
+  assert.match(f.check("https://github.com/fde-program/" + R.toUpperCase(), R).err, /starter repository itself/, "the starter itself, in any case");
+  assert.doesNotMatch(forkSrc, /initials, a hyphen/, "no initials rule is left in the checker");
   assert.equal(f.check("fde-program/../x", R).err && true, true, "only GitHub name characters");
   assert.equal(f.parse("fde-program/a b"), null);
   assert.doesNotMatch(forkSrc, /initialsOf|fk-ini/, "no initials field is left");

@@ -70,7 +70,7 @@
 .pg-bar-empty { fill: var(--hairline); }
 .pg-dot-merged { fill: var(--healthy); }
 .pg-dot-open { fill: var(--surface-1); stroke: var(--accent-ink); stroke-width: 2; }
-.pg-dot-missing { fill: var(--fault); }
+.pg-dot-missing, .pg-dot-closed { fill: var(--fault); }
 .pg-dot.is-ex { opacity: 0.55; }
 
 /* ---------- table: scrolls sideways inside its card on a phone ---------- */

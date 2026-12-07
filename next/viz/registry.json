@@ -361,8 +361,9 @@
       "id": "progress-page",
       "decision": "one-off",
       "files": ["next/progress.html", "next/progress.css", "next/progress.js", "next/progress-data.js"],
-      "shows": "Your progress: four total tiles, a bar chart of days finished per week with a dot for that week's PR to main, and a week-by-week table (days, PR, Codex review, tickets signed off, AI requests). Sections without the learner's own records show example work under an Example label. A first-visit tour reuses the walkthrough template.",
-      "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; the other sections are example data until a learner-scoped route exists.",
+      "why_one_off": "Only this page draws one learner's whole program at once; the tour inside it reuses the walkthrough template.",
+      "shows": "Your progress: four total tiles, a bar chart of days finished per week with a dot for that week's PR to main, and a week-by-week table (days, PR, Codex review, tickets done, AI requests). Sections without the learner's own records show example work under an Example label. A first-visit tour reuses the walkthrough template.",
+      "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; PR, tickets and AI requests from the backend's GET /me/progress (session only); Codex stays example work, marked not connected, until the route reports codex.available.",
       "used_in": ["avatar menu, Your progress"],
       "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
     }

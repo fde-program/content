@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
   var D = root.document, SVGNS = "http://www.w3.org/2000/svg";
-  var PR_WORD = { merged: "Merged", open: "Open", missing: "Not opened", upcoming: "Upcoming" };
+  var PR_WORD = { merged: "Merged", open: "Open", closed: "Closed, not merged", missing: "Not opened", upcoming: "Upcoming" };
 
   function el(tag, cls, text) { var n = D.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function sv(tag, attrs, text) {
@@ -30,8 +30,8 @@
     return [
       { key: "days", label: "Days finished", value: sum(s.days.weeks) + " of 50", sub: "This week: " + (s.days.weeks[w - 1] || 0) + " of 5" },
       { key: "pr", label: "PRs merged to main", value: merged + " of " + due, sub: due ? "Weeks with a PR due so far" : "Your first one is due Friday" },
-      { key: "codex", label: "Codex reviews passed", value: passed + " of " + runs, sub: runs ? "Runs on your weekly PRs" : "No runs yet" },
-      { key: "tickets", label: "Tickets signed off", value: signed + " of " + sent, sub: sent ? "Sent to your stakeholders" : "None sent yet" }
+      { key: "codex", label: "Codex reviews passed", value: passed + " of " + runs, sub: s.codex.notConnected ? "Codex reviews aren't connected yet" : runs ? "Runs on your weekly PRs" : "No runs yet" },
+      { key: "tickets", label: "Tickets done", value: signed + " of " + sent, sub: sent ? "Tickets on your lead page" : "None written yet" }
     ].map(function (t) { t.example = s[t.key].source === "example"; return t; });
   }
   function drawTiles(box, data) {
@@ -88,7 +88,7 @@
     { key: "days", label: "Days", cell: function (v) { return v + " of 5"; } },
     { key: "pr", label: "PR to main", cell: function (v) { return PR_WORD[v] || "Upcoming"; } },
     { key: "codex", label: "Codex review", cell: function (v) { return v.runs ? v.passed + " of " + plural(v.runs, "run", "runs") + " passed" : "No runs"; } },
-    { key: "tickets", label: "Tickets signed off", cell: function (v) { return v.sent ? v.signed + " of " + v.sent : "None sent"; } },
+    { key: "tickets", label: "Tickets done", cell: function (v) { return v.sent ? v.signed + " of " + v.sent : "None yet"; } },
     { key: "ai", label: "AI requests", cell: function (v) { return String(v); } }
   ];
   function drawTable(head, body, data) {
@@ -118,7 +118,9 @@
     var s = data.sections, ex = Object.keys(s).filter(function (k) { return s[k].source === "example"; });
     if (!data.signedIn) return "You're not signed in, so everything here is example work. Sign in to see your own.";
     if (!ex.length) return "";
-    return "Sections marked Example show sample work, so you can see what goes there. Each one switches to your own work as soon as there's a record of it.";
+    var t = "Sections marked Example show sample work, so you can see what goes there. Each one switches to your own work as soon as there's a record of it.";
+    if (!data.live) t += " Your records couldn't be loaded just now, so this shows what's saved in this browser.";
+    return t;
   }
   function summary(data) {
     var s = "Week " + data.week + " of 10.";
@@ -130,7 +132,7 @@
   var TOUR = [
     { target: "#pg-head", title: "Your progress", text: "This page shows your work in the program, week by week." },
     { target: "#pg-note", title: "Example work", text: "Until there's a record of your own work, a section shows example numbers marked Example. Yours replace them as they come in." },
-    { target: "#pg-tiles", title: "Your totals", text: "Days finished, weekly PRs merged to your fork's main, Codex reviews passed, and tickets your stakeholders signed off." },
+    { target: "#pg-tiles", title: "Your totals", text: "Days finished, weekly PRs merged to your fork's main, Codex reviews passed, and your tickets done." },
     { target: "#pg-chart", title: "Each week at a glance", text: "A bar for the days you finished each week, and a dot for that week's PR to main, which is due Friday at 11:59 PM." },
     { target: "#pg-weeks", title: "Week by week", text: "The same numbers in a table, with your Codex reviews, tickets and AI requests for each week." },
     { target: function () { return D.querySelector(".id-badge .av-btn"); }, title: "Come back any time", text: "Open Your progress from your avatar menu." }

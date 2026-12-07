@@ -2,9 +2,9 @@
    Charles, Dec 7: learners fork the starter repository into the fde-program organization (he adds them to the org),
    and "Repo name will just include their initials in front of original name no initials overlap". Then, 9:33 AM ET:
    "Why do you need their initials if you have their name? I think we just ask them to link their repo".
-   So the learner pastes one thing: their fork's GitHub link (github.com/fde-program/AB-<starter>) or its
-   owner/name. The page checks it before sending: the owner must be fde-program, and the name must be something,
-   a hyphen, then this week's starter repository's name (a fork in the same org can't share the starter's name).
+   So the learner pastes one thing: their fork's GitHub link (github.com/fde-program/<repo>) or its
+   owner/name. The page checks only that the owner is fde-program and the name isn't the starter repository itself;
+   it doesn't check initials or the name's shape (the backend's parse does the same, fde-backend PR 42).
    It sends fde-program/<name> to the backend's POST /leads/fork, which saves it and reads it on GitHub
    (fde-backend src/leads/index.js:119-125, src/leads/fork.js), and shows the answer as linked, not found, private,
    or not a fork of the starter repository.
@@ -33,7 +33,7 @@
     var p = t.split("/").filter(Boolean);
     if (p.length < 2) return null;
     var owner = p[0], name = p[1].replace(/\.git$/i, "");
-    return PART.test(owner) && PART.test(name) ? { owner: owner, name: name } : null;
+    return PART.test(owner) && PART.test(name) && name !== "." && name !== ".." ? { owner: owner, name: name } : null;
   }
   function example(repo) { return "github.com/" + ORG + "/AB-" + (repo || "starter-repository"); }
   // What the learner typed -> { fork: "fde-program/<name>" } or { err: "what to fix" }.
@@ -41,11 +41,9 @@
     var f = parse(v);
     if (!f) return { err: "Paste your fork's link, like " + example(repo) + "." };
     if (f.owner.toLowerCase() !== ORG) return { err: "That repository isn't in fde-program. Fork the starter repository into the fde-program organization, then link that fork." };
-    var n = f.name.toLowerCase(), want = String(repo || "").toLowerCase();
-    if (want && n === want) return { err: "That's the starter repository itself. Link your fork of it." };
-    if (want && (n.length <= want.length + 1 || n.slice(-(want.length + 1)) !== "-" + want)) {
-      return { err: "Your fork's name should be your initials, a hyphen, then " + repo + "." };
-    }
+    if (repo && f.name.toLowerCase() === String(repo).toLowerCase()) return { err: "That's the starter repository itself. Link your fork of it." };
+    // No check on the name beyond GitHub's rules (fde-backend PR 42 does the same): whether it really is a fork of
+    // the starter is the backend's parent check on GitHub's own answer (src/leads/fork.js readFork).
     return { fork: ORG + "/" + f.name };
   }
   // The backend's answer -> one of: linked, not_found, not_a_fork, private, busy.
