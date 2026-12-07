@@ -94,9 +94,11 @@
     });
     return best;
   }
+  // A later day links to its own page in next/ when that page exists; otherwise it is named, not linked.
   function dayLink(x) {
-    var href = "lesson.html";
-    return '<a href="' + href + '">Open Day ' + x.d + "</a>";
+    var file = "w" + ("0" + ctx.w).slice(-2) + "d" + x.d + ".html";
+    var has = ctx.w && (window.PAGES || []).some(function (p) { return p.file === file; });
+    return has ? '<a href="' + file + '">Open Day ' + x.d + "</a>" : "Day " + x.d;
   }
   function reply(q) {
     if (typeof window.FDE_ASK_HOOK === "function") { var hk = window.FDE_ASK_HOOK(q, ctx); if (hk) return hk; }
