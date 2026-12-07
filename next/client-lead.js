@@ -106,10 +106,12 @@
     return "about " + Math.round(mins / 1440) + " days";
   }
   /* sim.js lines 164-171: Monday's ask at 9 AM, the Wednesday check-in, delivery the next Monday */
-  function rhythm(now) {
+  /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
+     moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week. */
+  function rhythm(now, w) {
     var t = now || Date.now(), d = new Date(t); d.setHours(9, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
-    if (t < d.getTime()) d.setDate(d.getDate() - 7);
+    if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
     var ask = d.getTime(), check = ask + 2 * 864e5, due = ask + 7 * 864e5;
     return { ask: ask, check: check, due: due, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
@@ -239,7 +241,7 @@
   function openWeeks() { return S.open.slice(); }
   function curWeek() { return S.data ? Number(S.data.week) || 1 : Math.max.apply(null, S.open); }
   function isCur(w) { return w === curWeek(); }
-  function dueLabel() { return fmtWhen(rhythm().due); }
+  function dueLabel(w) { var r = rhythm(null, w == null ? S.sel : w); return fmtDay(r.due) + ", " + new Date(r.due).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function weekOf(m) { return m.week == null ? curWeek() : Number(m.week); }
   function lead() {
     var l = S.data && S.data.lead ? S.data.lead : {};
@@ -659,7 +661,7 @@
   function drawSideSafe() { keep(side, drawSide); }
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
   function drawSide() {
-    var w = S.sel, r = rhythm(), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
+    var w = S.sel, r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
     var steps = [["ask", "Ask", r.ask], ["check", "Check-in", r.check], ["due", "Delivery", r.due]], order = ["ask", "check", "due"];
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
@@ -793,6 +795,12 @@
     $("#cl-gate-practice").hidden = kind !== "closed";
     $("#cl-gate-signin").hidden = kind !== "signin";
   }
+  /* The learner already has this message on screen: the workspace tab is up, on the chat of its week or on email. */
+  function looking(m, tab) {
+    if (tab === undefined) tab = D && D.body ? D.body.getAttribute("data-cl-view") : null;
+    if (tab !== "workspace") return false;
+    return m.channel === "email" ? S.view === "email" : S.view === "chat" && weekOf(m) === S.sel;
+  }
   /* new lead messages since the last look become bell notifications (client-notify.js) */
   function nudge(d, first) {
     var newest = S.lastLeadAt, name = firstName(lead().name);
@@ -803,7 +811,7 @@
       var unseen = at > S.seen[m.channel === "email" ? "email" : "chat"];
       if (first && !unseen) return;
       Notify.push({
-        id: "msg-" + m.id, kind: m.channel === "email" ? "mail" : "lead", at: at, toast: !first,
+        id: "msg-" + m.id, kind: m.channel === "email" ? "mail" : "lead", at: at, toast: !first && !looking(m),
         title: m.channel === "email" ? name + " replied by email" : name + " sent a message",
         body: m.channel === "email" ? m.subject || "" : splitQuote(m.body).text.slice(0, 140),
         act: m.channel === "email" ? { label: "Open email", go: "mail:" + threadKey(m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
@@ -1225,12 +1233,12 @@
       return CHECK[w][i] || "todo";
     }
     function syncReq() {
-      var w = week(), r = rhythm(), order = ["ask", "check", "due"];
+      var w = week(), r = rhythm(null, w), order = ["ask", "check", "due"];
       $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w; });
       var art = $("#cl-w" + w); if (!art) return;
       $$(".cl-time li", art).forEach(function (li) {
         var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
-        if (d) d.textContent = k === "due" ? dueLabel() : fmtDay(r[k]);
+        if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);
         li.setAttribute("data-s", k === r.step ? "now" : order.indexOf(k) < order.indexOf(r.step) ? "past" : "next");
         if (k === r.step) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
       });
@@ -1389,7 +1397,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
       threadKey: threadKey, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, pinnedAsk: pinnedAsk, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, state: S
     }
   };
   if (root.document) {

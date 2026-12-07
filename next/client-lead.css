@@ -10,6 +10,8 @@
 /* ======================================================================== app shell */
 .cl-app { --cl-bar: 56px; --cl-tabbar: 0px; position: relative; }
 .cl-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the X on toasts and notifications: a stroked path, so it needs a stroke to show */
+.cl-x { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .cl-noscript { margin: 16px var(--gutter-r) 0 var(--gutter-l); }
 html:not(.js) .cl-js-only { display: none; }
 

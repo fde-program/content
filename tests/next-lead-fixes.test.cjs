@@ -1,0 +1,54 @@
+// AC-LEADFIX-1..5: Charles's notes on the client lead page, Dec 7.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const dir = path.join(__dirname, "..", "next");
+const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
+function lead() { const box = {}; vm.runInNewContext(read("client-lead.js"), box); return box.FDELeadWorkspace._test; }
+
+test("AC-LEADFIX-1: the curriculum page's full ask opens the lead page's Requirements tab", () => {
+  const hub = read("hub.js");
+  assert.match(hub, /class="cl-more" href="' \+ \(leadOn\(\) \? "client-lead\.html#requirements"/);
+  assert.doesNotMatch(hub, /class="cl-more" href="client-delivery\.html/);
+  assert.match(read("client-lead.js"), /#requirements and #architecture their tabs/, "the lead page opens that tab from the hash");
+});
+
+test("AC-LEADFIX-2: no 'sent a message' pop-up for a message already on screen", () => {
+  const t = lead();
+  t.state.data = { week: 1 }; t.state.sel = 1; t.state.view = "chat";
+  const chat = { channel: "chat", week: 1 }, mail = { channel: "email", week: 1 };
+  assert.equal(t.looking(chat, "workspace"), true, "on the chat of that week");
+  assert.equal(t.looking(chat, "requirements"), false, "on another tab, the pop-up still shows");
+  assert.equal(t.looking(mail, "workspace"), false, "an email while on the chat still pops up");
+  t.state.view = "email";
+  assert.equal(t.looking(mail, "workspace"), true);
+  assert.match(read("client-lead.js"), /toast: !first && !looking\(m\)/);
+});
+
+test("AC-LEADFIX-3: the pop-up's close button draws its X", () => {
+  const css = read("client-lead.css");
+  assert.match(read("client-lead.js"), /ico\('<path d="M6 6l8 8M14 6l-8 8" \/>', "cl-x"\)/);
+  assert.match(css, /\.cl-x \{[^}]*fill: none;[^}]*stroke: currentColor;/, "a stroked path needs a stroke");
+});
+
+test("AC-LEADFIX-4: Requirements dates follow the week shown, and a Monday before 9 AM is still that week", () => {
+  const t = lead();
+  t.state.data = { week: 1 };
+  const monEarly = new Date(2026, 11, 7, 8, 0).getTime(); // Mon Dec 7 2026, 8 AM
+  const r1 = t.rhythm(monEarly, 1);
+  assert.equal(new Date(r1.ask).getDate(), 7, "Week 1's ask is Mon Dec 7, not Mon Nov 30");
+  assert.equal(new Date(r1.due).getDate(), 14, "delivered Mon Dec 14");
+  assert.equal(r1.step, "ask");
+  const r2 = t.rhythm(monEarly, 2);
+  assert.equal(new Date(r2.ask).getMonth(), 11); assert.equal(new Date(r2.ask).getDate(), 14, "Week 2's ask is Mon Dec 14");
+  t.state.data = { week: 2 }; // looking back at Week 1 from Wed Dec 16
+  assert.equal(new Date(t.rhythm(new Date(2026, 11, 16, 12).getTime(), 1).ask).getDate(), 7, "Week 1 stays on Dec 7 when viewed later");
+});
+
+test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {
+  assert.match(fs.readFileSync(path.join(__dirname, "..", "assets", "js", "auth.js"), "utf8"), /host\.className = "batch-context batch-context--compact";/);
+  assert.match(read("learner.css"), /\.topbar > \.batch-context, \.topbar > \[data-batch-context\] \{ display: none !important; \}/);
+  assert.match(read("client-lead.html"), /<link rel="stylesheet" href="learner.css">/);
+});
