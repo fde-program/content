@@ -12,7 +12,7 @@ The exact LTIM FDE v3 curriculum authority, eight-page inventory, measurable 396
 
 ```
 index.html              trainer-facing ten-week curriculum hub
-trainer.html            cohort/report dashboard + curriculum launch routes
+trainer.html            forwards to next/trainer.html (the trainer desk in the new design)
 persona-communications.html local synthetic Juniper Vale/Morrowfield chat, inbox, and coaching
 market-brief.html       weekly AI Market Brief: archive link + how to query it
 brief-pipeline/          brief data, search index, query script, model prompt (see its README)

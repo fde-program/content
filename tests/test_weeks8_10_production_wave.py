@@ -122,10 +122,7 @@ class WeeksEightToTenProductionWave(unittest.TestCase):
         index = (ROOT / "index.html").read_text()
         for day in CAPSTONE_DAYS:
             self.assertIn(f"weeks/{day[:3]}/{day}.html", index)
-        trainer = (ROOT / "trainer.html").read_text()
-        self.assertIn("weeks/w08/w08d1.html", trainer)
-        self.assertIn("weeks/w09/w09d1.html", trainer)
-        self.assertIn("weeks/w10/w10d5.html", trainer)
+        # The trainer desk (next/trainer.html) links no old page; the curriculum above carries the routes.
         delivery = (ROOT / "client-delivery.html").read_text()
         for artifact in ("SRE-08-01", "SEC-09-01", "GOV-09-03", "REL-10-01", "HANDOFF-10-05"):
             self.assertIn(artifact, delivery)

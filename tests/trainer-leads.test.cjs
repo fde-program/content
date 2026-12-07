@@ -84,8 +84,8 @@ test('trainer-leads.js never writes through innerHTML', () => {
   assert.ok(!/\.innerHTML\s*=/.test(read('assets/js/trainer-leads.js')));
 });
 
-test('trainer.html loads the leads helper before the desk', () => {
-  const html = read('trainer.html');
+test('the trainer desk (next/trainer.html) loads the leads helper before the desk', () => {
+  const html = read('next/trainer.html');
   const at = (n) => html.indexOf(n);
   assert.ok(at('assets/js/trainer-leads.js') > 0 && at('assets/js/trainer-leads.js') < at('assets/js/trainer-desk.js'));
   const css = read('assets/css/trainer-desk.css');

@@ -101,12 +101,13 @@
     if (!S.el) return;
     if (!S.cohort || !S.cohorts.some(function (c) { return c.slug === S.cohort; })) S.cohort = defaultCohort();
     var c = cohortRec(), sch = sched();
-    var head = '<div class="dk-head"><div><h2 class="dk-h" id="dk-title">Today</h2><p class="dk-sub" id="dk-today">' + esc(fmt(S.today, true)) +
-      (c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + "</p></div>" +
+    /* Direction D's head (d/trainer.html .tr-head): today as the kicker, the page title, then the cohort and actions */
+    var head = '<div class="dk-head"><div><p class="dk-sub" id="dk-today">' + esc(fmt(S.today, true)) +
+      (c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + '</p><h1 class="dk-h" id="dk-title">Trainer desk</h1></div>' +
       '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' +
         S.cohorts.map(function (x) { return '<option value="' + esc(x.slug) + '"' + (x.slug === S.cohort ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>"; }).join("") + "</select></div>" : "") +
-      (c ? '<button type="button" class="btn secondary" id="dk-sched">' + ic("cal") + "Dates, holidays and Zoom</button>" : "") +
-      (c && TL() ? '<button type="button" class="btn" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
+      (c ? '<button type="button" class="btn btn-quiet" id="dk-sched">' + ic("cal") + "Dates, holidays and Zoom</button>" : "") +
+      (c && TL() ? '<button type="button" class="btn btn-primary" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
       S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
@@ -201,7 +202,7 @@
     var urgent = cards.filter(function (x) { return x.r[0].tone === "fault"; }).length;
     cards.forEach(function (x) { var f = x.r[0].focus; x.focus = f ? (f.change ? "change:" + f.change : "escalation:" + f.escalation) : ""; });
     var owe = dIn(t) >= 3 ? ls.filter(function (l) { return !l.weeklyInterviewDone; }).length : 0;
-    var h = '<h3 class="dk-h3" id="dk-alerts-h">Needs you <span class="dk-cnt">' + cards.length + "</span>" + (urgent ? '<span class="dk-cnt-f">' + ic("alert") + urgent + " urgent</span>" : "") + "</h3>";
+    var h = '<h2 class="dk-sec-h" id="dk-alerts-h">Needs you <span class="dk-cnt">' + cards.length + "</span>" + (urgent ? '<span class="dk-cnt-f">' + ic("alert") + urgent + " urgent</span>" : "") + "</h2>";
     h += shown.length ? '<ul class="dk-al-grid" aria-labelledby="dk-alerts-h">' + shown.map(function (x) {
       var l = x.l, top = x.r[0], also = x.r[1];
       return '<li class="dk-al" data-tone="' + top.tone + '"><div class="dk-al-top">' + ic(top.icon) + '<b>' + esc(l.name) + "</b></div>" +
