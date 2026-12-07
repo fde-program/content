@@ -108,6 +108,8 @@
     var me = ident(), signedIn = !!(me && me.code);
     var route = signedIn ? await remote() : null;
     var mine = fromRoute(route);
+    // the avatar's AI ring (ai-ring.js) takes this answer instead of asking the route again
+    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null } })); } catch (e) { /* no page */ } }
     var codex = section(mine.codex, "codex");
     if (route && mine.codexOff) codex.notConnected = true;
     return {

@@ -358,6 +358,16 @@
       "could_apply": ["the trainer desk's learner detail, read-only"]
     },
     {
+      "id": "ai-ring",
+      "decision": "one-off",
+      "why_one_off": "One ring around one avatar; the trainer desk's AI usage card (draft PR 135) shows the same meter numbers as a table for many learners.",
+      "files": ["next/ai-ring.js", "next/learner.css"],
+      "shows": "Today's AI use as a ring around the learner's avatar (accent, amber from 80% of the daily limit, red at the limit or while paused) and, in the avatar menu, the exact percent, dollars of the limit and when it resets.",
+      "inputs": "GET /me/progress ai: {metered, today: {usd, n}, limit, paused}; kept for five minutes in the tab.",
+      "used_in": ["avatar menu on every new page, learners only"],
+      "could_apply": ["the Your progress page's AI column"]
+    },
+    {
       "id": "progress-page",
       "decision": "one-off",
       "files": ["next/progress.html", "next/progress.css", "next/progress.js", "next/progress-data.js"],
