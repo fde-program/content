@@ -38,8 +38,8 @@ window.CLIENT_LEAD = {
  "weeks": {
   "1": {
    "e": "juniper-vale",
-   "label": "Claimant-data boundary",
-   "askLine": "Could you stand up a little assistant that drafts a claimant-friendly version of our first-notice-of-loss instructions?",
+   "label": "Budgeted summary gateway",
+   "askLine": "Could you get us a short evidence summary for each claim before morning review?",
    "pin": {
     "id": "JVM-101",
     "title": "Put a budgeted model gateway behind claim summaries",
@@ -47,12 +47,12 @@ window.CLIENT_LEAD = {
    },
    "deliverHead": "",
    "deliverParts": [
-    "Production LLM client wrapper (timeout, retry w/ backoff, structured-output parsing, token/cost guard)",
-    "A claimant-data-safe logging policy (no request bodies; redaction helper)",
-    "A 1-page seam map of the monolith’s modules",
-    "A debt-log entry naming the logging and secrets findings in business-risk terms"
+    "A budgeted model gateway behind ModelGateway (timeout, retry w/ backoff, structured-output parsing with a prompt version, a per-request output ceiling, a token/cost record)",
+    "The local rules provider kept as the tested default, with an explicit fallback signal",
+    "Summaries that state the unmigrated-limit gap on generation-1 claims, never a made-up amount",
+    "A debt-log entry naming the migration and data-exposure findings in business-risk terms"
    ],
-   "deliverNote": "Not 'build the assistant' — the safe client + the finding.",
+   "deliverNote": "Not a chatbot: the safe gateway + the finding.",
    "files": [
     {
      "name": "The starter repository",
@@ -60,27 +60,27 @@ window.CLIENT_LEAD = {
      "sub": "Note"
     },
     {
-     "name": "logs/fnol-intake.log",
-     "kind": "log",
-     "sub": "Log file"
-    },
-    {
-     "name": "db/schema.sql",
-     "kind": "table",
-     "sub": "Schema excerpt"
-    },
-    {
-     "name": "README.md",
-     "kind": "doc",
-     "sub": "First line"
-    },
-    {
-     "name": "Loss Desk ticket JV-088",
+     "name": "training/change_requests.json",
      "kind": "ticket",
-     "sub": "Ticket or memo"
+     "sub": "Ticket JVM-101"
     },
     {
-     "name": "One-paragraph architecture note",
+     "name": "app/modernization/contracts.py",
+     "kind": "code",
+     "sub": "The seam"
+    },
+    {
+     "name": "app/modernization/local_baseline.py",
+     "kind": "code",
+     "sub": "Contractor’s placeholder"
+    },
+    {
+     "name": "Records manager’s note",
+     "kind": "doc",
+     "sub": "Memo"
+    },
+    {
+     "name": "Model access",
      "kind": "doc",
      "sub": "Note"
     }
