@@ -63,7 +63,7 @@ test("no link in next/ points at the old client page or an old lesson", () => {
   }
   for (const f of OWN) assert.doesNotMatch(read(f), /\.\.\/weeks\//, f + " links to an old lesson");
   const back = [...page.matchAll(/href="\.\.\/([^"#?]+)/g)].map((m) => m[1]);
-  for (const href of back) assert.ok(["persona-communications.html"].includes(href), "old page linked: " + href);
+  assert.deepEqual(back, [], "old pages linked: " + back.join(", "));
 });
 
 test("the lessons link the client ask to that week's packet in the new page", () => {
