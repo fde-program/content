@@ -561,15 +561,16 @@ test("the step count read to screen readers matches the stepper's numbered dots"
   assert.doesNotMatch(js, /"Step " \+ \(pathSteps\.indexOf/, "the opening section is not counted as a step");
 });
 
-test("AC-PIN-1: Week 1's pinned ask is the budgeted model gateway (JVM-101), as the lead service has it", () => {
+test("AC-PIN-1: Week 1's pinned ask is Dana's quick proof of concept, with no ticket id, as the lead service has it", () => {
   const vm = require("node:vm");
   const data = {};
   vm.runInNewContext(read("client-lead-data.js"), { window: data });
   const pin = data.CLIENT_LEAD.weeks["1"].pin;
   assert.ok(pin, "week 1 carries the lead service's ask");
-  assert.equal(pin.id, "JVM-101");
-  assert.equal(pin.title, "Put a budgeted model gateway behind claim summaries");
-  assert.match(pin.request, /^The claims director wants a concise evidence summary before morning review/);
+  assert.equal(pin.id, "Week 1");
+  assert.equal(pin.title, "Show me something quick");
+  assert.match(pin.request, /^Give it a claim and its policy, ask it a few questions/);
+  assert.doesNotMatch(JSON.stringify(pin), /JVM-\d/, "no ticket id in the pinned ask");
   const box = {};
   vm.runInNewContext(read("client-lead.js"), box);
   const pinned = box.FDELeadWorkspace._test.pinnedAsk;

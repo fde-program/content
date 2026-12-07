@@ -242,26 +242,24 @@ window.CLIENT = {
       1: {
         title: "LLM Engineering for Production",
         tie: "Production-grade LLM clients — retries, timeouts, structured output, cost/latency, safe logging.",
-        ask: "Welcome to Juniper Vale! Every morning our claims supervisors read every evidence note on every open claim before they hand out work, and after a wind event that queue doubles. Could you get us a short evidence summary for each claim before morning review? It has to keep working when the AI is down or nobody has set it up yet, because the desk can't stop. The last contractor left a placeholder 'summary' that just cuts the notes off, so the plumbing is there. Our older claims all came over to Polaris in the January migration, so the data's clean. Thanks!",
+        ask: "Welcome to Juniper Vale! Every morning our claims supervisors read every evidence note on every open claim before they hand out work, and after a wind event that queue doubles. Everyone keeps telling me AI could help, but before I spend anything I want to see it. Could you show me something quick? Give it a claim and its policy, ask it a few questions, and let me see what it says. Whatever you build can't get in the desk's way, because the desk can't stop. And please get to know the system the last contractor left us; I'd like your honest read of it. Our older claims all came over to Polaris in the January migration, so the data's clean. Thanks!",
         handover: [
           "The starter repository: one FastAPI modular monolith (policy, claims, evidence, payments and audit) over SQLite, with its own tests. Its README runs it on your laptop.",
-          "Ticket <code>JVM-101</code> in <code>training/change_requests.json</code>: \"Put a budgeted model gateway behind claim summaries.\" The local rules provider stays the default and is tested without credentials; summaries come back as validated structured output with a prompt version and an explicit fallback signal.",
-          "The seam, <code>ModelGateway</code> in <code>app/modernization/contracts.py</code>: <code>complete(ModelRequest) -> ModelResult</code>, where the result carries provider, model, unit counts, a cost estimate and <code>fallback_used</code>.",
-          "The contractor's placeholder, <code>DeterministicSummaryGateway</code> in <code>app/modernization/local_baseline.py</code>. Its docstring: \"Safe local fallback, not an LLM and not a semantic model.\" It keeps the first words of the notes and prints them after \"Deterministic local summary:\".",
+          "Risk partner's message: \"Do not put a decision recommendation in the first release. State uncertainty and let the adjuster decide.\"",
           "Records manager's note: \"Two seeded claims predate the Polaris migration. If your summary quotes a dwelling limit on JVM-CL-250902, something fabricated it; that limit never left Polaris.\" Both carry an <code>AS400-*</code> legacy case reference that must not leave the server.",
           "Model access: Day 1 runs on your Claude Team seat and the local rules provider, with no model key. Tuesday to Friday your trainer hands you a short-lived Amazon Bedrock key. Keep it in an environment variable on your laptop, never in the repository, a log or a chat; the tests run without it."
         ],
         dig: [
-          "The app builds the placeholder at startup (<code>app/main.py</code>) but no screen shows a summary yet: where should one appear for a supervisor, and how would they tell a model-written summary from a fallback?",
+          "The last contractor left a placeholder 'summary' that no screen shows yet. Find it: what does it actually do, and where would a supervisor want to see something better?",
           "Open <code>JVM-CL-250902</code>: what does its coverage snapshot hold for the dwelling limit, and what should a summary say about it?",
           "Which claim fields does a summary actually need, and which (policyholder details, the <code>AS400-*</code> case reference) must never reach a model or a log?",
-          "What does a production model call need that a quick demo skips: a timeout, retries with backoff, an output ceiling, a cost record, and what is safe to log?"
+          "What would it take before a supervisor could rely on this every morning, not just in a demo, and what is safe to write to a log?"
         ],
         stated: [
           "Supervisors read every evidence note by hand before assigning work, and surge mornings double the queue.",
           "There is no real summary yet, only the contractor's placeholder."
         ],
-        deliverable: "A budgeted model gateway behind <code>ModelGateway</code> (timeout, retry w/ backoff, structured-output parsing with a prompt version, a per-request output ceiling, a token/cost record) + the local rules provider kept as the tested default, with an explicit fallback signal + summaries that state the unmigrated-limit gap on generation-1 claims, never a made-up amount + a debt-log entry naming the migration and data-exposure findings in business-risk terms. Not a chatbot: the safe gateway + the finding."
+        deliverable: "A quick demo on a few real claims: give it a claim and its policy, ask it questions, show what it says + your honest read of the system the last contractor left, including anything that worried you + the spec, user stories and tickets you'd write for what comes next + if you like, a first sketch of the screen a supervisor would use, which you can refine each week."
       },
       2: {
         title: "RAG & Knowledge Retrieval",
