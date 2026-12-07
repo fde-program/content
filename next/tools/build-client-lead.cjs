@@ -89,7 +89,7 @@ function build() {
     a.push('    <section class="cl-blk" aria-labelledby="' + id + '-stip">');
     a.push('      <h4 id="' + id + '-stip">' + ico("must") + "Stipulations</h4>");
     a.push('      <ul class="cl-rules" data-rules="' + w + '">');
-    a.push('        <li data-k="must">' + ico("must") + "<span><b>Must</b> Work in the trainer-provided local starter (project identity <code>" + esc(starter ? starter[1] : "") + "</code>). No public repository link.</span></li>");
+    a.push('        <li data-k="must">' + ico("must") + "<span><b>Must</b> Work in your fork of the public starter repository <code>" + esc(starter ? starter[1] : "") + "</code>.</span></li>");
     if (cw.quota) a.push('        <li data-k="watch">' + ico("watch") + "<span><b>Watch</b> " + rich(cw.quota) + "</span></li>");
     a.push("      </ul>");
     a.push("    </section>");

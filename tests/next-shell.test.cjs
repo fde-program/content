@@ -60,6 +60,7 @@ const isOutsideSourceLink = (tag) =>
 const withoutSourceLinks = (html) => html.replace(OUTSIDE_LINK, (tag) => (isOutsideSourceLink(tag) ? "<a>" : tag));
 
 const NEWS_SOURCE_URL = /"url":"https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?:\/[^"\s<>\\]*)?"/g;
+const STARTER_REPO_URL = /repo: "https:\/\/github\.com\/fde-program\/(?:fde-pc-insurance-modernization|fde-payments-service-platform)"/g;
 
 test("outside source links pass only as new-tab, noopener anchors", () => {
   const ok = '<a href="https://en.wikipedia.org/wiki/Planning_fallacy" target="_blank" rel="noopener">Planning fallacy</a>';
@@ -84,6 +85,9 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     // News keeps each story's article address in its source's "url" field (same yes as above); news.js renders it
     // only as a new-tab noopener link (tests/next-resources.test.cjs). Nothing else in that file may name a host.
     if (f === "news-data.js") s = s.replace(NEWS_SOURCE_URL, '"url":""');
+    // Each client project names its public starter repository in its "repo" field; client-delivery.js draws it only
+    // as a new-tab noopener link, and only under github.com/fde-program (tests/next-client-delivery.test.cjs).
+    if (f === "client-delivery-data.js") s = s.replace(STARTER_REPO_URL, 'repo: ""');
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");
   }

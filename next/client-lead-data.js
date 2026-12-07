@@ -55,7 +55,7 @@ window.CLIENT_LEAD = {
    "deliverNote": "Not 'build the assistant' — the safe client + the finding.",
    "files": [
     {
-     "name": "The trainer-provided local checkout",
+     "name": "The starter repository",
      "kind": "doc",
      "sub": "Note"
     },
