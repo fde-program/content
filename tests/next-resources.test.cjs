@@ -293,4 +293,6 @@ test("reading pages: worked examples open stacked in place (no carousel), tags r
   assert.doesNotMatch(html, /class="rx-k"/, "no eyebrow above a heading");
   assert.doesNotMatch(html, /rd-eg-track"[^>]*tabindex/, "the examples list adds no extra tab stop");
   assert.doesNotMatch(html, /wearing a (suit|lab coat)/);
+  assert.doesNotMatch(html, /\u2014/, "no em dashes in the body copy");
+  assert.match(html, /<option value="">Choose<\/option><option>P: preventable<\/option>/, "the P/R/A picker still reads plainly");
 });
