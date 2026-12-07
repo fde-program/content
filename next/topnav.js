@@ -30,7 +30,6 @@
     { h: "Think and reflect", items: [
       ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
       ["Alternative research", "alt-research.html", "Other tools and approaches worth knowing"],
-      ["FDE insights", "fde-insights.html", "Your weekly self-assessment"],
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];

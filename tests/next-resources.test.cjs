@@ -153,7 +153,7 @@ test("the System design simulator runs on the program through live.js, with the 
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
   const own = ["index.html", "news.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
-    "fde-insights.html", "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
+    "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
     "delivery-track.html", "estimating-delivery.html"];
   const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
   for (const f of own) {
@@ -164,7 +164,7 @@ test("the curriculum page, the resource pages, News and the top bar link only to
   const nav = read("topnav.js");
   assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
   for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
-    "estimating-delivery.html", "delivery-track.html", "certifications.html", "alt-research.html", "fde-insights.html"]) {
+    "estimating-delivery.html", "delivery-track.html", "certifications.html", "alt-research.html"]) {
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
@@ -218,7 +218,7 @@ test("News links each story to its article only when it has a safe https source,
 });
 
 test("every resource page in next/ shows the signed-in badge (learner.js after shell.js)", () => {
-  for (const f of ["news.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery-track.html", "estimating-delivery.html", "fde-insights.html"]) {
+  for (const f of ["news.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery-track.html", "estimating-delivery.html"]) {
     assert.match(read(f), /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, f);
     assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
   }
@@ -246,4 +246,12 @@ test("reading pages hold up on phones: every table scrolls in a frame, tabs stac
   assert.match(css, /\.rx-seg\.rx-buf \{ flex: 3;/, "three pads add up to the one shared buffer");
   assert.doesNotMatch(css, /\.rd-map-twig \{[^}]*stroke:[^;]*;[^}]*stroke:/, "the twig stroke is set once");
   assert.match(read("shell.css"), /\.topnav a\[aria-current="true"\]/, "resource pages mark their place in the top bar");
+});
+
+test("FDE insights is retired: no page in next/, and nothing there links to it or runs it", () => {
+  const dir = path.join(__dirname, "..", "next");
+  assert.ok(!fs.existsSync(path.join(dir, "fde-insights.html")), "next/fde-insights.html is gone");
+  const files = fs.readdirSync(dir).filter((f) => /\.(html|js|css)$/.test(f));
+  for (const f of files) assert.doesNotMatch(read(f), /fde-insights|FDE insights/, f + " still mentions FDE insights");
+  assert.doesNotMatch(read("practice.js"), /function insights\(|insights: insights/, "the insights runner is gone");
 });
