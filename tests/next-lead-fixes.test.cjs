@@ -39,12 +39,21 @@ test("AC-LEADFIX-4: Requirements dates follow the week shown, and a Monday befor
   const monEarly = new Date(2026, 11, 7, 8, 0).getTime(); // Mon Dec 7 2026, 8 AM
   const r1 = t.rhythm(monEarly, 1);
   assert.equal(new Date(r1.ask).getDate(), 7, "Week 1's ask is Mon Dec 7, not Mon Nov 30");
-  assert.equal(new Date(r1.due).getDate(), 14, "delivered Mon Dec 14");
+  const due = new Date(r1.due);
+  assert.equal(due.getDay(), 5, "delivered on Friday"); assert.equal(due.getDate(), 11, "Fri Dec 11");
+  assert.equal(due.getHours() * 60 + due.getMinutes(), 23 * 60 + 59, "by 11:59 PM, the PR to the fork's main");
   assert.equal(r1.step, "ask");
   const r2 = t.rhythm(monEarly, 2);
   assert.equal(new Date(r2.ask).getMonth(), 11); assert.equal(new Date(r2.ask).getDate(), 14, "Week 2's ask is Mon Dec 14");
   t.state.data = { week: 2 }; // looking back at Week 1 from Wed Dec 16
   assert.equal(new Date(t.rhythm(new Date(2026, 11, 16, 12).getTime(), 1).ask).getDate(), 7, "Week 1 stays on Dec 7 when viewed later");
+});
+
+test("AC-LEADFIX-6: Requirements say delivery is Friday night, the PR to the fork's main", () => {
+  const html = read("client-lead.html");
+  assert.doesNotMatch(html, /Next Monday|Deliver by Monday/);
+  assert.match(html, /data-date="due">Friday<\/span><b>Delivery: PR to your fork’s main<\/b>/);
+  assert.match(html, /Deliver by Friday night<\/h4>/);
 });
 
 test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {
