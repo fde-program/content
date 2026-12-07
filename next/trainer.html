@@ -176,7 +176,8 @@
           '</div>' +
           '<div class="tr-card" id="ei-card" hidden>' +
             '<h2>Email sign-in</h2>' +
-            '<p class="tr-sub">Paste one learner per line as <b>Name, email</b>. Each gets a link that works once, for 7 days. On first click they type their access code once; after that they sign in with just their email. If a link fails or expires, use <b>Resend</b> below.</p>' +
+            '<p class="tr-sub">Paste one learner per line as <b>Name, email</b>. Each gets a sign-in link that works once, within 48 hours. One click signs them in, with no access code; after that they sign in with just their email. Whoever opens the link is signed in as that learner, so you confirm each address before it sends. If a link fails or expires, use <b>Resend</b> below.</p>' +
+            '<div class="tr-field" style="margin-bottom:10px"><label for="ei-cohort">Cohort for anyone without a login yet</label><select id="ei-cohort"></select></div>' +
             '<label class="lc-label" for="ei-list">Learners</label>' +
             '<textarea id="ei-list" rows="5" spellcheck="false" placeholder="Ada Lovelace, ada@example.com" style="width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical"></textarea>' +
             '<div class="tr-form" style="margin-top:10px"><button class="btn" id="ei-go" type="button">Send invites</button></div>' +
@@ -343,6 +344,9 @@
     if (oc) { const cur = oc.value || "__all"; oc.innerHTML = cohortOptions(cur, { all: true, uat: true }); }
     const bc = document.getElementById("bk-cohort");
     if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
+    // Email sign-in: "" adds no login (the invite then needs an existing one).
+    const ec = document.getElementById("ei-cohort");
+    if (ec) { const cur = ec.value || ""; ec.innerHTML = '<option value=""' + (!cur ? " selected" : "") + ">Don't add logins</option>" + cohortOptions(cur, {}); }
     renderCohortList();
     deskUpdate();
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
