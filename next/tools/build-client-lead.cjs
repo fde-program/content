@@ -46,6 +46,32 @@ const ICO = {
 };
 function ico(k) { return '<svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' + ICO[k] + "</svg>"; }
 
+/* Week 1's "Get started" block (Charles, Dec 7: learners could not find the repository link or the steps to start and
+   submit). The repository, forking it into the fde-program organization, linking the fork, and the week's rhythm with
+   what to submit by when. Week 1 is light: tickets to the lead by email by Tuesday, the lead gives a first pass. */
+function getStarted(repo, name) {
+  if (!/^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+$/.test(repo)) return "";
+  const short = name.split("/").pop();
+  const a = [];
+  a.push('  <section class="cl-blk cl-start" aria-labelledby="cl-start-h">');
+  a.push('    <h4 id="cl-start-h">' + ico("code") + "Get started</h4>");
+  a.push('    <p class="cl-sub">Do these once, before Tuesday.</p>');
+  a.push('    <ol class="cl-steps">');
+  a.push('      <li><b>Fork the starter repository.</b> Open <a href="' + esc(repo) + '" target="_blank" rel="noopener">' + esc(name) + "</a> and press <b>Fork</b>. Choose <b>fde-program</b> as the owner and put your initials in front of the name, for example <code>AB-" + esc(short) + "</code>.</li>");
+  a.push('      <li><b>Run it and add branch rules.</b> Clone your fork and follow its README to run it locally. Then add the <code>dev</code> branch and the branch rules from <a href="w01d1.html#start">Week 1 Day 1’s launch sequence</a>.</li>');
+  a.push("      <li><b>Link your fork.</b> Open your avatar menu, choose <b>Your fork</b>, and paste your fork’s link.</li>");
+  a.push("    </ol>");
+  a.push('    <h4 class="cl-h-quiet">What to submit, and when</h4>');
+  a.push('    <ul class="cl-when">');
+  a.push("      <li><b>Tuesday:</b> email your user stories and tickets to your client lead from the Workspace tab. Your lead gives them a first pass.</li>");
+  a.push("      <li><b>Wednesday and Thursday:</b> build on a branch in your fork.</li>");
+  a.push("      <li><b>Friday by 11:59 PM:</b> open a pull request into your fork’s <code>main</code> with everything under Deliver by Friday night, and run a Codex review on it. Week 1 Day 5 shows how.</li>");
+  a.push("      <li><b>Monday:</b> demo that pull request.</li>");
+  a.push("    </ul>");
+  a.push("  </section>");
+  return a.join("\n");
+}
+
 function build() {
   const C = load("client-delivery-data.js").CLIENT;
   const L = load("client-lead-data.js").CLIENT_LEAD;
@@ -78,6 +104,7 @@ function build() {
     a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Friday</span><b>Delivery: PR to your fork’s main</b></li>');
     a.push("    </ol>");
     a.push("  </header>");
+    if (w === 1 && cp.repo) a.push(getStarted(cp.repo, starter ? starter[1] : ""));
     a.push('  <div class="cl-wait-slot" data-wait="' + w + '"></div>');
     a.push('  <div class="cl-cols">');
     a.push('    <section class="cl-blk" aria-labelledby="' + id + '-del">');
