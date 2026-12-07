@@ -388,7 +388,13 @@
   function loadTopnav() {
     if (document.body.hasAttribute("data-no-topnav") || !document.querySelector("header.topbar .topnav")) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "topnav.css"; document.head.appendChild(l);
-    var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s);
+    function add() { var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s); }
+    // The menus read open-weeks.js (which weeks are open, whether the client lead page is live). Pages that don't
+    // load it themselves get it here first, so every page shows the same Client menu.
+    if (window.FDE_OPEN_WEEKS) { add(); return; }
+    var w = document.createElement("script"); w.src = SHELL_BASE + "open-weeks.js";
+    w.onload = w.onerror = add;
+    document.body.appendChild(w);
   }
   /* Ask: the shared study-assistant launcher (ask.css, ask-context.js, ask.js), added to every page. */
   function loadAsk() {
