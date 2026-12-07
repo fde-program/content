@@ -461,21 +461,42 @@
   }
 
   /* ---------------------------------------------------------------- cloud path switch */
+  // The learner's cloud pick is shared with the lessons' switch (viz/cloudpath.js) and the "Your cloud" choice:
+  // localStorage "fde_cloud_path". It decides which certification shows; ?cloud= picks for one visit.
+  var CLOUD_KEY = "fde_cloud_path", CLOUDS = ["aws", "gcp", "both"];
+  function cloudPick() {
+    try { var v = localStorage.getItem(CLOUD_KEY); if (CLOUDS.indexOf(v) >= 0) return v; } catch (e) { /* storage off */ }
+    var old = get("cloud", "");
+    return CLOUDS.indexOf(old) >= 0 ? old : "aws";
+  }
   function initCloud() {
     var sw = document.querySelector("[data-cloud-switch]");
     if (!sw) return;
     var q = (new URLSearchParams(location.search).get("cloud") || "").toLowerCase();
-    var path = ["aws", "gcp", "both"].indexOf(q) >= 0 ? q : get("cloud", "aws");
+    var path = CLOUDS.indexOf(q) >= 0 ? q : cloudPick();
     function apply(p, announce) {
       document.documentElement.setAttribute("data-cloud", p);
       $$("input[name=cloud]", sw).forEach(function (r) { r.checked = r.value === p; });
-      if (announce) say(p === "both" ? "Showing both clouds" : "Showing the " + p.toUpperCase() + " path");
+      if (announce) say(p === "both" ? "Showing both clouds" : "Showing the " + (p === "gcp" ? "Google Cloud" : "AWS") + " path");
     }
     sw.addEventListener("change", function (e) {
       if (e.target.name !== "cloud") return;
-      if (!q) set("cloud", e.target.value);
+      if (!q) {
+        set("cloud", e.target.value);
+        try { localStorage.setItem(CLOUD_KEY, e.target.value); } catch (er) { /* storage off */ }
+        document.dispatchEvent(new CustomEvent("fde-cloud-path-change", { detail: { path: e.target.value, from: "reading" } }));
+      }
       apply(e.target.value, true);
     });
+    // A pick made elsewhere on the page (the avatar menu's "Your cloud") follows here too.
+    function follow(e) {
+      var d = (e && e.detail) || {};
+      var p = d.path || d.cloud;
+      if (q || d.from === "reading" || CLOUDS.indexOf(p) < 0) return;
+      apply(p, false);
+    }
+    document.addEventListener("fde-cloud-path-change", follow);
+    window.addEventListener("fde-cloud-path-change", follow);
     apply(path, false);
   }
 

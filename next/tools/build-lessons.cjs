@@ -143,7 +143,7 @@ function weekData(D, id) {
 const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-delivery.html", news: "news.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
-/* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week's packet */
+/* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week on the lead page's Requirements tab */
 function clientAsk(week) {
   const cd = read("next/client-delivery-data.js");
   const w1 = cd.match(new RegExp(String.raw`\n\s*${week}:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"`));
@@ -151,7 +151,7 @@ function clientAsk(week) {
   const ask = JSON.parse('"' + w1[1] + '"');
   const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
   return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-    '<a href="' + LINKS.client + "?w=" + week + '">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
+    '<a href="client-lead.html?w=' + week + '#requirements">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
 }
 
 function loadSpec(file) {

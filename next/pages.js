@@ -9,6 +9,8 @@ window.PAGES = [
     when: "", purpose: "The ten weeks: where you are, what is open now and what comes next." },
   { file: "client-delivery.html", group: "Delivery", title: "Client delivery", need: "",
     when: "Each week", purpose: "The client's weekly ask and artifacts: find the problem under the ask, then ship one small increment." },
+  { file: "progress.html", group: "Weekly work", title: "Your progress", need: "",
+    when: "Any time", purpose: "Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and AI use." },
   { file: "client-lead.html", group: "Delivery", title: "Your client lead", need: "required",
     when: "All week", purpose: "Chat and email with this week's client lead, track your tasks and ask for sign-off." },
   { file: "w01d1.html", group: "Curriculum", title: "Week 1, Day 1: How an LLM actually spends its attention", need: "required",

@@ -120,7 +120,9 @@ test("every page has lang, title, skip link, one h1 and the shell", () => {
     const skip = /class="skip" href="#([\w-]+)"/.exec(s);
     assert.ok(skip, f + " needs a skip link");
     assert.match(s, new RegExp('<main\\b[^>]*\\bid="' + skip[1] + '"'), f + " skip link must land on <main>");
-    assert.equal((s.match(/<h1[\s>]/g) || []).length, 1, f + " needs one h1");
+    // one h1 in the markup; a state a page script draws later (the trainer desk) replaces it, so script text isn't counted
+    const markup = s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+    assert.equal((markup.match(/<h1[\s>]/g) || []).length, 1, f + " needs one h1");
     assert.match(s, /href="shell\.css"/, f);
     assert.match(s, /src="shell\.js"/, f);
   }
@@ -403,13 +405,18 @@ test("the client lead workspace groups chat and email the way the design shows t
   assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
   assert.equal(t.canAppeal([{ decision: "changes_requested", at: 2 }, { decision: "approved", at: 1 }]), true);
   assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
-  // the mockup's own helpers (d/sim.js): question detection, reply-time words, the Monday-Wednesday-Monday rhythm
+  // the mockup's own helpers (d/sim.js): question detection, reply-time words, and the week's rhythm, now
+  // Charles's (Dec 7): Monday plan, tickets by Tuesday, Wednesday on toward Friday's delivery
   assert.ok(t.isQuestion("what does done look like") && t.isQuestion("Is that ok?") && !t.isQuestion("Sounds good."));
   assert.equal(t.span(45), "about 45 min");
   assert.equal(t.span(20 * 60), "about a day");
   const r = t.rhythm(new Date(2026, 11, 2, 12).getTime()); // a Wednesday, noon
   assert.equal(new Date(r.ask).getDay(), 1);
-  assert.equal(r.step, "check");
+  assert.equal(r.step, "due");
+  const tue = t.rhythm(new Date(2026, 11, 1, 12).getTime()); // a Tuesday, noon: the tickets day
+  assert.equal(new Date(tue.check).getDay(), 2);
+  assert.equal(tue.step, "check");
+  assert.equal(t.rhythm(new Date(2026, 10, 30, 8).getTime()).step, "ask", "Monday morning is planning");
   // a quoted reply travels as plain text and comes back as a quote
   assert.deepEqual(JSON.parse(JSON.stringify(t.splitQuote("> Dana Whitfield: the ask\n\nGot it"))), { quote: { who: "Dana Whitfield", text: "the ask" }, text: "Got it" });
 });
