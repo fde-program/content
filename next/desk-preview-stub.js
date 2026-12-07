@@ -1,4 +1,4 @@
-/* Preview only (branch claude/desk-preview, never merged): fake trainer sign-in and fake backend answers,
+/* Preview only (branch claude/desk-preview-2, never merged): fake trainer sign-in and fake backend answers,
    so the rebuilt desk can be screenshotted without real data. Every name here is made up. */
 (function () {
   localStorage.setItem("fde_identity", JSON.stringify({ id: "me000000000000000000000000000000", name: "Sam Trainer", role: "trainer" }));
@@ -28,6 +28,24 @@
     "/auth/email/status": { ok: true, on: true },
     "/auth/email/invites": { ok: true, invites: [] }
   };
+
+  function trend(base) { var o = []; for (var i = 0; i < 7; i++) { var d = new Date(Date.UTC(2026, 11, 9 - i)); o.push({ date: d.toISOString().slice(0, 10), usd: +(base * (1 + (i % 3) / 3)).toFixed(2), n: Math.round(base * 40) + i * 3 }); } return o; }
+  PROG1.ai = { metered: true, today: { usd: 0.42, n: 18, byFeature: { ask: 14, lead: 4 } }, limit: 1, paused: null, trend: trend(0.4) };
+  PROG2.ai = { metered: true, today: { usd: 0.93, n: 41, byFeature: { ask: 30, lead: 11 } }, limit: 1, paused: null, trend: trend(0.7) };
+  var BURN = [["aaa1", 0.42, 18, 0, null], ["bbb2", 0.05, 2, 0, null], ["ccc3", 0.84, 33, 1, null], ["ddd4", 1.0, 44, 0, { reason: "daily_cap" }], ["eee5", 0, 0, 0, null], ["fff6", 0.93, 41, 0, null]];
+  ANS["/trainer/burn"] = { ok: true, metered: true, site: { date: "2026-12-09", usd: 3.24, ceiling: 10 },
+    learners: BURN.map(function (b, i) { return { id: id(b[0]), name: L[i].name, cohort: L[i].cohort, today: { usd: b[1], n: b[2], byFeature: {}, flags: { injection: b[3] } }, paused: b[4], limit: 1, uncapped: false }; }),
+    events: [{ type: "injection", at: "2026-12-09T15:12:00Z", date: "2026-12-09", learnerId: id("ccc3"), feature: "ask" }] };
+  ANS["/trainer/report"] = { ok: true, report: { generatedAt: "2026-12-07T13:00:00Z", summary: "Steady first week. Tickets went to the lead on Tuesday and the intake checklist is close.",
+    weakPoints: ["Retries and backoff", "Writing acceptance criteria"], actionItems: ["Finish the claim status page", "Add one test for a failed upload"] } };
+  ANS["/trainer/leads/learner"] = { ok: true, paused: false,
+    messageCounts: [{ week: 1, chat: { learner: 12, lead: 12 }, email: { learner: 2, lead: 2 }, held: 1 }],
+    flags: [{ at: Date.parse("2026-12-09T15:10:00Z"), week: 1, channel: "chat", sender: "learner", flag: "pressing_hard_stop" }],
+    items: [{ week: 1, kind: "task", status: "done" }, { week: 1, kind: "task", status: "open" }, { week: 1, kind: "user_story", status: "open" }, { week: 1, kind: "requirement", status: "done" }],
+    signoffs: [], notes: [], scopeChanges: [], escalations: [] };
+  ANS["/trainer/leads/scope-changes"] = { ok: true, changes: [] };
+  ANS["/trainer/leads/escalations"] = { ok: true, escalations: [] };
+  ANS["/trainer/notifications/markers"] = { ok: true, markers: [] };
   window.fetch = function (url) {
     var path = String(url).replace(window.FDE_RUN_URL, "").split("?")[0];
     if (path === "/trainer/learner/progress") { var mae = String(url).indexOf("fff6") > -1; var b2 = mae ? PROG2 : PROG1; return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(b2); } }); }

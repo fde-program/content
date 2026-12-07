@@ -1,9 +1,14 @@
 /* Trainer side of the client leads (fde-backend PR 17) and the cohort banner
-   composer (PR 13): one learner's lead conversation, logged work, sign-offs and
-   scope changes with the trainer's actions on them, plus the summary the desk
-   uses for its green scope-change markers and "Needs you" cards.
-   Everything a learner or the AI lead wrote is set with textContent, never as
-   markup. Both services stay dark until deployed, so each view says so plainly. */
+   composer (PR 13): one learner's lead as counts (messages and emails each week,
+   tickets, sign-offs), flagged moments by time and kind, scope changes and
+   sign-offs with the trainer's actions on them, plus the summary the desk uses
+   for its green scope-change markers and "Needs you" cards.
+   Counts only (Charles, Dec 7): no lead chat or email text is shown anywhere on the
+   desk. fde-backend PR 53 sends messageCounts and flags instead of messages; with an
+   older backend that still sends messages, only their week, channel, sender, status
+   and flag are read here, never a subject or body.
+   Everything the lead or a learner wrote that is shown (scope change and sign-off
+   summaries, the lead's words) is set with textContent, never as markup. */
 (function (root) {
   "use strict";
 
@@ -31,13 +36,12 @@
   };
   var URGENT = { distress: 1, security_major: 1 };
   var FLAGS = {
-    break_attempt: "Tried to break the lead",
+    break_attempt: "Break attempt",
     pressing_hard_stop: "Pressed a hard stop",
-    distress: "Possible distress",
-    needs_trainer: "Needs a trainer",
+    distress: "Distress",
+    needs_trainer: "Needs trainer",
     scope_change: "Scope change"
   };
-  var KINDS = { task: "Task", requirement: "Requirement", user_story: "User story", decision: "Decision", commitment: "Commitment", hard_stop: "Hard stop" };
   var SOURCES = { signoff: "from a sign-off", chat: "from chat", email: "from email" };
   var EXPIRES = [[1, "1 day"], [3, "3 days"], [7, "1 week"], [14, "2 weeks"], [30, "30 days"], [0, "Until I end it"]];
   var RECENT_KEY = "fde_recent_banners";
@@ -57,15 +61,50 @@
   }
   function reasonWord(r) { return REASONS[r] || "Needs a trainer"; }
   function decisionOf(d) { return DECISIONS[d] || { w: "Decision recorded", tone: "muted" }; }
-  /* The client lead page (PR 134) sends a quoted reply with its first line as "> Who: text".
-     Same pattern as that page, so the desk shows the quote instead of the raw marker. */
-  var QUOTE = /^> ([^:\n]{1,80}): ([^\n]*)\n\n?([\s\S]*)$/;
-  function splitQuote(body) {
-    var b = String(body == null ? "" : body), m = QUOTE.exec(b);
-    return m ? { quote: { who: m[1], text: m[2] }, text: m[3] } : { quote: null, text: b };
+  /* Counts for the lead block, from fde-backend PR 53's GET /trainer/leads/learner
+     (src/leads/index.js messageSummary): messageCounts [{week, chat:{learner,lead},
+     email:{learner,lead}, held}] and flags [{at, week, channel, sender, flag}].
+     An older backend sends messages instead: only their counting fields are read. */
+  function summarize(messages) {
+    var byWeek = {}, flags = [];
+    (Array.isArray(messages) ? messages : []).forEach(function (m) {
+      if (!m) return;
+      var w = Number(m.week) || 0, c = byWeek[w] || (byWeek[w] = { week: w, chat: { learner: 0, lead: 0 }, email: { learner: 0, lead: 0 }, held: 0 });
+      var ch = m.channel === "email" ? c.email : c.chat;
+      if (m.sender === "learner") ch.learner++; else ch.lead++;
+      if (m.status === "held") c.held++;
+      if (m.flag) flags.push({ at: Number(m.created_at) || 0, week: w, channel: m.channel === "email" ? "email" : "chat", sender: m.sender === "learner" ? "learner" : "lead", flag: String(m.flag) });
+    });
+    flags.sort(function (a, b) { return b.at - a.at; });
+    return { messageCounts: Object.keys(byWeek).map(function (k) { return byWeek[k]; }).sort(function (a, b) { return b.week - a.week; }), flags: flags };
   }
+  function counts(d, week) {
+    d = d || {};
+    var src = Array.isArray(d.messageCounts) ? { messageCounts: d.messageCounts, flags: Array.isArray(d.flags) ? d.flags : [] } : summarize(d.messages);
+    var mc = src.messageCounts.filter(function (x) { return x && isFinite(Number(x.week)); });
+    var wk = Number(week) || mc.reduce(function (m, x) { return Math.max(m, Number(x.week) || 0); }, 0);
+    var row = mc.find(function (x) { return Number(x.week) === wk; }) || null;
+    var both = function (c) { return c ? (Number(c.learner) || 0) + (Number(c.lead) || 0) : 0; };
+    var flags = src.flags.filter(function (f) { return f && FLAGS[f.flag]; }).map(function (f) {
+      return { at: Number(f.at) || 0, week: Number(f.week) || 0, channel: f.channel === "email" ? "email" : "chat", sender: f.sender === "lead" ? "lead" : "learner", flag: String(f.flag) };
+    });
+    return { week: wk, messages: both(row && row.chat), emails: both(row && row.email), held: row ? Number(row.held) || 0 : 0, flags: flags };
+  }
+  /* Tickets sent and signed off this week, counted the way fde-backend src/progress.js does
+     (their own tasks, requirements and user stories; brief items left out). */
+  var TICKET_KINDS = { task: 1, requirement: 1, user_story: 1 };
+  function tickets(items, week) {
+    var t = { total: 0, done: 0 };
+    (Array.isArray(items) ? items : []).forEach(function (it) {
+      if (!it || it.source === "brief" || !TICKET_KINDS[it.kind] || Number(it.week) !== Number(week)) return;
+      t.total++; if (it.status === "done") t.done++;
+    });
+    return t;
+  }
+  /* The lead's first name by week, as fde-backend src/leads/clients.js clientForWeek:
+     weeks 1-5 Juniper Vale (Dana Whitfield), 6-10 Morrowfield (Marcus Ibarra). */
+  function leadName(week) { return Number(week) <= 5 ? "Dana" : "Marcus"; }
 
-  function chipEl(doc, word, tone) { var c = el(doc, "span", "tl-chip", word); c.setAttribute("data-tone", tone || "muted"); return c; }
   function firstName(s) { return str(s, 80).trim().split(/\s+/)[0] || "the learner"; }
 
   /* https links, or a page on this site written as /path. Mirrors the backend's rule. */
@@ -167,226 +206,190 @@
       if (typeof opts.onData === "function") opts.onData(res.data || {});
     }
 
-    function section(title, count) {
-      var s = el(doc, "section", "tl-sec dk-blk");
-      var h = el(doc, "h4", "tl-h", title);
-      if (count != null) h.appendChild(el(doc, "span", "dk-cnt", count));
-      s.appendChild(h);
-      body.appendChild(s);
-      return s;
+    /* The client lead block, D look (trainer-additions.html section 2; learner-panel-draft.html,
+       Client work, "Client lead"): counts and decisions, never the chat itself. The trainer's
+       controls (pause, escalations, scope changes, sign-off override, notes to the lead) stay. */
+    function h4(parent, text) { parent.appendChild(el(doc, "h4", "", text)); }
+    function btn(cls, text) { var b = el(doc, "button", cls || "btn btn-quiet btn-sm", text); b.type = "button"; return b; }
+    function pill(word, attr, val) { var p = el(doc, "span", "wst", word); p.setAttribute(attr, val); return p; }
+    function auditRow(ul, at) {
+      var li = el(doc, "li");
+      li.appendChild(el(doc, "span", "num muted", when(at)));
+      var body = el(doc, "div", "tl-a");
+      li.appendChild(body);
+      ul.appendChild(li);
+      return body;
     }
 
     function draw(d) {
-      var messages = Array.isArray(d.messages) ? d.messages.slice() : [];
+      var c = counts(d, opts.week);
       var items = Array.isArray(d.items) ? d.items : [];
       var signoffs = Array.isArray(d.signoffs) ? d.signoffs : [];
       var notes = Array.isArray(d.notes) ? d.notes : [];
       var changes = Array.isArray(d.scopeChanges) ? d.scopeChanges : [];
       var escs = Array.isArray(d.escalations) ? d.escalations : [];
+      var blk = el(doc, "div", "ld-blk tl-lead");
+      body.appendChild(blk);
+
+      /* head: Client lead · Dana, and the week the counts are for */
+      var top = el(doc, "div", "wl-top");
+      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? " · " + leadName(c.week) : "")));
+      if (c.week) top.appendChild(pill("Week " + c.week, "data-s", "submitted"));
+      blk.appendChild(top);
+
+      /* counts (draft: Messages this week, Emails this week, Tickets sent, Signed off x of y) */
+      var t = tickets(items, c.week);
+      var kv = el(doc, "dl", "kv");
+      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)], ["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]].forEach(function (p) {
+        var w = el(doc, "div"); w.append(el(doc, "dt", "", p[0]), el(doc, "dd", "num", p[1])); kv.appendChild(w);
+      });
+      blk.appendChild(kv);
 
       /* pause */
-      var top = el(doc, "div", "tl-top");
       var paused = !!d.paused;
+      var pr = el(doc, "div", "row-acts tl-pause");
       var pw = el(doc, "p", "tl-pause-w");
-      pw.appendChild(chipEl(doc, paused ? "Paused" : "Answering", paused ? "warn" : "good"));
+      pw.appendChild(pill(paused ? "Paused" : "Answering", "data-on", paused ? "off" : "on"));
       pw.appendChild(doc.createTextNode(paused ? " " + name + " sees that the lead is unavailable." : " The lead answers " + name + "'s chat and email."));
-      var pb = el(doc, "button", "btn secondary", paused ? "Resume the lead" : "Pause the lead");
-      pb.type = "button";
+      var pb = btn(null, paused ? "Resume the lead" : "Pause the lead");
       pb.addEventListener("click", function () { act("/trainer/leads/pause", { id: id, paused: !paused }, paused ? "The lead is answering again." : "The lead is paused.", pb); });
-      top.append(pw, pb);
-      body.appendChild(top);
+      pr.append(pw, pb);
+      blk.appendChild(pr);
 
-      /* open escalations */
+      /* open escalations: the reason and the system's own line, never a message */
       var openEsc = escs.filter(function (e) { return e && e.status === "open"; });
       if (openEsc.length) {
-        var se = section("Asked for a trainer", openEsc.length);
-        var ul = el(doc, "ul", "tl-list");
+        h4(blk, "Asked for a trainer (" + openEsc.length + ")");
+        var ue = el(doc, "ul", "audit");
         openEsc.forEach(function (e) {
-          var li = el(doc, "li", "tl-row");
-          li.setAttribute("data-tone", URGENT[e.reason] ? "bad" : "warn");
-          if (opts.focus && opts.focus.escalation === e.esc_id) li.id = "tl-focus";
-          var head = el(doc, "p", "tl-row-top");
-          head.appendChild(el(doc, "b", "", reasonWord(e.reason)));
-          head.appendChild(chipEl(doc, URGENT[e.reason] ? "Urgent" : "Open", URGENT[e.reason] ? "bad" : "warn"));
-          head.appendChild(el(doc, "span", "tl-meta", "Week " + str(e.week, 4) + " · " + when(e.created_at)));
-          li.appendChild(head);
-          if (e.detail) li.appendChild(el(doc, "p", "tl-text", str(e.detail, 800)));
-          var b = el(doc, "button", "btn secondary", "Mark handled");
-          b.type = "button";
+          var a = auditRow(ue, e.created_at);
+          if (opts.focus && opts.focus.escalation === e.esc_id) a.parentNode.id = "tl-focus";
+          var p = el(doc, "p", "tl-line");
+          p.appendChild(el(doc, "b", "", reasonWord(e.reason) + " "));
+          p.appendChild(pill(URGENT[e.reason] ? "Urgent" : "Open", "data-s", URGENT[e.reason] ? "missing" : "late"));
+          p.appendChild(doc.createTextNode(" Week " + str(e.week, 4) + "."));
+          a.appendChild(p);
+          if (e.detail) a.appendChild(el(doc, "p", "muted", str(e.detail, 800)));
+          var b = btn(null, "Mark handled");
           b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", b); });
-          li.appendChild(b);
-          ul.appendChild(li);
+          a.appendChild(b);
         });
-        se.appendChild(ul);
+        blk.appendChild(ue);
       }
 
-      /* scope changes */
-      var openCh = changes.filter(function (c) { return c && c.status === "open"; });
-      var doneCh = changes.filter(function (c) { return c && c.status !== "open"; }).slice(0, 5);
-      if (openCh.length || doneCh.length) {
-        var sc = section("Scope changes", openCh.length ? openCh.length + " to review" : null);
-        var ul2 = el(doc, "ul", "tl-list");
-        openCh.forEach(function (c) {
-          var li = el(doc, "li", "tl-row");
-          li.setAttribute("data-tone", "scope");
-          if (opts.focus && opts.focus.change === c.change_id) li.id = "tl-focus";
-          var head = el(doc, "p", "tl-row-top");
-          head.appendChild(chipEl(doc, "Needs review", "scope"));
-          head.appendChild(el(doc, "span", "tl-meta", "Week " + str(c.week, 4) + " · " + (SOURCES[c.source] || "") + " · " + when(c.created_at)));
-          li.appendChild(head);
-          li.appendChild(el(doc, "p", "tl-text", str(c.summary, 2000)));
-          var nid = "tl-sc-" + str(c.change_id, 32);
-          var lab = el(doc, "label", "tl-label", "Note (needed to overrule; the lead follows it)");
-          lab.setAttribute("for", nid);
-          var ta = el(doc, "textarea", "tl-input");
-          ta.id = nid; ta.rows = 2; ta.maxLength = 2000;
-          var row = el(doc, "div", "tl-acts");
-          var ok = el(doc, "button", "btn secondary", "Keep the change");
-          var no = el(doc, "button", "btn secondary", "Overrule");
-          ok.type = no.type = "button";
-          ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: c.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", ok); });
-          no.addEventListener("click", function () {
-            if (!ta.value.trim()) { say("Add a note to overrule, so the lead knows what to say instead.", "bad"); ta.focus(); return; }
-            act("/trainer/leads/scope-change/review", { id: c.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", no);
-          });
-          row.append(ok, no);
-          li.append(lab, ta, row);
-          ul2.appendChild(li);
+      /* flagged messages: when, the kind and where; never what was said */
+      if (c.flags.length) {
+        h4(blk, "Flags (" + c.flags.length + ")");
+        var uf = el(doc, "ul", "audit");
+        c.flags.slice(0, 10).forEach(function (f) {
+          var a = auditRow(uf, f.at), p = el(doc, "p", "tl-line");
+          p.appendChild(el(doc, "b", "", (FLAGS[f.flag] || "Flagged") + " "));
+          p.appendChild(doc.createTextNode((f.sender === "lead" ? "From the lead" : "From " + name) + (f.channel === "email" ? " by email" : " in chat") + ", week " + str(f.week, 4) + "."));
+          a.appendChild(p);
         });
-        doneCh.forEach(function (c) {
-          var li = el(doc, "li", "tl-row tl-row--done");
-          var head = el(doc, "p", "tl-row-top");
-          head.appendChild(chipEl(doc, c.status === "overruled" ? "Overruled" : "Kept", c.status === "overruled" ? "warn" : "muted"));
-          head.appendChild(el(doc, "span", "tl-meta", "Week " + str(c.week, 4) + " · " + when(c.reviewed_at || c.created_at)));
-          li.appendChild(head);
-          li.appendChild(el(doc, "p", "tl-text", str(c.summary, 2000)));
-          if (c.review_note) li.appendChild(el(doc, "p", "tl-text tl-dim", "Note: " + str(c.review_note, 2000)));
-          ul2.appendChild(li);
-        });
-        sc.appendChild(ul2);
+        blk.appendChild(uf);
       }
 
-      /* sign-offs */
-      var ss = section("Sign-offs", signoffs.length || null);
-      if (!signoffs.length) ss.appendChild(el(doc, "p", "dk-muted", name + " hasn't asked for sign-off yet."));
-      var ul3 = el(doc, "ul", "tl-list");
-      signoffs.slice(0, 10).forEach(function (s) {
-        var li = el(doc, "li", "tl-row");
-        var head = el(doc, "p", "tl-row-top");
-        var dec = decisionOf(s.decision), ov = s.override_decision ? decisionOf(s.override_decision) : null;
-        head.appendChild(el(doc, "b", "", "Week " + str(s.week, 4)));
-        head.appendChild(chipEl(doc, ov ? ov.w : dec.w, (ov || dec).tone));
-        if (ov) head.appendChild(el(doc, "span", "tl-meta", "Changed by a trainer from " + dec.w.toLowerCase()));
-        if (Number(s.appeal) === 1) head.appendChild(el(doc, "span", "tl-meta", "Appeal"));
-        if (Number(s.scope_change) === 1) head.appendChild(chipEl(doc, "Changed scope", "scope"));
-        head.appendChild(el(doc, "span", "tl-meta", when(s.created_at)));
-        li.appendChild(head);
-        if (s.summary) li.appendChild(el(doc, "p", "tl-text", str(s.summary, 2000)));
-        var det = s.detail && typeof s.detail === "object" ? s.detail : null;
-        if (det && Array.isArray(det.criteria) && det.criteria.length) {
-          var cl = el(doc, "ul", "tl-crit");
-          det.criteria.slice(0, 12).forEach(function (c) {
-            var ci = el(doc, "li", "", str(c && c.criterion, 300) + ": " + str(c && c.status, 20).replace(/_/g, " "));
-            cl.appendChild(ci);
-          });
-          li.appendChild(cl);
-        }
-        if (s.override_note) li.appendChild(el(doc, "p", "tl-text tl-dim", "Trainer note: " + str(s.override_note, 2000)));
-        var more = el(doc, "details", "tl-more");
-        more.appendChild(el(doc, "summary", "", "Change this decision"));
-        var fid = "tl-so-" + str(s.signoff_id, 32);
-        var l1 = el(doc, "label", "tl-label", "New decision"); l1.setAttribute("for", fid + "-d");
-        var sel = el(doc, "select", "tl-input"); sel.id = fid + "-d";
-        OVERRIDES.forEach(function (k) { var o = el(doc, "option", "", decisionOf(k).w); o.value = k; sel.appendChild(o); });
-        var l2 = el(doc, "label", "tl-label", "Note (required; " + name + " sees it in their chat)"); l2.setAttribute("for", fid + "-n");
-        var ta2 = el(doc, "textarea", "tl-input"); ta2.id = fid + "-n"; ta2.rows = 2; ta2.maxLength = 2000;
-        var go = el(doc, "button", "btn", "Save the new decision"); go.type = "button";
-        go.addEventListener("click", function () {
-          if (!ta2.value.trim()) { say("Add a note. " + name + " sees it with the new decision.", "bad"); ta2.focus(); return; }
-          act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", go);
-        });
-        var r2 = el(doc, "div", "tl-acts"); r2.appendChild(go);
-        more.append(l1, sel, l2, ta2, r2);
-        li.appendChild(more);
-        ul3.appendChild(li);
-      });
-      if (signoffs.length) ss.appendChild(ul3);
+      /* scope changes and sign-offs, newest first, with the trainer's controls on each */
+      var log = [];
+      changes.forEach(function (ch) { if (ch) log.push({ at: Number(ch.status === "open" ? ch.created_at : (ch.reviewed_at || ch.created_at)) || 0, ch: ch }); });
+      signoffs.slice(0, 10).forEach(function (s) { if (s) log.push({ at: Number(s.created_at) || 0, so: s }); });
+      log.sort(function (a, b) { return (b.ch && b.ch.status === "open" ? 1 : 0) - (a.ch && a.ch.status === "open" ? 1 : 0) || b.at - a.at; });
+      if (log.length) {
+        var ul = el(doc, "ul", "audit");
+        log.slice(0, 15).forEach(function (x) { if (x.ch) changeRow(ul, x.ch); else signoffRow(ul, x.so); });
+        blk.appendChild(ul);
+      } else blk.appendChild(el(doc, "p", "muted", "No scope changes or sign-offs yet."));
 
-      /* notes to the lead */
-      var sn = section("Your notes to the lead", notes.length || null);
-      sn.appendChild(el(doc, "p", "dk-muted tl-small", "The lead reads these before its next reply. " + name + " doesn't see them."));
+      /* the trainer's notes to the lead */
+      var more = el(doc, "details", "tl-more");
+      more.appendChild(el(doc, "summary", "", "Notes to the lead" + (notes.length ? " (" + notes.length + ")" : "")));
+      more.appendChild(el(doc, "p", "muted", "The lead reads these before its next reply. " + name + " doesn't see them."));
       if (notes.length) {
-        var ul4 = el(doc, "ul", "tl-list");
+        var un = el(doc, "ul", "audit");
         notes.slice(0, 12).forEach(function (n) {
-          var li = el(doc, "li", "tl-row tl-row--done");
-          var head = el(doc, "p", "tl-row-top");
-          head.appendChild(chipEl(doc, n.kind === "overrule" ? "Overrule" : "Comment", n.kind === "overrule" ? "warn" : "muted"));
-          head.appendChild(el(doc, "span", "tl-meta", when(n.created_at)));
-          li.append(head, el(doc, "p", "tl-text", str(n.body, 2000)));
-          ul4.appendChild(li);
+          var a = auditRow(un, n.created_at), p = el(doc, "p", "tl-line");
+          p.appendChild(el(doc, "b", "", (n.kind === "overrule" ? "Overrule" : "Comment") + " "));
+          p.appendChild(doc.createTextNode(str(n.body, 2000)));
+          a.appendChild(p);
         });
-        sn.appendChild(ul4);
+        more.appendChild(un);
       }
       var cid = "tl-note-" + id;
-      var l3 = el(doc, "label", "tl-label", "Add a note for the lead"); l3.setAttribute("for", cid);
+      var l3 = el(doc, "label", "fl", "Add a note for the lead"); l3.setAttribute("for", cid);
       var ta3 = el(doc, "textarea", "tl-input"); ta3.id = cid; ta3.rows = 2; ta3.maxLength = 2000;
       var cbw = el(doc, "label", "tl-check");
       var cb = el(doc, "input"); cb.type = "checkbox";
       cbw.append(cb, doc.createTextNode(" Make it an overrule the lead must follow"));
-      var send = el(doc, "button", "btn secondary", "Send to the lead"); send.type = "button";
+      var send = btn(null, "Send to the lead");
       send.addEventListener("click", function () {
         if (!ta3.value.trim()) { say("Write the note first.", "bad"); ta3.focus(); return; }
         act("/trainer/leads/comment", { id: id, body: ta3.value.trim(), kind: cb.checked ? "overrule" : "comment" }, "Sent. The lead reads it before its next reply.", send);
       });
-      var r3 = el(doc, "div", "tl-acts"); r3.appendChild(send);
-      sn.append(l3, ta3, cbw, r3);
-
-      /* logged work */
-      if (items.length) {
-        var si = section("Logged work", items.length);
-        var ul5 = el(doc, "ul", "tl-items");
-        items.slice(-15).forEach(function (it) {
-          var li = el(doc, "li", "tl-item");
-          li.appendChild(el(doc, "span", "tl-meta", "W" + str(it.week, 4) + " · " + (KINDS[it.kind] || "Item") + (it.status === "done" ? " · done" : it.status === "dropped" ? " · dropped" : "")));
-          li.appendChild(el(doc, "span", "tl-text", str(it.text, 600)));
-          ul5.appendChild(li);
-        });
-        si.appendChild(ul5);
-      }
-
-      /* conversation */
-      messages.sort(function (a, b) { return (Number(a.created_at) || 0) - (Number(b.created_at) || 0); });
-      var det2 = el(doc, "details", "tl-more tl-convo");
-      if (opts.openLog) det2.open = true;
-      det2.appendChild(el(doc, "summary", "", messages.length ? "Conversation (" + messages.length + " messages)" : "Conversation (none yet)"));
-      var log = el(doc, "ol", "tl-log");
-      messages.slice(-200).forEach(function (m) {
-        var who = m.sender === "learner" ? "you" : m.sender === "lead" ? "lead" : "system";
-        var li = el(doc, "li", "tl-msg tl-msg--" + who);
-        var meta = el(doc, "p", "tl-msg-meta");
-        if (who === "lead" && root.FDEAI && root.FDEAI.mark) meta.appendChild(root.FDEAI.mark("AI client lead"));
-        else meta.appendChild(el(doc, "b", "", who === "you" ? firstName(learner.name) : "Program"));
-        meta.appendChild(el(doc, "span", "tl-meta", (m.channel === "email" ? "Email" : "Chat") + " · " + when(m.created_at)));
-        if (m.status === "due") meta.appendChild(chipEl(doc, "Not delivered yet", "info"));
-        if (m.status === "held") meta.appendChild(chipEl(doc, "Held back", "warn"));
-        if (m.flag && FLAGS[m.flag]) meta.appendChild(chipEl(doc, FLAGS[m.flag], m.flag === "scope_change" ? "scope" : m.flag === "distress" ? "bad" : "warn"));
-        li.appendChild(meta);
-        if (m.subject) li.appendChild(el(doc, "p", "tl-msg-subject", str(m.subject, 200)));
-        var parts = splitQuote(str(m.body, 8000));
-        if (parts.quote) {
-          var q = el(doc, "blockquote", "tl-quote");
-          q.appendChild(el(doc, "b", "", parts.quote.who + ":"));
-          q.appendChild(el(doc, "span", "", " " + parts.quote.text));
-          li.appendChild(q);
-        }
-        li.appendChild(el(doc, "p", "tl-msg-body", parts.text));
-        log.appendChild(li);
-      });
-      det2.appendChild(log);
-      body.appendChild(det2);
+      var r3 = el(doc, "div", "row-acts"); r3.appendChild(send);
+      more.append(l3, ta3, cbw, r3);
+      blk.appendChild(more);
+      if (opts.openLog && !openEsc.length && !changes.some(function (ch) { return ch && ch.status === "open"; })) more.open = true;
 
       var f = doc.getElementById("tl-focus");
       if (f && opts.focus && !opts._focused) { opts._focused = true; if (f.scrollIntoView) f.scrollIntoView({ block: "center" }); }
+    }
+
+    function changeRow(ul, ch) {
+      var open = ch.status === "open";
+      var a = auditRow(ul, open ? ch.created_at : (ch.reviewed_at || ch.created_at));
+      if (open && opts.focus && opts.focus.change === ch.change_id) a.parentNode.id = "tl-focus";
+      var p = el(doc, "p", "tl-line");
+      p.appendChild(el(doc, "b", "", "Scope change "));
+      p.appendChild(pill(open ? "Needs review" : ch.status === "overruled" ? "Overruled" : "Kept", "data-s", open ? "submitted" : ch.status === "overruled" ? "late" : "reviewed"));
+      p.appendChild(doc.createTextNode(" " + str(ch.summary, 2000)));
+      a.appendChild(p);
+      a.appendChild(el(doc, "p", "muted", "Week " + str(ch.week, 4) + (SOURCES[ch.source] ? ", " + SOURCES[ch.source] : "") + "."));
+      if (!open) { if (ch.review_note) a.appendChild(el(doc, "p", "muted", "Your note: " + str(ch.review_note, 2000))); return; }
+      var nid = "tl-sc-" + str(ch.change_id, 32);
+      var lab = el(doc, "label", "fl", "Note (needed to overrule; the lead follows it)"); lab.setAttribute("for", nid);
+      var ta = el(doc, "textarea", "tl-input"); ta.id = nid; ta.rows = 2; ta.maxLength = 2000;
+      var row = el(doc, "div", "row-acts");
+      var ok = btn(null, "Keep the change"), no = btn(null, "Overrule");
+      ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", ok); });
+      no.addEventListener("click", function () {
+        if (!ta.value.trim()) { say("Add a note to overrule, so the lead knows what to say instead.", "bad"); ta.focus(); return; }
+        act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", no);
+      });
+      row.append(ok, no);
+      a.append(lab, ta, row);
+    }
+
+    function signoffRow(ul, s) {
+      var a = auditRow(ul, s.created_at);
+      var dec = decisionOf(s.decision), ov = s.override_decision ? decisionOf(s.override_decision) : null;
+      var p = el(doc, "p", "tl-line");
+      p.appendChild(el(doc, "b", "", (ov || dec).w + " "));
+      p.appendChild(doc.createTextNode("Week " + str(s.week, 4) + (ov ? ", changed by a trainer from " + dec.w.toLowerCase() : "") + (Number(s.appeal) === 1 ? ", on appeal" : "") + (Number(s.scope_change) === 1 ? ", scope changed" : "") + "." + (s.summary ? " " + str(s.summary, 2000) : "")));
+      a.appendChild(p);
+      var det = s.detail && typeof s.detail === "object" ? s.detail : null;
+      if (det && Array.isArray(det.criteria) && det.criteria.length) {
+        var cl = el(doc, "ul", "tl-crit");
+        det.criteria.slice(0, 12).forEach(function (cr) { cl.appendChild(el(doc, "li", "", str(cr && cr.criterion, 300) + ": " + str(cr && cr.status, 20).replace(/_/g, " "))); });
+        a.appendChild(cl);
+      }
+      if (s.override_note) a.appendChild(el(doc, "p", "muted", "Trainer note: " + str(s.override_note, 2000)));
+      var more = el(doc, "details", "tl-more");
+      more.appendChild(el(doc, "summary", "", "Change this decision"));
+      var fid = "tl-so-" + str(s.signoff_id, 32);
+      var l1 = el(doc, "label", "fl", "New decision"); l1.setAttribute("for", fid + "-d");
+      var sel = el(doc, "select", "tl-input"); sel.id = fid + "-d";
+      OVERRIDES.forEach(function (k) { var o = el(doc, "option", "", decisionOf(k).w); o.value = k; sel.appendChild(o); });
+      var l2 = el(doc, "label", "fl", "Note (required; " + name + " sees it in their chat)"); l2.setAttribute("for", fid + "-n");
+      var ta2 = el(doc, "textarea", "tl-input"); ta2.id = fid + "-n"; ta2.rows = 2; ta2.maxLength = 2000;
+      var go = btn("btn btn-quiet btn-sm", "Save the new decision");
+      go.addEventListener("click", function () {
+        if (!ta2.value.trim()) { say("Add a note. " + name + " sees it with the new decision.", "bad"); ta2.focus(); return; }
+        act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", go);
+      });
+      var r2 = el(doc, "div", "row-acts"); r2.appendChild(go);
+      more.append(l1, sel, l2, ta2, r2);
+      a.appendChild(more);
     }
 
     return load(false);
@@ -522,6 +525,7 @@
     openBanner: openBanner,
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
-    _test: { splitQuote: splitQuote, bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
+    counts: counts,
+    _test: { counts: counts, summarize: summarize, tickets: tickets, leadName: leadName, bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);

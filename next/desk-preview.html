@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="desk-preview-stub.js"></script>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex">
-<script src="desk-preview-stub.js"></script>
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="shell.css">
 <meta name="fde-shell" content="next">
@@ -58,6 +59,7 @@
 <script src="../assets/js/auth.js"></script>
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
+<script src="../assets/js/trainer-ai-use.js"></script>
 <script src="../assets/js/trainer-desk.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
 <script>
@@ -113,7 +115,8 @@
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
         '</div>' +
         // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
-        // (fde-program/site-redesign-d). Cards with no mockup page stay as they were (marked below) until a design is approved.
+        // (fde-program/site-redesign-d). The cards the mockup has no page for follow the drafts approved on Dec 7,
+        // d/trainer-additions.html (sections 1-8) and d/learner-panel-draft.html; each one names its section below.
         // ----- Roster panel (mockup sec-roster) -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
           '<div class="rtools">' +
@@ -122,9 +125,9 @@
               '<button type="button" class="chip" data-ovf="behind" aria-pressed="false">Behind or inactive</button>' +
               '<button type="button" class="chip" data-ovf="due" aria-pressed="false">Weekly work missing</button>' +
             '</div>' +
-            '<div class="rt-side"><label class="sortl" for="ov-cohort">Cohort <select id="ov-cohort"></select></label>' +
-              '<span class="muted" id="ov-count"></span>' +
-              '<button class="btn btn-quiet btn-sm" id="ov-refresh" type="button">Refresh</button></div>' +
+            // One cohort picker (trainer-additions.html section 8): the header's select drives this table, so the
+            // roster's own Cohort select and Refresh button are gone.
+            '<div class="rt-side"><span class="muted" id="ov-count"></span></div>' +
           '</div>' +
           '<div class="tbl-wrap">' +
             '<table class="rt" id="ov-tbl" style="display:none"><thead><tr>' +
@@ -132,18 +135,9 @@
             '</tr></thead><tbody id="ov-body"></tbody></table>' +
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
-          // Weekly report: no mockup page yet; kept as it was until a design is approved.
-          '<div class="tr-card" style="margin-top:16px">' +
-            '<h2>Weekly report</h2>' +
-            '<div class="rep-pick">' +
-              '<div class="tr-field rep-learner-field"><label for="rep-name">Learner</label>' +
-                '<select id="rep-name"><option value="">Select a learner…</option></select></div>' +
-              '<button class="btn secondary" id="rep-view" type="button">View latest</button>' +
-              '<button class="btn" id="rep-gen" type="button">Generate now</button>' +
-            '</div>' +
-            '<div class="tr-err" id="rep-err"></div>' +
-            '<div class="rep-body" id="rep-body"><p class="rep-empty">Pick a learner and view their latest weekly report, or generate one on demand.</p></div>' +
-          '</div>' +
+          // AI use today (trainer-additions.html section 1), drawn by assets/js/trainer-ai-use.js. The weekly
+          // report moved into the learner panel's Overview tab (section 5), so the learner picker is gone.
+          '<div class="card" id="ai-card"><h2 class="sub-h">AI use today</h2><p class="muted">Loading…</p></div>' +
         '</div>' +
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
@@ -165,34 +159,35 @@
             '<div class="card"><h2 class="sub-h">Revoked</h2>' +
               '<p id="rv-msg" class="muted">Nothing revoked.</p><ul class="lst" id="rv-list"></ul>' +
             '</div>' +
+            // Cohorts (trainer-additions.html section 3), beside Add a login. Only an owner adds or removes one.
+            '<div class="card"><h2 class="sub-h">Cohorts</h2>' +
+              '<p class="muted" style="font-size:var(--t-small)">You see learners in your own cohorts only. Anyone not in a cohort is a UAT login.</p>' +
+              '<ul class="lst" id="c-list"><li><span class="muted">Loading…</span></li></ul>' +
+              '<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num" type="text" placeholder="e.g. 16" autocomplete="off" spellcheck="false"></label>' +
+                '<button class="btn btn-quiet" id="c-go" type="button">Add cohort</button></div>' +
+              '<p class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></p>' +
+            '</div>' +
+          '</div>' +
+          // Email invites (trainer-additions.html section 4), under Cohorts. Hidden while email sign-in is off.
+          '<div class="cards2" id="ei-card" hidden>' +
+            '<div class="card"><h2 class="sub-h">Invite by email</h2>' +
+              '<div class="form">' +
+                '<label class="fl" for="ei-list">Learners, one per line as Name, email<textarea id="ei-list" rows="4" spellcheck="false" placeholder="Ada Lovelace, ada@example.com"></textarea></label>' +
+                '<label class="fl" for="ei-cohort">Cohort for new logins<select id="ei-cohort"></select></label>' +
+                '<button class="btn btn-primary" id="ei-go" type="button">Send invites</button>' +
+              '</div>' +
+              '<p class="tr-err" id="ei-err" role="status" aria-live="polite"></p>' +
+              '<ul id="ei-results" class="lst" aria-live="polite"></ul>' +
+              '<p class="note" style="margin-top:12px">Each invite is a sign-in link that works once, within 48 hours; after that they sign in with just their email. Whoever opens the link is signed in as that learner, so you confirm each address before it sends. If a link fails or expires, use Resend.</p>' +
+            '</div>' +
+            '<div class="card"><h2 class="sub-h">Invites not used yet</h2>' +
+              '<p id="ei-msg" class="muted">Loading…</p>' +
+              '<div class="tbl-wrap">' + '<table class="rt" id="ei-tbl" style="display:none"><thead><tr><th scope="col">Name</th><th scope="col">Sent</th><th scope="col">State</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="ei-body"></tbody></table>' + '</div>' +
+            '</div>' +
           '</div>' +
           '<p id="list-msg" class="muted">Loading…</p>' +
           '<p class="muted" id="cloud-count" role="status" hidden></p>' +
           '<div class="tbl-wrap">' + '<table class="rt" id="list-tbl" style="display:none"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Cohort</th><th scope="col">Cloud</th><th scope="col">Source</th><th scope="col" class="ei-col" hidden>Email</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="list-body"></tbody></table>' + '</div>' +
-          // Cohorts and Email sign-in: no mockup page yet; kept as they were until a design is approved.
-          '<div class="tr-card" style="margin-top:16px">' +
-            '<h2>Cohorts</h2>' +
-            '<p class="tr-sub">You see and manage learners in your own cohorts only. Anyone not assigned to a registered cohort is a <b>UAT</b> account. Only an owner adds or removes cohorts.</p>' +
-            '<div class="tr-form" data-owner-only hidden>' +
-              '<div class="tr-field"><label for="c-num">Cohort number</label><input id="c-num" type="text" placeholder="e.g. 12" autocomplete="off" spellcheck="false"></div>' +
-              '<button class="btn" id="c-go" type="button">Add cohort</button>' +
-            '</div>' +
-            '<div class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></div>' +
-            '<div id="c-list" class="tr-msg" style="margin-top:14px">Loading…</div>' +
-          '</div>' +
-          '<div class="tr-card" id="ei-card" hidden>' +
-            '<h2>Email sign-in</h2>' +
-            '<p class="tr-sub">Paste one learner per line as <b>Name, email</b>. Each gets a sign-in link that works once, within 48 hours. One click signs them in, with no access code; after that they sign in with just their email. Whoever opens the link is signed in as that learner, so you confirm each address before it sends. If a link fails or expires, use <b>Resend</b> below.</p>' +
-            '<div class="tr-field" style="margin-bottom:10px"><label for="ei-cohort">Cohort for anyone without a login yet</label><select id="ei-cohort"></select></div>' +
-            '<label class="lc-label" for="ei-list">Learners</label>' +
-            '<textarea id="ei-list" rows="5" spellcheck="false" placeholder="Ada Lovelace, ada@example.com" style="width:100%;font:inherit;font-size:14px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);resize:vertical"></textarea>' +
-            '<div class="tr-form" style="margin-top:10px"><button class="btn" id="ei-go" type="button">Send invites</button></div>' +
-            '<div class="tr-err" id="ei-err" role="status" aria-live="polite"></div>' +
-            '<ul id="ei-results" class="tr-msg" aria-live="polite"></ul>' +
-            '<h3 style="margin:18px 0 6px;font-size:15px">Invites not used yet</h3>' +
-            '<div id="ei-msg" class="tr-msg">Loading…</div>' +
-            '<div style="overflow-x:auto">' + '<table class="tr-list" id="ei-tbl" style="display:none"><thead><tr><th>Name</th><th>Email</th><th>Sent</th><th>State</th><th></th></tr></thead><tbody id="ei-body"></tbody></table>' + '</div>' +
-          '</div>' +
         '</div>' +
         // ----- Admin panel (mockup sec-owner, owners only) -----
         '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
@@ -238,11 +233,7 @@
         window.FDETrainerUI.clearFieldError(event.currentTarget, document.getElementById("c-err"));
       }
     });
-    document.getElementById("ov-refresh").addEventListener("click", loadOverview);
-    document.getElementById("ov-cohort").addEventListener("change", renderOverview);
     document.querySelectorAll("[data-ovf]").forEach(b => b.addEventListener("click", () => { setOvFilter(b.getAttribute("data-ovf")); renderOverview(); }));
-    document.getElementById("rep-view").addEventListener("click", () => viewReport(document.getElementById("rep-name").value));
-    document.getElementById("rep-gen").addEventListener("click", () => genReport(document.getElementById("rep-name").value));
     document.getElementById("bk-action").addEventListener("change", resetBulk);
     document.getElementById("bk-cohort").addEventListener("change", resetBulk);
     document.getElementById("bk-start").addEventListener("click", startBulk);
@@ -268,33 +259,27 @@
     const el = target && document.getElementById(target);
     if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" });
   }
-  function selectValue(sel, value) {
-    if (!sel || !Array.from(sel.options || []).some(o => o.value === value)) return false;
-    sel.value = value; return true;
+  function deskCohort() { return window.FDETrainerDesk && window.FDETrainerDesk.cohort ? window.FDETrainerDesk.cohort() : "__all"; }
+  async function deskApi(path, opts) {
+    const r = await fetch(RUN + path, Object.assign({ headers: authHeaders() }, opts || {}));
+    let data = null; try { data = await r.json(); } catch (e) { /* empty body */ }
+    return { ok: !!(r.ok && data && data.ok), status: r.status, data };
   }
   function mountDesk() {
     const el = document.getElementById("tr-desk");
     if (!el || !window.FDETrainerDesk) { if (el) el.remove(); return; }
     window.FDETrainerDesk.mount(el, {
-      api: async function (path, opts) {
-        const r = await fetch(RUN + path, Object.assign({ headers: authHeaders() }, opts || {}));
-        let data = null; try { data = await r.json(); } catch (e) { /* empty body */ }
-        return { ok: !!(r.ok && data && data.ok), status: r.status, data };
-      },
+      api: deskApi,
       reloadCohorts: loadCohorts,
       reloadLearners: loadOverview,
+      // Needs you's "more in the roster" links: the roster already follows the header's cohort.
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter);
-        selectValue(document.getElementById("ov-cohort"), cohort);
         renderOverview();
         showTab("reports", "tab-reports");
       },
-      report: function (id) {
-        const sel = document.getElementById("rep-name");
-        if (!selectValue(sel, id) && selectValue(document.getElementById("ov-cohort"), "__all")) { renderOverview(); selectValue(sel, id); }
-        showTab("reports", "rep-body");
-        viewReport(id);
-      },
+      // The header's cohort picker drives the roster and the AI use card too (trainer-additions.html section 8).
+      onCohort: function () { renderOverview(); if (window.FDETrainerAI) window.FDETrainerAI.renderRoster(); },
       // Access tab of the learner panel (mockup drawLearner, Access)
       you: function () { return YOU; },
       loginOf: function (id) { return LOGINS.find(l => l.id === id) || null; },
@@ -323,8 +308,6 @@
     COHORTS.sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
     const fc = document.getElementById("f-cohort");
     if (fc) { const cur = fc.value || ""; fc.innerHTML = cohortOptions(cur, { none: true }); }
-    const oc = document.getElementById("ov-cohort");
-    if (oc) { const cur = oc.value || "__all"; oc.innerHTML = cohortOptions(cur, { all: true, uat: true }); }
     const bc = document.getElementById("bk-cohort");
     if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
     // Email sign-in: "" adds no login (the invite then needs an existing one).
@@ -335,17 +318,29 @@
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
   }
 
+  // Cohorts card (trainer-additions.html section 3): each cohort with its learner count, its first class day and
+  // whether its Zoom link is set; then UAT. Dates and Zoom are set in the header's "Dates, holidays and Zoom".
+  function shortDate(iso) {
+    const p = String(iso || "").split("-");
+    return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+  }
   function renderCohortList() {
     const el = document.getElementById("c-list");
     if (!el) return;
-    if (!COHORTS.length) { el.innerHTML = "No cohorts yet — add one above."; return; }
-    el.innerHTML = COHORTS.map(c =>
-      '<span class="tr-pill role" style="margin:0 8px 8px 0;font-size:13px;padding:5px 10px;display:inline-flex;align-items:center;gap:8px">' +
-      esc(c.label || c.slug) +
-      (YOU.owner ? '<button class="tr-revoke" data-slug="' + esc(c.slug) + '" style="padding:1px 7px;font-size:12px" title="Remove cohort" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">✕</button>' : '') + '</span>'
-    ).join("");
-    el.querySelectorAll(".tr-revoke[data-slug]").forEach(b =>
-      b.addEventListener("click", () => deleteCohort(b.getAttribute("data-slug"))));
+    const people = slug => OV_LEARNERS.filter(l => l.cohort === slug && l.role !== "practice").length;
+    const today = OV_TODAY || new Date().toISOString().slice(0, 10);
+    const rows = COHORTS.map(c => {
+      const n = people(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "";
+      const when = start ? (start <= today ? "started " : "starts ") + shortDate(start) : "no start date yet";
+      return '<li><span><b>' + esc(c.label || c.slug) + '</b> <span class="muted">· ' + n + (n === 1 ? " learner" : " learners") + " · " + esc(when) + '</span></span>' +
+        '<span class="row-acts" style="margin:0">' + (c.zoom ? '<span class="wst" data-on="on">Zoom set</span>' : '<span class="wst" data-on="watch">No Zoom link</span>') +
+        (YOU.owner ? '<button type="button" class="btn btn-quiet btn-sm" data-cohort-rm="' + esc(c.slug) + '" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">Remove</button>' : "") + '</span></li>';
+    });
+    const uat = OV_LEARNERS.filter(l => l.cohort === "UAT").length;
+    if (uat) rows.push('<li><span><b>UAT</b> <span class="muted">· ' + uat + (uat === 1 ? " login" : " logins") + ' · not in a cohort</span></span><span></span></li>');
+    el.innerHTML = rows.length ? rows.join("") : '<li><span class="muted">No cohorts yet.' + (YOU.owner ? " Add one below." : "") + "</span></li>";
+    el.querySelectorAll("[data-cohort-rm]").forEach(b =>
+      b.addEventListener("click", () => deleteCohort(b.getAttribute("data-cohort-rm"))));
   }
 
   async function addCohort() {
@@ -392,23 +387,25 @@
     try {
       const r = await fetch(RUN + "/trainer/overview", { headers: authHeaders() });
       const data = await r.json();
-      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; try Refresh again."; return; }
+      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; reload the page to try again."; return; }
       OV_LEARNERS = data.learners || [];
       OV_TODAY = data.today || "";
       deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
+      renderCohortList(); // learner counts per cohort
+      mountAiCard();
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
   }
 
-  // Renders OV_LEARNERS through the current cohort filter + refreshes the report picker.
+  // Renders OV_LEARNERS through the header's cohort (the desk's picker) and the roster chips.
   function renderOverview() {
     const msg = document.getElementById("ov-msg");
     const tbl = document.getElementById("ov-tbl");
     const body = document.getElementById("ov-body");
     const count = document.getElementById("ov-count");
-    const filter = (document.getElementById("ov-cohort") || {}).value || "__all";
+    const filter = deskCohort();
     const D = window.FDETrainerDesk;
     const info = l => (D && D.rosterInfo ? D.rosterInfo(l) : null);
     const ORDER = { stuck: 0, behind: 1, on: 2, ahead: 3 };
@@ -427,7 +424,7 @@
     });
     if (!OV_LEARNERS.length) { msg.style.display = ""; msg.textContent = "No learners yet."; tbl.style.display = "none"; count.textContent = ""; return; }
     if (!inCohort.length) { msg.style.display = ""; msg.textContent = "No learners in this cohort."; tbl.style.display = "none"; count.textContent = ""; return; }
-    if (!rows.length) { msg.style.display = ""; msg.textContent = "No one matches."; tbl.style.display = "none"; count.textContent = ""; fillReportPicker(inCohort); return; }
+    if (!rows.length) { msg.style.display = ""; msg.textContent = "No one matches."; tbl.style.display = "none"; count.textContent = ""; return; }
     const many = filter === "__all";
     body.innerHTML = rows.map(({ l, i }) => {
       const sd = l.sdBest == null ? '<span class="muted">Not yet</span>' : '<b>' + esc(String(l.sdBest)) + '</b>' + (l.sdMastered ? ' <span class="muted">mastered</span>' : "");
@@ -450,63 +447,25 @@
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b);
     }));
     msg.style.display = "none"; tbl.style.display = "table";
-    count.textContent = rows.length + " of " + OV_LEARNERS.length + " shown";
-    fillReportPicker(inCohort);
+    count.textContent = rows.length === inCohort.length ? rows.length + (rows.length === 1 ? " learner" : " learners") : rows.length + " of " + inCohort.length + " shown";
   }
-  // Report picker follows the cohort picker (learners in the shown cohort only).
-  function fillReportPicker(list) {
-    const sel = document.getElementById("rep-name");
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">Select a learner…</option>' +
-      list.map(l => '<option value="' + esc(l.id) + '">' + esc(l.name) + ' (' + esc(l.cohort) + ')</option>').join("");
-    if (cur && list.some(l => l.id === cur)) sel.value = cur;
+  // AI use today (trainer-additions.html section 1): assets/js/trainer-ai-use.js draws it from GET /trainer/burn,
+  // filtered by the header's cohort; a name opens that learner's panel on its AI use tab.
+  let AI_MOUNTED = false;
+  function mountAiCard() {
+    const el = document.getElementById("ai-card");
+    if (!el || !window.FDETrainerAI || AI_MOUNTED) return;
+    AI_MOUNTED = true;
+    window.FDETrainerAI.mountRoster(el, {
+      api: deskApi,
+      cohort: deskCohort,
+      open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "ai"); }
+    });
   }
   // Roster filter chips (mockup d/trainer.js renderRoster): everyone, behind or inactive, interview due.
   function setOvFilter(f) {
     OV_FILTER = f;
     document.querySelectorAll("[data-ovf]").forEach(b => b.setAttribute("aria-pressed", String(b.getAttribute("data-ovf") === f)));
-  }
-
-  function renderReport(rep) {
-    const bodyEl = document.getElementById("rep-body");
-    if (!rep) { bodyEl.innerHTML = '<p class="rep-empty">No report stored yet for this learner. Click “Generate now”.</p>'; return; }
-    const when = rep.generatedAt ? new Date(rep.generatedAt).toLocaleString() : "";
-    const list = (arr) => (arr && arr.length) ? '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>' : '<p class="rep-empty">None.</p>';
-    bodyEl.innerHTML =
-      '<p class="rep-meta">' + esc(rep.name || "") + (rep.cohort ? ' · ' + esc(rep.cohort) : '') + (rep.week ? ' · ' + esc(rep.week) : '') + (when ? ' · generated ' + esc(when) : '') + '</p>' +
-      '<div class="rep-sec"><h3>Summary</h3><p>' + esc(rep.summary || "—") + '</p></div>' +
-      '<div class="rep-sec"><h3>Progress</h3><p>' + esc(rep.progress || "—") + '</p></div>' +
-      '<div class="rep-sec"><h3>Weak points</h3>' + list(rep.weakPoints) + '</div>' +
-      '<div class="rep-sec"><h3>Action items</h3>' + list(rep.actionItems) + '</div>';
-  }
-
-  async function viewReport(id) {
-    const err = document.getElementById("rep-err");
-    err.textContent = "";
-    if (!id) { err.textContent = "Pick a learner first."; return; }
-    document.getElementById("rep-body").innerHTML = '<p class="rep-empty">Loading…</p>';
-    try {
-      const r = await fetch(RUN + "/trainer/report?id=" + encodeURIComponent(id), { headers: authHeaders() });
-      const data = await r.json();
-      if (!(r.ok && data && data.ok)) { err.textContent = "Could not load report."; document.getElementById("rep-body").innerHTML = ""; return; }
-      renderReport(data.report);
-    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."; }
-  }
-
-  async function genReport(id) {
-    const err = document.getElementById("rep-err");
-    const btn = document.getElementById("rep-gen");
-    err.textContent = "";
-    if (!id) { err.textContent = "Pick a learner first."; return; }
-    btn.disabled = true; const old = btn.textContent; btn.textContent = "Generating…";
-    document.getElementById("rep-body").innerHTML = '<p class="rep-empty">Generating report (calls Claude — a few seconds)…</p>';
-    try {
-      const r = await fetch(RUN + "/trainer/report/generate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
-      const data = await r.json();
-      if (!(r.ok && data && data.ok)) { err.textContent = r.status === 403 ? "Trainer session required." : "Could not generate report."; document.getElementById("rep-body").innerHTML = ""; return; }
-      renderReport(data.report);
-    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."; }
-    btn.disabled = false; btn.textContent = old;
   }
 
   async function addLogin() {
