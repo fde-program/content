@@ -121,11 +121,17 @@
     for (var i = 0; i < 5; i++) { var n = s.replace(/^(re|fwd?|fw)\s*:\s*/i, ""); if (n === s) break; s = n; }
     return s.toLowerCase().replace(/\s+/g, " ") || "(no subject)";
   }
+  /* Oldest first. The service stamps a learner's message and the lead's chat reply with the same time
+     (fde-backend src/leads/graph.js: both use rt.now), so on a tie the learner's message goes first:
+     a reply always sits under the message it answers. */
+  function byTime(a, b) {
+    return ((Number(a.at) || 0) - (Number(b.at) || 0)) || ((a.sender === "learner" ? 0 : 1) - (b.sender === "learner" ? 0 : 1));
+  }
   /* Email messages -> threads, newest thread first. */
   function groupThreads(messages) {
     var by = {}, order = [];
     (Array.isArray(messages) ? messages : []).filter(function (m) { return m.channel === "email"; })
-      .sort(function (a, b) { return (a.at || 0) - (b.at || 0); })
+      .sort(byTime)
       .forEach(function (m) {
         var k = threadKey(m.subject);
         if (!by[k]) { by[k] = { key: k, subject: String(m.subject || "(no subject)").replace(/^(re|fwd?|fw)\s*:\s*/i, ""), msgs: [], at: 0, fromLead: false, fromMe: false, week: m.week }; order.push(k); }
@@ -139,7 +145,7 @@
   /* Chat messages and notes -> day separators and sender groups (same sender, within five minutes), as sim.js logHtml. */
   function groupChat(messages, now) {
     var out = [], lastDay = "", g = null, today = new Date(now || Date.now()).toDateString();
-    (Array.isArray(messages) ? messages : []).slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); }).forEach(function (m) {
+    (Array.isArray(messages) ? messages : []).slice().sort(byTime).forEach(function (m) {
       var dk = new Date(Number(m.at) || 0).toDateString();
       if (dk !== lastDay) { out.push({ type: "day", label: dk === today ? "Today" : fmtDay(m.at) }); lastDay = dk; g = null; }
       if (m.channel === "email" || m.sender === "system" || m.note) { out.push({ type: "note", m: m }); g = null; return; }
