@@ -234,7 +234,19 @@
     load-bearing.</p>
 
 
-<p class="rd-cut">Cut short in this draft. The full section continues on the real page.</p></div>
+<div class="rx-rhythm">
+<div class="rx-day"><div class="rx-dn">Mon</div><div><div class="rx-dt">Demo and planning.</div><div class="rx-ds">Demo Friday's PR against the rubric. Say last week's estimate next to what it really took. Leave with this week's ask.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Tue</div><div><div class="rx-dt">Re-spec, then email your tickets.</div><div class="rx-ds">Work out what the new ask changes: what it adds, what it breaks, what it makes pointless. Your tickets reach the client by end of day.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Wed</div><div><div class="rx-dt">Lock your number and its before value.</div><div class="rx-ds">Write down the result you'll show Monday before the work is done, so it can't be fitted afterwards. It has to come from something other than your own code, the same rule as your Week 2 eval harness.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Wed to Thu</div><div><div class="rx-dt">Build with the Claude loop.</div><div class="rx-ds">Intent, Claude drafts the prompt, a fresh session critiques it, run it, feed back the real result. File a blocker card the day a roadblock shows up, not the day before you present.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Fri</div><div><div class="rx-dt">Pre-mortem, rehearse, open your PR.</div><div class="rx-ds">Fill in the pre-mortem, then answer the hostile-client questions out loud in a fresh session and fix your weakest dimension. Your PR to your fork's main is due by 11:59 PM. From Week 9, no pre-mortem means no demo slot.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Weekly<small>from Week 8</small></div><div><div class="rx-dt">Two translation pairs in your client update.</div><div class="rx-ds">The same claim written twice, once for an engineer and once for the client, and the number stays in both.</div></div></div>
+</div>
+<div class="rd-table-wrap"><table class="rd-table"><caption>A translation pair</caption><thead><tr><th>Engineer voice</th><th>Client voice</th><th>The number</th></tr></thead><tbody>
+<tr><td>"Added a per-request token ceiling and cached embeddings, so we re-embed on change instead of per run."</td><td>"A busy day can't produce a surprise bill any more. There's a hard ceiling per request, and we stopped paying twice for the same document."</td><td>Cost per 1,000 assists $4.10 to $0.90</td></tr>
+<tr><td>"Swapped naive top-k for hybrid retrieval with a re-ranker; recall@5 went from 0.62 to 0.81 on the 40-question gold set."</td><td>"When an agent asks a question, the answer they need is in the first five results four times out of five. It used to be three."</td><td>recall@5 0.62 to 0.81, 40 questions</td></tr>
+</tbody></table></div>
+<p class="rx-note">Rebuild the claim from what it costs the client, not from what you built. Dropping the number is the most common way this gets faked.</p></div>
 </section>
 <section class="rd-step" id="step-rubric" data-title="How you&#x27;re scored" tabindex="-1">
 <div class="rd-sec" id="rubric">
@@ -794,7 +806,67 @@
 
 
 
-<p class="rd-cut">Cut short in this draft. The full section continues on the real page.</p></div>
+<div class="rx-layer" data-from="8">
+<div class="rx-lhead"><span class="rx-wkchip">Week 8</span><h3>Check yourself against what happened</h3></div>
+<p>Every Monday, for every estimate you gave, write four things: what you said, what it took, the gap, and why. Nobody is scored on accuracy. You're scored on whether the gap shrinks and whether you can say why it missed.</p>
+<div class="rd-table-wrap"><table class="rd-table"><caption>Three weeks, done right</caption><thead><tr><th>Item</th><th>Said</th><th>Took</th><th>Off by</th><th>Why</th></tr></thead><tbody>
+<tr><td>Re-index the ticket corpus</td><td>2d</td><td>5d</td><td>+3</td><td>Didn't know about the dependency: nobody had exported tickets since 2024, so the export job had to be rebuilt first.</td></tr>
+<tr><td>Timeout and breaker on the ticket API</td><td>1d</td><td>2d</td><td>+1</td><td>Knew and didn't price it: priced the code, not the staging run that proves it fails cleanly.</td></tr>
+<tr><td>Service account for write scope</td><td>3d</td><td>4d</td><td>+1</td><td>Someone was slower: Dana was out Tuesday. I'd asked but hadn't confirmed the day.</td></tr>
+</tbody></table></div>
+<p>Almost every miss is one of three things, and each has a fix:</p>
+<ul>
+<li><b>I didn't know about that dependency.</b> Your scoping missed it. Scope wider next time.</li>
+<li><b>I knew and didn't price it.</b> Optimism. Put it in the bad case next time.</li>
+<li><b>Someone else was slower than I assumed.</b> You never confirmed the date with them. Confirm it.</li>
+</ul>
+<p>"Stuff came up", "harder than expected" and "still waiting on IT" aren't reasons. They name nothing to change, so next week misses the same way.</p>
+<p class="rx-note"><b>Track two clocks.</b> Calendar time from start to merged, and the hours your hands were on it. With an agent running unattended they drift apart fast. The client cares about the first; your calibration needs the second.</p>
+</div>
+<div class="rx-layer" data-from="9">
+<div class="rx-lhead"><span class="rx-wkchip">Week 9</span><h3>Split the work before you put a number on it</h3></div>
+<p>The parts you forgot are what blow an estimate, not the part you thought about. So never estimate a whole item. List its parts, put numbers on each, and add them up. The parts people leave out every time are merge, review and deploy: an agent writes the code in an afternoon, and none of those three get faster.</p>
+<p>Give each part three numbers: best, likely and bad. Naming the best case stops you anchoring on it, and the spread between best and bad shows your uncertainty. The standard formula weights the middle: <b>expected = (best + 4 × likely + bad) ÷ 6</b>. The formula is optional. Writing the parts down separately isn't.</p>
+<div class="rd-table-wrap"><table class="rd-table"><caption>"Let the assistant post a reply back to the ticket", split</caption><thead><tr><th>Part</th><th>Best</th><th>Likely</th><th>Bad</th><th>What makes it the bad case</th></tr></thead><tbody>
+<tr><td>Get the access scope agreed</td><td>0.5d</td><td>3d</td><td>8d</td><td>Goes to the monthly security review</td></tr>
+<tr><td>Write path and retries</td><td>0.5d</td><td>1d</td><td>2d</td><td>Their API rejects formatted text</td></tr>
+<tr><td>Audit trail on every post</td><td>0.5d</td><td>1d</td><td>3d</td><td>Compliance wants a field we don't store</td></tr>
+<tr><td>Merge, review, deploy</td><td>0.5d</td><td>1d</td><td>2d</td><td>The release window is weekly</td></tr>
+</tbody></table></div>
+<p>That's about six days likely and fifteen in the bad case, and every row names its own risk. Compare "should be a couple of weeks", which has no bad case and nothing the client can plan around. What to do with the gap between that total and the date you promise is in <a href="estimating-delivery.html">Estimating Delivery, Not Effort</a>: hold it as one buffer, never as padding on each part.</p>
+</div>
+<div class="rx-layer" data-from="10">
+<div class="rx-lhead"><span class="rx-wkchip">Week 10</span><h3>Quote the likely number, commit to the bad one</h3></div>
+<p>Teams that deliver predictably don't estimate better than you. They promise the pessimistic number and look reliable when it lands early. To defend a number to someone senior, know that both your sources bend, in opposite directions:</p>
+<div class="rd-table-wrap"><table class="rd-table"><thead><tr><th>Who's estimating</th><th>Which way it bends</th><th>Why</th></tr></thead><tbody>
+<tr><td>You, about your own work</td><td>Too low, even when you know about the bias</td><td>In the classic study, people gave dates they were 50%, 75% and 99% sure of. Only 13% finished by their 50% date, and 45% by their 99% date.</td></tr>
+<tr><td>Claude, about your work</td><td>Too high</td><td>It doesn't know how fast you work or how much already exists, so it prices a generic team with review cycles and meetings. Hand it your own history to fix that.</td></tr>
+</tbody></table></div>
+<p>Does AI make the work faster? The studies spread widely, and the spread is the finding:</p>
+<div class="rd-table-wrap"><table class="rd-table"><thead><tr><th>Study</th><th>Setting</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Copilot trial, 2023</td><td>A small server from scratch, isolated and new</td><td>55.8% faster</td></tr>
+<tr><td>Google, 2024, 96 engineers</td><td>A complex enterprise task with real tooling</td><td>About 21% faster</td></tr>
+<tr><td>METR, 2025, experienced maintainers</td><td>Repositories they know well, over 1M lines</td><td>19% slower</td></tr>
+<tr><td>METR, February 2026, agentic tools</td><td>Same design, Claude Code era</td><td>Faster again, but the measurement broke down</td></tr>
+</tbody></table></div>
+<p>In the 2025 study, developers expected a 24% speedup, were slowed by 19%, and afterwards still believed they'd been sped up by 20%. A felt speedup isn't evidence. Client work in an old codebase sits at the slow end.</p>
+<div class="rx-prompt"><div class="rx-ph">Ask Claude for a usable estimate, in a fresh session</div>
+<pre>Estimate this, but do not give me a single number.
+My last three items of this shape, estimated vs actual:
+ - re-index corpus: said 2 days, took 5 (missed a dependency)
+ - timeout + breaker: said 1 day, took 2 (didn't price the staging proof)
+ - read-scope service account: said 3 days, took 4 (person was out a day)
+The work: &lt;describe it&gt;
+Give me back:
+ 1. the parts, separately - and include merge, review and deploy
+ 2. best / likely / bad case for each part
+ 3. for each bad case, the specific event that causes it
+ 4. the totals
+Do not adjust for "AI makes this faster" - my history already includes that.</pre></div>
+<p>Keep the last line. Without it the model counts the speedup twice: once in its estimate and once in your history.</p>
+<div class="rx-say">"Likely four days. Eight if the scope request goes to the monthly security review instead of being signed off directly. My last three estimates of this shape ran over by three, one and one, so treat four as the middle of a range, and I'll hold myself to the eight."</div>
+<p class="rx-note">Two numbers, the cause of the bad case, and your track record said before anyone asks. Sources: Buehler, Griffin and Ross on the planning fallacy; Kahneman and Tversky's outside view; PERT three-point estimation; METR's 2025 trial and February 2026 update; Paradis et al. 2024 (Google); Peng et al. 2023 (GitHub Copilot).</p>
+</div></div>
 </section>
 <section class="rd-step" id="step-loop" data-title="The Claude loop" tabindex="-1">
 <div class="rd-sec" id="claude">

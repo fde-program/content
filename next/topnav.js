@@ -30,7 +30,6 @@
     { h: "Think and reflect", items: [
       ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
       ["Alternative research", "alt-research.html", "Other tools and approaches worth knowing"],
-      ["FDE insights", "fde-insights.html", "Your weekly self-assessment"],
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];
@@ -99,7 +98,8 @@
       mail.appendChild(count("email")); mail.appendChild(srCount("email"));
       out.push(chat, mail);
     }
-    out.push(link("nm-item", "client-delivery.html", "This week's client ask", short ? null : "What to deliver by Friday"));
+    // With the lead page live, the week's ask is its Requirements tab (as on the curriculum page, hub.js); before that, the client page.
+    out.push(link("nm-item", leadOn() ? "client-lead.html#requirements" : "client-delivery.html", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
     return out;
   }
   function fillClient(p) {
@@ -237,7 +237,7 @@
     header.classList.add("nm");
 
     var res = nav.querySelector('a[data-nav="resources"]');
-    var cli = nav.querySelector('a[href$="client-delivery.html"]');
+    var cli = nav.querySelector('a[href$="client-delivery.html"], a[href$="client-lead.html"]');
     if (res) res.replaceWith(trigger("res", "Resources"));
     if (cli) cli.replaceWith(trigger("client", "Client"));
     [[res, "res"], [cli, "client"]].forEach(function (p) {          // keep "you are here" on the menu that holds this page

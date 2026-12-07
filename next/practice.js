@@ -1,4 +1,4 @@
-/* Practice pages template: persona, interview, coding, insights and survey pages.
+/* Practice pages template: persona, interview, coding and survey pages.
    Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts);
    Coding prep writes its modules into the page itself, so its outside links are plain new-tab anchors.
    No network calls. Storage is per-viewer convenience only, under "fde-d:pr-", and every access is wrapped. */
@@ -1278,41 +1278,6 @@
     sync(); show();
   }
 
-  function insights() {
-    var root = $("#in-steps"); if (!root) return;
-    var say = announcer("in-live"), vals = ls("insights", {});
-    var stepper = Stepper(root, "insights-step");
-    $$("[data-in]", root).forEach(function (el) {
-      var k = el.getAttribute("data-in");
-      if (el.type === "checkbox") el.checked = !!vals[k]; else el.value = vals[k] || "";
-    });
-    function runState(n) {
-      if ((vals["r" + n + ".one"] || "").trim()) return "done";
-      return Object.keys(vals).some(function (k) { return k.indexOf("r" + n + ".") === 0 && vals[k]; }) ? "in-progress" : "not-started";
-    }
-    function sync() {
-      $$("#in-dots li").forEach(function (li) {
-        var n = +li.getAttribute("data-run"), s = runState(n);
-        li.setAttribute("data-state", s);
-        $(".vh", li).textContent = ", " + (F.stateWord ? F.stateWord(s) : s).toLowerCase();
-        stepper.mark(n, s === "done");
-      });
-      stepper.mark(0, Object.keys(vals).length > 0);
-      stepper.mark(6, ["three.0", "three.1", "three.2"].every(function (k) { return (vals[k] || "").trim(); }));
-    }
-    root.addEventListener("input", function (e) {
-      var k = e.target.getAttribute && e.target.getAttribute("data-in"); if (!k) return;
-      vals[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
-      save("insights", vals); sync();
-    });
-    root.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-copy]"); if (!b) return;
-      var k = b.getAttribute("data-copy");
-      copyText(PR[k] + "\n\n" + PR.rubric + "\n", b, say);
-    });
-    sync();
-  }
-
   /* =================================================================== survey */
   function survey() {
     var root = $("#sv-steps"); if (!root) return;
@@ -1377,6 +1342,6 @@
   }
 
   var page = document.body.getAttribute("data-page");
-  var run = { persona: persona, interview: interview, coding: coding, insights: insights, survey: survey }[page];
+  var run = { persona: persona, interview: interview, coding: coding, survey: survey }[page];
   if (run) run();
 })();

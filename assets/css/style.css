@@ -610,6 +610,8 @@ footer.foot { border-top:1px solid var(--line); margin-top:50px; padding: 26px 2
 .login-card .lc-input:focus { outline:none; border-color:var(--accent); }
 .login-card .lc-go { width:100%; }
 .login-card .lc-err { color:var(--bad); font-size:13px; margin-top:10px; min-height:16px; }
+.login-card .lc-privacy { margin:14px 0 0; font-size:13px; }
+.login-card .lc-privacy a { color:var(--muted, inherit); }
 
 /* ---------- day navigation ---------- */
 .daynav { max-width:var(--maxprose); margin:34px auto 0; display:flex; justify-content:space-between; align-items:center; gap:12px; border-top:1px solid var(--line); padding-top:18px; font-size:15px; }

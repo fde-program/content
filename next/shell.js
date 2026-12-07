@@ -370,13 +370,31 @@
     initTopbar();
     loadTopnav();
     loadAsk();
+    footPrivacy();
+  }
+  /* Every page footer links the privacy notice (privacy.html, beside this file). */
+  function footPrivacy() {
+    var box = document.querySelector(".site-foot > div");
+    if (!box || box.querySelector("[data-foot-privacy]")) return;
+    var p = document.createElement("p");
+    var a = document.createElement("a");
+    a.className = "linkish"; a.href = SHELL_BASE + "privacy.html"; a.textContent = "Privacy";
+    a.setAttribute("data-foot-privacy", "");
+    if (document.body.getAttribute("data-page") === "privacy") a.setAttribute("aria-current", "page");
+    p.appendChild(a); box.appendChild(p);
   }
   /* Top bar menus (topnav.css, topnav.js): Resources and Client dropdowns, unread counts, the phone sheet. */
   window.FDE_TOPNAV = true;   // read by learner.js: the Client menu replaces its single lead link
   function loadTopnav() {
     if (document.body.hasAttribute("data-no-topnav") || !document.querySelector("header.topbar .topnav")) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "topnav.css"; document.head.appendChild(l);
-    var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s);
+    function add() { var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s); }
+    // The menus read open-weeks.js (which weeks are open, whether the client lead page is live). Pages that don't
+    // load it themselves get it here first, so every page shows the same Client menu.
+    if (window.FDE_OPEN_WEEKS) { add(); return; }
+    var w = document.createElement("script"); w.src = SHELL_BASE + "open-weeks.js";
+    w.onload = w.onerror = add;
+    document.body.appendChild(w);
   }
   /* Ask: the shared study-assistant launcher (ask.css, ask-context.js, ask.js), added to every page. */
   function loadAsk() {

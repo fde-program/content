@@ -76,6 +76,10 @@ html.js .nojs-only { display: none !important; }
 }
 .rd-rail-toggle[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-2px); }
 .rd-rail-toggle:active { transform: scale(0.99); }
+@media (max-width: 759px) {
+  /* Phones: the sticky picker is one slim row; the progress line moves out of the way (the picker shows "n of N"). */
+  .rd-progress { display: none; }
+}
 @media (max-width: 1023px) {
   .rd-side { position: sticky; top: calc(var(--header-h) + env(safe-area-inset-top, 0px)); z-index: 5; padding: 8px 0; background: var(--bg); }
   html.js .rd-rail ol { display: none; margin-top: 8px; padding: 6px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: var(--shadow-float); max-height: min(60vh, 480px); overflow-y: auto; overscroll-behavior: contain; }
@@ -105,7 +109,7 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rd-sec + .rd-sec { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--hairline); }
 
 .rd-pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--hairline); max-width: 48rem; }
-.rd-pager .btn { max-width: 100%; white-space: normal; text-align: left; min-height: 48px; }
+.rd-pager .btn { max-width: 100%; white-space: normal; text-align: left; min-height: 48px; border-radius: var(--r-ctl); }
 .rd-pager.is-first { justify-content: flex-end; }
 .rd-next { margin-left: auto; }
 
@@ -125,7 +129,6 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-scen > span:first-child { display: block; font-weight: 650; color: var(--text); margin-bottom: 4px; }
 .rx-verdict { background: var(--accent-wash); font-size: var(--t-body); }
 .rx-pick { font-weight: 700; color: var(--accent-ink); }
-.rd-cut { margin-top: 20px; padding: 12px 16px; border: 1px dashed var(--control-line); border-radius: var(--r-ctl); color: var(--text-muted); font-size: var(--t-small); }
 .rd-layer-h, .rx-lhead { margin: 24px 0 8px; font-size: var(--t-label); font-weight: 650; color: var(--accent-ink); }
 .rx-layer { margin-top: 24px; }
 .rx-wk, .rx-pill {
@@ -166,8 +169,10 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-lab { font-size: var(--t-small); font-weight: 600; }
 .rx-track { display: flex; gap: 2px; min-height: 28px; border-radius: 8px; overflow: hidden; }
 .rx-seg { display: flex; align-items: center; padding: 2px 8px; font-size: 0.75rem; font-weight: 600; background: var(--surface-3); color: var(--text); min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rx-seg.rx-pad { background: var(--surface-2); color: var(--text-muted); }
-.rx-seg.rx-buf { background: var(--accent-wash); color: var(--accent-ink); }
+/* Segment lengths carry the point: three work blocks are the same size in both bars, and three pads add up to the one shared buffer. */
+.rx-seg.rx-work { flex: 2; }
+.rx-seg.rx-pad { flex: 1; background: var(--surface-2); color: var(--text-muted); }
+.rx-seg.rx-buf { flex: 3; background: var(--accent-wash); color: var(--accent-ink); }
 .rx-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .rx-nm { font-weight: 650; }
 .rx-wh, .rx-cite { color: var(--text-muted); font-size: var(--t-small); }
@@ -180,16 +185,23 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-path { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
 
 /* tables */
-.rd-table-wrap { margin: 16px 0; overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--hairline); }
+.rd-table-wrap, .rx-table-wrap { margin: 16px 0; overflow-x: auto; overscroll-behavior-x: contain; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--hairline); }
 .rd-table, .rd-step table { width: 100%; border-collapse: collapse; font-size: var(--t-small); line-height: 1.5; }
 .rd-step th, .rd-step td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
-.rd-step thead th { background: var(--surface-2); font-weight: 650; white-space: nowrap; }
+.rd-step thead th { background: var(--surface-2); font-weight: 650; }
 .rd-step tbody tr:last-child > * { border-bottom: 0; }
 .rd-step caption { caption-side: top; text-align: left; padding: 0 0 8px; color: var(--text-muted); font-size: var(--t-small); }
 .rd-step table:not(.rd-table) { margin: 16px 0; box-shadow: inset 0 0 0 1px var(--hairline); border-radius: var(--r-ctl); }
+/* Inside a scroll wrapper the wrapper draws the frame, so the table drops its own. */
+.rd-step .rd-table-wrap > table, .rd-step .rx-table-wrap > table { margin: 0; box-shadow: none; border-radius: 0; }
+/* Phones: four or more columns scroll sideways inside their frame instead of squeezing each word onto its own line. */
+@media (max-width: 559px) {
+  .rd-table-wrap > table, .rx-table-wrap > table { min-width: 34rem; }
+}
 .rx-win { font-weight: 650; color: var(--healthy); }
 .rd-table td input, .rd-table td select { min-width: 120px; }
-.rd-table td:first-child { width: 1%; white-space: nowrap; }
+/* The first column often holds prose ("The ticket API hangs"), so it wraps; it only keeps enough room to read. */
+.rd-table td:first-child { min-width: 8rem; }
 
 /* fields */
 .rd-step input[type="text"], .rd-step input:not([type]), .rd-step textarea, .rd-step select {
@@ -277,6 +289,11 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rd-tablist [role="tab"]:active { transform: scale(0.97); }
 .rd-tablist [aria-selected="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
 @media (hover: hover) and (pointer: fine) { .rd-tablist [role="tab"]:not([aria-selected="true"]):hover { color: var(--text); border-color: var(--control-line); } }
+/* Phones: tab names are often short sentences, so wrapped pills turn into a ragged block. Stack them as a list of rows. */
+@media (max-width: 719px) {
+  .rd-tablist { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+  .rd-tablist [role="tab"], .rd-tablist a { width: 100%; justify-content: flex-start; text-align: left; border-radius: var(--r-ctl); min-height: 44px; }
+}
 .rd-tab-ok { display: none; width: 16px; height: 16px; color: var(--healthy); }
 .rd-tab-ok svg { width: 16px; height: 16px; }
 [role="tab"].is-done .rd-tab-ok { display: inline-block; }
@@ -341,7 +358,8 @@ html[data-cloud="aws"] [data-col="gcp"], html[data-cloud="gcp"] [data-col="aws"]
 .rd-dom-t { flex: 1 1 18rem; }
 .rd-dom-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-label); font-weight: 500; color: var(--text-muted); }
 .rd-wbar { position: relative; width: 72px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.rd-wbar i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(calc(var(--w) * 2 / 100)); }
+/* --w is the domain's exam share as a percentage; doubled so the largest domain (about half the exam) fills the bar. */
+.rd-wbar i { position: absolute; top: 0; bottom: 0; left: 0; width: min(100%, calc(var(--w) * 2)); background: var(--accent); }
 .rd-objs { list-style: none; padding: 0 !important; font-size: var(--t-small); }
 .rd-objs li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 8px; }
 .rd-obj-id { color: var(--text-muted); font-weight: 600; }
@@ -394,7 +412,7 @@ html[data-cloud="aws"] [data-col="gcp"], html[data-cloud="gcp"] [data-col="aws"]
 .rd-map-c circle { fill: var(--text); }
 .rd-map-c text { fill: var(--bg); font-size: 15px; }
 .rd-map-spoke { stroke: var(--hairline); stroke-width: 2; }
-.rd-map-twig { stroke: var(--pc, var(--control-line)); stroke: var(--control-line); stroke-width: 1.5; }
+.rd-map-twig { stroke: var(--pc, var(--control-line)); stroke-width: 1.5; }
 .rd-map-b { cursor: pointer; }
 .rd-map-b circle { fill: var(--surface-1); stroke: var(--pc); stroke-width: 3; transition: transform var(--dur-ui) var(--ease-out); }
 .rd-map-b .rd-map-n { font-size: 14px; fill: var(--text-muted); }

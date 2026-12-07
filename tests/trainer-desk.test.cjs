@@ -143,3 +143,21 @@ test('a cohort with no start date still lists its own learners, so switching coh
   s.learners = [];
   assert.match(desk.undatedHTML(), /No learners in this cohort yet/);
 });
+
+// ---- Class Zoom link in the cohort dates dialog: sent only when it changed, so saving dates
+// never clears it; "" clears it on purpose. Fake links only.
+test('cohort dates Save sends the Zoom link only when it changed', () => {
+  const c = { slug: 'ALPHA', zoom: 'https://example.zoom.us/j/0' };
+  assert.deepEqual(desk.scheduleBody(c, '2026-12-07', [], 'https://example.zoom.us/j/0'), { cohort: 'ALPHA', holidays: [], start: '2026-12-07' });
+  assert.equal(desk.scheduleBody(c, '', [], '  https://zoom.us/j/1 ').zoom, 'https://zoom.us/j/1');
+  assert.equal(desk.scheduleBody(c, '', [], '').zoom, '');
+  assert.equal('zoom' in desk.scheduleBody({ slug: 'BRAVO' }, '', [], ''), false);
+});
+
+test('the dialog accepts only https Zoom links', () => {
+  assert.ok(desk.zoomOk('https://example.zoom.us/j/0'));
+  assert.ok(desk.zoomOk('https://zoom.us/j/1'));
+  for (const bad of ['http://zoom.us/j/1', 'https://zoom.us.evil.example/j/1', 'https://notzoom.us/j/1', 'https://a:b@zoom.us/j/1', 'https://zoom.us:444/j/1', 'zoom.us/j/1', '']) {
+    assert.equal(desk.zoomOk(bad), false, bad);
+  }
+});
