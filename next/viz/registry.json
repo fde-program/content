@@ -352,7 +352,7 @@
       "id": "fork-link",
       "decision": "template",
       "files": ["next/fork-link.js", "next/learner.css"],
-      "shows": "Your fork: one initials field in the brownfield popup's dialog (.bf), the fork name it builds (fde-program/<INITIALS>-<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "shows": "Your fork: one field for the fork's GitHub link or owner/name in the brownfield popup's dialog (.bf), checked on the page (owner fde-program, name ending in -<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
       "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
       "used_in": ["avatar menu", "client lead page"],
       "could_apply": ["the trainer desk's learner detail, read-only"]
@@ -365,6 +365,26 @@
       "inputs": "Static HTML in certifications.html (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
       "used_in": ["certifications", "curriculum page week panel (link only)"],
       "could_apply": ["each later week's cert review, as its week opens"]
+    },
+    {
+      "id": "ai-ring",
+      "decision": "one-off",
+      "why_one_off": "One ring around one avatar; the trainer desk's AI usage card (draft PR 135) shows the same meter numbers as a table for many learners.",
+      "files": ["next/ai-ring.js", "next/learner.css"],
+      "shows": "Today's AI use as a ring around the learner's avatar (accent, amber from 80% of the daily limit, red at the limit or while paused) and, in the avatar menu, the exact percent, dollars of the limit and when it resets.",
+      "inputs": "GET /me/progress ai: {metered, today: {usd, n}, limit, paused}; kept for five minutes in the tab.",
+      "used_in": ["avatar menu on every new page, learners only"],
+      "could_apply": ["the Your progress page's AI column"]
+    },
+    {
+      "id": "progress-page",
+      "decision": "one-off",
+      "files": ["next/progress.html", "next/progress.css", "next/progress.js", "next/progress-data.js"],
+      "why_one_off": "Only this page draws one learner's whole program at once; the tour inside it reuses the walkthrough template.",
+      "shows": "Your progress: four total tiles, a bar chart of days finished per week with a dot for that week's PR to main, and a week-by-week table (days, PR, Codex review, tickets done, AI requests). Sections without the learner's own records show example work under an Example label. A first-visit tour reuses the walkthrough template.",
+      "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; PR, tickets and AI requests from the backend's GET /me/progress (session only); Codex stays example work, marked not connected, until the route reports codex.available.",
+      "used_in": ["avatar menu, Your progress"],
+      "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
     }
   ]
 }

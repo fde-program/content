@@ -266,8 +266,8 @@ window.CLIENT_ARC = (function () {
     "Project 1, Weeks 1–5, solo: legacy modernization. Each learner works the Juniper Vale Mutual Loss Desk brownfield alone, a fictional US property &amp; casualty insurer.",
     "Week 6 is the handover boundary. Project 2, a team of 2–3, inherits the Project 1 system: same codebase, new client, the Morrowfield Payment Control platform engagement through Week 10.",
     "One environment band spans both projects: you choose AWS or GCP at the start (both allowed), and a one-cloud focus is expected.",
-    "One persona band spans both projects: deterministic local chat with the client's technical lead, and a simulated stakeholder inbox whose replies reveal after 15 to 30 synthetic minutes.",
-    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The delivered communication surface uses local deterministic fixtures, the existing browser identity seam, and synthetic 15–30-minute reply delays. It does not call a model, scheduler, backend, or email service."
+    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 30 to 60 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
+    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 30 to 60 minutes later."
   ];
   var wide = {
     title: title, width: 960, height: 392, captions: captions,
@@ -276,7 +276,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · handover boundary\nsame codebase,\nnew client" },
       { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment · spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: deterministic local replies from the project's functional technical lead.\nSimulated stakeholder inbox: local threads; replies reveal after a 15–30-minute fixture delay." }
+      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 30 to 60 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },
@@ -290,7 +290,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · handover boundary\nsame codebase, new client" },
       { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment · spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: deterministic local replies\nfrom the project's functional\ntechnical lead.\nSimulated stakeholder inbox:\nlocal threads; replies reveal after\na 15–30-minute fixture delay." }
+      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n30 to 60 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },

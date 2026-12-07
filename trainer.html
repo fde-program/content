@@ -265,7 +265,8 @@
             '<h2>Existing logins</h2>' +
             '<p class="tr-sub">Forgot a code? <b>Reset code</b> issues a fresh one and disables the old. Codes are one-way — they can\'t be recovered, only reissued.</p>' +
             '<div id="list-msg" class="tr-msg">Loading…</div>' +
-            '<div style="overflow-x:auto">' + '<table class="tr-list" id="list-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Cohort</th><th>Source</th><th class="ei-col" hidden>Email</th><th></th></tr></thead><tbody id="list-body"></tbody></table>' + '</div>' +
+            '<p class="tr-sub" id="cloud-count" role="status" hidden></p>' +
+            '<div style="overflow-x:auto">' + '<table class="tr-list" id="list-tbl" style="display:none"><thead><tr><th>Name</th><th>Role</th><th>Cohort</th><th>Cloud</th><th>Source</th><th class="ei-col" hidden>Email</th><th></th></tr></thead><tbody id="list-body"></tbody></table>' + '</div>' +
           '</div>' +
           '<div class="tr-card">' +
             '<h2>Revoked logins</h2>' +
@@ -664,10 +665,12 @@
         return '<tr><td class="who">' + esc(l.name) + '</td>' +
           '<td><span class="tr-pill role">' + esc(l.role) + (l.owner ? " · owner" : "") + '</span></td>' +
           '<td>' + cohortCell + '</td>' +
+          '<td>' + cloudCell(l) + '</td>' +
           '<td><span class="tr-pill role">' + esc(l.source) + '</span></td>' +
           (emailOn() ? '<td>' + window.FDETrainerEmail.emailCell(l) + '</td>' : '') +
           '<td style="text-align:right">' + actions + '</td></tr>';
       }).join("");
+      cloudCount(LOGINS);
       msg.style.display = "none"; tbl.style.display = "table";
       body.querySelectorAll(".tr-revoke[data-id]").forEach(b =>
         b.addEventListener("click", () => revoke(b.getAttribute("data-id"))));
@@ -679,6 +682,27 @@
     } catch (e) {
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
+  }
+
+  // Each learner's cloud, which they pick themselves under "Your cloud" (next/cloud-pick.js); nothing is assigned here.
+  // Charles, Dec 7: "we need to split the group relatively evenly ... They will pick". The count helps him see the split.
+  const CLOUD_NAMES = { aws: "AWS", gcp: "Google Cloud" };
+  function cloudCell(l) {
+    if (l.role !== "learner") return '<span class="ov-na">—</span>';
+    return CLOUD_NAMES[l.cloud] ? '<span class="tr-pill role">' + CLOUD_NAMES[l.cloud] + '</span>' : '<span class="ov-na">Not picked</span>';
+  }
+  function cloudCounts(list) {
+    const n = { aws: 0, gcp: 0, none: 0 };
+    list.filter(l => l.role === "learner").forEach(l => { n[CLOUD_NAMES[l.cloud] ? l.cloud : "none"]++; });
+    return n;
+  }
+  function cloudCount(list) {
+    const box = document.getElementById("cloud-count");
+    if (!box) return;
+    const n = cloudCounts(list);
+    if (!(n.aws + n.gcp + n.none)) { box.hidden = true; return; }
+    box.textContent = "Clouds picked: AWS " + n.aws + ", Google Cloud " + n.gcp + ", not picked yet " + n.none + ".";
+    box.hidden = false;
   }
 
   // Email sign-in (assets/js/trainer-email-signin.js); hidden while it's switched off.

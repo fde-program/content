@@ -69,8 +69,8 @@
   function clientCol(wk, nd) {
     var c = clientOf(wk.w);
     var w = wk.w;
-    var h = '<section class="cl" aria-labelledby="w' + w + '-cl"><h3 class="cl-h" id="w' + w + '-cl">This week with the client</h3>';
-    if (!c) return h + '<p class="cl-who">The client ask for this week is on the <a href="client-delivery.html">client page</a>.</p></section>';
+    var h = '<section class="cl" aria-labelledby="w' + w + '-cl"><h3 class="cl-h" id="w' + w + '-cl">This week with the client</h3><div class="cl-card">';
+    if (!c) return h + '<p class="cl-who">The client ask for this week is on the <a href="client-delivery.html">client page</a>.</p></div></section>';
     var p = c.p, cw = c.wk;
     if (p.label) h += '<p class="cl-who"><b>' + esc(p.label) + "</b>" + (p.short ? " " + esc(p.short) : "") + "</p>";
     var rows = "";
@@ -104,7 +104,7 @@
         '<span class="sr-only">. </span><a class="step-s" href="client-delivery.html?w=' + w + '">What to deliver</a></span></li>';
     }
     h += '<h4 class="cl-sub" id="w' + w + '-next">Next steps</h4><ol class="steps" aria-labelledby="w' + w + '-next">' + steps + "</ol>";
-    return h + "</section>";
+    return h + "</div></section>";
   }
 
   /* ---------- the weekly cert review (certifications.html#review-wN) ----------
