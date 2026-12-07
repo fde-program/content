@@ -107,6 +107,14 @@
     return h + "</section>";
   }
 
+  /* ---------- the weekly cert review (certifications.html#review-wN) ----------
+     Weeks whose review is written. A week's review ships with that week, so this grows as weeks open. */
+  var CERT_REVIEW_WEEKS = [1];
+  function certReview(w) {
+    if (CERT_REVIEW_WEEKS.indexOf(w) < 0) return "";
+    return ' <a class="mat-cert" href="certifications.html#review-w' + w + '">Cert review: about 20 minutes</a>';
+  }
+
   /* ---------- the five days ---------- */
   function dayRow(wk, i, nd, isOpen) {
     var d = i + 1, k = id(wk.w, d), day = wk.days[i];
@@ -144,7 +152,7 @@
       '<div class="wk-body">' + clientCol(wk, nd) +
       '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="mat-h" id="w' + wk.w + '-mat">This week’s material</h3>' +
       '<ol class="days">' + days + "</ol>" +
-      '<p class="mat-note">' + (isOpen ? (wk.w === 1 ? "AI interview every day from Tuesday." : "AI interview every day.")
+      '<p class="mat-note">' + (isOpen ? (wk.w === 1 ? "AI interview every day from Tuesday." : "AI interview every day.") + certReview(wk.w)
         : "This week opens soon. Its days are listed so you can see what is coming.") + "</p></section></div></section>";
   }
 
