@@ -43,95 +43,89 @@ window.CLIENT = {
       2: {
         title: "RAG & Knowledge Retrieval",
         tie: "Retrieval pipelines, chunking/embeddings, and eval harnesses for retrieval quality.",
-        ask: "Adjusters keep re-reading whole claim files to find one prior endorsement or injury record. Could you build a retrieval helper that surfaces the most relevant policy and claim history the moment a claim opens? The last contractor left a 'gold set' of example questions with expected answers — looked great in his demo. I exported part of our policies and claims tables for you. Budget heads-up: our AI allowance is basically one Pro plan.",
+        ask: "Our evidence reviewers keep searching the same claim twice, because the caller says one thing and the repair shop writes another. Could you make finding the right evidence on a claim less painful, and show me how we'd know it's actually finding the right thing? The last contractor left some test questions and they all pass, so I think we're most of the way there. And since January everything lives in Polaris, so it should all be searchable now.",
         handover: [
-          "Export <code>policyholders.csv</code>. Three rows stand out: <code>1042 | Maria Delgado | 1971-03-02</code>, <code>1330 | Maria Delgato | 1971-03-02</code>, <code>1588 | M. Delgado | 1971-02-03</code> — different policyholder IDs, same address and phone, all created through self-service FNOL.",
-          "Export <code>claims.csv</code>: endorsements and injury records are scattered across those three IDs — the prior-surgery record sits only under policyholder <code>1330</code>.",
-          "Contractor's <code>goldset.json</code>: query \"show Maria Delgado's prior injury history\" → expected answer cites records from <code>1042</code> only.",
-          "Intake config <code>fnol.yaml</code>: <code>self_service_fnol: true</code>, <code>match_key: none</code> (no de-dup on name/DOB at create).",
-          "Adjuster ticket JV-160: \"Why does the injury history differ depending on which file I open for the same claimant? One shows the 2019 surgery, another shows nothing.\""
+          "Your fork of the starter repository, as you left it on Friday. Finding how adjusters search evidence today is part of the job.",
+          "Evidence operations lead's message: \"Citations must open the exact evidence record, not a generic claim page.\"",
+          "Claims adjuster's message: \"We use different words than repair shops. Exact keyword matches are why the current search fails.\"",
+          "The contractor's test questions, <code>training/evaluation/rag_cases.json</code>. His handoff note: \"All three pass.\"",
+          "Data architect's message: \"Show me the misses. A single average score will hide the cases I care about.\""
         ],
         dig: [
-          "Scan the policyholder export — is each human really one ID, or can one claimant appear three times?",
-          "Collect every endorsement and injury record for \"Maria Delgado\" across the data — does any single ID hold the full history?",
-          "The contractor's gold set passes. Does passing it prove an adjuster sees a complete record?",
-          "What in <code>fnol.yaml</code> lets one person become three separate files?"
+          "Search one claim's evidence the way an adjuster would, using the repair shop's words instead of the caller's: what comes back, and what is missing?",
+          "The contractor's questions pass. Which claims do they ask about, and which kinds of claim do they never touch?",
+          "Open a claim whose evidence came over in the January migration. Does its evidence look like everyone else's, and should a search treat it the same way?",
+          "How would you prove that a search on one claim can never return another claim's notes?"
         ],
         stated: [
-          "Adjusters waste time hunting through claim history.",
-          "Retrieval 'looks fine' on the contractor's gold set."
+          "Reviewers repeat searches when the caller's words and the repair shop's words differ.",
+          "The contractor's test questions all pass, and since January everything is in Polaris."
         ],
-        quota: "Embedding a large record dump can burn Pro quota. Cap corpus size; embed once and cache — do not re-embed per run.",
-        deliverable: "A RAG retrieval eval harness (recall/precision over the gold set) whose report surfaces the fragmentation (duplicate-rate metric, fragment-coverage gap) + a short ADR proposing a claimant match-key approach."
+        quota: "Model access stays as in Week 1: your Claude Team seat, plus the short-lived Amazon Bedrock key your trainer hands you Tuesday to Friday. Keep the key in an environment variable on your laptop, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
+        deliverable: "A demo on real claims where every answer cites the exact evidence note + your own test cases with the misses shown, not one average score + the spec, user stories and tickets you wrote for it + anything in our data you think I should know about."
       },
       3: {
         title: "Single-Agent Design + Memory",
         tie: "A single tool-using agent with conversation memory; tool-call design, failure handling.",
-        ask: "The Loss Desk hates coverage verification — it's manual back-and-forth against our legacy coverage service for every claim. Can you build a chat assistant that checks coverage for a claim and keeps the visit context as they go? Heads up: coverage 'gets slow' now and then, but it usually sorts itself out. One of the desk leads filed a ticket about a rough Tuesday; I'll forward it, probably nothing.",
+        ask: "Adjusters spend half their day comparing coverage, evidence and claim status just to work out what to ask the customer for next. Could you give them an assistant that looks at a claim, tells them what's missing, and drafts the request? If it's good, I'd love it to send the request itself and save them the click. It has to work on every claim, including the ones that come in overnight from our roadside partners.",
         handover: [
-          "<code>coverage/check.py</code>: <code>resp = requests.get(COVERAGE_URL, params=...)</code> — no <code>timeout=</code> argument, called inline on the FNOL request path.",
-          "Support ticket JV-141: \"Tue 9:00–9:20am the ENTIRE FNOL screen froze — the desk couldn't register any claim, not just coverage checks.\"",
-          "Legacy-service status note: \"Degradation 9:02–9:21am Tuesday — coverage endpoint timeouts.\"",
-          "p95 latency chart for <code>/fnol</code>: flat ~600ms all week, one 20-minute spike past 30s Tuesday morning.",
-          "Grep of the coverage module: no <code>timeout</code>, no <code>circuit breaker</code>, no <code>cache</code>; the coverage call sits directly on the intake request path."
+          "Technical lead's message: \"Start with one assistant and two read-only tools. More agents are not evidence of better architecture.\"",
+          "Claims manager's message: \"A drafted evidence request needs a visible human approval step, and a reason if it is rejected.\"",
+          "Security engineer's message: \"The assistant cannot grant itself a role. Show me the server check after the tool request is parsed.\""
         ],
         dig: [
-          "Trace which thread the coverage call runs on — what else waits behind it when the legacy service is slow?",
-          "Line up the frozen-screen ticket, the status note, and the latency spike — is it the same 20 minutes?",
-          "If coverage is down for 20 minutes, what is the smallest blast radius you'd accept — coverage only, or all of FNOL?",
-          "What would let FNOL keep working through a coverage outage (timeout, breaker, last-known-good cache)?"
+          "Pick a claim that came in overnight through the partner connection. Who does the app say reported it, and who would the request go to?",
+          "Try your idea on a claim decided before the January migration. What does its coverage show, and what must a draft never guess?",
+          "What should happen when a tool returns nothing at all, or the model asks for something the adjuster isn't allowed to do?",
+          "Dana would like the assistant to send requests on its own. What would that change for the customer, the audit trail and who is accountable?"
         ],
         stated: [
-          "Coverage verification is painful and manual.",
-          "The intake screen 'freezes' sometimes."
+          "Adjusters compare the same coverage, evidence and status fields before every request.",
+          "Once it's good enough, the assistant could send requests by itself."
         ],
-        deliverable: "A single tool-using agent design with conversation memory whose coverage tool carries an explicit deadline, bounded retries, failure classification, and a degraded answer path — plus a characterization note for the JV-141 incident (trigger, masking condition, symptom)."
+        deliverable: "A demo of the assistant on a few real claims, including an overnight partner claim + your answer on whether it should send requests by itself + the spec, user stories and tickets you wrote for it."
       },
       4: {
         title: "Multi-Agent Systems & Architecture Defense",
         tie: "Supervisor/swarm patterns, handoffs, budgets, approval gates, and defense of why each agent exists.",
-        ask: "The modernization board saw a demo from another vendor with 'a whole team of AI agents' and now asks why our claims triage doesn't work that way. Before anyone buys anything: would a multi-agent design actually help our triage flow — intake summary, coverage verification, evidence request drafting? Give me a defensible answer, not a fashion statement. If agents are worth it, show me where; if not, tell me what we'd do instead.",
+        ask: "That wind event was the worst morning we've had: the same claims arriving twice, a customer calling back to say the damage was worse, codes we don't even use any more. Meanwhile the board saw another vendor's demo with 'a whole team of AI agents' and wants to know why we can't do that. Could you show me how we'd get through a morning like that, and tell me honestly whether a team of agents is the answer? One thing can't move: our roadside partners won't change their connection to us this year.",
         handover: [
-          "Triage flow note: FNOL intake summary → coverage verification → evidence request draft → adjuster decision. Volumes: ~400 claims/day, peaks after storms.",
-          "Vendor slide (forwarded): \"9 cooperating agents resolve claims end-to-end\" — no budget, latency, or failure figures anywhere.",
-          "Current cost sheet: single-model drafting assistant averages $0.04/claim; board ceiling for AI spend is $0.10/claim.",
-          "Incident memo JV-203: during the March storm surge, two parallel batch jobs both updated claim statuses and left 61 claims in conflicting states for a day.",
-          "Audit requirement note: every status-changing action must be attributable to one owner in the audit table."
+          "Storm-morning replay: operations recorded the partner traffic from that morning, and <code>uv run python -m scripts.pressure surge</code> replays it from your fork.",
+          "Vendor slide (forwarded): \"9 cooperating agents resolve claims end-to-end.\" No budget, latency or failure figures anywhere.",
+          "Finance partner's message: \"Parallel work is fine only if I can still see the model spend per claim.\""
         ],
         dig: [
-          "Which triage steps are genuinely independent (parallel reads) and which mutate claim state (writes)?",
-          "What does JV-203 say about parallel writers in this estate — and what rule would have prevented it?",
-          "Where does the $0.10/claim ceiling bite if every handoff round-trips through a supervisor?",
-          "What evidence would convince the board an agent earns its place — and what is the honest single-agent alternative?"
+          "Replay the storm morning before you design anything. Which claims are the same claim arriving twice, and which one changed between calls?",
+          "If the process stopped halfway through that morning, what would have to survive the restart?",
+          "Which steps need judgment, and which could be a plain function?",
+          "What exactly do the roadside partners rely on, and how will you prove you didn't change it?"
         ],
         stated: [
-          "The board is excited about 'AI agent teams'.",
-          "Nobody has defined what multi-agent would improve."
+          "The storm morning overwhelmed the desk.",
+          "The board thinks a team of AI agents is the fix."
         ],
-        deliverable: "An architecture-defense memo: triage-step dependency map (reads vs writes), a budget/critical-path estimate for 1-vs-N agents against the $0.10 ceiling, the single-threaded-write rule traced to JV-203, an approval gate before any state change, and the recommendation with its flip condition."
+        deliverable: "A replay of the storm morning through your design + your honest answer to the board on where agents earn a place and where they don't + proof the partner connection behaves exactly as before + the spec, user stories and tickets you wrote for it."
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
         tie: "Property-graph modeling of case/policy citations, governed import, GraphRAG retrieval choice.",
-        ask: "When a claim decision gets disputed, our people spend hours reconstructing WHY: which policy version applied, which rule was cited, who decided, in what order. Can you model that so the next dispute takes minutes? We care less about fancy search and more about being able to defend a decision with its actual evidence chain. The contractor's export and our decision log are attached.",
+        ask: "The night of the wind event, several claims came in from around Alder Fork. Some of my team swear it's the same contractor, the same street, maybe the same people every time. I want to be able to see how claims, policies, places and evidence connect, so we can answer questions like 'which open claims look like that loss we already paid?' The contractor said the app already has a relationships feature, so maybe it's just a matter of switching it on.",
         handover: [
-          "Decision log export <code>decisions.csv</code>: <code>claim_no, policy_no, policy_version, rule_id, decided_by, decided_at, outcome</code> — 14 months of synthetic history.",
-          "Dispute file JV-D-31: claimant disputes a denial; the packet cites \"policy P-4\" with no version, and two adjacent decisions cite rule R-9 under different policy versions.",
-          "Contractor note: \"we normalized rule citations into a <code>notes</code> TEXT column — parse at your own risk.\"",
-          "Policy register: policy P-4 has five versions; version 3 and 4 differ exactly on the disputed exclusion clause.",
-          "Audit requirement: a decision must be reconstructable — inputs, rule version, decider, timestamp — without asking the person who made it."
+          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere.\"",
+          "Compliance analyst's message: \"Do not create relationships that imply fraud, identity or who lives with whom from this data.\"",
+          "Platform lead's message: \"Before an agent pulls context from a graph, show me what the query costs and which index it uses.\""
         ],
         dig: [
-          "Which question does the graph have to answer first: 'what cites what', or 'which version was current when'?",
-          "Can a citation parsed out of a TEXT column carry the provenance a dispute needs — source, observed_at?",
-          "What uniqueness constraint protects claim and policy identity before any MERGE runs?",
-          "Which retriever fits the dispute question — similarity, similarity-plus-path, or a generated query — and what review does each need?"
+          "Call the app's relationships feature for one of the Alder Fork claims. What does it know about, and what does it leave out?",
+          "Write down the questions Dana's team actually asks. Which one does your model have to answer first?",
+          "Some of the team suspect the same people. What can this data honestly support, and what must you refuse to infer?",
+          "Do older and newer claims look the same in the data? What should your model do where they differ?"
         ],
         stated: [
-          "Dispute reconstruction takes hours.",
-          "Citation data exists but lives in free text."
+          "Several Alder Fork claims arrived the same night.",
+          "The app already has a relationships feature that just needs switching on."
         ],
-        deliverable: "A property-graph model (Case, Policy with versions, Rule, CITES with provenance) + a governed import plan (constraint before MERGE, validation cases) + a retriever recommendation for the dispute question with its review obligations — closing the solo engagement with the Week 6 handover package."
+        deliverable: "A demo that answers at least one real question about how the Alder Fork claims connect + your data model and why you chose it + what you decided the data can't tell us + the spec, user stories and tickets you wrote for it, closing the solo engagement with the Week 6 handover package."
       }
     }
   },
