@@ -2,17 +2,16 @@
    Board: the modules of the one modular monolith that the Week 1 ask touches, the SQLite database under them, the
      handover files, and the model-written summary the client wants (not built yet, drawn greyed on its own lane).
    Source (read only): next/client-delivery-data.js, window.CLIENT.insurance.weeks[1]: the client ask, the handover
-     (starter repository, ticket JVM-101, the ModelGateway seam, the contractor's placeholder, the records manager's
-     note, model access), the questions to dig into, and the known problems as stated. Every file named here is in
+     (starter repository, the risk partner's message, the records manager's note, model access), the questions to dig into, and the known problems as stated. Every file named here is in
      the starter repository fde-program/fde-pc-insurance-modernization.
    Rules kept: only learner-visible fields are used (never the trainer-only hidden list or facilitator notes); no
      timing is drawn, so every ms is 0. Checked 2026-12-07 with buildModel(spec).errors (empty). */
 
 const DIG = {
-  where: "The app builds the placeholder at startup (app/main.py) but no screen shows a summary yet: where should one appear for a supervisor, and how would they tell a model-written summary from a fallback?",
+  where: "The last contractor left a placeholder 'summary' that no screen shows yet. Find it: what does it actually do, and where would a supervisor want to see something better?",
   limit: "Open JVM-CL-250902: what does its coverage snapshot hold for the dwelling limit, and what should a summary say about it?",
   fields: "Which claim fields does a summary actually need, and which (policyholder details, the AS400-* case reference) must never reach a model or a log?",
-  call: "What does a production model call need that a quick demo skips: a timeout, retries with backoff, an output ceiling, a cost record, and what is safe to log?",
+  call: "What would it take before a supervisor could rely on this every morning, not just in a demo, and what is safe to write to a log?",
 };
 
 const greyModel = { skip: ["model"] };   // not built yet: drawn, not run
@@ -50,18 +49,15 @@ export default {
       parts: ["claims", "evidence notes"],
       runs: "Under every module of the monolith",
       does: "The one database, seeded with synthetic claims, coverage snapshots and evidence notes." },
-    { id: "ticket", kind: "doc", name: "training/change_requests.json", lane: "files", col: 1, size: "s", scenarios: ["morning"],
-      runs: "A file in the starter repository",
-      does: "Ticket JVM-101: “Put a budgeted model gateway behind claim summaries.” The local rules provider stays the default and is tested without credentials." },
     { id: "note", kind: "doc", name: "Records manager’s note", lane: "files", col: 2, size: "s", scenarios: ["gen1"],
       runs: "In the Week 1 handover",
       does: "“Two seeded claims predate the Polaris migration. If your summary quotes a dwelling limit on JVM-CL-250902, something fabricated it; that limit never left Polaris.”" },
     { id: "access", kind: "key", name: "Model access", lane: "files", col: 5, size: "s", scenarios: ["morning"],
       runs: "In the Week 1 handover",
       does: "Day 1 has no model key. Tuesday to Friday the trainer hands each learner a short-lived Amazon Bedrock key, kept in an environment variable, never in the repository, a log or a chat. The tests run without it." },
-    { id: "model", kind: "llm", name: "Model-written evidence summary", lane: "green", col: 4, scenarios: ["morning", "gen1"],
+    { id: "model", kind: "llm", name: "Your proof of concept", lane: "green", col: 4, scenarios: ["morning", "gen1"],
       runs: "Nothing yet: no live model call anywhere in the system",
-      does: "What the client wants: a short evidence summary for each claim before morning review, through the ModelGateway seam, with the placeholder as the fallback. Your Week 1 build." },
+      does: "What the client wants: something quick she can see working on a real claim before she spends anything. What it is, and where it plugs in, is yours to propose." },
   ],
   edges: [
     { from: "supervisor", to: "claims" },
@@ -97,12 +93,10 @@ export default {
         { run: "placeholder", note: "fallback_used",
           log: "The only gateway that exists is the contractor’s placeholder: it keeps the first words of the notes after “Deterministic local summary:”, with fallback_used true. No screen shows it yet",
           say: { title: "The client’s words", detail: "“The plumbing is there.”" } },
-        { run: "ticket", note: "JVM-101",
-          log: "Ticket JVM-101: put a budgeted model gateway behind claim summaries; the local rules provider stays the default and is tested without credentials" },
         { run: "access", note: "Tue to Fri",
           log: "Model access: no key on Day 1; a short-lived Amazon Bedrock key from the trainer Tuesday to Friday, kept in an environment variable" },
         { wait: "model", note: "not built yet",
-          log: "No live model call anywhere yet. The model-written summary behind the seam is your Week 1 build" },
+          log: "No live model call anywhere yet. What goes here is yours to propose" },
         { end: "warn", title: "Questions to dig into", text: DIG.where + " " + DIG.call },
       ] },
     { id: "gen1", name: "A claim from before the migration (JVM-CL-250902)",
@@ -123,7 +117,7 @@ export default {
         { run: "gateway", note: "same seam",
           log: "Any summary of this claim goes through the same ModelGateway seam, and the AS400-* reference must not leave the server" },
         { wait: "model", note: "not built yet",
-          log: "Not built yet: a summary that states the unmigrated-limit gap instead of inventing an amount" },
+          log: "Not built yet: what should anything model-written say about this claim?" },
         { end: "warn", title: "Questions to dig into", text: DIG.limit + " " + DIG.fields },
       ] },
   ],

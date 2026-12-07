@@ -5,7 +5,7 @@
    The full text (ask, handover, questions, stated problems, quota) stays in client-delivery-data.js.
    tools/build-client-lead.cjs checks every line here against window.CLIENT and fails if they drift.
    One exception: a week's "pin" is the lead service's own ask (fde-backend src/leads/weeks.data.js), shown in the
-   chat's pinned ask when the live ask has not loaded. Week 1 pins JVM-101, the budgeted model gateway (Charles, Dec 6). */
+   chat's pinned ask when the live ask has not loaded. Week 1 pins Dana's quick proof-of-concept ask, with no ticket id (Charles, Dec 7). */
 window.CLIENT_LEAD = {
  "projects": {
   "juniper-vale": {
@@ -38,21 +38,21 @@ window.CLIENT_LEAD = {
  "weeks": {
   "1": {
    "e": "juniper-vale",
-   "label": "Budgeted summary gateway",
-   "askLine": "Could you get us a short evidence summary for each claim before morning review?",
+   "label": "Quick proof of concept",
+   "askLine": "Give it a claim and its policy, ask it a few questions, and let me see what it says.",
    "pin": {
-    "id": "JVM-101",
-    "title": "Put a budgeted model gateway behind claim summaries",
-    "request": "The claims director wants a concise evidence summary before morning review, but the starter must remain useful when no provider is configured."
+    "id": "Week 1",
+    "title": "Show me something quick",
+    "request": "Give it a claim and its policy, ask it a few questions, and let me see what it says. And tell me honestly what you think of the system the last contractor left."
    },
    "deliverHead": "",
    "deliverParts": [
-    "A budgeted model gateway behind ModelGateway (timeout, retry w/ backoff, structured-output parsing with a prompt version, a per-request output ceiling, a token/cost record)",
-    "The local rules provider kept as the tested default, with an explicit fallback signal",
-    "Summaries that state the unmigrated-limit gap on generation-1 claims, never a made-up amount",
-    "A debt-log entry naming the migration and data-exposure findings in business-risk terms"
+    "A quick demo on a few real claims: give it a claim and its policy, ask it questions, show what it says",
+    "Your honest read of the system the last contractor left, including anything that worried you",
+    "The spec, user stories and tickets you'd write for what comes next",
+    "If you like, a first sketch of the screen a supervisor would use, which you can refine each week"
    ],
-   "deliverNote": "Not a chatbot: the safe gateway + the finding.",
+   "deliverNote": "",
    "files": [
     {
      "name": "The starter repository",
@@ -60,19 +60,9 @@ window.CLIENT_LEAD = {
      "sub": "Note"
     },
     {
-     "name": "training/change_requests.json",
-     "kind": "ticket",
-     "sub": "Ticket JVM-101"
-    },
-    {
-     "name": "app/modernization/contracts.py",
-     "kind": "code",
-     "sub": "The seam"
-    },
-    {
-     "name": "app/modernization/local_baseline.py",
-     "kind": "code",
-     "sub": "Contractor’s placeholder"
+     "name": "Risk partner's message",
+     "kind": "doc",
+     "sub": "Note"
     },
     {
      "name": "Records manager’s note",
