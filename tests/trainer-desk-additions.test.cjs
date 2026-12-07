@@ -39,7 +39,7 @@ function burn() {
   };
 }
 
-test('AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
+test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
   assert.match(h, /<h2 class="sub-h">AI use today<\/h2>/);
@@ -63,7 +63,7 @@ test('AI use today: one row per learner in the picked cohort, worded status, esc
   assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the Roster tab');
 });
 
-test('AI use tab: Today, Flags and Last 7 days, with no Paused column and no text from any chat', () => {
+test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column and no text from any chat', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   T.state.data = burn();
   const ai = { metered: true, today: { usd: 0.9, n: 40, byFeature: { reading: { usd: 0.4, n: 12 } } }, limit: 1, paused: null, trend: [{ date: '2026-12-06', usd: 0.5, n: 20 }, { date: '2026-12-07', usd: 0.9, n: 40 }] };
@@ -83,7 +83,7 @@ test('AI use tab: Today, Flags and Last 7 days, with no Paused column and no tex
 });
 
 // ---- learner panel: tabs, weekly report on Overview, empty Mock interviews and Designs, Delete on Access
-test('learner panel: AI use tab present, weekly report in Overview, Delete their data on Access', () => {
+test('AC-DADD-3: learner panel: AI use tab present, weekly report in Overview, Delete their data on Access', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Synthetic Learner Alpha', role: 'learner', cohort: 'C12', furthestDay: 3 };
   const html = D.learnerHTML(l, null, 'overview', true, { reset: true, move: true, rollback: true, only: false });
@@ -108,7 +108,7 @@ test('learner panel: AI use tab present, weekly report in Overview, Delete their
 });
 
 // ---- section 8: one cohort picker
-test('one cohort picker: the header select has All cohorts, and the roster lost its own picker and Refresh', () => {
+test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the roster lost its own picker and Refresh', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const S = D.state;
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
@@ -132,7 +132,7 @@ test('one cohort picker: the header select has All cohorts, and the roster lost 
 });
 
 // ---- sections 4 and 7
-test('email invites say when they were sent; Alert emails shows a count, never an address', () => {
+test('AC-DADD-5: email invites say when they were sent; Alert emails shows a count, never an address', () => {
   const E = require('../assets/js/trainer-email-signin.js');
   const now = Date.parse('2026-12-07T15:00:00Z');
   assert.equal(E.sentWord('2026-12-07T09:00:00Z', now), 'Today');
@@ -147,7 +147,7 @@ test('email invites say when they were sent; Alert emails shows a count, never a
 });
 
 // ---- nothing under next/ links to old pages (AC-TDESK-3 checks the page; this covers the new script)
-test('the AI use script is loaded by the desk, between the leads helper and the desk', () => {
+test('AC-DADD-6: the AI use script is loaded by the desk, between the leads helper and the desk', () => {
   const at = (n) => page.indexOf(n);
   assert.ok(at('assets/js/trainer-leads.js') < at('assets/js/trainer-ai-use.js') && at('assets/js/trainer-ai-use.js') < at('assets/js/trainer-desk.js'));
   assert.doesNotMatch(read('assets/js/trainer-ai-use.js'), /href=/, 'no links to any page');
