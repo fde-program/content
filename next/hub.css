@@ -139,21 +139,31 @@
 
 .wk-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 1024px) {
+  /* Charles, Dec 7: the client card should match the size of the material cards and line up with them.
+     Three shared rows: both headings, then the client card beside the five day cards (same top, same bottom),
+     then the material note. The day cards share the row's height evenly. */
   .wk-body {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    grid-template-areas: "cl mat";
-    align-items: start; gap: 16px 24px;
+    grid-template-rows: auto 1fr auto;
+    align-items: stretch; gap: 0 24px;
   }
-  .cl { grid-area: cl; }
-  .mat { grid-area: mat; }
+  .cl, .mat { grid-row: 1 / span 3; display: grid; grid-template-rows: subgrid; align-content: start; }
+  .cl { grid-column: 1; }
+  .mat { grid-column: 2; }
+  .cl-card { grid-row: 2; }
+  .mat .days { grid-row: 2; grid-auto-rows: 1fr; }
+  .mat .mat-note { grid-row: 3; }
+  .day-link { height: 100%; }
 }
 
 /* ---------- this week with the client ---------- */
-.cl {
+/* The heading sits above the card, like "This week's material" above the day cards. */
+.cl-card {
   padding: 16px 20px 20px; border-radius: var(--r-panel);
   background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
 }
-.cl-h { margin: 0; font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; }
+.cl-h { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 1.0625rem; font-weight: 650; letter-spacing: -0.01em; }
+.cl-card > .cl-who:first-child { margin-top: 0; }
 .cl-who { margin: 4px 0 0; font-size: var(--t-label); color: var(--text-muted); }
 .cl-who b { color: var(--text); font-weight: 600; }
 .cl-facts { margin: 16px 0 0; display: grid; gap: 12px; }
@@ -231,7 +241,7 @@ a.day-link:active { transform: scale(0.99); }
 @media (max-width: 639px) {
   .wk-head { padding-block: 12px; }
   .wk-askbtn { width: 100%; }
-  .cl { padding: 16px; }
+  .cl-card { padding: 16px; }
   .cl-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .day-link { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; }
   .day-side { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 12px; text-align: start; }
