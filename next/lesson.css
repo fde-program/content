@@ -833,6 +833,8 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .notes-finish { margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--hairline); }
 .notes-finish .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .notes-finish .lsum .panel-h3 { display: none; }   /* "Finish Day N" already heads it */
+.still-open { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); color: var(--text); }   /* what is left from earlier in the day */
+.still-open[hidden] { display: none; }
 html.js .finish-grid.nojs-only { display: none; }
 /* Mindset Atlas pointers in a chapter sit side by side and wrap when there is no room (Charles, Dec 3, 5:36 PM). */
 .step .atlas-link { display: inline-block; vertical-align: top; margin-right: 12px; }
