@@ -358,6 +358,15 @@
       "could_apply": ["the trainer desk's learner detail, read-only"]
     },
     {
+      "id": "cert-practice",
+      "decision": "template",
+      "files": ["next/reading.css", "next/certifications.html"],
+      "shows": "Certification practice inside the reading guide: one card per practice question (number, a Shared core, AWS or Google Cloud tag, the question, four lettered options, and the answer with a short explanation behind Show the answer), and a weekly cert review card (about 20 minutes: a shared core part, then an AWS part and a Google Cloud part that follow the cloud switch). Cloud parts use data-col, so they hide on the other cloud's path; the switch starts on the learner's cloud pick (localStorage fde_cloud_path).",
+      "inputs": "Static HTML in certifications.html (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
+      "used_in": ["certifications", "curriculum page week panel (link only)"],
+      "could_apply": ["each later week's cert review, as its week opens"]
+    },
+    {
       "id": "ai-ring",
       "decision": "one-off",
       "why_one_off": "One ring around one avatar; the trainer desk's AI usage card (draft PR 135) shows the same meter numbers as a table for many learners.",
