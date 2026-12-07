@@ -88,98 +88,90 @@ window.CLIENT_LEAD = {
   },
   "2": {
    "e": "juniper-vale",
-   "label": "Fragmented claimant history",
-   "askLine": "Could you build a retrieval helper that surfaces the most relevant policy and claim history the moment a claim opens?",
+   "label": "Finding the right evidence",
+   "askLine": "Could you make finding the right evidence on a claim less painful, and show me how we'd know it's actually finding the right thing?",
    "deliverHead": "",
    "deliverParts": [
-    "A RAG retrieval eval harness (recall/precision over the gold set) whose report surfaces the fragmentation (duplicate-rate metric, fragment-coverage gap)",
-    "A short ADR proposing a claimant match-key approach"
+    "A demo on real claims where every answer cites the exact evidence note",
+    "Your own test cases with the misses shown, not one average score",
+    "The spec, user stories and tickets you wrote for it",
+    "Anything in our data you think I should know about"
    ],
    "deliverNote": "",
    "files": [
     {
-     "name": "policyholders.csv",
-     "kind": "table",
-     "sub": "Export"
+     "name": "Your fork of the starter repository",
+     "kind": "code",
+     "sub": "Repository"
     },
     {
-     "name": "claims.csv",
-     "kind": "table",
-     "sub": "Export"
+     "name": "Evidence operations lead's message",
+     "kind": "doc",
+     "sub": "Note"
     },
     {
-     "name": "goldset.json",
+     "name": "Claims adjuster's message",
+     "kind": "doc",
+     "sub": "Note"
+    },
+    {
+     "name": "training/evaluation/rag_cases.json",
      "kind": "code",
      "sub": "Contractor’s"
     },
     {
-     "name": "fnol.yaml",
-     "kind": "code",
-     "sub": "Intake config"
-    },
-    {
-     "name": "Adjuster ticket JV-160",
-     "kind": "ticket",
-     "sub": "Ticket or memo"
+     "name": "Data architect's message",
+     "kind": "doc",
+     "sub": "Note"
     }
    ]
   },
   "3": {
    "e": "juniper-vale",
-   "label": "Intake availability",
-   "askLine": "Can you build a chat assistant that checks coverage for a claim and keeps the visit context as they go?",
+   "label": "Next-request assistant",
+   "askLine": "Could you give them an assistant that looks at a claim, tells them what's missing, and drafts the request?",
    "deliverHead": "",
    "deliverParts": [
-    "A single tool-using agent design with conversation memory whose coverage tool carries an explicit deadline, bounded retries, failure classification, and a degraded answer path",
-    "A characterization note for the JV-141 incident (trigger, masking condition, symptom)"
+    "A demo of the assistant on a few real claims, including an overnight partner claim",
+    "Your answer on whether it should send requests by itself",
+    "The spec, user stories and tickets you wrote for it"
    ],
    "deliverNote": "",
    "files": [
     {
-     "name": "coverage/check.py",
-     "kind": "code",
-     "sub": "File"
-    },
-    {
-     "name": "Support ticket JV-141",
-     "kind": "ticket",
-     "sub": "Ticket or memo"
-    },
-    {
-     "name": "Legacy-service status note",
+     "name": "Technical lead's message",
      "kind": "doc",
      "sub": "Note"
     },
     {
-     "name": "p95 latency chart for /fnol",
-     "kind": "log",
-     "sub": "Log or report"
+     "name": "Claims manager's message",
+     "kind": "doc",
+     "sub": "Note"
     },
     {
-     "name": "Grep of the coverage module",
-     "kind": "log",
-     "sub": "Log or report"
+     "name": "Security engineer's message",
+     "kind": "doc",
+     "sub": "Note"
     }
    ]
   },
   "4": {
    "e": "juniper-vale",
-   "label": "Agent-architecture defense",
-   "askLine": "Would a multi-agent design actually help our triage flow — intake summary, coverage verification, evidence request drafting?",
-   "deliverHead": "An architecture-defense memo",
+   "label": "Storm-morning intake",
+   "askLine": "Could you show me how we'd get through a morning like that, and tell me honestly whether a team of agents is the answer?",
+   "deliverHead": "",
    "deliverParts": [
-    "Triage-step dependency map (reads vs writes)",
-    "A budget/critical-path estimate for 1-vs-N agents against the $0.10 ceiling",
-    "The single-threaded-write rule traced to JV-203",
-    "An approval gate before any state change",
-    "The recommendation with its flip condition"
+    "A replay of the storm morning through your design",
+    "Your honest answer to the board on where agents earn a place and where they don't",
+    "Proof the partner connection behaves exactly as before",
+    "The spec, user stories and tickets you wrote for it"
    ],
    "deliverNote": "",
    "files": [
     {
-     "name": "Triage flow note",
-     "kind": "doc",
-     "sub": "Note"
+     "name": "Storm-morning replay",
+     "kind": "log",
+     "sub": "Log or report"
     },
     {
      "name": "Vendor slide",
@@ -187,17 +179,7 @@ window.CLIENT_LEAD = {
      "sub": "Note"
     },
     {
-     "name": "Current cost sheet",
-     "kind": "doc",
-     "sub": "Note"
-    },
-    {
-     "name": "Incident memo JV-203",
-     "kind": "ticket",
-     "sub": "Ticket or memo"
-    },
-    {
-     "name": "Audit requirement note",
+     "name": "Finance partner's message",
      "kind": "doc",
      "sub": "Note"
     }
@@ -205,38 +187,29 @@ window.CLIENT_LEAD = {
   },
   "5": {
    "e": "juniper-vale",
-   "label": "Dispute evidence chain",
-   "askLine": "Can you model that so the next dispute takes minutes?",
+   "label": "How claims connect",
+   "askLine": "I want to be able to see how claims, policies, places and evidence connect",
    "deliverHead": "",
    "deliverParts": [
-    "A property-graph model (Case, Policy with versions, Rule, CITES with provenance)",
-    "A governed import plan (constraint before MERGE, validation cases)",
-    "A retriever recommendation for the dispute question with its review obligations — closing the solo engagement with the Week 6 handover package"
+    "A demo that answers at least one real question about how the Alder Fork claims connect",
+    "Your data model and why you chose it",
+    "What you decided the data can't tell us",
+    "The spec, user stories and tickets you wrote for it, closing the solo engagement with the Week 6 handover package"
    ],
    "deliverNote": "",
    "files": [
     {
-     "name": "decisions.csv",
-     "kind": "table",
-     "sub": "Decision log export"
-    },
-    {
-     "name": "Dispute file JV-D-31",
-     "kind": "ticket",
-     "sub": "Ticket or memo"
-    },
-    {
-     "name": "Contractor note",
+     "name": "Claims architect's message",
      "kind": "doc",
      "sub": "Note"
     },
     {
-     "name": "Policy register",
+     "name": "Compliance analyst's message",
      "kind": "doc",
      "sub": "Note"
     },
     {
-     "name": "Audit requirement",
+     "name": "Platform lead's message",
      "kind": "doc",
      "sub": "Note"
     }
