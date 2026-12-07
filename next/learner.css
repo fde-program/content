@@ -60,6 +60,13 @@
 }
 .lsum-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lsum-box:disabled { background: var(--surface-2); color: var(--text-muted); }
+/* length toward the minimum: the lesson's .meter bar (4px on --hairline), filled with the accent; full turns --healthy */
+.lsum-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.lsum-bar { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.lsum-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.lsum-bar[data-full] i { background: var(--healthy); }
+.lsum-count { white-space: nowrap; font-size: var(--t-label); }
+@media (prefers-reduced-motion: no-preference) { .lsum-bar i { transition: transform 0.2s ease-out; } }
 .lsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lsum-row .btn[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
 .lsum-revisit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }

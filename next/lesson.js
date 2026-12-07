@@ -25,6 +25,33 @@
   var L = window.LESSON;
   var Q = window.QUIZ;
   var esc = F.esc;
+
+  /* ---------- going back to a missed chapter (Charles, Dec 6) ----------
+     Pure helpers over the lesson state the page already keeps (st.reached, st.check); nothing new is stored.
+     A chapter (a stepper item) is finished once it was reached and none of its checks is left open. */
+  var NAV = {
+    state: function (order, reached, openIn) {
+      return order.map(function (n) { var r = reached.indexOf(n) > -1, o = openIn(n); return { n: n, reached: r, open: o, finished: r && !o }; });
+    },
+    // Chapters before uptoN that are not finished: skipped, or opened with a check left open.
+    missedBefore: function (st, uptoN) {
+      var k = st.map(function (r) { return r.n; }).indexOf(uptoN);
+      return st.slice(0, Math.max(0, k)).filter(function (r) { return !r.finished; });
+    },
+    // Where a skip should go when Next would land on a chapter that is already finished:
+    // the first unfinished chapter after this one, or the last step. null when Next already goes there.
+    skipTo: function (st, curN, nextN) {
+      if (nextN == null || nextN === curN) return null;
+      var ns = st.map(function (r) { return r.n; }), ni = ns.indexOf(nextN);
+      if (ni < 0 || !st[ni].finished) return null;
+      for (var i = ns.indexOf(curN) + 1; i < st.length; i++) if (!st[i].finished) return st[i].n === nextN ? null : st[i].n;
+      var last = ns[ns.length - 1];
+      return last === nextN ? null : last;
+    },
+    // A finished chapter keeps its check mark, also while you are on it again; a first arrival shows its number.
+    dotShowsCheck: function (wasReached, done, n, coreN) { return !!done && (n !== coreN || !!wasReached); }
+  };
+  window.FDE_CHAPTER_NAV = NAV;
   if (!L) return;
 
   var DAY = L.id;                                   // "w01d1"
@@ -432,7 +459,7 @@
   // survives every re-render of the parts around it.
   notesPanel.innerHTML = '<div id="notes-top"></div>' +
     '<section class="notes-finish" aria-labelledby="notes-finish-h"><h3 class="panel-h3" id="notes-finish-h">Finish Day ' + L.day + '</h3>' +
-    '<div class="row" id="finish-row"></div></section><div id="notes-bottom"></div>';
+    '<p class="still-open" id="still-open" hidden></p><div class="row" id="finish-row"></div></section><div id="notes-bottom"></div>';
   var notesTop = document.getElementById("notes-top"), notesBottom = document.getElementById("notes-bottom");
   function renderNotes() {
     var st = ls(), ticks = st.notes || [], c = st.check || {};
@@ -487,6 +514,8 @@
 
   /* ---------- finish block ---------- */
   function renderFinish() {
+    renderStillOpen();
+    renderSkip();
     var c = checkStats();
     var isDone = F.dayState(DAY) === "done";
     var lrn = window.FDE_LEARNER;   // signed in: the end-of-day summary completes the day (next/learner.js)
@@ -619,13 +648,14 @@
     if (zone === "board") ensureBoard();
 
     var coreN = coreIndexFor(s);
+    var wasReached = (ls().reached || []).indexOf(coreN) > -1;   // finished on an earlier visit
     if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
     setLs(function (st) { st.step = s.id; });
     var reached = ls().reached || [];
     stepper.querySelectorAll(".step-a").forEach(function (a) {
       var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
       a.toggleAttribute("data-reached", done);
-      a.querySelector(".step-dot").innerHTML = done && n !== coreN ? F.icons.check : String(n + 1);
+      a.querySelector(".step-dot").innerHTML = NAV.dotShowsCheck(wasReached, done, n, coreN) ? F.icons.check : String(n + 1);
       a.querySelector(".sr-only").textContent = done ? ", reached" : "";
       if (n === coreN) a.setAttribute("aria-current", "step"); else a.removeAttribute("aria-current");
     });
@@ -636,6 +666,61 @@
     }
     syncCount();
     renderFinish();
+  }
+
+  /* ---------- the way back to a missed chapter, and past finished ones ---------- */
+  function chapterOrder() {
+    return Array.prototype.map.call(document.querySelectorAll("#stepper .step-a"), function (a) { return +a.getAttribute("data-step"); });
+  }
+  function openChecks(n) {
+    var c = ls().check || {}, out = [];
+    qs.forEach(function (q, i) {
+      var b = qBox(i), sec = b && b.closest(".step");
+      if (sec && qActive(q) && coreIndexFor(sec) === n && !(c[i] && c[i].done)) out.push(i);
+    });
+    return out;
+  }
+  function navState() { return NAV.state(chapterOrder(), ls().reached || [], function (n) { return openChecks(n).length; }); }
+  function stepForCore(n) { return steps.filter(function (x) { return x.hasAttribute("data-core") && +x.getAttribute("data-core") === n; })[0] || null; }
+  // The place to go for an unfinished chapter: its first open check once reached, else the chapter itself.
+  function hrefFor(r) { var o = r.reached ? openChecks(r.n) : []; var sec = stepForCore(r.n); return "#" + (o.length ? "q" + o[0] : sec ? sec.id : ""); }
+  function missedNow() {
+    var st = navState(), far = -1;
+    st.forEach(function (r, k) { if (r.reached) far = k; });
+    return far > 0 ? NAV.missedBefore(st, st[far].n) : [];
+  }
+  // Notes, above Finish: what is still open from earlier in the day, with a link straight to it.
+  function renderStillOpen() {
+    var p = document.getElementById("still-open");
+    if (!p) return;
+    var miss = missedNow();
+    p.hidden = !miss.length;
+    if (!miss.length) { p.innerHTML = ""; return; }
+    var r = miss[0], sec = stepForCore(r.n), t = sec ? titleOf(sec) : "";
+    var what = r.reached ? (r.open === 1 ? "a check in " : r.open + " checks in ") + "&ldquo;" + esc(t) + "&rdquo;" : "&ldquo;" + esc(t) + "&rdquo;, not opened yet";
+    p.innerHTML = "Still open from earlier: <a href=\"" + hrefFor(r) + "\">" + what + "</a>" + (miss.length > 1 ? ", and " + (miss.length - 1) + " more" : "") + ".";
+  }
+  // The step's own nav row: skip past chapters already finished, or, on the last step, go back to what is still open.
+  function renderSkip() {
+    steps.forEach(function (x) { var old = x.querySelector(".nav-skip"); if (old) old.parentNode.removeChild(old); });
+    if (!currentStep) return;
+    var navRow = currentStep.querySelector(".nav-row");
+    if (!navRow) return;
+    var st = navState(), cn = coreIndexFor(currentStep), nx = nextOf(currentStep), href = "", label = "", go = "skip";
+    if (nx) {
+      var t = NAV.skipTo(st, cn, coreIndexFor(nx)), ts = t == null ? null : stepForCore(t);
+      if (ts) { href = "#" + ts.id; label = "Skip to: " + titleOf(ts); }
+    } else {
+      var miss = NAV.missedBefore(st, cn), ms = miss.length ? stepForCore(miss[0].n) : null;
+      if (ms) { href = hrefFor(miss[0]); label = "Back to: " + titleOf(ms); go = "back"; }
+    }
+    if (!href) return;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = go === "back"
+      ? '<a class="btn btn-quiet nav-skip" data-go="back" href="' + esc(href) + '"><span>' + esc(label) + "</span></a>"
+      : '<a class="btn btn-quiet nav-skip" data-go="skip" href="' + esc(href) + '"><span>' + esc(label) + "</span></a>";
+    var nextBtn = navRow.querySelector('[data-go="next"]');
+    navRow.insertBefore(tmp.firstChild, nextBtn || null);
   }
   function syncCount() {
     var el = document.getElementById("step-count");
@@ -700,7 +785,7 @@
   var navDir = 0;
   stepsEl.addEventListener("click", function (e) {
     var a = e.target.closest("[data-go]");
-    if (a) navDir = a.getAttribute("data-go") === "prev" ? -1 : 1;
+    if (a) navDir = /^(prev|back)$/.test(a.getAttribute("data-go")) ? -1 : 1;
   });
 
   var ALIAS = { check: "q0" };                       // the old end check: its questions now sit in the chapters
