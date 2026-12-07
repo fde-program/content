@@ -79,7 +79,7 @@
       (prev && prev.wk.title ? "Deliver Week " + (w - 1) + ": " + esc(prev.wk.title) + ". Then you receive this ask." : "You receive this ask.") + "</dd></div>";
     if (cw.ask) {
       rows += '<div class="cl-row cl-ask"><dt>The ask</dt><dd><q class="cl-quote">' + esc(askLine(cw.ask)) + "</q>" +
-        '<a class="cl-more" href="client-delivery.html?w=' + w + '">Read the full ask on the client page</a></dd></div>';
+        '<a class="cl-more" href="' + (leadOn() ? "client-lead.html#requirements" : "client-delivery.html?w=" + w) + '">Read the full ask on the client page</a></dd></div>';
     }
     if (p.persona) rows += '<div class="cl-row"><dt>Talking to</dt><dd>' + esc(p.persona) + "</dd></div>";
     h += '<dl class="cl-facts">' + rows + "</dl>";
