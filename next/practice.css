@@ -1,6 +1,6 @@
-/* Practice pages template: persona, interview, coding, insights and survey pages.
+/* Practice pages template: persona, interview, coding and survey pages.
    Uses only shell tokens (see the header of shell.css). Prefixes: pr- shared, pc- persona, iv- interview,
-   cd- coding, in- insights, sv- survey. */
+   cd- coding, sv- survey. */
 
 /* ---------- shared ---------- */
 .pr-crumb { padding-top: 20px; font-size: var(--t-small); color: var(--text-muted); }
@@ -34,7 +34,7 @@ select.pr-input { appearance: auto; }
 .pr-disc-body ol, .pr-disc-body ul { padding-left: 20px; display: grid; gap: 8px; }
 .iv-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
 
-/* ---------- stepper (insights, survey) ---------- */
+/* ---------- stepper (survey) ---------- */
 .pr-stepper, .iv-flow, .iv, .cd-mods, .cd-tiers { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); }
 .pr-stepper { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .pr-pips ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding-bottom: 2px; }
@@ -374,26 +374,6 @@ html:not(.js) .pr-pips { display: none; }
 .cd-cons { padding-left: 18px; margin: 0 0 14px; font-size: var(--t-label); color: var(--text-muted); display: grid; gap: 2px; }
 .cd-cons:empty { display: none; }
 .cd-turns { font-size: var(--t-label); color: var(--text-muted); }
-
-/* ---------- insights ---------- */
-.in-track { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.in-track-t { font-size: var(--t-small); font-weight: 600; }
-.in-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
-.in-dots li { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-line); font-size: var(--t-label); font-weight: 650; color: var(--text-muted); }
-.in-dots li[data-state="in-progress"] { box-shadow: inset 0 0 0 2px var(--accent); color: var(--text); }
-.in-dots li[data-state="done"] { background: var(--text); color: var(--bg); box-shadow: none; }
-.in-why { font-size: var(--t-prose); line-height: 1.55; }
-.in-how { counter-reset: none; }
-.in-how li p + p { margin-top: 2px; }
-.in-topic { display: block; margin-top: 6px; font-size: var(--t-body); font-weight: 500; letter-spacing: 0; color: var(--text-muted); }
-.in-lens { margin-top: 16px; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--accent-wash); display: grid; gap: 6px; max-width: var(--measure); }
-.in-check { margin: 16px 0 0; padding: 0; border: 0; }
-.in-check legend { padding: 0; }
-.in-prompt { margin-top: 16px; display: grid; gap: 8px; }
-.in-prompt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.in-pre > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: var(--t-small); color: var(--text-muted); }
-.in-pre pre { margin: 0; padding: 12px; max-height: 320px; overflow: auto; white-space: pre-wrap; border-radius: var(--r-ctl); background: var(--surface-2); font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5; }
-.in-rules { padding-left: 20px; }
 
 /* ---------- survey ---------- */
 .sv-progress { margin-top: 24px; display: flex; align-items: center; gap: 12px; font-size: var(--t-small); color: var(--text-muted); }
