@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="trainer.css">
+<title>FDE Your progress, learner page draft</title>
+<meta name="claude:search" content="Design draft of a learner's own progress page in a training program: totals, week-by-week pull requests, tickets and client sign-off, today's AI use against a daily limit, a weekly report with next steps, and a certification pick. Ends with a table of what learners see versus what stays trainer-only. Made-up learner, cards in a calm light style.">
+<style>
+  /* Draft-only rules. Everything else is the D mockup's shell.css and trainer.css. */
+  .drafts .where { margin: 0 0 14px; font-size: var(--t-small); color: var(--text-muted); }
+  .frame { border: 1px dashed var(--control-line); border-radius: var(--r-panel); padding: 0 clamp(12px, 3vw, 24px) 8px; margin: 8px 0 40px; }
+  .new { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 650; color: var(--accent); box-shadow: inset 0 0 0 1px currentColor; vertical-align: 1px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 12px; margin: 0 0 16px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; }
+  .tile dt { font-size: var(--t-label); color: var(--text-muted); }
+  .tile dd { margin: 4px 0 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile dd small { font-size: var(--t-small); font-weight: 500; color: var(--text-muted); }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
+  .kv dt { font-size: var(--t-label); color: var(--text-muted); }
+  .kv dd { margin: 2px 0 0; font-weight: 650; }
+  .rep h4 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
+  .rep p, .rep ul { margin: 0; font-size: var(--t-small); }
+  .rep ul { padding-left: 18px; }
+  .meter { display: grid; gap: 6px; margin: 4px 0 12px; }
+  .meter b { font-size: 22px; }
+  .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wst[data-s="merged"] { color: var(--healthy); }
+  .wst[data-s="open"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }
+  .who { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: var(--t-small); font-weight: 600; }
+  .who i { width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(var(--accent) 0 41%, var(--surface-3) 41% 100%); display: grid; place-items: center; font-style: normal; }
+  .who i span { width: 24px; height: 24px; border-radius: 50%; background: var(--surface-1); display: grid; place-items: center; font-size: 11px; }
+  .split td:nth-child(2), .split td:nth-child(3) { white-space: normal; }
+  .yes { color: var(--healthy); font-weight: 650; }
+  .no { color: var(--text-muted); font-weight: 650; }
+  .ask { color: var(--degraded); font-weight: 650; }
+  @media (max-width: 600px) { .split thead { display: none; } .split tr { display: grid; padding-block: 10px; } .split td, .split th { border: 0; padding: 3px 0; } }
+</style>
+</head>
+<body data-page="progress" data-no-ask>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#" aria-label="FDE program">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary"><a href="#">Curriculum</a><a href="#">Resources</a><a href="#">Client</a></nav>
+    <span class="who"><i aria-hidden="true"><span>MO</span></i><span class="vh">Mira Okafor, 41% of today's AI use</span></span>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" class="wrap drafts">
+  <div class="tr-head"><div><p class="tr-kicker">Design draft for approval · made-up learner</p><h1>What a learner sees about themselves</h1></div></div>
+  <p class="muted">This redraws the existing Your progress page (opened from the avatar menu) in the D style and adds the trainer-desk parts a learner should see about their own work. Parts marked <span class="new">New</span> are not on the page today. The table at the bottom lists what stays trainer-only, for your call.</p>
+
+  <div class="frame">
+    <div class="tr-head" style="padding-bottom:12px"><div><p class="tr-kicker">Week 2, Day 3 · Cohort 14</p><h1 style="font-size:var(--t-title)">Your progress</h1></div><div class="tr-head-act"><button type="button" class="btn btn-quiet btn-sm">Show the tour</button></div></div>
+
+    <dl class="tiles">
+      <div class="tile"><dt>Days finished</dt><dd>7 <small>of 50</small></dd></div>
+      <div class="tile"><dt>PRs merged to main</dt><dd>1 <small>of 1 due</small></dd></div>
+      <div class="tile"><dt>Tickets signed off</dt><dd>6 <small>of 9 sent</small></dd></div>
+      <div class="tile"><dt>AI used today <span class="new">New</span></dt><dd>$0.41 <small>of $1.00</small></dd></div>
+    </dl>
+
+    <div class="ld-grid">
+      <div>
+        <div class="ld-blk"><h3>Sections</h3>
+          <div class="ld-sp" style="--pc:#e8590c"><span>Foundation AI Engineering <span class="muted">Weeks 1–2</span></span><span class="sp-bar"><i style="width:70%"></i></span><span class="num">7/10</span></div>
+          <div class="ld-sp" style="--pc:#1c7ed6"><span>Agentic Systems <span class="muted">Weeks 3–5</span></span><span class="sp-bar"><i style="width:0%"></i></span><span class="num">0/15</span></div>
+          <div class="ld-sp" style="--pc:#0b7285"><span>Production AI Systems <span class="muted">Weeks 6–7</span></span><span class="sp-bar"><i style="width:0%"></i></span><span class="num">0/10</span></div>
+          <p class="muted">You're on Week 2, Day 2. Your cohort is on Day 3.</p>
+        </div>
+        <div class="ld-blk rep"><div class="wl-top"><h3>Your weekly report · Week 1 <span class="new">New</span></h3><span class="muted" style="font-size:var(--t-label)">Fri, Dec 4</span></div>
+          <h4>Summary</h4><p>You finished Week 1 a day late and your PR to main merged Saturday. Dana signed off 4 of your 5 tickets.</p>
+          <h4>Focus next week</h4><p>Retries and backoff · Writing acceptance criteria</p>
+          <h4>Action items</h4><ul><li>Add jitter to the claims client retries.</li><li>Rewrite the export ticket's acceptance criteria before Tuesday.</li></ul>
+          <div class="row-acts"><button type="button" class="btn btn-quiet btn-sm">Ask my trainer for a one-on-one</button></div>
+        </div>
+      </div>
+      <div>
+        <div class="ld-blk"><h3>Week by week</h3>
+          <div class="tbl-wrap"><table class="rt">
+            <thead><tr><th scope="col">Week</th><th scope="col">PR to main</th><th scope="col" class="num-r">Tickets</th><th scope="col" class="num-r">AI requests</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Week 2</th><td><span class="wst" data-s="open">Open, due Fri</span></td><td class="num-r">2 of 4</td><td class="num-r">96</td></tr>
+              <tr><th scope="row">Week 1</th><td><span class="wst" data-s="merged">Merged</span></td><td class="num-r">4 of 5</td><td class="num-r">388</td></tr>
+            </tbody>
+          </table></div>
+          <p class="muted">Tickets count Dana's sign-offs out of the tickets you sent.</p>
+        </div>
+        <div class="ld-blk"><div class="wl-top"><h3>AI use today <span class="new">New</span></h3><span class="wst" data-on="on">On</span></div>
+          <div class="meter"><span><b class="num">$0.41</b> <span class="muted">of your $1.00 daily limit</span></span><span class="sp-bar"><i style="width:41%"></i></span></div>
+          <dl class="kv"><div><dt>Requests</dt><dd class="num">96</dd></div><div><dt>Ask questions</dt><dd class="num">22</dd></div><div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>
+          <p class="muted">When you reach the limit, Ask and Dana pause until midnight. Your trainer can raise it.</p>
+        </div>
+        <div class="ld-blk"><div class="wl-top"><h3>Code review · Week 1</h3><span class="wst" data-on="watch">Two things to fix</span></div>
+          <ul class="cw-l"><li data-sev="high"><span>Retry loop has no backoff on the claims client.</span></li><li data-sev="med"><span>No test for the empty-export case.</span></li></ul>
+        </div>
+        <div class="ld-blk"><h3>Certification <span class="new">New</span></h3>
+          <dl class="kv"><div><dt>Your cloud</dt><dd>AWS</dd></div><div><dt>Cert</dt><dd>GenAI Developer Pro</dd></div><div><dt>Practice questions</dt><dd class="num">14 of 120</dd></div></dl>
+          <div class="row-acts"><button type="button" class="btn btn-quiet btn-sm">Change cloud</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="sec-h">Show the learner, or keep trainer-only?</h2>
+  <p class="where">My recommendation for each part of the trainer view. The three marked "Your call" are the ones I'd like your answer on.</p>
+  <div class="tbl-wrap"><table class="rt split">
+    <thead><tr><th scope="col">Part</th><th scope="col">Learner sees it?</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Sections, days done, week by week</th><td class="yes">Yes</td><td>It's their own progress, and the page already shows most of it.</td></tr>
+      <tr><th scope="row">PR state, Codex review flags</th><td class="yes">Yes</td><td>They act on both; the review already lands on their PR.</td></tr>
+      <tr><th scope="row">Tickets sent and signed off</th><td class="yes">Yes</td><td>Counts of their own work with Dana; they already see the chats.</td></tr>
+      <tr><th scope="row">AI spend, requests, limit, pause</th><td class="yes">Yes</td><td>Helps them pace usage, which Week 1 teaches. The avatar ring already shows today's share.</td></tr>
+      <tr><th scope="row">Weekly report summary and action items</th><td class="yes">Yes</td><td>Fits your reverse classroom: they drive from clear next steps.</td></tr>
+      <tr><th scope="row">"Weak points" heading</th><td class="ask">Your call</td><td>I'd show the same items under "Focus next week". Same facts, kinder framing.</td></tr>
+      <tr><th scope="row">Pace label (Behind, On pace)</th><td class="ask">Your call</td><td>I'd show the plain fact ("you're on Day 2, cohort on Day 3") and keep the label trainer-only.</td></tr>
+      <tr><th scope="row">Injection flags</th><td class="ask">Your call</td><td>I'd keep counts trainer-only, since a running count can teach what gets past the filter.</td></tr>
+      <tr><th scope="row">Trainer notes</th><td class="no">No</td><td>Written for trainers, often about pairing or planning.</td></tr>
+      <tr><th scope="row">Cohort comparisons, other learners</th><td class="no">No</td><td>Other people's data.</td></tr>
+      <tr><th scope="row">Whole-site spend, alert emails</th><td class="no">No</td><td>Program running costs, owner only today.</td></tr>
+      <tr><th scope="row">Set limit, sign-in link, roll back, delete</th><td class="no">No</td><td>Trainer controls. Learners ask their trainer instead.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="muted" style="margin:32px 0;font-size:var(--t-small)">FDE program, design draft. Made-up learner: nothing here reads or changes real data.</p>
+</main>
+<script>
+{
+  document.querySelector("[data-theme-toggle]").addEventListener("click", function () {
+    const r = document.documentElement, d = r.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    r.setAttribute("data-theme", d); try { localStorage.setItem("fde-d:theme", d); } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>
