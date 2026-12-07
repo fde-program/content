@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<title>FDE Trainer Desk</title>
+<meta name="description" content="Draft trainer desk: a section pace map, what needs you, learner drill-down, nudges and one-on-ones, holidays, announcements and admin tools on one page.">
+<link rel="stylesheet" href="desk-mockup.css">
+</head>
+<body data-page="trainer" data-no-ask>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="hub.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <span class="tr-role">Trainer</span>
+    <nav class="topnav" aria-label="Primary">
+      <a href="hub.html" class="hide-xs">Curriculum</a>
+      <a href="trainer.html" aria-current="page">Trainer desk</a>
+    </nav>
+    <div class="bell-wrap">
+      <button type="button" class="icon-btn bell" id="bell" aria-haspopup="true" aria-expanded="false" aria-controls="bell-pop" aria-label="Notifications, 3 new">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="bell-dot num" id="bell-count">3</span>
+      </button>
+      <div class="bell-pop" id="bell-pop" hidden role="region" aria-label="Notifications"></div>
+    </div>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<div class="draft-bar">
+  <div class="wrap draft-in">
+    <span class="draft-lbl">Draft controls</span>
+    <label class="owner-sw"><input type="checkbox" id="as-owner" role="switch" checked> View as admin</label>
+    <button type="button" class="linkish" id="as-learner">See what a learner sees</button>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <div class="tr-head">
+      <div>
+        <p class="tr-kicker" id="today-line"></p>
+        <h1 id="dir-title">Trainer desk</h1>
+      </div>
+      <div class="tr-head-act">
+        <label class="cohort-pick"><span class="vh">Cohort</span>
+          <select id="cohort"><option value="12">Cohort 12</option><option value="14">Cohort 14</option></select>
+        </label>
+        <button type="button" class="btn btn-quiet" id="holidays-open">Holidays</button>
+        <button type="button" class="btn btn-primary" id="announce-open">Announce</button>
+      </div>
+    </div>
+
+    <section class="board-sec" aria-labelledby="board-h">
+      <div class="sprints" id="sprints"></div>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="alerts-sec" aria-labelledby="alerts-h">
+      <h2 class="sec-h" id="alerts-h">Needs you</h2>
+      <div id="alerts"></div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="More" id="sec-tabs">
+      <button role="tab" type="button" data-sec="roster" aria-selected="true">Roster</button>
+      <button role="tab" type="button" data-sec="logins" aria-selected="false">Logins</button>
+      <button role="tab" type="button" data-sec="owner" aria-selected="false" class="owner-only">Admin</button>
+    </div>
+    <section id="sec-roster" class="sec"></section>
+    <section id="sec-logins" class="sec" hidden></section>
+    <section id="sec-owner" class="sec" hidden></section>
+  </div>
+</main>
+
+<!-- learner drill-down -->
+<dialog class="dlg dlg-full" id="learner" aria-labelledby="ld-name"></dialog>
+<!-- nudge and one-on-one -->
+<dialog class="dlg" id="nudge" aria-labelledby="nd-h"></dialog>
+<!-- cohort holidays -->
+<dialog class="dlg" id="holidays" aria-labelledby="hd-h"></dialog>
+<!-- announcement composer -->
+<dialog class="dlg" id="announce" aria-labelledby="an-h"></dialog>
+<!-- learner preview -->
+<dialog class="dlg dlg-wide" id="learner-view" aria-labelledby="lv-h"></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="site-foot">
+  <div class="wrap"><p>FDE program trainer desk. A clickable draft with made-up learners: nothing here reads or changes real data.</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="desk-mockup.js"></script>
+</body>
+</html>
