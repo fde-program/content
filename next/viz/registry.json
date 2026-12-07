@@ -240,9 +240,9 @@
       "id": "practice-page",
       "decision": "template",
       "files": ["next/practice.css", "next/practice.js"],
-      "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (insights runs, interview, survey).",
+      "shows": "A practice page: a stepper of pre-rendered sections with numbered pips, Previous and Next and arrow keys, copy buttons, notes kept in this browser, and per-page parts (interview, coding partner, survey).",
       "inputs": "Static HTML per page with body[data-page] and inline window.PR data; Coding prep writes its modules into the page. Network calls go only through next/live.js (the survey sends to /track; the AI interview to /session, /interview/*, /judge; the Collaborator chat to /collab/*; the System design simulator to /design/scenarios, start, clarify, snapshot, submit and followup). The Collaborator chat reuses the client-chat bubbles (.pc-log, .pc-msg) and adds code blocks with a Copy button (.cb-code).",
-      "used_in": ["fde-insights", "ai-interview", "coding-prep", "survey"],
+      "used_in": ["ai-interview", "coding-prep", "survey"],
       "could_apply": []
     },
     {
