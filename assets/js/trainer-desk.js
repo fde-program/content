@@ -431,10 +431,12 @@
       "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
       '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p></div>";
     var overview = '<div class="ld-grid">' + secs + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
-    var work = (hasLead ? '<h3 class="dk-h3">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "") +
-      '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
+    // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
+    // no mockup block, so it follows them.
+    var work = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
       '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>' +
-      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>";
+      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>" +
+      (hasLead ? '<h3 class="cw-dh">Client lead</h3><p class="dk-privacy">Trainers can read this learner’s chat and email with their AI client lead, as the privacy notice tells them.</p><div class="tl-box" id="dk-lead"></div>' : "");
     var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
       esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
     var extra = acc.only ? "" : '<div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" data-go="report">Weekly report</button>' +
