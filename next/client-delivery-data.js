@@ -15,7 +15,7 @@ window.CLIENT = {
     label: "Juniper Vale Mutual · Loss Desk",
     short: "P&C claims intake + policy evidence (solo · Weeks 1–5)",
     persona: "Dana Whitfield, Claims Operations Director — Juniper Vale Mutual",
-    starter: "Public starter repository <code>fde-program/fde-pc-insurance-modernization</code> · fork it to your own GitHub account, clone your fork, and follow its README to run it locally.",
+    starter: "Public starter repository <code>fde-program/fde-pc-insurance-modernization</code> · fork it into the fde-program organization with your initials in front of its name (for example AB-fde-pc-insurance-modernization), clone your fork, and follow its README to run it locally.",
     repo: "https://github.com/fde-program/fde-pc-insurance-modernization",
     weeks: {
       1: {
@@ -133,7 +133,7 @@ window.CLIENT = {
     label: "Morrowfield Payment Control",
     short: "payments service platform (team of 2–3 · Weeks 6–10)",
     persona: "Marcus Ibarra, Payment Operations Lead — Morrowfield Payment Control",
-    starter: "Public starter repository <code>fde-program/fde-payments-service-platform</code> · fork it to your own GitHub account, clone your fork, and follow its README to run it locally.",
+    starter: "Public starter repository <code>fde-program/fde-payments-service-platform</code> · fork it into the fde-program organization with your initials in front of its name (for example AB-fde-payments-service-platform), clone your fork, and follow its README to run it locally.",
     repo: "https://github.com/fde-program/fde-payments-service-platform",
     weeks: {
       6: {
