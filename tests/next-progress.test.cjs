@@ -137,7 +137,7 @@ test("AC-PROG-5: the first-visit tour runs once per learner, skips missing parts
 
 test("AC-PROG-6: the page is in the shell, linked from the avatar menu and listed in search, with no outside calls", () => {
   assert.match(html, /<header class="topbar material">/);
-  assert.match(html, /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, "the avatar menu shows here too");
+  assert.match(html, /<script src="shell\.js"><\/script>[\s\S]*<script src="\.\.\/assets\/js\/auth\.js"><\/script>\s*<script src="learner\.js"><\/script>/, "the avatar menu shows here too, after auth.js (AC-AVATAR-ORDER)");
   assert.ok(html.indexOf('src="progress-data.js"') < html.indexOf('src="progress.js"'));
   assert.match(html, /<script src="cloud-pick\.js" data-cloud-pick><\/script>/, "Change cloud opens the same Your cloud dialog; learner.js won't load it twice");
   assert.match(html, /<link rel="stylesheet" href="viz\/walkthrough\.css">/);
