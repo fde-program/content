@@ -1,0 +1,146 @@
+/* viz/figkit.css: the lesson figure kit (scorecard, ladder, budget), drawn by viz/figkit.js. Shell tokens only, so light and dark both follow. Only transform and opacity animate. */
+.fk { margin: 0; display: grid; gap: 12px; }
+.fk-parts { display: flex; gap: 6px; }
+.fk-part { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--surface-2); color: var(--text-muted);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.fk-part[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.fk-part:active { transform: scale(0.97); }
+.fk-part:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (pointer: coarse) { .fk-part { min-height: 44px; } }
+
+.fk-stage { position: relative; }
+.fk-score, .fk-ladder, .fk-budget { display: none; }
+.fk-score[data-on], .fk-ladder[data-on], .fk-budget[data-on] { display: grid; }
+
+/* things that arrive with a step */
+html.js .fk [data-at] { transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out); }
+html.js .fk [data-at]:not([data-on]) { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.fk[data-reduce] [data-at] { transform: none !important; }
+
+/* ---------- template: scorecard ---------- */
+.fk-score { gap: 12px; }
+.fk-task { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.fk-task-t { margin: 0; font-weight: 650; font-size: 15px; }
+.fk-task-m { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.fk-grid { display: grid; grid-template-columns: minmax(84px, 0.9fr) repeat(3, minmax(0, 1fr)); column-gap: 6px; row-gap: 4px; align-items: stretch; }
+.fk-corner { font-size: 12px; color: var(--text-muted); align-self: end; padding-bottom: 6px; }
+.fk-cand { position: relative; display: grid; align-content: end; gap: 1px; padding: 8px; border-radius: var(--r-ctl) var(--r-ctl) 0 0;
+  background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); transition: opacity var(--dur-ui) var(--ease-out); }
+.fk-cand-n { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.fk-cand-s { font-size: 11.5px; color: var(--text-muted); line-height: 1.3; }
+.fk-tag { display: block; min-height: 2.4em; margin-top: 4px; font-size: 11.5px; font-weight: 650; line-height: 1.2; }
+.fk-cand[data-out] .fk-tag { color: var(--fault); }
+.fk-cand[data-pick] { box-shadow: inset 0 0 0 2px var(--accent); }
+.fk-cand[data-pick] .fk-tag { color: var(--accent-ink); }
+.fk-axis { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 6px 0; }
+.fk-axis-n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--surface-2); font-size: 11px; color: var(--text-muted); }
+.fk-axis[data-now] .fk-axis-n { background: var(--accent); color: var(--on-accent); }
+.fk-cell { display: flex; align-items: flex-start; gap: 5px; padding: 6px 6px; font-size: 12px; line-height: 1.3; border-radius: 8px; background: var(--surface-1);
+  box-shadow: inset 0 0 0 1px var(--hairline); }
+.fk-cell[data-now] { background: var(--accent-wash); box-shadow: none; }
+html.js .fk-cell[data-out][data-on] { opacity: 0.42; }
+.fk-cell[data-out] span:last-child { text-decoration: line-through; text-decoration-color: var(--fault); }
+.fk-g { flex: none; width: 15px; height: 15px; margin-top: 1px; }
+.fk-g svg { width: 100%; height: 100%; display: block; }
+.fk-g[data-g="y"] { color: var(--healthy); }
+.fk-g[data-g="m"] { color: var(--degraded); }
+.fk-g[data-g="n"] { color: var(--fault); }
+html.js .fk-cand[data-out] { opacity: 0.55; }
+.fk-seam { padding: 12px 14px; border-radius: var(--r-ctl); box-shadow: inset 0 0 0 1px var(--control-line); }
+.fk-seam-t { margin: 0; font-weight: 650; font-size: 14px; }
+.fk-seam-d { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+
+/* ---------- template: ladder ---------- */
+.fk-ladder { position: relative; gap: 8px; padding-left: 22px; }
+.fk-rail { position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--hairline); }
+.fk-packet { position: absolute; left: -4px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+  transition: transform var(--dur-swap) var(--ease-out); }
+.fk[data-reduce] .fk-packet { transition: none; }
+.fk-rung { position: relative; padding: 9px 12px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); }
+.fk-rung[data-now] { box-shadow: inset 0 0 0 2px var(--accent); }
+.fk-rung.side { margin-left: 22px; background: transparent; box-shadow: inset 0 0 0 1px var(--control-line); }
+.fk-rung.side::before { content: ""; position: absolute; left: -22px; top: 18px; width: 18px; border-top: 2px dashed var(--control-line); }
+.fk-rung.side[data-now] { box-shadow: inset 0 0 0 2px var(--accent); }
+.fk-rung.req .fk-rung-d code, .fk-rung-d code { font-family: var(--font-mono); font-size: 12px; }
+.fk-rung.key { background: var(--surface-2); }
+.fk-rung-t { margin: 0; font-size: 13.5px; font-weight: 650; }
+.fk-rung-d { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); }
+
+.fk-ttft { display: grid; gap: 4px; margin-top: 8px; }
+.fk-ttft-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); }
+.fk-ttft-bar { display: flex; gap: 3px; height: 8px; }
+.fk-tok { flex: 1; border-radius: 2px; background: var(--healthy); opacity: 0.3; }
+.fk-rung[data-now] .fk-tok { animation: fktok 2.4s var(--ease-out) infinite; }
+.fk-rung[data-now] .fk-tok:nth-child(2) { animation-delay: .15s; } .fk-rung[data-now] .fk-tok:nth-child(3) { animation-delay: .3s; }
+.fk-rung[data-now] .fk-tok:nth-child(4) { animation-delay: .45s; } .fk-rung[data-now] .fk-tok:nth-child(5) { animation-delay: .6s; }
+.fk-rung[data-now] .fk-tok:nth-child(6) { animation-delay: .75s; }
+@keyframes fktok { 0% { opacity: .2; } 20%, 80% { opacity: 1; } 100% { opacity: .2; } }
+.fk-ttft-wait { position: relative; border-radius: 2px; background: var(--hairline); overflow: hidden; }
+.fk-ttft-wait i { position: absolute; inset: 0; background: var(--degraded); transform-origin: left; transform: scaleX(0.05); }
+.fk-rung[data-now] .fk-ttft-wait i { animation: fkwait 2.4s linear infinite; }
+@keyframes fkwait { 0% { transform: scaleX(0); } 90% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+
+.fk-ring { position: absolute; right: 10px; top: 9px; width: 26px; height: 26px; transform: rotate(-90deg); }
+.fk-ring-bg { fill: none; stroke: var(--hairline); stroke-width: 4; }
+.fk-ring-fg { fill: none; stroke: var(--text-muted); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 88; stroke-dashoffset: 30; }
+.fk-rung:has(.fk-ring) .fk-rung-t, .fk-rung:has(.fk-ring) .fk-rung-d { padding-right: 34px; }
+
+.fk-back { display: flex; align-items: center; gap: 0; margin-top: 8px; }
+.fk-try { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; font-size: 11px; font-weight: 650;
+  background: var(--surface-2); color: var(--text-muted); }
+.fk-gap { flex: var(--w) 1 0; height: 0; margin: 0 4px; border-top: 2px dashed var(--control-line); }
+.fk-rung[data-now] .fk-try[data-k="4"] { background: var(--healthy); color: var(--bg); }
+
+.fk-ends { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.fk-end { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.35; color: var(--text-muted); background: var(--surface-2); }
+.fk-end b { display: block; color: var(--text); font-size: 13px; }
+.fk-end.ok b { color: var(--healthy); }
+.fk-end.fb b { color: var(--degraded); }
+.fk-never { margin: 6px 0 0; font-size: 12px; color: var(--text-muted); }
+
+/* only the rung you are on shows its detail, so the ladder stays short enough to see whole */
+.fk-rung:not([data-now]):not(.ends) .fk-rung-d, .fk-rung:not([data-now]) .fk-ttft, .fk-rung:not([data-now]) .fk-back { display: none; }
+.fk-rung:not([data-now]) { padding-top: 7px; padding-bottom: 7px; }
+.fk-rung:not([data-now]) .fk-ring { top: 5px; width: 22px; height: 22px; }
+
+/* ---------- meter and caption ---------- */
+.fk-meter { display: grid; gap: 4px; }
+.fk-meter-bar { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 3px; }
+.fk-meter-bar i { height: 6px; border-radius: 3px; background: var(--hairline); transition: background-color var(--dur-ui) var(--ease-out); }
+.fk-meter-bar i[data-on] { background: var(--text-muted); }
+.fk-meter-t { font-size: 12.5px; color: var(--text-muted); }
+.fk-cap { margin: 0; font-size: 14px; line-height: 1.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fk *, .fk *::before { animation: none !important; transition-duration: 1ms !important; }
+}
+
+/* ---------- ladder extras: a code card on top, a frame label, an outside service ---------- */
+.fk-card { margin: 0 0 4px -22px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-family: var(--font-mono);
+  font-size: 11.5px; line-height: 1.5; overflow-x: auto; }
+.fk-card-k { display: block; margin-bottom: 4px; font-family: var(--font-body); font-size: 11.5px; font-weight: 650; color: var(--text-muted); }
+.fk-line { display: block; white-space: pre-wrap; word-break: break-word; color: var(--text-muted); border-radius: 4px; padding: 0 4px; margin: 0 -4px; }
+.fk-line[data-lit] { color: var(--text); }
+.fk-line[data-now] { background: var(--accent-wash); color: var(--accent-ink); }
+html.js .fk .fk-line[data-at] { opacity: 1; transform: none; pointer-events: auto; }
+.fk-frame { margin: 2px 0 0; font-size: 12px; font-weight: 650; color: var(--text-muted); }
+.fk-rung.ext { margin-left: 22px; background: var(--surface-2); box-shadow: none; }
+.fk-rung.ext::before { content: ""; position: absolute; left: -22px; top: 18px; width: 18px; border-top: 2px solid var(--control-line); }
+.fk-rung.ext[data-now] { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* ---------- template: budget (the same window, row by row) ---------- */
+.fk-budget { gap: 10px; }
+.fk-brow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
+.fk-blabel { font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.fk-bwin { position: relative; height: 34px; border-radius: 9px; background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--control-line); overflow: hidden; }
+.fk-bin { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--text); opacity: 0.82; transform-origin: left; }
+.fk-brow[data-now] .fk-bwin { box-shadow: inset 0 0 0 2px var(--accent); }
+.fk-btext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; font-size: 11.5px; line-height: 1.2; }
+.fk-btext .in { color: var(--bg); font-weight: 650; }
+.fk-btext .room { color: var(--healthy); font-weight: 650; text-align: right; }
+.fk-bcall { padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.fk-bcall[data-now] { box-shadow: inset 0 0 0 2px var(--accent); }
+.fk-bcall-t { margin: 0; font-size: 13.5px; font-weight: 650; }
+.fk-bcall-d { margin: 2px 0 0; font-size: 12.5px; color: var(--text-muted); font-family: var(--font-mono); }
+.fk-bkey { margin: 0; font-size: 12px; color: var(--text-muted); }
+.fk-bin { transition: transform var(--dur-swap) var(--ease-out); }

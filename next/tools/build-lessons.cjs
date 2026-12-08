@@ -39,21 +39,28 @@ const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The m
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
-   bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest. */
+   bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
+   fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
+   inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
+   the rest stay at the end. Cloud-path questions stay at the end, side by side. */
 const DAYS = {
   w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
+    fig: true, inline: { "cost-and-latency-price": [1], "data-residency-the-axis": [0], "idempotency-make-a-retry": [3] },
     video: "Model Selection & API Patterns",
     boards: [{ spec: "w01d2-system1-cascade.js", name: "Pick, then route: the cascade" }, { spec: "w01d2-resilient-call.js", name: "The resilient call" }],
     next: { label: "Day 3: Prompt engineering & requirements synthesis", href: "w01d3.html", note: "Week 1, Wednesday. In the new design." } }, WEEK1),
   w01d3: Object.assign({ week: 1, day: 3, weekday: "Wednesday", short: "Prompt engineering & requirements synthesis",
+    fig: true, inline: { "a-prompt-is-an": [1], "problem-identification-through-structured": [3], "three-lenses-structured-deterministic": [4] },
     video: "Prompt Engineering & Requirements Synthesis",
     boards: [{ spec: "w01d3-prompt-template.js", name: "A versioned prompt template" }],
     next: { label: "Day 4: Token optimization & output guardrails", href: "w01d4.html", note: "Week 1, Thursday. In the new design." } }, WEEK1),
   w01d4: Object.assign({ week: 1, day: 4, weekday: "Thursday", short: "Token optimization & output guardrails",
+    fig: true, inline: { "prompt-caching-stop-paying": [0], "carry-less-and-measure": [1], "valid-json-can-still": [3, 4] },
     video: "Token Optimization & Output Guardrails",
     boards: [{ spec: "w01d4-output-hardening.js", name: "One hardened model call" }],
     next: { label: "Day 5: Build the LLM API client", href: "w01d5.html", note: "Week 1, Friday. In the new design." } }, WEEK1),
   w01d5: Object.assign({ week: 1, day: 5, weekday: "Friday", short: "Build the LLM API client",
+    fig: true, inline: { "production-means-planning-for": [1], "log-everything-that-helps": [0], "how-to-review-llm": [2] },
     video: "Build the LLM API Client",
     boards: [{ spec: "w01d5-llm-client.js", name: "The client, built in layers" }],
     next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday. In the new design." } }, WEEK1),
@@ -195,9 +202,10 @@ function questionHtml(q, i) {
     '<details class="reveal model-a"><summary class="btn btn-outline">Show a model answer</summary><div class="reveal-body">' + t(q.model || "") + "</div></details></div>";
 }
 // questions for one cloud sit side by side in a cloud switch, so a learner answers the one for their path
-function checksHtml(qs) {
+function checksHtml(qs, skip) {
   let out = "", i = 0;
   while (i < qs.length) {
+    if (skip && skip.has(i)) { i++; continue; }
     if (qs[i].cloud) {
       const run = [];
       while (i < qs.length && qs[i].cloud) { run.push(i); i++; }
@@ -254,6 +262,22 @@ function build(id) {
     '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2>' + (launch.none ? "" : '<p class="step-sub">Start here, before the Core 30 path.</p>') +
     '<div class="prose">' + launch.html + "</div></div></section>";
 
+  // checks that sit right after their chapter (D.inline: chapter id -> question indexes)
+  const inline = D.inline || {};
+  const inlineQs = new Set();
+  for (const [ch, list] of Object.entries(inline)) for (const k of list) {
+    const q = R.quiz.questions[k];
+    if (!q) throw new Error(id + ": inline check " + k + " (after " + ch + ") is not in the day's checks");
+    if (q.cloud) throw new Error(id + ": inline check " + k + " is a cloud-path question; those stay at the end, side by side");
+    if (inlineQs.has(k)) throw new Error(id + ": check " + k + " is placed twice");
+    inlineQs.add(k);
+  }
+  const inlinePlaced = new Set();
+  const checksAfter = (sid) => {
+    if (!inline[sid]) return "";
+    inlinePlaced.add(sid);
+    return '<div class="checks checks-inline">' + inline[sid].map((k) => questionHtml(R.quiz.questions[k], k)).join("") + "</div>";
+  };
   const coreSteps = steps.filter((s) => !s.optional);
   const items = [];
   let parent = "start", coreN = 0, pathN = -1, briefN = 0;
@@ -294,7 +318,7 @@ function build(id) {
       const total = mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div></section>";
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + checksAfter(sid) + "</section>";
       items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
       partBrief = ""; partWords = 0;
     } else {
@@ -302,6 +326,7 @@ function build(id) {
     }
   }
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
+  for (const ch of Object.keys(inline)) if (!inlinePlaced.has(ch)) throw new Error(id + ": inline checks name chapter " + ch + ", which is not a required chapter of the day");
   // a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
   if (lib.isRewritten(id)) html = lib.oneClick(html);
   items.forEach((it, n) => { it.n = n; });
@@ -329,7 +354,7 @@ function build(id) {
   const finishT = R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
   html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
     '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
-    '<h3 class="sub-h">Check your understanding</h3>' + checksHtml(R.quiz.questions) +
+    '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, inlineQs) +
     '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
@@ -345,7 +370,7 @@ function build(id) {
   const LESSON = {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
     phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
-    viz: "diagram", diagrams, links: {}, atlas: {},
+    viz: "diagram", diagrams, links: {}, atlas: {}, fig: D.fig ? id : undefined,
     boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
@@ -368,8 +393,10 @@ function build(id) {
     .replace("@DESCRIPTION@", () => lib.escAttr(R.title + ": Week " + D.week + ", Day " + D.day + " of the FDE program."))
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
-    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : ""))
-    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : ""))
+    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
+      (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
+    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
+      (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)

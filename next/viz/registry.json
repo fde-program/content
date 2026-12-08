@@ -43,8 +43,17 @@
       "files": ["next/viz/stepdiagram.js", "next/viz/stepdiagram.css"],
       "shows": "A diagram that builds one step at a time as you read: new parts fade in, the current step is highlighted, and parts with more detail open on press.",
       "inputs": "The lesson's diagram data (title, width, height, nodes, edges, captions per step) and the current part and step.",
-      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "client-delivery", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "used_in": ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "client-delivery", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["every later lesson that has a step diagram today", "the system blueprint page", "trainer walkthroughs of a design"]
+    },
+    {
+      "id": "lesson-figure-kit",
+      "decision": "template",
+      "files": ["next/viz/figkit.js", "next/viz/figkit.css", "next/viz/figs/"],
+      "shows": "A Day 1-quality lesson figure that follows the reading: a scorecard (candidates scored axis by axis, the losers drop out), a ladder (one thing moving down a path rung by rung, with side branches, an optional code card and two ends) or a budget (the same window row by row, input shrinking).",
+      "inputs": "The day's diagram captions plus a short spec in next/viz/figs/<day>.js written from that day's diagram data and lesson text. Turned on per day with fig: true in next/tools/build-lessons.cjs; same set(part, step) interface as the step diagram.",
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5"],
+      "could_apply": ["Week 2 and Week 3 lessons, replacing the generic step diagram day by day"]
     },
     {
       "id": "cloud-switch",

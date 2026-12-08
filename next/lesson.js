@@ -156,11 +156,14 @@
     "History overflows the window", "User question added", "Room left to answer", "Sampling the answer", "Needed fact is missing"];
   var winPanel = document.getElementById("panel-window");
   var sd = null;                                     // the step diagram, for days drawn with viz/stepdiagram.js
+  var figSpec = L.fig && window.FDEViz && window.FDEViz.figure && window.FDEViz.figs && window.FDEViz.figs[L.fig];
   if (VIZ === "diagram") {
     winPanel.innerHTML = '<h2 class="sr-only">Diagram</h2><p class="cw-follow" id="cw-follow"></p><div class="sd-host"></div>' +
       '<p class="panel-sub cw-sub">Follows the chapter you are reading.' +
-      ((L.diagrams || []).some(function (d) { return (d.nodes || []).some(function (n) { return n.detail; }); }) ? " Pick an underlined box for its detail." : "") + "</p>";
-    if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || []);
+      (!figSpec && (L.diagrams || []).some(function (d) { return (d.nodes || []).some(function (n) { return n.detail; }); }) ? " Pick an underlined box for its detail." : "") + "</p>";
+    // a day with its own figure (viz/figkit.js + viz/figs/<day>.js) draws that; the rest use the generic step diagram
+    if (figSpec) sd = window.FDEViz.figure(winPanel.querySelector(".sd-host"), L.diagrams || [], figSpec);
+    else if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || []);
   } else winPanel.innerHTML =
     '<h2 class="sr-only">Context window</h2>' +
     '<figure class="cw">' +
