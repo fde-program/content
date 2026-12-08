@@ -137,7 +137,10 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 }
 .rx-wk.rx-good, .rx-mature { color: var(--healthy); }
 .rx-wk.rx-bad, .rx-wk.rx-warn { color: var(--fault); background: var(--surface-1); padding: 1px 10px; margin: 0; }
-.rx-egtags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+/* Example tags read as one plain line ("Path B, done right / W3, agent"), not a row of pills. The verdict keeps its color and its words. */
+.rx-egtags { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin-bottom: 6px; font-size: var(--t-label); }
+.rx-egtags .rx-wk { min-height: 0; padding: 0; background: none; font-size: inherit; }
+.rx-egtags .rx-wk + .rx-wk::before { content: "\00b7"; margin: 0 8px; color: var(--text-muted); font-weight: 400; }
 .rd-step pre {
   margin: 0; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--surface-2);
   font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
@@ -255,7 +258,7 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rd-panel details:not(.rd-eg) > summary, .rd-cert details:not(.rd-eg) > summary { padding-left: 0; }
 .rd-panel details:not(.rd-eg) > :not(summary), .rd-cert details:not(.rd-eg) > :not(summary) { padding-left: 0; padding-right: 0; }
 
-/* example carousels */
+/* worked examples */
 .rd-eg { margin: 16px 0; border-radius: var(--r-panel); background: var(--surface-2); }
 .rd-eg > summary {
   display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 16px; cursor: pointer; list-style: none;
@@ -267,13 +270,9 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 }
 .rd-eg[open] > summary::before { transform: rotate(45deg); }
 .rd-eg-n { margin-left: auto; min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 999px; background: var(--surface-1); font-size: var(--t-label); }
-.rd-eg-head { display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 0 12px; }
-.rd-eg-pos { margin-right: auto; padding-left: 4px; font-size: var(--t-label); color: var(--text-muted); }
-.rd-eg-track {
-  display: flex; gap: 12px; padding: 8px 12px 14px; overflow-x: auto; scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain; scrollbar-width: thin;
-}
-.rd-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; padding: 16px; border-radius: var(--r-ctl); background: var(--bg); font-size: var(--t-small); }
+/* One click opens every example in place, stacked. A sideways carousel hid three of four and needed arrows on phones. */
+.rd-eg-track { display: grid; padding: 0 16px 8px; }
+.rd-slide { min-width: 0; padding: 16px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
 .rd-slide .rd-table-wrap { margin: 8px 0; }
 .rd-slide h4 { margin-top: 0; }
 .rd-eg-track:focus-visible { outline-offset: -3px; }
