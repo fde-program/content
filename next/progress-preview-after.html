@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="desk-preview-stub.js"></script>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<title>Your progress | FDE program</title>
+<meta name="description" content="Your work in the program: days finished by section, your weekly PR to main, tickets, today's AI use, your weekly report's next steps and your certification.">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="progress.css">
+<link rel="stylesheet" href="viz/walkthrough.css">
+</head>
+<body class="pg" data-page="progress">
+<a class="skip" href="#main">Skip to your progress</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html">Curriculum</a>
+      <a href="index.html#resources" data-nav="resources">Resources</a>
+      <a href="client-lead.html">Client</a>
+      <a href="news.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="pg-wrap">
+    <!-- Draft "Your progress" header: kicker, title, Show the tour -->
+    <div class="tr-head pg-head" id="pg-head">
+      <div><p class="tr-kicker num" id="pg-kicker">Week 1, Day 1</p><h1>Your progress</h1></div>
+      <div class="tr-head-act"><button type="button" class="btn btn-quiet btn-sm" id="pg-tour" hidden>Show the tour</button></div>
+    </div>
+
+    <p class="pg-note" id="pg-note" role="note" hidden></p>
+
+    <!-- Draft tiles: Days finished, PRs merged to main, Tickets, AI used today -->
+    <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
+
+    <div class="ld-grid">
+      <div>
+        <!-- Draft "Sections" block with the plain pace fact -->
+        <section class="ld-blk" id="pg-sections" aria-labelledby="pg-sections-h">
+          <h2 id="pg-sections-h">Sections</h2>
+          <div id="pg-sp"></div>
+          <p class="muted pg-pace" id="pg-pace"></p>
+        </section>
+        <!-- Draft "Your weekly report": Focus next week and Action items; hidden until GET /me/report has one -->
+        <section class="ld-blk pg-rep" id="pg-report" aria-labelledby="pg-report-h" hidden>
+          <div class="wl-top"><h2 id="pg-report-h">Your weekly report</h2><span class="muted pg-rep-date" id="pg-report-date"></span></div>
+          <h3 id="pg-focus-h">Focus next week</h3>
+          <p id="pg-focus"></p>
+          <h3 id="pg-actions-h">Action items</h3>
+          <ul id="pg-actions"></ul>
+        </section>
+      </div>
+      <div>
+        <!-- Draft "Week by week" table -->
+        <section class="ld-blk" id="pg-weeks" aria-labelledby="pg-weeks-h">
+          <h2 id="pg-weeks-h">Week by week</h2>
+          <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
+            <table class="rt" id="pg-table">
+              <thead><tr id="pg-thead"></tr></thead>
+              <tbody id="pg-tbody"></tbody>
+            </table>
+          </div>
+          <p class="muted">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
+        </section>
+        <!-- Draft "AI use today" -->
+        <section class="ld-blk" id="pg-ai" aria-labelledby="pg-ai-h" hidden>
+          <div class="wl-top"><h2 id="pg-ai-h">AI use today</h2><span class="wst" id="pg-ai-state"></span></div>
+          <div class="pg-meter"><span><b class="num" id="pg-ai-usd"></b> <span class="muted" id="pg-ai-of"></span></span><span class="sp-bar" aria-hidden="true"><i id="pg-ai-bar"></i></span></div>
+          <dl class="pg-kv"><div><dt>Requests</dt><dd class="num" id="pg-ai-n"></dd></div><div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>
+          <p class="muted" id="pg-ai-note"></p>
+        </section>
+        <!-- Draft "Certification" -->
+        <section class="ld-blk" id="pg-cert" aria-labelledby="pg-cert-h">
+          <h2 id="pg-cert-h">Certification</h2>
+          <dl class="pg-kv"><div><dt>Your cloud</dt><dd id="pg-cloud"></dd></div><div><dt>Cert</dt><dd id="pg-certname"></dd></div></dl>
+          <p class="muted" id="pg-cert-note" hidden></p>
+          <div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" id="pg-cloud-btn">Change cloud</button><a class="btn btn-quiet btn-sm" href="certifications.html#step-certs">About the certifications</a></div>
+        </section>
+      </div>
+    </div>
+    <noscript><p class="mat-note">Your progress needs JavaScript.</p></noscript>
+  </div>
+</main>
+
+<p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
+<footer class="site-foot">
+  <div class="pg-wrap"><p>FDE program. Each section fills in from your own work as it is recorded.</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="learner.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="open-weeks.js"></script>
+<script src="viz/walkthrough.js"></script>
+<script src="progress-data.js"></script>
+<script src="cloud-pick.js" data-cloud-pick></script>
+<script src="progress.js"></script>
+</body>
+</html>
