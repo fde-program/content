@@ -1,0 +1,13 @@
+# AC-CHECK-2 for w02d2 is the shared test tests/next-content.test.cjs:15-20; it runs for a day once that day's note is in next/tools/rewritten/.
+# Red: main d946583 with only this branch's note next/tools/rewritten/w02d2.md copied in (the old page). Green: this branch 2c62958.
+$ node --test --test-name-pattern 'w02d2' tests/next-content.test.cjs   # main + note
+not ok 1 - AC-CHECK-2: w02d2 (rewritten) has 0 content-check errors: chapter size, one click to go deeper, quiz counts
+# pass 0
+# fail 1
+$ node next/tools/content-check.cjs w02d2   # main + note, tail
+w02d2 (rewritten): 9 chapters, 0 deep dives, required text 1556 words AWS / 1549 GCP, longest chapter 339
+  16 errors, 21 warnings
+$ node --test --test-name-pattern 'w02d2' tests/next-content.test.cjs   # this branch
+ok 1 - AC-CHECK-2: w02d2 (rewritten) has 0 content-check errors: chapter size, one click to go deeper, quiz counts
+# pass 1
+# fail 0
