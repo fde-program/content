@@ -42,7 +42,9 @@ const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The m
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
    fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
    inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
-   the rest stay at the end. Cloud-path questions stay at the end, side by side. */
+   the rest stay at the end. Cloud-path questions stay at the end, side by side.
+   runner: code the learner edits and runs in the page (next/runner/), by chapter id: the parts of
+   next/runner/ex/<day>/exercise.json that sit at the end of that chapter, before its checks. */
 const DAYS = {
   w01d2: Object.assign({ week: 1, day: 2, weekday: "Tuesday", short: "Model selection & API patterns",
     fig: true, inline: { "cost-and-latency-price": [1], "data-residency-the-axis": [0], "idempotency-make-a-retry": [3] },
@@ -66,6 +68,7 @@ const DAYS = {
     next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday. In the new design." } }, WEEK1),
   w02d1: Object.assign({ week: 2, day: 1, weekday: "Monday", short: "RAG fundamentals & chunking",
     fig: true, inline: { "retrieval-vs-fine-tuning": [0], "size-the-corpus-first": [1], "three-families-of-chunking": [2] },
+    runner: { "overlap-stitching-context-across": ["split", "ask"] },
     video: "RAG: A Library Card for the Model", boards: RAG_BOARD("ingest"),
     next: { label: "Day 2: Embeddings & vector stores", href: "w02d2.html", note: "Week 2, Tuesday. In the new design." } }, WEEK2),
   w02d2: Object.assign({ week: 2, day: 2, weekday: "Tuesday", short: "Embeddings & vector stores",
@@ -178,6 +181,36 @@ function loadSpec(file) {
 }
 
 /* a check question, as Day 1 writes them; the matching wording is general here */
+/* One in-page code runner panel (next/runner/). Text comes from next/runner/ex/<day>/exercise.json. */
+function runnerHtml(day, part, ex) {
+  const P = ex && ex.parts[part];
+  if (!P) throw new Error(day + ": runner part " + part + " is not in next/runner/ex/" + day + "/exercise.json");
+  for (const f of P.files) if (!fs.existsSync(path.join(ROOT, "next/runner/ex", day, f))) throw new Error(day + ": runner file " + f + " is missing");
+  const rid = "run-" + part, e = lib.escText, a = lib.escAttr;
+  const tabs = P.files.map((f, i) => '<button class="chip" type="button" data-file="' + a(f) + '" aria-pressed="' + (i === 0) + '">' +
+    e(f) + ((ex.readOnly || []).includes(f) ? ' <span class="tab-note">read only</span>' : "") + "</button>").join("");
+  const key = P.key ? '<div class="runner-key"><label class="field-label" for="runner-key">Today&rsquo;s Bedrock key</label>' +
+    '<p class="field-help" id="runner-key-help">Your trainer hands this out each morning. It stays in this page&rsquo;s memory only, goes straight to AWS, and is gone when you reload.</p>' +
+    '<div class="key-row"><input id="runner-key" class="text-in mono" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="runner-key-help" placeholder="Paste the key">' +
+    '<button class="btn btn-outline" type="button" data-act="use-key">Use key</button><p class="key-held" hidden>Key held in this page&rsquo;s memory.</p>' +
+    '<button class="btn btn-quiet" type="button" data-act="forget-key" hidden>Forget key</button></div></div>' +
+    '<label class="field-label" for="' + rid + '-q">Question</label><input id="' + rid + '-q" class="text-in" type="text" data-role="question" value="' + a(P.question || "") + '">' : "";
+  const result = P.key
+    ? '<div class="ask-result" hidden><h4 class="result-h">What it sent</h4><p class="sent-meta"></p><pre class="sent-pre"></pre>' +
+      '<h4 class="result-h">Answer</h4><p class="answer-label"></p><blockquote class="answer"></blockquote></div>'
+    : '<div class="runner-result" hidden><h4 class="result-h">Checks</h4><ul class="check-list"></ul><p class="run-error" hidden></p>' +
+      '<div class="run-output"><h4 class="result-h">Output, <span class="out-count"></span></h4><pre class="out-pre" tabindex="0"></pre></div></div>';
+  return '<div class="runner" id="' + rid + '" role="group" data-ex="' + a(day) + '" data-part="' + a(part) + '" aria-labelledby="' + rid + '-h">' +
+    '<div class="runner-head"><h3 id="' + rid + '-h" class="runner-h">' + e(P.title) + '</h3><p class="runner-sub">' + e(P.sub) +
+    (P.mins ? ' <span class="num">About ' + P.mins + " min.</span>" : "") + "</p></div>" +
+    '<p class="runner-nojs nojs-only">This exercise runs in your browser and needs JavaScript turned on.</p>' +
+    '<div class="runner-tabs js-only" role="group" aria-label="Files">' + tabs + "</div>" +
+    '<div class="editor-host js-only" aria-label="Code editor"></div>' + key +
+    '<div class="runner-actions js-only"><button class="btn btn-primary" type="button" data-act="run">' + e(P.action) + "</button>" +
+    (P.key ? "" : '<button class="btn btn-quiet" type="button" data-act="reset">Reset this file</button>') +
+    '<p class="runner-status" aria-live="polite"></p></div>' + result + "</div>";
+}
+
 function questionHtml(q, i) {
   const qid = "q" + i;
   const num = '<span class="q-n">Quick check, not graded</span>';
@@ -283,6 +316,15 @@ function build(id) {
     inlineQs.add(k);
   }
   const inlinePlaced = new Set();
+  // in-page code runners (next/runner/): the panel's frame is static; next/runner/runner.js fills the editor and runs it
+  const runnerMap = D.runner || {};
+  const runnerEx = Object.keys(runnerMap).length ? JSON.parse(read("next/runner/ex/" + id + "/exercise.json")) : null;
+  const runnerPlaced = new Set();
+  const runnerAfter = (sid) => {
+    if (!runnerMap[sid]) return "";
+    runnerPlaced.add(sid);
+    return runnerMap[sid].map((part) => runnerHtml(id, part, runnerEx)).join("");
+  };
   const checksAfter = (sid) => {
     if (!inline[sid]) return "";
     inlinePlaced.add(sid);
@@ -328,7 +370,7 @@ function build(id) {
       const total = mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
-        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + checksAfter(sid) + "</section>";
+        '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + runnerAfter(sid) + checksAfter(sid) + "</section>";
       items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
       partBrief = ""; partWords = 0;
     } else {
@@ -336,6 +378,7 @@ function build(id) {
     }
   }
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
+  for (const ch of Object.keys(runnerMap)) if (!runnerPlaced.has(ch)) throw new Error(id + ": runner names chapter " + ch + ", which is not a required chapter of the day");
   for (const ch of Object.keys(inline)) if (!inlinePlaced.has(ch)) throw new Error(id + ": inline checks name chapter " + ch + ", which is not a required chapter of the day");
   // a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
   if (lib.isRewritten(id)) html = lib.oneClick(html);
@@ -404,9 +447,10 @@ function build(id) {
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
     .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
-      (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
+      (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : "") + (D.runner ? '\n<link rel="stylesheet" href="runner/runner.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
-      (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
+      (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : "") +
+      (D.runner ? '\n<script src="runner/runner.js" defer></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)

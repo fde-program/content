@@ -1,0 +1,10 @@
+# Chunking settings for the claims handbook.
+# Both numbers are counted in characters.
+[splitter]
+chunk_size = 500
+
+# TODO 1: overlap repeats the end of each chunk at the start of the next one.
+# Set it to 10 to 20% of chunk_size, so a fact cut at a boundary survives whole.
+chunk_overlap = 0
+
+separators = ["\n\n", "\n", " ", ""]
