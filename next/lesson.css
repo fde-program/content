@@ -257,6 +257,7 @@ html.js .slice:not([data-on]) { opacity: 0; transform: translateY(var(--y, 0px))
   .topbar, .stepper, .mode-bar, .wb, .wb-scrim, .intro, .skip, .step-nav, .board-slot, .plays-wrap { display: none !important; }
   details.deep-dive > .dd-body { display: block !important; }
   html.js .nojs-only { display: block !important; }
+  html.js .nojs-only .legend-fails::before { content: "How it fails: "; }
   .lesson { display: block; }
 }
 
@@ -430,6 +431,9 @@ html:not(.js) .js-only { display: none !important; }
 .legend dd { margin: 2px 0 0; font-size: var(--t-small); color: var(--text-muted); line-height: 1.45; }
 .legend dd + dd { color: var(--text); }
 .legend-fails::before { content: "How it fails: "; font-weight: 600; }
+/* The legend is the no-script fallback: with scripts on it is hidden, so give it no label text either
+   (otherwise text readers still pick up "How it fails:" under a locked week's notice). Print shows it again. */
+html.js .nojs-only .legend-fails::before { content: none; }
 
 /* Notes tab: three rings for the day, then the checks as tiles (a map of where you are, not a score) */
 .rings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; }

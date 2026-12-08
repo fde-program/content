@@ -47,3 +47,10 @@ test("AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, wi
 test("AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side", () => {
   assert.match(css, /\.step \.atlas-link \{ display: inline-block; vertical-align: top; margin-right: 12px; \}/);
 });
+
+test("the no-script legend's 'How it fails:' label is off while scripts run, back in print", () => {
+  assert.match(css, /html\.js \.nojs-only \.legend-fails::before \{ content: none; \}/);
+  const print = (css.match(/@media print \{[^]*?\n\}/) || [""])[0];
+  assert.match(print, /html\.js \.nojs-only \.legend-fails::before \{ content: "How it fails: "; \}/);
+  assert.ok(lessons.some((f) => read(f).includes('class="nojs-only board-legend"') && read(f).includes('class="legend-fails"')), "lessons still carry the fallback legend");
+});
