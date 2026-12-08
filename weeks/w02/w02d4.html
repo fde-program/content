@@ -37,15 +37,15 @@
         <div class="meta">
           <span><b>Week 2</b> · Day 4</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta"><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check</span>
+          <span class="core30-meta" data-core-words="1015"><b>Core 30</b> · ~7 min read · 1 interaction · 6-Q check</span>
         </div>
-        <p class="summary">You've built a RAG system. It returns answers. They look right. That is exactly the moment
-        a Forward Deployed Engineer should get nervous — because "looks right" is not "is right," and the client is about
-        to bet a business process on it. Today you learn to <strong>measure</strong> a RAG pipeline the way the field
-        actually does it: splitting it into a <strong>retrieval half</strong> and a <strong>generation half</strong>, and
-        scoring each with metrics that turn vibes into numbers. By the end you can tell a client not just <em>that</em>
-        the system is wrong, but <em>where</em> it broke and which knob to turn. Scroll the reading; the panel on the
-        right assembles the evaluation pipeline one metric at a time.</p>
+        <p class="summary">You've built a RAG system. It returns answers, and they look right. That is the moment a
+        forward-deployed engineer should get nervous: "looks right" is not "is right," and the client is about to bet a
+        business process on it. Today you learn to <strong>measure</strong> a RAG pipeline the way the field does: split
+        it into a <strong>retrieval half</strong> and a <strong>generation half</strong>, and score each with metrics
+        that turn impressions into numbers. By the end you can tell a client not just <em>that</em> the system is wrong,
+        but <em>where</em> it broke and which knob to turn. The live diagram builds the evaluation pipeline one metric at
+        a time.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: add a synthetic eval set covering retrieval misses, context pollution, faithfulness, context recall, and answer relevance.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Classify one failed answer as retrieval, grounding, or relevance failure.</p><details><summary>Check your reasoning</summary><p>Use context recall/precision for retrieval and faithfulness/answer relevance for generation; name the stage before the fix.</p></details></section></noscript>
@@ -54,194 +54,228 @@
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
         <h2>A RAG system is two systems, so it needs two scorecards</h2>
-        <p>Every RAG pipeline does two distinct jobs in sequence. First it <strong>retrieves</strong>: given a question,
-        it pulls some set of chunks out of a knowledge base. Then it <strong>generates</strong>: it hands those chunks to
-        an LLM and asks it to write an answer. These are different machines with different failure modes, and the single
-        biggest mistake in RAG evaluation is scoring them as one blob. A great answer from bad retrieval is luck; a bad
-        answer from perfect retrieval is a generation bug. You cannot fix either one until you know which one you have.</p>
-        <p>The field has converged on three core metrics that map cleanly onto the three things a RAG system must get
-        right: <strong>rank the useful chunks high</strong>, <strong>retrieve all the chunks you need</strong>, and
-        <strong>ground the answer in those chunks</strong>. Those three are <strong>context precision</strong>,
-        <strong>context recall</strong>, and <strong>faithfulness</strong>. The first two live on the retrieval side; the
-        last lives on the generation side. Keep that split in your head all day — it is the spine of every diagnosis you
-        will run.</p>
-        <p>Why does an FDE care so much about measurement specifically? Because on an engagement you do not get to say
-        "the AI is pretty good." You get asked "can we trust it to answer customer billing questions without a human in
-        the loop?" — and the only honest answer is a number with a method behind it. Evaluation is what converts a demo
-        into a system you can sign your name to. It is also what lets you change the pipeline next week and prove you made
-        it better instead of just different.</p>
+        <p>Score a RAG pipeline as two machines, not one. First it <strong>retrieves</strong>: given a question, it
+        pulls chunks out of a knowledge base. Then it <strong>generates</strong>: an LLM writes an answer from those
+        chunks. Each half fails in its own way. A great answer from bad retrieval is luck. A bad answer from perfect
+        retrieval is a generation bug. You can't fix either one until you know which one you have.</p>
+        <p>Three core metrics cover the three things a RAG system must get right.</p>
+        <ul>
+          <li><strong>Context precision</strong> (retrieval): rank the useful chunks high.</li>
+          <li><strong>Context recall</strong> (retrieval): retrieve all the chunks you need.</li>
+          <li><strong>Faithfulness</strong> (generation): ground the answer in those chunks.</li>
+        </ul>
+        <p>Keep that split in mind all day. Every diagnosis you run starts from it.</p>
+        <p>Why measure at all? On an engagement nobody accepts "the AI is pretty good." The client asks whether they can
+        trust it to answer billing questions with no human in the loop. The only honest answer is a number with a method
+        behind it. Evaluation turns a demo into a system you can sign your name to. It also lets you change the pipeline
+        next week and prove you made it better, not just different.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Retrieval · metric 1</div>
-        <h2>Context recall: did we even fetch the right information?</h2>
-        <p>Start on the retrieval side, with the most fundamental question of all: <strong>was the information the answer
-        needs actually in the chunks we retrieved?</strong> That is <strong>context recall</strong>. If the relevant
-        passage never made it into the context, nothing downstream can save you — the generator is being asked to answer
-        from material that doesn't contain the answer, and a confident hallucination is the predictable result.</p>
-        <p>Ragas computes context recall against a <strong>reference answer</strong> (the ground truth you supply). It
-        breaks that reference answer into individual claims, then checks each claim for whether it can be
-        <em>attributed</em> to the retrieved context. The score is the fraction of reference claims supported by what was
-        retrieved: <strong>(reference claims supported by the retrieved context) / (total claims in the reference)</strong>.
-        A recall of 1.0 means every fact the gold answer relies on was present somewhere in the chunks you pulled; a
-        recall of 0.4 means more than half the needed information never showed up.</p>
-        <p>This is the metric that tells you whether your retrieval architecture is <em>fundamentally sound</em>. Low
-        recall is not a tuning problem you can prompt your way out of — it means your chunking, your embeddings, your
-        index, or your top-k is dropping information the system genuinely requires. When recall is low, no amount of
-        clever generation prompting will help, because the raw material isn't there. That is why context recall, along
-        with faithfulness, is one of the two highest-signal metrics for most production systems: it directly answers "is
-        the retrieval layer good enough to build on?"</p>
+        <h2>Context recall: did we fetch what the answer needs?</h2>
+        <p>Start on the retrieval side with the most basic question: <strong>was the information the answer needs in
+        the chunks you retrieved?</strong> That is <strong>context recall</strong>. If the relevant passage never reached
+        the context, nothing downstream can save you. The generator has to answer from material that doesn't contain the
+        answer, and a confident hallucination is the predictable result.</p>
+        <p>Ragas scores recall against a <strong>reference answer</strong>, the ground truth you supply. It splits that
+        reference into claims and checks whether each claim can be <em>attributed</em> to the retrieved context. The
+        score is <strong>(reference claims supported by the retrieved context) / (total claims in the
+        reference)</strong>. At 1.0, every fact the gold answer relies on was somewhere in your chunks. At 0.4, more than
+        half the needed information never showed up.</p>
+        <p>Low recall is not a tuning problem you can prompt your way out of. Your chunking, embeddings, index or top-k
+        is dropping information the system needs, and no generation prompt can supply material that isn't there. That is
+        why recall, with faithfulness, is one of the two highest-signal metrics for most production systems: it tells you
+        whether the retrieval layer is sound enough to build on.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Retrieval · metric 2</div>
         <h2>Context precision: are the good chunks ranked at the top?</h2>
-        <p>Recall asks <em>whether</em> the needed chunks were retrieved. <strong>Context precision</strong> asks a
-        sharper question: <strong>are the relevant chunks ranked at the top</strong>, ahead of the irrelevant ones? A
-        retriever that returns the right passage as result number nine, buried under eight pieces of noise, technically
-        "found" it — but it has spent your context budget on garbage and pushed the signal to where the generator is
-        least likely to use it well.</p>
-        <p>Ragas computes context precision as <strong>mean precision@k across the retrieved chunks</strong>, where
-        precision@k = true positives@k / (true positives@k + false positives@k). The crucial nuance:
-        <strong>position matters</strong>. An irrelevant chunk ranked first hurts the score far more than the same
-        irrelevant chunk ranked lower down. This is deliberate — it mirrors reality, where junk at the top of the context
-        does the most damage to both cost and answer quality. A high-precision retriever puts the wheat first and the
-        chaff last (or, ideally, leaves the chaff out entirely).</p>
-        <p>Ragas ships this metric in a few flavours you will choose between on real work. One scores chunks against a
-        ground-truth reference. A second is reference-free and instead compares each chunk to the generated response,
-        which is useful when you have no labelled answers. A third is a non-LLM variant that matches retrieved chunk
-        ids against known-relevant ids — cheap and deterministic when you have that labelling. The reference-free
-        variant is the one you reach for first on a client engagement where nobody has built a labelled test set
-        yet.</p>
-        <details class="deep" data-core="optional"><summary>Optional practice: inspect ranking precision</summary><div class="ix-precision"></div></details>
+        <p>Recall asks <em>whether</em> the needed chunks came back. <strong>Context precision</strong> asks
+        <em>where</em>: <strong>are the relevant chunks ranked above the irrelevant ones?</strong> Picture the right
+        passage at result nine, under eight pieces of noise. The retriever technically found it. But it spent your
+        context budget on junk and pushed the signal to where the generator is least likely to use it well.</p>
+        <p>Ragas computes it as <strong>the mean of precision@k at each rank where a relevant chunk appears</strong>, where precision@k = true
+        positives@k / (true positives@k + false positives@k). <strong>Position matters</strong>, on purpose. An
+        irrelevant chunk ranked first hurts the score far more than the same chunk ranked lower, because junk at the top
+        does the most damage to cost and answer quality. A high-precision retriever puts the relevant chunks first and,
+        ideally, leaves the junk out.</p>
+        <p>Ragas ships this metric in several variants, including a non-LLM one that compares retrieved chunks with reference chunks by string similarity. On a client engagement where nobody has built a labelled test set
+        yet, start with the reference-free one: it compares each chunk with the generated response instead of a gold
+        answer.</p>
+        <details class="deep" data-core="optional"><summary>Practice: inspect ranking precision</summary><div class="ix-precision"></div></details>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Choose a context precision variant · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <div class="tag">Retrieval · variants</div>
+        <h2>Choose a context precision variant</h2>
+        <p><em>Read this when you set up an eval and have to pick which precision score to run.</em></p>
+        <p>Ragas offers context precision in three forms. Each asks whether the relevant chunks are ranked high, but
+        each judges "relevant" against something different.</p>
+        <ul>
+          <li><strong>With a reference</strong> (<code>LLMContextPrecisionWithReference</code>). An LLM judges each
+          chunk against a ground-truth answer you supply. Use it once you have a labelled test set.</li>
+          <li><strong>Without a reference</strong> (<code>LLMContextPrecisionWithoutReference</code>). An LLM judges
+          each chunk against the generated response. Use it early in an engagement, before anyone has written gold
+          answers.</li>
+          <li><strong>ID-based</strong> (<code>IDBasedContextPrecision</code>). No LLM at all: it matches the retrieved
+          chunk ids against ids you already know are relevant. It is cheap and deterministic, but only works when
+          someone has labelled which chunks answer which question.</li>
+        </ul>
+        <p>On an engagement, start reference-free to get a first number. Switch to a labelled variant once you have
+        built a small labelled set.</p>
+        </div>
+      </details>
 
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">Generation · the headline metric</div>
         <h2>Faithfulness: is the answer actually grounded in the context?</h2>
-        <p>Now cross to the generation side. Suppose retrieval did its job and the right information is sitting in the
-        context. The generator can <em>still</em> betray you by writing things the context does not support — adding a
-        detail it "knows" from pretraining, blending two facts into a false third, or simply making something up.
-        <strong>Faithfulness</strong> is the metric that catches this, and it is the single most important score in most
-        production RAG systems because it measures the most dangerous failure mode: <strong>hallucination</strong>.</p>
-        <p>Faithfulness measures how factually consistent a response is with the retrieved context, on a 0–1 scale. The
-        recipe: extract the individual claims made in the response, then verify each one against the retrieved context. A
-        claim counts as supported if the context backs it up (DeepEval frames the same idea from the other direction — a
-        claim is "truthful" if it does not <em>contradict</em> the retrieval context). The score is
-        <strong>(number of supported claims) / (total claims in the response)</strong>. A faithfulness of 1.0 means every
-        single statement in the answer can be traced back to the source material; 0.7 means roughly a third of the
-        answer's claims are floating free of any grounding.</p>
-        <p>DeepEval computes faithfulness the same way and makes the operational details concrete: it requires the input,
-        the actual output and the retrieval context, and it applies a <strong>default pass threshold of 0.5</strong>.
-        A strict mode forces binary scoring at a threshold of 1, meaning anything less than perfectly grounded fails.
-        That threshold is a policy decision you make with the client: a customer-facing medical or financial assistant
-        might demand strict mode, while an internal brainstorming tool can tolerate a softer bar.</p>
+        <p>Now cross to the generation side. Say retrieval did its job and the right information is in the context. The
+        generator can <em>still</em> write things the context doesn't support: a detail it "knows" from pretraining,
+        two facts blended into a false third, or something simply made up. <strong>Faithfulness</strong> catches this.
+        It is the most important score in most production RAG systems, because it measures the most dangerous failure:
+        <strong>hallucination</strong>.</p>
+        <p>Faithfulness runs from 0 to 1. Extract the claims the response makes, then check each one against the
+        retrieved context. The score is <strong>(supported claims) / (total claims in the response)</strong>. At 1.0,
+        every statement traces back to the source. At 0.7, roughly a third of the claims float free of any
+        grounding.</p>
+        <p>DeepEval computes faithfulness the same way. It needs the input, the actual output and the retrieval context,
+        and it passes a response at a <strong>default threshold of 0.5</strong>. Strict mode makes scoring binary at a
+        threshold of 1, so anything short of fully grounded fails. The threshold is a policy you set with the client. A
+        customer-facing medical or financial assistant might demand strict mode; an internal brainstorming tool can live
+        with a softer bar.</p>
         <div class="ix-faith" data-core-interaction data-scenario="refund" data-live="1"></div>
       </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: Score one answer by hand · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <div class="tag">Faithfulness · worked example</div>
+        <h2>Score one answer by hand</h2>
+        <p><em>Read this to do the arithmetic once, so a faithfulness score never feels like magic.</em></p>
+        <p>The response says: "Refunds take 5 business days and are issued to the original card; store credit is also
+        available." The retrieved context supports the 5 business days and the original card. It says nothing about
+        store credit.</p>
+        <ul>
+          <li>Claim 1, "refunds take 5 business days": supported.</li>
+          <li>Claim 2, "issued to the original card": supported.</li>
+          <li>Claim 3, "store credit is available": not in the context.</li>
+        </ul>
+        <p><strong>Faithfulness = 2 / 3 ≈ 0.67.</strong> Against a pass threshold of 0.5, the default in DeepEval, it
+        passes. Against a strict threshold of 1, it fails, because one claim is ungrounded. The store-credit line is a
+        textbook hallucination: fluent, plausible and unsupported.</p>
+        <p>Read each tool's definition before you compare numbers across tools. Ragas counts a claim when the context
+        supports it. DeepEval counts a claim as truthful when it does not contradict the retrieval context, and a claim
+        the context never mentions, like store credit, does not contradict it.</p>
+        </div>
+      </details>
 
       <details class="deep" data-core="optional"><summary>Optional depth: judge mechanics, robustness &amp; failure taxonomy</summary>
       <section class="step" data-diagram="0" data-step="4">
         <div class="tag">The shared engine</div>
-        <h2>How the scoring actually works: LLM-as-judge</h2>
-        <p>You may have noticed that faithfulness, context recall, and context precision all share the same underlying
-        move: <strong>break text into claims, then verify each claim</strong>. That shared mechanism is
-        <strong>LLM-as-judge</strong> evaluation — instead of comparing strings exactly (which fails the moment the model
-        phrases a correct answer differently), an LLM extracts the claims and judges whether each is supported. This is
-        what lets these metrics work on free-form natural-language answers at all; exact-match scoring would call a
-        perfectly correct paraphrase "wrong."</p>
-        <p>The catch is cost and consistency. Running an LLM judge over every claim in every response, across a test set
-        of thousands of examples, is slow and expensive — and the judge is itself a model that can be wrong. The field has
-        responses to both problems. For faithfulness specifically, Ragas offers a <code>FaithfulnesswithHHEM</code>
-        variant that swaps the per-claim LLM calls for <strong>Vectara's HHEM-2.1-Open</strong>, a T5-based classifier
-        purpose-built to check whether one piece of text is supported by another. It performs the claim-verification step
-        far more cheaply than calling a general-purpose LLM once per claim, which matters enormously when you are scoring
-        a large eval set on every change.</p>
-        <p>The FDE takeaway: these metrics are not magic oracles, they are <strong>LLMs (or small classifiers) grading
-        other LLMs</strong>. Treat them as instruments with their own error bars. You validate the judge against a small
-        set of human-labeled examples, you pick the cheaper NLI classifier when you're scoring at volume, and you never
-        present a single eval number to a client without understanding how it was produced.</p>
+        <h2>How the scores are made: LLM-as-judge</h2>
+        <p>Faithfulness, context recall and context precision share one move: <strong>break text into claims, then
+        verify each claim</strong>. That shared engine is <strong>LLM-as-judge</strong>. Exact string matching fails the
+        moment a model phrases a correct answer differently: "the policy renews annually" and "it's a yearly renewal"
+        would not match. An LLM that extracts claims and judges whether each is supported can score free-form answers,
+        paraphrases included.</p>
+        <p>The catch is cost and consistency. Running an LLM judge over every claim of every response, across thousands
+        of examples, is slow and expensive. And the judge is itself a model that can be wrong. For faithfulness, Ragas
+        offers a cheaper path: <code>FaithfulnesswithHHEM</code> swaps the per-claim verification calls for <strong>Vectara's
+        HHEM-2.1-Open</strong>, a small T5-based NLI classifier built to check whether one text is supported by another.
+        Claim extraction still uses an LLM; HHEM replaces only the verification step.
+        That makes scoring a large eval set on every change practical.</p>
+        <p>So treat these metrics as instruments with error bars, not oracles. They are <strong>LLMs, or small
+        classifiers, grading other LLMs</strong>. Check the judge against a small set of human-labelled examples. Use the
+        cheaper classifier when you score at volume. And never show a client an eval number without knowing how it was
+        produced.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Robustness</div>
         <h2>Noise sensitivity: what happens when the context is messy?</h2>
-        <p>The three core metrics assume a fairly clean setup. Real retrieval is messier — it returns a mix of relevant
-        and irrelevant chunks, and a robust system should stay correct anyway. <strong>Noise sensitivity</strong> measures
-        exactly this: <strong>how often the system produces incorrect claims when given relevant or irrelevant retrieved
-        documents</strong>. It is computed as <strong>(incorrect claims) / (total claims in the response)</strong>, and
-        unlike the metrics so far, <strong>lower is better</strong> — it's an error rate.</p>
-        <p>Why does this deserve its own metric when faithfulness already exists? Because they catch different things.
-        Faithfulness asks whether the answer is grounded in the context that was retrieved. Noise sensitivity probes
-        whether the <em>presence of noise</em> in that context knocks the system off course — whether throwing in
-        irrelevant documents causes the generator to pick up false claims it otherwise wouldn't. A system can be
-        reasonably faithful on clean inputs and still be fragile: add three off-topic chunks and its error rate spikes.
-        That fragility is invisible until you measure it, and it's precisely the kind of thing that surfaces in production
-        when retrieval quality drifts.</p>
-        <p>For an FDE, noise sensitivity is a stress test. Clients rarely have pristine knowledge bases — they have
-        duplicated docs, outdated pages, and near-miss chunks that look relevant but aren't. Measuring noise sensitivity
-        tells you how much the system's correctness depends on perfect retrieval, which in turn tells you how much
-        engineering effort to spend hardening the retriever versus hardening the generator's instructions to ignore
-        irrelevant context.</p>
+        <p>The core metrics assume a fairly clean setup. Real retrieval returns a mix of relevant and irrelevant chunks,
+        and a robust system should stay correct anyway. <strong>Noise sensitivity</strong> measures <strong>how often the
+        system makes incorrect claims when given relevant or irrelevant retrieved documents</strong>. The score is
+        <strong>(incorrect claims) / (total claims in the response)</strong>. Unlike the other metrics,
+        <strong>lower is better</strong>: it is an error rate.</p>
+        <p>Why a separate metric, when faithfulness already checks grounding? Faithfulness asks whether the answer is
+        grounded in what was retrieved. Noise sensitivity asks whether <em>noise</em> in that context pushes the
+        generator into false claims it otherwise wouldn't make. A system can be faithful on clean inputs and still be
+        fragile: add three off-topic chunks and its error rate spikes. You won't see that until you measure it, and it
+        shows up in production when retrieval quality drifts.</p>
+        <p>Treat it as a stress test. Client knowledge bases are rarely clean. They hold duplicate docs, outdated pages
+        and near-miss chunks that look relevant but aren't. Noise sensitivity tells you how much correctness depends on
+        perfect retrieval. That tells you where to spend effort: hardening the retriever, or hardening the generator's
+        instructions to ignore irrelevant context.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">The taxonomy</div>
         <h2>The seven failure points: a shared map of how RAG breaks</h2>
-        <p>Metrics give you numbers; a <strong>taxonomy</strong> gives you names for what those numbers mean. The
-        canonical one comes from an experience report, "Seven Failure Points When Engineering a RAG System," and it is
-        worth memorizing because it gives you and the client a shared vocabulary for triage. The seven points are:
-        <strong>FP1 Missing Content</strong> (the answer simply isn't in the knowledge base), <strong>FP2 Missed the Top
-        Ranked Documents</strong> (it's in the base but didn't get retrieved into the top results), <strong>FP3 Not in
-        Context</strong> (retrieved, but lost to consolidation or context-window limits before generation),
-        <strong>FP4 Not Extracted</strong> (present in the context, but the LLM failed to pull it out), <strong>FP5 Wrong
-        Format</strong>, <strong>FP6 Incorrect Specificity</strong> (too vague or too detailed for the question), and
-        <strong>FP7 Incomplete</strong> (partial answer, missing pieces).</p>
-        <p>Here is the connection that makes the taxonomy operational: <strong>it maps onto the retrieval/generation
-        split you've been building all day</strong>. FP1 and FP2 are retrieval-side failures — the kind context recall and
-        context precision are designed to detect. FP4, "Not Extracted," is a <em>generation-side</em> failure that is
-        easy to confuse with retrieval failure: the answer <em>is</em> sitting in the context, but the model didn't use
-        it. That distinction is exactly why you must report retrieval and generation metrics <strong>separately</strong>.
-        If you only looked at end-to-end correctness, an FP4 and an FP1 look identical — both are wrong answers — but the
-        fix could not be more different. FP1 means rebuild retrieval; FP4 means fix the prompt or the generator.</p>
-        <p>This is the payoff of the whole day. A wrong answer is not a diagnosis, it's a symptom. The seven failure
-        points plus the metric split let you walk a misbehaving RAG system the way you learned to walk the context window
-        in Week 1: was the content in the base at all (FP1)? Did it get retrieved and ranked (FP2, context precision)?
-        Did it survive into the context (FP3)? Did the model extract it (FP4, faithfulness)? Each question points at a
-        different fix, and being able to name the failure in front of a client is a large part of what they are paying an
-        FDE for.</p>
+        <p>Metrics give you numbers. A <strong>taxonomy</strong> gives you names for what the numbers mean. The standard
+        one comes from an experience report, "Seven Failure Points When Engineering a RAG System." Learn it: it gives you
+        and the client a shared vocabulary for triage.</p>
+        <ul>
+          <li><strong>FP1 Missing Content</strong>: the answer isn't in the knowledge base at all.</li>
+          <li><strong>FP2 Missed the Top Ranked Documents</strong>: it is in the base, but didn't make the top
+          results.</li>
+          <li><strong>FP3 Not in Context</strong>: retrieved, but lost to consolidation or context-window limits before
+          generation.</li>
+          <li><strong>FP4 Not Extracted</strong>: in the context, but the LLM failed to pull it out.</li>
+          <li><strong>FP5 Wrong Format</strong>: the answer comes back in the wrong format.</li>
+          <li><strong>FP6 Incorrect Specificity</strong>: too vague or too detailed for the question.</li>
+          <li><strong>FP7 Incomplete</strong>: a partial answer, with pieces missing.</li>
+        </ul>
+        <p>FP1 and FP2 are retrieval-side failures, the kind context recall and context precision are built to detect.
+        FP4 is a generation-side failure. The next chapter shows why that difference decides the fix.</p>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="6">
+        <div class="tag">The diagnosis</div>
+        <h2>Walk a wrong answer back to the stage that broke</h2>
+        <p>FP4, Not Extracted, is easy to mistake for a retrieval failure. The answer <em>is</em> in the context, but
+        the model didn't use it. End to end, an FP1 and an FP4 look identical: both are wrong answers. The fixes could
+        not be more different. FP1 means rebuild retrieval. FP4 means fix the prompt or the generator. That is why you
+        report retrieval and generation metrics <strong>separately</strong>.</p>
+        <p>A wrong answer is a symptom, not a diagnosis. Walk a misbehaving system the way you walked the context window
+        in Week 1, one question at a time.</p>
+        <ol>
+          <li>Was the content in the knowledge base at all? (FP1)</li>
+          <li>Was it retrieved and ranked near the top? (FP2, context precision)</li>
+          <li>Did it survive into the context? (FP3)</li>
+          <li>Did the model extract it? (FP4, faithfulness)</li>
+        </ol>
+        <p>Each question points to a different fix. Naming the failure in front of a client, with the metric that shows
+        it, is a large part of what they pay an FDE for.</p>
       </section>
 
       <section class="step" data-diagram="0" data-step="7">
         <div class="tag">What to actually do</div>
         <h2>Prioritize: faithfulness and recall first</h2>
-        <p>You now have a toolbox of metrics, which raises a real risk: drowning the client in a dashboard of twelve
-        numbers nobody acts on. So lead with the two that carry the most signal. For most production systems,
-        <strong>faithfulness and context recall are the highest-signal metrics</strong>: faithfulness catches
-        hallucination — the most dangerous failure mode, the one that erodes trust fastest — and context recall tells you
-        whether the retrieval architecture is fundamentally sound enough to build on at all. If those two are healthy,
-        you have a system worth refining. If either is broken, you have a system worth rebuilding, and refining anything
-        else is rearranging deck chairs.</p>
-        <p>Around that core, add context precision when cost and latency matter (it tells you how much budget you're
-        wasting on junk chunks) and noise sensitivity when the knowledge base is messy or drifting. Report retrieval-side
-        and generation-side scores in separate columns, always — that's the discipline that keeps an FP4 from being
-        misdiagnosed as an FP1. And remember the tooling reality from earlier: Ragas (PyPI package <code>ragas</code>,
-        with its canonical repo now under the <code>vibrantlabsai</code> GitHub org) and DeepEval both implement these
-        metrics off the shelf, so you are wiring up well-defined instruments, not inventing scoring from scratch.</p>
-        <p>The mental shift to carry out of today is the same one that separates an engineer from someone poking at a
-        chatbox: <strong>you don't ship a RAG system, you ship a RAG system plus the evaluation that proves it works and
-        will keep working.</strong> The eval set is what lets you change embeddings, swap a model, or re-chunk the corpus
-        next month and demonstrate — with numbers, split by stage — that you made it better. That artifact, more than any
-        single clever retrieval trick, is what a client is actually buying when they hire someone to make their RAG
-        system trustworthy.</p>
+        <p>With this many metrics, the risk is a dashboard of twelve numbers nobody acts on. Lead with the two that
+        carry the most signal. <strong>Faithfulness</strong> catches hallucination, the failure that erodes trust
+        fastest. <strong>Context recall</strong> tells you whether the retrieval architecture is sound enough to build
+        on. If both are healthy, you have a system worth refining. If either is broken, rebuild: refining anything else
+        is rearranging deck chairs.</p>
+        <p>Add context precision when cost and latency matter, since it shows how much budget goes to junk chunks. Add
+        noise sensitivity when the knowledge base is messy or drifting. Always report retrieval and generation scores in
+        separate columns. You don't have to invent the scoring: Ragas (PyPI package <code>ragas</code>, canonical repo
+        now under the <code>vibrantlabsai</code> GitHub org) and DeepEval implement these metrics off the shelf.</p>
+        <p><strong>You don't ship a RAG system. You ship a RAG system plus the evaluation that proves it works and keeps
+        working.</strong> With an eval set, you can change embeddings, swap a model or re-chunk the corpus next month,
+        and show with numbers split by stage that you made it better.</p>
         <div class="ix-ragas"></div>
         <button class="code-cta" type="button" data-modal="code-d4"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· evaluate.py</span></button>
 
         <div class="callout mindset">
           <div class="k">FDE mindset</div>
-          <p>When a client says "the AI gave a wrong answer," the amateur swaps the model. The FDE asks: <strong>was this a
-          retrieval failure or a generation failure?</strong> Context recall and precision answer the first; faithfulness
-          answers the second; the seven failure points give the answer a name. Diagnose the stage before you touch the
-          knob — and never present the diagnosis without the eval that backs it.</p>
+          <p>When a client says "the AI gave a wrong answer," the amateur swaps the model. The FDE asks first:
+          <strong>was this a retrieval failure or a generation failure?</strong> Diagnose the stage before you touch a
+          knob, and back the diagnosis with the eval.</p>
         </div>
       </section>
 
@@ -250,14 +284,14 @@
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/" target="_blank" rel="noopener">Ragas — List of available metrics</a> — the full metric catalogue and how the three core metrics map to what a RAG system must get right.</li>
-          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/" target="_blank" rel="noopener">Ragas — Faithfulness</a> — the supported-claims / total-claims definition and the cheaper <code>FaithfulnesswithHHEM</code> (Vectara HHEM-2.1-Open) variant.</li>
-          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/" target="_blank" rel="noopener">Ragas — Context Precision</a> — mean precision@k, why rank position matters, and the reference / reference-free / ID-based variants.</li>
-          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/" target="_blank" rel="noopener">Ragas — Context Recall</a> — measuring whether all needed information was retrieved, claim by claim against the reference.</li>
-          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/" target="_blank" rel="noopener">Ragas — Noise Sensitivity</a> — the incorrect-claims / total-claims error rate under relevant and irrelevant documents.</li>
-          <li><a href="https://deepeval.com/docs/metrics-faithfulness" target="_blank" rel="noopener">DeepEval — Faithfulness</a> — the same metric with required inputs and the default 0.5 pass threshold (and <code>strict_mode</code>).</li>
-          <li><a href="https://pypi.org/project/ragas/" target="_blank" rel="noopener">ragas · PyPI</a> — the package (v0.4.4) whose canonical repo now lives under the <code>vibrantlabsai</code> GitHub org.</li>
-          <li><a href="https://arxiv.org/html/2401.05856v1" target="_blank" rel="noopener">Barnett et al. — Seven Failure Points When Engineering a RAG System</a> — the FP1–FP7 taxonomy and the retrieval-vs-extraction distinction.</li>
+          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/" target="_blank" rel="noopener">Ragas: List of available metrics</a>: the full metric catalogue and how the three core metrics map to what a RAG system must get right.</li>
+          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/" target="_blank" rel="noopener">Ragas: Faithfulness</a>: the supported-claims / total-claims definition and the cheaper <code>FaithfulnesswithHHEM</code> (Vectara HHEM-2.1-Open) variant.</li>
+          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/" target="_blank" rel="noopener">Ragas: Context Precision</a>: mean precision@k at the ranks holding a relevant chunk, why rank position matters, and the reference, reference-free, ID-based and string-similarity variants.</li>
+          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_recall/" target="_blank" rel="noopener">Ragas: Context Recall</a>: measuring whether all needed information was retrieved, claim by claim against the reference.</li>
+          <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/noise_sensitivity/" target="_blank" rel="noopener">Ragas: Noise Sensitivity</a>: the incorrect-claims / total-claims error rate under relevant and irrelevant documents.</li>
+          <li><a href="https://deepeval.com/docs/metrics-faithfulness" target="_blank" rel="noopener">DeepEval: Faithfulness</a>: the same metric with required inputs and the default 0.5 pass threshold (and <code>strict_mode</code>).</li>
+          <li><a href="https://pypi.org/project/ragas/" target="_blank" rel="noopener">ragas · PyPI</a>: the package (v0.4.4) whose canonical repo now lives under the <code>vibrantlabsai</code> GitHub org.</li>
+          <li><a href="https://arxiv.org/html/2401.05856v1" target="_blank" rel="noopener">Barnett et al.: Seven Failure Points When Engineering a RAG System</a>: the FP1–FP7 taxonomy and the retrieval-vs-extraction distinction.</li>
         </ul>
       </section>
 
@@ -271,11 +305,6 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Claim extraction, LLM-judges &amp; the cheaper NLI path</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">6 quick questions on RAG evaluation</div>
@@ -295,39 +324,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 2 Day 4</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: how claim-based scoring actually runs</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. The mechanism behind the numbers.</p>
-    <p><strong>Why not just string-match?</strong> Exact-match scoring breaks the instant a model phrases a correct
-    answer differently from your reference — "the policy renews annually" vs "it's a yearly renewal" would score as
-    wrong. So Ragas and DeepEval evaluate <em>claims</em>, not strings: an LLM extracts the discrete factual statements
-    from a piece of text, and then each statement is checked for support. This is the shared engine —
-    <strong>LLM-as-judge</strong> — under faithfulness, context recall, and context precision alike.</p>
-    <div class="model-answer show">
-      <div class="ma-k">Worked example — scoring one answer</div>
-      <p style="margin:0 0 6px">Response: "Refunds take 5 business days and are issued to the original card; store credit
-      is also available." Suppose the retrieved context supports the 5-business-days claim and the original-card claim,
-      but says nothing about store credit.</p>
-      <ul class="deliv-list">
-        <li>Claim 1 — "refunds take 5 business days" → supported ✓</li>
-        <li>Claim 2 — "issued to the original card" → supported ✓</li>
-        <li>Claim 3 — "store credit is available" → not in context ✗</li>
-      </ul>
-      <p style="margin:8px 0 0"><strong>Faithfulness = 2 / 3 ≈ 0.67.</strong> Under DeepEval's default threshold of 0.5
-      this passes; under <code>strict_mode</code> (threshold 1) it fails, because one claim is ungrounded. The store-credit
-      line is a textbook hallucination — fluent, plausible, and unsupported.</p>
-    </div>
-    <p style="margin-top:14px"><strong>The cost lever.</strong> Extracting and verifying every claim with a general LLM,
-    over thousands of test cases, gets expensive fast. Ragas' <code>FaithfulnesswithHHEM</code> swaps the verification
-    step for Vectara's HHEM-2.1-Open, a small T5-based classifier built to judge whether one text is supported by
-    another — much cheaper per claim, which is what makes scoring a large eval set on every code change practical rather
-    than aspirational.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -345,7 +341,7 @@
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
       <li>Split any RAG pipeline into a retrieval half and a generation half and score each separately</li>
-      <li>Define context recall, context precision, faithfulness, and noise sensitivity — and say what each one catches</li>
+      <li>Define context recall, context precision, faithfulness, and noise sensitivity, and say what each one catches</li>
       <li>Explain LLM-as-judge scoring and why the cheaper NLI classifier (HHEM) exists</li>
       <li>Use the seven failure points to name a RAG failure and distinguish a retrieval miss (FP1/FP2) from a generation extraction failure (FP4)</li>
     </ul>
@@ -379,7 +375,7 @@ window.DIAGRAM = {
     { id:"recall", step:1, x:300, y:138, w:186, h:64, label:"CONTEXT RECALL\nall needed info retrieved?",
       detail:"Retrieval-side. The reference answer is split into claims; the score is the fraction attributable to the retrieved context — (reference claims supported) / (total reference claims). Low recall means the retrieval architecture is unsound: the raw material isn't there, so no prompting can save the answer. One of the two highest-signal metrics." },
     { id:"prec", step:2, x:300, y:88, w:186, h:42, label:"CONTEXT PRECISION\nrelevant chunks ranked high?",
-      detail:"Retrieval-side. Mean precision@k across retrieved chunks (TP@k / (TP@k + FP@k)). Position matters: an irrelevant chunk ranked first hurts far more than one ranked lower. Variants: with-reference, reference-free (compares chunks to the response), and non-LLM ID-based." },
+      detail:"Retrieval-side. Mean of precision@k (TP@k / (TP@k + FP@k)) at the ranks where a relevant chunk appears. Position matters: an irrelevant chunk ranked first hurts far more than one ranked lower. Variants: with-reference, reference-free (compares chunks to the response), non-LLM ID-based, and non-LLM string-similarity." },
 
     // generation-side metrics (right column, lower)
     { id:"faith", step:3, x:300, y:258, w:186, h:64, label:"FAITHFULNESS\nclaims grounded in context?",
@@ -387,7 +383,7 @@ window.DIAGRAM = {
 
     // shared engine
     { id:"judge", step:4, x:300, y:340, w:186, h:62, label:"LLM-AS-JUDGE\nextract claims → verify",
-      detail:"The shared engine under recall, precision, and faithfulness: an LLM extracts claims then judges support, so paraphrases aren't punished like exact-match would. Faithfulness can swap per-claim LLM calls for Vectara's HHEM-2.1-Open (T5 NLI classifier) — much cheaper at scale." },
+      detail:"The shared engine under recall, precision, and faithfulness: an LLM extracts claims then judges support, so paraphrases aren't punished like exact-match would. Faithfulness can swap the per-claim verification calls for Vectara's HHEM-2.1-Open (T5 NLI classifier; claim extraction still uses an LLM) — much cheaper at scale." },
 
     // robustness
     { id:"noise", step:5, x:40, y:340, w:216, h:50, label:"NOISE SENSITIVITY\nerrors under noisy context (lower=better)",
@@ -415,14 +411,14 @@ window.DIAGRAM = {
     { id:"e_noise",  step:5, from:"noise",  to:"resp", label:"error rate", lx:-8, ly:-2 }
   ],
   captions: [
-    "A RAG system is <b>two systems</b>: a retriever and a generator. The answer alone can't tell you which one broke — so we score each half. <span style='opacity:.7'>(tap nodes for detail)</span>",
+    "A RAG system is <b>two systems</b>: a retriever and a generator. The answer alone can't tell you which one broke, so we score each half. <span style='opacity:.7'>(tap nodes for detail)</span>",
     "<b>Context recall</b> (retrieval): was all the needed info actually retrieved? Reference claims supported ÷ total reference claims. <span style='opacity:.7'>(tap)</span>",
-    "<b>Context precision</b> (retrieval): are the relevant chunks ranked at the <b>top</b>? Mean precision@k — and rank position matters. <span style='opacity:.7'>(tap)</span>",
-    "<b>Faithfulness</b> (generation): are the answer's claims grounded in the context? Supported claims ÷ total claims — this catches hallucination. <span style='opacity:.7'>(tap)</span>",
-    "All three share one engine: <b>LLM-as-judge</b> extracts claims and verifies them — or a cheaper NLI classifier (HHEM) does it at scale. <span style='opacity:.7'>(tap)</span>",
-    "<b>Noise sensitivity</b>: how often the system errs when the context is messy. Lower is better — it's an error rate. <span style='opacity:.7'>(tap)</span>",
-    "The <b>seven failure points</b> name what broke. FP1/FP2 are retrieval; FP4 'Not Extracted' is generation — same wrong answer, opposite fix. <span style='opacity:.7'>(tap)</span>",
-    "So <b>report by stage</b> and lead with <b>faithfulness + recall</b> — the highest-signal pair. Healthy on both → refine; broken on either → rebuild. <span style='opacity:.7'>(tap)</span>"
+    "<b>Context precision</b> (retrieval): are the relevant chunks ranked at the <b>top</b>? Mean precision@k, and rank position matters. <span style='opacity:.7'>(tap)</span>",
+    "<b>Faithfulness</b> (generation): are the answer's claims grounded in the context? Supported claims ÷ total claims. This catches hallucination. <span style='opacity:.7'>(tap)</span>",
+    "All three share one engine: <b>LLM-as-judge</b> extracts claims and verifies them, or a cheaper NLI classifier (HHEM) does it at scale. <span style='opacity:.7'>(tap)</span>",
+    "<b>Noise sensitivity</b>: how often the system errs when the context is messy. Lower is better: it's an error rate. <span style='opacity:.7'>(tap)</span>",
+    "The <b>seven failure points</b> name what broke. FP1/FP2 are retrieval; FP4 'Not Extracted' is generation: same wrong answer, opposite fix. <span style='opacity:.7'>(tap)</span>",
+    "So <b>report by stage</b> and lead with <b>faithfulness + recall</b>, the highest-signal pair. Healthy on both → refine; broken on either → rebuild. <span style='opacity:.7'>(tap)</span>"
   ]
 };
 window.QUIZ = {
@@ -437,7 +433,7 @@ window.QUIZ = {
         "Retrieval metrics are cheaper to compute than generation metrics",
         "Generation never fails once retrieval is correct" ],
       answer: 1,
-      explain: "An FP1 (content never retrieved) and an FP4 (in the context but not extracted) both produce a wrong answer. Only the stage-split metrics tell you whether to rebuild retrieval or fix the generator — which is why they're reported separately." },
+      explain: "An FP1 (content never retrieved) and an FP4 (in the context but not extracted) both produce a wrong answer. Only the stage-split metrics tell you whether to rebuild retrieval or fix the generator, which is why they're reported separately." },
     { type: "scq",
       stem: "Faithfulness is computed as:",
       options: [
@@ -450,7 +446,7 @@ window.QUIZ = {
     { type: "tf",
       stem: "In context precision, an irrelevant chunk ranked first hurts the score more than the same chunk ranked lower.",
       answer: true,
-      explain: "True. Context precision is mean precision@k and is position-aware on purpose — junk at the top does the most damage to budget and answer quality, so it's penalized harder." },
+      explain: "True. Context precision is mean precision@k and is position-aware on purpose: junk at the top does the most damage to budget and answer quality, so it's penalized harder." },
     { type: "mcq",
       stem: "Which statements about LLM-as-judge scoring are correct? (select all that apply)",
       options: [
@@ -470,9 +466,9 @@ window.QUIZ = {
         { l: "FP4 Not Extracted", r: "answer was in the context but the model didn't use it" } ],
       explain: "Recall is retrieval completeness; faithfulness is generation grounding; noise sensitivity is robustness to irrelevant chunks; FP4 is the generation-side extraction failure that masquerades as a retrieval miss." },
     { type: "open",
-      stem: "A client's support bot confidently states a refund policy detail that is wrong. In one or two sentences, walk the diagnosis using today's tools — what would you measure, and how does the result change the fix?",
+      stem: "A client's support bot confidently states a refund policy detail that is wrong. In one or two sentences, walk the diagnosis using today's tools. What would you measure, and how does the result change the fix?",
       hint: "Think retrieval-side vs generation-side, and which failure point each implies.",
-      model: "First check context recall / whether the correct policy chunk was even retrieved: if it wasn't, that's a retrieval failure (FP1/FP2) and the fix is chunking, embeddings, or top-k. If the right chunk WAS in the context, check faithfulness — a low score with the fact present means FP4 'Not Extracted,' a generation failure fixed by prompting or a different generator, not by rebuilding retrieval." }
+      model: "First check context recall / whether the correct policy chunk was even retrieved: if it wasn't, that's a retrieval failure (FP1/FP2) and the fix is chunking, embeddings, or top-k. If the right chunk WAS in the context, check faithfulness: a low score with the fact present means FP4 'Not Extracted,' a generation failure fixed by prompting or a different generator, not by rebuilding retrieval." }
   ]
 };
 </script>
