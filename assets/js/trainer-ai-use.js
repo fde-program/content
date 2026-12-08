@@ -10,7 +10,7 @@
 (function (root) {
   "use strict";
 
-  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null };
+  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "" };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel on lesson pages posts to /reading/message, which the backend meters as
   // feature "reading" (fde-backend src/reading.js replyTurn, feature: "reading").
@@ -92,14 +92,19 @@
       '<p class="tr-err" id="ai-msg" role="status" aria-live="polite"></p>';
   }
 
+  /* GET /trainer/burn?cohort= reads one cohort's learners; the site total stays site-wide. Data loaded for
+     "All cohorts" (or by an older Worker, which sends everyone) covers any pick. */
+  function covers(c) { return !!S.data && (S.scope === "__all" || S.scope === c); }
   async function load(force) {
     if (!S.api) return null;
-    if (!force && S.data && Date.now() - S.at < 60000) return S.data;
+    var c = cohortNow();
+    if (!force && covers(c) && Date.now() - S.at < 60000) return S.data;
     if (S.loading) return S.loading;
+    S.tried = c;
     S.loading = (async function () {
       var r;
-      try { r = await S.api("/trainer/burn"); } catch (e) { r = { ok: false, status: 0 }; }
-      if (r.ok && r.data) { S.data = r.data; S.err = ""; S.at = Date.now(); }
+      try { r = await S.api("/trainer/burn" + (c && c !== "__all" ? "?cohort=" + encodeURIComponent(c) : "")); } catch (e) { r = { ok: false, status: 0 }; }
+      if (r.ok && r.data) { S.data = r.data; S.scope = r.data.cohort || "__all"; S.err = ""; S.at = Date.now(); }
       else S.err = r.status === 403 ? "Your trainer session has expired. Sign in again to see AI use." : "AI use can’t be read right now.";
       S.loading = null;
       if (typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function") root.dispatchEvent(new root.CustomEvent("fde:burn"));
@@ -111,6 +116,9 @@
   function cohortNow() { return S.opts && S.opts.cohort ? S.opts.cohort() : "__all"; }
   function renderRoster() {
     if (!S.el) return;
+    var c = cohortNow();
+    // A new pick outside what's loaded: read that cohort, then draw again. Once per pick, so a failed read doesn't loop.
+    if (S.api && !covers(c) && !S.loading && S.tried !== c) load(false).then(renderRoster);
     S.el.innerHTML = rosterHTML(S.data, cohortNow(), S.data ? "" : S.err);
     S.el.querySelectorAll("[data-open]").forEach(function (b) {
       b.addEventListener("click", function () { if (S.opts && S.opts.open) S.opts.open(b.getAttribute("data-open"), b); });
@@ -149,7 +157,11 @@
     if (typeof root.confirm === "function" && !root.confirm("Unpause " + nameFor(id) + "’s AI? Over their daily limit, this gives them one more day’s allowance today.")) return;
     say("Saving…");
     var r = await S.api("/trainer/burn/unpause", { method: "POST", body: JSON.stringify({ id: id }) });
-    if (!r.ok) { say(r.status === 403 ? "You can only change learners in cohorts you train." : "Couldn’t unpause. Nothing changed."); return; }
+    if (!r.ok) {
+      say(r.data && r.data.error === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them. Nothing changed." :
+        r.status === 403 ? "You can only change learners in cohorts you train." : "Couldn’t unpause. Nothing changed.");
+      return;
+    }
     say("Unpaused. Their AI tools work again.");
     if (done) done();
   }

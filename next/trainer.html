@@ -78,6 +78,9 @@
   let COHORTS = [];      // [{slug,label,createdAt}] — registered cohorts
   let OV_FILTER = "all";  // roster chips: all | behind | due
   let OV_LEARNERS = [];  // last-loaded overview rows (each carries a bucketed .cohort)
+  let OV_SCOPE = "";     // which cohort those rows cover: a slug, or "__all" when everyone was loaded
+  let OV_COUNTS = null;  // learners per cohort across all of yours (overview counts), so pickers and the Cohorts card stay right
+  let OV_SEQ = 0;        // drops an older answer when the cohort changes mid-load
   let YOU = { id: "", owner: false, cohorts: [] }; // from /auth/list: owners manage trainers + cohorts
   let LOGINS = [];       // logins this trainer may manage (each has a stable .id)
 
@@ -277,7 +280,11 @@
         showTab("reports", "tab-reports");
       },
       // The header's cohort picker drives the roster and the AI use card too (trainer-additions.html section 8).
-      onCohort: function () { renderOverview(); if (window.FDETrainerAI) window.FDETrainerAI.renderRoster(); },
+      // Only the picked cohort is loaded, so a new pick loads that cohort. After "All cohorts" everyone is here already.
+      onCohort: function () {
+        if (OV_SCOPE === "__all") renderOverview(); else loadOverview();
+        if (window.FDETrainerAI) window.FDETrainerAI.renderRoster();
+      },
       // Access tab of the learner panel (mockup drawLearner, Access)
       you: function () { return YOU; },
       loginOf: function (id) { return LOGINS.find(l => l.id === id) || null; },
@@ -286,7 +293,7 @@
     });
   }
   function deskUpdate() {
-    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, today: OV_TODAY });
+    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY });
   }
 
   // ---- cohorts ----
@@ -325,7 +332,7 @@
   function renderCohortList() {
     const el = document.getElementById("c-list");
     if (!el) return;
-    const people = slug => OV_LEARNERS.filter(l => l.cohort === slug && l.role !== "practice").length;
+    const people = slug => OV_COUNTS ? (OV_COUNTS[slug] || 0) : OV_LEARNERS.filter(l => l.cohort === slug && l.role !== "practice").length;
     const today = OV_TODAY || new Date().toISOString().slice(0, 10);
     const rows = COHORTS.map(c => {
       const n = people(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "";
@@ -334,7 +341,7 @@
         '<span class="row-acts" style="margin:0">' + (c.zoom ? '<span class="wst" data-on="on">Zoom set</span>' : '<span class="wst" data-on="watch">No Zoom link</span>') +
         (YOU.owner ? '<button type="button" class="btn btn-quiet btn-sm" data-cohort-rm="' + esc(c.slug) + '" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">Remove</button>' : "") + '</span></li>';
     });
-    const uat = OV_LEARNERS.filter(l => l.cohort === "UAT").length;
+    const uat = OV_COUNTS ? (OV_COUNTS.UAT || 0) : OV_LEARNERS.filter(l => l.cohort === "UAT").length;
     if (uat) rows.push('<li><span><b>UAT</b> <span class="muted">· ' + uat + (uat === 1 ? " login" : " logins") + ' · not in a cohort</span></span><span></span></li>');
     el.innerHTML = rows.length ? rows.join("") : '<li><span class="muted">No cohorts yet.' + (YOU.owner ? " Add one below." : "") + "</span></li>";
     el.querySelectorAll("[data-cohort-rm]").forEach(b =>
@@ -382,17 +389,23 @@
     const msg = document.getElementById("ov-msg");
     const tbl = document.getElementById("ov-tbl");
     msg.style.display = ""; msg.textContent = "Loading…"; tbl.style.display = "none";
+    // The desk's cohort (newest started one by default): the Worker reads only those learners.
+    const want = deskCohort(), seq = ++OV_SEQ;
     try {
-      const r = await fetch(RUN + "/trainer/overview", { headers: authHeaders() });
+      const r = await fetch(RUN + "/trainer/overview" + (want && want !== "__all" ? "?cohort=" + encodeURIComponent(want) : ""), { headers: authHeaders() });
       const data = await r.json();
+      if (seq !== OV_SEQ) return;
       if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; reload the page to try again."; return; }
       OV_LEARNERS = data.learners || [];
+      OV_SCOPE = data.cohort || "__all"; // an older Worker ignores ?cohort= and sends everyone
+      OV_COUNTS = data.counts && typeof data.counts === "object" ? data.counts : null;
       OV_TODAY = data.today || "";
       deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
       renderCohortList(); // learner counts per cohort
       mountAiCard();
     } catch (e) {
+      if (seq !== OV_SEQ) return;
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
     }
   }
