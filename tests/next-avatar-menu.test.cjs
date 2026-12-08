@@ -231,3 +231,17 @@ test("AC-FORK-4: the starter wording says to fork into fde-program with your ini
   const lead = read("client-lead.js");
   assert.match(lead, /box\.hidden = !!\(d && d\.fork\) \|\| !root\.FDE_FORK;/, "the prompt hides once a fork is linked");
 });
+
+test("AC-AVATAR-ORDER: every new page loads auth.js before learner.js, so auth.js's old name-and-log-out badge never takes over the avatar", () => {
+  // Charles, Dec 8: the trainer desk "feels like I'm getting a completely different nav bar and look". On the desk (and Your
+  // progress) learner.js ran first and drew the avatar; auth.js then found that .id-badge and refilled it with
+  // "name trainer log out". With auth.js first, its badge lands on the bar itself, where learner.css hides it.
+  const pages = fs.readdirSync(NEXT).filter((f) => f.endsWith(".html"));
+  const late = [];
+  for (const f of pages) {
+    const html = read(f);
+    const a = html.indexOf('src="../assets/js/auth.js"'), l = html.indexOf('src="learner.js"');
+    if (a >= 0 && l >= 0 && l < a) late.push(f);
+  }
+  assert.deepEqual(late, [], "pages that load learner.js before auth.js");
+});
