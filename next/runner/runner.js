@@ -1,12 +1,16 @@
-/* In-page code runner: Monaco editor, Python in the browser (Pyodide), real LangChain from PyPI, sanity checks.
+/* In-page code runner: Monaco editor, Python in the browser (Pyodide), real LangChain, sanity checks.
+   Monaco, Pyodide and every Python wheel come from our own R2 host, pinned and hash-checked
+   (tools/runner-runtime/runtime.json lists each file; tools/runner-runtime/runner-runtime.cjs uploads them).
    Panels are built by next/tools/build-lessons.cjs from next/runner/ex/<day>/exercise.json.
    The learner's key lives in one variable in this file: never stored, never in the URL, sent only to Bedrock.
    Nothing here writes to localStorage, sessionStorage, cookies or our backend. */
 (() => {
   "use strict";
-  const MONACO = "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min";
+  const RUNTIME = "https://videos.jestercharles.com/runtime/";
+  const MONACO = RUNTIME + "monaco-editor@0.52.2/min";
   const MONACO_SRI = "sha384-pHG02SG8pId94Np3AbPmBEJ1yPqaH0IkJGLSNGXYmuGhkazT8Lr/57WYpbkGjJtu";
-  const PYODIDE = "https://cdn.jsdelivr.net/npm/pyodide@314.0.8/";
+  const PYODIDE = RUNTIME + "pyodide@314.0.8/";
+  const WHEELS = RUNTIME + "wheels/";
   const PYODIDE_SRI = "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo";
   const HERE = (document.currentScript && document.currentScript.src) ? new URL(".", document.currentScript.src).href : "runner/";
   const LANG = { toml: "ini", py: "python", txt: "plaintext", json: "json", yaml: "yaml", yml: "yaml" };
@@ -164,7 +168,7 @@
       const t0 = performance.now();
       const amd = window.define; window.define = undefined; // keep Monaco's AMD loader from capturing pyodide.js
       try { await loadScript(PYODIDE + "pyodide.js", PYODIDE_SRI); } finally { window.define = amd; }
-      const py = await window.loadPyodide({ indexURL: PYODIDE });
+      const py = await window.loadPyodide({ indexURL: PYODIDE, packageBaseUrl: PYODIDE }); // packages from our host too, checked against pyodide-lock.json
       py.registerJsModule("lesson_key", { get: () => lessonKey });
       await py.loadPackage("micropip");
       const [env, standin, bedrock] = await Promise.all(["env.py", "standin_splitter.py", "browser_bedrock.py"].map((f) => getText(HERE + "py/" + f)));
@@ -174,7 +178,7 @@
       py.FS.writeFile(RUNNER + "browser_bedrock.py", bedrock);
       py.FS.writeFile(RUNNER + "checks.py", ex.src["checks.py"]);
       py.runPython('import sys; sys.path.insert(0, "' + RUNNER + '"); import env');
-      py.real = await py.runPythonAsync("await env.install()");
+      py.real = await py.runPythonAsync("await env.install(" + JSON.stringify(WHEELS) + ")");
       py.runPython("import checks");
       loadSecs = (performance.now() - t0) / 1000;
       return py;

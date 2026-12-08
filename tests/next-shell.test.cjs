@@ -79,7 +79,8 @@ test("outside source links pass only as new-tab, noopener anchors", () => {
 
 test("no outside hosts and no network calls beyond same-folder files", () => {
   for (const f of files) {
-    // the one outside host allowed is where the day videos are hosted, named in tools/media.json
+    // the one outside host allowed is our own R2 host, named in tools/media.json: the day videos, and the code
+    // runner's editor and Python under runtime/ (tools/runner-runtime/)
     let s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
     if (f.endsWith(".html")) s = withoutSourceLinks(s);
     // News keeps each story's article address in its source's "url" field (same yes as above); news.js renders it
@@ -93,13 +94,6 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     if (f === "brownfield-setup.js") {
       assert.equal((s.match(/https?:\/\//g) || []).length, 1, "brownfield-setup.js names one address");
       s = s.replace('var REPO = "https://github.com/fde-program/fde-pc-insurance-modernization";', 'var REPO = "";');
-    }
-    // The Week 2 code runner loads two pinned, hash-checked libraries from one CDN: the Monaco editor and the Pyodide
-    // Python runtime (next/runner/runner.js). Exactly these two addresses are allowed, nowhere else; Pyodide then fetches
-    // its own packages from the same host. Self-hosting them instead is an open question (see the runner PR).
-    if (f === "runner/runner.js") {
-      assert.equal((s.match(/https?:\/\//g) || []).length, 2, "runner.js names two addresses");
-      s = s.replace('"https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min"', '""').replace('"https://cdn.jsdelivr.net/npm/pyodide@314.0.8/"', '""');
     }
     assert.doesNotMatch(s, /https?:\/\//, f + " names an outside address");
     assert.doesNotMatch(s, /XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f + " opens a network channel");

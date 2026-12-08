@@ -48,15 +48,38 @@ test("the learner's key stays in page memory: no storage, cookies, globals or lo
   assert.match(js, /registerJsModule\("lesson_key", \{ get: \(\) => lessonKey \}\)/);
 });
 
-test("the runner reaches only the pinned CDN; the key goes only to Bedrock", () => {
+test("the runner reaches only our own host; the key goes only to Bedrock", () => {
+  const media = JSON.parse(fs.readFileSync(path.join(NEXT, "tools", "media.json"), "utf8")).base;
   const hosts = new Set((js.match(/https:\/\/[a-z0-9.-]+/g) || []).map((u) => u.slice(8)));
-  assert.deepEqual([...hosts], ["cdn.jsdelivr.net"]);
-  assert.match(js, /monaco-editor@0\.52\.2/);
-  assert.match(js, /pyodide@314\.0\.8/);
-  assert.match(js, /MONACO_SRI = "sha384-/);
-  assert.match(js, /PYODIDE_SRI = "sha384-/);
+  assert.deepEqual([...hosts], [new URL(media).host], "runner.js names only the lesson video host");
+  assert.match(js, /const RUNTIME = "https:\/\/videos\.jestercharles\.com\/runtime\/";/);
+  assert.match(js, /packageBaseUrl: PYODIDE/, "Pyodide packages come from our host, not Pyodide's default CDN");
+  for (const f of ["env.py", "standin_splitter.py"]) assert.doesNotMatch(read("runner/py/" + f), /https?:\/\//, f + " names no address");
   const py = read("runner/py/browser_bedrock.py");
   const pyHosts = new Set((py.match(/https:\/\/[^/"]+/g) || []));
   assert.deepEqual([...pyHosts], ["https://bedrock-runtime.{self.region}.amazonaws.com"]);
   assert.doesNotMatch(py, /print\(/);
+});
+
+test("runner.js, env.py and tools/runner-runtime/runtime.json pin the same files", () => {
+  const M = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "tools", "runner-runtime", "runtime.json"), "utf8"));
+  const media = JSON.parse(fs.readFileSync(path.join(NEXT, "tools", "media.json"), "utf8")).base;
+  assert.equal(M.host, media);
+  assert.equal(M.prefix, "runtime/");
+  const k = (name) => (js.match(new RegExp("const " + name + ' = (?:RUNTIME \\+ )?"([^"]+)"')) || [])[1];
+  assert.equal(k("MONACO"), M.monaco.dir + "min");
+  assert.equal(k("PYODIDE"), M.pyodide.dir);
+  assert.equal(k("WHEELS"), M.wheels.dir);
+  assert.equal(k("MONACO_SRI"), M.monaco.sri["min/vs/loader.js"]);
+  assert.equal(k("PYODIDE_SRI"), M.pyodide.sri["pyodide.js"]);
+  assert.ok(M.monaco.files.some((f) => f.path === "min/vs/loader.js") && M.pyodide.core.some((f) => f.path === "pyodide.js"));
+  const env = read("runner/py/env.py");
+  const pkgs = JSON.parse(env.match(/PYODIDE_PKGS = (\[[^\]]*\])/)[1]);
+  assert.deepEqual(pkgs, M.pyodide.packages.map((p) => p.name).filter((n) => n !== "micropip"));
+  const wheels = [...env.matchAll(/\("([^"]+\.whl)", "([0-9a-f]{64})"\)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(wheels, M.wheels.files.map((w) => [w.path, w.sha256]));
+  const all = [...M.monaco.files, ...M.pyodide.core, ...M.pyodide.packages, ...M.wheels.files];
+  for (const f of all) assert.match(f.sha256, /^[0-9a-f]{64}$/, f.path);
+  const mb = all.reduce((n, f) => n + f.size, 0) / 1e6;
+  assert.ok(mb > 25 && mb < 40, "about 33 MB in all, got " + mb.toFixed(1));
 });
