@@ -77,8 +77,7 @@ const DAYS = {
     next: { label: "Day 2: Tools & MCP", href: "w03d2.html", note: "Week 3, Tuesday. In the new design." } }, WEEK3),
   w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Tools & MCP",
     video: "Tools & MCP", boards: AGENT_BOARD("tools"),
-    // the policy lab's first paragraph (the bands) is reading; its Python popup stays on the current lesson
-    bridges: { "w03-policy-lab": { keep: 1, note: "The read-only Python lab for this policy" } },
+    // the policy lab is read whole: its Python sample comes over as the lab chapter's code sample (rewritten day)
     next: { label: "Day 3: The agent framework landscape", href: "w03d3.html", note: "Week 3, Wednesday. In the new design." } }, WEEK3),
   w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "The agent framework landscape",
     video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
