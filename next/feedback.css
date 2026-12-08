@@ -1,0 +1,71 @@
+/* feedback.css: the Feedback button and its sheet (feedback.js). Tokens from shell.css only.
+   Desktop: a panel under the top bar, right side. Under 640px: a sheet from the bottom.
+   The one orange thing here is Send. Motion is transform and opacity only, off under reduced motion. */
+
+.fb-open {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px;
+  border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface-1);
+  color: var(--text-muted); font: inherit; font-size: var(--t-small); cursor: pointer;
+  margin-left: 4px; touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.fb-open:active { transform: scale(0.97); }
+.fb-open svg { width: 16px; height: 16px; flex: none; }
+.fb-open .lbl { white-space: nowrap; }
+.fb-open[aria-expanded="true"] { color: var(--text); border-color: var(--control-line); }
+@media (hover: hover) and (pointer: fine) { .fb-open:hover { border-color: var(--control-line); color: var(--text); } }
+/* Under 640px the bar has no room: Send feedback sits at the end of the menu sheet instead (topnav.js). */
+@media (max-width: 639px) { .topbar.nm .fb-open { display: none; } }
+@media (max-width: 899px) {
+  .fb-open { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; border-color: transparent; background: transparent; margin-left: 0; }
+  .fb-open .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+.fb {
+  position: fixed; z-index: 70; top: calc(var(--header-h) + 8px); right: max(16px, env(safe-area-inset-right, 0px));
+  width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - var(--header-h) - 24px); overflow: auto; overscroll-behavior: contain;
+  background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-sheet); padding: 20px; color: var(--text);
+  transform-origin: top right; animation: fb-in var(--dur-ui) var(--ease-out);
+}
+.fb[hidden] { display: none; }
+.fb h2 { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
+.fb p { margin: 0 0 12px; text-wrap: pretty; }
+.fb-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.fb-kinds .chip { min-height: 44px; touch-action: manipulation; }
+.fb-fld { display: grid; gap: 6px; margin: 0; }
+.fb-fld > span { font-size: var(--t-label); font-weight: 600; }
+.fb-fld textarea {
+  width: 100%; min-height: 104px; resize: vertical; padding: 10px 12px; font: inherit; font-size: var(--t-small); line-height: 1.5;
+  color: var(--text); background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl);
+}
+.fb-fld textarea[aria-invalid="true"] { border-color: var(--accent); }
+.fb-count { font-size: var(--t-label); color: var(--text-muted); text-align: right; min-height: 1.2em; margin: 4px 0 0 !important; font-variant-numeric: tabular-nums; }
+.fb-ctx { margin: 8px 0 12px; }
+.fb-note { font-size: var(--t-label); color: var(--text-muted); line-height: 1.45; }
+.fb-status { font-size: var(--t-small); min-height: 0; }
+.fb-status:empty { margin: 0; }
+.fb-status[data-err] { color: var(--accent-ink); }
+.fb-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.fb-acts .btn { min-height: 44px; font-size: var(--t-small); padding: 0 18px; }
+.fb-done-t { font-size: var(--t-body); }
+.fb-done .linkish { display: inline-block; margin: 0 0 12px; }
+.fb-out p { color: var(--text-muted); }
+
+@keyframes fb-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes fb-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 639px) {
+  .fb {
+    top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 85dvh;
+    border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    animation: fb-up var(--dur-swap) var(--ease-sheet);
+  }
+  .fb-acts .btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb, .fb-open { animation: none; transition: none; }
+  .fb-open:active { transform: none; }
+}
+@media print { .fb, .fb-open { display: none !important; } }

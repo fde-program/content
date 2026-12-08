@@ -103,5 +103,9 @@
   .nm .topnav { order: 3; flex: 1 0 100%; margin: 0 0 0 -10px; overflow-x: auto; scrollbar-width: none; }
   .nm .topnav::-webkit-scrollbar { display: none; }
 }
+.nm-sheet .nm-fb {
+  display: flex; align-items: center; min-height: 44px; padding: 0 10px; margin-top: 4px; border: 0; border-top: 1px solid var(--hairline);
+  background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; border-radius: 0;
+}
 @media (prefers-reduced-motion: reduce) { .nav-trigger svg.chev, .nm-sheet summary svg.chev { transition: none; } }
 @media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }
