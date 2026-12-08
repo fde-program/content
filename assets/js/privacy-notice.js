@@ -31,6 +31,7 @@
     // PENDING: once Codex's "improve the model" setting is off for platform-triggered
     // reviews, add that here (and in next/privacy.html).
     ["Your code", "your fork lives in the program's GitHub organization and is public. The platform can read its commits, changed files and pull requests to track your weekly progress and to show your client lead what you've built. Code reviews on your pull requests run with OpenAI Codex."],
+    ["Feedback button", "what you send with the Feedback button goes on the program's public GitHub issue board, with the page and section you were on but without your name, email or code. The site removes text that looks like an email address, phone number, key or your own name before filing it. A private note linking the report to you, for trainers only, is deleted with the rest of your data."],
     ["Voice answers", "speaking an answer uses your browser's speech recognition. In Chrome, that sends the audio to Google."],
     ["Your browser", "the site keeps your sign-in and progress in your browser's local storage. It sets no cookies and runs no ads or analytics."],
     ["Please don't share", "passwords, keys, real client or company data, or personal details about anyone, in chats or in your repo."],

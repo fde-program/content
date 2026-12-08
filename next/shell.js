@@ -371,6 +371,13 @@
     loadTopnav();
     loadAsk();
     footPrivacy();
+    loadFeedback();
+  }
+  /* Feedback: the shared Feedback button (feedback.css, feedback.js) in the top bar of every page. */
+  function loadFeedback() {
+    if (document.body.hasAttribute("data-no-feedback") || !document.querySelector("header.topbar .topbar-in")) return;
+    var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "feedback.css"; document.head.appendChild(l);
+    var s = document.createElement("script"); s.src = SHELL_BASE + "feedback.js"; document.body.appendChild(s);
   }
   /* Every page footer links the privacy notice (privacy.html, beside this file). */
   function footPrivacy() {

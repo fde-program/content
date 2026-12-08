@@ -2,7 +2,8 @@
    It enhances the bar each page already has, so pages keep working without it:
      Resources  opens a three-column menu of every program page (no scrolling the hub to find one).
      Client     opens this week's client lead: chat and email with a red count of new messages, and the week's ask.
-     Phone      under 640px the links fold into a menu sheet; a chat icon carries the client count.
+     Phone      under 640px the links fold into a menu sheet; a chat icon carries the client count. The sheet ends with
+                Send feedback when feedback.js is on the page.
    Counts come from the client lead service (fde-backend: GET /leads/unread), only for a signed-in learner and only
    while the lead page is switched on (open-weeks.js sets FDE_LEAD_PAGE). Any failure just hides the numbers.
    The lead page clears them (POST /leads/seen) and fires "fde-lead-seen" when it does.
@@ -133,6 +134,14 @@
       if (key) sheet.appendChild(section(key, keepOpen[key]));
       else if (n.tagName === "A") { var a = el("a", null, n.textContent); a.href = n.getAttribute("href"); if (n.getAttribute("aria-current")) a.setAttribute("aria-current", n.getAttribute("aria-current")); sheet.appendChild(a); }
     });
+    // On phones the Feedback button (feedback.js) lives here, since the bar has no room for it.
+    if (window.FDE_feedback) {
+      var fb = el("button", "nm-fb", "Send feedback");
+      fb.type = "button";
+      fb.setAttribute("data-fb-trigger", "");
+      fb.addEventListener("click", function () { setOpen(null); window.FDE_feedback.open(); });
+      sheet.appendChild(fb);
+    }
     paint();
   }
   function section(key, isOpen) {
@@ -304,6 +313,7 @@
 
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(false); });
     document.addEventListener("fde-lead-seen", function () { refresh(true); });
+    document.addEventListener("fde-feedback-ready", fillSheet);
     refresh(true);
     window.FDE_TOPNAV_READY = true;
     try { document.dispatchEvent(new CustomEvent("fde-topnav-ready")); } catch (e) {}
