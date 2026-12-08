@@ -38,15 +38,14 @@
         <div class="meta">
           <span><b>Week 3</b> · Day 5</span>
           <span>Agents in Production</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~10 min read · 2 interactions · 6-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, two interactions, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~10 min read · 2 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path, with reading, diagram, two interactions and the check, fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 2 interactions · 6-Q check</span>
+          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path, with reading, diagram, two interactions and the check, fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 2 interactions · 6-Q check</span>
         </div>
-        <p class="summary">All week you've built up to this: a single agent a client would actually let near their
-        systems. Today we assemble one end to end with <strong>LangChain 1.0</strong> — <code>create_agent</code> for the
-        loop, <strong>middleware</strong> for every production concern, <code>response_format</code> for structured
-        output, and <strong>MCP</strong> to bridge in real tools. The panel on the right builds that agent piece by piece,
-        in the same order you'd build it at a client. By the end you can name every layer between a user's message and a
-        governed, auditable answer — and defend why each one is there.</p>
+        <p class="summary">All week you have built up to this: a single agent a client would let near their systems.
+        Today you assemble one end to end with <strong>LangChain 1.0</strong>: <code>create_agent</code> for the loop,
+        <strong>middleware</strong> for each production concern, <code>response_format</code> for structured output, and
+        <strong>MCP</strong> to bring in real tools. By the end you can name every layer between a user's message and a
+        governed, traced answer, and say why each one is there.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: submit the instrumented single-agent fixture, walkthrough, hooks retro, failure-attribution evidence, and two-audience readout.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Attribute one synthetic failed run to retrieval, planning, model, tool, policy, or transport.</p><details><summary>Check your reasoning</summary><p>Use the trace and structured log to name the failing span, owner, evidence, and next safe action.</p></details></section></noscript>
@@ -55,365 +54,368 @@
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">The whole game</div>
         <h2>An agent is a model calling tools in a loop</h2>
-        <p>Strip away the hype and an agent is almost embarrassingly simple to define: it is
-        <strong>"a model calling tools in a loop until a given task is complete."</strong> The model looks at the current
-        state, decides whether to call a tool, the runtime executes that tool and feeds the result back, and the model
-        looks again. It keeps going until it decides no more tool calls are needed, then returns a final answer. That loop
-        — model, tool, result, model — is the entire mechanism. Everything else today is <em>governance</em> wrapped
-        around it.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: create_agent, the 1.0 stability promise, and the LangGraph runtime</summary>
-        <p>In LangChain 1.0, the high-level factory that builds this loop for you is <code>create_agent</code>. It went
-        GA on <strong>October 22, 2025</strong>, and it shipped with a stability commitment the team stated plainly: no
-        breaking changes until 2.0. That matters more than it sounds when you're an FDE. You're recommending a framework
-        a client will build on for years, and "we promise not to break your imports for a major version" is exactly the
-        kind of assurance that turns a demo into a production decision. <code>create_agent</code> is built on the
-        <strong>LangGraph runtime</strong> underneath, so you inherit durable execution, state, and streaming without
-        hand-writing a graph.</p>
-        </details>
-        <p>Hold the loop picture for the rest of the day. When we add middleware, we're hooking into <em>moments in this
-        loop</em>. When we add structured output, we're shaping <em>what the loop returns</em>. When we add MCP, we're
-        changing <em>where the tools come from</em>. The loop is the spine; you're about to learn its vertebrae.</p>
+        <p>LangChain defines an agent as <strong>"a model calling tools in a loop until a given task is complete."</strong>
+        The model reads the state and decides whether to call a tool. The runtime runs the tool and feeds the result back.
+        The model looks again, and when it needs no more calls, it returns a final answer.</p>
+        <p>That loop is the whole mechanism. Everything else today is <em>governance</em> wrapped around it. Middleware
+        hooks into <em>moments in the loop</em>. Structured output shapes <em>what the loop returns</em>. MCP changes
+        <em>where the tools come from</em>.</p>
       </section>
 
-      <section class="step" data-diagram="1" data-step="1">
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: create_agent, the 1.0 stability promise, and LangGraph · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>create_agent, the 1.0 stability promise, and LangGraph</h2>
+        <p><em>Read this if a client asks why you would bet a multi-year build on this framework.</em></p>
+        <p>In LangChain 1.0, the factory that builds the loop for you is <code>create_agent</code>. LangChain 1.0 went
+        GA on <strong>October 22, 2025</strong>, with a plain stability commitment: no breaking changes until 2.0.</p>
+        <p>That matters when you are the one recommending it. A client will build on your choice for years, and "we won't
+        break your imports for a major version" is the kind of assurance that turns a demo into a production
+        decision.</p>
+        <p><code>create_agent</code> runs on the <strong>LangGraph runtime</strong>, so you inherit durable execution,
+        state and streaming without hand-writing a graph. When you need explicit control of the graph later, you drop
+        down to LangGraph itself.</p>
+        </div>
+      </details>
+
+      <section class="step" data-diagram="0" data-step="1">
         <div class="tag">The factory</div>
-        <h2>create_agent in four arguments</h2>
-        <p>Here's the minimal shape. You import the factory, hand it a model, some tools, and a system prompt, and you
-        get back a runnable agent you can <code>invoke</code> (or <code>ainvoke</code> for async):</p>
-        <p style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
+        <h2>create_agent: three arguments make a working agent</h2>
+        <p>Hand the factory a model, some tools and a system prompt, and you get back an agent you run with
+        <code>invoke</code>, or <code>ainvoke</code> for async.</p>
+        <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
 
 agent = create_agent(
     model="anthropic:claude-sonnet-5-5",
     tools=[search, lookup_order],
     system_prompt="You are a support agent. Always cite order IDs.",
 )
-result = agent.invoke({"messages": [{"role": "user", "content": "Where is order 8812?"}]})</p>
-        <p>Read the signature like an FDE. The <strong>model</strong> argument accepts either a provider-qualified string —
-        this lesson uses the pinned current ID <code>"anthropic:claude-sonnet-5-5"</code> — or an
-        already-initialized model instance, so you can swap providers by editing one string, or pass a fully
-        configured client when you need custom auth or a proxy. <strong>Tools</strong> is your list of callables, and
-        <strong>system prompt</strong> takes a string or a message object. Then come three arguments that separate a
-        toy from a product: <strong>middleware</strong>, <strong>response format</strong>, and the pair of
-        persistence arguments. Those first three lines make a demo. The rest of today is the other three.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the FDE value in one factory call</summary>
-        <p>This is the FDE value in one factory call. A junior engineer wires a raw model-plus-tools loop by hand and
-        reinvents retries, limits, and logging badly. You reach for the factory that already has the extension points and
-        spend your time on the client's actual policy — what's allowed, what needs a human, what must be redacted.</p>
-        </details>
-        <div class="ix-agent" data-core-interaction data-id="w03d5-createagent" data-steer="1" data-steer-system="1"
-          data-tools="lookup_order · lookup_customer · calculator"
-          data-system="You are a support agent. Use the tools to ground every fact — never guess an order, customer, or number you can look up. Answer in one or two short sentences."
-          data-presets='[{"label":"create_agent, one message","goal":"A customer is asking about order A1002 — what did they buy and what tier of support are they entitled to?","tool_choice":"auto","system":"You are a support agent. Use the tools to ground every fact — never guess an order, customer, or number you can look up. Answer in one or two short sentences."}]'></div>
+result = agent.invoke({"messages": [{"role": "user", "content": "Where is order 8812?"}]})</pre>
+        <p>The <strong>model</strong> argument takes a provider-qualified string, such as the pinned ID
+        <code>"anthropic:claude-sonnet-5-5"</code>, so swapping providers is a one-line edit. It also takes a model
+        instance you set up yourself, for custom auth or a proxy. <strong>Tools</strong> is a list of callables, and the
+        <strong>system prompt</strong> is a string or a message object.</p>
+        <p>Those three make a demo. Three more make a product: <strong>middleware</strong>, <strong>response
+        format</strong>, and the persistence pair, a <strong>checkpointer</strong> and a <strong>store</strong>. So you
+        don't rebuild retries, limits and logging by hand. You spend your time on the client's policy: what is allowed,
+        what needs a human, what must be redacted.</p>
       </section>
+      <div class="ix-agent" data-core-interaction data-id="w03d5-createagent" data-steer="1" data-steer-system="1"
+        data-tools="lookup_order · lookup_customer · calculator"
+        data-system="You are a support agent. Use the tools to ground every fact — never guess an order, customer, or number you can look up. Answer in one or two short sentences."
+        data-presets='[{"label":"create_agent, one message","goal":"A customer is asking about order A1002 — what did they buy and what tier of support are they entitled to?","tool_choice":"auto","system":"You are a support agent. Use the tools to ground every fact — never guess an order, customer, or number you can look up. Answer in one or two short sentences."}]'></div>
 
-      <section class="step" data-diagram="2" data-step="2">
+      <section class="step" data-diagram="0" data-step="2">
         <div class="tag">The primitive</div>
-        <h2>Middleware is how you customize the loop</h2>
-        <p>Now the idea that reorganizes everything. In LangChain 1.0, the customization primitive is
-        <strong>middleware</strong>: "each piece handles one concern, hooks into the agent loop at the right moment, and
-        composes freely." That sentence is worth reading twice, because it's a design philosophy, not just an API. Instead
-        of a giant configurable agent with fifty flags, you get a small loop plus a stack of single-purpose pieces you
-        snap on.</p>
-        <p>The categories the docs call out map cleanly onto the production concerns you've been meeting all week:
-        <strong>execution environment</strong> (sandboxing, filesystem, shell), <strong>context management</strong>
-        (summarizing or editing history before it overflows — the Week 1 window problem, solved as a component),
-        <strong>fault tolerance</strong> (retries, fallbacks, call limits), <strong>guardrails</strong> (PII handling,
-        input/output validation), and <strong>human steering</strong> (pausing for approval). Each of those is a concern a
-        client will name in the first requirements meeting. Middleware gives you a place to put each answer.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why one concern per piece pays off</summary>
-        <p>The payoff for you is separation. When the client says "actually, also mask customer emails," you add one PII
-        middleware — you don't reopen the tool code or the prompt. When they say "cap it at five tool calls so a runaway
-        loop can't rack up a bill," that's another single piece. Concerns stay decoupled, they compose in a predictable
-        order, and you can point at each one in a review and say what it does and why it's there.</p>
-        </details>
-      </section>
-
-      <details class="deep" data-core="optional"><summary>Optional depth: all six middleware hook points</summary>
-      <section class="step" data-diagram="3" data-step="3">
-        <div class="tag">The hooks</div>
-        <h2>Six moments where you can intervene</h2>
-        <p>A piece of middleware intervenes at named moments in the loop. The verified hooks are:</p>
+        <h2>Middleware: one concern per piece</h2>
+        <p>You customize the loop with <strong>middleware</strong>: a small loop plus a stack of single-purpose pieces,
+        instead of one giant agent with fifty flags. In the docs' words, "each piece handles one concern, hooks into the
+        agent loop at the right moment, and composes freely."</p>
+        <p>The docs name five kinds, each a concern clients raise in the first requirements meeting.</p>
         <ul>
-          <li><strong>before agent</strong> — once, before the run starts.</li>
-          <li><strong>before model</strong> — every time, just before the model is called.</li>
-          <li><strong>wrap model call</strong> — around the model call, seeing the request and the response and able
-          to modify either.</li>
-          <li><strong>after model</strong> — right after the model responds.</li>
-          <li><strong>wrap tool call</strong> — around each tool execution.</li>
-          <li><strong>after agent</strong> — once, when the run ends.</li>
+          <li><strong>Execution environment</strong>: sandboxing, filesystem and shell.</li>
+          <li><strong>Context management</strong>: summarizing or editing history before the window overflows.</li>
+          <li><strong>Fault tolerance</strong>: retries, fallbacks and call limits.</li>
+          <li><strong>Guardrails</strong>: PII handling and input or output checks.</li>
+          <li><strong>Human steering</strong>: pausing for a person's approval.</li>
         </ul>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why the powerful behaviours live in the wrappers — and when you write a hook yourself</summary>
-        <p>The naming tells you the shape. The before and after hooks are one-way observation-and-edit points: read the
-        state, tweak it, move on. The wrapping hooks are two-sided — they surround a call, so they can short-circuit
-        it, retry it, or transform both what goes in and what comes out. That is why the powerful production
-        behaviours live in the wrappers: a retry needs to <em>catch</em> the call and re-run it, a fallback needs to
-        <em>replace</em> a failed model with another, and an approval gate needs to <em>pause</em> before the tool
-        actually fires. The before-model hook is where history summarization slots in — trim the context right before
-        it is handed over.</p>
-        <p>You rarely write these by hand at first, and that's the point of the next step: the framework ships the common
-        ones already built. But knowing the six hook names means that when a client has a truly bespoke rule — "log every
-        tool call to our SIEM with the tenant ID attached" — you know exactly which hook to reach for
-        (<code>wrap_tool_call</code>) and that it'll compose cleanly with everything else on the stack.</p>
-        </details>
+        <p>The payoff is separation. "Also mask customer emails" means one more PII piece, not a change to the tool code or
+        the prompt.</p>
       </section>
 
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">The hooks</div>
+        <h2>Six hooks: where middleware plugs into the loop</h2>
+        <p>Middleware runs at six named moments in the loop, its hooks.</p>
+        <ul>
+          <li><code>before_agent</code>: once, before the run starts.</li>
+          <li><code>before_model</code>: every time, just before the model is called.</li>
+          <li><code>wrap_model_call</code>: around the model call, able to change the request or the response.</li>
+          <li><code>after_model</code>: right after the model responds.</li>
+          <li><code>wrap_tool_call</code>: around each tool execution.</li>
+          <li><code>after_agent</code>: once, when the run ends.</li>
+        </ul>
+        <p>The before and after hooks read the state, adjust it and move on. The wrap hooks surround a call, so they can
+        skip it, retry it, or change what goes in and out. That is why retries, fallbacks and approval gates live in the
+        wrappers, and summarization sits in <code>before_model</code>.</p>
+        <p>The common hooks ship ready-made. But when a client wants every tool call logged to their SIEM with the tenant
+        ID, you know the hook: <code>wrap_tool_call</code>.</p>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="4">
+        <div class="tag">Batteries included</div>
+        <h2>Built-in middleware for the risky parts</h2>
+        <p>LangChain ships middleware for the concerns that make agents scary in production.</p>
+        <p><strong>HumanInTheLoopMiddleware</strong> pauses the agent <em>before</em> a high-stakes tool call so a person
+        can <strong>approve, edit or reject</strong> it. It is the key control for an agent that can spend money, email
+        customers or write to a database: "refunds over $100 wait for a human click."</p>
+        <p><strong>SummarizationMiddleware</strong> hooks <code>before_model</code> and compresses history before it
+        overflows the context window. <strong>PIIMiddleware</strong> finds sensitive data and can <strong>mask, redact or
+        hash</strong> it. By default it checks only user input, before the model call. Model outputs and tool results each
+        need their own flag, a national ID number needs a custom detector, and anything you log before the model call
+        still sees the raw input.</p>
+        <p>For cost and resilience, <strong>ToolCallLimitMiddleware</strong> and <strong>ModelCallLimitMiddleware</strong>
+        cap how often the loop can fire. <strong>ModelFallbackMiddleware</strong> swaps to a backup model on error, and
+        <strong>ToolRetryMiddleware</strong> re-runs a flaky tool. Before you write custom middleware, check for a
+        class.</p>
+        <button class="code-cta" type="button" data-modal="code-w03d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· approval_gate.py</span></button>
+      </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: Stack order, and pauses that survive a restart · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Stack order, and pauses that survive a restart</h2>
+        <p><em>Read this before you review a client's middleware stack: the same pieces in a different order give a
+        different guarantee.</em></p>
+        <p>Middleware composes freely, but composition has an order. Because the wrap hooks surround a call, the pieces
+        form nested shells around the loop. The first middleware on the stack is the outermost shell; the last sits
+        closest to the model. A request passes inward through each piece, reaches the model or the tool, then passes back
+        out.</p>
+        <p>Take one support turn with four pieces.</p>
+        <ul>
+          <li><b>PIIMiddleware</b> masks the customer's email on the way in, so nothing downstream sees the raw value.</li>
+          <li><b>SummarizationMiddleware</b> trims long history before the model is called.</li>
+          <li><b>HumanInTheLoopMiddleware</b> pauses at the refund call for approve, edit or reject.</li>
+          <li><b>ToolCallLimitMiddleware</b> caps the loop at, say, six tool calls, so a stuck agent can't spin.</li>
+        </ul>
+        <p>Put PII redaction outermost and it protects everything inside it. Put it innermost, after the model has already
+        seen the raw data, and you have defeated the point. For each guardrail, ask whether it runs early enough to protect
+        what it needs to.</p>
+        <p>The approval pause is durable, not a blocking sleep. It goes through the LangGraph runtime's persistence: the
+        run's state is checkpointed and can wait minutes, hours or a process restart for the decision. On resume, the
+        interrupted node re-runs from the top, so keep side effects after <code>interrupt()</code>. That is why the
+        persistence arguments matter.</p>
+        </div>
       </details>
 
-      <details class="deep" data-core="optional"><summary>Optional depth: built-in middleware catalog</summary>
-      <section class="step" data-diagram="4" data-step="4">
-        <div class="tag">Batteries included</div>
-        <h2>The production middleware you didn't have to write</h2>
-        <p>Here's where the framework earns its keep. LangChain ships a shelf of built-in middleware for exactly the
-        concerns that make agents scary in production. Three you'll reach for constantly:</p>
-        <p><strong>Human-in-the-loop middleware</strong> pauses the agent <em>before</em> a high-stakes tool call and
-        surfaces it to a person to <strong>approve, edit, or reject</strong>. This is the single most important control
-        for an agent that can spend money, email customers, or write to a database. "The agent can issue refunds, but
-        anything over $100 waits for a human click" is a one-line policy that turns an unshippable capability into a
-        shippable one.</p>
-        <p><strong>Summarization middleware</strong> hooks the before-model moment and compresses conversation history
-        before it overflows the context window — the Week 1 eviction failure, prevented as a component instead of
-        discovered as a production bug. <strong>PII middleware</strong> detects sensitive data and can
-        <strong>mask, redact, or hash</strong> it. By default it checks only user input before the model call;
-        model outputs and tool results each need their flag turned on. A national ID number needs a custom detector,
-        and anything you log before the model call still sees the raw input.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: fault tolerance, cost limits, and the rest of the shelf</summary>
-        <p>Behind those sit the fault-tolerance and cost-control classes. Two limit middlewares cap how many times the model
-        or the tools can be called — your runaway-bill insurance. A fallback middleware swaps to a backup model when
-        the primary errors, and a retry middleware re-runs a flaky tool. There is more on the shelf: a to-do list
-        manager, an LLM-driven tool selector, a context editor, a shell tool, and others. But the reflex to build is
-        this: <strong>before you write custom middleware, check whether the concern already has a class.</strong> Most
-        of the standard production worries do.</p>
-        </details>
-        <button class="code-cta" type="button" data-modal="code-w03d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· approval_gate.py</span></button>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): pick the middleware for a nervous Legal team</summary>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: Practice: pick the middleware for a nervous Legal team · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Practice: pick the middleware for a nervous Legal team</h2>
+        <p><em>Try this to check you can map a client's fear to the right built-ins.</em></p>
         <div class="ix-predict"
           data-q="A client wants to let their support agent process refunds, but Legal is terrified it'll refund $10,000 by mistake and email customers unprompted. Name the two built-in middleware you'd reach for first, and what each does."
-          data-a="<b>HumanInTheLoopMiddleware</b> — pause before the high-stakes refund/email tool calls so a human can <b>approve, edit, or reject</b> them (small refunds can auto-pass; large ones wait for a click). And <b>ToolCallLimitMiddleware</b> (or ModelCallLimitMiddleware) — cap how many times the loop can fire so a runaway agent can't issue a hundred refunds or rack up a huge bill. Neither requires touching the tool code or the prompt: you snap them onto the middleware stack. That's the whole point of the primitive — governance as composable components.">
+          data-a="<b>HumanInTheLoopMiddleware</b> pauses before the high-stakes refund and email tool calls so a human can <b>approve, edit, or reject</b> them (small refunds can auto-pass; large ones wait for a click). <b>ToolCallLimitMiddleware</b> (or ModelCallLimitMiddleware) caps how many times the loop can fire, so a runaway agent can't issue a hundred refunds or rack up a huge bill. Neither touches the tool code or the prompt: you snap them onto the middleware stack. That is the point of the primitive: governance as composable components.">
         </div>
-        </details>
-      </section>
-
+        </div>
       </details>
 
-      <section class="step" data-diagram="5" data-step="5">
+      <section class="step" data-diagram="0" data-step="5">
         <div class="tag">Shaping the output</div>
         <h2>response_format folds structure into the loop</h2>
-        <p>A production agent almost never wants a free-text blob back — it wants a <em>typed object</em> your code can act
-        on: <code>{ order_id, status, refund_approved, reason }</code>. The naive way to get that is a second LLM call
-        after the agent finishes, asking it to reformat its answer as JSON. That's an extra round trip: more latency, more
-        cost, more to break.</p>
-        <p>The <strong>response format</strong> argument folds structured output <em>into the main model-and-tools
-        loop</em> instead. You pass it a <strong>Pydantic model</strong>, which is the usual choice, or one of two
-        strategy objects when you need to control how the structure is enforced; raw schemas get wrapped
-        automatically based on what the model supports. Because it is part of the same loop, the LangChain team's
-        framing is precise: integrating structured output this way reduces latency and cost by <strong>"eliminating
-        extra LLM calls."</strong> You define the shape once, as a type, and the agent returns something that already
-        matches it.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: structured output as the seam into real workflows</summary>
-        <p>The FDE angle: structured output is the seam between the agent and the rest of the system. A support agent whose
-        answer is a validated object can drive a real workflow — flip a ticket status, trigger a refund, update a CRM —
-        with no brittle string-parsing in between. Free text impresses in a demo; a typed contract is what lets the agent
-        become a step in an actual business process. Getting the structure for free inside the loop, rather than paying
-        for a second call to bolt it on, is the kind of quiet efficiency a client notices on the invoice.</p>
-        </details>
-        <details class="deep" data-core="optional">
-          <summary>Practice (optional): run it with and without a typed result</summary>
+        <p>A production agent rarely wants free text back. It wants a <em>typed object</em> your code can act on, such as
+        <code>{ order_id, status, refund_approved, reason }</code>. The naive way is a second LLM call that reformats the answer as
+        JSON: more latency, more cost, more to break.</p>
+        <p>The <strong>response format</strong> argument folds structured output <em>into the main loop</em> instead. You
+        usually pass a <strong>Pydantic model</strong>. When you need to control how the structure is enforced, you pass a
+        <code>ToolStrategy</code> or a <code>ProviderStrategy</code>, and a raw schema is wrapped for you based on what the
+        model supports. The LangChain team says this cuts latency and cost by <strong>"eliminating extra LLM
+        calls."</strong> You define the shape once, and the answer already matches it.</p>
+      </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="5">
+        <summary>Deeper: Structured output is the seam into real workflows · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Structured output is the seam into real workflows</h2>
+        <p><em>Read this if a client asks why typed output matters more than a nicer answer.</em></p>
+        <p>Structured output is the seam between the agent and the rest of the system. A support agent whose answer is a
+        validated object can drive a real workflow: flip a ticket status, trigger a refund, update a CRM. Nothing parses
+        strings in between.</p>
+        <p>Free text impresses in a demo. A typed contract is what lets the agent become a step in an actual business
+        process. And getting the structure inside the loop, rather than paying for a second call to bolt it on, is the
+        kind of quiet saving a client notices on the invoice.</p>
+        </div>
+      </details>
+      <details class="deep" data-core="optional">
+        <summary>Practice (optional): run it with and without a typed result</summary>
         <div class="ix-agent" data-id="w03d5-structured"
           data-tools="lookup_order · lookup_customer · record_ticket"
           data-presets='[{"label":"With response_format (typed object)","goal":"Resolve this ticket: the customer is asking about the status of order A1002. Look up what you need, then record the resolved ticket.","tool_choice":"auto","system":"You are a support agent with a lookup_order tool and a record_ticket tool. First look up any facts you need. You MUST finish by emitting the resolved ticket as a structured record_ticket call — never a prose reply."},{"label":"Without (free text you must parse)","goal":"Resolve this ticket: the customer is asking about the status of order A1002. Look up what you need, then tell me the resolution.","tool_choice":"auto","system":"You are a support agent. Look up any facts you need, then reply in prose. Do not call record_ticket."}]'></div>
-        </details>
-      </section>
-
-      <details class="deep" data-core="optional"><summary>Optional depth: MCP client integration mechanics</summary>
-      <section class="step" data-diagram="6" data-step="6">
-        <div class="tag">Real tools</div>
-        <h2>MCP bridges the agent into real systems</h2>
-        <p>So far the tools were Python functions you wrote. In production, the useful tools already live somewhere — in a
-        database service, an internal API, a filesystem server — and increasingly they're exposed through the
-        <strong>Model Context Protocol (MCP)</strong>, the open standard for connecting agents to tools and data. The
-        bridge from MCP into LangChain is <strong><code>MCPAdapter</code></strong>, from the
-        <code>langchain.mcp</code> namespace (beta, installed as <code>langchain[mcp]&gt;=1.4.0</code>). It replaced the
-        standalone <code>langchain-mcp-adapters</code> package, which is no longer maintained — so when you meet
-        <code>MultiServerMCPClient</code> in an older client codebase, read it as the legacy name for this same bridge.
-        You point the adapter at one or more MCP servers, and it hands you back LangChain tools:</p>
-        <p style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.mcp import MCPAdapter
-
-async with MCPAdapter({"mcpServers": {...}}) as adapter:
-    tools = await adapter.list_tools()     # → LangChain tools
-agent = create_agent(model, tools)         # drop them straight in</p>
-        <p>The client's tool-listing call returns ordinary LangChain tools, so they pass straight into
-        <code>create_agent</code> exactly like your hand-written ones — the agent cannot tell the difference. One
-        important detail for reasoning about behaviour and cost: the tools are <strong>stateless by default</strong>.
-        Each tool invocation opens a <em>fresh</em> session, runs the call, and releases it. That is simple and robust,
-        but if you need one connection held open across several calls, you keep the adapter's context open while the
-        agent runs.
-        Knowing that default is how you answer "why does each tool call reconnect?" without guessing.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: tool errors — recover or halt?</summary>
-        <p>There is also error handling worth pinning down before an incident rather than during one. By default, when one
-        of these tools reports an error, the failure comes back to the model as a tool message marked with an error
-        status — so the agent can <em>read the error and retry or adapt</em>, which is usually what you want. A broken
-        connection is different: transport failures raise an exception and stop the loop. In the current adapter that
-        split is fixed behavior (the old <code>handle_tool_errors</code> flag is gone), so if the client's risk posture
-        says a tool error must halt the run loudly for a human, you enforce that in your own code — a
-        <code>wrap_tool_call</code> middleware that raises on an error result is the natural home.</p>
-        </details>
-      </section>
-
       </details>
 
-      <section class="step" data-diagram="7" data-step="7">
-        <div class="tag">The wire</div>
-        <h2>stdio vs. Streamable HTTP: pick the transport</h2>
-        <p>MCP defines two standard transports, and choosing between them is a real FDE decision. The
-        <strong>latest published revision, 2026-07-28</strong>, retains <strong>stdio</strong> and
-        <strong>Streamable HTTP</strong> — the latter replacing deprecated HTTP+SSE from the 2024 spec. The
-        2025-11-25 initialization-based revision remains a widely deployed baseline. In LangChain's adapter, the transport
-        is inferred from the target you give it.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: stdio vs. Streamable HTTP in detail, including the security homework</summary>
-        <p><strong>stdio</strong> launches the MCP server as a <em>local subprocess</em> and talks JSON-RPC over its
-        stdin/stdout (newline-delimited, no embedded newlines). You configure it like
-        <code>{"command": "python", "args": [...]}</code>. The spec says clients
-        <em>SHOULD</em> support stdio whenever possible — it's the natural fit for a tool server that runs on the same box
-        as the agent: a local database adapter, a filesystem tool, a CLI wrapper. No network, no ports, no auth to
-        misconfigure.</p>
-        <p><strong>Streamable HTTP</strong> targets a <em>remote</em> endpoint — a single URL, configured by its <code>url</code>, that handles both POST and GET with optional streaming. Use it when the tool server is a
-        shared service other teams also call. But it comes with security homework the specification makes normative:
-        servers <strong>must validate the origin header</strong> and <strong>should bind to localhost</strong> when
-        running locally, both to defend against DNS-rebinding attacks. (The optional session header you may see in
-        older hosts belongs to the 2025-11-25 baseline; the stateless 2026-07-28 revision removes it.) When a client asks "is exposing this tool server over HTTP safe?", <em>that</em> is your
-        checklist — origin validation and binding scope, not vibes. Local subprocess tool means standard I/O; shared
-        network service means streamable HTTP with the security requirements actually met.</p>
-        </details>
+      <section class="step" data-diagram="0" data-step="6">
+        <div class="tag">Real tools</div>
+        <h2>MCPAdapter brings existing tools into the agent</h2>
+        <p>At a client, the useful tools already live somewhere: a database service, an internal API, a filesystem
+        server. More and more are exposed through the <strong>Model Context Protocol (MCP)</strong>, the open standard for
+        connecting agents to tools and data.</p>
+        <p>LangChain's bridge is <strong><code>MCPAdapter</code></strong> from <code>langchain.mcp</code>, in beta and
+        installed as <code>langchain[mcp]&gt;=1.4.0</code>. Point it at one or more MCP servers, and
+        <code>list_tools()</code> hands back ordinary LangChain tools. They drop straight into <code>create_agent</code>,
+        and the agent cannot tell them from yours.</p>
+        <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.mcp import MCPAdapter
+
+async with MCPAdapter({"mcpServers": {...}}) as adapter:
+    tools = await adapter.list_tools()     # LangChain tools
+agent = create_agent(model, tools)         # drop them straight in</pre>
+        <p>In older client code you will meet <code>MultiServerMCPClient</code> from the
+        <code>langchain-mcp-adapters</code> package. Read it as the legacy name for the same bridge. That package is no
+        longer maintained.</p>
       </section>
 
-      <section class="step extra" data-diagram="8" data-step="8">
-        <div class="tag">Putting it together · on your cloud</div>
-        <h2>What a production single agent actually is — and where its traces land</h2>
-        <p>Now stack the whole thing and look at it. A production single agent is <code>create_agent</code> at the core —
-        the model-and-tools loop on the LangGraph runtime — wrapped in a <strong>middleware stack</strong> that encodes the
-        client's policy (human approval on high-stakes actions, PII redaction, summarization to survive long sessions,
-        call limits and fallbacks for cost and resilience), returning a <strong>typed object</strong> via
-        <code>response_format</code> so it can drive real workflows, with its tools supplied by <strong>MCP servers</strong>
-        over the right transport. That's it. Four arguments to a factory and a shelf of composable pieces.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: every client worry gets a named home</summary>
-        <p>Notice what this buys you as an engineer. Every worry a client raises has a <em>named home</em>. "Can it spend
-        money without oversight?" → HITL middleware. "Will it leak customer data into logs?" → PII middleware. "What
-        happens on a long conversation?" → summarization. "What if a tool flakes?" → retry and fallback. "How does it
-        connect to our internal API?" → MCP client and the transport choice. You're no longer hand-waving; you're pointing
-        at layers. That legibility — being able to walk a stakeholder through exactly what stands between a user message
-        and an action — is a large part of what makes an agent <em>shippable</em> rather than just impressive.</p>
-        </details>
-        <p>One layer is still missing: seeing the stack run. Instrument early, before the first client demo, with
-        <strong>OpenTelemetry</strong> — each run becomes a trace, each model call and tool call a span. The
-        <strong>GenAI semantic conventions</strong> name those spans and attributes the same way whichever backend reads
-        them, and LangChain can emit them through OpenTelemetry instrumentation libraries. That is the backend-neutral
-        contract. The provider choice is the <strong>exporter target</strong>: where the spans land and which console
-        reads them. Open your path; the other cloud stays as an optional comparison.</p>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="6">
+        <summary>Deeper: Sessions and tool errors, the adapter's defaults · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Sessions and tool errors, the adapter's defaults</h2>
+        <p><em>Read this before an incident, so you know why each tool call reconnects and what stops the loop.</em></p>
+        <p>The tools hold no connection by default. Each tool call opens a fresh session, runs, and releases it, so one
+        agent run opens one session per tool call. That is simple and robust. If you need one connection held across
+        several calls, keep the adapter's context open while the agent runs.</p>
+        <p>Errors split in two. When a tool reports an error, it comes back to the model as a tool message with an error
+        status, so the agent can read it and retry or adapt. A broken connection is different: a transport failure raises
+        an exception and stops the loop.</p>
+        <p>That split is fixed behavior; the old <code>handle_tool_errors</code> flag is gone. If the client's risk
+        posture says a tool error must halt the run for a human, enforce it in your own code. A
+        <code>wrap_tool_call</code> middleware that raises on an error result is the natural home.</p>
+        </div>
+      </details>
+
+      <section class="step" data-diagram="0" data-step="7">
+        <div class="tag">The wire</div>
+        <h2>stdio or Streamable HTTP: pick the transport</h2>
+        <p>MCP has two standard transports, kept in the latest revision, <strong>2026-07-28</strong>, and in the widely
+        deployed 2025-11-25 one. <code>MCPAdapter</code> infers the transport from its target: a script path runs over
+        stdio, a URL over Streamable HTTP.</p>
+        <p><strong>stdio</strong> launches the MCP server as a <em>local subprocess</em> and talks JSON-RPC over its
+        standard input and output. It fits a tool server on the same machine as the agent: no network, no ports, no auth
+        to misconfigure.</p>
+        <p><strong>Streamable HTTP</strong> reaches a <em>remote</em> endpoint at a single URL. It fits a shared service
+        other teams also call, and it comes with homework the spec makes normative: servers <strong>must
+        validate the Origin header</strong> and <strong>should bind to localhost</strong> when running locally, both to
+        defend against DNS-rebinding attacks.</p>
+        <p>The rule: a local tool means stdio; a shared network service means Streamable HTTP, with those requirements
+        actually met.</p>
+      </section>
+
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="7">
+        <summary>Deeper: Inside the two transports, and which revision you are on · outside Core 30</summary>
+        <div class="w1-optional-body">
+        <h2>Inside the two transports, and which revision you are on</h2>
+        <p><em>Read this when you configure a server by hand or debug an older host.</em></p>
+        <p>Over stdio, messages are newline-delimited JSON-RPC, so a message never contains an embedded newline. In a
+        multi-server config you write a stdio server as <code>{"command": "python", "args": [...]}</code>. The spec says
+        clients <em>SHOULD</em> support stdio whenever possible.</p>
+        <p>An HTTP server is written with a <code>url</code> key and no transport key. In the
+        2026-07-28 revision each message is an HTTP POST to the one endpoint, answered with JSON or a request-scoped
+        stream of server-sent events. Streamable HTTP replaced the deprecated HTTP+SSE transport of the 2024 spec.</p>
+        <p>The 2026-07-28 revision is stateless. It drops the <code>initialize</code> handshake and the
+        <code>Mcp-Session-Id</code> header; a server that needs state across calls passes explicit handles as tool
+        arguments. So a session header in an older host means it speaks the 2025-11-25 baseline.</p>
+        </div>
+      </details>
+
+      <section class="step" data-diagram="0" data-step="8">
+        <div class="tag">Putting it together</div>
+        <h2>A production single agent, assembled</h2>
+        <p>Stack the pieces and look at the whole. A production single agent is <code>create_agent</code> at the core: the
+        model-and-tools loop on the LangGraph runtime. A <strong>middleware stack</strong> wraps it and encodes the
+        client's policy. It returns a <strong>typed object</strong> through <code>response_format</code>, and its tools
+        come from <strong>MCP servers</strong> over the right transport.</p>
+        <p>What this buys you is that every client worry has a <em>named home</em>.</p>
+        <ul>
+          <li>Spending money without oversight: human-in-the-loop middleware.</li>
+          <li>Customer data leaking: PII middleware.</li>
+          <li>Long conversations: summarization.</li>
+          <li>A flaky tool: retry and fallback.</li>
+          <li>Reaching an internal API: MCP and the transport choice.</li>
+        </ul>
+        <p>You can walk a stakeholder through exactly what stands between a user's message and an action. That is much
+        of what makes an agent shippable.</p>
+        <div class="callout mindset" data-core="optional">
+          <div class="k">FDE mindset</div>
+          <p>A client rarely rejects an agent because it isn't smart enough. They reject it because nobody can tell them
+          what it will and won't do, what happens when a tool fails, or where the customer's data goes. A production
+          single agent isn't a smarter model. It is the <strong>same loop with every risk given a named, composable
+          home.</strong> Build the loop, then defend it layer by layer. That defense is the deliverable.</p>
+        </div>
+      </section>
+
+      <section class="step" data-diagram="0" data-step="8">
+        <div class="tag">On your cloud</div>
+        <h2>Trace every run, and choose where the spans land</h2>
+        <p>Instrument with <strong>OpenTelemetry</strong> before the first client demo. Each run becomes a trace, each model
+        and tool call a span. The <strong>GenAI semantic conventions</strong> name those spans the same way for every
+        backend, and LangChain emits them through instrumentation libraries. Your cloud picks only the <strong>exporter
+        target</strong>: where spans land and which console reads them.</p>
 
         <details class="cloud-block" data-cloud="aws" open>
           <summary><span class="cloud-tag">AWS</span>ADOT to CloudWatch and X-Ray<span class="cloud-role"></span></summary>
-          <p>On AWS the exporter is the <strong>AWS Distro for OpenTelemetry (ADOT)</strong>: AWS's supported
-          distribution of the upstream OpenTelemetry SDKs, auto-instrumentation agents, and collectors, sending traces and
-          metrics to <strong>AWS X-Ray</strong> and <strong>Amazon CloudWatch</strong>. For agents the destination is
-          <strong>AgentCore Observability</strong>: AgentCore emits OpenTelemetry-compatible telemetry, stores its metrics,
-          spans, and logs in CloudWatch, and CloudWatch-powered dashboards track session count, latency, token usage, and
-          error rates. The setup is three moves. Turn on <strong>CloudWatch Transaction Search</strong>,
-          a one-time setup, so spans are ingested. Add <code>aws-opentelemetry-distro</code> to the agent and start it
-          with <code>opentelemetry-instrument python main.py</code>. And keep the framework emitting GenAI-convention
-          spans — for LangChain, through a supported library such as OpenInference or OpenLLMetry. An agent hosted
-          outside the AgentCore runtime works too, with extra setup: AWS says to "use either the <strong>ADOT SDK</strong> or the
-          AWS Lambda Layer for OpenTelemetry," plus an agent log group. The spans are the
-          backend-neutral part; ADOT is what lands them in CloudWatch.</p>
+          <p>AWS uses the <strong>AWS Distro for OpenTelemetry (ADOT)</strong>, its supported build of OpenTelemetry,
+          which sends traces to <strong>AWS X-Ray</strong> and <strong>Amazon CloudWatch</strong>. For agents, the console
+          is <strong>AgentCore Observability</strong>, with CloudWatch dashboards for sessions, latency, token use and
+          errors.</p>
+          <p>Setup is three moves. Turn on <strong>CloudWatch Transaction Search</strong> once. Add
+          <code>aws-opentelemetry-distro</code> and start the agent with <code>opentelemetry-instrument python
+          main.py</code>. Keep LangChain emitting GenAI-convention spans through a library such as OpenInference. An agent
+          outside the AgentCore runtime also needs an agent log group, and sends with the <strong>ADOT SDK</strong> or the
+          Lambda layer for OpenTelemetry.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="aws">
             <div class="ix-k">✓ Practice · fix the export path</div>
-            <p class="ix-cloud-q">Your LangChain agent runs on Amazon ECS, outside the AgentCore runtime. A teammate ships
-            its spans through an ADOT Collector sidecar, and the CloudWatch generative AI observability page stays empty.
-            Following AWS's documentation, what do you change?</p>
+            <p class="ix-cloud-q">Your LangChain agent runs on Amazon ECS, outside the AgentCore runtime. Its spans go
+            through an ADOT Collector sidecar, and the CloudWatch generative AI page stays empty. What do you change?</p>
             <ol class="ix-cloud-options">
-              <li data-why="AgentCore and ADOT work in OpenTelemetry; there's no need to abandon OTel for a proprietary format.">Convert the spans to a proprietary X-Ray format, since CloudWatch can't read OpenTelemetry</li>
-              <li data-correct data-why="For agents outside the runtime, AWS's setup page names the ADOT SDK or the Lambda layer as the way to send telemetry; it documents no Collector path.">Instrument in-process with the ADOT SDK and opentelemetry-instrument instead of the Collector</li>
-              <li data-why="Agents hosted outside the AgentCore runtime can be observed; they need a few extra setup steps.">Move the agent into the AgentCore runtime, because agents outside it can't be observed</li>
-              <li data-why="The GenAI semantic conventions are what the frameworks emit and what AgentCore supports; dropping them removes the agent detail.">Strip the GenAI semantic-convention attributes so the spans look like plain HTTP traces</li>
+              <li data-why="AgentCore and ADOT work in OpenTelemetry; there's no need to abandon OTel for a proprietary format.">Convert the spans to a proprietary X-Ray format</li>
+              <li data-correct data-why="For agents outside the runtime, AWS's setup page names the ADOT SDK or the Lambda layer as the way to send telemetry; it documents no Collector path.">Instrument in-process with the ADOT SDK instead of the Collector</li>
+              <li data-why="Agents hosted outside the AgentCore runtime can be observed; they need a few extra setup steps.">Move the agent into the AgentCore runtime</li>
+              <li data-why="The GenAI semantic conventions are what the frameworks emit and what AgentCore supports; dropping them removes the agent detail.">Strip the GenAI convention attributes</li>
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Use the ADOT SDK, not the Collector.</strong> Same spans, same conventions — the documented
-              exporter path for agent observability is in-process, after Transaction Search is on.</p>
+              <p><strong>Use the ADOT SDK, not the Collector.</strong> Same spans, same conventions, sent in-process
+              once Transaction Search is on.</p>
             </details>
           </div>
         </details>
 
         <details class="cloud-block" data-cloud="gcp" open>
           <summary><span class="cloud-tag">GCP</span>OTLP to Cloud Trace<span class="cloud-role"></span></summary>
-          <p>On Google Cloud the spans land in <strong>Cloud Trace</strong>, part of Google Cloud Observability, and the
-          front door is the <strong>Telemetry (OTLP) API</strong> at <code>telemetry.googleapis.com</code> — an endpoint
-          that implements the OpenTelemetry Protocol itself. Google's recommended shape is an exporter that writes OTLP to
-          a Collector, which forwards to the Telemetry API; when you can't run a collector, an in-process OTLP exporter
-          sends directly. Google recommends that path over the older Cloud Trace exporters, which transform data into a
-          proprietary format and can lose some of it. The conventions pay off here: Cloud Trace automatically extracts
-          events from generative AI spans that conform to the GenAI semantic conventions. On <strong>Agent
-          Runtime</strong> (formerly Agent Engine), tracing is configuration: an ADK agent sets
-          <code>GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true</code> and opts in to the latest GenAI conventions; the
-          LangChain and LangGraph templates take <code>enable_tracing=True</code>. Prompt and response capture is a
-          separate opt-in, and Google recommends keeping that content in a Cloud Storage bucket rather than log entries.
-          The spans are the backend-neutral part; OTLP to Google's endpoint is what lands them in Cloud Trace.</p>
+          <p>Google Cloud sends the spans to <strong>Cloud Trace</strong> through the <strong>Telemetry (OTLP) API</strong>
+          at <code>telemetry.googleapis.com</code>, which speaks OpenTelemetry's own protocol. Google recommends an OTLP
+          exporter that writes to a Collector, which forwards to that API. The older Cloud Trace exporters convert to a
+          proprietary format and can lose data.</p>
+          <p>Cloud Trace extracts events from spans that follow the GenAI conventions. On <strong>Agent Runtime</strong>
+          (formerly Agent Engine), tracing is configuration: an ADK agent sets
+          <code>GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true</code>, and the LangChain and LangGraph templates take
+          <code>enable_tracing=True</code>. Prompt capture is a separate opt-in; keep that content in Cloud Storage.</p>
           <div class="ix-cloud" data-core-interaction data-cloud="gcp">
             <div class="ix-k">✓ Practice · fix the export path</div>
             <p class="ix-cloud-q">Your LangGraph agent runs on GKE and sends spans through the older Cloud Trace exporter.
-            Some GenAI span attributes are missing in Cloud Trace. Following Google's documentation, what do you
-            change?</p>
+            Some GenAI span attributes are missing in Cloud Trace. What do you change?</p>
             <ol class="ix-cloud-options">
-              <li data-why="That variable is an Agent Runtime deployment setting for ADK agents; it doesn't change a GKE workload's exporter.">Set GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true on the GKE pods</li>
-              <li data-why="Cloud Trace extracts GenAI events from spans that conform to the semantic conventions; renaming them away loses that.">Rename the spans into Cloud Trace's own schema instead of the GenAI conventions</li>
-              <li data-why="Google recommends storing prompts and responses in a Cloud Storage bucket; log entries have a size limit and can be truncated.">Write the prompts and responses into log entries so Trace can join them</li>
+              <li data-why="That variable is an Agent Runtime deployment setting for ADK agents; it doesn't change a GKE workload's exporter.">Set the Agent Runtime telemetry variable on the GKE pods</li>
+              <li data-why="Cloud Trace extracts GenAI events from spans that conform to the semantic conventions; renaming them away loses that.">Rename the spans into Cloud Trace's own schema</li>
+              <li data-why="Google recommends storing prompts and responses in a Cloud Storage bucket; log entries have a size limit and can be truncated.">Write prompts and responses into log entries</li>
               <li data-correct data-why="The older exporter transforms OTLP into a proprietary format and can drop data; exporting OTLP to the Telemetry API needs no transformation.">Export OTLP to the Telemetry API, ideally through a Collector</li>
             </ol>
             <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Export OTLP to the Telemetry API.</strong> Same spans, same conventions — only the exporter
-              target changes, and Google's documented target avoids the lossy transformation.</p>
+              <p><strong>Export OTLP to the Telemetry API.</strong> Same spans, same conventions, sent to Google's
+              documented target without the lossy conversion.</p>
             </details>
           </div>
         </details>
-        <div class="callout mindset" data-core="optional">
-          <div class="k">FDE mindset</div>
-          <p>A client rarely rejects an agent because it isn't smart enough. They reject it because nobody can tell them
-          what it will and won't do, or what happens when a tool fails, or where the customer's data goes. A production
-          single agent isn't a smarter model — it's the <strong>same loop with every risk given a named, composable
-          home.</strong> Build the loop, then defend it layer by layer. That defense is the deliverable.</p>
-        </div>
       </section>
 
-      <section class="source-bridge" aria-labelledby="w03-delivery-close"><div class="tag">Source milestone · traced delivery</div><h2 id="w03-delivery-close">Submit the completed agent and prove where it fails</h2><p>Define an eval suite before the walkthrough: task success, tool-selection accuracy, schema-valid output, approval compliance, escalation rate, latency, and token use. Each synthetic run carries one trace ID through agent, model, and tool spans plus structured logs with run, step, tool, outcome, and error category. Replay the fixture from recorded inputs; attribute failure to retrieval, planning, model, tool, policy, or transport instead of writing “agent failed.”</p><p>Close the Claude Code <strong>hooks retro</strong>: show which repository event the hook guarded, the evidence it produced, and one false positive or missed case. The selected cloud remains primary for OTLP placement—ADOT to CloudWatch/X-Ray on AWS or OTLP to Cloud Trace on GCP—while the other path is comparison depth.</p><p>Submit the completed inert agent, walkthrough checklist, eval results, trace/log evidence, failure-attribution table, and a live-demo script that contains no provider call. The executive readout states the synthetic outcome, confidence, risk, and decision needed; the technical readout shows loop, tools, memory, controls, traces, and known limits. Record feedback and one revision. Never claim deployment or client validation.</p></section>
+      <section class="source-bridge" aria-labelledby="w03-delivery-close"><div class="tag">Source milestone · traced delivery</div><h2 id="w03-delivery-close">Submit the completed agent and prove where it fails</h2><p>Define an eval suite before the walkthrough: task success, tool-selection accuracy, schema-valid output, approval compliance, escalation rate, latency, and token use. Each synthetic run carries one trace ID through agent, model, and tool spans plus structured logs with run, step, tool, outcome, and error category. Replay the fixture from recorded inputs; attribute failure to retrieval, planning, model, tool, policy, or transport instead of writing “agent failed.”</p><p>Close the Claude Code <strong>hooks retro</strong>: show which repository event the hook guarded, the evidence it produced, and one false positive or missed case. The selected cloud remains primary for OTLP placement (ADOT to CloudWatch/X-Ray on AWS, or OTLP to Cloud Trace on GCP), and the other path is comparison depth.</p><p>Submit the completed inert agent, walkthrough checklist, eval results, trace/log evidence, failure-attribution table, and a live-demo script that contains no provider call. The executive readout states the synthetic outcome, confidence, risk, and decision needed; the technical readout shows loop, tools, memory, controls, traces, and known limits. Record feedback and one revision. Never claim deployment or client validation.</p></section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/agents" target="_blank" rel="noopener">Agents — Docs by LangChain</a> — the <code>create_agent</code> definition, the agent-loop framing, and middleware as the customization primitive.</li>
-          <li><a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent" target="_blank" rel="noopener">create_agent — LangChain Reference</a> — the full signature and the <code>response_format</code> strategies (ToolStrategy / ProviderStrategy / Pydantic).</li>
-          <li><a href="https://reference.langchain.com/python/langchain/middleware/" target="_blank" rel="noopener">Middleware — LangChain Reference</a> — the six hook names and the full built-in middleware class list.</li>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview" target="_blank" rel="noopener">Middleware Overview — Docs by LangChain</a> — HITL, summarization, and PII behavior in depth.</li>
-          <li><a href="https://www.langchain.com/blog/langchain-langgraph-1dot0" target="_blank" rel="noopener">LangChain &amp; LangGraph 1.0 — LangChain Blog</a> — the Oct 22 2025 GA, the stability commitment, and structured output folded into the loop.</li>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/mcp" target="_blank" rel="noopener">MCP — Docs by LangChain</a> — <code>langchain.mcp</code> (beta, <code>langchain[mcp]&gt;=1.4.0</code>), <code>MCPAdapter</code>, <code>list_tools()</code>, and transport inference (accessed 2026-12-02 UTC).</li>
-          <li><a href="https://docs.langchain.com/oss/python/migrate/langchain-mcp-adapters" target="_blank" rel="noopener">Migrate from langchain-mcp-adapters — Docs by LangChain</a> — <code>MultiServerMCPClient</code> → <code>MCPAdapter</code>, <code>get_tools()</code> → <code>list_tools()</code>, sessions, and the fixed tool-error behavior (accessed 2026-12-02 UTC).</li>
-          <li><a href="https://github.com/langchain-ai/langchain-mcp-adapters" target="_blank" rel="noopener">langchain-mcp-adapters (GitHub)</a> — legacy package, no longer maintained; last release 0.3.2 (2026-08-06). Current <code>langchain</code> 1.5.x needs Python 3.11+.</li>
-          <li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports" target="_blank" rel="noopener">MCP Transports — Spec 2026-07-28</a> — latest published revision (verified 2026-09-24), stdio and Streamable HTTP, plus backward compatibility. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http" target="_blank" rel="noopener">Streamable HTTP page</a> carries the current Origin-validation and localhost-binding requirements.</li>
-          <li><a href="https://platform.claude.com/docs/en/about-claude/models/overview" target="_blank" rel="noopener">Claude models overview</a> — Sonnet 5.5 and its pinned API ID <code>claude-sonnet-5-5</code> (accessed 2026-12-02); IDs from Claude 4.6 on are pinned snapshots.</li>
-          <li><a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-services-adot.html" target="_blank" rel="noopener">AWS — AWS Distro for OpenTelemetry and AWS X-Ray</a> — ADOT as AWS's supported OpenTelemetry distribution, sending traces and metrics to X-Ray and CloudWatch (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html" target="_blank" rel="noopener">AWS — AgentCore Observability</a> — OpenTelemetry-compatible agent telemetry stored in CloudWatch, with session, latency, token and error metrics (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html" target="_blank" rel="noopener">AWS — Add observability to your AgentCore resources</a> — Transaction Search, the ADOT SDK with <code>opentelemetry-instrument</code>, GenAI-convention libraries, and the ADOT SDK or Lambda layer for agents hosted outside the runtime (accessed 2026-12-02).</li>
-          <li><a href="https://docs.cloud.google.com/stackdriver/docs/reference/telemetry/overview" target="_blank" rel="noopener">Google Cloud — Telemetry (OTLP) API overview</a> — the OTLP endpoint at <code>telemetry.googleapis.com</code> and the collector-first recommendation (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/trace/docs/migrate-to-otlp-endpoints" target="_blank" rel="noopener">Google Cloud — Migrate from Trace exporter to OTLP</a> — why OTLP export avoids the lossy transformation of the older exporters (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/stackdriver/docs/instrumentation/ai-agent-overview" target="_blank" rel="noopener">Google Cloud — Instrument AI agents</a> — Cloud Trace extracting events from GenAI-convention spans; prompts and responses in Cloud Storage (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/tracing" target="_blank" rel="noopener">Google Cloud — Set up tracing (Agent Runtime)</a> — telemetry environment variables for ADK agents and <code>enable_tracing=True</code> for the LangChain and LangGraph templates (accessed 2026-10-14).</li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/agents" target="_blank" rel="noopener">Agents · Docs by LangChain</a>: the <code>create_agent</code> definition, the agent-loop framing, and middleware as the customization primitive.</li>
+          <li><a href="https://reference.langchain.com/python/langchain/agents/factory/create_agent" target="_blank" rel="noopener">create_agent · LangChain Reference</a>: the full signature and the <code>response_format</code> strategies (ToolStrategy / ProviderStrategy / Pydantic).</li>
+          <li><a href="https://reference.langchain.com/python/langchain/middleware/" target="_blank" rel="noopener">Middleware · LangChain Reference</a>: the six hook names and the full built-in middleware class list.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/middleware/overview" target="_blank" rel="noopener">Middleware Overview · Docs by LangChain</a>: HITL, summarization, and PII behavior in depth.</li>
+          <li><a href="https://www.langchain.com/blog/langchain-langgraph-1dot0" target="_blank" rel="noopener">LangChain &amp; LangGraph 1.0 · LangChain Blog</a>: the Oct 22 2025 GA, the stability commitment, and structured output folded into the loop.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/mcp" target="_blank" rel="noopener">MCP · Docs by LangChain</a>: <code>langchain.mcp</code> (beta, <code>langchain[mcp]&gt;=1.4.0</code>), <code>MCPAdapter</code>, <code>list_tools()</code>, and transport inference (accessed 2026-12-02 UTC).</li>
+          <li><a href="https://docs.langchain.com/oss/python/migrate/langchain-mcp-adapters" target="_blank" rel="noopener">Migrate from langchain-mcp-adapters · Docs by LangChain</a>: <code>MultiServerMCPClient</code> → <code>MCPAdapter</code>, <code>get_tools()</code> → <code>list_tools()</code>, sessions, and the fixed tool-error behavior (accessed 2026-12-02 UTC).</li>
+          <li><a href="https://github.com/langchain-ai/langchain-mcp-adapters" target="_blank" rel="noopener">langchain-mcp-adapters (GitHub)</a>: legacy package, no longer maintained; last release 0.3.2 (2026-08-06). Current <code>langchain</code> 1.5.x needs Python 3.11+.</li>
+          <li><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports" target="_blank" rel="noopener">MCP Transports · Spec 2026-07-28</a>: latest published revision (verified 2026-09-24), stdio and Streamable HTTP, plus backward compatibility. The <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http" target="_blank" rel="noopener">Streamable HTTP page</a> carries the current Origin-validation and localhost-binding requirements.</li>
+          <li><a href="https://platform.claude.com/docs/en/about-claude/models/overview" target="_blank" rel="noopener">Claude models overview</a>: Sonnet 5.5 and its pinned API ID <code>claude-sonnet-5-5</code> (accessed 2026-12-02); IDs from Claude 4.6 on are pinned snapshots.</li>
+          <li><a href="https://docs.aws.amazon.com/xray/latest/devguide/xray-services-adot.html" target="_blank" rel="noopener">AWS: AWS Distro for OpenTelemetry and AWS X-Ray</a>: ADOT as AWS's supported OpenTelemetry distribution, sending traces and metrics to X-Ray and CloudWatch (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html" target="_blank" rel="noopener">AWS: AgentCore Observability</a>: OpenTelemetry-compatible agent telemetry stored in CloudWatch, with session, latency, token and error metrics (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html" target="_blank" rel="noopener">AWS: Add observability to your AgentCore resources</a>: Transaction Search, the ADOT SDK with <code>opentelemetry-instrument</code>, GenAI-convention libraries, and the ADOT SDK or Lambda layer for agents hosted outside the runtime (accessed 2026-12-02).</li>
+          <li><a href="https://docs.cloud.google.com/stackdriver/docs/reference/telemetry/overview" target="_blank" rel="noopener">Google Cloud: Telemetry (OTLP) API overview</a>: the OTLP endpoint at <code>telemetry.googleapis.com</code> and the collector-first recommendation (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/trace/docs/migrate-to-otlp-endpoints" target="_blank" rel="noopener">Google Cloud: Migrate from Trace exporter to OTLP</a>: why OTLP export avoids the lossy transformation of the older exporters (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/stackdriver/docs/instrumentation/ai-agent-overview" target="_blank" rel="noopener">Google Cloud: Instrument AI agents</a>: Cloud Trace extracting events from GenAI-convention spans; prompts and responses in Cloud Storage (accessed 2026-10-14).</li>
+          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/tracing" target="_blank" rel="noopener">Google Cloud: Set up tracing (Agent Runtime)</a>: telemetry environment variables for ADK agents and <code>enable_tracing=True</code> for the LangChain and LangGraph templates (accessed 2026-10-14).</li>
         </ul>
       </section>
 
@@ -427,11 +429,6 @@ agent = create_agent(model, tools)         # drop them straight in</p>
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">The middleware stack, ordered — and why order matters</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
           <div class="ac-t">6 questions on the loop, middleware, structured output &amp; MCP</div>
@@ -451,37 +448,6 @@ agent = create_agent(model, tools)         # drop them straight in</p>
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 3 Day 5</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: the middleware stack, ordered</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. Why the same pieces in a different order behave differently.</p>
-    <p>Middleware "composes freely" — but composition has an order, and order has consequences. Because the wrapping
-    hooks surround a call, the pieces form nested shells around the model-and-tools loop: the first middleware on the
-    stack is the outermost shell, the last one sits closest to the model. A request passes inward through each entry
-    point, hits the model or the tool, then passes back outward through each exit point.</p>
-    <div class="model-answer show">
-      <div class="ma-k">Worked example — one support turn, four middleware</div>
-      <ul class="deliv-list">
-        <li><b>PIIMiddleware</b> — masks the customer's email on the way in, so nothing downstream (model, tools, logs) ever sees the raw value.</li>
-        <li><b>SummarizationMiddleware</b> (<code>before_model</code>) — trims long history so the window doesn't overflow before the model is called.</li>
-        <li><b>HumanInTheLoopMiddleware</b> — pauses at the refund tool call for an approve/edit/reject click.</li>
-        <li><b>ToolCallLimitMiddleware</b> — caps the loop at, say, 6 tool calls so a stuck agent can't spin.</li>
-      </ul>
-      <p style="margin:8px 0 0">Put PII redaction <em>outermost</em> and it protects everything inside it. Put it
-      innermost — after the model has already seen the raw data — and you've defeated the point. Same four pieces,
-      different guarantee. When you review a client's agent, read the stack top-to-bottom and ask, for each guardrail,
-      "is this early enough to actually protect what it needs to?"</p>
-    </div>
-    <p style="margin-top:14px"><strong>Human-in-the-loop is durable, not a blocking sleep.</strong> When the approval
-    middleware pauses, it does so through the LangGraph runtime's persistence — the run's state is checkpointed and
-    can wait minutes, hours, or across a process restart for the human's decision, then resume at the interrupted
-    node, which re-runs from the top, so keep side effects after <code>interrupt()</code>. That is why the persistence arguments matter: durable pause-and-resume is what makes approval gates
-    practical instead of a socket held open.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -498,9 +464,9 @@ agent = create_agent(model, tools)         # drop them straight in</p>
     <h2>Day 5 — goals &amp; deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
-      <li>Define an agent as a model-calling-tools loop and build one with <code>create_agent</code> in four arguments</li>
+      <li>Define an agent as a model-calling-tools loop and build one with <code>create_agent</code></li>
       <li>Explain middleware as the customization primitive, name the six lifecycle hooks, and pick the right one for a given concern</li>
-      <li>Reach for the correct built-in middleware — HITL, summarization, PII, call limits, fallback, retry — for a stated production risk</li>
+      <li>Reach for the correct built-in middleware (HITL, summarization, PII, call limits, fallback, retry) for a stated production risk</li>
       <li>Return typed output via <code>response_format</code>, and bridge real tools in with <code>MCPAdapter</code> over the right transport</li>
       <li>Define success metrics, replay evidence, structured logs, and failure attribution for the walkthrough</li>
     </ul>
@@ -611,15 +577,15 @@ window.DIAGRAM = {
     { id:"e_htp",  step:7, from:"http",  to:"mcp",   label:"", ly:-2 }
   ],
   captions: [
-    "An agent is just a <b>model calling tools in a loop</b> until the task is done — model → tool → result → model, then stop. Everything today wraps this. <span style='opacity:.7'>(tap nodes for detail)</span>",
-    "<b>create_agent</b> is LangChain 1.0's factory for that loop (on the LangGraph runtime). Four arguments — model, tools, system_prompt — make a runnable agent.",
+    "An agent is just a <b>model calling tools in a loop</b> until the task is done: model → tool → result → model, then stop. Everything today wraps this. <span style='opacity:.7'>(tap nodes for detail)</span>",
+    "<b>create_agent</b> is LangChain 1.0's factory for that loop (on the LangGraph runtime). Three arguments (model, tools, system_prompt) make a runnable agent.",
     "<b>Middleware</b> is the customization primitive: one concern per piece, hooking the loop at the right moment, composing freely. It <b>wraps</b> the core. <span style='opacity:.7'>(tap)</span>",
-    "Six lifecycle <b>hooks</b> — before/after agent &amp; model, and the powerful <b>wrap_model_call</b> / <b>wrap_tool_call</b> that can retry, fall back, or pause. <span style='opacity:.7'>(tap)</span>",
+    "Six lifecycle <b>hooks</b>: before/after agent &amp; model, and the powerful <b>wrap_model_call</b> / <b>wrap_tool_call</b> that can retry, fall back, or pause. <span style='opacity:.7'>(tap)</span>",
     "The framework ships the scary parts as <b>built-ins</b>: HITL approval, PII redaction, summarization, call limits, fallback, retry. Check for one before writing custom. <span style='opacity:.7'>(tap)</span>",
-    "<b>response_format</b> folds structured output into the loop — a typed Pydantic object, no extra LLM call. The seam that lets the agent drive real work. <span style='opacity:.7'>(tap)</span>",
-    "<b>MCPAdapter.list_tools()</b> bridges real MCP servers into LangChain tools — stateless by default, errors returned so the agent can retry. <span style='opacity:.7'>(tap)</span>",
+    "<b>response_format</b> folds structured output into the loop: a typed Pydantic object, no extra LLM call. The seam that lets the agent drive real work. <span style='opacity:.7'>(tap)</span>",
+    "<b>MCPAdapter.list_tools()</b> bridges real MCP servers into LangChain tools, stateless by default, errors returned so the agent can retry. <span style='opacity:.7'>(tap)</span>",
     "Two transports: <b>stdio</b> (local subprocess) vs <b>Streamable HTTP</b> (remote endpoint, must validate Origin). Local tool → stdio; shared service → HTTP. <span style='opacity:.7'>(tap)</span>",
-    "Stack it all: <b>loop + middleware + response_format + MCP</b>. A production single agent — the same loop with every risk given a named home. <span style='opacity:.7'>(tap)</span>"
+    "Stack it all: <b>loop + middleware + response_format + MCP</b>. A production single agent is the same loop with every risk given a named home. <span style='opacity:.7'>(tap)</span>"
   ]
 };
 window.QUIZ = {
@@ -643,11 +609,11 @@ window.QUIZ = {
         "HumanInTheLoopMiddleware",
         "ModelFallbackMiddleware" ],
       answer: 2,
-      explain: "HumanInTheLoopMiddleware pauses the agent before a high-stakes tool call so a person can approve, edit, or reject it — the standard control for actions that spend money or touch customers." },
+      explain: "HumanInTheLoopMiddleware pauses the agent before a high-stakes tool call so a person can approve, edit, or reject it: the standard control for actions that spend money or touch customers." },
     { type: "tf",
       stem: "Using response_format to get a typed object back adds a second LLM call after the agent finishes.",
       answer: false,
-      explain: "The opposite. response_format folds structured output into the main model-and-tools loop, which the LangChain team describes as 'eliminating extra LLM calls' — it reduces latency and cost rather than adding a round trip." },
+      explain: "The opposite. response_format folds structured output into the main model-and-tools loop, which the LangChain team describes as 'eliminating extra LLM calls'. It reduces latency and cost rather than adding a round trip." },
     { type: "mcq",
       stem: "Which of these are genuine built-in production middleware you can attach to a create_agent loop? (select all that apply)",
       options: [
@@ -657,7 +623,7 @@ window.QUIZ = {
         "GPUAllocationMiddleware (reserve accelerator hardware)",
         "ModelFallbackMiddleware (swap to a backup model on error)" ],
       answer: [0, 1, 2, 4],
-      explain: "Summarization, PII, ToolCallLimit, and ModelFallback are all shipped middleware for real production concerns. 'GPUAllocationMiddleware' is invented — hardware provisioning isn't a middleware concern in this framework." },
+      explain: "Summarization, PII, ToolCallLimit, and ModelFallback are all shipped middleware for real production concerns. 'GPUAllocationMiddleware' is invented: hardware provisioning isn't a middleware concern in this framework." },
     { type: "match",
       stem: "Match each production concern to the right mechanism.",
       pairs: [
@@ -668,8 +634,8 @@ window.QUIZ = {
       explain: "list_tools() turns MCP servers into LangChain tools; response_format shapes the loop's return; wrap_tool_call surrounds each tool execution for custom logging; stdio launches a local subprocess and talks JSON-RPC over stdin/stdout." },
     { type: "open",
       stem: "In two or three sentences: your client's tool server is currently stdio on the agent's own box, but three other teams now want to call it too. What transport do you move to, and what's the one security requirement you must not skip?",
-      hint: "Think local subprocess vs. shared network service — and what the latest 2026-07-28 spec says servers MUST do over HTTP.",
-      model: "Move it to the Streamable HTTP transport, since a shared service other teams call over the network can't be a local subprocess launched per-agent. The non-negotiable is that the server MUST validate the Origin header (and SHOULD bind to localhost when local) to defend against DNS-rebinding attacks — that's the spec's normative security requirement, not optional hardening. Local subprocess → stdio; shared network service → Streamable HTTP with Origin validation actually enforced." }
+      hint: "Think local subprocess vs. shared network service, and what the latest 2026-07-28 spec says servers MUST do over HTTP.",
+      model: "Move it to the Streamable HTTP transport, since a shared service other teams call over the network can't be a local subprocess launched per-agent. The non-negotiable is that the server MUST validate the Origin header (and SHOULD bind to localhost when local) to defend against DNS-rebinding attacks. That's the spec's normative security requirement, not optional hardening. Local subprocess → stdio; shared network service → Streamable HTTP with Origin validation actually enforced." }
   ]
 };
 </script>
