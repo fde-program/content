@@ -90,7 +90,6 @@ table.tr-ov td.num { font-variant-numeric:tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .tr-hold.holding .fill { transition:none; } }
 
 /* ---------- 3. the mockup's look on the live markup ---------- */
-.tr-role { font-size: var(--t-label); color: var(--text-muted); padding: 3px 9px; border: 1px solid var(--hairline); border-radius: 999px; margin-right: 4px; white-space: nowrap; }
 .tr-app { padding-bottom: 48px; }
 .tr-denied { max-width: 520px; margin: 80px auto; text-align: center; }
 
