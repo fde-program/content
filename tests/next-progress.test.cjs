@@ -287,9 +287,13 @@ test("AC-PROG-8: Codex stays example work marked not connected while codex.avail
   for (const k of ["pr", "tickets", "ai"]) assert.equal(data.sections[k].source, "example", k + " has nothing of theirs yet");
   const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
   vm.runInNewContext(read("progress.js"), page.window);
-  // The draft's Code review block is left out while Codex isn't connected: no tile, column or block for it.
+  // No tile or column for Codex. Since Dec 9 (Charles: a Codex review button, one a day) the draft's Code review block
+  // is in the page but hidden; next/codex-review.js shows it only when GET /me/codex-review answers
+  // (tests/next-codex-review.test.cjs). Nothing else on the page names Codex.
   assert.deepEqual([...page.window.FDE_PROGRESS_PAGE._test.tiles(data).map((t) => t.key)], ["days", "pr", "tickets", "ai"]);
-  assert.doesNotMatch(body(), /Codex|Code review/);
+  const cx = body().match(/<!-- Draft "Code review"[^>]*-->\s*<section class="ld-blk" id="pg-codex"[^>]*hidden>[\s\S]*?<\/section>/);
+  assert.ok(cx, "the Code review block starts hidden");
+  assert.doesNotMatch(body().replace(cx[0], ""), /Codex|Code review/);
   // a past week with no PR reads as not opened
   const mapped = (await loadWith({ identity: { code: "SYNTHETIC-CODE" }, reply: { status: 200, body: routeBody({ week: 3, weeks: routeBody().weeks.concat([{ week: 3, pr: { state: "closed" }, ai: { n: 0 }, tickets: {} }]) }) } })).data;
   assert.deepEqual([...mapped.sections.pr.weeks.slice(0, 4)], ["merged", "missing", "closed", "upcoming"]);
