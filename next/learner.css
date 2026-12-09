@@ -92,47 +92,53 @@
 .av-menu .nm-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .av-btn:active { transform: none; } }
 
-/* ---------- draft 3 (Charles, Dec 9): the avatar menu holds notifications, Zoom and feedback ----------
-   The bar keeps Search, the theme switch and the avatar. Notifications (assets/js/notifications.js) fill .av-notes;
-   the unread count sits on the avatar. A dot marks a new one; space and one hairline separate the parts. */
-.av-btn .count { position: absolute; top: -1px; right: -3px; box-shadow: 0 0 0 2px var(--surface-1); }
-.av-menu:has(.nb-body:not([hidden])) { width: 320px; }
-.av-notes { display: grid; gap: 2px; }
-.av-notes[hidden] { display: none; }
-.av-menu .av-h { margin: 6px 10px 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
-.av-notes .nb-status { margin: 4px 10px; font-size: var(--t-small); color: var(--text-muted); }
-.av-notes .nb-status:empty { display: none; }
-.av-notes .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(40vh, 320px); overflow: auto; }
-.av-notes .nb-item { position: relative; padding: 8px 10px 8px 26px; border-radius: var(--r-ctl); }
-.av-notes .nb-item::before { content: ""; position: absolute; left: 10px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); }
-.av-notes .nb-item.is-new::before { background: var(--accent); }
-.av-notes .nb-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--t-label); color: var(--text-muted); }
-.av-notes .nb-new { color: var(--accent-ink); font-weight: 600; }
-.av-notes .nb-item-title { margin: 2px 0 0; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
-.av-notes .nb-item-body { margin: 2px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
-.av-notes .nb-acts { display: flex; gap: 12px; margin-top: 2px; }
-.av-notes .nb-open, .av-notes .nb-hide { display: inline-flex; align-items: center; min-height: 32px; padding: 0; font: inherit; font-size: var(--t-label); font-weight: 600; }
-.av-notes .nb-open { color: var(--accent-ink); }
-.av-notes .nb-hide { border: 0; background: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.av-notes button.nm-item { font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
-.av-notes button.nm-item[hidden], .av-menu .nm-item[hidden] { display: none; }
-/* After the Dec 9 review of PR 202 the notifications are one row (assets/js/notifications.js .nb-toggle): it says how
-   many were new, and a chevron opens and folds the list. It reads like the other menu rows, not like a link. */
-.av-notes button.nm-item.nb-toggle { color: var(--text); font-weight: 400; position: relative; padding-right: 36px; }
-.av-notes .nb-toggle::after {
-  content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
-  border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg);
-  transition: transform var(--dur-ui) var(--ease-out);
+/* ---------- draft 3 after the Dec 9 review of PR 202: a notifications bell beside the avatar ----------
+   assets/js/notifications.js puts the bell just left of the avatar on next/ pages. It is a 44px round icon like the
+   theme switch, the unread count sits on the bell (not on the avatar), and its list opens in a panel with the avatar
+   menu's look. Opening marks everything read. A dot marks a new one; space and one hairline separate the parts. */
+.nb-next { position: relative; display: inline-flex; flex: none; }
+.nb-next[hidden] { display: none; }
+.nb-next .nb-bell {
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform var(--dur-press) var(--ease-out);
 }
-.av-notes .nb-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: -1px; }
-.av-notes .nb-body { display: grid; gap: 2px; }
-.av-notes .nb-body[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .av-notes .nb-toggle::after { transition: none; } }
-.av-notes button.nm-item:disabled { color: var(--text-muted); cursor: default; }
+.nb-next .nb-bell:active { transform: scale(0.94); }
+.nb-next .nb-ic { width: 20px; height: 20px; }
+.nb-next .nb-bell .count { position: absolute; top: 4px; right: 2px; box-shadow: 0 0 0 2px var(--surface-1); }
+@media (hover: hover) and (pointer: fine) { .nb-next .nb-bell:hover { background: var(--surface-2); } }
+.nb-next .nb-bell[aria-expanded="true"] { background: var(--surface-2); }
+.nb-next .nb-panel {
+  position: absolute; top: calc(100% + 4px); right: -48px; z-index: 46; width: 320px; max-width: calc(100vw - 32px);
+  display: grid; gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
+  background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-float);
+}
+.nb-next .nb-panel[hidden] { display: none; }
+.nb-next .nb-panel:focus { outline: none; }
+.nb-next .nb-title { margin: 2px 10px 4px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.nb-next .nb-status { margin: 4px 10px; font-size: var(--t-small); color: var(--text-muted); }
+.nb-next .nb-status:empty { display: none; }
+.nb-next .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(50vh, 360px); overflow: auto; }
+.nb-next .nb-item { position: relative; padding: 8px 10px 8px 26px; border-radius: var(--r-ctl); }
+.nb-next .nb-item::before { content: ""; position: absolute; left: 10px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); }
+.nb-next .nb-item.is-new::before { background: var(--accent); }
+.nb-next .nb-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--t-label); color: var(--text-muted); }
+.nb-next .nb-new { color: var(--accent-ink); font-weight: 600; }
+.nb-next .nb-item-title { margin: 2px 0 0; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
+.nb-next .nb-item-body { margin: 2px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.nb-next .nb-acts { display: flex; gap: 12px; margin-top: 2px; }
+.nb-next .nb-open, .nb-next .nb-hide { display: inline-flex; align-items: center; min-height: 32px; padding: 0; font: inherit; font-size: var(--t-label); font-weight: 600; }
+.nb-next .nb-open { color: var(--accent-ink); }
+.nb-next .nb-hide { border: 0; background: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nb-next button.nb-more { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
+.nb-next button.nb-more[hidden], .av-menu .nm-item[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .nb-next .nb-bell:active { transform: none; } }
+@media (max-width: 559px) { .nb-next .nb-panel { position: fixed; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 4px); left: 16px; right: 16px; width: auto; max-width: none; } }
 .av-menu .av-sep { height: 1px; margin: 4px 0; background: var(--hairline); }
 html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
-@media print { .login-overlay, .id-badge, .av-menu { display: none !important; } }
+@media print { .login-overlay, .id-badge, .av-menu, .nb-next { display: none !important; } }
 
 /* ---------- weeks that are not open yet (open-weeks.js) ---------- */
 .is-locked { cursor: default; opacity: 0.72; }

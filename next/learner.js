@@ -3,8 +3,8 @@
    (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
    This file adds what those scripts leave to the page:
    - the avatar menu in the new top bar: who is signed in, today's AI use for learners (ai-ring.js: a ring around the
-     avatar and the exact share in the menu), Notifications (one row that opens to the list), Your progress,
-     Your fork, Your cloud, Send feedback, Log out (auth.js skips its own badge on pages marked fde-shell=next),
+     avatar and the exact share in the menu), Your progress, Your fork, Your cloud, Send feedback, Log out
+     (the notifications bell beside it comes from assets/js/notifications.js) (auth.js skips its own badge on pages marked fde-shell=next),
    - a Trainer desk link for trainers,
    - the server's day progress mirrored into the shell's day states, so the hub and search show it.
    A lesson day is finished at 80% (draft 3, Charles Dec 9; lesson.js finishAt80); the end-of-day summary went. */
@@ -146,12 +146,10 @@
       aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
       menu.appendChild(aiRow);
     }
-    // Draft 3 (Charles, Dec 9): the avatar menu holds Notifications (assets/js/notifications.js fills this slot as one
-    // row that opens to the list), Your progress, Your fork, Your cloud, Send feedback (feedback.js) and Log out.
-    // The bar keeps Search, the theme switch, the avatar and, for a cohort with a class link, a Zoom icon next to the
-    // avatar (class-link.js; moved out of this menu after his review of PR 202 so the menu stays short).
-    var notes = el("div", "av-notes"); notes.hidden = true;
-    menu.appendChild(notes);
+    // Draft 3 after Charles's Dec 9 review of PR 202: the avatar menu holds Your progress, Your fork, Your cloud,
+    // Send feedback (feedback.js) and Log out. Notifications are a bell just left of the avatar, with the unread count
+    // on the bell only (assets/js/notifications.js), and the class Zoom link sits beside "Ask about this week" on the
+    // curriculum page (class-link.js), so the menu stays short.
     var prog = el("a", "nm-item av-prog");
     prog.setAttribute("href", "progress.html");
     prog.appendChild(el("b", null, "Your progress"));

@@ -39,6 +39,7 @@ function load({ store = {}, fetchImpl, ensure } = {}) {
   globalThis.document = {
     readyState: 'complete',
     querySelector: (sel) => (sel === '.topbar-in' ? bar : null),
+    querySelectorAll: () => [],   // a page with no week headers (no .wk-zoom slots): the bar pill is the fallback
     createElement: fakeEl,
   };
   require('../next/class-link.js');

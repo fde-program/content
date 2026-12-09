@@ -30,7 +30,7 @@ const TOKEN = b64({ sub: "lg_synthetic_7", name: "Avery Quinn", role: "learner",
 const tick = () => new Promise((r) => setImmediate(r));
 
 function page(extra) {
-  const doc = new Document("<html><head></head><body>" + TOPBAR + "</body></html>");
+  const doc = new Document('<html><head><meta name="fde-shell" content="next"></head><body>' + TOPBAR + "</body></html>");
   doc.readyState = "complete";
   patch(doc);
   const win = Object.assign({ document: doc, localStorage: store({ fde_identity: JSON.stringify({ name: "Avery Quinn", role: "learner" }), fde_session: TOKEN }),
@@ -43,21 +43,23 @@ function page(extra) {
 }
 const rowNames = (menu) => menu.querySelectorAll(".nm-item").filter((n) => !n.hidden && !n.closest("[hidden]")).map((n) => n.querySelector("b") ? n.querySelector("b").textContent : n.textContent);
 
-test("AC-D3-1: Join class on Zoom is a Zoom icon right next to the avatar, not a row in the avatar menu", () => {
+test("AC-D3-1: Join class on Zoom sits beside Ask about this week, not in the bar or the avatar menu", () => {
   const p = page({ FDE_CLASS_LINK_NO_AUTO: true });
+  const slots = [1, 2].map(() => { const n = p.doc.createElement("span"); n.className = "wk-zoom"; n.hidden = true; p.doc.body.appendChild(n); return n; });
   vm.runInNewContext(read("next/class-link.js"), p.win);
   const a = p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0", cohort: "ALPHA" });
-  const bar = p.doc.querySelector(".topbar-in"), badge = bar.querySelector(".id-badge");
-  assert.equal(a.className, "class-link class-zoom");
+  assert.equal(a.className, "btn btn-quiet wk-zoombtn");
   assert.equal(a.target, "_blank"); assert.equal(a.rel, "noopener noreferrer");
   assert.equal(a.getAttribute("aria-label"), "Join class on Zoom, ALPHA (opens a new tab)");
-  assert.equal(a.title, "Join ALPHA class on Zoom");
-  assert.equal(bar.childNodes.indexOf(a) + 1, bar.childNodes.indexOf(badge), "the icon sits just before the avatar");
+  assert.equal(a.querySelector(".lbl").textContent, "Join class on Zoom");
+  slots.forEach((n) => { assert.equal(n.hidden, false); assert.equal(n.querySelectorAll(".wk-zoombtn").length, 1, "one link in each week's header"); });
+  assert.equal(p.doc.querySelector(".topbar-in .class-link"), null, "nothing in the bar");
   assert.equal(p.doc.querySelector("#av-menu .av-zoom"), null, "no Zoom row in the menu");
-  assert.ok(!rowNames(p.doc.getElementById("av-menu")).includes("Join class on Zoom"));
   assert.equal(p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0" }), null, "drawn once");
-  const css = read("next/hub.css");
-  assert.match(css, /\.class-link\.class-zoom \{[^}]*width: 44px; height: 44px;/, "44px target like the avatar");
+  const hub = read("next/hub.js");
+  assert.match(hub, /<div class="wk-acts"><span class="wk-zoom" hidden><\/span>' \+\s*'<button type="button" class="btn btn-quiet wk-askbtn"/, "the slot sits just before Ask about this week");
+  assert.doesNotMatch(hub, /wk-meta|" done" : "Opens soon"/, "no Week N of 10 / N of 5 done line under the title");
+  assert.doesNotMatch(read("next/hub.css"), /\.wk-meta|\.wk-count/);
 });
 
 test("AC-D3-2: Send feedback shows in the menu once feedback.js is ready, and opens the same dialog", () => {
@@ -73,7 +75,7 @@ test("AC-D3-2: Send feedback shows in the menu once feedback.js is ready, and op
   assert.match(read("next/learner.css"), /html\.is-signed-in header\.topbar \[data-fb-open\] \{ display: none; \}/, "signed in, the bar's own feedback button gives way to the menu row");
 });
 
-test("AC-D3-3: Notifications live in the avatar menu: the count sits on the avatar and opening the menu loads the list", async () => {
+test("AC-D3-3: Notifications are a bell just left of the avatar: the count sits on the bell and opening it loads the list", async () => {
   const calls = [];
   const fetch = async (url, o) => {
     calls.push(url.replace("https://svc.test", "") + (o && o.method === "POST" ? " POST" : ""));
@@ -85,29 +87,24 @@ test("AC-D3-3: Notifications live in the avatar menu: the count sits on the avat
   vm.runInNewContext(read("assets/js/notifications.js"), p.win);
   assert.equal(p.win.FDENotifications.init(p.doc), true);
   await tick(); await tick();
-  const slot = p.doc.querySelector("#av-menu .av-notes"), av = p.doc.querySelector(".av-btn");
-  assert.equal(slot.hidden, false, "the menu section shows once the service answers");
-  assert.equal(av.querySelector(".count").textContent, "2");
-  assert.match(av.getAttribute("aria-label"), /^Your account: Avery Quinn, 2 new notifications$/);
-  assert.equal(p.doc.querySelector(".nb-bell"), null, "no separate bell in the bar");
-  av.click(); await tick(); await tick(); await tick();
-  const titles = slot.querySelectorAll(".nb-item-title").map((n) => n.textContent);
+  const bar = p.doc.querySelector(".topbar-in"), bell = bar.querySelector(".nb-next"), btn = bell.querySelector(".nb-bell"), av = p.doc.querySelector(".av-btn");
+  assert.equal(bell.hidden, false, "the bell shows once the service answers");
+  assert.equal(bar.childNodes.indexOf(bell) + 1, bar.childNodes.indexOf(p.doc.querySelector(".id-badge")), "just left of the avatar");
+  assert.equal(btn.querySelector(".count").textContent, "2");
+  assert.equal(btn.getAttribute("aria-label"), "Notifications, 2 unread");
+  assert.equal(av.querySelector(".count"), null, "no count on the avatar");
+  assert.match(av.getAttribute("aria-label"), /^Your account: Avery Quinn$/);
+  assert.equal(p.doc.querySelector("#av-menu .av-notes"), null, "nothing about notifications in the avatar menu");
+  btn.click(); await tick(); await tick(); await tick();
+  const panel = bell.querySelector(".nb-panel");
+  assert.equal(panel.hidden, false);
+  const titles = panel.querySelectorAll(".nb-item-title").map((n) => n.textContent);
   assert.deepEqual(titles, ["<b>Tickets</b> are due Tuesday", "Week 2 is open"], "titles are text, never HTML");
   assert.ok(calls.includes("/notifications/read POST"), "opening marks them read");
-  assert.equal(av.querySelector(".count").hidden, true);
-  // Dec 9 review of PR 202: one row that says how many were new; the list stays folded until the row is opened.
-  const row = slot.querySelector(".nb-toggle"), body = slot.querySelector(".nb-body");
-  assert.equal(row.querySelector("b").textContent, "Notifications");
-  assert.equal(row.querySelector(".nb-sum").textContent, "2 new, now marked read");
-  assert.equal(body.hidden, true, "folded after opening the menu");
-  assert.equal(row.getAttribute("aria-expanded"), "false");
-  assert.equal(slot.querySelector(".nb-all"), null, "no Mark all read row: opening already marks read");
-  row.click();
-  assert.equal(body.hidden, false); assert.equal(row.getAttribute("aria-expanded"), "true");
-  row.click();
-  assert.equal(body.hidden, true, "folds back up");
-  row.click(); av.click(); await tick();
-  assert.equal(body.hidden, true, "closing the menu folds it again");
+  assert.equal(btn.querySelector(".count").hidden, true);
+  assert.equal(panel.querySelector(".nb-all"), null, "no Mark all read: opening already marks read");
+  av.click();
+  assert.equal(panel.hidden, true, "opening the avatar menu closes the bell");
 });
 
 test("AC-D3-4: a day at 80% or more reads as finished in the shell, below 80% it does not", () => {

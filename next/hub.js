@@ -87,14 +87,13 @@
 
   function weekSection(wk, nd) {
     var isOpen = open(wk.w);
-    var done = wk.days.filter(function (_, i) { return state(id(wk.w, i + 1)) === "done"; }).length;
-    var ph = phaseOf(wk);
     var days = wk.days.map(function (_, i) { return dayRow(wk, i, nd, isOpen); }).join("");
     return '<section class="wk-sec" id="week-' + wk.w + '" role="tabpanel" aria-labelledby="tab-w' + wk.w + '" data-w="' + wk.w + '"' + pcStyle(wk) + ">" +
-      '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2>" +
-      '<p class="wk-meta"><span class="pm" aria-hidden="true"></span>Week ' + wk.w + " of " + WEEKS.length + (ph.label ? ", " + esc(ph.label) : "") +
-      '<span class="wk-count num">' + (isOpen ? done + " of " + wk.days.length + " done" : "Opens soon") + "</span></p></div>" +
-      '<button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div>' +
+      // Dec 9 review of PR 202 (Charles): no "Week N of 10, phase, N of 5 done" line under the title (the tab strip
+      // already shows the week, phase and ticks); the class Zoom link sits beside Ask (class-link.js fills .wk-zoom).
+      '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2></div>" +
+      '<div class="wk-acts"><span class="wk-zoom" hidden></span>' +
+      '<button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div></div>' +
       '<div class="wk-body">' +
       '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="mat-h" id="w' + wk.w + '-mat">This week’s material</h3>' +
       '<ol class="days">' + days + "</ol>" +

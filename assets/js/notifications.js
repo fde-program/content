@@ -87,59 +87,55 @@
     return n;
   }
 
-  /* On the new pages (next/, draft 3, Charles Dec 9) the list lives in the avatar menu (next/learner.js leaves an empty
-     .av-notes slot there) and the unread count sits on the avatar. After his review of PR 202 (Dec 9) it is one row:
-     opening the menu loads the list and marks it read, the row says how many were new, and the list stays folded
-     until the learner opens the row (and can fold it again). No "Mark all read": opening already does that. */
-  function mountMenu(slot) {
+  /* On the new pages (next/, marked <meta name="fde-shell" content="next">) notifications are a bell in the top bar,
+     just left of the avatar, with the unread count on the bell only (Charles, Dec 9 review of PR 202: the avatar menu
+     was too busy, and the count no longer sits on the avatar). Opening the bell shows the list and marks it read.
+     No "Mark all read": opening already does that. The look matches the avatar menu (next/learner.css .nb-next). */
+  var BELL_SVG = '<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BELL + "</svg>";
+  function mountNextBell(bar) {
     var doc = S.doc;
-    var av = doc.querySelector(".av-btn");
-    var row = el("button", "nm-item nb-toggle");
-    row.type = "button";
-    row.id = "nb-title";
-    row.setAttribute("aria-expanded", "false");
-    row.setAttribute("aria-controls", "nb-body");
-    row.appendChild(el("b", null, "Notifications"));
-    var sum = el("span", "d nb-sum", "");
-    row.appendChild(sum);
-    var body = el("div", "nb-body");
-    body.id = "nb-body";
-    body.hidden = true;
-    var list = el("ul", "nb-list");
-    list.setAttribute("aria-labelledby", "nb-title");
+    var wrap = el("div", "nb nb-next");
+    wrap.hidden = true;
+    var btn = el("button", "nb-bell");
+    btn.type = "button";
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-controls", "nb-panel");
+    btn.innerHTML = BELL_SVG;
+    var count = el("span", "count nb-count");
+    count.setAttribute("aria-hidden", "true");
+    count.hidden = true;
+    btn.appendChild(count);
+    var panel = el("section", "nb-panel");
+    panel.id = "nb-panel";
+    panel.hidden = true;
+    panel.setAttribute("aria-labelledby", "nb-title");
+    var h = el("h2", "nb-title", "Notifications");
+    h.id = "nb-title";
     var status = el("p", "nb-status");
     status.setAttribute("role", "status");
+    var list = el("ul", "nb-list");
     var more = el("button", "nm-item nb-more", "Show older");
     more.type = "button";
     more.hidden = true;
-    body.replaceChildren(status, list, more);
-    var sep = el("div", "av-sep");
-    sep.setAttribute("aria-hidden", "true");
-    slot.replaceChildren(row, body, sep);
-    var count = el("span", "count");
-    count.setAttribute("aria-hidden", "true");
-    count.hidden = true;
-    if (av) av.appendChild(count);
-    var label = av ? av.getAttribute("aria-label") || "" : "";
-    function fold(open) { body.hidden = !open; row.setAttribute("aria-expanded", open ? "true" : "false"); }
-    row.addEventListener("click", function () { fold(body.hidden); });
+    [h, status, list, more].forEach(function (n) { panel.appendChild(n); });
+    wrap.appendChild(btn);
+    wrap.appendChild(panel);
+    var badge = bar.querySelector(".id-badge");
+    bar.insertBefore(wrap, badge && badge.parentNode === bar ? badge : null);
+    btn.addEventListener("click", function () { S.open ? close() : openPanel(); });
     more.addEventListener("click", function () { load(true); });
-    doc.addEventListener("fde-av-open", function () { if (!S.off) { S.open = true; fold(false); load(false); } });
-    doc.addEventListener("fde-av-close", function () { if (S.open) { S.open = false; fold(false); S.items.forEach(function (x) { x.read = true; }); } });
-    S.ui = { wrap: slot, btn: av || slot, count: count, panel: slot, list: list, more: more, status: status, all: null, sum: sum, menu: true, label: label };
+    panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); close(true); } });
+    doc.addEventListener("click", function (e) { if (S.open && !wrap.contains(e.target)) close(); });
+    doc.addEventListener("keydown", function (e) { if (S.open && e.key === "Escape" && !panel.contains(e.target)) close(true); });
+    doc.addEventListener("fde-av-open", function () { if (S.open) close(); });   // one menu open at a time
+    S.ui = { wrap: wrap, btn: btn, count: count, panel: panel, list: list, more: more, status: status, all: null };
     return S.ui;
-  }
-
-  // The folded row's words: how many were new when the menu opened (they are marked read as it opens).
-  function sumWord(newCount, total) {
-    if (newCount > 0) return newCount + " new, now marked read";
-    return total ? "Nothing new" : "You're all caught up";
   }
 
   function mount() {
     var doc = S.doc;
-    var slot = doc.querySelector("#av-menu .av-notes");
-    if (slot) return slot.querySelector(".nb-list") ? null : mountMenu(slot);
+    var inner = doc.querySelector(".topbar-in");
+    if (inner && doc.querySelector('meta[name="fde-shell"][content="next"]')) return inner.querySelector(".nb") ? null : mountNextBell(inner);
     var bar = doc.querySelector(".topbar-right") || doc.querySelector(".topbar");
     if (!bar || bar.querySelector(".nb")) return null;
     var wrap = el("div", "nb");
@@ -190,10 +186,8 @@
     u.wrap.hidden = false;
     u.count.hidden = S.unread === 0;
     u.count.textContent = badgeWord(S.unread);
-    if (u.menu) u.btn.setAttribute("aria-label", u.label + (S.unread ? ", " + S.unread + " new notifications" : ""));
-    else u.btn.setAttribute("aria-label", S.unread ? "Notifications, " + S.unread + " unread" : "Notifications, none unread");
+    u.btn.setAttribute("aria-label", S.unread ? "Notifications, " + S.unread + " unread" : "Notifications, none unread");
     if (u.all) u.all.disabled = S.unread === 0;
-    if (u.sum && !S.open) u.sum.textContent = S.unread ? badgeWord(S.unread) + " new" : "Nothing new";
   }
 
   function renderItem(it) {
@@ -241,7 +235,6 @@
     if (r.unread != null) setUnread(r.unread);
     render();
     var fresh = items.filter(function (x) { return !x.read; }).map(function (x) { return x.id; });
-    if (S.ui.sum && !older) S.ui.sum.textContent = sumWord(fresh.length, S.items.length);
     if (fresh.length) {
       var m = await call("/notifications/read", { ids: fresh });
       if (m && m.unread != null) setUnread(m.unread);
