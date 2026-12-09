@@ -21,16 +21,16 @@
   .fb-open .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
-.fb {
+.fb-sheet {
   position: fixed; z-index: 70; top: calc(var(--header-h) + 8px); right: max(16px, env(safe-area-inset-right, 0px));
   width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - var(--header-h) - 24px); overflow: auto; overscroll-behavior: contain;
   background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: var(--shadow-sheet); padding: 20px; color: var(--text);
   transform-origin: top right; animation: fb-in var(--dur-ui) var(--ease-out);
 }
-.fb[hidden] { display: none; }
-.fb h2 { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
-.fb p { margin: 0 0 12px; text-wrap: pretty; }
+.fb-sheet[hidden] { display: none; }
+.fb-sheet h2 { font-size: var(--t-body); font-weight: 650; letter-spacing: -0.01em; margin: 0 0 12px; text-wrap: balance; }
+.fb-sheet p { margin: 0 0 12px; text-wrap: pretty; }
 .fb-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .fb-kinds .chip { min-height: 44px; touch-action: manipulation; }
 .fb-fld { display: grid; gap: 6px; margin: 0; }
@@ -56,7 +56,7 @@
 @keyframes fb-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 639px) {
-  .fb {
+  .fb-sheet {
     top: auto; right: 0; bottom: 0; left: 0; width: auto; max-height: 85dvh;
     border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0;
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
@@ -65,7 +65,7 @@
   .fb-acts .btn { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fb, .fb-open { animation: none; transition: none; }
+  .fb-sheet, .fb-open { animation: none; transition: none; }
   .fb-open:active { transform: none; }
 }
-@media print { .fb, .fb-open { display: none !important; } }
+@media print { .fb-sheet, .fb-open { display: none !important; } }

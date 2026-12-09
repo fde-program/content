@@ -120,3 +120,17 @@ test('the privacy notice says where feedback goes, in the page and the sign-in n
   assert.ok(page.includes('<b>Feedback button:</b> ' + line));
   assert.ok(notice.includes('["Feedback button", "' + line));
 });
+
+test('the feedback sheet never styles the bare .fb class that lesson checks, demos and figures use', () => {
+  // shell.js loads feedback.css on every page. A bare .fb rule there (position: fixed) pulled every quick-check
+  // answer (lesson.js setFb), demo answer (demos.js) and figure ending (figkit.js "fk-end fb") out of its card.
+  const css = read('next/feedback.css');
+  assert.equal((css.match(/\.fb(?![-\w])/g) || []).length, 0, 'feedback.css must scope its rules to .fb-sheet');
+  assert.ok(css.includes('.fb-sheet {'));
+  const js = read('next/feedback.js');
+  assert.ok(js.includes('el("div", "fb-sheet")'));
+  assert.ok(!/el\("div", "fb"\)/.test(js));
+  // the quick checks still write into .fb, and lesson.css still draws it inside the card
+  assert.ok(read('next/lesson.js').includes('box.querySelector(".fb")'));
+  assert.match(read('next/lesson.css'), /\n\.fb \{ margin: 10px 0 0;/);
+});

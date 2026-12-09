@@ -39,7 +39,7 @@
     var best = null, line = window.innerHeight * 0.45;
     for (var i = 0; i < list.length; i++) {
       var n = list[i];
-      if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(n.id) || n.closest("[hidden], .fb")) continue;
+      if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(n.id) || n.closest("[hidden], .fb-sheet")) continue;
       var r = n.getBoundingClientRect();
       if (r.height === 0 && r.width === 0) continue;
       if (r.top <= line) best = n;
@@ -114,7 +114,7 @@
     btn.appendChild(el("span", "lbl", "Feedback"));
     btn.addEventListener("click", function () { setOpen(sheet.hidden); });
 
-    sheet = el("div", "fb");
+    sheet = el("div", "fb-sheet");
     sheet.id = "fb"; sheet.hidden = true;
     sheet.setAttribute("role", "dialog");
     sheet.setAttribute("aria-labelledby", "fb-h");
