@@ -527,6 +527,15 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-time b { font-size: var(--t-small); font-weight: 650; }
 
 .cl-wait-slot:not(:empty) { margin-top: 16px; }
+/* From Week 2: who is on chat and email, where tickets go, and each ticket file's latest verdict (stakeholder-site-spec.md) */
+.cl-team { margin-top: 16px; }
+.cl-team h4:first-child { margin-bottom: 10px; font-size: var(--t-small); }
+.cl-tix { list-style: none; display: grid; gap: 6px; margin: 8px 0 0; padding: 0; font-size: var(--t-small); }
+.cl-tix li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); }
+.cl-tix code { overflow-wrap: anywhere; }
+.cl-tix li > span { color: var(--text-muted); }
+.cl-tix li[data-v="back"] > span:nth-child(2) { color: var(--text); font-weight: 600; }
+.cl-tix .cl-tix-n { grid-column: 1 / -1; }
 .cl-wait {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 72rem; padding: 12px 14px;
   border: 1px solid var(--degraded); border-radius: 16px; background: var(--surface-1); font-size: var(--t-small);
@@ -815,6 +824,9 @@ html:not(.js) .cl-digq { pointer-events: none; }
 
 /* the task list the lead checks, and sign-off, in the notes column */
 .sim-tasks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
+.sim-revs { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.sim-revs li[data-v="back"] { color: var(--text); }
+.sim-revs li[data-v="ok"] { color: var(--text-muted); }
 .sim-task { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 4px; font-size: var(--t-small); }
 .sim-task input { width: 18px; height: 18px; margin: 13px; accent-color: var(--accent); }
 .sim-task label { padding: 11px 0; }

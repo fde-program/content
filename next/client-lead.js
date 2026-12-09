@@ -12,7 +12,9 @@
      GET  /leads/state          week, client, lead, ask, tasks, messages, signoffs, limits
      GET  /leads/unread         new lead chat and email counts
      POST /leads/chat           { message }           -> { reply, scopeChange, newItems }
-     POST /leads/email          { subject, body }     -> { reply: { due, visibleAt } }; the lead answers 30-60 min later
+     POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 30-60 min later.
+                                                         to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
+                                                         from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
      POST /leads/signoff        { appeal?, note? }    -> { decision, message, criteria, conditions, missing }
      POST /leads/show-trainer   { note? }
@@ -122,6 +124,31 @@
     for (var i = 0; i < 5; i++) { var n = s.replace(/^(re|fwd?|fw)\s*:\s*/i, ""); if (n === s) break; s = n; }
     return s.toLowerCase().replace(/\s+/g, " ") || "(no subject)";
   }
+  /* From Week 2 email goes to the week's stakeholders, not the chat lead (Charles, Dec 9: the feature lead is on chat;
+     the main stakeholder and the stakeholders are on email, and sign-off is on the tickets by email; the Friday pull
+     request goes to Codex and the trainer, with no lead sign-off). state.contact.email says which. */
+  function mailRoster(d) {
+    if (!d || !d.contact || d.contact.email !== "stakeholders" || !Array.isArray(d.stakeholders)) return [];
+    return d.stakeholders.filter(function (p) { return p && typeof p.key === "string" && p.key && p.name; });
+  }
+  function personNote(p) { return p.main ? "main stakeholder" : p.approver ? "approves tickets" : ""; }
+  function personLabel(p) { var n = personNote(p); return p.name + (p.title ? ", " + p.title : "") + (n ? " (" + n + ")" : ""); }
+  /* One thread per person and subject: messages[].to is null for the week's lead, else "main" or a stakeholder key. */
+  function mailKey(to, subject) { return (to ? String(to).toLowerCase() + ":" : "") + threadKey(subject); }
+  /* The newest verdict per ticket file, newest first. */
+  function latestTickets(reviews) {
+    var by = {};
+    (Array.isArray(reviews) ? reviews : []).forEach(function (r) {
+      if (!r || !r.ticket) return;
+      var k = String(r.ticket);
+      if (!by[k] || (Number(r.at) || 0) >= (Number(by[k].at) || 0)) by[k] = r;
+    });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+  }
+  function reviewLine(r) {
+    var who = r.by || "A stakeholder", ok = r.verdict === "approved";
+    return who + (ok ? " approved " : " sent back ") + r.ticket + (r.note ? ": " + r.note : ".");
+  }
   /* Oldest first. The service stamps a learner's message and the lead's chat reply with the same time
      (fde-backend src/leads/graph.js: both use rt.now), so on a tie the learner's message goes first:
      a reply always sits under the message it answers. */
@@ -134,12 +161,13 @@
     (Array.isArray(messages) ? messages : []).filter(function (m) { return m.channel === "email"; })
       .sort(byTime)
       .forEach(function (m) {
-        var k = threadKey(m.subject);
-        if (!by[k]) { by[k] = { key: k, subject: String(m.subject || "(no subject)").replace(/^(re|fwd?|fw)\s*:\s*/i, ""), msgs: [], at: 0, fromLead: false, fromMe: false, week: m.week }; order.push(k); }
+        var k = mailKey(m.to, m.subject);
+        if (!by[k]) { by[k] = { key: k, to: m.to || null, from: null, subject: String(m.subject || "(no subject)").replace(/^(re|fwd?|fw)\s*:\s*/i, ""), msgs: [], at: 0, fromLead: false, fromMe: false, week: m.week }; order.push(k); }
         var t = by[k];
         t.msgs.push(m);
         t.at = Math.max(t.at, Number(m.at) || 0);
         if (m.sender === "learner") t.fromMe = true; else t.fromLead = true;
+        if (m.sender !== "learner" && m.from) t.from = m.from;
       });
     return order.map(function (k) { return by[k]; }).sort(function (a, b) { return b.at - a.at; });
   }
@@ -277,6 +305,18 @@
   function threadUnread(t) { return t.msgs.some(function (m) { return m.sender !== "learner" && (Number(m.at) || 0) > S.seen.email; }); }
   function mailUnread() { return threads().filter(threadUnread).length; }
   function folderList(f) { return threads().filter(function (t) { return f === "sent" ? t.fromMe : t.fromLead; }); }
+  function roster() { return mailRoster(S.data); }
+  /* The week's ticket approver, from /leads/state's roster; null in a week without stakeholders. */
+  function approver() { return roster().filter(function (p) { return p.approver; })[0] || null; }
+  /* The other person on a thread: the writer's name the service sent, else the roster entry for its to, else the lead. */
+  function whoOf(t) {
+    if (t && t.from) return { name: t.from, initials: initials(t.from) };
+    var p = t && t.to ? roster().filter(function (x) { return x.key === t.to; })[0] : null;
+    if (p) return { name: p.name, initials: initials(p.name) };
+    if (t && t.to === "main") return { name: "Main stakeholder", initials: "MS" };
+    return lead();
+  }
+  function personAv(p) { return { name: p.name, initials: initials(p.name) }; }
 
   /* ======================================================================== the rail (sim.js 387-457) */
   function focusKey(el) {
@@ -338,7 +378,11 @@
         return h("li", null, h("button", { type: "button", class: "sim-folder", "data-folder": f[0], "aria-current": S.folder === f[0] ? "true" : null }, [ico(f[2]), h("span", { text: f[1] }), n]));
       })),
       h("h4", { class: "sim-group-h", text: "Contacts" }),
-      h("ul", { class: "sim-contacts" }, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: p.label || "" })])]))
+      roster().length ? h("ul", { class: "sim-contacts" }, roster().map(function (x) {
+        var n = personNote(x);
+        return h("li", { class: "sim-person" }, [avatar(personAv(x), "sim-av-s"), h("span", null, [h("b", null, [x.name, aiMark()]), h("span", { text: (x.title || "") + (n ? ", " + n : "") })])]);
+      }))
+        : h("ul", { class: "sim-contacts" }, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: p.label || "" })])]))
     ]);
   }
   function arrows(e, sel, scope) {
@@ -456,7 +500,8 @@
         h("span", { class: "sim-stack" }, avatar(l)),
         h("div", { class: "sim-th-t" }, [
           h("h3", { id: "sim-main-h", tabindex: "-1", text: "Week " + w + ", " + (CW(w) ? CW(w).label : "") }),
-          h("p", { class: "sim-th-meta" }, h("span", { class: "sim-pres", "data-p": paused ? "away" : null, text: l.name + ", " + pres }))
+          h("p", { class: "sim-th-meta" }, [h("span", { class: "sim-pres", "data-p": paused ? "away" : null, text: l.name + ", " + pres }),
+            cur && approver() ? h("span", { text: "Approves tickets by email: " + approver().name }) : null])
         ]),
         h("button", { type: "button", class: "icon-btn sim-notes-btn", "data-notes": true, "aria-label": "Your notes for Week " + w }, ico(I.notes))
       ]),
@@ -563,15 +608,15 @@
   function drawMailList() {
     var box = $("#sim-mlist"); if (!box) return;
     keep(box, function () {
-      var ts = folderList(S.folder), name = S.folder === "sent" ? "Sent" : "Inbox", l = lead(), p = projInfo(curWeek());
+      var ts = folderList(S.folder), name = S.folder === "sent" ? "Sent" : "Inbox", p = projInfo(curWeek());
       box.replaceChildren(
         h("header", { class: "sim-mhead" }, [backBtn("data-back", "Back to folders"), h("h3", { id: "sim-mlist-h", tabindex: "-1" }, [name + " ", h("span", { class: "num", text: ts.length })])]),
         ts.length ? h("ul", { class: "sim-mrows", "aria-labelledby": "sim-mlist-h" }, ts.map(function (t) {
-          var m = t.msgs[t.msgs.length - 1], cur = S.mailSel === t.key && !S.compose, un = threadUnread(t);
+          var m = t.msgs[t.msgs.length - 1], cur = S.mailSel === t.key && !S.compose, un = threadUnread(t), who = whoOf(t);
           return h("li", null, h("button", { type: "button", class: "sim-mrow", "data-t": t.key, "aria-current": cur ? "true" : null, "data-unread": un ? true : null }, [
-            avatar(l, "sim-av-s"),
+            avatar(who, "sim-av-s"),
             h("span", { class: "sim-mrow-t" }, [
-              h("span", { class: "sim-mrow-top" }, [h("b", { text: (S.folder === "sent" ? "To " : "") + l.name }), h("time", { class: "num", text: fmt(t.at) })]),
+              h("span", { class: "sim-mrow-top" }, [h("b", { text: (S.folder === "sent" ? "To " : "") + who.name }), h("time", { class: "num", text: fmt(t.at) })]),
               h("span", { class: "sim-mrow-subj" }, [un ? vh("Unread. ") : null, t.subject]),
               h("span", { class: "sim-conv-pre" }, [DRAFTS[t.key] ? [h("span", { class: "sim-draft-k", text: "Draft" }), " "] : null, (m.sender === "learner" ? "You: " : "") + String(m.body || "").replace(/\s+/g, " ")]),
               h("span", { class: "sim-mrow-meta" }, [(p.label || "") + ", ", h("span", { "data-status": t.key, text: low(mailStatus(t)) })])
@@ -584,22 +629,27 @@
   function meAv() { return h("span", { class: "sim-av sim-av-me sim-av-s", "aria-hidden": "true", text: "You" }); }
   function winEl(mode, t) {
     var neu = mode === "new", l = lead(), p = projInfo(curWeek()), last = t ? t.msgs[t.msgs.length - 1] : null;
-    var hid = neu ? "sim-main-h" : "sim-win-h", d = DRAFTS[neu ? "new" : t.key];
+    var hid = neu ? "sim-main-h" : "sim-win-h", d = DRAFTS[neu ? "new" : t.key], ros = roster(), who = t ? whoOf(t) : l;
+    // From Week 2 the learner picks who an email is for: no default, so the choice is theirs (stakeholder-site-spec.md).
+    // A reply goes back to the thread's person; an older thread with no person (the lead's) asks again.
+    var pick = ros.length && (neu || !t.to), want = d && d.to ? d.to : "";
     return h("form", { class: "sim-win", id: "sim-mail-form", "data-mode": mode, novalidate: true, "aria-labelledby": hid }, [
       h("div", { class: "sim-win-bar" }, [
         h(neu ? "h3" : "h4", { id: hid, tabindex: "-1", text: neu ? "New message" : "Reply" }),
         h("button", { type: "button", class: "icon-btn", "data-discard": true, "aria-label": "Discard " + (neu ? "new message" : "reply") }, ico(I.x))
       ]),
       h("div", { class: "sim-win-f" }, [
-        neu ? [h("label", { for: "sim-to", class: "sim-win-k", text: "To" }), h("select", { id: "sim-to" }, h("option", { value: "lead", selected: true, text: l.name + ", " + (p.label || "") }))]
-          : [h("span", { class: "sim-win-k", id: "sim-to-k", text: "To" }), h("ul", { class: "sim-chips", "aria-labelledby": "sim-to-k" }, h("li", { class: "sim-chip", text: l.name }))],
+        pick ? [h("label", { for: "sim-to", class: "sim-win-k", text: "To" }), h("select", { id: "sim-to", required: true, "aria-describedby": "sim-err" },
+            [h("option", { value: "", selected: want ? null : true, text: "Choose who this is for" })].concat(ros.map(function (x) { return h("option", { value: x.key, selected: want === x.key ? true : null, text: personLabel(x) }); })))]
+          : neu ? [h("label", { for: "sim-to", class: "sim-win-k", text: "To" }), h("select", { id: "sim-to" }, h("option", { value: "lead", selected: true, text: l.name + ", " + (p.label || "") }))]
+          : [h("span", { class: "sim-win-k", id: "sim-to-k", text: "To" }), h("ul", { class: "sim-chips", "aria-labelledby": "sim-to-k" }, h("li", { class: "sim-chip", text: who.name }))],
         h("label", { for: "sim-subj", class: "sim-win-k", text: "Subject" }),
         h("input", { id: "sim-subj", type: "text", autocomplete: "off", spellcheck: "true", maxlength: "200", value: d && d.subj != null ? d.subj : neu ? "" : "Re: " + t.subject }),
         h("label", { for: "sim-body", class: "sim-win-k", text: "Message" }),
         h("textarea", { id: "sim-body", rows: neu ? "9" : "6", maxlength: String(MAX_EMAIL), placeholder: "Set the expectation, the evidence boundary, the owner and the next step…", value: d ? d.body : "" })
       ]),
       last ? h("details", { class: "sim-quoted" }, [h("summary", { text: "Quoted email" }), h("blockquote", null, [
-        h("p", { class: "sim-quoted-h", text: "On " + fmtWhen(last.at) + ", " + (last.sender === "learner" ? "you" : l.name) + " wrote:" }), h("p", { text: last.body || "" })
+        h("p", { class: "sim-quoted-h", text: "On " + fmtWhen(last.at) + ", " + (last.sender === "learner" ? "you" : last.from || who.name) + " wrote:" }), h("p", { text: last.body || "" })
       ])]) : null,
       h("p", { class: "sim-err", id: "sim-err", role: "alert" }),
       h("div", { class: "sim-win-acts" }, [
@@ -613,13 +663,13 @@
   function drawReader() {
     var box = $("#sim-read"); if (!box) return;
     var vals = {}, act = D.activeElement, actId = box.contains(act) ? act.id : null, k = box.contains(act) ? focusKey(act) : null, sel = null;
-    ["sim-subj", "sim-body"].forEach(function (id) { var e = $("#" + id); if (e) vals[id] = e.value; });
+    ["sim-subj", "sim-body", "sim-to"].forEach(function (id) { var e = $("#" + id); if (e) vals[id] = e.value; });
     if (actId && act.selectionStart != null) sel = [act.selectionStart, act.selectionEnd];
-    var t = thread(S.mailSel), l = lead(), p = projInfo(curWeek()), paused = !!(S.data && S.data.paused);
+    var t = thread(S.mailSel), p = projInfo(curWeek()), paused = !!(S.data && S.data.paused);
     if (S.compose) box.replaceChildren(h("div", { class: "sim-rpad" }, winEl("new")));
     else if (!t) box.replaceChildren(h("div", { class: "sim-read-empty" }, [ico(I.inbox), h("p", { text: "Select an email to read it, or write a new one." })]));
     else {
-      var waiting = t.msgs[t.msgs.length - 1].sender === "learner";
+      var waiting = t.msgs[t.msgs.length - 1].sender === "learner", who = whoOf(t);
       box.replaceChildren(
         h("header", { class: "sim-th-head" }, [
           backBtn("data-mback", "Back to " + (S.folder === "sent" ? "Sent" : "Inbox")),
@@ -631,7 +681,7 @@
           h("ol", { class: "sim-mails", "aria-label": "Messages in this email" }, t.msgs.map(function (m, i) {
             var me = m.sender === "learner", isLast = i === t.msgs.length - 1, due = S.expect[t.key];
             return h("li", { class: "sim-mailmsg", "data-from": me ? "me" : "sponsor" }, [
-              h("div", { class: "sim-mailmsg-h" }, [me ? meAv() : avatar(l, "sim-av-s"), h("p", null, [h("b", null, [me ? "You" : l.name, me ? null : aiMark()]), h("span", { text: "To " + (me ? l.name : "you") })]), h("time", { class: "num", text: fmt(m.at) })]),
+              h("div", { class: "sim-mailmsg-h" }, [me ? meAv() : avatar(m.from ? personAv({ name: m.from }) : who, "sim-av-s"), h("p", null, [h("b", null, [me ? "You" : m.from || who.name, me ? null : aiMark()]), h("span", { text: "To " + (me ? who.name : "you") })]), h("time", { class: "num", text: fmt(m.at) })]),
               h("p", { class: "sim-mailmsg-b", text: m.body || "" }),
               me && isLast && due ? h("p", { class: "sim-expect" }, [ico(I.clock), "Expected reply: " + span(Math.max(1, (due - (Number(m.at) || Date.now())) / 60000))]) : null
             ]);
@@ -666,7 +716,8 @@
   }
   function saveDraft() {
     var key = S.compose ? "new" : S.mailSel, b = $("#sim-body"), s = $("#sim-subj");
-    DRAFTS[key] = { body: b ? b.value : "", subj: s ? s.value : "", at: Date.now() };
+    var to = $("#sim-to");
+    DRAFTS[key] = { body: b ? b.value : "", subj: s ? s.value : "", to: to && to.value !== "lead" ? to.value : "", at: Date.now() };
     store(KEYS.drafts, DRAFTS); drawMailList();
     var sv = $("#sim-saved"); if (sv) sv.textContent = "Draft saved " + fmt(DRAFTS[key].at);
   }
@@ -680,7 +731,7 @@
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     var tasks = cur && S.data && Array.isArray(S.data.tasks) ? S.data.tasks : [];
-    var lim = (S.data && S.data.limits) || {};
+    var lim = (S.data && S.data.limits) || {}, revs = cur ? latestTickets(S.data && S.data.ticketReviews) : [];
     fill(side, [
       h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" })]),
       cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-wk-h" }, [h("h4", { id: "sim-wk-h", text: "This week" }), h("ol", { class: "sim-steps" }, steps.map(function (s) {
@@ -697,6 +748,10 @@
           ]);
         })) : h("p", { class: "sim-empty", text: "Nothing yet. " + firstName(l.name) + " adds what they ask for here." }),
         h("p", { class: "sim-status", id: "sim-task-status", role: "status" })
+      ]) : null,
+      cur && revs.length ? h("section", { class: "sim-card", "aria-labelledby": "sim-rev-h" }, [
+        h("h4", { id: "sim-rev-h" }, ["Ticket reviews ", h("span", { class: "num", text: revs.filter(function (x) { return x.verdict === "approved"; }).length + " of " + revs.length + " approved" })]),
+        h("ul", { class: "sim-revs" }, revs.map(function (x) { return h("li", { "data-v": x.verdict === "approved" ? "ok" : "back", text: reviewLine(x) }); }))
       ]) : null,
       cur ? h("section", { class: "sim-card sim-sign", "aria-labelledby": "sim-sign-h" }, [
         h("h4", { id: "sim-sign-h", text: "Sign-off" }),
@@ -826,9 +881,9 @@
       if (first && !unseen) return;
       Notify.push({
         id: "msg-" + m.id, kind: m.channel === "email" ? "mail" : "lead", at: at, toast: !first && !looking(m),
-        title: m.channel === "email" ? name + " replied by email" : name + " sent a message",
+        title: m.channel === "email" ? (m.from ? firstName(m.from) : name) + " replied by email" : name + " sent a message",
         body: m.channel === "email" ? m.subject || "" : splitQuote(m.body).text.slice(0, 140),
-        act: m.channel === "email" ? { label: "Open email", go: "mail:" + threadKey(m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
+        act: m.channel === "email" ? { label: "Open email", go: "mail:" + mailKey(m.to, m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
       });
     });
     S.lastLeadAt = newest;
@@ -917,14 +972,25 @@
     err.textContent = "";
     if (mode === "new" && (!subj || !bodyT)) { err.textContent = "Add a subject and a message."; (subj ? $("#sim-body") : $("#sim-subj")).focus(); return; }
     if (!bodyT) { err.textContent = "Write a reply first."; $("#sim-body").focus(); return; }
-    var t = mode === "new" ? null : thread(S.mailSel);
+    var t = mode === "new" ? null : thread(S.mailSel), ros = roster(), sel = $("#sim-to");
+    var to = !ros.length ? null : sel && sel.value && sel.value !== "lead" ? sel.value : t && t.to ? t.to : "";
+    if (ros.length && !to) { err.textContent = "Choose who this email is for."; if (sel) sel.focus(); return; }
     if (!subj) subj = "Re: " + (t ? t.subject : "");
     S.busy = true; $('#sim-mail-form [type="submit"]').disabled = true;
-    var r = await call("/leads/email", { subject: subj.slice(0, 200), body: bodyT.slice(0, MAX_EMAIL) });
+    var payload = { subject: subj.slice(0, 200), body: bodyT.slice(0, MAX_EMAIL) };
+    if (to) payload.to = to;
+    var r = await call("/leads/email", payload);
     S.busy = false;
     var b = $('#sim-mail-form [type="submit"]'); if (b) b.disabled = false;
-    if (!r.ok) { err = $("#sim-err"); if (err) err.textContent = failWords(r, "That email didn’t send. Try again."); return; }
-    var key = threadKey(subj), reply = (r.body && r.body.reply) || {};
+    if (!r.ok) {
+      // pick_stakeholder and unknown_stakeholder carry this week's roster: refresh the picker, keep what was typed.
+      if (r.body && Array.isArray(r.body.stakeholders) && S.data) {
+        S.data.stakeholders = r.body.stakeholders; S.data.contact = { chat: "lead", email: r.body.stakeholders.length ? "stakeholders" : "lead" };
+        drawReader(); var ns = $("#sim-to"); if (ns) ns.focus();
+      }
+      err = $("#sim-err"); if (err) err.textContent = failWords(r, "That email didn’t send. Try again."); return;
+    }
+    var key = mailKey(to, subj), reply = (r.body && r.body.reply) || {};
     if (reply.visibleAt) S.expect[key] = Number(reply.visibleAt);
     delete DRAFTS[mode === "new" ? "new" : S.mailSel]; store(KEYS.drafts, DRAFTS);
     S.compose = false; replyOpen = false; S.mailSel = key; if (mode === "new") S.folder = "sent";
@@ -1258,10 +1324,38 @@
       if (v !== undefined) { CHECK[w][i] = v; store(KEYS.check, CHECK); }
       return CHECK[w][i] || "todo";
     }
+    /* From Week 2 (Charles, Dec 9): who is on chat, who is on email, who approves tickets, and each ticket
+       file's latest verdict. Names come from /leads/state only, never from this repository. */
+    function teamEl(w) {
+      var ros = isCur(w) ? roster() : [];
+      if (!ros.length) return null;
+      var l = lead(), main = ros.filter(function (x) { return x.main; })[0], appr = ros.filter(function (x) { return x.approver; })[0];
+      var tix = latestTickets(S.data.ticketReviews);
+      return h("section", { class: "cl-blk cl-team", id: "cl-team-" + w, "aria-labelledby": "cl-team-" + w + "-h" }, [
+        h("h4", { id: "cl-team-" + w + "-h", text: "Who you work with this week" }),
+        h("ul", { class: "cl-when" }, [
+          h("li", null, [h("b", { text: "Chat:" }), " " + l.name + ", " + l.title + "."]),
+          main ? h("li", null, [h("b", { text: "Email:" }), " " + main.name + (main.title ? ", " + main.title : "") + ", reads the week’s stakeholder emails to check the work still fits what the business needs."]) : null,
+          appr ? h("li", null, [h("b", { text: "Tickets:" }), " by Tuesday, put one markdown file per ticket under ", h("code", { text: "docs/tickets/" }), " in your fork and email the link to " + appr.name + ", who approves each one or sends it back."]) : null
+        ]),
+        tix.length ? h("h4", { class: "cl-h-quiet", text: "Tickets" }) : null,
+        tix.length ? h("ul", { class: "cl-tix" }, tix.map(function (x) {
+          var ok = x.verdict === "approved";
+          return h("li", { "data-v": ok ? "ok" : "back" }, [h("code", { text: x.ticket }), h("span", { text: (ok ? "Approved" : "Sent back") + (x.by ? " by " + x.by : "") }), !ok && x.note ? h("span", { class: "cl-tix-n", text: x.note }) : null]);
+        })) : null
+      ]);
+    }
+    function syncTeam(w, art) {
+      var old = $(".cl-team", art), el = teamEl(w);
+      if (!el) { if (old) old.remove(); return; }
+      if (old) old.replaceWith(el);
+      else { var slot = $(".cl-wait-slot", art); if (slot) slot.after(el); }
+    }
     function syncReq() {
       var w = week(), r = rhythm(null, w), order = ["ask", "check", "due"];
       $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w; });
       var art = $("#cl-w" + w); if (!art) return;
+      if (S.data) syncTeam(w, art);
       $$(".cl-time li", art).forEach(function (li) {
         var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
         if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);
@@ -1424,7 +1518,7 @@
     init: init,
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
-      threadKey: threadKey, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
+      threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
       isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
     }
   };
