@@ -203,7 +203,12 @@
     return list.map(function (w) {
       var st = workState(prs, w.week, prog.week), t = w.tickets || {}, ai = w.ai || {}, cur = w.week === prog.week;
       var iv = cur ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
-      var body = "<h4>Pull request</h4><p>" + (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>") + "</p>" +
+      // The week's dev-to-main PR from the roster's final PR read when it has that week, and a way into
+      // its review on Client work (files, viewer, Monday questions) so no tab is a dead end.
+      var FP = root.FDETrainerFinalPR, fw = FP && FP.weekState ? FP.weekState(l.id, w.week, prog.week) : null;
+      var prLine = fw ? '<span class="wst" data-s="' + esc(fw.s) + '">' + esc(fw.w) + "</span>" + (fw.number ? " #" + fw.number : "") :
+        (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>");
+      var body = "<h4>Pull request into main</h4><p>" + prLine + (FP ? ' <button type="button" class="linkish" data-go-pr="' + w.week + '">Review the PR</button>' : "") + "</p>" +
         "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done · " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
         "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
         "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? " · about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
@@ -667,14 +672,23 @@
     d.innerHTML = learnerHTML(l, p, tab || tabFor(focus), !!TL(), acc);
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
     var snapsLoaded = false, finalLoaded = false;
+    var goWeek = 0;
     function onTab(k) {
       if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
-      if (k === "work" && !finalLoaded && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
+      if (k === "work" && (!finalLoaded || goWeek) && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
         finalLoaded = true;
-        root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0);
+        root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
+        goWeek = 0;
       }
     }
     wireTabs(d, onTab);
+    // Overview's "Review the PR" opens Client work on that week's review.
+    d.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-go-pr]") : null, tb = d.querySelector("#dk-tb-work");
+      if (!b || !tb) return;
+      goWeek = Number(b.getAttribute("data-go-pr")) || 0;
+      tb.click(); // pick() calls onTab("work"), which draws that week
+    });
     wireAccess(d, l, acc);
     var eb = d.querySelector("[data-erase]");
     if (eb) eb.addEventListener("click", function () { S.lastFocus = null; hide(d); openErase(l); });

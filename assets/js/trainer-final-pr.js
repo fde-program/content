@@ -61,6 +61,14 @@
     return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + " · " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
   }
 
+  /* One learner's final PR for one week as the roster loaded it: { s, w, number } or null if not loaded. */
+  function weekState(id, week, cur) {
+    var m = S.weeks[week];
+    if (!m || !id) return null;
+    var r = m[id] || { final: null }, st = stateOf(r.final, week, cur || week);
+    return { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0 };
+  }
+
   /* Fetch this week's and last week's column for one cohort. Resolves true if either loaded. */
   function load(api, cohort, cur) {
     S.api = api || S.api;
@@ -373,7 +381,7 @@
   }
 
   root.FDETrainerFinalPR = {
-    load: load, cellHTML: cellHTML, mount: mount,
+    load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord }
   };
 })(typeof window !== "undefined" ? window : globalThis);
