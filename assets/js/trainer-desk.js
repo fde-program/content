@@ -51,7 +51,7 @@
   function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
 
   /* ---- state ---- */
-  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, pending: null };
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, pending: null, counts: null };
   function TL() { return root.FDETrainerLeads || null; }
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
@@ -64,7 +64,15 @@
   /* One cohort picker (trainer-additions.html section 8): the header select drives the pace map,
      Needs you and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
   var ALL = "__all", UAT = "UAT";
-  function hasUat() { return S.learners.some(function (l) { return l.cohort === UAT && l.role !== "practice"; }); }
+  /* Learners per cohort. The overview can load one cohort only (GET /trainer/overview?cohort=), so its
+     counts field covers every cohort; without it (an older backend) the loaded learners are everyone. */
+  function countsOf() {
+    if (S.counts && typeof S.counts === "object") return S.counts;
+    var counts = {};
+    S.learners.forEach(function (l) { if (l.role !== "practice") counts[l.cohort] = (counts[l.cohort] || 0) + 1; });
+    return counts;
+  }
+  function hasUat() { return (countsOf()[UAT] || 0) > 0 || S.learners.some(function (l) { return l.cohort === UAT && l.role !== "practice"; }); }
   function validCohort(v) { return v === ALL || (v === UAT && hasUat()) || S.cohorts.some(function (c) { return c.slug === v; }); }
   /* What each pace map and Needs you reads: one group per cohort shown. */
   function groups() {
@@ -197,9 +205,23 @@
   }
 
   /* ---- render ---- */
+  /* Which cohort the desk opens on: the one picked earlier in this tab, else the newest cohort that has
+     started (latest first class day on or before today), else the one with the most learners.
+     The pick lasts for the tab (sessionStorage), so a fresh visit lands on the newest cohort again. */
+  var PICK_KEY = "fde-desk:cohort";
+  function remembered() { try { return root.sessionStorage ? root.sessionStorage.getItem(PICK_KEY) || "" : ""; } catch (e) { return ""; } }
+  function remember(v) { try { if (root.sessionStorage) root.sessionStorage.setItem(PICK_KEY, v); } catch (e) { /* private mode */ } }
+  function newestStarted() {
+    var started = S.cohorts.filter(function (c) { return c.start && ISO.test(c.start) && c.start <= S.today; });
+    started.sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : 0; });
+    return started.length ? started[0].slug : "";
+  }
   function defaultCohort() {
-    var counts = {};
-    S.learners.forEach(function (l) { if (l.role !== "practice") counts[l.cohort] = (counts[l.cohort] || 0) + 1; });
+    var r = remembered();
+    if (r && validCohort(r)) return r;
+    var n = newestStarted();
+    if (n) return n;
+    var counts = countsOf();
     var known = S.cohorts.filter(function (c) { return counts[c.slug]; });
     known.sort(function (a, b) { return counts[b.slug] - counts[a.slug]; });
     return known.length ? known[0].slug : (S.cohorts[0] ? S.cohorts[0].slug : "");
@@ -346,7 +368,7 @@
 
   function bind() {
     var sel = S.el.querySelector("#dk-cohort");
-    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
+    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
     ["#dk-sched", "#dk-sched2"].forEach(function (id) { var b = S.el.querySelector(id); if (b) b.addEventListener("click", function () { openSchedule(b); }); });
     S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus"))); }); });
     var bn = S.el.querySelector("#dk-banner");
@@ -840,6 +862,7 @@
     update: function (data) {
       if (data.learners) S.learners = data.learners;
       if (data.cohorts) S.cohorts = data.cohorts;
+      if ("counts" in data) S.counts = data.counts || null;
       if (data.today && ISO.test(data.today)) S.today = data.today;
       render();
       openPending();
@@ -848,6 +871,6 @@
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
+    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);
