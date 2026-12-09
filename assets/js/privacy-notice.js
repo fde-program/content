@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 
-  var NOTICE_VERSION = "2026-12-07";
+  var NOTICE_VERSION = "2026-12-09";
   var OK_KEY = "fde_privacy_ok";
   var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
   var BASE = document.currentScript && document.currentScript.src
@@ -22,7 +22,7 @@
     : "";
 
   var ITEMS = [
-    ["What we keep", "your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost."],
+    ["What we keep", "your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost. For each lesson day, we keep which chapters you reached and which checks you answered, by position only and not what you wrote, so your trainer can see how far into each day you got."],
     ["How long", "the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time."],
     ["After deletion", "the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],

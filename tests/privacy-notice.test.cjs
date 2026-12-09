@@ -64,7 +64,7 @@ function harness(responses) {
   return { api: window.FDEPrivacyNotice, calls, store, body, main, overlay, find, created };
 }
 
-const V = '2026-12-07';
+const V = '2026-12-09';
 
 test('the page and the notice carry the same version and wording', () => {
   const h = harness({});
