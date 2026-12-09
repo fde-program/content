@@ -26,11 +26,16 @@ test("AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring sh
   assert.match(css, /\.ring-fg\[stroke-dasharray\^="0\.0 "\] \{ display: none; \}/);
 });
 
-test("AC-LAYOUT-3: the Notes panel holds Finish (summary or Mark done) between the day's notes and its checks", () => {
+test("AC-LAYOUT-3: the Progress panel (draft 3, Dec 9) holds rings and checks, then how far into the day and the next lesson", () => {
   const panel = (js.match(/notesPanel\.innerHTML = ([^;]+);/) || [])[1] || "";
-  const order = ['id="notes-top"', 'class="notes-finish"', "Finish Day ' + L.day", 'id="finish-row"', 'id="notes-bottom"'].map((k) => panel.indexOf(k));
-  assert.ok(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1])), "Notes panel order: top, Finish, bottom; got " + order);
-  assert.match(js, /Your day so far: goals, today’s deliverable and your summary\./);
+  const order = ['id="notes-top"', 'id="notes-bottom"', 'class="notes-finish"', 'id="finish-row"'].map((k) => panel.indexOf(k));
+  assert.ok(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1])), "Progress panel order: top, bottom, finish line; got " + order);
+  assert.match(js, /notesTop\.innerHTML = "<h2>Progress<\/h2>"/);
+  assert.match(js, /'<div class="rings rings-2">' \+ ring\(reachedN, chN, "Chapters", "reached"\) \+ ring\(cs\.done, cs\.total, "Checks", "answered"\)/);
+  assert.doesNotMatch(js.replace(/\/\*[\s\S]*?\*\//g, ""), /Mark done|Finish Day|lsum|Dictate/, "no Finish button, summary or Dictate outside comments");
+  assert.match(js, /<details class="deliv-once"/, "the deliverable opens in place, one click");
+  assert.match(js, /counts as finished at 80%/);
+  assert.match(css, /\.rings\.rings-2 \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
 });
 
 test("AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only", () => {

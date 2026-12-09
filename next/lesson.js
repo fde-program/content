@@ -1,5 +1,5 @@
 /* Lesson, direction D, pass 3: B's chapters, read one step at a time (default) or as one long page,
-   with C's workbench (Visualizer, Flow, Notes; ids window, board, notes) following the reading.
+   with C's workbench (Visualizer, Flow, Progress; ids window, board, notes) following the reading.
    The lesson text is already in the HTML (tools/build-lesson.cjs writes it), so this script only adds behaviour:
    step mode, the scroll-synced workbench, the figure, checks that grade on click, drag-and-drop matching,
    notes, progress, the bottom sheet, and the board with its play-by-play paired to the text.
@@ -467,6 +467,7 @@
     if (!DP || !cores.length) return;
     var p = dayPart(), pc = DP.pct(p.chapters.total, p.chapters.reached, p.checks.total, p.checks.done);
     if (ls().pct !== pc) setLs(function (st) { st.pct = pc; });
+    finishAt80(pc);
     clearTimeout(partTimer);
     partTimer = setTimeout(function () { sendPart(false); }, 1500);
   }
@@ -526,35 +527,26 @@
   document.addEventListener("fde-cloud-path-change", function () { renderNotes(); renderFinish(); updatePeek(); });
   document.addEventListener("fde-learner-progress", function () { renderFinish(); });
 
-  /* ---------- workbench: Notes panel ---------- */
+  /* ---------- workbench: Progress panel (draft 3, Charles Dec 9) ----------
+     The Notes panel became Progress: the chapter and check rings, the checks board, the deliverable as one click that
+     opens in place, and one line on how far into the day you are. The goals list, the deliverable ticks, the Finish
+     button, the end-of-day summary and Dictate went. A day counts as finished at 80% (day-part-core.js COUNTS):
+     notePart marks it done the moment the percent gets there, through the same path the summary used. */
   var notesPanel = document.getElementById("panel-notes");
-  // The Notes panel is the day's home: progress, goals, the deliverable, then Finish (the day summary, or Mark done),
-  // then the checks (Charles, Dec 3, 5:36 PM). Finish is built once and kept, so a summary being typed or dictated
-  // survives every re-render of the parts around it.
-  notesPanel.innerHTML = '<div id="notes-top"></div>' +
-    '<section class="notes-finish" aria-labelledby="notes-finish-h"><h3 class="panel-h3" id="notes-finish-h">Finish Day ' + L.day + '</h3>' +
-    '<p class="still-open" id="still-open" hidden></p><div class="row" id="finish-row"></div></section><div id="notes-bottom"></div>';
+  notesPanel.innerHTML = '<div id="notes-top"></div><div id="notes-bottom"></div>' +
+    '<section class="notes-finish" aria-label="How far into Day ' + L.day + '"><p class="still-open" id="still-open" hidden></p><div id="finish-row"></div></section>';
   var notesTop = document.getElementById("notes-top"), notesBottom = document.getElementById("notes-bottom");
   function renderNotes() {
-    var st = ls(), ticks = st.notes || [], c = st.check || {};
-    var n = L.deliverable.length;
-    var done = L.deliverable.filter(function (_, i) { return ticks[i]; }).length;
+    var st = ls(), c = st.check || {};
     var cs = checkStats();
     var keep = notesPanel.scrollTop;
     // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
     var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
-    notesTop.innerHTML = "<h2>Notes</h2>" +
-      '<p class="panel-sub">Your day so far: goals, today’s deliverable and your summary.</p>' +
-      '<div class="rings">' + ring(reachedN, chN, "Chapters", "reached") + ring(done, n, "Deliverable", "ticked") + ring(cs.done, cs.total, "Checks", "seen") + "</div>" +
-      '<h3 class="panel-h3">By the end of today you can</h3><ul class="goal-list">' +
-      L.goals.map(function (g) { return "<li>" + g + "</li>"; }).join("") + "</ul>" +
-      '<h3 class="panel-h3" id="deliv-h">Commit to your project repo <span class="hint num" id="deliv-count">' + done + " of " + n + " ticked</span></h3>" +
-      '<div class="meter" style="--n:' + n + '" aria-hidden="true">' + L.deliverable.map(function (_, i) { return "<i" + (ticks[i] ? " data-on" : "") + "></i>"; }).join("") + "</div>" +
-      '<ul class="ticks" aria-labelledby="deliv-h">' + L.deliverable.map(function (d, i) {
-        return '<li><label><input type="checkbox" data-tick="' + i + '"' + (ticks[i] ? " checked" : "") + "><span>" + d + "</span></label></li>";
-      }).join("") + "</ul>";
+    notesTop.innerHTML = "<h2>Progress</h2>" +
+      '<p class="panel-sub">How far you are into Day ' + L.day + ".</p>" +
+      '<div class="rings rings-2">' + ring(reachedN, chN, "Chapters", "reached") + ring(cs.done, cs.total, "Checks", "answered") + "</div>";
     notesBottom.innerHTML =
-      '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " seen. Not graded.</span></h3>" +
+      '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " answered. Not graded.</span></h3>" +
       '<ol class="qboard" aria-labelledby="checks-h">' + qs.map(function (q, i) {
         var box = qBox(i), step = box ? box.closest(".step") : null, rec = c[i];
         var stt = !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done";
@@ -562,9 +554,15 @@
         return '<li data-state="' + stt + '"><a href="#q' + i + '"><span class="qb-top">' + F.stateIcon(stt) + '<span class="qb-n num">Check ' + (i + 1) + "</span></span><span class=\"qb-stem\">" + esc(q.stem) + "</span>" +
           "<small>" + (step ? esc(titleOf(step)) + ". " : "") + word + "</small></a></li>";
       }).join("") + "</ol>" +
+      (L.deliverable.length ? '<details class="deliv-once"' + (delivOpen ? " open" : "") + '><summary>Today’s deliverable <span class="hint num">' + L.deliverable.length +
+        (L.deliverable.length === 1 ? " line" : " lines") + ", commit to your project repo</span></summary>" +
+        '<ul class="ticks-plain">' + L.deliverable.map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul></details>" : "") +
       (ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : "");
     notesPanel.scrollTop = keep;
   }
+  // The deliverable stays open across re-renders once opened (a check answered elsewhere re-draws the panel).
+  var delivOpen = false;
+  notesPanel.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("deliv-once")) delivOpen = e.target.open; }, true);
   // A progress ring: how far through one part of the day, with the count as words for screen readers.
   function ring(n, total, label, verb) {
     var r = 22, c = 2 * Math.PI * r, f = total ? Math.min(1, n / total) : 0;
@@ -573,40 +571,33 @@
       '<span class="ring-n num" aria-hidden="true">' + n + "<small>/" + total + "</small></span>" +
       '<span class="ring-l">' + label + '<span class="sr-only">: ' + n + " of " + total + " " + verb + "</span></span></div>";
   }
-  notesPanel.addEventListener("change", function (e) {
-    var t = e.target.closest("[data-tick]");
-    if (!t) return;
-    var i = +t.getAttribute("data-tick");
-    setLs(function (st) { st.notes = st.notes || []; st.notes[i] = t.checked; });
-    var ticks = ls().notes || [];
-    var done = L.deliverable.filter(function (_, k) { return ticks[k]; }).length;
-    document.getElementById("deliv-count").textContent = done + " of " + L.deliverable.length + " ticked";
-    notesPanel.querySelectorAll(".meter i").forEach(function (m, k) { m.toggleAttribute("data-on", !!ticks[k]); });
-    renderFinish();
-    updatePeek();
-  });
 
-  /* ---------- finish block ---------- */
+  /* ---------- how far into the day, and the next lesson ---------- */
+  function countsAt() { return (DP && DP.COUNTS) || 80; }
+  function nowPct() { var p = ls().pct; return typeof p === "number" && isFinite(p) ? Math.max(0, Math.min(100, Math.round(p))) : 0; }
   function renderFinish() {
     renderStillOpen();
     renderSkip();
-    var c = checkStats();
-    var isDone = F.dayState(DAY) === "done";
-    var lrn = window.FDE_LEARNER;   // signed in: the end-of-day summary completes the day (next/learner.js)
-    if (lrn && lrn.renderFinish(document.getElementById("finish-row"), { isDone: isDone, checksDone: c.done, checksTotal: c.total, next: L.next })) return;
-    document.getElementById("finish-row").innerHTML = isDone
-      ? '<p class="num done-line">Day ' + L.day + ' is done.</p><button type="button" class="btn btn-quiet" id="undo-done">Mark as in progress</button>'
-      : '<button type="button" class="btn btn-primary" id="mark-done">Mark Day ' + L.day + ' done</button><span class="hint">You can mark it done at any point.</span>';
+    var pc = nowPct(), done = F.dayState(DAY) === "done";
+    var line = done
+      ? "Day " + L.day + " counts as finished. You are <b class=\"num\">" + pc + "%</b> through."
+      : "You are <b class=\"num\">" + pc + "%</b> through. Day " + L.day + " counts as finished at " + countsAt() + "%.";
+    var next = L.next && L.next.href
+      ? '<div class="fin-next"><a href="' + esc(L.next.href) + '"><span>Next lesson</span><b>' + esc(L.next.label || "Next day") + "</b></a></div>" : "";
+    document.getElementById("finish-row").innerHTML = '<p class="fin-line">' + line + "</p>" + next;
   }
-  notesPanel.addEventListener("click", function (e) {
-    if (e.target.id === "mark-done") {
-      F.setDayState(DAY, "done"); renderFinish(); say("Day " + L.day + " marked done." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next in the curriculum." : ""));
-      var u = document.getElementById("undo-done"); if (u) u.focus();
-    } else if (e.target.id === "undo-done") {
-      F.setDayState(DAY, "in-progress"); renderFinish(); say("Day " + L.day + " is back to in progress.");
-      var m = document.getElementById("mark-done"); if (m) m.focus();
+  // The moment the percent reaches 80, the day is finished: the shell's day state (hub, Your progress) and the
+  // server's progress ("completed", assets/js/progress.js, which never lowers a day), the same two writes the
+  // end-of-day summary made (learner.js finishLocal). Only this day, never a day skipped past.
+  function finishAt80(pc) {
+    if (pc < countsAt()) return;
+    var raw = (F.readStore().days || {})[DAY];
+    if (raw !== "done") {
+      F.setDayState(DAY, "done");
+      say("Day " + L.day + " counts as finished." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next." : ""));
     }
-  });
+    if (window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) !== "completed") window.FDE_PROGRESS.markCompleted(DAY);
+  }
 
   /* ---------- predict: a native disclosure; this only remembers it ---------- */
   var predictIn = document.getElementById("predict-in");
@@ -626,7 +617,7 @@
 
   /* ---------- tabs: following and pinning ---------- */
   var TABS = ["window", "board", "notes"];
-  var TAB_NAMES = { window: "Visualizer", board: "Flow", notes: "Notes" };   // tab ids stay window/board; the names are what readers see
+  var TAB_NAMES = { window: "Visualizer", board: "Flow", notes: "Progress" };   // tab ids stay window/board; the names are what readers see
   var activeTab = "window";
   var pinned = false;
   var tabsEl = document.getElementById("wb-tabs");
@@ -696,7 +687,7 @@
     var cap = "";
     if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
     else if (activeTab === "board") cap = boardNow.item ? "Step " + (boardNow.k + 1) + " of " + boardNow.total + ", " + (boardNow.item.name || boardNow.item.title) : "Pick a session and step through it";
-    else { var t = (ls().notes || []).filter(Boolean).length; cap = checkStats().done + " of " + checkStats().total + " checks, " + t + " of " + L.deliverable.length + " ticked"; }
+    else cap = nowPct() + "% through, " + checkStats().done + " of " + checkStats().total + " checks";
     document.getElementById("peek-cap").textContent = cap;
   }
 
@@ -764,7 +755,7 @@
     st.forEach(function (r, k) { if (r.reached) far = k; });
     return far > 0 ? NAV.missedBefore(st, st[far].n) : [];
   }
-  // Notes, above Finish: what is still open from earlier in the day, with a link straight to it.
+  // Progress, above the percent line: what is still open from earlier in the day, with a link straight to it.
   function renderStillOpen() {
     var p = document.getElementById("still-open");
     if (!p) return;
@@ -1298,7 +1289,7 @@
       { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional <b>Go deeper</b> reading opens in place, under its chapter." },
       { target: "#mode-switch", title: "Step by step or one page", text: "Read one step at a time, or switch to one long page. Your place is kept either way." },
       { target: function () { return sheetMq.matches ? document.getElementById("wb-peek") : document.getElementById("wb-tabs"); },
-        title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Notes</b> tracks your checks and deliverable." },
+        title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Progress</b> shows how far into the day you are, your checks and the deliverable." },
       { target: "#keys-open", title: "Shortcuts", text: "Arrow keys move between steps, 1 to 3 switch the workbench, and ? lists the rest." },
       { target: ".ask-fab", title: "Ask", text: "Questions about this page go here. Ask knows which chapter you are on." }
     ];

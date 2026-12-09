@@ -187,17 +187,10 @@ html.js .slice:not([data-on]) { opacity: 0; transform: translateY(var(--y, 0px))
 .fb.ok b { color: var(--healthy-ink); }
 .fb.no b { color: var(--fault); }
 
-/* notes */
-.ticks { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 2px; }
-.ticks label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 8px 10px; margin: 0 -10px; border-radius: var(--r-ctl); cursor: pointer; font-size: 14.5px; line-height: 1.45; }
-@media (hover: hover) and (pointer: fine) { .ticks label:hover { background: var(--surface-3); } }
-.ticks input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent-fill); }
-.ticks input:checked + span { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--control-line); }
-.meter { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 3px; margin: 0 0 12px; }
-.meter i { height: 4px; border-radius: 2px; background: var(--hairline); }
-.meter i[data-on] { background: var(--text-muted); }
-.goal-list { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.5; color: var(--text); }
-.goal-list li + li { margin-top: 4px; }
+/* progress panel: today's deliverable, one click, opens in place (draft 3, Charles Dec 9) */
+.deliv-once { margin: 16px 0 12px; }
+.deliv-once summary { cursor: pointer; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--t-small); font-weight: 600; }
+.deliv-once .ticks-plain { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: var(--t-small); line-height: 1.45; color: var(--text); }
 .panel-h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
 
 /* ---------- Bottom sheet (phones and tablets) ---------- */
@@ -831,12 +824,20 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .ring-n small { margin-left: 1px; }
 .ring-fg[stroke-dasharray^="0.0 "] { display: none; }
 
-/* ---------- Notes is the day's home (Charles, Dec 3, 5:36 PM) ----------
-   Goals, the deliverable and Finish (the day summary with Dictate, or Mark done) sit in the Notes panel; the last
-   chapter keeps the checks, notes and sources. Without JavaScript, and in print, the chapter still lists goals and deliverable. */
-.notes-finish { margin: 24px 0; padding-top: 16px; border-top: 1px solid var(--hairline); }
-.notes-finish .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.notes-finish .lsum .panel-h3 { display: none; }   /* "Finish Day N" already heads it */
+/* ---------- Progress panel (draft 3, Charles Dec 9) ----------
+   Two rings, the checks board, the deliverable (one click), then how far into the day you are and the next lesson.
+   The day counts as finished at 80%; there is no Finish button or summary. Without JavaScript, and in print, the last
+   chapter still lists goals and deliverable. */
+.rings.rings-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.notes-finish { margin: 16px 0 24px; }
+.fin-line { margin: 0 0 12px; font-size: var(--t-small); color: var(--text-muted); }
+.fin-line b { color: var(--text); }
+.fin-next { margin: 0; display: grid; gap: 8px; }
+.fin-next a { display: grid; gap: 2px; min-height: 44px; padding: 12px; box-sizing: border-box; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); text-decoration: none; }
+.fin-next a span { font-size: var(--t-label); color: var(--text-muted); }
+.fin-next a b { font-size: var(--t-small); }
+@media (hover: hover) and (pointer: fine) { .fin-next a:hover { background: var(--surface-3); } }
+.fin-next a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .still-open { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); color: var(--text); }   /* what is left from earlier in the day */
 .still-open[hidden] { display: none; }
 html.js .finish-grid.nojs-only { display: none; }

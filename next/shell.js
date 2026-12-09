@@ -43,11 +43,15 @@
 
   /* ---------- progress ---------- */
   // Demo default: Week 1 Day 1 starts "in progress" so the hub shows a real position.
+  // A day counts as finished at 80% (Charles, Dec 9, draft 3; day-part-core.js COUNTS), with or without the old
+  // end-of-day summary, so a day at 80% or more reads "done" everywhere the shell's state is used.
   function dayState(id) {
     var days = readStore().days || {};
+    if (days[id] !== "done" && (dayPct(id) || 0) >= countsAt()) return "done";
     if (days[id]) return days[id];
     return id === "w01d1" ? "in-progress" : "not-started";
   }
+  function countsAt() { var c = window.FDE_DAY_PART && window.FDE_DAY_PART.COUNTS; return typeof c === "number" && c > 0 ? c : 80; }
   // How far into a day, 0 to 100, as the lesson page last measured it (next/lesson.js keeps st.pct; owner, Dec 9).
   // null when the day was never measured, for example opened before the percent existed.
   function dayPct(id) {

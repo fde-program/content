@@ -195,6 +195,8 @@
       state.client = b.client && b.client.name ? String(b.client.name).slice(0, 80) : null;
       fillClient(panels.client);
       fillSheet();
+      // The curriculum page's top bar names the lead and the new-message count from this same answer (hub.js).
+      try { document.dispatchEvent(new CustomEvent("fde-lead-info", { detail: { name: state.lead ? state.lead.name : "", chat: state.chat, email: state.email } })); } catch (x) {}
     } catch (e) {
       state.chat = state.email = 0; paint();
     } finally { inflight = false; }

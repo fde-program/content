@@ -1,4 +1,4 @@
-/* class-link.js: a "Join class" button in the curriculum's top bar, for the signed-in learner's own cohort.
+/* class-link.js: "Join class on Zoom" in the avatar menu (draft 3; the top bar before it), for the signed-in learner's own cohort.
    Charles, Dec 7: each batch has its own class Zoom link, kept with the cohort in the backend and set by a trainer
    (trainer desk, "Dates, holidays and Zoom"). He added: "Have a guard that the button only renders when they're logged
    in as a user with an assigned batch".
@@ -50,15 +50,28 @@
 
   var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/></svg>';
 
+  // Draft 3 (Charles, Dec 9): the link is a row in the avatar menu (learner.js), before Send feedback, and no longer a
+  // button in the top bar. Without the avatar menu on the page it falls back to the bar, so the link never goes missing.
   function draw(link) {
+    if (!link) return null;
+    var menu = D.querySelector("#av-menu");
     var bar = D.querySelector(".topbar-in");
-    if (!bar || !link || bar.querySelector(".class-link")) return null;
+    if ((menu && menu.querySelector(".av-zoom")) || (bar && bar.querySelector(".class-link"))) return null;
     var a = D.createElement("a");
-    a.className = "class-link";
     a.href = link.url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     a.setAttribute("aria-label", "Join class on Zoom" + (link.cohort ? ", " + link.cohort : "") + " (opens a new tab)");
+    if (menu) {
+      a.className = "nm-item av-zoom";
+      var b = D.createElement("b"); b.textContent = "Join class on Zoom";
+      var d = D.createElement("span"); d.className = "d"; d.textContent = link.cohort ? link.cohort + " class link" : "Your cohort's class link";
+      a.appendChild(b); a.appendChild(d);
+      menu.insertBefore(a, menu.querySelector(".av-fb") || menu.querySelector(".av-out"));
+      return a;
+    }
+    if (!bar) return null;
+    a.className = "class-link";
     a.title = link.cohort ? link.cohort + " class on Zoom" : "Class on Zoom";
     a.innerHTML = ICON + '<span class="lbl">Join class</span>';
     var before = bar.querySelector(".search-btn") || bar.querySelector(".theme-toggle");

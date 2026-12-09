@@ -101,9 +101,9 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
   // comes only from window.FDE_RUN_URL (../assets/js/roster.js), never from a page.
   const calls = (read("ask.js").match(/fetch\(([^)]*)\)/g) || []);
   for (const c of calls) assert.match(c, /^fetch\((BASE \+ "context\/|RUN \+ path)/, "unexpected fetch: " + c);
-  for (const f of ["ask.js", "learner.js"]) assert.match(read(f), /var RUN = String\(window\.FDE_RUN_URL \|\| ""\)/, f + " takes the service address from roster.js");
-  const lcalls = (read("learner.js").match(/fetch\(([^)]*)\)/g) || []);
-  assert.deepEqual(lcalls.map((c) => c.slice(0, 30)), ['fetch(RUN + "/concept-check", '.slice(0, 30)], "learner.js only sends the day summary");
+  assert.match(read("ask.js"), /var RUN = String\(window\.FDE_RUN_URL \|\| ""\)/, "ask.js takes the service address from roster.js");
+  // draft 3 (Dec 9): the end-of-day summary went, so learner.js makes no calls of its own (progress.js syncs the day)
+  assert.deepEqual(read("learner.js").match(/fetch\(/g) || [], [], "learner.js makes no network calls");
 });
 
 test("no private names in the staged shell", () => {
@@ -447,26 +447,25 @@ test("the curriculum page runs a welcome tour once after sign-in, with a button 
   for (const t of ["#hub-continue", "#wk-strip", 'data-menu="client"', 'data-menu="res"', ".client-icon", ".menu-btn", ".search-btn"]) assert.ok(hub.includes(t), t);
 });
 
-test("the curriculum page follows the approved hub draft: Today, week tabs, the client column, one compact resources row", () => {
+test("the curriculum page follows hub draft 3: one top bar, week tabs, one compact resources row", () => {
   const html = read("index.html");
   const hub = read("hub.js");
   const hcss = read("hub.css");
-  for (const id of ["hub-today", "today-n", "today-line", "today-sub", "hub-continue", "hub-count", "hub-tour", "hub-weeks", "wk-strip", "wk-tabs", "wk-panels", "resources", "hub-lead", "hub-allres"]) {
+  for (const id of ["hub-today", "today-n", "today-line", "today-sub", "hub-continue", "hub-lead-half", "hub-lead-go", "hub-tour", "hub-weeks", "wk-strip", "wk-tabs", "wk-panels", "resources", "hub-lead", "hub-allres"]) {
     assert.ok(html.includes(`id="${id}"`), "index.html must keep #" + id);
   }
   assert.match(html, /id="wk-tabs" role="tablist"/);
   assert.match(html, /<section class="more" id="resources"/);
   assert.doesNotMatch(html, /class="hub-res"|id="hub-meter"/, "the old resources grid and progress bar are gone");
-  assert.ok(html.indexOf("client-delivery-data.js") < html.indexOf("hub.js") && html.indexOf("hub-core.js") < html.indexOf("hub.js"));
+  assert.ok(html.indexOf("hub-core.js") < html.indexOf("hub.js"));
   // tabs: one per week, a real tablist with arrow keys; one tabpanel per week, ids week-N for older links
   for (const s of ['role="tab"', 'role="tabpanel"', "aria-selected", "aria-controls", '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'id="week-', "FDE_weekOpen", "Opens soon"]) {
     assert.ok(hub.includes(s), "hub.js must keep " + s);
   }
-  // the client column reads the per-week ask from client-delivery-data.js and links that week on the lead page
-  assert.match(hub, /window\.CLIENT\b/);
-  assert.match(hub, /client-lead\.html\?w=/);
+  // draft 3 (Dec 9): the client column went; the top bar's right half links the lead page (tests/next-hub-week-cards.test.cjs)
+  assert.match(hub, /client-lead\.html#requirements/);
   assert.doesNotMatch(hub, /client-delivery\.html/, "no link to the old client page");
-  for (const s of ["This week with the client", "The ask", "Talking to", "Next steps", "Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress"]) assert.ok(hub.includes(s), s);
+  for (const s of ["Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress", "fde-lead-info"]) assert.ok(hub.includes(s), s);
   // one uniform look: shell tokens only, and the same 1240px column as every page
   assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   assert.match(hcss, /--hub-max: var\(--maxw\)/);

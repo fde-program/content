@@ -266,7 +266,8 @@ test("every page gets the same Client menu: shell.js loads open-weeks.js before 
   // The week's ask always opens the lead page's Requirements tab, as the curriculum page's client card does (hub.js).
   assert.match(nav, /link\("nm-item", "client-lead\.html#requirements", "This week's client ask"/);
   assert.doesNotMatch(nav, /: "client-delivery\.html"/, "no fallback to the old client page");
-  assert.match(read("hub.js"), /"client-lead\.html\?w=" \+ w \+ "#requirements"/);
+  // draft 3 (Dec 9): the curriculum page's top bar opens the ask for the week it is now, so no ?w= is needed
+  assert.match(read("hub.js"), /go\.href = "client-lead\.html#requirements"/);
   assert.match(nav, /a\[href\$="client-delivery\.html"\], a\[href\$="client-lead\.html"\]/, "the Client link becomes the menu on every page");
 });
 

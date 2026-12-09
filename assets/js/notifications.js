@@ -79,7 +79,7 @@
     try { return await res.json(); } catch (e) { return null; }
   }
 
-  /* ---- bell ---- */
+  /* ---- bell (old pages) or the avatar menu (next/ pages) ---- */
   function el(tag, cls, txt) {
     var n = S.doc.createElement(tag);
     if (cls) n.className = cls;
@@ -87,8 +87,43 @@
     return n;
   }
 
+  /* On the new pages (next/, draft 3, Charles Dec 9) the list lives in the avatar menu (next/learner.js leaves an empty
+     .av-notes slot there) and the unread count sits on the avatar. Opening the menu loads the list and marks it read,
+     as opening the bell's panel does. */
+  function mountMenu(slot) {
+    var doc = S.doc;
+    var av = doc.querySelector(".av-btn");
+    var h = el("p", "av-h", "Notifications");
+    h.id = "nb-title";
+    var list = el("ul", "nb-list");
+    list.setAttribute("aria-labelledby", "nb-title");
+    var status = el("p", "nb-status");
+    status.setAttribute("role", "status");
+    var more = el("button", "nm-item nb-more", "Show older");
+    more.type = "button";
+    more.hidden = true;
+    var all = el("button", "nm-item nb-all", "Mark all read");
+    all.type = "button";
+    var sep = el("div", "av-sep");
+    sep.setAttribute("aria-hidden", "true");
+    slot.replaceChildren(h, status, list, more, all, sep);
+    var count = el("span", "count");
+    count.setAttribute("aria-hidden", "true");
+    count.hidden = true;
+    if (av) av.appendChild(count);
+    var label = av ? av.getAttribute("aria-label") || "" : "";
+    all.addEventListener("click", markAll);
+    more.addEventListener("click", function () { load(true); });
+    doc.addEventListener("fde-av-open", function () { if (!S.off) { S.open = true; load(false); } });
+    doc.addEventListener("fde-av-close", function () { if (S.open) { S.open = false; S.items.forEach(function (x) { x.read = true; }); } });
+    S.ui = { wrap: slot, btn: av || slot, count: count, panel: slot, list: list, more: more, status: status, all: all, menu: true, label: label };
+    return S.ui;
+  }
+
   function mount() {
     var doc = S.doc;
+    var slot = doc.querySelector("#av-menu .av-notes");
+    if (slot) return slot.querySelector(".nb-list") ? null : mountMenu(slot);
     var bar = doc.querySelector(".topbar-right") || doc.querySelector(".topbar");
     if (!bar || bar.querySelector(".nb")) return null;
     var wrap = el("div", "nb");
@@ -120,7 +155,7 @@
     panel.append(head, status, list, more);
     wrap.append(btn, panel);
     var badge = bar.querySelector(".id-badge");
-    bar.insertBefore(wrap, badge || null);
+    bar.insertBefore(wrap, badge && badge.parentNode === bar ? badge : null);
 
     btn.addEventListener("click", function () { S.open ? close() : openPanel(); });
     all.addEventListener("click", markAll);
@@ -139,7 +174,8 @@
     u.wrap.hidden = false;
     u.count.hidden = S.unread === 0;
     u.count.textContent = badgeWord(S.unread);
-    u.btn.setAttribute("aria-label", S.unread ? "Notifications, " + S.unread + " unread" : "Notifications, none unread");
+    if (u.menu) u.btn.setAttribute("aria-label", u.label + (S.unread ? ", " + S.unread + " new notifications" : ""));
+    else u.btn.setAttribute("aria-label", S.unread ? "Notifications, " + S.unread + " unread" : "Notifications, none unread");
     u.all.disabled = S.unread === 0;
   }
 

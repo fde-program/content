@@ -78,8 +78,12 @@ test("AC-AVATAR-2: the menu holds who is signed in, Your progress, Your fork and
   assert.equal(menu.hidden, false); assert.equal(btn.getAttribute("aria-expanded"), "true");
   assert.equal(menu.querySelector(".av-name").textContent, "Avery Quinn");
   assert.equal(menu.querySelector(".av-role").textContent, "Trainer");
-  const rows = menu.querySelectorAll(".nm-item").map((n) => n.querySelector("b").textContent);
+  const rows = menu.querySelectorAll(".nm-item").filter((n) => !n.hidden).map((n) => n.querySelector("b").textContent);
   assert.deepEqual(rows, ["Your progress", "Your fork", "Log out"]);
+  // draft 3 (Dec 9): Send feedback joins the menu before Log out, hidden until feedback.js is ready
+  const fb = menu.querySelector(".av-fb");
+  assert.ok(fb && fb.hidden, "Send feedback waits, hidden, until feedback.js says it is ready");
+  assert.equal(fb.querySelector("b").textContent, "Send feedback");
   const prog = menu.querySelector(".av-prog");
   assert.equal(prog.getAttribute("href"), "progress.html", "Your progress opens the Your progress page");
   assert.equal(p.doc.activeElement, prog, "opening moves focus to the first row");

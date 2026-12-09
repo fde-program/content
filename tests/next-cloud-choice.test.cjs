@@ -68,7 +68,8 @@ test("AC-CLOUD-3: learners get a Your cloud row in the avatar menu; trainers and
   const js = read("next/learner.js");
   assert.match(js, /if \(!ROLE_WORD\[idt\.role\]\) \{\s+\/\/ learners pick a cloud/);
   assert.match(js, /function openCloud\(\) \{ lazyOpen\("cloud-pick\.js", "data-cloud-pick", "fde-cloud-ready", "FDE_CLOUD"\); \}/);
-  assert.match(js, /var items = rows\.concat\(\[out\]\)/, "arrow keys include the row when it's there");
+  // draft 3 (Dec 9): arrow keys walk every visible row in the menu, so the Your cloud row is included when it's there
+  assert.match(js, /var items = Array\.prototype\.filter\.call\(menu\.querySelectorAll\("a, button"\)/, "arrow keys include the row when it's there");
 });
 
 test("AC-CLOUD-4: the trainer desk shows each learner's cloud and a running count, with no assignment", () => {
