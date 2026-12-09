@@ -703,6 +703,19 @@
     if (S.view !== "email") { S.view = "email"; renderRail(); drawMail(false); } else drawReader();
     setMpane("read"); setPane("main"); var s = $("#sim-subj"); if (s) s.focus();
   }
+  // The Sign-off card's button: a new email to whoever approves this week's tickets (the approver stakeholder from
+  // Week 2, the lead in Week 1), with a subject. A draft the learner already started is kept as it is.
+  function ticketsDraft(w, ros, prev) {
+    if (prev && (prev.body || prev.subj)) return prev;
+    var ap = (ros || []).filter(function (x) { return x.approver; })[0];
+    return { body: "", subj: "Week " + w + " tickets for sign-off", to: ap ? ap.key : "", at: Date.now() };
+  }
+  function emailTickets() {
+    if (S.data && S.data.paused) return;
+    DRAFTS["new"] = ticketsDraft(S.sel, roster(), DRAFTS["new"]);
+    startCompose();
+    var b = $("#sim-body"); if (b) b.focus();
+  }
   function openReply() {
     if (!thread(S.mailSel)) return;
     replyOpen = true; drawReader();
@@ -750,10 +763,12 @@
       ]) : null,
       // Sign-off is on the tickets, by email (Charles, Dec 9: "sign offs aren't on the PR it's on the tickets on the
       // user stories & acceptance criteria, friday pr is codex final adversarial & my own review of the PR"). The old
-      // sign-off request button is gone; past sign-off rows stay in the database, untouched, for the trainer desk.
+      // PR sign-off request is gone; this button opens a new email to whoever approves this week's tickets instead
+      // (Charles, Dec 9: "redirect it so that it can help direct them to emails"). Past sign-off rows stay as they are.
       cur ? h("section", { class: "sim-card sim-sign", "aria-labelledby": "sim-sign-h" }, [
         h("h4", { id: "sim-sign-h", text: "Sign-off" }),
-        h("p", { class: "sim-small", text: "Sign-off is on your tickets. Email them to " + firstName(ticketsByName(l)) + ", and the reply approves each one or sends it back" + (revs.length ? ", under Ticket reviews above." : ".") }),
+        h("p", { class: "sim-small", text: "Sign-off is on your tickets: your user stories and acceptance criteria. Email them to " + firstName(ticketsByName(l)) + ", one markdown file per ticket under docs/tickets/ in your fork, with a link. The reply approves each one or sends it back" + (revs.length ? ", under Ticket reviews above." : ".") }),
+        h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email your tickets to " + firstName(ticketsByName(l)) })),
         h("p", { class: "sim-small", text: "Your Friday pull request goes to the Codex review and your trainer’s review. Nobody at the client signs it off." })
       ]) : null,
       h("section", { class: "sim-card", "aria-labelledby": "sim-q-h" }, [
@@ -1088,6 +1103,7 @@
     });
     side.addEventListener("click", function (e) {
       if (e.target.closest("[data-sback]")) { setPane("main"); var hd = $("#sim-main-h"); if (hd) hd.focus(); return; }
+      if (e.target.closest("[data-email-tickets]")) { emailTickets(); return; }
       if (e.target.closest("[data-flag]")) flag();
     });
     side.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-task")) tick(e.target); });
@@ -1468,7 +1484,7 @@
   root.FDELeadWorkspace = {
     init: init,
     _test: {
-      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, failWords: failWords,
+      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
       isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
     }
