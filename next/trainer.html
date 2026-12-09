@@ -61,6 +61,7 @@
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
+<script src="../assets/js/trainer-final-pr.js"></script>
 <script src="day-part-core.js"></script>
 <script src="day-parts.js"></script>
 <script src="../assets/js/trainer-desk.js"></script>
@@ -413,6 +414,7 @@
       OV_TODAY = data.today || "";
       deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
+      loadFinals(want, seq);
       renderCohortList(); // learner counts per cohort
       mountAiCard();
       mountDayUseCard();
@@ -422,6 +424,14 @@
     }
   }
 
+  // Client work column: each learner's dev-to-main PR for this week and last (GET /trainer/final-prs,
+  // assets/js/trainer-final-pr.js). Until it answers, the column shows the older any-PR reading.
+  function loadFinals(want, seq) {
+    const FP = window.FDETrainerFinalPR, D = window.FDETrainerDesk;
+    const day = D && D.classDay ? D.classDay() : 0;
+    if (!FP || !day || !want || want === "__all") return;
+    FP.load(deskApi, want, Math.ceil(day / 5)).then(ok => { if (ok && seq === OV_SEQ) renderOverview(); });
+  }
   // Renders OV_LEARNERS through the header's cohort (the desk's picker) and the roster chips.
   function renderOverview() {
     const msg = document.getElementById("ov-msg");
@@ -467,7 +477,7 @@
     const ivh = document.getElementById("ov-iv-h");
     if (ivh) ivh.textContent = wk && filter !== "__all" ? "Interview, week " + wk : "Interview, this week";
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
-      if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b);
+      if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b, null, b.getAttribute("data-tab") || null);
     }));
     msg.style.display = "none"; tbl.style.display = "table";
     count.textContent = rows.length === inCohort.length ? rows.length + (rows.length === 1 ? " learner" : " learners") : rows.length + " of " + inCohort.length + " shown";

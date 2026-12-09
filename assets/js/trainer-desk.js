@@ -159,8 +159,10 @@
   /* Client work by week. Mockup trainer.js:256 (roster column), :282 (Week by week), :305-307 (Deliverables).
      A week's client work is the pull request into their fork's main, as fde-backend reads it
      (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
-     review step yet, so merged stands where the mockup says Reviewed. */
-  var PR_WORD = { merged: ["reviewed", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
+     review step yet, so a merged PR shows as Merged, not Reviewed (Charles, Dec 9: Friday review is
+     Codex and his own read). The roster column and the Client work tab now read each learner's
+     dev-to-main PR from trainer-final-pr.js; this map stays for Week by week on Overview. */
+  var PR_WORD = { merged: ["merged", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
   function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
   function workState(prs, wk, cur) {
     var st = prs && prs[wk];
@@ -171,6 +173,8 @@
   function workCell(l) {
     var sch = schedFor(l.cohort), cur = sch ? weekOf(todayDay(sch)) : 0;
     if (!cur || !l || l.role === "practice") return '<span class="muted">—</span>';
+    var FP = root.FDETrainerFinalPR, fp = FP ? FP.cellHTML(l, cur) : null;
+    if (fp) return fp; // the dev-to-main PR, once /trainer/final-prs has answered
     var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
     if (wk < 1) return '<span class="muted">Due Friday</span>';
     var st = workState(prs, wk, cur);
@@ -199,7 +203,12 @@
     return list.map(function (w) {
       var st = workState(prs, w.week, prog.week), t = w.tickets || {}, ai = w.ai || {}, cur = w.week === prog.week;
       var iv = cur ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
-      var body = "<h4>Pull request</h4><p>" + (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>") + "</p>" +
+      // The week's dev-to-main PR from the roster's final PR read when it has that week, and a way into
+      // its review on Client work (files, viewer, Monday questions) so no tab is a dead end.
+      var FP = root.FDETrainerFinalPR, fw = FP && FP.weekState ? FP.weekState(l.id, w.week, prog.week) : null;
+      var prLine = fw ? '<span class="wst" data-s="' + esc(fw.s) + '">' + esc(fw.w) + "</span>" + (fw.number ? " #" + fw.number : "") :
+        (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>");
+      var body = "<h4>Pull request into main</h4><p>" + prLine + (FP ? ' <button type="button" class="linkish" data-go-pr="' + w.week + '">Review the PR</button>' : "") + "</p>" +
         "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done · " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
         "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
         "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? " · about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
@@ -609,8 +618,11 @@
     // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
     // no mockup block, so it follows them.
     var work = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
-      '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>' +
-      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>" +
+      "</div>" +
+      // Friday PR review (fde-program/friday-pr-review/draft): the week's dev-to-main PR, its files,
+      // asks, approved tickets, Codex slot and Monday questions. Drawn by trainer-final-pr.js when the
+      // tab opens. It replaces the old code review slot and Deliverables list.
+      '<div id="dk-final" class="mt"><p class="dk-muted">Reading their pull requests…</p></div>' +
       // Client lead after Deliverables (trainer-additions.html section 2): counts and decisions, never the chat.
       (hasLead ? '<div class="tl-box mt" id="dk-lead"></div>' : "");
     // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
@@ -659,9 +671,24 @@
     var d = dialog("dk-learner", "dk-l-h"), acc = accessFor(l);
     d.innerHTML = learnerHTML(l, p, tab || tabFor(focus), !!TL(), acc);
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
-    var snapsLoaded = false;
-    function onTab(k) { if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); } }
+    var snapsLoaded = false, finalLoaded = false;
+    var goWeek = 0;
+    function onTab(k) {
+      if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
+      if (k === "work" && (!finalLoaded || goWeek) && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
+        finalLoaded = true;
+        root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
+        goWeek = 0;
+      }
+    }
     wireTabs(d, onTab);
+    // Overview's "Review the PR" opens Client work on that week's review.
+    d.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-go-pr]") : null, tb = d.querySelector("#dk-tb-work");
+      if (!b || !tb) return;
+      goWeek = Number(b.getAttribute("data-go-pr")) || 0;
+      tb.click(); // pick() calls onTab("work"), which draws that week
+    });
     wireAccess(d, l, acc);
     var eb = d.querySelector("[data-erase]");
     if (eb) eb.addEventListener("click", function () { S.lastFocus = null; hide(d); openErase(l); });

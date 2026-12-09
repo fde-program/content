@@ -168,3 +168,75 @@
 .dk-tabs [role="tab"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dk-tabpanel[hidden] { display: none; }
 .dk-privacy { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+
+/* ---------- Friday PR review: Client work tab and roster column (assets/js/trainer-final-pr.js) ----------
+   From fde-program/friday-pr-review/draft/index.html (direction D); element map beside it. */
+.fp-cell { min-height: 0; padding: 0; }
+.was { color: var(--text-muted); font-size: var(--t-label); display: block; }
+.fp .wl-top { align-items: center; }
+.fp-wk { margin-left: auto; }
+.fp-wk select { min-height: 32px; font: inherit; font-size: var(--t-label); padding: 0 8px; border-radius: 9px; border: 1px solid var(--control-line); background: var(--surface-1); color: var(--text); }
+.fp-gap { margin-top: 18px; }
+.prline { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 4px 0 12px; font-size: var(--t-small); }
+.prline a { color: var(--accent-ink); font-weight: 650; }
+.fl2 { list-style: none; margin: 0; padding: 0; font-size: var(--t-small); }
+.fl2 li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--hairline); }
+.fl2 li:first-child { border-top: 0; }
+.fl2 code { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; color: var(--text); }
+.fl2 .why { grid-column: 1 / -1; color: var(--text-muted); }
+.fl2 .ch { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-muted); }
+.fl2 .fa { display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: underline; text-decoration-color: var(--control-line); text-underline-offset: 3px; min-height: 28px; }
+.fl2 .fa:hover { text-decoration-color: var(--text); }
+.fl2 .fa svg { width: 13px; height: 13px; flex: none; color: var(--text-muted); }
+.fl2 .end { display: flex; align-items: center; gap: 10px; }
+.fp details.more { margin-top: 10px; font-size: var(--t-small); }
+.fp details.more summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--text); font-weight: 600; }
+.fp .ck { list-style: none; margin: 0; padding: 0; font-size: var(--t-small); display: grid; gap: 6px; }
+.fp .ck li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 10px; }
+.fp .ck b { font-weight: 600; }
+.fp .ck b[data-t="no"] { color: var(--degraded); }
+.fp .tk { list-style: none; margin: 0; padding: 0; font-size: var(--t-small); display: grid; gap: 8px; }
+.fp .tk li span { display: block; color: var(--text-muted); font-size: var(--t-label); }
+.fp-q .qs { margin: 0; padding-left: 22px; font-size: var(--t-small); display: grid; gap: 12px; }
+.fp-q .qs .about { display: block; color: var(--text-muted); font-size: var(--t-label); margin-top: 2px; }
+.fp-q .copied { font-size: var(--t-label); color: var(--healthy); margin-left: 8px; align-self: center; }
+.vw { min-height: 32px; padding: 0 12px; font-size: var(--t-label); }
+.vw[aria-expanded="true"] { background: var(--surface-3); }
+.fv { grid-column: 1 / -1; margin-top: 8px; border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--surface-1); overflow: hidden; }
+.fv[hidden] { display: none; }
+.fv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border-bottom: 1px solid var(--hairline); font-size: var(--t-label); }
+.fv-bar .seg { display: inline-flex; gap: 4px; }
+.fv-bar .seg button { min-height: 30px; padding: 0 10px; border-radius: 9px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.fv-bar .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.fv-bar .seg button:disabled { opacity: .45; cursor: default; }
+.fv-bar .sp { flex: 1; }
+.fv-bar a { color: var(--accent-ink); font-weight: 600; }
+.fv-bar .sum { font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.fv-bar .nav { display: inline-flex; align-items: center; gap: 6px; }
+.fv-bar .nav[hidden], .fv-bar .seg[hidden] { display: none; }
+.fv-bar .nav button { min-height: 30px; min-width: 30px; padding: 0 8px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.fv-bar .nav button:disabled { opacity: .45; cursor: default; }
+.fv-bar .nav output { font-variant-numeric: tabular-nums; min-width: 6.5rem; text-align: center; }
+.fv-code { max-height: 26rem; overflow: auto; overscroll-behavior: contain; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; tab-size: 4; }
+.fv .ln { display: grid; grid-template-columns: 3.2rem 1.2rem minmax(0, 1fr); white-space: pre; min-width: max-content; }
+.fv .hk { display: block; padding: 6px 10px 4px 4.4rem; font-family: var(--font-body); font-size: var(--t-label); font-weight: 600; color: var(--text-muted); background: var(--surface-2); position: sticky; left: 0; }
+.fv .hk.on { color: var(--text); }
+.fv .fold { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px 0 4.4rem; border: 0; border-block: 1px dashed var(--hairline); background: transparent; color: var(--text-muted); font-family: var(--font-body); font-size: var(--t-label); text-align: left; cursor: pointer; position: sticky; left: 0; }
+.fv .fold b { color: var(--text); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) { .fv .fold:hover { color: var(--text); background: var(--surface-2); } }
+@media (prefers-reduced-motion: no-preference) { .fv-code { scroll-behavior: smooth; } }
+.fv .ln i { font-style: normal; color: var(--text-muted); text-align: right; padding-right: 8px; user-select: none; font-variant-numeric: tabular-nums; }
+.fv .ln b { font-weight: 400; color: var(--text-muted); user-select: none; }
+.fv .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }
+.fv .ln[data-k="add"] b { color: var(--healthy); }
+.fv .ln[data-k="del"] { background: color-mix(in srgb, var(--fault) 9%, transparent); }
+.fv .ln[data-k="del"] b { color: var(--fault); }
+.fv .fv-foot { padding: 6px 10px; border-top: 1px solid var(--hairline); font-size: var(--t-label); color: var(--text-muted); }
+.fv .fv-foot:empty { display: none; }
+@media (max-width: 600px) {
+  .fp .ck li { grid-template-columns: 1fr; gap: 0; }
+  .fv .ln { grid-template-columns: 2.4rem 1rem minmax(0, 1fr); }
+  .fp-wk { margin-left: 0; }
+  .fv .hk, .fv .fold { padding-left: 10px; }
+  .fv-bar .nav output { min-width: 0; }
+}

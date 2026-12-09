@@ -328,7 +328,9 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .wk-b h4 { font-size: var(--t-label); margin: 8px 0 6px; color: var(--text-muted); font-weight: 600; } /* [275] */
 .wk-b p { margin: 0; font-size: var(--t-small); }
 .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); } /* [311] */
-.wst[data-s="reviewed"] { color: var(--healthy); }                                                    /* [312] */
+.wst[data-s="merged"] { color: var(--healthy); }                                                      /* [312] */
+.wst[data-s="open"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }         /* friday-pr-review draft */
+.wst[data-s="closed"] { color: var(--degraded); }
 .wst[data-s="submitted"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }    /* [313] */
 .wst[data-s="late"] { color: var(--degraded); }                                                       /* [314] */
 .wst[data-s="missing"] { color: var(--fault); }                                                       /* [315] */
