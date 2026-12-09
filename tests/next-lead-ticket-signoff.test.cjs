@@ -18,11 +18,12 @@ test("SIGNOFF-1: no Ask for sign-off or appeal button, and the page never calls 
   assert.doesNotMatch(src, /Decisions on record/);
 });
 
-test("SIGNOFF-2: the card says tickets are signed off by email, and the Friday PR goes to Codex and the trainer", () => {
-  assert.match(src, /Sign-off is on your tickets: your user stories and acceptance criteria\. Email them to /);
-  assert.match(src, /"data-email-tickets": true, disabled: paused \? true : null, text: "Email your tickets to " \+ firstName\(ticketsByName\(l\)\)/);
-  assert.match(src, /Your Friday pull request goes to the Codex review and your trainer’s review\. Nobody at the client signs it off\./);
-  assert.match(src, /Tickets are signed off by email\./);
+test("SIGNOFF-2: the Tickets card emails this week's approver, and People says tickets are approved by email", () => {
+  // Charles, Dec 9 (the shorter notes column): the Sign-off card folds into Tickets as one "Email <approver>" button.
+  assert.match(src, /var who = firstName\(ticketsByName\(l\)\);/);
+  assert.match(src, /"data-email-tickets": true, disabled: paused \? true : null, text: "Email " \+ who/);
+  assert.match(src, /Tickets are approved by email\./);
+  assert.doesNotMatch(src, /h\("h4", \{ id: "sim-sign-h", text: "Sign-off" \}\)/);
 });
 
 test("SIGNOFF-3: who approves tickets comes from state.ticketsBy, else the lead", () => {

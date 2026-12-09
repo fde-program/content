@@ -72,7 +72,7 @@ test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, 
   assert.ok((html.match(/Tickets to your stakeholders by email/g) || []).length >= 9, "Weeks 2-10 send tickets to stakeholders");
   const js = read("next/client-lead.js");
   assert.match(js, /check = ask \+ 864e5/);
-  assert.match(js, /\["check", "Tickets", r\.check\]/);
+  assert.match(js, /\["check", "Tickets to " \+ who, r\.check\]/);
 });
 
 test("AC-W1RHY-6: Week 1 is solo, so Day 5's code review is the Codex review of the end-of-week PR (Charles, Dec 7)", () => {

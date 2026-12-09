@@ -834,6 +834,32 @@ html:not(.js) .cl-digq { pointer-events: none; }
 .sim-task-k { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 650; text-decoration: none; }
 .sim-sign-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .sim-sign-acts .btn { min-height: 44px; }
+/* The notes column's Code review (Charles, Dec 9: at the top). codex-review.js fills #pg-codex; with no open pull
+   request row only the one line shows. Rows are spaced, not ruled; the state reads as plain muted text. */
+.sim-cx-line { display: grid; gap: 2px; margin-top: 10px; padding: 10px 14px; border-radius: 16px; background: var(--surface-1); font-size: var(--t-small); }
+.sim-cx-line span { color: var(--text-muted); font-size: 12px; }
+.sim-cx:has(.cx-row) .sim-cx-line, .sim-cx:not(:has(.cx-row)) #pg-codex { display: none; }
+#pg-codex .wl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+#pg-codex .wl-top h4 { margin: 0; }
+#pg-codex .wst { color: var(--text-muted); font-size: var(--t-label); font-weight: 500; white-space: nowrap; }
+#pg-codex .wst[data-on="on"] { color: var(--healthy); }
+.cx-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: var(--t-small); }
+.cx-t { min-width: 0; display: flex; flex-direction: column; }
+.cx-t a, .cx-t > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-b { color: var(--text-muted); font-size: 12px; }
+.cx-row .btn { flex: none; min-height: 36px; }
+/* Tickets: one row per ticket number, its verdict, and what to fix when it was sent back. */
+.sim-dl { margin-bottom: 10px; }
+.sim-dl li span { white-space: nowrap; }
+.sim-tix { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sim-tix li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 2px 8px; font-size: var(--t-small); line-height: 1.35; }
+.sim-tn { font-weight: 650; }
+.sim-tt { overflow-wrap: anywhere; }
+.sim-ts { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.sim-tix li[data-v="ok"] .sim-ts { color: var(--healthy); }
+.sim-tix li[data-v="back"] .sim-ts { color: var(--degraded); font-weight: 650; }
+.sim-tnote { grid-column: 2 / -1; color: var(--text-muted); font-size: 12px; }
 .sim-result { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); }
 .sim-result:empty { display: none; }
 .sim-result ul { margin: 6px 0 0; padding-left: 18px; }
