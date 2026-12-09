@@ -837,7 +837,6 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 .fin-next a span { font-size: var(--t-label); color: var(--text-muted); }
 .fin-next a b { font-size: var(--t-small); }
 @media (hover: hover) and (pointer: fine) { .fin-next a:hover { background: var(--surface-3); } }
-.fin-next a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .still-open { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); color: var(--text); }   /* what is left from earlier in the day */
 .still-open[hidden] { display: none; }
 html.js .finish-grid.nojs-only { display: none; }
