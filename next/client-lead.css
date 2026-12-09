@@ -832,8 +832,6 @@ html:not(.js) .cl-digq { pointer-events: none; }
 .sim-task label { padding: 11px 0; }
 .sim-task[data-done] label { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--hairline); }
 .sim-task-k { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 650; text-decoration: none; }
-.sim-sign textarea { width: 100%; box-sizing: border-box; min-height: 72px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); font: inherit; font-size: var(--t-small); resize: vertical; }
-.sim-sign textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sim-sign-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .sim-sign-acts .btn { min-height: 44px; }
 .sim-result { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); }

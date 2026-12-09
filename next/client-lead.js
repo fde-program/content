@@ -16,7 +16,7 @@
                                                          to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
                                                          from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
-     POST /leads/signoff        { appeal?, note? }    -> { decision, message, criteria, conditions, missing }
+     POST /leads/signoff        retired (Dec 9): sign-off is ticket verdicts by email; the page no longer calls it
      POST /leads/show-trainer   { note? }
      POST /leads/seen           { channel }           clears the top bar's new-message count
    Everything shown (the learner's words, the lead's replies, trainer notes) is untrusted text. The DOM is built with
@@ -33,7 +33,6 @@
     not_ready: { w: "Not ready to review", kind: "backlog" },
     escalated: { w: "With the program team", kind: "backlog" }
   };
-  var CRITERION = { met: "Met", partly: "Partly met", not_met: "Not met", unknown: "Couldn't tell" };
   var PROMPTS = ["What does done look like by Monday?", "Who will use this first, and what do they do today?", "Can I play the ask back to check I’ve got it?"];
   var TASK_KIND = { requirement: "Requirement", user_story: "User story" };
   var SVG = "http://www.w3.org/2000/svg";
@@ -88,11 +87,6 @@
     if (!l || !(l.chatCap > 0)) return "";
     var left = Math.max(0, l.chatCap - (l.chatToday || 0));
     return left === 0 ? "No chat messages left today. Email still works." : left + " of " + l.chatCap + " chat messages left today.";
-  }
-  function canAppeal(signoffs) {
-    if (!Array.isArray(signoffs) || !signoffs.length) return false;
-    var last = signoffs.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); })[0];
-    return last.decision === "changes_requested" && !last.appeal;
   }
   /* sim.js lines 88-99: the mockup's time words */
   function fmt(ms, now) {
@@ -709,6 +703,19 @@
     if (S.view !== "email") { S.view = "email"; renderRail(); drawMail(false); } else drawReader();
     setMpane("read"); setPane("main"); var s = $("#sim-subj"); if (s) s.focus();
   }
+  // The Sign-off card's button: a new email to whoever approves this week's tickets (the approver stakeholder from
+  // Week 2, the lead in Week 1), with a subject. A draft the learner already started is kept as it is.
+  function ticketsDraft(w, ros, prev) {
+    if (prev && (prev.body || prev.subj)) return prev;
+    var ap = (ros || []).filter(function (x) { return x.approver; })[0];
+    return { body: "", subj: "Week " + w + " tickets for sign-off", to: ap ? ap.key : "", at: Date.now() };
+  }
+  function emailTickets() {
+    if (S.data && S.data.paused) return;
+    DRAFTS["new"] = ticketsDraft(S.sel, roster(), DRAFTS["new"]);
+    startCompose();
+    var b = $("#sim-body"); if (b) b.focus();
+  }
   function openReply() {
     if (!thread(S.mailSel)) return;
     replyOpen = true; drawReader();
@@ -724,14 +731,15 @@
 
   /* ======================================================================== the notes column (sim.js 963-1010) */
   function drawSideSafe() { keep(side, drawSide); }
+  // Who approves this week\u2019s tickets: /leads/state ticketsBy (fde-backend), else the lead (Week 1, Dana).
+  function ticketsByName(l) { return (S.data && typeof S.data.ticketsBy === "string" && S.data.ticketsBy) || l.name; }
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
   function drawSide() {
     var w = S.sel, r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
     var steps = [["ask", "Plan", r.ask], ["check", "Tickets", r.check], ["due", "Delivery", r.due]], order = ["ask", "check", "due"];
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
-    var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     var tasks = cur && S.data && Array.isArray(S.data.tasks) ? S.data.tasks : [];
-    var lim = (S.data && S.data.limits) || {}, revs = cur ? latestTickets(S.data && S.data.ticketReviews) : [];
+    var revs = cur ? latestTickets(S.data && S.data.ticketReviews) : [];
     fill(side, [
       h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" })]),
       cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-wk-h" }, [h("h4", { id: "sim-wk-h", text: "This week" }), h("ol", { class: "sim-steps" }, steps.map(function (s) {
@@ -753,25 +761,16 @@
         h("h4", { id: "sim-rev-h" }, ["Ticket reviews ", h("span", { class: "num", text: revs.filter(function (x) { return x.verdict === "approved"; }).length + " of " + revs.length + " approved" })]),
         h("ul", { class: "sim-revs" }, revs.map(function (x) { return h("li", { "data-v": x.verdict === "approved" ? "ok" : "back", text: reviewLine(x) }); }))
       ]) : null,
+      // Sign-off is on the tickets, by email (Charles, Dec 9: "sign offs aren't on the PR it's on the tickets on the
+      // user stories & acceptance criteria, friday pr is codex final adversarial & my own review of the PR"). The old
+      // PR sign-off request is gone; this button opens a new email to whoever approves this week's tickets instead
+      // (Charles, Dec 9: "redirect it so that it can help direct them to emails"). Past sign-off rows stay as they are.
       cur ? h("section", { class: "sim-card sim-sign", "aria-labelledby": "sim-sign-h" }, [
         h("h4", { id: "sim-sign-h", text: "Sign-off" }),
-        h("p", { class: "sim-small", text: "When your delivery is ready, ask " + firstName(l.name) + " to check it against the week’s ask." + (lim.signoffWeekCap ? " Up to " + lim.signoffWeekCap + " requests a week." : "") }),
-        h("label", { class: "vh", for: "sim-sign-note", text: "A note for " + firstName(l.name) + " (optional)" }),
-        h("textarea", { id: "sim-sign-note", rows: "3", maxlength: "2000", placeholder: "What changed since you last asked, and where to look…" }),
-        h("div", { class: "sim-sign-acts" }, [
-          h("button", { type: "button", class: "btn btn-primary", "data-signoff": true, disabled: paused || S.busy ? true : null, text: "Ask for sign-off" }),
-          canAppeal(signoffsOf(w)) ? h("button", { type: "button", class: "btn btn-outline", "data-appeal": true, disabled: paused || S.busy ? true : null, text: "Appeal the decision" }) : null
-        ]),
-        h("p", { class: "sim-status", id: "sim-sign-status", role: "status" }),
-        h("div", { class: "sim-result", id: "sim-sign-result", tabindex: "-1" })
+        h("p", { class: "sim-small", text: "Sign-off is on your tickets: your user stories and acceptance criteria. Email them to " + firstName(ticketsByName(l)) + ", one markdown file per ticket under docs/tickets/ in your fork, with a link. The reply approves each one or sends it back" + (revs.length ? ", under Ticket reviews above." : ".") }),
+        h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email your tickets to " + firstName(ticketsByName(l)) })),
+        h("p", { class: "sim-small", text: "Your Friday pull request goes to the Codex review and your trainer’s review. Nobody at the client signs it off." })
       ]) : null,
-      h("section", { class: "sim-card", "aria-labelledby": "sim-dec-h" }, [
-        h("h4", { id: "sim-dec-h" }, ["Decisions on record ", h("span", { class: "num", text: decs.length })]),
-        decs.length ? h("ol", { class: "sim-decs" }, decs.map(function (d) {
-          var dc = decisionOf(d.decision);
-          return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: "Week " + w + ", " + l.name + ", " + fmtWhen(d.at) })]);
-        })) : h("p", { class: "sim-empty", text: "Nothing yet. What " + firstName(l.name) + " signs off, or sends back, lands here." })
-      ]),
       h("section", { class: "sim-card", "aria-labelledby": "sim-q-h" }, [
         h("h4", { id: "sim-q-h" }, ["Your questions this week ", h("span", { class: "num", text: qs.length })]),
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
@@ -779,7 +778,7 @@
       ]),
       h("details", { class: "sim-card sim-people", id: "sim-people" }, [
         h("summary", null, ["People on this project ", h("span", { class: "num", text: "1" })]),
-        h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope, questions and sign-off, by chat or email." })])]))
+        h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope and questions by chat or email. Tickets are signed off by email." })])]))
       ]),
       h("div", { class: "sim-foot" }, [
         cur ? h("details", { class: "sim-flag" }, [
@@ -1010,37 +1009,6 @@
     drawSideSafe(); Bar.sync();
     var back = $('[data-task="' + String(id).replace(/"/g, "") + '"]', side); if (back) back.focus();
   }
-  function renderResult(b) {
-    var host = $("#sim-sign-result"); if (!host) return;
-    var dc = decisionOf(b.decision), name = firstName(lead().name), kids = [h("p", null, h("span", { class: "sim-dk", text: dc.w }))];
-    if (b.message) kids.push(h("p", { text: b.message }));
-    function list(label, items) {
-      if (!Array.isArray(items) || !items.length) return;
-      kids.push(h("p", null, h("b", { text: label })));
-      kids.push(h("ul", null, items.map(function (x) { return x && x.nodeType ? x : h("li", { text: x }); })));
-    }
-    list("Before you ask again", b.missing);
-    if (Array.isArray(b.criteria) && b.criteria.length) list("What " + name + " checked", b.criteria.map(function (c) {
-      return h("li", null, [h("b", { text: (CRITERION[c.status] || "Checked") + ": " }), c.criterion || "", c.evidence ? h("span", { class: "sim-small", text: " " + c.evidence }) : null]);
-    }));
-    list("Conditions to close next", b.conditions);
-    if (b.scopeChange) kids.push(h("p", { class: "sim-small", text: "This sign-off changed the scope, so your trainers were told." }));
-    host.setAttribute("data-kind", dc.kind);
-    host.replaceChildren.apply(host, kids);
-  }
-  async function signoff(appeal) {
-    if (S.busy) return;
-    S.busy = true;
-    var note = $("#sim-sign-note"), st = $("#sim-sign-status"), text = note ? note.value.trim() : "";
-    $$("[data-signoff], [data-appeal]", side).forEach(function (b) { b.disabled = true; });
-    st.textContent = appeal ? "Sending your appeal…" : "Asking for sign-off. This can take a minute…";
-    var r = await call("/leads/signoff", { appeal: !!appeal, note: text.slice(0, 2000) });
-    S.busy = false;
-    if (!r.ok) { drawSideSafe(); $("#sim-sign-status").textContent = failWords(r, "The sign-off request didn’t go through. Try again."); return; }
-    await load(true);
-    renderResult(r.body);
-    var res = $("#sim-sign-result"); if (res) res.focus();
-  }
   async function flag() {
     var btn = $("[data-flag]", side), note = $("#sim-flag-note"), st = $("#sim-flag-status");
     btn.disabled = true;
@@ -1135,8 +1103,7 @@
     });
     side.addEventListener("click", function (e) {
       if (e.target.closest("[data-sback]")) { setPane("main"); var hd = $("#sim-main-h"); if (hd) hd.focus(); return; }
-      if (e.target.closest("[data-signoff]")) { signoff(false); return; }
-      if (e.target.closest("[data-appeal]")) { signoff(true); return; }
+      if (e.target.closest("[data-email-tickets]")) { emailTickets(); return; }
       if (e.target.closest("[data-flag]")) flag();
     });
     side.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-task")) tick(e.target); });
@@ -1517,7 +1484,7 @@
   root.FDELeadWorkspace = {
     init: init,
     _test: {
-      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
+      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
       isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
     }

@@ -118,9 +118,6 @@ test('client lead: decisions, usage and appeal follow the backend shapes', () =>
   assert.equal(t.decisionOf('surprise').w, 'Decision recorded');
   assert.equal(t.usageWord({ chatToday: 12, chatCap: 40 }), '28 of 40 chat messages left today');
   assert.match(t.usageWord({ chatToday: 40, chatCap: 40 }), /Email still works/);
-  assert.equal(t.canAppeal([{ decision: 'approved', at: 1 }, { decision: 'changes_requested', at: 2 }]), true);
-  assert.equal(t.canAppeal([{ decision: 'changes_requested', at: 2, appeal: true }]), false);
-  assert.equal(t.canAppeal([{ decision: 'changes_requested', at: 1 }, { decision: 'approved', at: 3 }]), false);
 });
 
 test('client lead: failures show the server\'s own words, AI pauses included', () => {

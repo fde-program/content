@@ -12,7 +12,7 @@ window.PAGES = [
   { file: "progress.html", group: "Weekly work", title: "Your progress", need: "",
     when: "Any time", purpose: "Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and AI use." },
   { file: "client-lead.html", group: "Delivery", title: "Your client lead", need: "required",
-    when: "All week", purpose: "Chat and email with this week's client lead, track your tasks and ask for sign-off." },
+    when: "All week", purpose: "Chat and email with this week's client lead, track your tasks and send your tickets for sign-off." },
   { file: "w01d1.html", group: "Curriculum", title: "Week 1, Day 1: How an LLM actually spends its attention", need: "required",
     when: "Week 1, Monday", purpose: "The first lesson in the new design: reading, the window figure, the flow and the day's check." },
   { file: "w01d2.html", group: "Curriculum", title: "Week 1, Day 2: Model selection & API patterns", need: "required",
