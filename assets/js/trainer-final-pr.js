@@ -145,76 +145,172 @@
     return top + body + acts + '<p class="note">Claude Haiku writes these from the changed code and the week’s ask. Read them before Monday; they can be wrong.</p>';
   }
 
-  /* GitHub's patch text as lines: { k: add|del|hunk|ctx, n: new-side line number, t }. */
-  function patchLines(text) {
-    var out = [], n = 0;
-    String(text || "").split("\n").forEach(function (raw) {
-      var h = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
-      if (h) { n = Number(h[1]); out.push({ k: "hunk", n: "", m: "", t: raw }); return; }
+  /* The viewer for one changed file (draft: fde-program/friday-pr-review/viewer-draft, his yes Dec 9).
+     Changes shows each change with 3 lines around it; unchanged stretches over 6 lines fold into one row
+     that says how many lines it hides, and a run of more than 40 added or removed lines shows its first
+     25. Previous and Next move between changes. Whole file shows every line with changes marked.
+     Folds fill from the whole file (view=whole); without it, only the changes show. */
+  var CTX_FOLD = 6, RUN_LONG = 40, RUN_SHOW = 25;
+  /* GitHub's patch as hunks: { first, last, where, lines: [{ k: ctx|add|del, n, t }] }. n is the new-side line. */
+  function hunksOf(patch) {
+    var hs = [], h = null, n = 0;
+    String(patch || "").split("\n").forEach(function (raw) {
+      var m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@ ?(.*)$/.exec(raw);
+      if (m) { n = Number(m[1]); h = { start: n, where: m[2].replace(/^\s*(?:async\s+)?(?:def|function|class)\s+/, "").replace(/[\s(:{].*$/, ""), lines: [] }; hs.push(h); return; }
+      if (!h || raw.charAt(0) === "\\") return;
       var c = raw.charAt(0);
-      if (c === "+") out.push({ k: "add", n: n++, m: "+", t: raw.slice(1) });
-      else if (c === "-") out.push({ k: "del", n: "", m: "−", t: raw.slice(1) });
-      else if (c === "\\") out.push({ k: "hunk", n: "", m: "", t: raw });
-      else out.push({ k: "ctx", n: n++, m: "", t: raw.slice(1) });
+      if (c === "+") h.lines.push({ k: "add", n: n++, t: raw.slice(1) });
+      else if (c === "-") h.lines.push({ k: "del", n: "", t: raw.slice(1) });
+      else h.lines.push({ k: "ctx", n: n++, t: raw.slice(1) });
     });
-    return out;
+    hs.forEach(function (x) {
+      var ns = x.lines.filter(function (l) { return l.n !== ""; });
+      x.first = ns.length ? ns[0].n : x.start; x.last = ns.length ? ns[ns.length - 1].n : x.start;
+    });
+    return hs.filter(function (x) { return x.lines.length; });
   }
-  function wholeLines(text) {
-    var s = String(text || "");
-    if (s.slice(-1) === "\n") s = s.slice(0, -1);
-    return s.split("\n").map(function (t, i) { return { k: "ctx", n: i + 1, m: "", t: t }; });
+  /* Rows to draw: { gap: lines } between hunks (from the whole file) and { hunk: i, h }. With no whole
+     file, or one that doesn't match the patch, the gaps are left out. */
+  function rowsOf(patch, whole) {
+    var hs = hunksOf(patch), rows = [], W = null, at = 1;
+    if (typeof whole === "string") {
+      W = whole.replace(/\n$/, "").split("\n");
+      var fits = hs.every(function (h) { return h.lines.every(function (l) { return l.n === "" || W[l.n - 1] === l.t; }); });
+      if (!fits) W = null;
+    }
+    function plain(a, b) { var out = []; for (var i = a; i <= b; i++) out.push({ k: "ctx", n: i, t: W[i - 1] }); return out; }
+    hs.forEach(function (h, i) {
+      if (W && h.first > at) rows.push({ gap: plain(at, h.first - 1) });
+      rows.push({ hunk: i, h: h });
+      at = h.last + 1;
+    });
+    if (W && at <= W.length) rows.push({ gap: plain(at, W.length) });
+    if (W && !hs.length) rows.push({ gap: plain(1, W.length) });
+    return { rows: rows, hunks: hs.length, total: W ? W.length : 0, whole: !!W };
   }
-  function drawCode(doc, pre, lines) {
-    pre.textContent = "";
-    lines.forEach(function (x) {
-      var ln = doc.createElement("span"); ln.className = "ln"; ln.setAttribute("data-k", x.k);
-      var i = doc.createElement("i"); i.textContent = String(x.n);
-      var b = doc.createElement("b"); b.textContent = x.m;
-      ln.appendChild(i); ln.appendChild(b); ln.appendChild(doc.createTextNode(x.t));
-      pre.appendChild(ln);
+  function lineEl(doc, l) {
+    var ln = doc.createElement("span"); ln.className = "ln"; ln.setAttribute("data-k", l.k);
+    var i = doc.createElement("i"); i.textContent = String(l.n);
+    var b = doc.createElement("b"); b.textContent = l.k === "add" ? "+" : l.k === "del" ? "−" : "";
+    ln.appendChild(i); ln.appendChild(b); ln.appendChild(doc.createTextNode(l.t));
+    return ln;
+  }
+  function foldEl(doc, lines, word) {
+    var f = doc.createElement("button"); f.type = "button"; f.className = "fold";
+    var a = lines[0].n, z = lines[lines.length - 1].n;
+    var b = doc.createElement("b"); b.textContent = "Show " + plural(lines.length, word + " line", word + " lines");
+    var s = doc.createElement("span"); s.textContent = a !== "" && z !== "" ? "lines " + a + " to " + z : "";
+    f.appendChild(b); f.appendChild(s);
+    f.addEventListener("click", function () {
+      var frag = doc.createDocumentFragment();
+      lines.forEach(function (l) { frag.appendChild(lineEl(doc, l)); });
+      f.parentNode.replaceChild(frag, f);
+    });
+    return f;
+  }
+  /* Draw rows into code. view: "changes" folds, "whole" draws every line. */
+  function drawRows(doc, code, model, view) {
+    code.textContent = "";
+    model.rows.forEach(function (r) {
+      if (r.gap) {
+        if (view === "whole" || r.gap.length <= CTX_FOLD) r.gap.forEach(function (l) { code.appendChild(lineEl(doc, l)); });
+        else code.appendChild(foldEl(doc, r.gap, "unchanged"));
+        return;
+      }
+      if (model.hunks > 1 || model.whole) {
+        var hd = doc.createElement("span"); hd.className = "hk"; hd.setAttribute("data-h", String(r.hunk));
+        hd.textContent = "Change " + (r.hunk + 1) + ", lines " + r.h.first + " to " + r.h.last + (r.h.where ? ", in " + r.h.where : "");
+        code.appendChild(hd);
+      }
+      var run = [];
+      function flush() {
+        if (view === "changes" && run.length > RUN_LONG) {
+          run.slice(0, RUN_SHOW).forEach(function (l) { code.appendChild(lineEl(doc, l)); });
+          code.appendChild(foldEl(doc, run.slice(RUN_SHOW), run[0].k === "add" ? "more new" : "more removed"));
+        } else run.forEach(function (l) { code.appendChild(lineEl(doc, l)); });
+        run = [];
+      }
+      r.h.lines.forEach(function (l) {
+        if (l.k !== "ctx" && (!run.length || run[0].k === l.k)) { run.push(l); return; }
+        flush();
+        if (l.k === "ctx") code.appendChild(lineEl(doc, l)); else run.push(l);
+      });
+      flush();
     });
   }
 
-  function viewerFor(doc, api, base, pane, path, removed) {
-    var view = "changes", cache = {};
+  function viewerFor(doc, api, base, pane, f) {
+    var view = "changes", cur = 0, model = null, meta = {};
     pane.textContent = "";
     var bar = doc.createElement("div"); bar.className = "fv-bar";
+    var nav = doc.createElement("span"); nav.className = "nav"; nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Changes");
+    var prev = doc.createElement("button"), next = doc.createElement("button"), out = doc.createElement("output");
+    prev.type = next.type = "button"; prev.textContent = "↑"; next.textContent = "↓";
+    prev.setAttribute("aria-label", "Previous change"); next.setAttribute("aria-label", "Next change"); out.setAttribute("aria-live", "polite");
+    nav.appendChild(prev); nav.appendChild(out); nav.appendChild(next);
     var seg = doc.createElement("span"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
     var bCh = doc.createElement("button"), bWh = doc.createElement("button");
     [[bCh, "Changes", "changes"], [bWh, "Whole file", "whole"]].forEach(function (p) {
       p[0].type = "button"; p[0].textContent = p[1]; p[0].setAttribute("aria-pressed", String(p[2] === view)); p[0].setAttribute("data-v", p[2]); seg.appendChild(p[0]);
     });
-    if (removed) bWh.disabled = true;
-    var sha = doc.createElement("span"); sha.className = "dk-muted";
+    var sum = doc.createElement("span"); sum.className = "sum";
     var sp = doc.createElement("span"); sp.className = "sp";
     var gh = doc.createElement("a"); gh.textContent = "Open on GitHub"; gh.target = "_blank"; gh.rel = "noopener"; gh.hidden = true;
-    bar.appendChild(seg); bar.appendChild(sha); bar.appendChild(sp); bar.appendChild(gh);
-    var pre = doc.createElement("pre"); pre.tabIndex = 0;
+    if (GH.test(String(f.url || ""))) { gh.href = f.url; gh.hidden = false; }
+    bar.appendChild(nav); bar.appendChild(seg); bar.appendChild(sum); bar.appendChild(sp); bar.appendChild(gh);
+    var code = doc.createElement("div"); code.className = "fv-code"; code.tabIndex = 0; code.setAttribute("aria-label", f.path + " at their commit");
     var foot = doc.createElement("div"); foot.className = "fv-foot"; foot.setAttribute("role", "status");
-    pane.appendChild(bar); pane.appendChild(pre); pane.appendChild(foot);
-    function show(v) {
-      view = v;
-      bCh.setAttribute("aria-pressed", String(v === "changes")); bWh.setAttribute("aria-pressed", String(v === "whole"));
-      var got = cache[v];
-      if (got) return paint(got);
-      foot.textContent = "Loading…"; pre.textContent = "";
-      call(api, base + "&path=" + encodeURIComponent(path) + "&view=" + v).then(function (res) {
-        cache[v] = res && res.data ? res.data : { error: "no answer" };
-        if (!res || !res.ok) cache[v] = { error: (res && res.data && res.data.error) || (res ? res.status : "no answer") };
-        if (view === v) paint(cache[v]);
-      });
+    pane.appendChild(bar); pane.appendChild(code); pane.appendChild(foot);
+    nav.hidden = true; seg.hidden = true; foot.textContent = "Loading…";
+    function go(i, move) {
+      var n = model ? model.hunks : 0;
+      cur = Math.max(0, Math.min(n - 1, i));
+      out.textContent = n ? "Change " + (cur + 1) + " of " + n : "No changes";
+      prev.disabled = cur <= 0; next.disabled = cur >= n - 1;
+      Array.prototype.forEach.call(code.querySelectorAll(".hk"), function (h) { h.classList.toggle("on", Number(h.getAttribute("data-h")) === cur); });
+      var h = code.querySelector('.hk[data-h="' + cur + '"]');
+      if (h && move) code.scrollTop = h.offsetTop - code.offsetTop;
     }
-    function paint(d) {
-      if (d.sha) sha.textContent = "commit " + String(d.sha).slice(0, 7);
-      if (GH.test(String(d.url || ""))) { gh.href = d.url; gh.hidden = false; }
-      if (d.text == null) { pre.textContent = ""; foot.textContent = d.note || (d.error === "too_big" ? "The file is too large to show here. Open it on GitHub." : d.error === "not_text" ? "Not a text file. Open it on GitHub." : "Couldn’t load it (" + (d.error || "no answer") + ")."); return; }
-      drawCode(doc, pre, view === "whole" ? wholeLines(d.text) : patchLines(d.text));
-      foot.textContent = d.cut ? "Only the first part of the changes is shown. Open on GitHub for the rest." : "";
-    }
-    seg.addEventListener("click", function (e) { var t = e.target && e.target.closest ? e.target.closest("button") : null; if (t && !t.disabled) show(t.getAttribute("data-v")); });
-    show("changes");
+    function draw() { drawRows(doc, code, model, view); go(cur, false); }
+    prev.addEventListener("click", function () { go(cur - 1, true); });
+    next.addEventListener("click", function () { go(cur + 1, true); });
+    seg.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("button") : null;
+      if (!t || t.disabled) return;
+      view = t.getAttribute("data-v");
+      bCh.setAttribute("aria-pressed", String(view === "changes")); bWh.setAttribute("aria-pressed", String(view === "whole"));
+      draw();
+    });
+    var q = base + "&path=" + encodeURIComponent(f.path);
+    var wantWhole = f.status !== "removed";
+    Promise.all([call(api, q + "&view=changes"), wantWhole ? call(api, q + "&view=whole") : Promise.resolve(null)]).then(function (r) {
+      var ch = r[0] && r[0].data ? r[0].data : {}, wh = r[1] && r[1].ok && r[1].data ? r[1].data : null;
+      if (GH.test(String(ch.url || ""))) { gh.href = ch.url; gh.hidden = false; }
+      var patch = r[0] && r[0].ok && typeof ch.text === "string" ? ch.text : null;
+      // A cut patch can't say what changed past the cut, so its gaps aren't filled from the whole file.
+      var whole = wh && typeof wh.text === "string" && !ch.cut ? wh.text : null;
+      if (patch == null && whole == null) {
+        var e = ch.error || (wh && wh.error) || (r[0] ? r[0].status : "no answer");
+        foot.textContent = ch.note || (e === "too_big" ? "The file is too large to show here. Open it on GitHub." : e === "not_text" || e === "no_patch" ? "GitHub has no text changes for this file. Open it on GitHub." : "Couldn’t load it (" + e + ").");
+        return;
+      }
+      model = rowsOf(patch || "", whole); // no patch but a whole file: shown plain
+      if (!patch) view = "whole";
+      sum.textContent = "+" + (f.additions || 0) + " −" + (f.deletions || 0) + (model.total ? ", " + plural(model.total, "line", "lines") : "");
+      nav.hidden = model.hunks < 2;
+      seg.hidden = !model.whole || f.status === "added";
+      foot.textContent = ch.cut ? "Only the first part of the changes is shown. Open on GitHub for the rest."
+        : !patch ? (ch.note || "GitHub sent no line changes for this file.")
+        : !model.whole && wantWhole ? "Only the changed parts can be shown for this file." : "";
+      draw();
+    });
   }
 
+  function fileOf(d, path) {
+    var fs = d.files && !d.files.error ? [].concat(d.files.lookFirst, d.files.also, d.files.skipped) : [];
+    for (var i = 0; i < fs.length; i++) if (fs[i].path === path) return fs[i];
+    return { path: path };
+  }
   /* Draw the block for one learner into box. cur = the cohort's week today. */
   function mount(box, l, api, cur, week) {
     if (!box || !api || !l) return;
@@ -233,7 +329,7 @@
         b.addEventListener("click", function () {
           var pane = box.querySelector("#" + b.getAttribute("aria-controls")), open = b.getAttribute("aria-expanded") === "true";
           if (!pane) return;
-          if (!open && !pane.firstChild) viewerFor(doc, api, "/trainer/learner/final-pr/file" + q + d.week, pane, b.getAttribute("data-path"), !!b.getAttribute("data-removed"));
+          if (!open && !pane.firstChild) viewerFor(doc, api, "/trainer/learner/final-pr/file" + q + d.week, pane, fileOf(d, b.getAttribute("data-path")));
           pane.hidden = open; b.setAttribute("aria-expanded", String(!open)); b.textContent = open ? "View" : "Hide";
         });
       });
@@ -278,6 +374,6 @@
 
   root.FDETrainerFinalPR = {
     load: load, cellHTML: cellHTML, mount: mount,
-    _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, patchLines: patchLines, wholeLines: wholeLines, failWord: failWord }
+    _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord }
   };
 })(typeof window !== "undefined" ? window : globalThis);

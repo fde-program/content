@@ -89,15 +89,45 @@ test('AC-FPR-3: the roster cell reads the dev-to-main PR and opens Client work',
   assert.equal(await FP.load(bad, 'c2', 2), false, 'a dropped connection is not a crash');
 });
 
-test('AC-FPR-4: the viewer turns GitHub patches and whole files into numbered lines', () => {
-  const lines = T.patchLines('@@ -1,2 +10,3 @@ def f():\n ctx\n-old <b>\n+new <b>\n+more\n\\ No newline at end of file');
-  assert.deepEqual(lines.map((x) => [x.k, x.n, x.t]), [['hunk', '', '@@ -1,2 +10,3 @@ def f():'], ['ctx', 10, 'ctx'], ['del', '', 'old <b>'], ['add', 11, 'new <b>'], ['add', 12, 'more'], ['hunk', '', '\\ No newline at end of file']]);
-  assert.deepEqual(T.wholeLines('a\nb\n').map((x) => [x.n, x.t]), [[1, 'a'], [2, 'b']]);
+test('AC-FPR-4: the long-file viewer folds unchanged lines and long runs, from the patch and the whole file', () => {
+  // A 60-line file with changes at line 5 and line 50, as GitHub would send them.
+  const W = Array.from({ length: 60 }, (_, i) => 'line ' + (i + 1));
+  W[4] = 'changed five <b>'; W[49] = 'changed fifty';
+  const patch = ['@@ -2,7 +2,7 @@ def check_estimate(claim):', ' line 2', ' line 3', ' line 4', '-old five', '+changed five <b>', ' line 6', ' line 7', ' line 8',
+    '@@ -47,7 +47,7 @@', ' line 47', ' line 48', ' line 49', '-old fifty', '+changed fifty', ' line 51', ' line 52', ' line 53', '\\ No newline at end of file'].join('\n');
+  const hs = T.hunksOf(patch);
+  assert.equal(hs.length, 2);
+  assert.deepEqual([hs[0].first, hs[0].last, hs[0].where, hs[1].first, hs[1].last], [2, 8, 'check_estimate', 47, 53]);
+  const m = T.rowsOf(patch, W.join('\n') + '\n');
+  assert.equal(m.whole, true);
+  assert.deepEqual(m.rows.map((r) => (r.gap ? 'gap' + r.gap.length : 'hunk' + r.hunk)), ['gap1', 'hunk0', 'gap38', 'hunk1', 'gap7']);
+  const seen = []; m.rows.forEach((r) => (r.gap || r.h.lines).forEach((l) => { if (l.n !== '') seen.push(l.n); }));
+  assert.deepEqual(seen, W.map((_, i) => i + 1), 'every line of the file once, in order');
+  assert.equal(T.rowsOf(patch, 'something else\n').whole, false, 'a whole file that does not match the patch is not used');
+  assert.equal(T.rowsOf(patch, null).rows.length, 2, 'no whole file: changes only');
+
+  // Draw with a tiny stand-in for the DOM: folds over 6 lines, runs over 40 show 25.
+  const el = (tag) => ({ tag, kids: [], attrs: {}, className: '', _t: '', set textContent(v) { this._t = String(v); this.kids = []; }, get textContent() { return this._t + this.kids.map((k) => k.textContent).join(''); },
+    appendChild(k) { if (k.frag) this.kids.push(...k.kids); else this.kids.push(k); return k; }, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener() {}, classList: { toggle() {} } });
+  const doc = { createElement: el, createTextNode: (t) => ({ textContent: t }), createDocumentFragment: () => Object.assign(el('#f'), { frag: true }) };
+  const code = el('div');
+  T.drawRows(doc, code, m, 'changes');
+  const kinds = code.kids.map((k) => k.className || k.tag);
+  assert.deepEqual(kinds.filter((k) => k === 'fold').length, 2, 'the 38 and 7 line gaps fold; the 1 line gap shows');
+  assert.ok(code.kids.some((k) => k.className === 'hk' && k.textContent === 'Change 1, lines 2 to 8, in check_estimate'));
+  assert.ok(code.kids.some((k) => k.className === 'fold' && /Show 38 unchanged lines/.test(k.textContent) && /lines 9 to 46/.test(k.textContent)));
+  assert.ok(code.kids.some((k) => k.attrs['data-k'] === 'add' && /changed five <b>/.test(k.textContent)), 'fork code is text');
+  T.drawRows(doc, code, m, 'whole');
+  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 62, 'whole file: 60 lines plus 2 removed');
+  const added = '@@ -0,0 +1,100 @@\n' + Array.from({ length: 100 }, (_, i) => '+n' + i).join('\n');
+  T.drawRows(doc, code, T.rowsOf(added, Array.from({ length: 100 }, (_, i) => 'n' + i).join('\n')), 'changes');
+  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 25);
+  assert.ok(code.kids.some((k) => k.className === 'fold' && /Show 75 more new lines/.test(k.textContent)));
+
   const js = read('assets/js/trainer-final-pr.js');
-  assert.match(js, /i\.textContent = String\(x\.n\)/);
-  assert.match(js, /ln\.appendChild\(doc\.createTextNode\(x\.t\)\)/, 'fork code is text, never HTML');
+  assert.match(js, /ln\.appendChild\(doc\.createTextNode\(l\.t\)\)/, 'fork code is text, never HTML');
+  assert.match(js, /call\(api, q \+ "&view=changes"\), wantWhole \? call\(api, q \+ "&view=whole"\)/);
   assert.match(js, /"\/trainer\/learner\/final-pr\/file" \+ q \+ d\.week/);
-  assert.match(js, /"&view=" \+ v/);
 });
 
 test('AC-FPR-5: wired into the desk page; no chat text; styles from the draft', () => {
@@ -111,7 +141,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles from the draft', 
   for (const route of ['"/trainer/final-prs?cohort="', '"/trainer/learner/final-pr"', '"/trainer/learner/final-pr/questions"']) assert.ok(js.includes(route), route);
   assert.doesNotMatch(js, /"\/(leads|ask|trainer\/leads)[\/?"]/, "never calls Ask or lead chat routes");
   const css = read('assets/css/trainer-desk.css');
-  for (const sel of ['.prline {', '.fl2 li {', '.fv .ln[data-k="add"]', '.fv-bar .seg button[aria-pressed="true"]', '.fp .ck b[data-t="no"]', '.fp-q .qs {']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.prline {', '.fl2 li {', '.fv .ln[data-k="add"]', '.fv-bar .seg button[aria-pressed="true"]', '.fp .ck b[data-t="no"]', '.fp-q .qs {', '.fv .fold {', '.fv .hk {', '.fv-bar .nav button {', '.fv-code {']) assert.ok(css.includes(sel), sel);
   const tcss = read('next/trainer.css');
   for (const sel of ['.wst[data-s="merged"]', '.wst[data-s="open"]', '.wst[data-s="closed"]']) assert.ok(tcss.includes(sel), sel);
 });
