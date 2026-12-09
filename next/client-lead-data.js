@@ -5,7 +5,8 @@
    The full text (ask, handover, questions, stated problems, quota) stays in client-delivery-data.js.
    tools/build-client-lead.cjs checks every line here against window.CLIENT and fails if they drift.
    One exception: a week's "pin" is the lead service's own ask (fde-backend src/leads/weeks.data.js), shown in the
-   chat's pinned ask when the live ask has not loaded. Week 1 pins Dana's quick proof-of-concept ask, with no ticket id (Charles, Dec 7). */
+   chat's pinned ask when the live ask has not loaded. Week 1 pins Dana's quick proof-of-concept ask, with no ticket id (Charles, Dec 7);
+   Week 2 pins the lead service's Week 2 ask as it stands there, word for word. */
 window.CLIENT_LEAD = {
  "projects": {
   "juniper-vale": {
@@ -80,6 +81,11 @@ window.CLIENT_LEAD = {
    "e": "juniper-vale",
    "label": "Finding the right evidence",
    "askLine": "Could you make finding the right evidence on a claim less painful, and show me how we'd know it's actually finding the right thing?",
+   "pin": {
+    "id": "JVM-202",
+    "title": "Retrieve the right evidence, then prove it",
+    "request": "Adjusters need cited answers about a claim’s evidence. Keyword overlap currently misses paraphrases and cannot explain retrieval quality."
+   },
    "deliverHead": "",
    "deliverParts": [
     "A demo on real claims where every answer cites the exact evidence note",
