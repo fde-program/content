@@ -124,8 +124,9 @@
     for (var i = 0; i < 5; i++) { var n = s.replace(/^(re|fwd?|fw)\s*:\s*/i, ""); if (n === s) break; s = n; }
     return s.toLowerCase().replace(/\s+/g, " ") || "(no subject)";
   }
-  /* From Week 2 email goes to the week's stakeholders, not the chat lead (Charles, Dec 9: the feature lead is on chat
-     and signs off Friday; the main stakeholder and the stakeholders are on email). state.contact.email says which. */
+  /* From Week 2 email goes to the week's stakeholders, not the chat lead (Charles, Dec 9: the feature lead is on chat;
+     the main stakeholder and the stakeholders are on email, and sign-off is on the tickets by email; the Friday pull
+     request goes to Codex and the trainer, with no lead sign-off). state.contact.email says which. */
   function mailRoster(d) {
     if (!d || !d.contact || d.contact.email !== "stakeholders" || !Array.isArray(d.stakeholders)) return [];
     return d.stakeholders.filter(function (p) { return p && typeof p.key === "string" && p.key && p.name; });
@@ -305,6 +306,8 @@
   function mailUnread() { return threads().filter(threadUnread).length; }
   function folderList(f) { return threads().filter(function (t) { return f === "sent" ? t.fromMe : t.fromLead; }); }
   function roster() { return mailRoster(S.data); }
+  /* The week's ticket approver, from /leads/state's roster; null in a week without stakeholders. */
+  function approver() { return roster().filter(function (p) { return p.approver; })[0] || null; }
   /* The other person on a thread: the writer's name the service sent, else the roster entry for its to, else the lead. */
   function whoOf(t) {
     if (t && t.from) return { name: t.from, initials: initials(t.from) };
@@ -498,7 +501,7 @@
         h("div", { class: "sim-th-t" }, [
           h("h3", { id: "sim-main-h", tabindex: "-1", text: "Week " + w + ", " + (CW(w) ? CW(w).label : "") }),
           h("p", { class: "sim-th-meta" }, [h("span", { class: "sim-pres", "data-p": paused ? "away" : null, text: l.name + ", " + pres }),
-            cur && roster().length && S.data.signoffBy ? h("span", { text: "Signs off Friday: " + S.data.signoffBy }) : null])
+            cur && approver() ? h("span", { text: "Approves tickets by email: " + approver().name }) : null])
         ]),
         h("button", { type: "button", class: "icon-btn sim-notes-btn", "data-notes": true, "aria-label": "Your notes for Week " + w }, ico(I.notes))
       ]),
@@ -1321,7 +1324,7 @@
       if (v !== undefined) { CHECK[w][i] = v; store(KEYS.check, CHECK); }
       return CHECK[w][i] || "todo";
     }
-    /* From Week 2 (Charles, Dec 9): who is on chat and signs off, who is on email, where tickets go, and each ticket
+    /* From Week 2 (Charles, Dec 9): who is on chat, who is on email, who approves tickets, and each ticket
        file's latest verdict. Names come from /leads/state only, never from this repository. */
     function teamEl(w) {
       var ros = isCur(w) ? roster() : [];
@@ -1331,7 +1334,7 @@
       return h("section", { class: "cl-blk cl-team", id: "cl-team-" + w, "aria-labelledby": "cl-team-" + w + "-h" }, [
         h("h4", { id: "cl-team-" + w + "-h", text: "Who you work with this week" }),
         h("ul", { class: "cl-when" }, [
-          h("li", null, [h("b", { text: "Chat:" }), " " + l.name + ", " + l.title + "." + (S.data.signoffBy ? " " + (S.data.signoffBy === l.name ? "They sign" : S.data.signoffBy + " signs") + " off your pull request on Friday." : "")]),
+          h("li", null, [h("b", { text: "Chat:" }), " " + l.name + ", " + l.title + "."]),
           main ? h("li", null, [h("b", { text: "Email:" }), " " + main.name + (main.title ? ", " + main.title : "") + ", reads the week’s stakeholder emails to check the work still fits what the business needs."]) : null,
           appr ? h("li", null, [h("b", { text: "Tickets:" }), " by Tuesday, put one markdown file per ticket under ", h("code", { text: "docs/tickets/" }), " in your fork and email the link to " + appr.name + ", who approves each one or sends it back."]) : null
         ]),

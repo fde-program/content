@@ -78,6 +78,7 @@ test("AC-TOPICK-6: ticket reviews keep each file's newest verdict and read as on
 test("AC-TOPICK-7: names come from the service only; no cast or brief text in this repository", () => {
   const src = read("client-lead.js") + read("client-lead.html") + read("client-lead-data.js");
   ["Gareth", "Holloway", "Tomás", "Reyes", "must-have", "could-do-without", "vision_conflict", "MAIN_SCHEMA"].forEach((w) => assert.doesNotMatch(src, new RegExp(w), w + " must not be in the site"));
-  assert.match(read("client-lead.js"), /cur && roster\(\)\.length && S\.data\.signoffBy \? h\("span", \{ text: "Signs off Friday: " \+ S\.data\.signoffBy \}\) : null/);
+  assert.match(read("client-lead.js"), /cur && approver\(\) \? h\("span", \{ text: "Approves tickets by email: " \+ approver\(\)\.name \}\) : null/);
+  assert.doesNotMatch(read("client-lead.js"), /Signs off Friday|off your pull request on Friday/, "no lead sign-off on the Friday PR (Charles, Dec 9)");
   assert.match(read("client-lead.js"), /Names come from \/leads\/state only, never from this repository\./);
 });
