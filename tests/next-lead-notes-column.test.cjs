@@ -69,6 +69,9 @@ test("NOTES-7: Code review uses codex-review.js on #pg-codex, one line until a p
   assert.match(src, /h\("section", \{ class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true \}/);
   for (const id of ["pg-codex-state", "pg-codex-list", "pg-codex-note"]) assert.ok(src.includes('id: "' + id + '"'), id);
   assert.match(src, /Open a pull request in your fork to ask Codex for a review\./);
+  // Charles, Dec 9: the label reads Codex review.
+  assert.equal((src.match(/text: "Codex review"/g) || []).length, 2);
+  assert.doesNotMatch(src, /text: "Code review"/);
   assert.match(src, /root\.FDE_CODEX_REVIEW\.boot\(\);/);
   assert.match(css, /\.sim-cx:has\(\.cx-row\) \.sim-cx-line, \.sim-cx:not\(:has\(\.cx-row\)\) #pg-codex \{ display: none; \}/);
   const html = read("next/client-lead.html");

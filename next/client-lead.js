@@ -764,9 +764,9 @@
   function codexBox() {
     if (cxBox) return cxBox;
     cxBox = h("div", { class: "sim-cx" }, [
-      h("p", { class: "sim-cx-line" }, [h("b", { text: "Code review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]),
+      h("p", { class: "sim-cx-line" }, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]),
       h("section", { class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true }, [
-        h("div", { class: "wl-top" }, [h("h4", { id: "pg-codex-h", text: "Code review" }), h("span", { class: "wst", id: "pg-codex-state" })]),
+        h("div", { class: "wl-top" }, [h("h4", { id: "pg-codex-h", text: "Codex review" }), h("span", { class: "wst", id: "pg-codex-state" })]),
         h("ul", { class: "cx-l", id: "pg-codex-list" }),
         h("p", { class: "sim-small", id: "pg-codex-note" })
       ])
