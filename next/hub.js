@@ -24,6 +24,8 @@
   function id(w, d) { return "w" + String(w).padStart(2, "0") + "d" + d; }
   function esc(s) { return F.esc ? F.esc(s) : String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function state(dayId) { return F.dayState ? F.dayState(dayId) : "not-started"; }
+  // How far into an unfinished day (shell dayPct, kept by the lesson page): 1 to 99, or 0 when not measured or done.
+  function part(dayId) { var p = F.dayPct ? F.dayPct(dayId) : null; return state(dayId) === "in-progress" && p != null && p < 100 ? p : 0; }
   function icon(s) { return F.stateIcon ? F.stateIcon(s) : ""; }
   function word(s) { return F.stateWord ? F.stateWord(s) : ""; }
   function pday(w, d) { return (w - 1) * 5 + d; }
@@ -130,7 +132,7 @@
       (rit.length ? '<span class="sr-only">. </span><span class="day-rit">Also: ' + esc(rit.join(", ")) + "</span>" : "") + "</span>" +
       '<span class="sr-only">. </span><span class="day-side">' +
       (cur ? '<span class="day-today">' + (s === "in-progress" ? "Today" : "Up next") + "</span>" : "") +
-      (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + word(s) + "</span></span>"
+      (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + (part(k) ? '<span class="num">' + part(k) + "%</span> through" : word(s)) + "</span></span>"
               : '<span class="day-st"><span class="day-stw">Opens soon</span></span>') +
       (core ? '<span class="day-min num">~' + core.req + " min</span>" : "") + "</span>";
     var link = linkable(wk.w, d)
@@ -170,7 +172,7 @@
         var isOpen = open(wk.w);
         var now = !!(nd && !nd.all && nd.w === wk.w);
         var done = 0;
-        var ticks = wk.days.map(function (_, i) { var s = state(id(wk.w, i + 1)); if (s === "done") done++; return '<i data-state="' + s + '"></i>'; }).join("");
+        var ticks = wk.days.map(function (_, i) { var k = id(wk.w, i + 1), s = state(k), p = part(k); if (s === "done") done++; return '<i data-state="' + s + '"' + (p ? ' style="--p:' + p / 100 + '"' : "") + "></i>"; }).join("");
         return '<button type="button" role="tab" class="wk-tab" id="tab-w' + wk.w + '" data-w="' + wk.w + '" aria-controls="week-' + wk.w + '" aria-selected="false" tabindex="-1"' +
           (now ? " data-now" : "") + (isOpen ? "" : " data-locked") + ">" +
           '<span class="tab-n">Week ' + wk.w + "</span>" +

@@ -212,6 +212,9 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-ticks i.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
 .dk-ticks i.now:not(.done):not(.open) { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .dk-ticks i.now.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+/* Part of a day read (day-pct-draft.html, Dec 9): the tick fills from the bottom by its percent (--p, 0 to 1). */
+.dk-ticks i.part { background: linear-gradient(to top, var(--text-muted) calc(var(--p, 0) * 100%), var(--surface-3) 0); }
+.dk-ticks i.now.part { background: linear-gradient(to top, var(--accent) calc(var(--p, 0) * 100%), color-mix(in srgb, var(--accent) 30%, transparent) 0); }
 .tr-pace { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
 .tr-pace::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .tr-pace[data-tone="healthy"] { color: var(--healthy); }
@@ -224,7 +227,9 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-dg { margin: 14px 0 0; display: grid; gap: 8px; }
 .dk-dg-wk { display: grid; grid-template-columns: 4.5rem repeat(5, minmax(0, 44px)); gap: 6px; align-items: center; font-size: var(--t-label); }
 .dk-dg-wk > span:first-child { color: var(--text-muted); font-weight: 600; }
-.dk-dc { height: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--text-muted); }
+.dk-dc { height: 40px; border-radius: 8px; display: grid; place-items: center; align-content: center; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--text-muted); }
+.dk-dc small { font-size: 11px; font-weight: 500; }
+.dk-dc[data-s="part"] { color: var(--text); background: linear-gradient(to top, var(--surface-3) calc(var(--p, 0) * 100%), var(--surface-2) 0); }
 .dk-dc[data-s="done"] { background: var(--text); color: var(--bg); }
 .dk-dc[data-s="open"] { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
 .dk-dc.now { box-shadow: inset 0 -3px 0 var(--accent); }
@@ -385,3 +390,15 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tl-lead .tl-crit { margin: 0; padding-left: 18px; font-size: var(--t-label); color: var(--text-muted); }
 .ei-bad { color: var(--fault); font-size: var(--t-label); }
 @media (max-width: 479px) { .audit li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* Least used in a day (day-pct-draft.html, approved Dec 9): assets/js/trainer-day-use.js. */
+.du-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 4px; }
+.du-head select { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--text); }
+.du h3 { margin: 18px 0 6px; font-size: var(--t-body); }
+.du-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 4.6rem; gap: 12px; align-items: center; padding: 7px 0; font-size: var(--t-small); }
+.du-row .dk-sp-bar { overflow: hidden; }
+.du-row .dk-sp-bar i { display: block; height: 100%; background: var(--text-muted); }
+.du-row.low .dk-sp-bar i { background: var(--accent); }
+.du-row .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+.du-row.low .n { color: var(--text); font-weight: 650; }
+@media (max-width: 600px) { .du-row { grid-template-columns: minmax(0, 1fr) 4.6rem; } .du-row .dk-sp-bar { grid-column: 1 / -1; grid-row: 2; } }
