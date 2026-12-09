@@ -32,7 +32,7 @@ test('AC-FPR-1: the panel block shows the PR, files with GitHub links and View, 
   assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7"/);
   assert.match(h, /#7 Week 1 &lt;intake&gt;/, 'titles escaped');
   assert.match(h, /3 files, \+30 −6/);
-  assert.match(h, /<h4 class="sub-h">Look at these first<\/h4><ul class="fl2"><li><a class="fa" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py"/, 'direct link to the committed file');
+  assert.match(h, /<h4 class="sub-h fp-gap">Changed files<\/h4><h5 class="fp-lf">Look at these first<\/h5><ul class="fl2"><li><a class="fa" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py"/, 'direct link to the committed file');
   assert.match(h, /class="btn btn-quiet vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py">View</);
   assert.match(h, /id="fp-v0" role="region"[^>]*hidden><\/div>/, 'viewer pane stays closed until asked');
   assert.match(h, /Also changed, 1 file/);
@@ -162,4 +162,63 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
   assert.match(desk, /closest\("\[data-go-pr\]"\)/);
   assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
   T.S.weeks = {};
+});
+
+test('AC-FPR-7: Dec 9 layout: changed files, then tickets signed off, then how it is operating, then the review box', () => {
+  const h = T.blockHTML(panel(), 2);
+  const at = (re) => { const m = re.exec(h); assert.ok(m, String(re)); return m.index; };
+  const order = [/Changed files<\/h4>/, /Tickets signed off<\/h4>/, /How it’s operating<\/h4>/, /Codex review<\/h4>/, /PR into dev this week/, /id="fp-rv"/, /Questions for Monday/].map(at);
+  assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in the order he asked for');
+  assert.match(h, /How it’s operating<\/h4><span class="wst" data-on="watch">1 ask not seen<\/span>/);
+  const all = T.blockHTML(panel({ asks: [{ label: 'Intake form', files: ['a'] }] }), 2);
+  assert.match(all, /data-on="on">Every ask touched</);
+  assert.match(h, /<ul class="tk tk-s"><li>Validate &lt;policy&gt; number<span>Lands in form\.py/);
+  assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
+});
+
+test('AC-FPR-8: review from the desk: line keys, the box, checks before posting, and errors in plain words', () => {
+  assert.equal(T.keyOf({ k: 'add', n: 12 }), 'RIGHT:12');
+  assert.equal(T.keyOf({ k: 'ctx', n: 9, o: 8 }), 'RIGHT:9');
+  assert.equal(T.keyOf({ k: 'del', n: '', o: 40 }), 'LEFT:40');
+  assert.equal(T.keyOf({ k: 'ctx', n: 3 }), 'RIGHT:3');
+  assert.equal(T.lineWord('LEFT:40'), 'removed line 40');
+  // Old line numbers come from the patch so removed lines can take a comment.
+  const hs = T.hunksOf('@@ -10,3 +10,3 @@\n a\n-b\n+c\n d');
+  assert.deepEqual(hs[0].lines.map((l) => [l.k, l.n, l.o]), [['ctx', 10, 10], ['del', '', 11], ['add', 11, undefined], ['ctx', 12, 12]]);
+
+  const st = T.draftFor('ada', 1, 'a'.repeat(40));
+  assert.deepEqual([st.comments, st.body, st.event], [[], '', 'COMMENT']);
+  assert.equal(T.draftFor('ada', 1, 'a'.repeat(40)), st, 'drafts kept per learner and week');
+  const box = T.reviewHTML(panel(), st, 'Ada');
+  assert.match(box, /Posts to GitHub on #7 under Charles Jester’s GitHub account and ends with “From \[your name\], FDE trainer”/);
+  assert.match(box, /The desk keeps who sent it, never the text/);
+  assert.match(box, /Summary for Ada<textarea id="fp-rv-body" rows="4" maxlength="4000"/);
+  assert.match(box, /value="COMMENT" checked>/, "a merged PR takes a comment only");
+  assert.match(box, /value="REQUEST_CHANGES" disabled/);
+  assert.match(box, /value="APPROVE" disabled/);
+  assert.match(box, /This pull request is merged, so only a comment fits/);
+  const open = T.reviewHTML(panel({ pr: Object.assign(panel().pr, { state: 'open', mergedAt: null }) }), Object.assign({}, st, { event: 'APPROVE' }), 'Ada');
+  assert.match(open, /value="APPROVE" checked>/);
+  assert.doesNotMatch(open, /disabled/);
+  assert.match(open, /data-rv-check>Check and post</);
+
+  assert.match(T.reviewListHTML(st), /No line comments yet\. Open a file above and press a line number/);
+  const st2 = { comments: [{ path: 'src/a.py', key: 'RIGHT:4', side: 'RIGHT', line: 4, body: 'Why <here>?' }], body: '', event: 'COMMENT' };
+  assert.match(T.reviewListHTML(st2), /<code>a\.py<\/code> line 4<\/span><span class="rv-t">Why &lt;here&gt;\?<\/span><button type="button" class="btn btn-quiet btn-sm" data-rv-del="0">Remove/);
+  assert.match(T.reviewListHTML(Object.assign({ stale: true }, st2)), /They pushed since you wrote these/);
+
+  assert.equal(T.reviewPlan({ comments: [], body: ' ' }, 'COMMENT').error, 'empty_review');
+  assert.equal(T.reviewPlan({ comments: [], body: '' }, 'REQUEST_CHANGES').error, 'needs_summary');
+  assert.deepEqual(T.reviewPlan({ comments: [], body: '' }, 'APPROVE').send, { event: 'APPROVE', body: '', comments: [] });
+  assert.deepEqual(T.reviewPlan(st2, 'COMMENT').send.comments, [{ path: 'src/a.py', line: 4, side: 'RIGHT', body: 'Why <here>?' }], 'only path, line, side, body go to the server');
+  assert.equal(T.reviewPlan({ comments: Array(26).fill(st2.comments[0]), body: 'x' }, 'COMMENT').error, 'too_many_comments');
+  ['review_not_configured', 'not_in_pr', 'bad_line', 'needs_summary', 'empty_review', 'token_refused', 'pr_not_found', 'github_unavailable'].forEach((k) => assert.ok(T.RV_FAIL[k], k));
+
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /"\/trainer\/learner\/final-pr\/review" \+ q \+ d\.week, \{ method: "POST", body: JSON\.stringify\(s\) \}/);
+  assert.match(js, /data-rv-post>Post to GitHub</, 'a second step before anything is sent');
+  assert.match(js, /t\.textContent = c\.body/, 'comment text drawn as text');
+  assert.match(js, /RV_URL = \/\^https:\\\/\\\/github\\\.com\\\/fde-program\\\//, 'only links back to fde-program on GitHub');
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /\.fv \.lc-note, \.fv \.lc-form \{ display: block; position: sticky; left: 0;/);
 });
