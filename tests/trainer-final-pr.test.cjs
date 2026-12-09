@@ -40,7 +40,8 @@ test('AC-FPR-1: the panel block shows the PR, files with GitHub links and View, 
   assert.match(h, /<b>Touched<\/b><span>Intake form<\/span>/);
   assert.match(h, /<b data-t="no">Not seen<\/b><span>Audit log<\/span>/);
   assert.match(h, /Validate &lt;policy&gt; number<span>Lands in form\.py<\/span>/);
-  assert.match(h, /Codex review<\/h4><p class="dk-muted">Not connected yet/);
+  assert.match(h, /Codex review<\/h4><\/div><p class="dk-muted">Codex’s answer shows here once their fork can be read/);
+  assert.match(h, /Code quality<\/h4><p class="dk-muted">No scores for this commit/);
   assert.match(h, /1 PR into dev this week<\/summary>/);
   assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/5"/, 'dev PRs: links only');
   assert.match(h, /<ol class="qs"><li>Why &lt;validate&gt; on the server\?<span class="about">src\/intake\/form\.py<\/span>/);
@@ -244,4 +245,35 @@ test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, name
   const css = read('assets/css/trainer-desk.css');
   assert.match(css, /--sx-b0: #0431fa; --sx-b1: #319331; --sx-b2: #7b3814;/, 'VS Code Light+ bracket colors');
   assert.match(css, /:root\[data-theme="dark"\] \.fv \{ --sx-kw: #569cd6;/, 'Dark+ colors in dark mode');
+});
+
+test('AC-FPR-Q: quality shows a score out of 10 with a reason per metric and at most 3 major problems (Charles, Dec 9 4:06 PM)', () => {
+  const qa = { scores: [{ metric: 'Matches the tickets', score: 8, why: 'Default <b>provider</b> set.' }, { metric: 'Input and errors', score: 6, why: 'No policy number crashes.' }, { metric: 'Tests', score: 2, why: 'None.' }], problems: ['One', 'Two', 'Three', 'Four'] };
+  const h = T.blockHTML(panel({ quality: qa }), 2);
+  assert.match(h, /<span class="qa-m">Matches the tickets<\/span><b class="qa-n" data-band="on">8<span class="vh"> out of 10<\/span>/);
+  assert.match(h, /data-band="watch">6</);
+  assert.match(h, /data-band="off">2</);
+  assert.match(h, /Default &lt;b&gt;provider&lt;\/b&gt; set\./, 'reasons escaped');
+  assert.equal((h.match(/<ol class="qa-p">(.*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3);
+  assert.match(T.qualityHTML(null, false), /Scored when the Monday questions are written/);
+  assert.match(T.qualityHTML({ scores: [{ metric: 'Tests', score: 9, why: '' }], problems: [] }, true), /No major problems found/);
+});
+
+test('AC-FPR-CX: Codex shows state, counts, one sentence and a GitHub link, never Codex text', () => {
+  const c = { status: 'reviewed', counts: { major: 1, minor: 2 }, summary: '1 major finding to fix, 2 minor.', reviewedAt: '2026-12-11T22:00:00Z', url: 'https://github.com/fde-program/ada-fork/pull/7#pullrequestreview-501' };
+  const h = T.codexHTML(c);
+  assert.match(h, /<span class="wst" data-on="on">Reviewed<\/span>/);
+  assert.match(h, /<b>1<\/b> major <b>2<\/b> minor/);
+  assert.match(h, /1 major finding to fix, 2 minor\./);
+  assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7#pullrequestreview-501"[^>]*>Open Codex’s review/);
+  assert.equal(/href="https:\/\/evil/.test(T.codexHTML(Object.assign({}, c, { url: 'https://evil.example/x' }))), false, 'only fde-program PR links');
+  assert.match(T.codexHTML({ status: 'not_reviewed', counts: null, summary: 'Codex hasn’t reviewed the latest commit yet.', url: 'https://github.com/fde-program/ada-fork/pull/7' }), /data-on="watch">Not reviewed yet/);
+  assert.match(T.codexHTML({ error: 'rate_limited' }), /Couldn’t read Codex’s answer/);
+});
+
+test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and the code area with it', () => {
+  const css = read('next/trainer.css');
+  assert.match(css, /\.dk-dlg\.dk-full\.dk-pr \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
+  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ max-height: max\(20rem, calc\(100dvh - 300px\)\)/);
+  assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
 });

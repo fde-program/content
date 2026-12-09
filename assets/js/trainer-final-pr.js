@@ -135,7 +135,7 @@
       return "<li>" + esc(t.title) + "<span>" + esc(where) + "</span></li>";
     }).join("") + "</ul>" : '<p class="dk-muted">No ticket signed off for this week yet.</p>');
     // How it's operating (d/trainer.js "Weekly code review" panel): the week's asks against the changed
-    // files, then the Codex flags once that module stores them per learner.
+    // files, the quality scores (backend #74) and Codex's answer on this PR, high level only.
     var unseen = (d.asks || []).filter(function (a) { return !(a.files && a.files.length); }).length;
     var opPill = d.hasRules && (d.asks || []).length ? '<span class="wst" data-on="' + (unseen ? "watch" : "on") + '">' + (unseen ? plural(unseen, "ask", "asks") + " not seen" : "Every ask touched") + "</span>" : "";
     var asks = d.hasRules ? '<ul class="ck">' + (d.asks || []).map(function (a) {
@@ -144,10 +144,39 @@
       : '<p class="note">No file rules for Week ' + week + " yet, so the biggest code changes are listed first.</p>";
     var op = '<div class="fp-op cw-rev"><div class="wl-top"><h4 class="sub-h">How it’s operating</h4>' + opPill + "</div>" +
       '<h4>Week ' + week + ' asks these files touch</h4>' + asks +
-      '<h4>Codex review</h4><p class="dk-muted">Not connected yet. The Friday Codex review’s flags show here once it runs on this PR.</p></div>';
+      '<div class="fp-qa">' + qualityHTML(d.quality, asked) + "</div>" +
+      codexHTML(d.codex) + "</div>";
     return '<div class="ld-blk fp">' + head + fork + line + '<h4 class="sub-h fp-gap">Changed files</h4>' + left + tks + op + dev + "</div>" +
       '<div class="ld-blk fp-rv" id="fp-rv"></div>' +
       '<div class="ld-blk fp-q" id="fp-q">' + questionsHTML(d.questions, false) + "</div>";
+  }
+
+  /* Quality (Charles, Dec 9 4:06 PM: "numbers out of 10"): a score and a one-line reason per
+     metric, then at most 3 major problems. Written with the Monday questions, per commit. */
+  function qualityHTML(qa, asked) {
+    var top = '<h4>Code quality</h4>';
+    if (!qa || !qa.scores || !qa.scores.length) return top + '<p class="dk-muted">' + (asked ? "No scores for this commit. Write new questions to score it." : "Scored when the Monday questions are written.") + "</p>";
+    var rows = '<ul class="qa">' + qa.scores.map(function (x) {
+      var n = Math.max(1, Math.min(10, Math.round(Number(x.score) || 0)));
+      return '<li><span class="qa-m">' + esc(x.metric) + '</span><b class="qa-n" data-band="' + (n >= 8 ? "on" : n >= 5 ? "watch" : "off") + '">' + n + '<span class="vh"> out of 10</span><small aria-hidden="true">/10</small></b><span class="qa-w">' + esc(x.why || "") + "</span></li>";
+    }).join("") + "</ul>";
+    var probs = qa.problems && qa.problems.length ? '<h5 class="fp-lf">Major problems</h5><ol class="qa-p">' + qa.problems.slice(0, 3).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ol>"
+      : '<p class="dk-muted">No major problems found.</p>';
+    return top + rows + probs + '<p class="note">Claude Sonnet scores the changed code only. Treat it as a first read, not a grade.</p>';
+  }
+
+  /* Codex on this PR, high level only (his 4:06 PM ask): state, counts, one fixed sentence the
+     backend builds from the counts, and a link to the review on GitHub. Codex's words stay there. */
+  var CX_STATE = { reviewed: ["Reviewed", "on"], not_reviewed: ["Not reviewed yet", "watch"], limited: ["Hit its limit", "watch"] };
+  function codexHTML(c) {
+    var top = '<div class="wl-top fp-cx"><h4>Codex review</h4>';
+    if (!c) return top + '</div><p class="dk-muted">Codex’s answer shows here once their fork can be read.</p>';
+    if (c.error) return top + '</div><p class="dk-muted">Couldn’t read Codex’s answer just now.</p>';
+    var st = CX_STATE[c.status] || ["Unknown", "watch"];
+    var counts = c.counts ? '<p class="cx-n"><b>' + (Number(c.counts.major) || 0) + "</b> major <b>" + (Number(c.counts.minor) || 0) + "</b> minor</p>" : "";
+    var link = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/.test(String(c.url || "")) ? '<p class="cx-a"><a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + (c.status === "reviewed" ? "Open Codex’s review" : "Open the PR") + '<span class="vh"> (opens on GitHub)</span></a></p>' : "";
+    return top + '<span class="wst" data-on="' + st[1] + '">' + esc(st[0]) + "</span></div>" + counts +
+      '<p class="cx-s">' + esc(c.summary || "") + (c.reviewedAt ? ' <span class="dk-muted">' + esc(when(c.reviewedAt)) + "</span>" : "") + "</p>" + link;
   }
 
   function questionsHTML(q, busy, err) {
@@ -157,7 +186,7 @@
       : '<p class="dk-muted">' + (err ? esc(err) : "None yet.") + "</p>";
     var acts = '<div class="row-acts">' + (q && q.items && q.items.length ? '<button type="button" class="btn btn-quiet btn-sm" data-fp-copy>Copy questions</button><button type="button" class="btn btn-quiet btn-sm" data-fp-new>Write new questions</button>'
       : '<button type="button" class="btn btn-quiet btn-sm" data-fp-new>Write questions</button>') + '<span class="copied" role="status" aria-live="polite"></span></div>';
-    return top + body + acts + '<p class="note">Claude Haiku writes these from the changed code and the week’s ask. Read them before Monday; they can be wrong.</p>';
+    return top + body + acts + '<p class="note">Claude Sonnet writes these from the changed code and the week’s ask. Read them before Monday; they can be wrong.</p>';
   }
 
   /* The viewer for one changed file (draft: fde-program/friday-pr-review/viewer-draft, his yes Dec 9).
@@ -678,13 +707,15 @@
     call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : ""), { method: "POST" }).then(function (res) {
       if (!box.contains(qb)) return;
       if (res && res.ok && res.data && res.data.questions) {
-        d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets;
+        d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets; d.quality = res.data.quality || null;
         // Ticket matches arrive with the questions: redraw the ticket list too.
         var tk = box.querySelector(".fp .tk-s");
         var fresh2 = blockHTML(d, Number((box.querySelector("[data-fp-week]") || {}).value) || d.week);
         var tmp = (box.ownerDocument || root.document).createElement("div"); tmp.innerHTML = fresh2;
         var tk2 = tmp.querySelector(".fp .tk-s");
         if (tk && tk2) tk.innerHTML = tk2.innerHTML;
+        var qa = box.querySelector(".fp-qa"), qa2 = tmp.querySelector(".fp-qa");
+        if (qa && qa2) qa.innerHTML = qa2.innerHTML;
         qb.innerHTML = questionsHTML(d.questions, false);
       } else {
         var e = res && res.data && res.data.error;
@@ -696,7 +727,7 @@
 
   root.FDETrainerFinalPR = {
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
   };
 })(typeof window !== "undefined" ? window : globalThis);
