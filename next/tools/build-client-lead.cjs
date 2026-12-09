@@ -119,6 +119,7 @@ function build() {
     a.push('      <h4 id="' + id + '-stip">' + ico("must") + "Stipulations</h4>");
     a.push('      <ul class="cl-rules" data-rules="' + w + '">');
     a.push('        <li data-k="must">' + ico("must") + "<span><b>Must</b> Work in your fork of the public starter repository <code>" + esc(starter ? starter[1] : "") + "</code>.</span></li>");
+    if (cw.tickets) a.push('        <li data-k="must">' + ico("must") + "<span><b>Tickets</b> " + rich(cw.tickets) + "</span></li>");
     if (cw.quota) a.push('        <li data-k="watch">' + ico("watch") + "<span><b>Watch</b> " + rich(cw.quota) + "</span></li>");
     a.push("      </ul>");
     a.push("    </section>");

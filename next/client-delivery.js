@@ -187,6 +187,12 @@
       rich(q, wk.quota);
       del.appendChild(q);
     }
+    if (wk.tickets) {
+      var tk = el("p", "cd-quota");
+      tk.appendChild(el("b", null, "Tickets: "));
+      rich(tk, wk.tickets);
+      del.appendChild(tk);
+    }
     weekEl.appendChild(section("This week's deliverable", del));
   }
 
