@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="preview-daypct-stub.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="shell.css">
+<title>Curriculum | FDE program</title>
+<meta name="description" content="The FDE program's ten weeks: where you are, what is open now and what comes next.">
+<meta name="fde-shell" content="next">
+<meta name="fde-root" content="../">
+<link rel="stylesheet" href="learner.css">
+<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="viz/walkthrough.css">
+</head>
+<body class="hub" data-page="hub" data-ask-context="hub">
+<a class="skip" href="#main">Skip to the curriculum</a>
+<header class="topbar material">
+  <div class="wrap topbar-in">
+    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="brand-text">FDE program</span>
+    </a>
+    <nav class="topnav" aria-label="Primary">
+      <a href="index.html" aria-current="page">Curriculum</a>
+      <a href="#resources" data-nav="resources">Resources</a>
+      <a href="client-lead.html">Client</a>
+      <a href="news.html" data-nav="news">News</a>
+    </nav>
+    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="hub-wrap">
+    <div class="hub-top">
+      <div class="hub-title">
+        <h1 id="hub-h">Curriculum</h1>
+        <p class="hub-sub"><span class="num" id="hub-count">0 of 50 days done.</span> Ten weeks, one at a time. <button type="button" class="linkish hub-tourbtn" id="hub-tour" hidden>Show the tour</button></p>
+      </div>
+
+      <section class="today" id="hub-today" aria-labelledby="today-line">
+        <span class="today-n num" id="today-n" aria-hidden="true">1</span>
+        <div class="today-text">
+          <h2 class="today-line" id="today-line"><span class="today-state" data-state="not-started">Up next</span> Week 1, Monday: LLM fundamentals</h2>
+          <p class="today-sub" id="today-sub">Day 1 of 50.</p>
+        </div>
+        <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start day 1</a>
+      </section>
+    </div>
+
+    <section class="weeks" id="hub-weeks" tabindex="-1" aria-labelledby="weeks-h">
+      <h2 class="sr-only" id="weeks-h">Weeks</h2>
+      <div class="wk-strip" id="wk-strip"><div class="wk-tabs" id="wk-tabs" role="tablist" aria-label="Weeks"></div></div>
+      <div id="wk-panels"></div>
+      <noscript><p class="mat-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
+    </section>
+
+    <section class="more" id="resources" aria-labelledby="more-h">
+      <h2 class="more-h" id="more-h">Outside the daily lessons</h2>
+      <ul class="more-list">
+        <li id="hub-lead" hidden><a href="client-lead.html">Your client lead</a></li>
+        <li><a href="client-lead.html#requirements">This week's client ask</a></li>
+        <li><a href="system-design.html">System design</a></li>
+        <li><a href="ai-interview.html">AI interview</a></li>
+        <li><a href="coding-prep.html">Coding prep</a></li>
+        <li><a href="atlas.html">Mindset atlas</a></li>
+        <li><a href="survey.html">Weekly feedback</a></li>
+      </ul>
+      <a class="more-all" id="hub-allres" href="index.html#resources">All resources</a>
+    </section>
+  </div>
+</main>
+
+<p class="sr-only" role="status" aria-live="polite" id="live"></p>
+
+<footer class="site-foot">
+  <div class="hub-wrap foot-in"><p>FDE program. Weeks open here as they move to the new design.</p></div>
+</footer>
+
+<script src="data.js"></script>
+<script src="pages.js"></script>
+<script src="shell.js"></script>
+<script src="../assets/js/roster.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/progress.js"></script>
+<script src="../assets/js/usage-notice.js"></script>
+<script src="learner.js"></script>
+<script src="open-weeks.js"></script>
+<script src="viz/walkthrough.js"></script>
+<script src="client-delivery-data.js"></script>
+<script src="hub-core.js"></script>
+<script src="hub.js"></script>
+<script src="class-link.js"></script>
+</body>
+</html>
