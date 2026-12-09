@@ -48,6 +48,12 @@
     if (days[id]) return days[id];
     return id === "w01d1" ? "in-progress" : "not-started";
   }
+  // How far into a day, 0 to 100, as the lesson page last measured it (next/lesson.js keeps st.pct; owner, Dec 9).
+  // null when the day was never measured, for example opened before the percent existed.
+  function dayPct(id) {
+    var l = readStore().lesson || {}, p = l[id] && l[id].pct;
+    return typeof p === "number" && isFinite(p) && p >= 0 ? Math.min(100, Math.round(p)) : null;
+  }
   function setDayState(id, state) {
     patchStore(function (s) { s.days = s.days || {}; s.days[id] = state; });
   }
@@ -415,7 +421,7 @@
   var FDE = window.FDE = {
     readStore: readStore, writeStore: writeStore, patchStore: patchStore,
     esc: esc, topics: topics, dayId: dayId, parseDayId: parseDayId, programDay: programDay,
-    dayState: dayState, setDayState: setDayState, currentDay: currentDay, stateWord: stateWord, doneCount: doneCount,
+    dayState: dayState, dayPct: dayPct, setDayState: setDayState, currentDay: currentDay, stateWord: stateWord, doneCount: doneCount,
     rituals: rituals, icons: ICONS, stateIcon: stateIcon, isTyping: isTyping,
     WEEKDAYS: WEEKDAYS, WEEKDAYS_LONG: WEEKDAYS_LONG,
     openPalette: openPalette, effectiveTheme: effectiveTheme, onJump: null,

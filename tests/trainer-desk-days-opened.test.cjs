@@ -97,12 +97,12 @@ test('the learner panel shows the current section day by day, and nothing withou
   week1(D);
   const g = D.daysGridHTML(learner({ name: 'Sam Hartley', furthestDay: 1, furthestOpened: 3, daysOpened: ['w01d2', 'w01d3'] }), 3);
   assert.match(g, /role="group" aria-label="Foundation AI Engineering, day by day"/);
-  assert.match(g, /<span class="dk-dc" data-s="done">D1<span class="vh">, finished<\/span><\/span>/);
-  assert.match(g, /<span class="dk-dc" data-s="open">D2<span class="vh">, opened, not finished<\/span><\/span>/);
-  assert.match(g, /<span class="dk-dc now" data-s="open">D3<span class="vh">, today, opened, not finished<\/span><\/span>/);
+  assert.match(g, /<span class="dk-dc" data-s="done"><span>D1<\/span><span class="vh">, finished<\/span><\/span>/);
+  assert.match(g, /<span class="dk-dc" data-s="open"><span>D2<\/span><span class="vh">, opened, not finished<\/span><\/span>/);
+  assert.match(g, /<span class="dk-dc now" data-s="open"><span>D3<\/span><span class="vh">, today, opened, not finished<\/span><\/span>/);
   assert.equal((g.match(/<div class="dk-dg-wk">/g) || []).length, 2, 'Weeks 1 and 2');
   assert.match(g, /Opened, not finished: W1 D2, W1 D3\./);
-  assert.match(g, /The site keeps which days were opened, not when or for how long\./);
+  assert.match(g, /The site keeps which days were opened and how far in, not when or for how long\./);
   assert.equal(D.daysGridHTML(learner({ name: 'Tess Morgan', daysOpened: null }), 3), '');
 });
 

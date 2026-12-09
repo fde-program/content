@@ -61,7 +61,10 @@
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
+<script src="day-part-core.js"></script>
+<script src="day-parts.js"></script>
 <script src="../assets/js/trainer-desk.js"></script>
+<script src="../assets/js/trainer-day-use.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
@@ -142,6 +145,9 @@
           // AI use today (trainer-additions.html section 1), drawn by assets/js/trainer-ai-use.js. The weekly
           // report moved into the learner panel's Overview tab (section 5), so the learner picker is gone.
           '<div class="card" id="ai-card"><h2 class="sub-h">AI use today</h2><p class="muted">Loading…</p></div>' +
+          // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
+          // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
+          '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
         '</div>' +
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
@@ -287,6 +293,7 @@
       onCohort: function () {
         if (OV_SCOPE === "__all") renderOverview(); else loadOverview();
         if (window.FDETrainerAI) window.FDETrainerAI.renderRoster();
+        if (window.FDETrainerDayUse) window.FDETrainerDayUse.onCohort();
       },
       // Access tab of the learner panel (mockup drawLearner, Access)
       you: function () { return YOU; },
@@ -297,6 +304,7 @@
   }
   function deskUpdate() {
     if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY });
+    if (window.FDETrainerDayUse) window.FDETrainerDayUse.render();
   }
 
   // ---- cohorts ----
@@ -407,6 +415,7 @@
       renderOverview();
       renderCohortList(); // learner counts per cohort
       mountAiCard();
+      mountDayUseCard();
     } catch (e) {
       if (seq !== OV_SEQ) return;
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
@@ -474,6 +483,17 @@
       api: deskApi,
       cohort: deskCohort,
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "ai"); }
+    });
+  }
+  let DU_MOUNTED = false;
+  function mountDayUseCard() {
+    const el = document.getElementById("du-card");
+    if (!el || !window.FDETrainerDayUse || DU_MOUNTED) return;
+    DU_MOUNTED = true;
+    window.FDETrainerDayUse.mount(el, {
+      api: deskApi,
+      cohort: deskCohort,
+      classDay: () => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay() : 0
     });
   }
   // Roster filter chips (mockup d/trainer.js renderRoster): everyone, behind or inactive, interview due.

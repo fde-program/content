@@ -227,6 +227,7 @@
   function record(i, rec) {
     setLs(function (st) { st.check = st.check || {}; if (rec) st.check[i] = rec; else delete st.check[i]; });
     renderNotes(); renderFinish(); updatePeek();
+    notePart();
   }
   function setFb(box, cls, html) { var fb = box.querySelector(".fb"); fb.className = "fb" + (cls ? " " + cls : ""); fb.innerHTML = html; }
   function markOpt(o, mark, why) {
@@ -447,6 +448,43 @@
   // A check for one cloud (q.cloud) counts only on that cloud's path; the cloud switch (viz/cloudpath.js) sets the path.
   function cloudPath() { try { var v = new URLSearchParams(location.search).get("cloud") || localStorage.getItem("fde_cloud_path"); return v === "gcp" || v === "both" ? v : "aws"; } catch (e) { return "aws"; } }
   function qActive(q) { var p = cloudPath(); return !q.cloud || p === "both" || q.cloud === p; }
+  /* ---------- how far into the day (owner, Dec 9; design site-redesign-d/d/day-pct-draft.html) ----------
+     next/day-part-core.js counts Core chapters reached and check slots answered; the percent is kept in this
+     day's lesson state (st.pct, read by the hub and Your progress) and, when signed in, sent to the backend:
+     POST /me/day-part { day, chapters: { total, reached }, checks: { total, done } } (fde-backend PR 65).
+     Positions only: no answers, notes or typed text are sent. Practice logins aren't kept by the backend. */
+  var DP = window.FDE_DAY_PART || null;
+  var partTimer = 0, partSent = "";
+  function dayPart() {
+    var st = ls();
+    return {
+      day: DAY,
+      chapters: { total: cores.length, reached: (st.reached || []).filter(function (k) { return k >= 0 && k < cores.length; }).sort(function (a, b) { return a - b; }) },
+      checks: { total: DP.slots(qs).n, done: DP.doneSlots(qs, st.check) }
+    };
+  }
+  function notePart() {
+    if (!DP || !cores.length) return;
+    var p = dayPart(), pc = DP.pct(p.chapters.total, p.chapters.reached, p.checks.total, p.checks.done);
+    if (ls().pct !== pc) setLs(function (st) { st.pct = pc; });
+    clearTimeout(partTimer);
+    partTimer = setTimeout(function () { sendPart(false); }, 1500);
+  }
+  function runUrl() { return String(window.FDE_RUN_URL || "").replace(/\/$/, ""); }
+  function sendPart(leaving) {
+    clearTimeout(partTimer); partTimer = 0;
+    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function") return;
+    var body = JSON.stringify(dayPart());
+    if (body === partSent) return;
+    var tok = "";
+    try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
+    if (!tok) return;                                  // signed out: the percent stays on this device only
+    partSent = body;
+    fetch(runUrl() + "/me/day-part", { method: "POST", keepalive: !!leaving, headers: { "content-type": "application/json", authorization: "Bearer " + tok }, body: body })
+      .then(function (r) { if (!r.ok && r.status !== 400) partSent = ""; }, function () { partSent = ""; });
+  }
+  window.addEventListener("pagehide", function () { if (partTimer) sendPart(true); });
+
   function checkStats() {
     var c = ls().check || {}, done = 0, total = 0;
     qs.forEach(function (q, i) { if (!qActive(q)) return; total++; if (c[i] && c[i].done) done++; });
@@ -654,6 +692,7 @@
     var wasReached = (ls().reached || []).indexOf(coreN) > -1;   // finished on an earlier visit
     if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
     setLs(function (st) { st.step = s.id; });
+    if (coreN > -1 && !wasReached) notePart();
     var reached = ls().reached || [];
     stepper.querySelectorAll(".step-a").forEach(function (a) {
       var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
@@ -1199,6 +1238,7 @@
   /* ---------- boot ---------- */
   restoreChecks();
   renderNotes();
+  notePart();                                      // back-fills the percent for days read before it existed
   setFigure(VIZ === "diagram" ? byId.start.getAttribute("data-fig") || "0.0" : 0, byId.start);
   // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
   // in the page as the fallback, and its label stays the description screen readers get.

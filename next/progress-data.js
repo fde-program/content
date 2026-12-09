@@ -71,6 +71,23 @@
     }
     return any ? out : null;
   }
+  // Part of each unfinished day read, per week, as a fraction of days (owner, Dec 9: "% completion for each day
+  // that's tracable on the progress bar"). The larger of this browser's measure (lesson page, shell dayPct) and the
+  // server's (GET /me/progress dayPct, fde-backend PR 65), so a day read on another device still counts.
+  function realParts(server) {
+    var P = root.FDE_PROGRESS, F = root.FDE, sv = server && typeof server === "object" ? server : {}, out = [];
+    for (var w = 1; w <= WEEKS; w++) {
+      var part = 0;
+      for (var d = 1; d <= 5; d++) {
+        var k = "w" + pad(w) + "d" + d;
+        if (P && typeof P.status === "function" && P.status(k) === "completed") continue;
+        var a = F && typeof F.dayPct === "function" ? F.dayPct(k) || 0 : 0, b = Number(sv[k]) || 0;
+        part += Math.max(0, Math.min(99, Math.max(a, b))) / 100;
+      }
+      out.push(Math.round(part * 100) / 100);
+    }
+    return out;
+  }
   // The learner's own place: the day after the last day they finished (Week 1, Day 1 before any), never past Day 50.
   function realPosition() {
     var P = root.FDE_PROGRESS, last = 0;
@@ -177,7 +194,7 @@
       week: mine.week || (signedIn ? currentWeek() : EXAMPLE.position.week), // example mode: the example week, so the table's "this week" row matches the kicker
       position: signedIn ? realPosition() : example("position"),
       sections: {
-        days: section(signedIn ? realDays() : null, "days"),
+        days: Object.assign(section(signedIn ? realDays() : null, "days"), signedIn ? { part: realParts(route && route.dayPct) } : {}),
         pr: section(mine.pr, "pr"),
         codex: codex,
         tickets: section(mine.tickets, "tickets"),
@@ -189,5 +206,5 @@
     };
   }
 
-  root.FDE_PROGRESS_DATA = { load: load, EXAMPLE: EXAMPLE, WEEKS: WEEKS, _test: { fromRoute: fromRoute, fromReport: fromReport, fromAi: fromAi, realPosition: realPosition } };
+  root.FDE_PROGRESS_DATA = { load: load, EXAMPLE: EXAMPLE, WEEKS: WEEKS, _test: { realParts: realParts, fromRoute: fromRoute, fromReport: fromReport, fromAi: fromAi, realPosition: realPosition } };
 })(typeof window !== "undefined" ? window : this);

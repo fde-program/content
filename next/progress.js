@@ -82,11 +82,12 @@
 
   // ---------- draft "Sections" block and the plain pace fact ----------
   function sections(data) {
-    var w = data.sections.days.weeks;
+    var w = data.sections.days.weeks, pt = data.sections.days.part || [];
     return SECTIONS.map(function (s) {
-      var done = 0, total = (s.b - s.a + 1) * 5;
-      for (var i = s.a; i <= s.b; i++) done += w[i - 1] || 0;
-      return { name: s.name, weeks: s.a === s.b ? "Week " + s.a : "Weeks " + s.a + "–" + s.b, c: s.c, done: done, total: total, pct: Math.round(done / total * 100) };
+      var done = 0, part = 0, total = (s.b - s.a + 1) * 5;
+      for (var i = s.a; i <= s.b; i++) { done += w[i - 1] || 0; part += Number(pt[i - 1]) || 0; }
+      // The bar also fills for part of a day read (owner, Dec 9); the number still counts finished days.
+      return { name: s.name, weeks: s.a === s.b ? "Week " + s.a : "Weeks " + s.a + "–" + s.b, c: s.c, done: done, part: part, total: total, pct: Math.min(100, Math.round((done + part) / total * 100)) };
     });
   }
   // Owner, Dec 7: the pace is a plain fact, never a "Behind" or "On pace" label. The cohort's day isn't on any
@@ -102,7 +103,7 @@
       var bar = el("span", "sp-bar"); bar.setAttribute("aria-hidden", "true");
       var fill = el("i"); fill.setAttribute("style", "width:" + s.pct + "%"); bar.appendChild(fill);
       var n = el("span", "num", s.done + "/" + s.total);
-      n.setAttribute("aria-label", s.done + " of " + s.total + " days finished");
+      n.setAttribute("aria-label", s.done + " of " + s.total + " days finished" + (s.part > 0 ? ", " + s.pct + "% read" : ""));
       row.appendChild(name); row.appendChild(bar); row.appendChild(n);
       box.appendChild(row);
     });

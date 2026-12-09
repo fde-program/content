@@ -87,8 +87,19 @@
     if (!l.lastActive) return null;
     return sch.filter(function (d) { return d > l.lastActive && d <= S.today; }).length;
   }
+  /* Day percent (day-pct-draft.html, approved Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
+     a learner has read part of (fde-backend PR 65). Owner, Dec 9: "80% counts", so for pace a day at 80% or more
+     counts as finished (next/day-part-core.js COUNTS). Finishing a day still means its end-of-day summary. */
+  var COUNTS = (root.FDE_DAY_PART && root.FDE_DAY_PART.COUNTS) || 80;
+  function idOfDay(d) { return "w" + (wk(d) < 10 ? "0" : "") + wk(d) + "d" + dIn(d); }
+  function pctOf(l, d) {
+    var v = l && l.dayPct && typeof l.dayPct === "object" ? Number(l.dayPct[idOfDay(d)]) : NaN;
+    return isFinite(v) && v > 0 ? Math.min(100, Math.round(v)) : 0;
+  }
+  // The furthest day that counts for pace: finished days, then any run of days right after them at 80% or more.
+  function paceDay(l) { var f = l.furthestDay || 0; while (f < DAYS && pctOf(l, f + 1) >= COUNTS) f++; return f; }
   function pace(l, sch, t) {
-    var day = l.furthestDay || 0, gone = idle(l, sch);
+    var day = paceDay(l), gone = idle(l, sch);
     if (gone == null && day === 0) return t >= 2 ? { k: "stuck", w: "Not started", tone: "fault" } : { k: "on", w: "Not started", tone: "healthy" };
     if (gone != null && gone >= 2) return { k: "stuck", w: "Inactive " + gone + " class days", tone: "fault", gone: gone };
     var gap = t - day;
@@ -133,12 +144,14 @@
      class day of the current section, filled up to the learner's furthest day. */
   function ticksHTML(l, t) {
     var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, o = openedSet(l), h = "", k = 0;
+    var parts = [];
     for (var d = a; d <= b; d++) {
-      var st = d <= f ? "done" : o[d] ? "open" : "";
+      var p = d <= f ? 0 : pctOf(l, d), st = d <= f || p >= COUNTS ? "done" : p ? "part" : o[d] ? "open" : "";
       if (st === "open") k++;
-      h += '<i class="' + st + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"></i>';
+      if (p) parts.push(shortDay(d) + " " + p + "%" + (p >= COUNTS ? ", counts as done" : ""));
+      h += '<i class="' + st + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"' + (st === "part" ? ' style="--p:' + p / 100 + '"' : "") + "></i>";
     }
-    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + " days done" + (k ? ", " + k + " more opened" : "") + '">' + h + "</span>";
+    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + " days done" + (parts.length ? ", part read: " + parts.join(", ") : "") + (k ? ", " + k + " more opened" : "") + '">' + h + "</span>";
   }
   /* What the roster table needs from the desk for one learner: pace, the section ticks and
      last active, from the same schedule the pace map uses. Null for practice logins and
@@ -550,16 +563,16 @@
     for (var w = s.a; w <= s.b; w++) {
       var cells = "";
       for (var i = 1; i <= 5; i++) {
-        var d = (w - 1) * 5 + i, st = d <= f ? "done" : o[d] ? "open" : "";
-        if (st === "open") list.push(shortDay(d));
-        cells += '<span class="dk-dc' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + ">D" + i +
-          '<span class="vh">' + (d === lt ? ", today" : "") + (st === "done" ? ", finished" : st === "open" ? ", opened, not finished" : ", not opened") + "</span></span>";
+        var d = (w - 1) * 5 + i, p = d <= f ? 0 : pctOf(l, d), st = d <= f ? "done" : p ? "part" : o[d] ? "open" : "";
+        if (st === "open" || st === "part") list.push(shortDay(d) + (p ? " (" + p + "%)" : ""));
+        cells += '<span class="dk-dc' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + (p ? ' style="--p:' + p / 100 + '"' : "") + "><span>D" + i + "</span>" + (p ? "<small>" + p + "%</small>" : "") +
+          '<span class="vh">' + (d === lt ? ", today" : "") + (st === "done" ? ", finished" : st === "part" ? ", " + p + " percent read" + (p >= COUNTS ? ", counts as finished for pace" : "") : st === "open" ? ", opened, not finished" : ", not opened") + "</span></span>";
       }
       rows += '<div class="dk-dg-wk"><span>Week ' + w + "</span>" + cells + "</div>";
     }
     return '<div class="dk-dg" role="group" aria-label="' + esc(s.name) + ', day by day">' + rows + "</div>" +
       '<p class="dk-dg-line">' + (list.length ? "Opened, not finished: " + list.join(", ") + "." : f ? "Nothing opened past the days finished." : "Nothing opened yet.") + "</p>" +
-      '<p class="dk-muted">The site keeps which days were opened, not when or for how long.</p>';
+      '<p class="dk-muted">A percent is chapters reached plus checks answered. 80% or more counts as finished for pace. The site keeps which days were opened and how far in, not when or for how long.</p>';
   }
 
   function learnerHTML(l, p, tab, hasLead, acc) {
@@ -919,9 +932,11 @@
       openPending();
       refreshLead(false);
     },
+    /* The selected cohort's class day today (1 to 50), or 0 for "All cohorts", UAT or no start date. */
+    classDay: function () { var sch = S.cohort && S.cohort !== ALL ? sched() : null; return sch ? todayDay(sch) : 0; },
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
+    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, pctOf: pctOf, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);
