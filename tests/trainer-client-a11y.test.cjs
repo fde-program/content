@@ -150,16 +150,18 @@ test('trainer tabs use roving tabindex and arrow/Home/End selection movement', (
   assert.equal(h.reportsPanel.hidden, false);
 });
 
-test('the trainer desk sits in the D top bar: Curriculum, then Trainer desk as the current page', () => {
+test('the trainer desk sits in the shared top bar: the usual links, then Trainer desk as the current page', () => {
   const page = loadPage('next/trainer.html');
   const nav = page.doc.querySelector('nav.topnav');
   assert.ok(nav, 'the D top bar has its primary nav');
   const links = nav.querySelectorAll('a');
-  assert.deepEqual(links.map((a) => a.textContent.trim()), ['Curriculum', 'Trainer desk']);
+  assert.deepEqual(links.map((a) => a.textContent.trim()), ['Curriculum', 'Resources', 'Client', 'News', 'Trainer desk']);
   assert.equal(links[0].getAttribute('href'), 'index.html');
-  assert.equal(links[1].getAttribute('href'), 'trainer.html');
-  assert.equal(links[1].getAttribute('aria-current'), 'page');
-  assert.ok(links[1].classList.contains('trainer-nav'), 'learner.js adds no second desk link');
+  const desk = links[links.length - 1];
+  assert.equal(desk.getAttribute('href'), 'trainer.html');
+  assert.equal(desk.getAttribute('aria-current'), 'page');
+  assert.ok(desk.classList.contains('trainer-nav'), 'learner.js adds no second desk link');
+  assert.equal(links.filter((a) => a.getAttribute('aria-current') === 'page').length, 1, 'only the desk is marked current');
 });
 
 // Retired: this checked the old root client-delivery.html, which only forwards to the lead page's Requirements tab now.

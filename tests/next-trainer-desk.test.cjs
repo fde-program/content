@@ -40,7 +40,13 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   assert.match(page, /localStorage\.getItem\("fde-d:theme"\)/, 'D theme before paint');
   assert.match(page, /<header class="topbar material">/);
   assert.match(page, /<a class="brand" href="index\.html"/);
-  assert.match(page, /<span class="tr-role">Trainer<\/span>/, 'the role pill (d/trainer.html)');
+  // Charles, Dec 8: the desk should not feel like a different nav bar from the rest of the platform, so it carries
+  // the shared top bar (same links and Search as news.html) plus its own Trainer desk link; no separate role pill.
+  assert.doesNotMatch(page, /class="tr-role"/, 'no role pill: the avatar menu already says Trainer');
+  const navOf = (html) => /<nav class="topnav"[\s\S]*?<\/nav>/.exec(html)[0];
+  const shared = navOf(read('next/news.html')).replace(/ aria-current="page"/, '').replace(/\s*<\/nav>$/, '');
+  assert.equal(navOf(page), shared + '\n      <a href="trainer.html" class="trainer-nav" aria-current="page">Trainer desk</a>\n    </nav>', 'the shared links, then Trainer desk');
+  assert.match(page, /<button type="button" class="search-btn" data-palette-open/, 'Search, as on every other page');
   assert.match(page, /<body data-page="trainer" data-no-ask>/, 'no Ask button on the desk, as in the mockup');
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
