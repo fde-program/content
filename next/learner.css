@@ -129,6 +129,11 @@
 .nb-next .nb-type { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
 .nb-next .nb-type-ic { width: 16px; height: 16px; flex: none; }
 .nb-next .nb-type-deadline { color: var(--fault); }
+/* A missed deadline (nudge, stage "late"): the bell itself turns red, and the item sits first with a red icon,
+   word and title. No fill or border: the colour and the order carry it. */
+.nb-next.is-late .nb-bell { color: var(--fault); }
+.nb-next .nb-type-late { color: var(--fault); }
+.nb-next .nb-item[data-type="late"] .nb-item-title { color: var(--fault); }
 .nb-next .nb-new { color: var(--accent-ink); font-weight: 600; }
 .nb-next .nb-item-title { margin: 2px 0 0; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
 .nb-next .nb-item-body { margin: 2px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }

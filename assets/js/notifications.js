@@ -25,18 +25,21 @@
      backend's kinds (fde-backend src/notifications.js KINDS): nudge is the Friday "no pull request yet" reminder,
      banner is a trainer's announcement, scope_change is a client sign-off that changed the ask, and an info item that
      links to the lead page is a new client email (src/leads/index.js notifyLearner, link "/leads"). Anything else is
-     a plain update. */
+     a plain update. A nudge whose data says stage "late" is a missed deadline (planned backend, see the PR 202
+     deadline plan): it shows as Late, in red, at the top of the list, and turns the bell red until it is read
+     (Charles, Dec 9: "a much more alarming alert" when a learner is late or the client hasn't heard anything). */
   var ICON = {
     deadline: '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9.5 3h5"/>',
+    late: '<path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17h.01"/>',
     ask: '<path d="M9 4h6v3H9zM7 5.5H5.5v14.5h13V5.5H17M8.5 12h7M8.5 15.5h5"/>',
     message: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 4 13.5z"/>',
     announce: '<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5"/>',
     update: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>'
   };
-  var TYPE_WORD = { deadline: "Deadline", ask: "Client ask", message: "Client message", announce: "Trainer announcement", update: "Update" };
+  var TYPE_WORD = { late: "Late", deadline: "Deadline", ask: "Client ask", message: "Client message", announce: "Trainer announcement", update: "Update" };
   function typeOf(it) {
     var k = it && it.kind;
-    if (k === "nudge") return "deadline";
+    if (k === "nudge") return it.data && it.data.stage === "late" ? "late" : "deadline";
     if (k === "banner") return "announce";
     if (k === "scope_change") return "ask";
     if (k === "info" && typeof it.link === "string" && /^\/(leads|client-lead)\b/.test(it.link)) return "message";
@@ -81,7 +84,7 @@
   function badgeWord(n) { return n > 99 ? "99+" : String(n); }
 
   /* ---- service calls ---- */
-  var S = { doc: null, base: "", off: false, nextShell: false, deadline: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
+  var S = { doc: null, base: "", off: false, nextShell: false, deadline: false, late: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
 
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
@@ -215,7 +218,8 @@
     u.wrap.hidden = false;
     if (S.nextShell) {
       u.count.hidden = !S.deadline;
-      u.btn.setAttribute("aria-label", "Notifications" + (S.deadline ? ", a deadline is coming up" : "") + (S.unread ? ", " + S.unread + " unread" : ", none unread"));
+      u.wrap.classList.toggle("is-late", !!S.late);
+      u.btn.setAttribute("aria-label", "Notifications" + (S.late ? ", a deadline was missed" : S.deadline ? ", a deadline is coming up" : "") + (S.unread ? ", " + S.unread + " unread" : ", none unread"));
       if (u.all) u.all.disabled = S.unread === 0;
       return;
     }
@@ -263,7 +267,8 @@
 
   function render() {
     var u = S.ui;
-    u.list.replaceChildren.apply(u.list, S.items.map(renderItem));
+    var shown = S.nextShell ? S.items.filter(function (x) { return typeOf(x) === "late"; }).concat(S.items.filter(function (x) { return typeOf(x) !== "late"; })) : S.items;
+    u.list.replaceChildren.apply(u.list, shown.map(renderItem));
     u.more.hidden = !S.next;
     u.status.textContent = S.items.length ? "" : "You're all caught up.";
   }
@@ -281,7 +286,7 @@
     var fresh = items.filter(function (x) { return !x.read; }).map(function (x) { return x.id; });
     if (fresh.length) {
       var m = await call("/notifications/read", { ids: fresh });
-      if (m) S.deadline = false;
+      if (m) S.deadline = S.late = false;
       if (m && m.unread != null) setUnread(m.unread);
     }
   }
@@ -329,7 +334,8 @@
       var l = await call("/notifications?unread=1&limit=" + PAGE);
       if (!l) return;
       var un = Array.isArray(l.items) ? l.items.filter(function (x) { return x && !x.read; }) : [];
-      S.deadline = un.some(function (x) { return typeOf(x) === "deadline"; });
+      S.late = un.some(function (x) { return typeOf(x) === "late"; });
+      S.deadline = S.late || un.some(function (x) { return typeOf(x) === "deadline"; });
       if (l.unread != null) setUnread(l.unread); else setUnread(un.length);
       return;
     }

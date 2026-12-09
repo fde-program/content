@@ -143,6 +143,29 @@ test("AC-D3-3b: with no deadline waiting the bell has no dot, and the top bar sh
   assert.doesNotMatch(read("next/learner.css"), /\.nb-bell \.count/);
 });
 
+test("AC-D3-3c: a missed deadline (nudge, stage late) turns the bell red, reads as Late and sits first in the list", async () => {
+  const items = [
+    { id: "n2", kind: "info", title: "New email from your client lead", link: "/leads", read: false, createdAt: new Date().toISOString() },
+    { id: "n1", kind: "nudge", title: "Your tickets are late", data: { deadline: "tickets", stage: "late" }, read: false, createdAt: new Date().toISOString() },
+    { id: "n3", kind: "nudge", title: "Pull request due Friday", data: { deadline: "pr", stage: "ahead" }, read: false, createdAt: new Date().toISOString() },
+  ];
+  const fetch = async (url) => ({ ok: true, status: 200, json: async () => (/banners/.test(url) ? { items: [] } : /\/read$/.test(url) ? { changed: 3, unread: 0 } : { items, unread: 3, next: null }) });
+  const p = page({ fetch, FDE_ensureSession: async () => "tok" });
+  vm.runInNewContext(read("assets/js/notifications.js"), p.win);
+  p.win.FDENotifications.init(p.doc);
+  await tick(); await tick();
+  const bell = p.doc.querySelector(".nb-next"), btn = bell.querySelector(".nb-bell");
+  assert.ok(bell.classList.contains("is-late"), "the bell turns red");
+  assert.equal(btn.querySelector(".nb-dot").hidden, false);
+  assert.equal(btn.getAttribute("aria-label"), "Notifications, a deadline was missed, 3 unread");
+  btn.click(); await tick(); await tick(); await tick();
+  const types = bell.querySelectorAll(".nb-item").map((li) => li.getAttribute("data-type"));
+  assert.deepEqual(types, ["late", "message", "deadline"], "Late first, the rest in order");
+  assert.equal(bell.querySelector(".nb-type").querySelector("span").textContent, "Late");
+  assert.equal(bell.classList.contains("is-late"), false, "read, the bell goes back to normal");
+  assert.match(read("next/learner.css"), /\.nb-next\.is-late \.nb-bell \{ color: var\(--fault\); \}/);
+});
+
 test("AC-D3-4: a day at 80% or more reads as finished in the shell, below 80% it does not", () => {
   const js = read("next/shell.js");
   const src = js.slice(js.indexOf("  function dayState(id) {"), js.indexOf("  function dayPct(id) {")) + js.slice(js.indexOf("  function dayPct(id) {"), js.indexOf("}", js.indexOf("return typeof p ===")) + 1);
