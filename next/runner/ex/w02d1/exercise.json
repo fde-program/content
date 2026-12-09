@@ -1,0 +1,38 @@
+{
+  "readOnly": [
+    "handbook.txt"
+  ],
+  "marks": [
+    "Report water damage within 30",
+    "days of discovery."
+  ],
+  "passLine": "All four checks pass. The rule now survives the cut.",
+  "parts": {
+    "split": {
+      "title": "Run it: split the claims handbook",
+      "sub": "Two small edits, marked TODO. Then run the checks.",
+      "mins": 3,
+      "files": [
+        "chunking.toml",
+        "ingest.py",
+        "handbook.txt"
+      ],
+      "action": "Run and check"
+    },
+    "ask": {
+      "title": "Ask the model with your chunks",
+      "sub": "Sends the two best-matching chunks with an adjuster's question. If the rule arrives cut in half, the model can't quote it.",
+      "mins": 2,
+      "files": [
+        "ask.py"
+      ],
+      "action": "Ask",
+      "key": true,
+      "question": "How long does a policyholder have to report water damage?"
+    }
+  },
+  "saved": {
+    "whole": "Within 30 days of discovery. The handbook says: “Report water damage within 30 days of discovery.” A later report needs a supervisor’s sign-off and a written reason.",
+    "cut": "The excerpts don’t give a full deadline. One ends with “Report water damage within 30” and the next starts with “days of discovery,” so I can’t quote the rule."
+  }
+}

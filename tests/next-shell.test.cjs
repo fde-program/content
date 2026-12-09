@@ -79,7 +79,8 @@ test("outside source links pass only as new-tab, noopener anchors", () => {
 
 test("no outside hosts and no network calls beyond same-folder files", () => {
   for (const f of files) {
-    // the one outside host allowed is where the day videos are hosted, named in tools/media.json
+    // the one outside host allowed is our own R2 host, named in tools/media.json: the day videos, and the code
+    // runner's editor and Python under runtime/ (tools/runner-runtime/)
     let s = read(f).replace(/http:\/\/www\.w3\.org\/[^"']*/g, "").split(mediaBase || "\u0000").join("");
     if (f.endsWith(".html")) s = withoutSourceLinks(s);
     // News keeps each story's article address in its source's "url" field (same yes as above); news.js renders it
