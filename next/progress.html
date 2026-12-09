@@ -65,6 +65,12 @@
         </section>
       </div>
       <div>
+        <!-- Draft "Code review" (top of the right column, Charles Dec 9: "move it up to the top"): ask Codex to review an open PR (once a day, plus the week's final PR); hidden until the backend has it -->
+        <section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>
+          <div class="wl-top"><h2 id="pg-codex-h">Code review</h2><span class="wst" id="pg-codex-state"></span></div>
+          <ul class="cx-l" id="pg-codex-list"></ul>
+          <p class="muted" id="pg-codex-note"></p>
+        </section>
         <!-- Draft "Week by week" table -->
         <section class="ld-blk" id="pg-weeks" aria-labelledby="pg-weeks-h">
           <h2 id="pg-weeks-h">Week by week</h2>
@@ -114,5 +120,6 @@
 <script src="progress-data.js"></script>
 <script src="cloud-pick.js" data-cloud-pick></script>
 <script src="progress.js"></script>
+<script src="codex-review.js"></script>
 </body>
 </html>
