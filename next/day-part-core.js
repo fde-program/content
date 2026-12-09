@@ -37,6 +37,41 @@
   }
   // The pace rule (owner, Dec 9: "80% counts"): a day at this percent or more counts as finished for pace.
   var COUNTS = 80;
-  root.FDE_DAY_PART = { slots: slots, doneSlots: doneSlots, pct: pct, COUNTS: COUNTS };
+  /* One-time copy of earlier days (owner, Dec 9: keep the browser copy, but don't lose progress on a new browser).
+     Days read before the server kept day parts (fde-backend PR 65) live only in this browser's lesson state. For each
+     such day not yet copied, this builds the same POST /me/day-part body the lesson page sends, from the browser's
+     st.reached and st.check and the day's totals and slot map in next/day-parts.js. The server only adds positions
+     to what it keeps (learner-profile.js saveDayPart), so a copy can never lower a day, and sending one twice is safe.
+     store = the shell store ({ lesson: { [day]: st }, dayPartCopied: { [day]: 1 } }), parts = window.FDE_DAY_PARTS,
+     skip = the day open on this page (its own send covers it). Positions only: never answers, notes or typed text. */
+  var DAY_RE = /^w(0[1-9]|10)d[1-5]$/;
+  function isPos(n, max) { return typeof n === "number" && n === Math.floor(n) && n >= 0 && n < max; }
+  function uniq(a) { return a.filter(function (n, i) { return a.indexOf(n) === i; }).sort(function (x, y) { return x - y; }); }
+  function copyBodies(store, parts, skip) {
+    var lesson = (store && store.lesson) || {}, copied = (store && store.dayPartCopied) || {}, out = [];
+    Object.keys(lesson).sort().forEach(function (day) {
+      if (day === skip || !DAY_RE.test(day) || copied[day]) return;
+      var st = lesson[day] || {}, p = parts && parts[day];
+      if (!p || !Array.isArray(p.ch) || !p.ch.length) return;
+      var chTotal = p.ch.length, ckTotal = Array.isArray(p.ck) ? p.ck.length : 0, of = Array.isArray(p.of) ? p.of : [];
+      var reached = uniq((Array.isArray(st.reached) ? st.reached : []).filter(function (n) { return isPos(n, chTotal); }));
+      var done = [], c = st.check && typeof st.check === "object" ? st.check : {};
+      Object.keys(c).forEach(function (k) { var r = c[k], s = of[+k]; if (r && r.done && isPos(s, ckTotal)) done.push(s); });
+      done = uniq(done);
+      if (!reached.length && !done.length) return;
+      out.push({ day: day, chapters: { total: chTotal, reached: reached }, checks: { total: ckTotal, done: done } });
+    });
+    return out;
+  }
+  // Whether this store has a day copyBodies may still send (needs no totals), so the page loads day-parts.js only then.
+  function copyPending(store, skip) {
+    var lesson = (store && store.lesson) || {}, copied = (store && store.dayPartCopied) || {};
+    return Object.keys(lesson).some(function (day) {
+      var st = lesson[day] || {}, c = st.check && typeof st.check === "object" ? st.check : {};
+      if (day === skip || !DAY_RE.test(day) || copied[day]) return false;
+      return (Array.isArray(st.reached) && st.reached.length > 0) || Object.keys(c).some(function (k) { return c[k] && c[k].done; });
+    });
+  }
+  root.FDE_DAY_PART = { slots: slots, doneSlots: doneSlots, pct: pct, COUNTS: COUNTS, copyBodies: copyBodies, copyPending: copyPending };
   if (typeof module !== "undefined" && module.exports) module.exports = root.FDE_DAY_PART;
 })(typeof window !== "undefined" ? window : globalThis);
