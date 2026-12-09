@@ -111,12 +111,34 @@
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
     return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
   }
+  /* Days opened (days-opened-draft.html, Dec 9): GET /trainer/overview gives daysOpened (day ids opened but
+     not finished, e.g. "w01d2") and furthestOpened (furthest day opened or finished). Pace and Needs you still
+     count finished days only; these show how far past that a learner has read. */
+  function dayNum(id) { var m = /^w(\d{2})d([1-5])$/.exec(String(id)); return m ? (Number(m[1]) - 1) * 5 + Number(m[2]) : 0; }
+  function openedSet(l) {
+    var o = {};
+    (Array.isArray(l.daysOpened) ? l.daysOpened : []).forEach(function (id) { var d = dayNum(id); if (d) o[d] = true; });
+    return o;
+  }
+  function reachOf(l) { return Math.max(Number(l.furthestOpened) || 0, l.furthestDay || 0); }
+  function aheadOf(l) { return Math.max(0, reachOf(l) - (l.furthestDay || 0)); }
+  /* The furthest-day words for Needs you and the chips' labels. */
+  function openedWords(l) {
+    var f = l.furthestDay || 0, r = reachOf(l);
+    if (!f) return r ? "Opened up to " + shortDay(r) + ", none finished" : "Nothing opened yet";
+    return r > f ? "Finished " + shortDay(f) + ", opened up to " + shortDay(r) : "";
+  }
+
   /* The roster's "This section" column (mockup d/trainer.js sprintTicks): one tick per
      class day of the current section, filled up to the learner's furthest day. */
   function ticksHTML(l, t) {
-    var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, h = "";
-    for (var d = a; d <= b; d++) h += '<i class="' + (d <= f ? "done" : "") + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"></i>';
-    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + ' days done">' + h + "</span>";
+    var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, o = openedSet(l), h = "", k = 0;
+    for (var d = a; d <= b; d++) {
+      var st = d <= f ? "done" : o[d] ? "open" : "";
+      if (st === "open") k++;
+      h += '<i class="' + st + (d === t ? " now" : "") + (dIn(d) === 5 ? " wk" : "") + '"></i>';
+    }
+    return '<span class="dk-ticks" style="--n:' + (b - a + 1) + '" role="img" aria-label="' + esc(s.name) + ": " + Math.max(0, Math.min(b, f) - a + 1) + " of " + (b - a + 1) + " days done" + (k ? ", " + k + " more opened" : "") + '">' + h + "</span>";
   }
   /* What the roster table needs from the desk for one learner: pace, the section ticks and
      last active, from the same schedule the pace map uses. Null for practice logins and
@@ -288,8 +310,10 @@
 
   function chip(l, sch, t) {
     var p = pace(l, sch, t), nm = String(l.name || "").trim().split(/\s+/), iv = l.role === "practice" ? null : !!l.weeklyInterviewDone, sc = leadOf(l.id).scope;
+    var x = l.daysOpened == null ? 0 : aheadOf(l), r = reachOf(l);
     return '<button type="button" class="dk-lc" data-tone="' + p.tone + '" data-k="' + p.k + '"' + (sc ? ' data-sc="1"' : "") + ' data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", " + esc(p.w) +
-      ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + ", this week’s mock interview " + (iv ? "done" : "not yet") + (sc ? ", client scope changed, needs review" : "") + '">' +
+      ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + (x ? ", opened up to " + esc(dayName(r)) : "") + ", this week’s mock interview " + (iv ? "done" : "not yet") + (sc ? ", client scope changed, needs review" : "") + '">' +
+      (x ? '<span class="dk-lc-x" aria-hidden="true">+' + x + "</span>" : "") +
       (sc ? '<span class="dk-lc-sc" aria-hidden="true"></span>' : "") +
       '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + '</span><span class="dk-lc-p" aria-hidden="true"><b class="' + (iv ? "on" : "") + '">I</b></span></button>';
   }
@@ -302,7 +326,10 @@
     var hol = ((g.c && g.c.holidays) || []);
     var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
     var h = '<h3 class="dk-h3" id="' + hid + '">Pace map' + (title ? " · " + title : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
-    if (below.length) h += '<div class="dk-col dk-below"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh"><b>Over a week behind</b><span>Before ' + shortDay(lo) + "</span></div></div>";
+    // Weeks 1 and 2: everyone in this column has no day finished yet, so it is a plain column, not "behind".
+    var early = weeks[0] === 1;
+    if (below.length) h += '<div class="dk-col ' + (early ? "dk-none" : "dk-below") + '"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh">' +
+      (early ? "<b>No day finished</b><span>Opened or not</span>" : "<b>Over a week behind</b><span>Before " + shortDay(lo) + "</span>") + "</div></div>";
     weeks.forEach(function (wn) {
       h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? " · this week" : wn < w ? " · last week" : " · next week") + '</div><div class="dk-days">';
       for (var d = (wn - 1) * 5 + 1; d <= wn * 5; d++) {
@@ -317,7 +344,8 @@
       h += "</div></div>";
     });
     var ivn = ls.filter(function (l) { return l.weeklyInterviewDone; }).length;
-    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") + '<span>Each circle sits on the furthest day that learner finished</span></div>' +
+    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") +
+      (ls.some(function (l) { return l.daysOpened != null && aheadOf(l); }) ? '<span><b class="dk-lg-x">+2</b>Opened two days past the last one finished</span>' : "") + '<span>Each circle sits on the furthest day that learner finished</span></div>' +
       '<p class="dk-sum">' + ic("mic") + '<b>' + ivn + "/" + ls.length + "</b> mock interviews this week</p></div>";
     return h;
   }
@@ -332,8 +360,10 @@
       var e = ld.escalations.slice().sort(function (a, b) { return (TL().urgent(b.reason) ? 1 : 0) - (TL().urgent(a.reason) ? 1 : 0); })[0];
       r.push({ k: "esc", icon: "flag", tone: TL().urgent(e.reason) ? "fault" : "degraded", t: TL().reasonWord(e.reason), d: "Client lead, week " + String(e.week) + (ld.escalations.length > 1 ? " · " + ld.escalations.length + " open" : ""), focus: { escalation: e.esc_id } });
     }
-    if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet" });
-    else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: "On " + shortDay(Math.min(DAYS, (l.furthestDay || 0) + 1)) + ", cohort on " + shortDay(t) });
+    // Second line names the furthest day opened when the overview has it (days-opened-draft.html, section 2).
+    var ow = l.daysOpened == null ? "" : openedWords(l);
+    if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: ow || (l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet") });
+    else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: ow || "On " + shortDay(Math.min(DAYS, (l.furthestDay || 0) + 1)) + ", cohort on " + shortDay(t) });
     if (ld.scope) r.push({ k: "scope", icon: "scope", tone: "scope", t: "Client scope changed", d: ld.changes.length ? String(ld.changes[0].summary || "").slice(0, 140) : "Review it in their client lead", focus: ld.changes.length ? { change: ld.changes[0].change_id } : null });
     if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
     return r.sort(function (a, b) { return (RANK[a.k] == null ? 9 : RANK[a.k]) - (RANK[b.k] == null ? 9 : RANK[b.k]); });
@@ -511,6 +541,27 @@
     if (nb) nb.addEventListener("click", function () { loadReport(d, l, true); });
   }
 
+  /* Learner panel, Sections: the current section day by day (days-opened-draft.html, section 4).
+     Finished filled, opened outlined, not opened plain, today underlined. Hidden when the overview
+     has no opened days for this learner (no login yet). */
+  function daysGridHTML(l, lt) {
+    if (l.daysOpened == null) return "";
+    var f = l.furthestDay || 0, o = openedSet(l), s = sectionOf(wk(Math.max(1, lt || reachOf(l) || 1))), rows = "", list = [];
+    for (var w = s.a; w <= s.b; w++) {
+      var cells = "";
+      for (var i = 1; i <= 5; i++) {
+        var d = (w - 1) * 5 + i, st = d <= f ? "done" : o[d] ? "open" : "";
+        if (st === "open") list.push(shortDay(d));
+        cells += '<span class="dk-dc' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + ">D" + i +
+          '<span class="vh">' + (d === lt ? ", today" : "") + (st === "done" ? ", finished" : st === "open" ? ", opened, not finished" : ", not opened") + "</span></span>";
+      }
+      rows += '<div class="dk-dg-wk"><span>Week ' + w + "</span>" + cells + "</div>";
+    }
+    return '<div class="dk-dg" role="group" aria-label="' + esc(s.name) + ', day by day">' + rows + "</div>" +
+      '<p class="dk-dg-line">' + (list.length ? "Opened, not finished: " + list.join(", ") + "." : f ? "Nothing opened past the days finished." : "Nothing opened yet.") + "</p>" +
+      '<p class="dk-muted">The site keeps which days were opened, not when or for how long.</p>';
+  }
+
   function learnerHTML(l, p, tab, hasLead, acc) {
     acc = acc || { reset: false, move: false, rollback: l.role !== "trainer", only: !!l._loginOnly };
     // Tabs per learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
@@ -527,7 +578,7 @@
     var secs = '<div class="ld-blk"><h3>Sections</h3>' + SECTIONS.map(function (s) {
       var a = (s.a - 1) * 5 + 1, n = s.b * 5 - a + 1, done = Math.max(0, Math.min(n, f - a + 1));
       return '<div class="dk-ld-sp" style="--pc:' + s.c + '"><span>' + esc(s.name) + ' <span class="dk-muted">' + esc(wks(s)) + '</span></span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span>' + done + "/" + n + "</span></div>";
-    }).join("") + '<p class="dk-muted">Furthest: ' + (f ? esc(dayName(f)) : "none yet") + "." + (lt ? " Cohort is on " + esc(dayName(lt)) + "." : "") + "</p></div>";
+    }).join("") + daysGridHTML(l, lt) + '<p class="dk-muted">Furthest: ' + (f ? esc(dayName(f)) : "none yet") + "." + (lt ? " Cohort is on " + esc(dayName(lt)) + "." : "") + "</p></div>";
     // Mockup trainer.js:280-284: "Week by week", one row a week, newest first, this week open. Each row
     // holds what the backend keeps per week: tickets, AI requests, the pull request and the client's
     // sign-off. Interview and design scores are kept as bests only, so they sit in "Scores so far" below
@@ -871,6 +922,6 @@
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
+    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);
