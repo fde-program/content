@@ -97,4 +97,12 @@
   .pg .ld-sp { grid-template-columns: minmax(0, 1fr) 3rem; }
   .pg .ld-sp .sp-bar { grid-column: 1 / -1; grid-row: 2; }
 }
+/* ---------- code review (draft "Code review" block: one row per open PR, the button at the row's end) ---------- */
+.pg .cx-l { list-style: none; margin: 0; padding: 0; }
+.pg .cx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
+.pg .cx-row:first-child { border-top: 0; }
+.pg .cx-t { min-width: 0; display: flex; flex-direction: column; }
+.pg .cx-t a, .pg .cx-t > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg .cx-b { font-size: var(--t-label); }
+.pg .cx-row .btn { flex: none; min-height: 32px; }
 @media print { .pg #pg-tour, .pg .row-acts { display: none; } .pg .ld-blk, .pg-tile { box-shadow: none; border: 1px solid #ccc; } }
