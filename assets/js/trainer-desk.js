@@ -674,6 +674,9 @@
     var snapsLoaded = false, finalLoaded = false;
     var goWeek = 0;
     function onTab(k) {
+      // Client work holds the PR review and its file viewer: the dialog grows to fill most of the page
+      // (Charles, Dec 9 4:06 PM: "that modal, expands to fill the page pretty well").
+      d.classList.toggle("dk-pr", k === "work");
       if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
       if (k === "work" && (!finalLoaded || goWeek) && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
         finalLoaded = true;
