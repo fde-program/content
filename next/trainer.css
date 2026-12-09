@@ -143,6 +143,12 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .dk-lc-p b.on, .dk-pip { background: var(--text); color: var(--bg); }
 .dk-foot { margin-top: 12px; font-size: var(--t-label); color: var(--text-muted); }
 .dk-legend i { width: 10px; height: 10px; }
+/* days opened (fde-program site-redesign-d/d/days-opened-draft.html): "+N" tab = days opened past the last one finished;
+   a plain first column for "no day finished" in Weeks 1-2 */
+.dk-lc-x, .dk-lg-x { min-width: 20px; height: 17px; padding: 0 4px; border-radius: 9px; display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-1); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.dk-lc-x { position: absolute; top: -6px; left: -7px; box-shadow: inset 0 0 0 1.5px var(--text-muted), 0 0 0 2px var(--surface-2); }
+.dk-lg-x { background: transparent; }
+.dk-none { align-self: end; background: var(--surface-2); border-right: 0; border-radius: var(--r-ctl); }
 .dk-sum { font-size: var(--t-small); color: var(--text); }
 
 /* Needs you (d/trainer.css .alerts-sec, .al): a section title, cards with a top rule in the status colour */
@@ -202,6 +208,10 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-ticks i.wk { margin-right: 3px; }
 .dk-ticks i.done { background: var(--text-muted); }
 .dk-ticks i.now { height: 16px; background: var(--accent); }
+/* a day opened but not finished is an outlined tick; today's tick keeps its height and orange in all three states */
+.dk-ticks i.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.dk-ticks i.now:not(.done):not(.open) { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.dk-ticks i.now.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
 .tr-pace { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
 .tr-pace::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .tr-pace[data-tone="healthy"] { color: var(--healthy); }
@@ -210,6 +220,16 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .tr-ov th[scope="row"] { font-weight: 400; text-align: left; }
 .dk-ld-sp { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 3rem; gap: 10px; align-items: center; font-size: var(--t-small); padding: 4px 0; }
 .dk-ld-sp > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+/* learner panel, Sections: the current section day by day */
+.dk-dg { margin: 14px 0 0; display: grid; gap: 8px; }
+.dk-dg-wk { display: grid; grid-template-columns: 4.5rem repeat(5, minmax(0, 44px)); gap: 6px; align-items: center; font-size: var(--t-label); }
+.dk-dg-wk > span:first-child { color: var(--text-muted); font-weight: 600; }
+.dk-dc { height: 32px; border-radius: 8px; display: grid; place-items: center; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--text-muted); }
+.dk-dc[data-s="done"] { background: var(--text); color: var(--bg); }
+.dk-dc[data-s="open"] { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.dk-dc.now { box-shadow: inset 0 -3px 0 var(--accent); }
+.dk-dc.now[data-s="open"] { box-shadow: inset 0 0 0 1.5px var(--text-muted), inset 0 -3px 0 var(--accent); }
+.dk-dg-line { margin: 12px 0 0; }
 .dk-cw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
 .dk-repo + .dk-repo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .dk-repo-n { margin: 0 0 4px; font-weight: 650; font-size: var(--t-small); overflow-wrap: anywhere; }
