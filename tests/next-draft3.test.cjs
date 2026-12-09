@@ -43,19 +43,21 @@ function page(extra) {
 }
 const rowNames = (menu) => menu.querySelectorAll(".nm-item").filter((n) => !n.hidden && !n.closest("[hidden]")).map((n) => n.querySelector("b") ? n.querySelector("b").textContent : n.textContent);
 
-test("AC-D3-1: Join class on Zoom is a row in the avatar menu, before Send feedback and Log out", () => {
+test("AC-D3-1: Join class on Zoom is a Zoom icon right next to the avatar, not a row in the avatar menu", () => {
   const p = page({ FDE_CLASS_LINK_NO_AUTO: true });
   vm.runInNewContext(read("next/class-link.js"), p.win);
   const a = p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0", cohort: "ALPHA" });
-  const menu = p.doc.getElementById("av-menu");
-  assert.equal(a.className, "nm-item av-zoom");
+  const bar = p.doc.querySelector(".topbar-in"), badge = bar.querySelector(".id-badge");
+  assert.equal(a.className, "class-link class-zoom");
   assert.equal(a.target, "_blank"); assert.equal(a.rel, "noopener noreferrer");
-  assert.equal(a.querySelector("b").textContent, "Join class on Zoom");
-  assert.equal(a.querySelector(".d").textContent, "ALPHA class link");
-  const items = menu.querySelectorAll(".nm-item").map((n) => n.className.split(" ")[1]);
-  assert.ok(items.indexOf("av-zoom") < items.indexOf("av-fb") && items.indexOf("av-fb") < items.indexOf("av-out"), "order: " + items.join(", "));
-  assert.equal(p.doc.querySelector(".topbar-in .class-link"), null, "no Zoom button in the bar itself");
+  assert.equal(a.getAttribute("aria-label"), "Join class on Zoom, ALPHA (opens a new tab)");
+  assert.equal(a.title, "Join ALPHA class on Zoom");
+  assert.equal(bar.childNodes.indexOf(a) + 1, bar.childNodes.indexOf(badge), "the icon sits just before the avatar");
+  assert.equal(p.doc.querySelector("#av-menu .av-zoom"), null, "no Zoom row in the menu");
+  assert.ok(!rowNames(p.doc.getElementById("av-menu")).includes("Join class on Zoom"));
   assert.equal(p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0" }), null, "drawn once");
+  const css = read("next/hub.css");
+  assert.match(css, /\.class-link\.class-zoom \{[^}]*width: 44px; height: 44px;/, "44px target like the avatar");
 });
 
 test("AC-D3-2: Send feedback shows in the menu once feedback.js is ready, and opens the same dialog", () => {
@@ -93,6 +95,19 @@ test("AC-D3-3: Notifications live in the avatar menu: the count sits on the avat
   assert.deepEqual(titles, ["<b>Tickets</b> are due Tuesday", "Week 2 is open"], "titles are text, never HTML");
   assert.ok(calls.includes("/notifications/read POST"), "opening marks them read");
   assert.equal(av.querySelector(".count").hidden, true);
+  // Dec 9 review of PR 202: one row that says how many were new; the list stays folded until the row is opened.
+  const row = slot.querySelector(".nb-toggle"), body = slot.querySelector(".nb-body");
+  assert.equal(row.querySelector("b").textContent, "Notifications");
+  assert.equal(row.querySelector(".nb-sum").textContent, "2 new, now marked read");
+  assert.equal(body.hidden, true, "folded after opening the menu");
+  assert.equal(row.getAttribute("aria-expanded"), "false");
+  assert.equal(slot.querySelector(".nb-all"), null, "no Mark all read row: opening already marks read");
+  row.click();
+  assert.equal(body.hidden, false); assert.equal(row.getAttribute("aria-expanded"), "true");
+  row.click();
+  assert.equal(body.hidden, true, "folds back up");
+  row.click(); av.click(); await tick();
+  assert.equal(body.hidden, true, "closing the menu folds it again");
 });
 
 test("AC-D3-4: a day at 80% or more reads as finished in the shell, below 80% it does not", () => {

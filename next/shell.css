@@ -61,6 +61,8 @@
   --fault: #c22a2a;
   --advisor: #5f3dc4;
   --on-accent: #ffffff;             /* text on a --text filled control (board play button) */
+  --zoom: #0b5cff;                  /* Zoom's own blue: only the class Zoom icon (hub.css .class-zoom), both themes */
+  --on-zoom: #ffffff;
 
   /* Board scene tones */
   --f3-board: #e9ecf0;

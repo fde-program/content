@@ -3,8 +3,8 @@
    (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
    This file adds what those scripts leave to the page:
    - the avatar menu in the new top bar: who is signed in, today's AI use for learners (ai-ring.js: a ring around the
-     avatar and the exact share in the menu), Notifications, Your progress, Your fork, Your cloud, Join class on Zoom,
-     Send feedback, Log out (auth.js skips its own badge on pages marked fde-shell=next),
+     avatar and the exact share in the menu), Notifications (one row that opens to the list), Your progress,
+     Your fork, Your cloud, Send feedback, Log out (auth.js skips its own badge on pages marked fde-shell=next),
    - a Trainer desk link for trainers,
    - the server's day progress mirrored into the shell's day states, so the hub and search show it.
    A lesson day is finished at 80% (draft 3, Charles Dec 9; lesson.js finishAt80); the end-of-day summary went. */
@@ -146,9 +146,10 @@
       aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
       menu.appendChild(aiRow);
     }
-    // Draft 3 (Charles, Dec 9): the avatar menu holds Notifications (assets/js/notifications.js fills this slot),
-    // Your progress, Your fork, Your cloud, Join class on Zoom (class-link.js adds it for a cohort with a link),
-    // Send feedback (feedback.js) and Log out. The bar keeps only Search, the theme switch and the avatar.
+    // Draft 3 (Charles, Dec 9): the avatar menu holds Notifications (assets/js/notifications.js fills this slot as one
+    // row that opens to the list), Your progress, Your fork, Your cloud, Send feedback (feedback.js) and Log out.
+    // The bar keeps Search, the theme switch, the avatar and, for a cohort with a class link, a Zoom icon next to the
+    // avatar (class-link.js; moved out of this menu after his review of PR 202 so the menu stays short).
     var notes = el("div", "av-notes"); notes.hidden = true;
     menu.appendChild(notes);
     var prog = el("a", "nm-item av-prog");

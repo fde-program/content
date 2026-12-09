@@ -236,6 +236,19 @@ a.day-link:active { transform: scale(0.99); }
 .class-link svg { width: 18px; height: 18px; flex: none; }
 .class-link:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .class-link:hover { border-color: var(--control-line); background: var(--surface-2); } }
+/* Draft 3 after the Dec 9 review of PR 202: next to the avatar it is Zoom's own mark, a white camera on Zoom blue,
+   44px round like the avatar beside it. The blue is Zoom's, kept to this one icon so the page's single accent stays. */
+.class-link.class-zoom {
+  width: 44px; height: 44px; min-height: 44px; padding: 0; gap: 0; justify-content: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--on-zoom);
+}
+.class-link.class-zoom svg {
+  width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: var(--zoom); box-sizing: border-box;
+}
+@media (hover: hover) and (pointer: fine) {
+  .class-link.class-zoom:hover { background: transparent; }
+  .class-link.class-zoom:hover svg { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--hairline); }
+}
 @media (max-width: 559px) {
   .class-link { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .class-link .lbl { display: none; }

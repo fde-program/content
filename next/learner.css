@@ -96,7 +96,7 @@
    The bar keeps Search, the theme switch and the avatar. Notifications (assets/js/notifications.js) fill .av-notes;
    the unread count sits on the avatar. A dot marks a new one; space and one hairline separate the parts. */
 .av-btn .count { position: absolute; top: -1px; right: -3px; box-shadow: 0 0 0 2px var(--surface-1); }
-.av-menu:has(.av-notes:not([hidden])) { width: 320px; }
+.av-menu:has(.nb-body:not([hidden])) { width: 320px; }
 .av-notes { display: grid; gap: 2px; }
 .av-notes[hidden] { display: none; }
 .av-menu .av-h { margin: 6px 10px 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
@@ -116,9 +116,20 @@
 .av-notes .nb-hide { border: 0; background: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .av-notes button.nm-item { font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
 .av-notes button.nm-item[hidden], .av-menu .nm-item[hidden] { display: none; }
+/* After the Dec 9 review of PR 202 the notifications are one row (assets/js/notifications.js .nb-toggle): it says how
+   many were new, and a chevron opens and folds the list. It reads like the other menu rows, not like a link. */
+.av-notes button.nm-item.nb-toggle { color: var(--text); font-weight: 400; position: relative; padding-right: 36px; }
+.av-notes .nb-toggle::after {
+  content: ""; position: absolute; right: 16px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 2px solid var(--text-muted); border-bottom: 2px solid var(--text-muted); transform: rotate(45deg);
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+.av-notes .nb-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: -1px; }
+.av-notes .nb-body { display: grid; gap: 2px; }
+.av-notes .nb-body[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .av-notes .nb-toggle::after { transition: none; } }
 .av-notes button.nm-item:disabled { color: var(--text-muted); cursor: default; }
 .av-menu .av-sep { height: 1px; margin: 4px 0; background: var(--hairline); }
-.av-menu .av-zoom b::after { content: " \2197"; font-weight: 400; color: var(--text-muted); }
 html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
 @media print { .login-overlay, .id-badge, .av-menu { display: none !important; } }
