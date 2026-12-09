@@ -65,6 +65,12 @@
         </section>
       </div>
       <div>
+        <!-- Draft "Code review" (top of the right column, Charles Dec 9: "move it up to the top"): ask Codex to review an open PR (once a day, plus the week's final PR); hidden until the backend has it -->
+        <section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>
+          <div class="wl-top"><h2 id="pg-codex-h">Code review</h2><span class="wst" id="pg-codex-state"></span></div>
+          <ul class="cx-l" id="pg-codex-list"></ul>
+          <p class="muted" id="pg-codex-note"></p>
+        </section>
         <!-- Draft "Week by week" table -->
         <section class="ld-blk" id="pg-weeks" aria-labelledby="pg-weeks-h">
           <h2 id="pg-weeks-h">Week by week</h2>
@@ -82,12 +88,6 @@
           <div class="pg-meter"><span><b class="num" id="pg-ai-usd"></b> <span class="muted" id="pg-ai-of"></span></span><span class="sp-bar" aria-hidden="true"><i id="pg-ai-bar"></i></span></div>
           <dl class="pg-kv"><div><dt>Requests</dt><dd class="num" id="pg-ai-n"></dd></div><div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>
           <p class="muted" id="pg-ai-note"></p>
-        </section>
-        <!-- Draft "Code review": ask Codex to review an open PR (once a day, plus the week's final PR); hidden until the backend has it -->
-        <section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>
-          <div class="wl-top"><h2 id="pg-codex-h">Code review</h2><span class="wst" id="pg-codex-state"></span></div>
-          <ul class="cx-l" id="pg-codex-list"></ul>
-          <p class="muted" id="pg-codex-note"></p>
         </section>
         <!-- Draft "Certification" -->
         <section class="ld-blk" id="pg-cert" aria-labelledby="pg-cert-h">
