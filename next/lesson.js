@@ -484,6 +484,39 @@
       .then(function (r) { if (!r.ok && r.status !== 400) partSent = ""; }, function () { partSent = ""; });
   }
   window.addEventListener("pagehide", function () { if (partTimer) sendPart(true); });
+  /* One-time copy of earlier days to the server (owner, Dec 9: keep the browser copy; a learner on a new browser
+     shouldn't lose what they read). Days read in this browser before the server kept day parts are sent once, the
+     same body as above, built by day-part-core.js copyBodies from next/day-parts.js (loaded only when a day is left
+     to copy). A day is marked copied in this browser only when the server answers that it kept it ("kept": true),
+     so a practice login, a failure or a sign-out leaves it to try on the next lesson open. The server adds
+     positions to what it keeps and never lowers a day, so a repeat send changes nothing. */
+  var copyBusy = false;
+  function copyEarlierDays() {
+    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function") return;
+    var tok = "";
+    try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
+    if (!tok || !DP.copyPending(F.readStore(), DAY)) return;
+    copyBusy = true;
+    function go() {
+      var list = DP.copyBodies(F.readStore(), window.FDE_DAY_PARTS || {}, DAY);
+      (function next(i) {
+        if (i >= list.length) { copyBusy = false; return; }
+        var b = list[i];
+        fetch(runUrl() + "/me/day-part", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tok }, body: JSON.stringify(b) })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (d && d.ok && d.kept === true && d.day === b.day) F.patchStore(function (s) { s.dayPartCopied = s.dayPartCopied || {}; s.dayPartCopied[b.day] = 1; });
+            next(i + 1);
+          }, function () { copyBusy = false; });   // offline or refused: stop, try again on the next lesson open
+      })(0);
+    }
+    if (window.FDE_DAY_PARTS) { go(); return; }
+    var sc = document.createElement("script");
+    sc.src = "day-parts.js";
+    sc.onload = go;
+    sc.onerror = function () { copyBusy = false; };
+    document.head.appendChild(sc);
+  }
 
   function checkStats() {
     var c = ls().check || {}, done = 0, total = 0;
@@ -1239,6 +1272,7 @@
   restoreChecks();
   renderNotes();
   notePart();                                      // back-fills the percent for days read before it existed
+  copyEarlierDays();                               // once per browser: earlier days read here go to the server too
   setFigure(VIZ === "diagram" ? byId.start.getAttribute("data-fig") || "0.0" : 0, byId.start);
   // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
   // in the page as the fallback, and its label stays the description screen readers get.
