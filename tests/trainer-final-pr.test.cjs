@@ -222,3 +222,26 @@ test('AC-FPR-8: review from the desk: line keys, the box, checks before posting,
   const css = read('assets/css/trainer-desk.css');
   assert.match(css, /\.fv \.lc-note, \.fv \.lc-form \{ display: block; position: sticky; left: 0;/);
 });
+
+test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, names, and bracket pairs by depth', () => {
+  const parts = (t, p, st) => T.scanLine(t, T.specOf(p), st || { blk: '', d: 0 }).map((x) => x.c + ':' + x.t);
+  assert.deepEqual(parts('def check(claim: Claim) -> bool:', 'a.py'), ['kw:def', ': ', 'fn:check', 'b0:(', ':claim: ', 'ty:Claim', 'b0:)', ': -> bool:']);
+  assert.deepEqual(parts('x = {"a": [1, (2)]}  # cap', 'a.py'), [':x = ', 'b0:{', 'st:"a"', ':: ', 'b1:[', 'nu:1', ':, ', 'b2:(', 'nu:2', 'b2:)', 'b1:]', 'b0:}', ':  ', 'cm:# cap']);
+  const st = { blk: '', d: 0 };
+  assert.deepEqual(parts('if (a) { return foo(`x`); /* note', 'w.ts', st), ['ct:if', ': ', 'b0:(', ':a', 'b0:)', ': ', 'b0:{', ': ', 'ct:return', ': ', 'fn:foo', 'b1:(', 'st:`x`', 'b1:)', ':; ', 'cm:/*', 'cm: note']);
+  assert.deepEqual(st, { blk: '*/', d: 1 }, 'an open comment and the depth carry to the next line');
+  assert.deepEqual(parts('still */ }', 'w.ts', st), ['cm:still */', ': ', 'b0:}']);
+  assert.deepEqual(parts('  name: "v"', 'c.yml'), [':  ', 'pr:name', ':: ', 'st:"v"']);
+  assert.deepEqual(parts('{"key": 2}', 'p.json'), ['b0:{', 'pr:"key"', ':: ', 'nu:2', 'b0:}']);
+  assert.equal(T.specOf('notes.md'), null, 'unknown kinds stay plain');
+  // Removed lines are colored but don't move the state on; triple quotes carry in Python.
+  const m = T.rowsOf('@@ -1,3 +1,3 @@\n x = """a\n-old (\n+b"""\n y()', null);
+  T.colorModel(m, 'a.py');
+  const L = m.rows[0].h.lines;
+  assert.deepEqual(L.map((l) => l.p.map((x) => x.c).join(',')), [',st,st', 'st', 'st', 'fn,b0,b0'], 'the removed line sits inside the open string too');
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /sx\.className = "sx-" \+ x\.c; sx\.textContent = x\.t;/, 'colored parts are text');
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /--sx-b0: #0431fa; --sx-b1: #319331; --sx-b2: #7b3814;/, 'VS Code Light+ bracket colors');
+  assert.match(css, /:root\[data-theme="dark"\] \.fv \{ --sx-kw: #569cd6;/, 'Dark+ colors in dark mode');
+});

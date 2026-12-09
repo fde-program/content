@@ -204,6 +204,96 @@
     if (W && !hs.length) rows.push({ gap: plain(1, W.length) });
     return { rows: rows, hunks: hs.length, total: W ? W.length : 0, whole: !!W };
   }
+  /* VS Code look for the viewer (Charles, Dec 9: "colorization that matches... the bracket colorizer and
+     how text is colorized in VS Code"). A small line scanner, not a parser: keywords, strings, comments,
+     numbers, function and type names, and brackets colored by depth like VS Code's bracket pairs.
+     Block comments, Python triple quotes and bracket depth carry from line to line in file order.
+     Output is a list of { c: class, t: text } drawn with textContent, never HTML. */
+  var KW = {
+    py: "and as assert async await class def del False global import in is lambda None nonlocal not or pass True with from self cls",
+    js: "class const let var function new this super typeof instanceof in of void delete async await import export from default extends static get set null undefined true false yield",
+    java: "class interface enum extends implements new this super public private protected static final abstract void int long double float boolean char byte short null true false import package var record",
+    go: "package import func var const type struct interface map chan go defer select nil true false",
+    sh: "function local export readonly declare in true false",
+    sql: "select from where join left right inner outer on as insert into values update set delete create table index primary key not null and or order group by having limit distinct alter drop references default"
+  };
+  var CTL = {
+    py: "if elif else for while break continue return try except finally raise yield",
+    js: "if else for while do break continue return try catch finally throw switch case",
+    java: "if else for while do break continue return try catch finally throw throws switch case",
+    go: "if else for range break continue return switch case fallthrough goto",
+    sh: "if then else elif fi for while do done case esac return exit",
+    sql: "case when then else end"
+  };
+  var LANG = { py: "py", js: "js", mjs: "js", cjs: "js", jsx: "js", ts: "js", tsx: "js", json: "json", java: "java", kt: "java", go: "go", sh: "sh", bash: "sh", yml: "yaml", yaml: "yaml", toml: "yaml", sql: "sql", css: "css" };
+  function setOf(str) { var m = {}; String(str || "").split(" ").forEach(function (w) { if (w) m[w] = 1; }); return m; }
+  var SPEC = {};
+  function specOf(path) {
+    var ext = (String(path).split("/").pop().split(".").pop() || "").toLowerCase(), k = LANG[ext];
+    if (!k) return null;
+    if (!SPEC[k]) {
+      var base = k === "json" || k === "yaml" || k === "css" ? "" : k;
+      SPEC[k] = { k: k, kw: setOf(KW[base]), ctl: setOf(CTL[base]), ci: k === "sql",
+        line: k === "py" || k === "sh" || k === "yaml" ? "#" : k === "sql" ? "--" : k === "json" ? "" : "//",
+        block: k === "js" || k === "java" || k === "go" || k === "css" ? ["/*", "*/"] : null, triple: k === "py" };
+    }
+    return SPEC[k];
+  }
+  var OPEN = "([{", CLOSE = ")]}", Q3 = ['"""', "'''"];
+  /* One line into colored parts. st = { blk: end marker of an open comment or string, or "", d: bracket depth }. */
+  function scanLine(t, sp, st) {
+    var out = [], i = 0, n = t.length, buf = "";
+    function push(c, x) { if (!x) return; if (buf) { out.push({ c: "", t: buf }); buf = ""; } out.push({ c: c, t: x }); }
+    while (i < n) {
+      if (st.blk) {
+        var e = t.indexOf(st.blk, i), kind = st.blk === "*/" ? "cm" : "st";
+        if (e < 0) { push(kind, t.slice(i)); i = n; break; }
+        push(kind, t.slice(i, e + st.blk.length)); i = e + st.blk.length; st.blk = ""; continue;
+      }
+      var ch = t.charAt(i), rest = t.slice(i);
+      if (sp.line && rest.indexOf(sp.line) === 0 && !(sp.k === "sh" && i > 0 && /\S/.test(t.charAt(i - 1)))) { push("cm", rest); break; }
+      if (sp.block && rest.indexOf(sp.block[0]) === 0) { st.blk = sp.block[1]; push("cm", sp.block[0]); i += 2; continue; }
+      if (sp.triple && (rest.indexOf(Q3[0]) === 0 || rest.indexOf(Q3[1]) === 0)) { st.blk = rest.slice(0, 3); push("st", st.blk); i += 3; continue; }
+      if (ch === '"' || ch === "'" || (ch === "`" && sp.k === "js")) {
+        var j = i + 1;
+        while (j < n && t.charAt(j) !== ch) j += t.charAt(j) === "\\" ? 2 : 1;
+        var str = t.slice(i, Math.min(n, j + 1));
+        // A JSON or YAML key reads as a name, like VS Code's property color.
+        push((sp.k === "json" || sp.k === "yaml") && /^\s*:/.test(t.slice(j + 1)) ? "pr" : "st", str); i += str.length; continue;
+      }
+      var num = /^\d[\w.]*/.exec(rest);
+      if (num && !/[\w$]/.test(t.charAt(i - 1) || "")) { push("nu", num[0]); i += num[0].length; continue; }
+      var id = /^[A-Za-z_$@][\w$]*/.exec(rest);
+      if (id) {
+        var w = id[0], lw = sp.ci ? w.toLowerCase() : w, after = t.slice(i + w.length);
+        var c = sp.ctl[lw] ? "ct" : sp.kw[lw] ? "kw" : w.charAt(0) === "@" ? "fn" : /^\s*\(/.test(after) ? "fn"
+          : sp.k === "yaml" && /^\s*:/.test(after) && !/\S/.test(t.slice(0, i).replace(/-/g, "")) ? "pr" : /^[A-Z][a-z]/.test(w) && sp.k !== "sql" ? "ty" : "";
+        if (c) push(c, w); else buf += w;
+        i += w.length; continue;
+      }
+      var o = OPEN.indexOf(ch), cl = CLOSE.indexOf(ch);
+      if (o > -1) { push("b" + (st.d % 3), ch); st.d++; i++; continue; }
+      if (cl > -1) { st.d = Math.max(0, st.d - 1); push("b" + (st.d % 3), ch); i++; continue; }
+      buf += ch; i++;
+    }
+    if (buf) out.push({ c: "", t: buf });
+    return out;
+  }
+  /* Color every line of a viewer model in file order. Removed lines are colored without moving the
+     state on, since the lines after them belong to the new file. Skipped past 6000 lines. */
+  function colorModel(model, path) {
+    var sp = specOf(path);
+    if (!sp || !model) return;
+    var all = [];
+    model.rows.forEach(function (r) { (r.gap || r.h.lines).forEach(function (l) { all.push(l); }); });
+    if (all.length > 6000) return;
+    var st = { blk: "", d: 0 };
+    all.forEach(function (l) {
+      if (String(l.t).length > 1500) { l.p = null; return; }
+      if (l.k === "del") { l.p = scanLine(l.t, sp, { blk: st.blk, d: st.d }); return; }
+      l.p = scanLine(l.t, sp, st);
+    });
+  }
   /* One code line. cm (a line inside a change, which GitHub can take a comment on) makes the line
      number a button that opens a comment box under the line. */
   function lineEl(doc, l, cm) {
@@ -215,7 +305,13 @@
       ln.setAttribute("data-ck", key);
     } else { i = doc.createElement("i"); i.textContent = String(l.n); }
     var b = doc.createElement("b"); b.textContent = l.k === "add" ? "+" : l.k === "del" ? "−" : "";
-    ln.appendChild(i); ln.appendChild(b); ln.appendChild(doc.createTextNode(l.t));
+    ln.appendChild(i); ln.appendChild(b);
+    // Code is drawn as text only; colored parts are spans with textContent.
+    if (l.p && l.p.length) {
+      var tx = doc.createElement("span"); tx.className = "tx";
+      l.p.forEach(function (x) { if (!x.c) { tx.appendChild(doc.createTextNode(x.t)); return; } var sx = doc.createElement("span"); sx.className = "sx-" + x.c; sx.textContent = x.t; tx.appendChild(sx); });
+      ln.appendChild(tx);
+    } else ln.appendChild(doc.createTextNode(l.t));
     return ln;
   }
   function foldEl(doc, lines, word, cm) {
@@ -322,6 +418,7 @@
         return;
       }
       model = rowsOf(patch || "", whole); // no patch but a whole file: shown plain
+      colorModel(model, f.path);
       if (!patch) view = "whole";
       sum.textContent = "+" + (f.additions || 0) + " −" + (f.deletions || 0) + (model.total ? ", " + plural(model.total, "line", "lines") : "");
       nav.hidden = model.hunks < 2;
@@ -600,6 +697,6 @@
   root.FDETrainerFinalPR = {
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, stateOf: stateOf, blockHTML: blockHTML, questionsHTML: questionsHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -81,6 +81,8 @@ test('AC-TDESK-5: every old token the desk styles use resolves to a D token on t
   for (const f of ['assets/css/trainer-desk.css', 'next/trainer.css']) for (const m of read(f).matchAll(/var\((--[\w-]+)/g)) used.add(m[1]);
   for (const m of page.matchAll(/var\((--[\w-]+)/g)) used.add(m[1]);
   const local = new Set(['--tone', '--pc', '--n', '--p']); // set per element by the desk script (--p: share of a day read)
+  // The code viewer's VS Code colors are defined beside their rules in trainer-desk.css (.fv), light and dark.
+  for (const m of read('assets/css/trainer-desk.css').matchAll(/(--sx-[\w-]+)\s*:/g)) local.add(m[1]);
   const missing = [...used].filter((v) => !defined.has(v) && !local.has(v));
   assert.deepEqual(missing, [], 'tokens with no value on the desk page');
   assert.match(css, /body\[data-page="trainer"\] \{\n  --ink: var\(--text\);/, 'the bridge is scoped to the desk page');
