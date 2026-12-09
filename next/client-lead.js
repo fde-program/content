@@ -16,7 +16,7 @@
                                                          to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
                                                          from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
-     POST /leads/signoff        { appeal?, note? }    -> { decision, message, criteria, conditions, missing }
+     POST /leads/signoff        retired (Dec 9): sign-off is ticket verdicts by email; the page no longer calls it
      POST /leads/show-trainer   { note? }
      POST /leads/seen           { channel }           clears the top bar's new-message count
    Everything shown (the learner's words, the lead's replies, trainer notes) is untrusted text. The DOM is built with
@@ -33,7 +33,6 @@
     not_ready: { w: "Not ready to review", kind: "backlog" },
     escalated: { w: "With the program team", kind: "backlog" }
   };
-  var CRITERION = { met: "Met", partly: "Partly met", not_met: "Not met", unknown: "Couldn't tell" };
   var PROMPTS = ["What does done look like by Monday?", "Who will use this first, and what do they do today?", "Can I play the ask back to check I’ve got it?"];
   var TASK_KIND = { requirement: "Requirement", user_story: "User story" };
   var SVG = "http://www.w3.org/2000/svg";
@@ -88,11 +87,6 @@
     if (!l || !(l.chatCap > 0)) return "";
     var left = Math.max(0, l.chatCap - (l.chatToday || 0));
     return left === 0 ? "No chat messages left today. Email still works." : left + " of " + l.chatCap + " chat messages left today.";
-  }
-  function canAppeal(signoffs) {
-    if (!Array.isArray(signoffs) || !signoffs.length) return false;
-    var last = signoffs.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); })[0];
-    return last.decision === "changes_requested" && !last.appeal;
   }
   /* sim.js lines 88-99: the mockup's time words */
   function fmt(ms, now) {
@@ -709,6 +703,19 @@
     if (S.view !== "email") { S.view = "email"; renderRail(); drawMail(false); } else drawReader();
     setMpane("read"); setPane("main"); var s = $("#sim-subj"); if (s) s.focus();
   }
+  // The Sign-off card's button: a new email to whoever approves this week's tickets (the approver stakeholder from
+  // Week 2, the lead in Week 1), with a subject. A draft the learner already started is kept as it is.
+  function ticketsDraft(w, ros, prev) {
+    if (prev && (prev.body || prev.subj)) return prev;
+    var ap = (ros || []).filter(function (x) { return x.approver; })[0];
+    return { body: "", subj: "Week " + w + " tickets for sign-off", to: ap ? ap.key : "", at: Date.now() };
+  }
+  function emailTickets() {
+    if (S.data && S.data.paused) return;
+    DRAFTS["new"] = ticketsDraft(S.sel, roster(), DRAFTS["new"]);
+    startCompose();
+    var b = $("#sim-body"); if (b) b.focus();
+  }
   function openReply() {
     if (!thread(S.mailSel)) return;
     replyOpen = true; drawReader();
@@ -724,62 +731,90 @@
 
   /* ======================================================================== the notes column (sim.js 963-1010) */
   function drawSideSafe() { keep(side, drawSide); }
+  // Who approves this week\u2019s tickets: /leads/state ticketsBy (fde-backend), else the lead (Week 1, Dana).
+  function ticketsByName(l) { return (S.data && typeof S.data.ticketsBy === "string" && S.data.ticketsBy) || l.name; }
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
+  // The notes column, shorter (Charles, Dec 9: "definitely put the code review and the tickets up there"; "deadline
+  // should stay"; "The coded review should be at the top"; "Just put the date ... Friday 12/11, Tuesday 12/8").
+  // Order: Code review, Tickets (with the deadlines), Decisions and questions, People, the foot. The task list and the
+  // This week card are no longer shown; their data is untouched.
+  function shortDay(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString([], { weekday: "short" }) + " " + (d.getMonth() + 1) + "/" + d.getDate(); }
+  var TWORD = { approved: "Approved", changes_requested: "Sent back" };
+  // One row per ticket: /leads/state tickets (fde-backend, by number) when the backend sends it, else the newest verdict
+  // per ticket from ticketReviews.
+  function ticketRows(d) {
+    d = d || {};
+    if (Array.isArray(d.tickets)) return d.tickets;
+    return latestTickets(d.ticketReviews).map(function (x) { return { key: null, title: x.ticket, verdict: x.verdict, note: x.note }; });
+  }
+  // The three dates the learner plans around: tickets to the approver (Tuesday), the pull request (Friday night), the
+  // demo of that pull request (the next Monday). "now" marks the one they're working toward.
+  function deadlines(r, who, now) {
+    var demo = r.ask + 7 * 864e5;
+    var list = [["check", "Tickets to " + who, r.check], ["due", "Pull request", r.due], ["demo", "Demo", demo]];
+    return list.map(function (x) {
+      var s = x[0] === "demo" ? (now > r.due ? "now" : "next") : x[0] === r.step && now <= r.due ? "now" : x[2] < now ? "past" : "next";
+      return { key: x[0], label: x[1], at: x[2], s: s };
+    });
+  }
+  // Code review: codex-review.js fills #pg-codex (open pull requests in the learner's fork, Ask Codex once a day, the
+  // week's final review). The node is built once and moved into each redraw, so what the script drew stays. Until a
+  // pull request is open (or reviews aren't switched on), only the one line shows (client-lead.css .sim-cx).
+  var cxBox = null, cxBooted = false;
+  function codexBox() {
+    if (cxBox) return cxBox;
+    cxBox = h("div", { class: "sim-cx" }, [
+      h("p", { class: "sim-cx-line" }, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]),
+      h("section", { class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true }, [
+        h("div", { class: "wl-top" }, [h("h4", { id: "pg-codex-h", text: "Codex review" }), h("span", { class: "wst", id: "pg-codex-state" })]),
+        h("ul", { class: "cx-l", id: "pg-codex-list" }),
+        h("p", { class: "sim-small", id: "pg-codex-note" })
+      ])
+    ]);
+    return cxBox;
+  }
+  function bootCodex() {
+    if (cxBooted || !cxBox || !cxBox.isConnected || !root.FDE_CODEX_REVIEW || typeof root.FDE_CODEX_REVIEW.boot !== "function") return;
+    cxBooted = true;
+    root.FDE_CODEX_REVIEW.boot();
+  }
   function drawSide() {
     var w = S.sel, r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
-    var steps = [["ask", "Plan", r.ask], ["check", "Tickets", r.check], ["due", "Delivery", r.due]], order = ["ask", "check", "due"];
+    var who = firstName(ticketsByName(l));
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
-    var tasks = cur && S.data && Array.isArray(S.data.tasks) ? S.data.tasks : [];
-    var lim = (S.data && S.data.limits) || {}, revs = cur ? latestTickets(S.data && S.data.ticketReviews) : [];
+    var tix = cur ? ticketRows(S.data) : [], okN = tix.filter(function (x) { return x.verdict === "approved"; }).length;
     fill(side, [
       h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" })]),
-      cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-wk-h" }, [h("h4", { id: "sim-wk-h", text: "This week" }), h("ol", { class: "sim-steps" }, steps.map(function (s) {
-        var st = s[0] === r.step ? "now" : order.indexOf(s[0]) < order.indexOf(r.step) ? "past" : "next";
-        return h("li", { "data-s": st }, [h("b", { text: s[1] }), h("span", { text: fmtDay(s[2]) }), st === "now" ? vh(", now") : null]);
-      }))]) : null,
-      cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-task-h" }, [
-        h("h4", { id: "sim-task-h" }, ["Your task list ", h("span", { class: "num", text: tasks.filter(function (t) { return t.done || t.status === "done"; }).length + " of " + tasks.length })]),
-        tasks.length ? h("ul", { class: "sim-tasks" }, tasks.map(function (t) {
-          var done = !!(t.done || t.status === "done"), id = "sim-task-" + String(t.id).replace(/[^\w-]/g, "");
-          return h("li", { class: "sim-task", "data-done": done ? true : null }, [
-            h("input", { type: "checkbox", id: id, "data-task": t.id, checked: done ? true : null, disabled: paused ? true : null }),
-            h("label", { for: id }, [t.text || t.title || "", TASK_KIND[t.kind] ? h("span", { class: "sim-task-k", text: TASK_KIND[t.kind] }) : null])
+      cur ? codexBox() : null,
+      cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-tix-h" }, [
+        h("h4", { id: "sim-tix-h" }, ["Tickets ", tix.length ? h("span", { class: "num", text: okN + " of " + tix.length + " approved" }) : null]),
+        h("ol", { class: "sim-steps sim-dl", "aria-label": "Deadlines" }, deadlines(r, who, Date.now()).map(function (x) {
+          return h("li", { "data-s": x.s }, [h("b", { text: x.label }), h("span", { class: "num", text: shortDay(x.at) }), x.s === "now" ? vh(", now") : null]);
+        })),
+        tix.length ? h("ul", { class: "sim-tix" }, tix.map(function (x) {
+          var v = x.verdict === "approved" ? "ok" : x.verdict ? "back" : "none";
+          return h("li", { "data-v": v }, [
+            h("span", { class: "sim-tn num", text: x.key || "" }), h("span", { class: "sim-tt", text: x.title || x.file || "" }),
+            h("span", { class: "sim-ts", text: TWORD[x.verdict] || "No verdict yet" }),
+            x.note && v === "back" ? h("span", { class: "sim-tnote", text: x.note }) : null
           ]);
-        })) : h("p", { class: "sim-empty", text: "Nothing yet. " + firstName(l.name) + " adds what they ask for here." }),
-        h("p", { class: "sim-status", id: "sim-task-status", role: "status" })
+        })) : h("p", { class: "sim-empty", text: "No tickets yet. Put one markdown file per ticket under docs/tickets/ in your fork." }),
+        h("p", { class: "sim-small", text: "Email " + who + " the link to docs/tickets/ in your fork, or a fixed ticket. The reply updates this list." }),
+        h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email " + who }))
       ]) : null,
-      cur && revs.length ? h("section", { class: "sim-card", "aria-labelledby": "sim-rev-h" }, [
-        h("h4", { id: "sim-rev-h" }, ["Ticket reviews ", h("span", { class: "num", text: revs.filter(function (x) { return x.verdict === "approved"; }).length + " of " + revs.length + " approved" })]),
-        h("ul", { class: "sim-revs" }, revs.map(function (x) { return h("li", { "data-v": x.verdict === "approved" ? "ok" : "back", text: reviewLine(x) }); }))
-      ]) : null,
-      cur ? h("section", { class: "sim-card sim-sign", "aria-labelledby": "sim-sign-h" }, [
-        h("h4", { id: "sim-sign-h", text: "Sign-off" }),
-        h("p", { class: "sim-small", text: "When your delivery is ready, ask " + firstName(l.name) + " to check it against the week’s ask." + (lim.signoffWeekCap ? " Up to " + lim.signoffWeekCap + " requests a week." : "") }),
-        h("label", { class: "vh", for: "sim-sign-note", text: "A note for " + firstName(l.name) + " (optional)" }),
-        h("textarea", { id: "sim-sign-note", rows: "3", maxlength: "2000", placeholder: "What changed since you last asked, and where to look…" }),
-        h("div", { class: "sim-sign-acts" }, [
-          h("button", { type: "button", class: "btn btn-primary", "data-signoff": true, disabled: paused || S.busy ? true : null, text: "Ask for sign-off" }),
-          canAppeal(signoffsOf(w)) ? h("button", { type: "button", class: "btn btn-outline", "data-appeal": true, disabled: paused || S.busy ? true : null, text: "Appeal the decision" }) : null
-        ]),
-        h("p", { class: "sim-status", id: "sim-sign-status", role: "status" }),
-        h("div", { class: "sim-result", id: "sim-sign-result", tabindex: "-1" })
-      ]) : null,
-      h("section", { class: "sim-card", "aria-labelledby": "sim-dec-h" }, [
-        h("h4", { id: "sim-dec-h" }, ["Decisions on record ", h("span", { class: "num", text: decs.length })]),
+      h("section", { class: "sim-card", "aria-labelledby": "sim-dq-h" }, [
+        h("h4", { id: "sim-dq-h" }, ["Decisions and questions ", h("span", { class: "num", text: decs.length + Math.min(qs.length, 3) })]),
         decs.length ? h("ol", { class: "sim-decs" }, decs.map(function (d) {
           var dc = decisionOf(d.decision);
-          return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: "Week " + w + ", " + l.name + ", " + fmtWhen(d.at) })]);
-        })) : h("p", { class: "sim-empty", text: "Nothing yet. What " + firstName(l.name) + " signs off, or sends back, lands here." })
-      ]),
-      h("section", { class: "sim-card", "aria-labelledby": "sim-q-h" }, [
-        h("h4", { id: "sim-q-h" }, ["Your questions this week ", h("span", { class: "num", text: qs.length })]),
+          return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: fmtWhen(d.at) })]);
+        })) : null,
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
           : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by Monday?" })
       ]),
       h("details", { class: "sim-card sim-people", id: "sim-people" }, [
         h("summary", null, ["People on this project ", h("span", { class: "num", text: "1" })]),
-        h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope, questions and sign-off, by chat or email." })])]))
+        h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope and questions by chat or email. Tickets are approved by email." })])]))
       ]),
       h("div", { class: "sim-foot" }, [
         cur ? h("details", { class: "sim-flag" }, [
@@ -793,6 +828,7 @@
         h("p", { class: "sim-small", text: "The client lead is played by AI. Your trainer can read these conversations." })
       ])
     ]);
+    if (cur) bootCodex();
   }
 
   /* ======================================================================== views and selection (sim.js 1152-1170) */
@@ -1010,37 +1046,6 @@
     drawSideSafe(); Bar.sync();
     var back = $('[data-task="' + String(id).replace(/"/g, "") + '"]', side); if (back) back.focus();
   }
-  function renderResult(b) {
-    var host = $("#sim-sign-result"); if (!host) return;
-    var dc = decisionOf(b.decision), name = firstName(lead().name), kids = [h("p", null, h("span", { class: "sim-dk", text: dc.w }))];
-    if (b.message) kids.push(h("p", { text: b.message }));
-    function list(label, items) {
-      if (!Array.isArray(items) || !items.length) return;
-      kids.push(h("p", null, h("b", { text: label })));
-      kids.push(h("ul", null, items.map(function (x) { return x && x.nodeType ? x : h("li", { text: x }); })));
-    }
-    list("Before you ask again", b.missing);
-    if (Array.isArray(b.criteria) && b.criteria.length) list("What " + name + " checked", b.criteria.map(function (c) {
-      return h("li", null, [h("b", { text: (CRITERION[c.status] || "Checked") + ": " }), c.criterion || "", c.evidence ? h("span", { class: "sim-small", text: " " + c.evidence }) : null]);
-    }));
-    list("Conditions to close next", b.conditions);
-    if (b.scopeChange) kids.push(h("p", { class: "sim-small", text: "This sign-off changed the scope, so your trainers were told." }));
-    host.setAttribute("data-kind", dc.kind);
-    host.replaceChildren.apply(host, kids);
-  }
-  async function signoff(appeal) {
-    if (S.busy) return;
-    S.busy = true;
-    var note = $("#sim-sign-note"), st = $("#sim-sign-status"), text = note ? note.value.trim() : "";
-    $$("[data-signoff], [data-appeal]", side).forEach(function (b) { b.disabled = true; });
-    st.textContent = appeal ? "Sending your appeal…" : "Asking for sign-off. This can take a minute…";
-    var r = await call("/leads/signoff", { appeal: !!appeal, note: text.slice(0, 2000) });
-    S.busy = false;
-    if (!r.ok) { drawSideSafe(); $("#sim-sign-status").textContent = failWords(r, "The sign-off request didn’t go through. Try again."); return; }
-    await load(true);
-    renderResult(r.body);
-    var res = $("#sim-sign-result"); if (res) res.focus();
-  }
   async function flag() {
     var btn = $("[data-flag]", side), note = $("#sim-flag-note"), st = $("#sim-flag-status");
     btn.disabled = true;
@@ -1135,8 +1140,7 @@
     });
     side.addEventListener("click", function (e) {
       if (e.target.closest("[data-sback]")) { setPane("main"); var hd = $("#sim-main-h"); if (hd) hd.focus(); return; }
-      if (e.target.closest("[data-signoff]")) { signoff(false); return; }
-      if (e.target.closest("[data-appeal]")) { signoff(true); return; }
+      if (e.target.closest("[data-email-tickets]")) { emailTickets(); return; }
       if (e.target.closest("[data-flag]")) flag();
     });
     side.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-task")) tick(e.target); });
@@ -1517,7 +1521,7 @@
   root.FDELeadWorkspace = {
     init: init,
     _test: {
-      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, canAppeal: canAppeal, failWords: failWords,
+      firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords, shortDay: shortDay, ticketRows: ticketRows, deadlines: deadlines,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
       isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
     }

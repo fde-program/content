@@ -360,7 +360,9 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
   assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
-  for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/signoff", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
+  for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
+  // Sign-off is ticket verdicts by email (Charles, Dec 9), so the page no longer asks for a PR sign-off.
+  assert.ok(!js.includes('"/leads/signoff"'), "no PR sign-off request");
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
@@ -405,7 +407,6 @@ test("the client lead workspace groups chat and email the way the design shows t
   assert.equal(t.markFromCount(msgs, "email", 0), now - 9e6);
   assert.equal(t.markFromCount(msgs, "email", 1), 0);
   assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
-  assert.equal(t.canAppeal([{ decision: "changes_requested", at: 2 }, { decision: "approved", at: 1 }]), true);
   assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
   // the mockup's own helpers (d/sim.js): question detection, reply-time words, and the week's rhythm, now
   // Charles's (Dec 7): Monday plan, tickets by Tuesday, Wednesday on toward Friday's delivery
