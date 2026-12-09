@@ -56,11 +56,12 @@ test("AC-HUBBAR-3: the lead half gives this week's ticket and pull request dates
   assert.equal(b.nodes["hub-lead-go"].href, "client-lead.html#requirements", "signed out, it opens the week's ask");
 });
 
-test("AC-HUBBAR-4: signed in with the lead page on, it names the lead, counts new messages and returns to the chat", () => {
+test("AC-HUBBAR-4: signed in with the lead page on, it names the lead, says there are new messages (no count) and returns to the chat", () => {
   const b = leadBox(true);
   b.fire({ name: "Dana Okafor", chat: 1, email: 1 });
   assert.equal(b.state.textContent, "Your client lead");
-  assert.equal(b.rest.textContent, " Dana sent 2 new messages");
+  assert.equal(b.rest.textContent, " Dana sent you new messages", "no message count on the page (Dec 9 review)");
+  assert.doesNotMatch(b.rest.textContent, /\d/);
   assert.equal(b.nodes["hub-lead-go"].href, "client-lead.html#chat");
   assert.equal(b.nodes["hub-lead-go"].textContent, "Return to Dana");
   b.fire({ name: "<img src=x>", chat: 0 });

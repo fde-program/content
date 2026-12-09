@@ -105,7 +105,9 @@
 }
 .nb-next .nb-bell:active { transform: scale(0.94); }
 .nb-next .nb-ic { width: 20px; height: 20px; }
-.nb-next .nb-bell .count { position: absolute; top: 4px; right: 2px; box-shadow: 0 0 0 2px var(--surface-1); }
+/* No number on the bell: a plain red dot only while an unread Deadline item waits (notifications.js setUnread). */
+.nb-next .nb-dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--fault); box-shadow: 0 0 0 2px var(--surface-1); }
+.nb-next .nb-dot[hidden] { display: none; }
 @media (hover: hover) and (pointer: fine) { .nb-next .nb-bell:hover { background: var(--surface-2); } }
 .nb-next .nb-bell[aria-expanded="true"] { background: var(--surface-2); }
 .nb-next .nb-panel {
@@ -120,10 +122,13 @@
 .nb-next .nb-status { margin: 4px 10px; font-size: var(--t-small); color: var(--text-muted); }
 .nb-next .nb-status:empty { display: none; }
 .nb-next .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(50vh, 360px); overflow: auto; }
-.nb-next .nb-item { position: relative; padding: 8px 10px 8px 26px; border-radius: var(--r-ctl); }
-.nb-next .nb-item::before { content: ""; position: absolute; left: 10px; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--hairline); }
-.nb-next .nb-item.is-new::before { background: var(--accent); }
-.nb-next .nb-meta { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: var(--t-label); color: var(--text-muted); }
+.nb-next .nb-item { padding: 8px 10px; border-radius: var(--r-ctl); }
+/* Each item opens with what kind it is: an icon and a word (Deadline, Client ask, Client message, Trainer
+   announcement, Update). Deadlines read in red; the rest keep the text colour and differ by icon and word. */
+.nb-next .nb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--t-label); color: var(--text-muted); }
+.nb-next .nb-type { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.nb-next .nb-type-ic { width: 16px; height: 16px; flex: none; }
+.nb-next .nb-type-deadline { color: var(--fault); }
 .nb-next .nb-new { color: var(--accent-ink); font-weight: 600; }
 .nb-next .nb-item-title { margin: 2px 0 0; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
 .nb-next .nb-item-body { margin: 2px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }

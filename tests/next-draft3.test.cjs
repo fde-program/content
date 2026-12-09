@@ -75,23 +75,37 @@ test("AC-D3-2: Send feedback shows in the menu once feedback.js is ready, and op
   assert.match(read("next/learner.css"), /html\.is-signed-in header\.topbar \[data-fb-open\] \{ display: none; \}/, "signed in, the bar's own feedback button gives way to the menu row");
 });
 
-test("AC-D3-3: Notifications are a bell just left of the avatar: the count sits on the bell and opening it loads the list", async () => {
+test("AC-D3-3: Notifications are a bell just left of the avatar with no number on it: a red dot only for a waiting deadline, and opening it loads the list", async () => {
   const calls = [];
+  const items = [
+    { id: "n1", kind: "nudge", title: "<b>No pull request</b> to main yet", read: false, createdAt: new Date().toISOString() },
+    { id: "n2", kind: "info", title: "New email from your client lead", link: "/leads", read: false, createdAt: new Date().toISOString() },
+    { id: "n3", kind: "scope_change", title: "Your client changed the ask", read: false, createdAt: new Date().toISOString() },
+    { id: "n4", kind: "banner", title: "Class starts at 11 AM", read: false, createdAt: new Date().toISOString() },
+    { id: "n5", kind: "info", title: "Week 2 is open", read: false, createdAt: new Date().toISOString() },
+  ];
+  let read_ = false;
   const fetch = async (url, o) => {
     calls.push(url.replace("https://svc.test", "") + (o && o.method === "POST" ? " POST" : ""));
-    const j = /unread-count/.test(url) ? { unread: 2 } : /banners/.test(url) ? { items: [] } : /\/read$/.test(url) ? { changed: 2, unread: 0 }
-      : { items: [{ id: "n1", kind: "nudge", title: "<b>Tickets</b> are due Tuesday", read: false, createdAt: new Date().toISOString() }, { id: "n2", kind: "info", title: "Week 2 is open", read: false, createdAt: new Date().toISOString() }], unread: 2, next: null };
+    const un = read_ ? [] : items;
+    const j = /banners/.test(url) ? { items: [] } : /\/read$/.test(url) ? ((read_ = true), { changed: 5, unread: 0 })
+      : /unread=1/.test(url) ? { items: un, unread: un.length, next: null }
+      : { items: items.map((x) => Object.assign({}, x, { read: read_ })), unread: un.length, next: null };
     return { ok: true, status: 200, json: async () => j };
   };
   const p = page({ fetch, FDE_ensureSession: async () => "tok" });
   vm.runInNewContext(read("assets/js/notifications.js"), p.win);
   assert.equal(p.win.FDENotifications.init(p.doc), true);
   await tick(); await tick();
+  assert.ok(calls.includes("/notifications?unread=1&limit=20"), "the bell reads the unread list (a GET marks nothing read)");
+  assert.ok(!calls.some((c) => /unread-count/.test(c)), "no count call on the new pages");
   const bar = p.doc.querySelector(".topbar-in"), bell = bar.querySelector(".nb-next"), btn = bell.querySelector(".nb-bell"), av = p.doc.querySelector(".av-btn");
   assert.equal(bell.hidden, false, "the bell shows once the service answers");
   assert.equal(bar.childNodes.indexOf(bell) + 1, bar.childNodes.indexOf(p.doc.querySelector(".id-badge")), "just left of the avatar");
-  assert.equal(btn.querySelector(".count").textContent, "2");
-  assert.equal(btn.getAttribute("aria-label"), "Notifications, 2 unread");
+  assert.equal(btn.querySelector(".count"), null, "no number badge on the bell");
+  assert.equal(btn.querySelector(".nb-dot").hidden, false, "an unread deadline shows the dot");
+  assert.equal(btn.querySelector(".nb-dot").textContent, "", "the dot carries no number");
+  assert.equal(btn.getAttribute("aria-label"), "Notifications, a deadline is coming up, 5 unread", "screen readers still hear the count");
   assert.equal(av.querySelector(".count"), null, "no count on the avatar");
   assert.match(av.getAttribute("aria-label"), /^Your account: Avery Quinn$/);
   assert.equal(p.doc.querySelector("#av-menu .av-notes"), null, "nothing about notifications in the avatar menu");
@@ -99,12 +113,34 @@ test("AC-D3-3: Notifications are a bell just left of the avatar: the count sits 
   const panel = bell.querySelector(".nb-panel");
   assert.equal(panel.hidden, false);
   const titles = panel.querySelectorAll(".nb-item-title").map((n) => n.textContent);
-  assert.deepEqual(titles, ["<b>Tickets</b> are due Tuesday", "Week 2 is open"], "titles are text, never HTML");
+  assert.equal(titles[0], "<b>No pull request</b> to main yet", "titles are text, never HTML");
+  const types = panel.querySelectorAll(".nb-item").map((li) => li.getAttribute("data-type"));
+  assert.deepEqual(types, ["deadline", "message", "ask", "announce", "update"]);
+  const words = panel.querySelectorAll(".nb-type").map((n) => n.querySelector("span").textContent);
+  assert.deepEqual(words, ["Deadline", "Client message", "Client ask", "Trainer announcement", "Update"], "each item says what kind it is");
+  assert.ok(panel.querySelectorAll(".nb-type").every((n) => n.querySelector("svg.nb-type-ic")), "and has its own icon");
   assert.ok(calls.includes("/notifications/read POST"), "opening marks them read");
-  assert.equal(btn.querySelector(".count").hidden, true);
+  assert.equal(btn.querySelector(".nb-dot").hidden, true, "read, the dot goes");
+  assert.equal(btn.getAttribute("aria-label"), "Notifications, none unread");
   assert.equal(panel.querySelector(".nb-all"), null, "no Mark all read: opening already marks read");
   av.click();
   assert.equal(panel.hidden, true, "opening the avatar menu closes the bell");
+});
+
+test("AC-D3-3b: with no deadline waiting the bell has no dot, and the top bar shows no client number badges", async () => {
+  const fetch = async (url) => ({ ok: true, status: 200, json: async () => (/banners/.test(url) ? { items: [] }
+    : { items: [{ id: "n2", kind: "info", title: "New email from your client lead", link: "/leads", read: false, createdAt: new Date().toISOString() }], unread: 1, next: null }) });
+  const p = page({ fetch, FDE_ensureSession: async () => "tok" });
+  vm.runInNewContext(read("assets/js/notifications.js"), p.win);
+  p.win.FDENotifications.init(p.doc);
+  await tick(); await tick();
+  const btn = p.doc.querySelector(".nb-next .nb-bell");
+  assert.equal(btn.querySelector(".nb-dot").hidden, true, "a client email alone does not light the bell");
+  assert.equal(btn.getAttribute("aria-label"), "Notifications, 1 unread");
+  const nav = read("next/topnav.js");
+  assert.doesNotMatch(nav, /count\("(total|chat|email)"\)|function count\(|\[data-count\]/, "no red number badges on Client, chat, email or the phone chat icon");
+  assert.match(nav, /srCount\("total"\)/, "screen readers still hear how many are new");
+  assert.doesNotMatch(read("next/learner.css"), /\.nb-bell \.count/);
 });
 
 test("AC-D3-4: a day at 80% or more reads as finished in the shell, below 80% it does not", () => {

@@ -20,6 +20,32 @@
   var BELL = '<path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.5 6 2 6.5H4c.5-.5 2-2 2-6.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/>';
   var KIND_WORD = { banner: "Announcement", scope_change: "Scope change", digest: "Daily digest", nudge: "Reminder", delivery_report: "Delivery report", info: "Update" };
 
+  /* New pages: each bell item says what kind of thing it is, with an icon and a word (Charles, Dec 9 review of PR 202:
+     tell a deadline from a client ask, a client message or a trainer announcement at a glance). Mapped from the
+     backend's kinds (fde-backend src/notifications.js KINDS): nudge is the Friday "no pull request yet" reminder,
+     banner is a trainer's announcement, scope_change is a client sign-off that changed the ask, and an info item that
+     links to the lead page is a new client email (src/leads/index.js notifyLearner, link "/leads"). Anything else is
+     a plain update. */
+  var ICON = {
+    deadline: '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9.5 3h5"/>',
+    ask: '<path d="M9 4h6v3H9zM7 5.5H5.5v14.5h13V5.5H17M8.5 12h7M8.5 15.5h5"/>',
+    message: '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 4 13.5z"/>',
+    announce: '<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5"/>',
+    update: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8h.01"/>'
+  };
+  var TYPE_WORD = { deadline: "Deadline", ask: "Client ask", message: "Client message", announce: "Trainer announcement", update: "Update" };
+  function typeOf(it) {
+    var k = it && it.kind;
+    if (k === "nudge") return "deadline";
+    if (k === "banner") return "announce";
+    if (k === "scope_change") return "ask";
+    if (k === "info" && typeof it.link === "string" && /^\/(leads|client-lead)\b/.test(it.link)) return "message";
+    return "update";
+  }
+  function typeIcon(t) {
+    return '<svg class="nb-type-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICON[t] + "</svg>";
+  }
+
   function run() { return String(root.FDE_RUN_URL || FALLBACK_RUN).replace(/\/$/, ""); }
   function siteRoot(doc) {
     var a = doc.querySelector('.topbar a[href$="index.html"]');
@@ -55,7 +81,7 @@
   function badgeWord(n) { return n > 99 ? "99+" : String(n); }
 
   /* ---- service calls ---- */
-  var S = { doc: null, base: "", off: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
+  var S = { doc: null, base: "", off: false, nextShell: false, deadline: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
 
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
@@ -88,8 +114,10 @@
   }
 
   /* On the new pages (next/, marked <meta name="fde-shell" content="next">) notifications are a bell in the top bar,
-     just left of the avatar, with the unread count on the bell only (Charles, Dec 9 review of PR 202: the avatar menu
-     was too busy, and the count no longer sits on the avatar). Opening the bell shows the list and marks it read.
+     just left of the avatar (Charles, Dec 9 review of PR 202: the avatar menu was too busy). The bell carries no
+     number; it gets a plain dot only while an unread Deadline item is waiting (his later Dec 9 note: no "2" badges,
+     the notification only for due dates). Screen readers still hear the unread count. Opening the bell shows the
+     list and marks it read.
      No "Mark all read": opening already does that. The look matches the avatar menu (next/learner.css .nb-next). */
   var BELL_SVG = '<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BELL + "</svg>";
   function mountNextBell(bar) {
@@ -101,10 +129,11 @@
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-controls", "nb-panel");
     btn.innerHTML = BELL_SVG;
-    var count = el("span", "count nb-count");
+    var count = el("span", "nb-dot");
     count.setAttribute("aria-hidden", "true");
     count.hidden = true;
     btn.appendChild(count);
+    S.nextShell = true;
     var panel = el("section", "nb-panel");
     panel.id = "nb-panel";
     panel.hidden = true;
@@ -184,6 +213,12 @@
     var u = S.ui;
     if (!u) return;
     u.wrap.hidden = false;
+    if (S.nextShell) {
+      u.count.hidden = !S.deadline;
+      u.btn.setAttribute("aria-label", "Notifications" + (S.deadline ? ", a deadline is coming up" : "") + (S.unread ? ", " + S.unread + " unread" : ", none unread"));
+      if (u.all) u.all.disabled = S.unread === 0;
+      return;
+    }
     u.count.hidden = S.unread === 0;
     u.count.textContent = badgeWord(S.unread);
     u.btn.setAttribute("aria-label", S.unread ? "Notifications, " + S.unread + " unread" : "Notifications, none unread");
@@ -194,8 +229,17 @@
     var li = el("li", "nb-item");
     if (!it.read) li.classList.add("is-new");
     var top = el("div", "nb-meta");
-    if (!it.read) top.appendChild(el("span", "nb-new", "New"));
-    top.appendChild(el("span", "nb-kind", KIND_WORD[it.kind] || "Update"));
+    if (S.nextShell) {
+      var t = typeOf(it), kind = el("span", "nb-type nb-type-" + t);
+      kind.innerHTML = typeIcon(t);
+      kind.appendChild(el("span", null, TYPE_WORD[t]));
+      li.setAttribute("data-type", t);
+      top.appendChild(kind);
+      if (!it.read) top.appendChild(el("span", "nb-new", "New"));
+    } else {
+      if (!it.read) top.appendChild(el("span", "nb-new", "New"));
+      top.appendChild(el("span", "nb-kind", KIND_WORD[it.kind] || "Update"));
+    }
     top.appendChild(el("span", "nb-time", ago(it.createdAt)));
     li.appendChild(top);
     li.appendChild(el("p", "nb-item-title", it.title || "Notification"));
@@ -237,6 +281,7 @@
     var fresh = items.filter(function (x) { return !x.read; }).map(function (x) { return x.id; });
     if (fresh.length) {
       var m = await call("/notifications/read", { ids: fresh });
+      if (m) S.deadline = false;
       if (m && m.unread != null) setUnread(m.unread);
     }
   }
@@ -279,6 +324,15 @@
 
   async function poll() {
     if (S.doc.hidden) return;
+    if (S.nextShell) {
+      // The unread list itself (GET marks nothing read), so the bell knows whether a deadline is waiting.
+      var l = await call("/notifications?unread=1&limit=" + PAGE);
+      if (!l) return;
+      var un = Array.isArray(l.items) ? l.items.filter(function (x) { return x && !x.read; }) : [];
+      S.deadline = un.some(function (x) { return typeOf(x) === "deadline"; });
+      if (l.unread != null) setUnread(l.unread); else setUnread(un.length);
+      return;
+    }
     var r = await call("/notifications/unread-count");
     if (r && r.unread != null) setUnread(r.unread);
   }
@@ -340,5 +394,5 @@
     return true;
   }
 
-  root.FDENotifications = { init: init, _test: { safeHref: safeHref, ago: ago, badgeWord: badgeWord, state: S } };
+  root.FDENotifications = { init: init, _test: { safeHref: safeHref, ago: ago, badgeWord: badgeWord, typeOf: typeOf, state: S } };
 })(typeof window !== "undefined" ? window : globalThis);

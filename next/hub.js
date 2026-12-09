@@ -183,7 +183,8 @@
     var first = LEAD.name ? LEAD.name.split(/\s+/)[0] : "";
     var news = LEAD.chat + LEAD.email;
     state.textContent = "Your client lead";
-    rest.textContent = " " + (first || "Your lead") + (news ? " sent " + news + (news === 1 ? " new message" : " new messages") : " is on chat for this week's ask");
+    // No message count here (Charles, Dec 9 review of PR 202: no "2" anywhere); the bell lists each Client message.
+    rest.textContent = " " + (first || "Your lead") + (news ? " sent you new messages" : " is on chat for this week's ask");
     go.href = "client-lead.html#chat"; go.textContent = first ? "Return to " + first : "Open the chat";
   }
   document.addEventListener("fde-lead-info", function (e) {
