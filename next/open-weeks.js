@@ -5,7 +5,7 @@
    - links to a locked week's pages become plain text marked "opens soon",
    - a locked week's own page shows a notice in place of the lesson for learners;
      trainers see the page with a preview note. */
-window.FDE_OPEN_WEEKS = [1];
+window.FDE_OPEN_WEEKS = [1, 2];
 // The client lead chat and email page (client-lead.html) is live: the top bar shows its links and unread counts.
 window.FDE_LEAD_PAGE = true;
 

@@ -314,7 +314,7 @@ steps +=
   '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
   (SOURCES.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + SOURCES.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
   '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next day</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
-  "<span>Week 1, Tuesday. In the new design.</span></a></section>";
+  "<span>Week 1, Tuesday.</span></a></section>";
 
 const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: sections[i].h2.replace(/<[^>]+>/g, ""), m: secMinutes(i) + " min", n }));
 stepItems.push({ href: "#board", t: "Inside one session", m: "Play it", n: cores.length });
