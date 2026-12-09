@@ -159,8 +159,10 @@
   /* Client work by week. Mockup trainer.js:256 (roster column), :282 (Week by week), :305-307 (Deliverables).
      A week's client work is the pull request into their fork's main, as fde-backend reads it
      (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
-     review step yet, so merged stands where the mockup says Reviewed. */
-  var PR_WORD = { merged: ["reviewed", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
+     review step yet, so a merged PR shows as Merged, not Reviewed (Charles, Dec 9: Friday review is
+     Codex and his own read). The roster column and the Client work tab now read each learner's
+     dev-to-main PR from trainer-final-pr.js; this map stays for Week by week on Overview. */
+  var PR_WORD = { merged: ["merged", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"] };
   function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
   function workState(prs, wk, cur) {
     var st = prs && prs[wk];
@@ -171,6 +173,8 @@
   function workCell(l) {
     var sch = schedFor(l.cohort), cur = sch ? weekOf(todayDay(sch)) : 0;
     if (!cur || !l || l.role === "practice") return '<span class="muted">—</span>';
+    var FP = root.FDETrainerFinalPR, fp = FP ? FP.cellHTML(l, cur) : null;
+    if (fp) return fp; // the dev-to-main PR, once /trainer/final-prs has answered
     var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
     if (wk < 1) return '<span class="muted">Due Friday</span>';
     var st = workState(prs, wk, cur);
@@ -609,8 +613,11 @@
     // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
     // no mockup block, so it follows them.
     var work = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
-      '<section class="ld-blk cw-rev"><h3>' + ic("scope") + 'Weekly code review</h3><p class="dk-muted">Not connected yet. The weekly review of their branch shows here once it runs.</p></section></div>' +
-      '<h3 class="cw-dh">Deliverables</h3><div id="dk-deliv">' + delivHTML(null) + "</div>" +
+      "</div>" +
+      // Friday PR review (fde-program/friday-pr-review/draft): the week's dev-to-main PR, its files,
+      // asks, approved tickets, Codex slot and Monday questions. Drawn by trainer-final-pr.js when the
+      // tab opens. It replaces the old code review slot and Deliverables list.
+      '<div id="dk-final" class="mt"><p class="dk-muted">Reading their pull requests…</p></div>' +
       // Client lead after Deliverables (trainer-additions.html section 2): counts and decisions, never the chat.
       (hasLead ? '<div class="tl-box mt" id="dk-lead"></div>' : "");
     // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
@@ -659,8 +666,14 @@
     var d = dialog("dk-learner", "dk-l-h"), acc = accessFor(l);
     d.innerHTML = learnerHTML(l, p, tab || tabFor(focus), !!TL(), acc);
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
-    var snapsLoaded = false;
-    function onTab(k) { if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); } }
+    var snapsLoaded = false, finalLoaded = false;
+    function onTab(k) {
+      if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
+      if (k === "work" && !finalLoaded && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
+        finalLoaded = true;
+        root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0);
+      }
+    }
     wireTabs(d, onTab);
     wireAccess(d, l, acc);
     var eb = d.querySelector("[data-erase]");

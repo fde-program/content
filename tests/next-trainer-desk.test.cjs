@@ -264,7 +264,7 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   assert.ok(html.indexOf('Week 2') < html.indexOf('Week 1'), 'newest week first');
   assert.match(html, /<details class="wk" open><summary><b>Week 2<\/b>/);
   assert.match(html, /<b>Interview done<\/b>/);
-  assert.match(html, /<span class="wst" data-s="reviewed">Merged<\/span>/);
+  assert.match(html, /<span class="wst" data-s="merged">Merged<\/span>/, 'merged, not reviewed: Friday review is Codex and the trainer');
   assert.match(html, /<b class="num">2\/3<\/b> tickets/);
   assert.match(html, /<b class="num">12<\/b> AI/);
   assert.match(html, /Week 1 &lt;intake&gt;/, 'titles are escaped');
@@ -273,14 +273,16 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   const bad = T.weeksHTML({ week: 1, weeks: [{ week: 1, pr: { number: 1, title: 't', state: 'open', url: 'javascript:alert(1)' }, tickets: { byKind: {} }, ai: {} }] }, l);
   assert.doesNotMatch(bad, /javascript:/, 'only github.com links');
   const dl = T.delivHTML(prog);
-  assert.match(dl, /<h3>Week 1 client deliverable<\/h3><span class="wst" data-s="reviewed">Merged<\/span>/);
+  assert.match(dl, /<h3>Week 1 client deliverable<\/h3><span class="wst" data-s="merged">Merged<\/span>/);
   assert.doesNotMatch(dl, /Week 2 client deliverable/, 'this week is not due yet');
   assert.match(T.delivHTML({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] }), /Week 1 client deliverable<\/h3><span class="wst" data-s="missing">Not in/);
   assert.match(T.weeksHTML({ fail: 'Could not load their weeks (404).' }, l), /Could not load their weeks/);
   const js = read('assets/js/trainer-desk.js');
   assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
   assert.match(js, /<h3>Week by week<\/h3>/);
-  assert.match(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
+  // Client work now holds the Friday PR review (trainer-final-pr.js), which replaces the Deliverables list.
+  assert.match(js, /<div id="dk-final" class="mt">/);
+  assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
   for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top', '.cw-dh']) assert.ok(css.includes(sel), sel);
 });
