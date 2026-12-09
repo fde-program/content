@@ -15,7 +15,9 @@
   } catch (e) {}
   // The hub preview is a signed-out visitor, so the desk preview's fake trainer sign-in (same site) doesn't
   // replace this browser's day states with server progress.
-  if (!/desk-preview/.test(location.pathname)) { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); return; }
+  if (!/desk-preview/.test(location.pathname)) { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session");
+    // Preview only: hide the sign-in gate so the curriculum underneath can be looked at.
+    document.write("<style>.login-overlay{display:none!important}</style>"); return; }
   localStorage.setItem("fde_identity", JSON.stringify({ id: "me000000000000000000000000000000", name: "Sam Trainer", role: "trainer" }));
   localStorage.setItem("fde_session", "preview");
   window.FDE_RUN_URL = "https://preview.invalid";
