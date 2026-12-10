@@ -598,4 +598,12 @@ function projectStep(progress) {
   return '<div class="prose start-tasks">' + progress.html.replace(/^<p>Advance:\s*/, "<p>Today on your project: ") + "</div>";
 }
 
-module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson, startTasks, projectStep };
+/* The hand-in line (Charles, Dec 10, flow walk step 2): the learner sees there is a deliverable before chapter 1. The
+   count is the same one the Progress tab shows on its Today's deliverable summary, so the two always agree. */
+function handIn(deliverable) {
+  const n = (deliverable || []).length;
+  return n ? '<p class="hand-in"><strong>Before you start:</strong> today&rsquo;s deliverable has ' + n + (n === 1 ? " line" : " lines") +
+    ". Open the Progress tab to read them.</p>" : "";
+}
+
+module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson, startTasks, projectStep, handIn };

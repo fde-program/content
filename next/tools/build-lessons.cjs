@@ -259,7 +259,7 @@ function build(id) {
     '<h2 id="start-h" class="step-h sr-only">Today&rsquo;s overview</h2>' +
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
     '<ul class="facts"><li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
-    launch + projectStep + "</div>" + introFigure + "</div></section>";
+    launch + projectStep + lib.handIn(R.deliverable) + "</div>" + introFigure + "</div></section>";
 
   // checks that sit right after their chapter (D.inline: chapter id -> question indexes)
   const inline = D.inline || {};

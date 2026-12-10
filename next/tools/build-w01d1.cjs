@@ -243,7 +243,7 @@ let steps =
   '<h2 id="start-h" class="step-h sr-only">Today&rsquo;s overview</h2>' +
   '<div class="start-grid"><div class="start-text"><p class="summary">' + LESSON.summary + "</p>" +
   '<ul class="facts"><li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
-  lib.startTasks(esc(launch.h2), launch.html) + "</div>" +
+  lib.startTasks(esc(launch.h2), launch.html) + lib.handIn(LESSON.deliverable) + "</div>" +
   introFigure + "</div></section>";
 
 let parent = "start";
