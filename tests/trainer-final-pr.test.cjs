@@ -30,7 +30,7 @@ const cx = (over) => Object.assign({ status: 'reviewed', counts: { major: 1, min
 
 test('AC-FPR-1: draft 8 top line and left column: files to read open in place, with tickets, line counts and GitHub', () => {
   const h = T.blockHTML(panel(), 2);
-  assert.match(h, /^<div class="ld-blk fp fp8"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'one line on top, no week picker or PR title row');
+  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'one line on top, no week picker or PR title row');
   assert.doesNotMatch(h, /<select|fp-wk|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
   assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Changed files<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><ul class="files">/);
   assert.match(h, /<li class="fr" data-i="0"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py" title="src\/intake\/form\.py">src\/intake\/form\.py<\/button><span class="fr-done" hidden>Reviewed<\/span><span class="fr-tk">Ticket 1, 2<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py" target="_blank" rel="noopener" aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg/);
@@ -47,9 +47,9 @@ test('AC-FPR-2: only github.com links; missing and due states; fork read failure
   assert.doesNotMatch(bad, /javascript:|evil\.example/);
   assert.match(bad, /<span class="gh" aria-hidden="true"><\/span>/, 'no link, same row width');
   const miss = T.blockHTML(panel({ pr: { state: 'missing', otherMain: 2 }, files: null }), 3);
-  assert.match(miss, /Week 1 pull request into main\.<\/p><p class="dk-muted">No pull request from dev into main for this week\. 2 other pull requests into main, not counted\./);
+  assert.match(miss, /Week 1 pull request into main\.<\/p><p class="dk-muted">No pull request into main for this week\. 2 other pull requests into main, not counted\./);
   assert.doesNotMatch(miss, /fp-rv|Questions for Monday/, 'no review or questions without a PR');
-  assert.match(T.blockHTML(panel({ week: 2, pr: null, files: null }), 2), /No pull request from dev into main yet\. It’s due Friday at noon\./);
+  assert.match(T.blockHTML(panel({ week: 2, pr: null, files: null }), 2), /No pull request yet this week\. The one into main is due Friday at 12:00 PM\./);
   assert.match(T.blockHTML(panel({ files: { error: 'rate_limited' } }), 2), /GitHub is busy/);
   assert.match(T.blockHTML(panel({ fork: { reason: 'not_linked' } }), 2), /They haven’t linked their fork yet\./);
   assert.match(T.failWord('weird'), /Couldn’t read their fork \(weird\)/);
@@ -293,9 +293,33 @@ test('AC-FPR-RUN: the review moves through draft 8’s three views: form, waitin
   assert.match(js, /else if \(kind === "REQUEST_CHANGES" && !stg\.final\) st\.view = "wait";/, 'requesting changes waits on their update');
 });
 
+test('AC-FPR-DEV: a pull request into dev shows in the same view, marked as needing no review, with nothing to post (Charles, Dec 10)', () => {
+  const dev = panel({ view: 'dev', pr: null, devPr: { number: 10, title: 'Intake <form>', state: 'merged' }, devPrs: [{ number: 9, state: 'merged' }, { number: 10, state: 'merged' }], quality: null, questions: null, run: null, codex: { status: 'none' } });
+  const h = T.blockHTML(dev, 1);
+  assert.match(h, /data-fp-dev/);
+  assert.match(h, /Week 1 pull request into dev, #10, Intake &lt;form&gt;, merged\./, 'the title is escaped');
+  assert.match(h, /<b>Into dev, not main, so it needs no review\.<\/b> Their pull request into main is due Friday at 12:00 PM\./);
+  assert.match(h, /<h3>Changed files<\/h3>/, 'the same left column');
+  assert.match(h, /Tickets signed off/);
+  assert.match(h, /<h3>Codex review<\/h3>/);
+  assert.equal(/id="fp-rv"|Send as|Check and post|Claude Sonnet, out of 10/.test(h), false, 'no review form or scores on a PR into dev');
+  assert.match(h, /Code quality, your review and the Monday questions are for the pull request into main\./);
+  // The switcher lists the PR into main first, then the PRs into dev, newest first.
+  const both = T.blockHTML(panel({ view: 'dev', devPr: { number: 10, state: 'open' }, devPrs: [{ number: 9, state: 'merged' }, { number: 10, state: 'open' }] }), 1);
+  assert.match(both, /<select data-fp-pr><option value="7">#7 into main<\/option><option value="10" selected>#10 into dev, open<\/option><option value="9">#9 into dev, merged<\/option><\/select>/);
+  assert.match(both, /Their pull request into main is #7\./);
+  // With one pull request there is nothing to switch.
+  assert.equal(T.blockHTML(panel({ devPrs: [] }), 1).includes('data-fp-pr'), false);
+  // The desk asks the backend for that PR and its files, and never makes a review or asks Sonnet for it.
+  const src = read('assets/js/trainer-final-pr.js');
+  assert.match(src, /"&pr=" \+ encodeURIComponent\(d\.devPr\.number\)/);
+  assert.match(src, /var rv = !dev && /);
+  assert.match(src, /if \(!dev && d\.sha && !d\.questions/);
+});
+
 test('AC-FPR-HELD: before 2 PM or while waiting on a fix the desk calls nothing, and a 409 reads in plain words', () => {
   const src = read('assets/js/trainer-final-pr.js');
-  assert.match(src, /if \(d\.sha && !d\.questions && \(!d\.run \|\| d\.run\.open\)\) ask\(/);
+  assert.match(src, /if \(!dev && d\.sha && !d\.questions && \(!d\.run \|\| d\.run\.open\)\) ask\(/);
   assert.match(T.mondayHTML(panel({ questions: null }), false), /Written with the scores once Claude Sonnet runs\./);
   assert.match(T.mondayHTML(panel({ questions: null }), true), /role="status">Writing questions from the changed code…/);
   assert.match(T.HELD.before_cutoff('2026-12-11T19:00:00Z'), /^Scored after 2 PM Friday \([^)]+\), once Codex fixes are in\.$/);

@@ -248,15 +248,34 @@
     return '<p class="dk-muted">' + esc(err || "Written with the scores once Claude Sonnet runs.") + "</p>";
   }
 
+  /* Which pull request is showing (Charles, Dec 10: "can we just have the same view on a non-dev PR just
+     mention there's no need for review as it's not to main"). Backend PR 94: d.view is "final" or "dev". */
+  var DEV_WORD = { merged: "merged", open: "open", closed: "closed" };
+  function pickHTML(d) {
+    var opts = [];
+    if (d.pr && d.pr.number && d.pr.state !== "missing") opts.push({ n: d.pr.number, w: "#" + d.pr.number + " into main" });
+    (d.devPrs || []).slice().sort(function (a, b) { return b.number - a.number; }).forEach(function (p) { opts.push({ n: p.number, w: "#" + p.number + " into dev, " + (DEV_WORD[p.state] || p.state) }); });
+    if (opts.length < 2) return "";
+    var cur = d.view === "dev" && d.devPr ? d.devPr.number : d.pr && d.pr.number;
+    return '<label class="fp-pick"><span class="vh">Pull request</span><select data-fp-pr>' + opts.map(function (o) {
+      return '<option value="' + esc(o.n) + '"' + (o.n === cur ? " selected" : "") + ">" + esc(o.w) + "</option>";
+    }).join("") + "</select></label>";
+  }
+  function devNote(d, cur) {
+    var main = d.pr && d.pr.number && d.pr.state !== "missing" ? "Their pull request into main is #" + esc(d.pr.number) + "." : d.week >= cur ? "Their pull request into main is due Friday at 12:00 PM." : "There was no pull request into main this week.";
+    return '<p class="fp-devnote" role="note"><b>Into dev, not main, so it needs no review.</b> ' + main + "</p>";
+  }
+
   function blockHTML(d, cur, l) {
     var pr = d.pr;
     var fork = d.fork && d.fork.reason ? '<p class="dk-muted">' + esc(failWord(d.fork.reason)) + "</p>" : "";
-    if (!pr || pr.state === "missing") {
+    var isDev = d.view === "dev" && d.devPr;
+    if (!isDev && (!pr || pr.state === "missing")) {
       var other = pr && pr.otherMain ? " " + plural(pr.otherMain, "other pull request", "other pull requests") + " into main, not counted." : "";
-      return '<div class="ld-blk fp fp8"><p class="dk-muted fp-sub">Week ' + esc(d.week) + " pull request into main.</p>" + fork + '<p class="dk-muted">' + (d.week >= cur ? "No pull request from dev into main yet. It’s due Friday at noon." : "No pull request from dev into main for this week.") + esc(other) + "</p></div>";
+      return '<div class="ld-blk fp fp8"><p class="dk-muted fp-sub">Week ' + esc(d.week) + " pull request into main.</p>" + fork + '<p class="dk-muted">' + (d.week >= cur ? "No pull request yet this week. The one into main is due Friday at 12:00 PM." : "No pull request into main for this week.") + esc(other) + "</p></div>";
     }
     var r = d.run || {};
-    var sub = "Week " + esc(d.week) + " pull request into main, #" + esc(pr.number) + ", " + esc((WORD[pr.state] || String(pr.state)).toLowerCase()) + "." + (r.dueAt ? " Due " + esc(dueWord(r.dueAt)) + "." : "") +
+    var sub = isDev ? "Week " + esc(d.week) + " pull request into dev, #" + esc(d.devPr.number) + (d.devPr.title ? ", " + esc(d.devPr.title) : "") + ", " + esc(DEV_WORD[d.devPr.state] || d.devPr.state) + "." : "Week " + esc(d.week) + " pull request into main, #" + esc(pr.number) + ", " + esc((WORD[pr.state] || String(pr.state)).toLowerCase()) + "." + (r.dueAt ? " Due " + esc(dueWord(r.dueAt)) + "." : "") +
       (r.prLate ? ' <b class="late">Opened after the noon deadline.</b>' : "") + (r.fixLate ? ' <b class="late">Fix pushed after 2 PM.</b>' : "");
     var files = d.files || null, left, count = "";
     if (!files) left = '<p class="dk-muted">Loading the files…</p>';
@@ -270,11 +289,12 @@
         alsoHTML({ also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) });
     }
     var stg = stageOf(d);
-    var right = '<section class="fp-sec">' + ticketsHTML(d) + "</section>" +
-      '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + "</section>" +
-      '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>' +
+    var right = '<section class="fp-sec">' + ticketsHTML(d) + "</section>" + (isDev
+      ? '<section class="fp-sec">' + codexHTML(d.codex, null) + '</section><section class="fp-sec"><p class="dk-muted">Code quality, your review and the Monday questions are for the pull request into main.</p></section>'
+      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + "</section>" +
+      '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
-    return '<div class="ld-blk fp fp8"><p class="dk-muted fp-sub">' + sub + "</p>" + fork +
+    return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
       '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Changed files</h3>' + count + "</div>" + left + "</div>" +
       '<div class="fp-col fp-side" role="region" aria-label="Review">' + right + "</div></div></div>";
   }
@@ -748,21 +768,24 @@
     return { path: path };
   }
   /* Draw the block for one learner into box. cur = the cohort's week today. */
-  function mount(box, l, api, cur, week) {
+  function mount(box, l, api, cur, week, pr) {
     if (!box || !api || !l) return;
     var doc = box.ownerDocument || root.document, wk = week || cur || 1;
     var q = "?id=" + encodeURIComponent(l.id) + "&week=";
     box.innerHTML = '<p class="dk-muted">Reading their pull requests…</p>';
     var seq = (box._fpSeq = (box._fpSeq || 0) + 1);
     wireBox(box);
-    call(api, "/trainer/learner/final-pr" + q + wk).then(function (res) {
+    call(api, "/trainer/learner/final-pr" + q + wk + (pr ? "&pr=" + encodeURIComponent(pr) : "")).then(function (res) {
       if (box._fpSeq !== seq) return;
       if (!res || !res.ok || !res.data) { box.innerHTML = '<p class="dk-muted">' + (res && res.status === 403 ? "That learner isn’t in your cohorts." : "Couldn’t load their final PR (" + esc((res && res.data && res.data.error) || (res ? res.status : "no answer")) + ").") + "</p>"; return; }
       var d = res.data;
       d.learnerId = l.id;
       box.innerHTML = blockHTML(d, cur || d.week);
-      var rv = d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box) : null;
-      var base = "/trainer/learner/final-pr/file" + q + d.week;
+      var dev = d.view === "dev" && d.devPr;
+      var sel = box.querySelector("[data-fp-pr]");
+      if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
+      var rv = !dev && d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box) : null;
+      var base = "/trainer/learner/final-pr/file" + q + d.week + (dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
       var rows = Array.prototype.slice.call(box.querySelectorAll(".files > .fr"));
       var counter = box.querySelector("[data-fp-seen-n]");
       function pathOf(li) { return li.querySelector(".vw").getAttribute("data-path"); }
@@ -808,10 +831,11 @@
       box._fp = { d: d, rows: rows, setOpen: setOpen };
       if (rows.length) setOpen(rows[0]);
       if (rv) wireReview(box, l, api, d, q, rv);
+      else if (dev) { /* a PR into dev: nothing to post */ }
       else { var rb = box.querySelector("#fp-rv"); if (rb) rb.innerHTML = '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>'; }
       // First open of a PR with no questions yet: write them once (kept per commit by the backend), with the
       // scores. Only when the run is open (backend runState): before 2 PM or while waiting on a fix, nothing is called.
-      if (d.sha && !d.questions && (!d.run || d.run.open)) ask(box, l, api, d, q, false);
+      if (!dev && d.sha && !d.questions && (!d.run || d.run.open)) ask(box, l, api, d, q, false);
     });
   }
   /* One set of listeners per box (it can be mounted again): counts that open their list, score rings, and

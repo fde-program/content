@@ -189,6 +189,11 @@
 .fp8 .hrow .dk-muted { font-size: var(--t-label); }
 /* Left: files */
 .fp8 .files { list-style: none; margin: 0; padding: 0; }
+/* Which pull request, and the note on one into dev (trainer-final-pr.js pickHTML, devNote). */
+.fp8 .fp-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.fp8 .fp-pick select { font: inherit; font-size: var(--t-label); min-height: 36px; padding: 0 8px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); }
+.fp8 .fp-devnote { margin: 0 0 6px; font-size: var(--t-small); color: var(--text-muted); }
+.fp8 .fp-devnote b { color: var(--degraded); font-weight: 650; }
 .fp8 .fr { border-top: 1px solid var(--hairline); }
 .fp8 .fr:last-child { border-bottom: 1px solid var(--hairline); }
 .fp8 .fr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 44px; align-items: center; gap: 12px; min-height: 48px; }
