@@ -349,3 +349,13 @@ test('AC-TDESK-D4: the desk head goes straight to "Where everyone is", and the l
   assert.match(css, /\.dk-dlg\.dk-full \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\); max-height: calc\(100dvh - 48px\); padding: 0; overflow: hidden; \}/);
   assert.match(css, /scrollbar-gutter: stable;/);
 });
+
+test('AC-TDESK-D4b: phone fixes from the PR 213 screenshots: section heading wraps, tabs wrap, close stays on the name line; filter and board use draft 4 words', () => {
+  const css = read('next/trainer.css');
+  assert.match(css, /#ov-sec-h \{ white-space: normal; width: 9rem; min-width: 9rem; \}/);
+  assert.match(css, /\.ld \.tabs \{ display: flex;[^\n]*\n(?:.*\n){4}@media \(max-width: 639px\) \{ \.ld \.tabs \{ flex-wrap: wrap; overflow-x: visible; \} \}/);
+  assert.match(css, /\.ld-head \{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; \}/);
+  assert.doesNotMatch(css, /#dk-repo \{ min-height/);
+  assert.match(page, /<label class="fl">Tickets<select id="ovf-work">/);
+  assert.match(read('assets/js/trainer-desk.js'), />Where everyone is' \+/);
+});

@@ -339,7 +339,7 @@
     var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
     var hol = ((g.c && g.c.holidays) || []);
     var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
-    var h = '<h3 class="dk-h3" id="' + hid + '">Pace map' + (title ? " · " + title : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
+    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? " · " + title : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
     // Weeks 1 and 2: everyone in this column has no day finished yet, so it is a plain column, not "behind".
     var early = weeks[0] === 1;
     if (below.length) h += '<div class="dk-col ' + (early ? "dk-none" : "dk-below") + '"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh">' +

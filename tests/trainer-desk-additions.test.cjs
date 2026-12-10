@@ -123,7 +123,7 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   D.render();
   assert.match(el.innerHTML, /<select id="dk-cohort"><option value="__all" selected>All cohorts<\/option><option value="C12">Cohort 12<\/option><option value="C13">Cohort 13<\/option><\/select>/);
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
-  assert.match(el.innerHTML, /Pace map · Cohort 12/, 'one pace map per cohort with dates');
+  assert.match(el.innerHTML, /Where everyone is · Cohort 12/, 'one board per cohort with dates (draft 4 title)');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
   assert.match(el.innerHTML, /Needs you <span class="dk-cnt">1<\/span>/, 'one Needs you across cohorts');
   assert.equal(D.groups().length, 2);
