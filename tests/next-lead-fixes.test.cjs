@@ -43,7 +43,10 @@ test("AC-LEADFIX-4: Requirements dates follow the week shown, and a Monday befor
   assert.equal(new Date(r1.ask).getDate(), 7, "Week 1's ask is Mon Dec 7, not Mon Nov 30");
   const due = new Date(r1.due);
   assert.equal(due.getDay(), 5, "delivered on Friday"); assert.equal(due.getDate(), 11, "Fri Dec 11");
-  assert.equal(due.getHours() * 60 + due.getMinutes(), 23 * 60 + 59, "by 11:59 PM, the PR to the fork's main");
+  assert.equal(due.getHours() * 60 + due.getMinutes(), 12 * 60, "by noon, the PR to the fork's main (Charles, Dec 10)");
+  const fix = new Date(r1.fix), demo = new Date(r1.demo);
+  assert.equal(fix.getDate(), 11); assert.equal(fix.getHours() * 60 + fix.getMinutes(), 14 * 60, "Codex fixes by about 2 PM");
+  assert.equal(demo.getDay(), 1); assert.equal(demo.getDate(), 14); assert.equal(demo.getHours() * 60 + demo.getMinutes(), 10 * 60 + 30, "client demo Monday at 10:30 AM");
   assert.equal(r1.step, "ask");
   const r2 = t.rhythm(monEarly, 2);
   assert.equal(new Date(r2.ask).getMonth(), 11); assert.equal(new Date(r2.ask).getDate(), 14, "Week 2's ask is Mon Dec 14");
@@ -51,11 +54,15 @@ test("AC-LEADFIX-4: Requirements dates follow the week shown, and a Monday befor
   assert.equal(new Date(t.rhythm(new Date(2026, 11, 16, 12).getTime(), 1).ask).getDate(), 7, "Week 1 stays on Dec 7 when viewed later");
 });
 
-test("AC-LEADFIX-6: Requirements say delivery is Friday night, the PR to the fork's main", () => {
+test("AC-LEADFIX-6: Requirements say delivery is Friday at noon, the PR to the fork's main, with Codex fixes by about 2 PM and a Monday 10:30 AM demo", () => {
   const html = read("client-lead.html");
   assert.doesNotMatch(html, /Next Monday|Deliver by Monday/);
   assert.match(html, /data-date="due">Friday<\/span><b>Delivery: PR to your fork’s main<\/b>/);
-  assert.match(html, /Deliver by Friday night<\/h4>/);
+  assert.match(html, /Deliver by Friday noon<\/h4>/);
+  assert.doesNotMatch(html, /Friday night|11:59/);
+  assert.match(html, /<b>Friday by noon:<\/b>/);
+  assert.match(html, /<b>Friday by about 2 PM:<\/b> push your fixes for what Codex found\./);
+  assert.match(html, /<b>Monday at 10:30 AM:<\/b> demo that pull request to your client\./);
 });
 
 test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {

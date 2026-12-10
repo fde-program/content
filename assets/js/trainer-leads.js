@@ -131,6 +131,19 @@
     return fallback;
   }
 
+  /* Review tickets again: the server's own sentence for a refusal, else the usual wording. */
+  function reviewAgainWord(res) {
+    var d = res && res.data;
+    if (d && typeof d.message === "string" && d.message && d.message.length < 200) return d.message + " Nothing changed.";
+    return failWord(res, "That didn't run. Nothing changed.");
+  }
+  function reviewAgainDone(d, lead) {
+    var n = d && typeof d.ticketReviews === "number" ? d.ticketReviews : 0;
+    var v = n === 1 ? "1 verdict" : n + " verdicts";
+    if (d && d.held) return lead + "'s reply was held for review, so the learner gets no message. " + v + " saved.";
+    return v + " saved. " + lead + "'s reply lands like an email, in 30 to 60 minutes.";
+  }
+
   async function call(api, path, body) {
     try {
       return await api(path, body ? { method: "POST", body: JSON.stringify(body) } : undefined);
@@ -255,6 +268,35 @@
       pb.addEventListener("click", function () { act("/trainer/leads/pause", { id: id, paused: !paused }, paused ? "The lead is answering again." : "The lead is paused.", pb); });
       pr.append(pw, pb);
       blk.appendChild(pr);
+
+      /* review tickets again (fde-backend PR 101, Dec 10): the lead answers the learner's newest ticket email
+         again, reading their fork, and saves verdicts. Runs once per email; the server refuses everything else. */
+      /* Only Week 1 has the lead review tickets; from Week 2 a stakeholder does, and the server refuses. */
+      if (Number(c.week) === 1) {
+      var ln = leadName(c.week);
+      var rr = el(doc, "div", "row-acts tl-pause");
+      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again, or the rest: every ticket in their folder with no verdict yet. Any reply lands like an email.");
+      /* folder: true (fde-backend, Dec 10): the newest email that links the whole ticket folder, skipping tickets
+         that already have a verdict. Refused once every ticket has one. */
+      var reviewBtn = function (label, folder, ask) {
+        var b = btn(null, label);
+        b.addEventListener("click", async function () {
+          var w = doc.defaultView;
+          if (w && typeof w.confirm === "function" && !w.confirm(ask)) return;
+          b.disabled = true;
+          say("Asking " + ln + "…");
+          var res = await call(api, "/trainer/leads/review-tickets", folder ? { id: id, folder: true } : { id: id });
+          if (!res.ok) { say(reviewAgainWord(res), "bad"); b.disabled = false; return; }
+          say(reviewAgainDone(res.data, ln), "good");
+          await load(true);
+        });
+        return b;
+      };
+      var rb = reviewBtn("Review tickets again", false, ln + " will read " + name + "'s newest ticket email and fork again, and " + name + " will see the verdicts. Go ahead?");
+      var rb2 = reviewBtn("Review the rest", true, ln + " will read " + name + "'s ticket folder email and fork again and review only tickets with no verdict yet. " + name + " will see the verdicts. Go ahead?");
+      rr.append(rw, rb, rb2);
+      blk.appendChild(rr);
+      }
 
       /* open escalations: the reason and the system's own line, never a message */
       var openEsc = escs.filter(function (e) { return e && e.status === "open"; });
@@ -526,6 +568,6 @@
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
     counts: counts,
-    _test: { counts: counts, summarize: summarize, tickets: tickets, leadName: leadName, bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
+    _test: { counts: counts, summarize: summarize, tickets: tickets, leadName: leadName, bannerLink: bannerLink, failWord: failWord, reviewAgainWord: reviewAgainWord, reviewAgainDone: reviewAgainDone, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);
