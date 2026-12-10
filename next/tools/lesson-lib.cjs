@@ -399,6 +399,8 @@ function readLesson(html, from, current, opts) {
     seq,
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
+    // Week 2 on (Charles, Dec 10): guidance questions in place of the deliverable list, never required steps
+    weigh: listItems((x) => has(x, "weigh-list")),
     deepDives, progress, closures,
     quiz: runData(html, "QUIZ", html) || opts.quiz || null,
     sources: sources(html, from),

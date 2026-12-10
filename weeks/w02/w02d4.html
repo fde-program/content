@@ -345,15 +345,13 @@
       <li>Explain LLM-as-judge scoring and why the cheaper NLI classifier (HHEM) exists</li>
       <li>Use the seven failure points to name a RAG failure and distinguish a retrieval miss (FP1/FP2) from a generation extraction failure (FP4)</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add an <code>EVAL.md</code> to your RAG project</li>
-      <li><b>①</b> the metric you'd report first for your use case, and why (faithfulness vs recall)</li>
-      <li><b>②</b> one failure you've seen, mapped to a numbered failure point (FP1–FP7)</li>
-      <li><b>③</b> the pass threshold you'd set for faithfulness, and the client reason behind it</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>When an answer is wrong, how would you tell whether retrieval missed or the model misread what it found?</li>
+      <li>Which hurts the client more, no answer or a confident wrong one? That sets which number you report first and how strict the bar is.</li>
+      <li>Who at the client would agree to a pass bar, and what would they need to see before they trust it?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 5. Today you learned to measure the pipeline; the eval set you start here is the
-    artifact that lets you prove every later change made the system better, not just different.</p>
+    <p class="goals-foot">Bring your answers to Day 5, where you build the harness that measures the pipeline.</p>
   </div>
 </div>
 

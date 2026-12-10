@@ -507,15 +507,13 @@
       <li>Pick stdio vs Streamable HTTP, read a capability negotiation, and enforce human-in-the-loop consent</li>
       <li>Define confidence bands, escalation paths, retry/idempotency policy, and an inert Python MCP boundary lab</li>
     </ul>
-    <div class="ma-k">Deliverable: commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> one integration you'd expose as an MCP server instead of bespoke glue, and why</li>
-      <li><b>②</b> one tool you'd gate with mandatory human consent, and the worst case if you didn't</li>
-      <li><b>③</b> one place you'd use <code>isError</code> so the model can self-correct instead of failing</li>
-      <li><b>④</b> the low/propose/read confidence bands, escalation owner, and idempotency rule for that synthetic tool</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>Which client system is worth wrapping once as an MCP server instead of writing custom glue?</li>
+      <li>Which tool should never run without a person saying yes, who is that person, and what is the worst case if it ran anyway?</li>
+      <li>When a tool fails, what should the model see so it can recover instead of guessing?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 3, where these tool-calling foundations meet the agent frameworks (LangChain,
+    <p class="goals-foot">Bring your answers to Day 3, where these tool-calling foundations meet the agent frameworks (LangChain,
     OpenAI, CrewAI and Microsoft) that run the loop and add middleware around it.</p>
   </div>
 </div>

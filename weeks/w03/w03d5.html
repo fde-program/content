@@ -470,14 +470,11 @@ agent = create_agent(model, tools)         # drop them straight in</pre>
       <li>Return typed output via <code>response_format</code>, and bridge real tools in with <code>MCPAdapter</code> over the right transport</li>
       <li>Define success metrics, replay evidence, structured logs, and failure attribution for the walkthrough</li>
     </ul>
-    <div class="ma-k">Deliverable — solo insurance brownfield</div>
-    <ul class="deliv-list check">
-      <li>Add a <code>PRODUCTION_AGENT.md</code></li>
-      <li><b>①</b> a <code>create_agent</code> sketch for your project's use case (model, tools, system prompt)</li>
-      <li><b>②</b> the middleware stack you'd attach, with one sentence per piece on the risk it covers</li>
-      <li><b>③</b> the Pydantic <code>response_format</code> your agent returns, and which MCP transport each tool server would use and why</li>
-      <li><b>④</b> eval suite, trace/log sample, failure-attribution table, Claude Code hooks retro, walkthrough, and executive/technical readouts</li>
-      <li><b>⑤</b> feedback plus one revision; state explicitly that no provider call or deployment occurred</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>What would have to be true before you'd put this agent in front of the client's staff?</li>
+      <li>Which risk does each layer around the model cover, and which risk is still uncovered?</li>
+      <li>When the agent gets something wrong, how would you find the step that caused it?</li>
     </ul>
     <p class="goals-foot">This closes Week 3. You've gone from "what is an agent" to "here is a governed single agent I'd
     put in front of a client." Next week the loop becomes the building block for multi-agent systems — but the governance

@@ -436,15 +436,13 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
       <li>Choose between HNSW and IVFFlat on the recall / build-time / memory triangle, and tune <code>ef_search</code></li>
       <li>Spot the pgvector storage-vs-index dimensionality trap and apply both fixes (halfvec or shorten)</li>
     </ul>
-    <div class="ma-k">Deliverable: commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> the embedding model + dimensionality you'd pick for your project, with the cost rationale</li>
-      <li><b>②</b> the similarity metric you'd set at index creation, and why</li>
-      <li><b>③</b> the vector store you'd run, and one limit it imposes on your dimensionality choice</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>What does a longer vector buy on this corpus, and is it worth the storage and a full re-embed if you change your mind later?</li>
+      <li>Which limits of the store you would run shape the choice before quality does?</li>
+      <li>What would you tell the client it costs each month, and what number would make you change course?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 3, where we turn this geometry into real retrieval strategies: dense vs sparse,
-    hybrid fusion, and re-ranking.</p>
+    <p class="goals-foot">Bring your answers to Day 3, where we turn this geometry into real retrieval strategies: dense vs sparse, hybrid fusion, and re-ranking.</p>
   </div>
 </div>
 

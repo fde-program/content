@@ -588,18 +588,11 @@ resp = model.call(prompt)"
       <li>Apply the three lenses (what must be <em>structured</em>, <em>deterministic</em> and <em>grounded</em>) to turn any "can the AI just..." into a buildable spec</li>
       <li>Use the same three lenses as a triage tool: a flaky output is a determinism gap, a hallucination a grounding gap, a parse error a structure gap</li>
     </ul>
-    <div class="ma-k">Deliverable: add to your <code>NOTES.md</code></div>
-    <ul class="deliv-list check">
-      <li>Take one real-sounding extraction or classification task</li>
-      <li><b>①</b> write the engineered prompt with all five parts labeled: system prompt, an example or two, a reasoning instruction (only if the task needs it), a delimited user slot, and an output schema</li>
-      <li><b>②</b> three eval inputs you'd test it against, with at least one ugly edge case</li>
-    </ul>
-    <ul class="deliv-list check">
-      <li>Take any real-sounding vague ask (yours, or today's solicitation example)</li>
-      <li><b>①</b> the field list you'd extract, written as a JSON schema (names + types + which are required/nullable)</li>
-      <li><b>②</b> one sentence each: what must be <em>structured</em>, what must be <em>deterministic</em>, what must be <em>grounded</em></li>
-      <li><b>③</b> three eval inputs you'd test it against, with at least one ugly edge case</li>
-      <li><b>Project:</b> build the quick demo from your tickets: give it a claim and its policy, ask it questions, and see what it says</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>In a vague client ask, what must come back structured, what must come back the same every time, and what must point to its source?</li>
+      <li>What is the ugliest real input this prompt will meet, and what should it do then?</li>
+      <li>What would make Dana trust what your quick demo says about a claim and its policy?</li>
     </ul>
   </div>
 </div>

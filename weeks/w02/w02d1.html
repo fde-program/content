@@ -309,15 +309,13 @@
       <li>Name the four ingestion stages and pick a chunking strategy with the right size and overlap</li>
       <li>Reason about embedding dimensions, vector indexes, and why hybrid retrieval beats either method alone</li>
     </ul>
-    <div class="ma-k">Deliverable: commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> one knowledge problem you'd solve with RAG, and one you'd solve with fine-tuning, and why</li>
-      <li><b>②</b> a chunk size + overlap you'd start with for your docs, with a one-line justification</li>
-      <li><b>③</b> one place hybrid retrieval (dense + BM25) would beat dense-only for your corpus</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>Which of Juniper Vale's questions need facts the model cannot know, and which need the model to behave differently? That split decides retrieval or fine-tuning before any code.</li>
+      <li>What does a chunk have to hold for a claims supervisor to trust the answer, and what goes wrong when a policy clause is cut in half?</li>
+      <li>Where would an exact term, like a policy form number, matter more than meaning?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 2, where you choose the embedding model and the vector store. Keep building
-    that running engineering journal.</p>
+    <p class="goals-foot">Bring your answers to Day 2, where you choose the embedding model and the vector store.</p>
   </div>
 </div>
 
