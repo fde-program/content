@@ -272,6 +272,19 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .sortl { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-label); color: var(--text-muted); }
 .sortl select { min-height: 36px; }
 .rt-side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: var(--t-label); }
+/* Filter section and logins buttons (roster-cleanup draft 4, canvas Main.dc.html:18-20, 40-43) */
+.rtools-r { display: flex; flex-wrap: wrap; gap: 8px; }
+.filt { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 0 14px; }
+.rtools .filt { padding: 0; }
+.filt .fl { min-width: 150px; }
+.filt-n { margin-left: auto; font-size: var(--t-small); color: var(--text-muted); align-self: center; font-variant-numeric: tabular-nums; }
+.chk { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); min-height: 44px; }
+.addco { display: flex; gap: 8px; align-items: end; }
+.addco .fl { flex: 1; }
+.lg-dlg { width: min(560px, calc(100vw - 32px)); }
+.lg-dlg .dk-dlg-top { margin-bottom: 12px; }
+.lg-dlg .dlg-acts { margin-top: 16px; }
+.lg-dlg h3.mt { margin-top: 20px; }
 .tbl-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); margin-bottom: 16px; }
 .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 .rt th, .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }

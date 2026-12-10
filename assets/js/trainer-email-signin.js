@@ -160,7 +160,10 @@
 
   // ---- Existing logins: the email cell ----
   function emailCell(l) {
-    if (!ON || !l || l.role === "trainer") return "";
+    if (!ON || !l) return "";
+    // Trainer logins sign in with their access code. Email sign-in covers learner and practice logins
+    // (fde-backend EMAIL_SIGNIN_ROLES), so the row says so rather than showing an empty cell.
+    if (l.role === "trainer") return "<span class=\"ei-hint\">Code only</span>";
     if (l.email) {
       return "<span class=\"ei-hint\">" + esc(l.email) + "</span> " +
         "<button class=\"tr-revoke\" type=\"button\" data-email-remove=\"" + esc(l.id) + "\">Remove email</button>";
