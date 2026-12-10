@@ -123,12 +123,17 @@ test('AC-TDESK-7: the roster gets pace, the section ticks and last active from t
   assert.equal(D.rosterInfo({ id: 'c', name: 'E F', role: 'learner', cohort: 'C14', furthestDay: 1 }), null, 'no start date, no pace');
 });
 
-test('AC-TDESK-8: roster filter chips, and Needs you opens the roster filtered (mockup data-filter)', () => {
-  for (const [f, word] of [['all', 'Everyone'], ['behind', 'Behind or inactive'], ['due', 'Weekly work missing']]) {
-    assert.match(page, new RegExp('class="chip" data-ovf="' + f + '" aria-pressed="(true|false)">' + word + '<'), word);
-  }
-  assert.match(page, /<th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">Interview, this week<\/th>/);
-  assert.match(page, /roster: function \(cohort, filter\) \{\n\s+if \(filter === "behind" \|\| filter === "due"\) setOvFilter\(filter\);/);
+// AC-TDESK-8, updated Dec 9 (roster-cleanup draft 4, his "draft looks great"): a filter section in place of the chips.
+test('AC-TDESK-8: roster filter section, and Needs you opens the roster filtered (mockup data-filter)', () => {
+  for (const id of ['ovf-pace', 'ovf-act', 'ovf-iv', 'ovf-work']) assert.match(page, new RegExp('<label class="fl">[A-Za-z ]+<select id="' + id + '">'), id);
+  assert.match(page, /<option value="behind">Behind or inactive<\/option><option value="stuck">Inactive 2\+ days<\/option>/);
+  assert.match(page, /<option value="quiet">Not in the last 60 days<\/option>/);
+  assert.match(page, /<option value="back">A ticket sent back<\/option><option value="none">No tickets yet<\/option>/);
+  assert.match(page, /<label class="chk"><input type="checkbox" id="ovf-hid"> Show hidden learners<\/label>/);
+  assert.match(page, /count\.textContent = "Showing " \+ rows\.length \+ " of " \+ inCohort\.length;/);
+  assert.doesNotMatch(page, /data-ovf=/, 'the old chips are gone');
+  assert.match(page, /<th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">AI interview, this week<\/th>/);
+  assert.match(page, /roster: function \(cohort, filter\) \{\n\s+if \(filter === "behind" \|\| filter === "due"\) setOvFilter\(filter === "due" \? \{ iv: "due" \} : \{ pace: "behind" \}\);/);
   assert.match(page, /deskUpdate\(\);\s+\/\/ the desk first/, 'the roster renders after the desk has the dates');
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /data-roster="behind">' \+ more \+ " more in the roster/);
@@ -176,36 +181,80 @@ test('AC-TDESK-11: the new parts take the mockup look', () => {
 // like how we initially designed ... whenever we're updating pages, we should always be referencing that design."
 // The Roster, Logins and Admin tabs and the learner panel are rebuilt on the mockup's own markup:
 // d/trainer.js renderRoster, renderLogins, renderOwner and drawLearner (fde-program/site-redesign-d).
-test('AC-TDESK-12: Roster is the mockup roster: chips in .rtools, then a .tbl-wrap table.rt whose names open the learner', () => {
-  assert.match(page, /'<div class="rtools">' \+\n\s+'<div class="chips" role="group" aria-label="Show">'/);
+test('AC-TDESK-12: Roster is the mockup roster: a .filt section, then a .tbl-wrap table.rt whose names open the learner', () => {
+  assert.match(page, /'<div class="filt" role="search" aria-label="Filter the roster">' \+/);
   assert.match(page, /'<div class="tbl-wrap">' \+\n\s+'<table class="rt" id="ov-tbl"/);
-  assert.match(page, /<th scope="col">Learner<\/th><th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">Interview, this week<\/th><th scope="col">System design best<\/th><th scope="col">Client work<\/th>/);
+  // Draft 4 drops System design best; Client work adds ticket counts (GET /trainer/ticket-counts, counts only).
+  assert.match(page, /<th scope="col">Learner<\/th><th scope="col">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">AI interview, this week<\/th><th scope="col">Client work<\/th>/);
+  assert.doesNotMatch(page, /System design best|l\.sdBest/);
+  assert.match(page, /'<td>' \+ \(i \? i\.work : na\) \+ ticketWord\(l\) \+ '<\/td><\/tr>'/);
+  assert.match(page, /deskApi\("\/trainer\/ticket-counts\?cohort=" \+ encodeURIComponent\(cohort\) \+ "&week=" \+ encodeURIComponent\(week\)\)/);
+  assert.match(page, /<p class="privacy">Hidden learners keep their login and all their work\. Only the desk stops listing them\.<\/p>/);
   assert.match(page, /class="linkish rname" data-open="/, 'the name is the mockup .rname button');
   assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
 });
 
-test('AC-TDESK-13: Logins is the mockup logins: Add a login and Revoked side by side, then the table with Access', () => {
+// AC-TDESK-13, updated Dec 9 (roster-cleanup draft 4): a filter section and four buttons; Add a login, Invite by email,
+// Revoked and Cohorts open as pop-ups (native dialogs), then the logins table with Access.
+test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, then the table with Access', () => {
   const at = page.indexOf('// ----- Logins panel');
   const logins = page.slice(at, page.indexOf('// ----- Admin panel'));
-  assert.match(logins, /'<div class="cards2">' \+\n\s+'<div class="card"><h2 class="sub-h">Add a login<\/h2>' \+/);
+  assert.match(logins, /'<div class="filt" role="search" aria-label="Filter logins">' \+/);
+  assert.match(logins, /<label class="fl">Role<select id="lgf-role">/);
+  assert.match(logins, /<label class="fl">Last active<select id="lgf-act">/);
+  assert.match(logins, /<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden<\/label>/);
+  const buttons = [...logins.matchAll(/data-lg-open="([\w-]+)"( hidden)?>([^<]+)</g)].map((m) => [m[1], m[3]]);
+  assert.deepEqual(buttons, [['lg-add', 'Add a login'], ['lg-invite', 'Invite by email'], ['lg-revoked', 'Revoked'], ['lg-cohorts', 'Cohorts']]);
+  assert.match(logins, /class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" hidden>/, 'Invite by email hides while email sign-in is off');
+  for (const id of ['lg-add', 'lg-invite', 'lg-revoked', 'lg-cohorts']) {
+    assert.match(logins, new RegExp('<dialog class="dk-dlg lg-dlg" id="' + id + '" aria-labelledby="' + id + '-h">'), id);
+  }
+  assert.ok(logins.indexOf('id="list-tbl"') < logins.indexOf('<dialog'), 'the table sits right under the buttons; the cards live in pop-ups');
+  // The old cards' fields keep their ids inside the pop-ups.
   assert.match(logins, /'<label class="fl">Name<input id="f-name"/);
   assert.match(logins, /id="f-go" type="button">Create code<\/button>/);
-  assert.match(logins, /<h2 class="sub-h">Revoked<\/h2>' \+\n\s+'<p id="rv-msg" class="muted">Nothing revoked\.<\/p><ul class="lst" id="rv-list"><\/ul>'/);
-  assert.ok(logins.indexOf('id="list-tbl"') > logins.indexOf('Revoked'), 'the table comes after the two cards, as in the mockup');
+  assert.match(logins, /<p id="rv-msg" class="muted">Nothing revoked\.<\/p><ul class="lst" id="rv-list"><\/ul>/);
+  assert.match(logins, /<ul class="lst" id="c-list">/);
+  assert.match(logins, /<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num"/);
+  assert.match(logins, /'<div id="ei-card" hidden>' \+/);
+  assert.match(logins, /<h3 class="sub-h mt">Invites not used yet<\/h3>/);
+  assert.match(logins, /<table class="rt" id="ei-tbl"/);
+  // Owner-only "+" beside the cohort selects on Add a login and Invite by email.
+  assert.match(logins, /data-owner-only hidden data-newco="f" aria-expanded="false" aria-label="Add a new cohort">\+<\/button>/);
+  assert.match(logins, /data-owner-only hidden data-newco="ei" aria-expanded="false" aria-label="Add a new cohort">\+<\/button>/);
+  assert.match(page, /const slug = await addCohort\(input\.value, err\);/);
+  // Table: Name, Role, Email (only while email sign-in is on), Last active, Access; it follows the header's cohort.
+  assert.match(logins, /<th scope="col">Name<\/th><th scope="col">Role<\/th><th scope="col" class="ei-col" hidden>Email<\/th><th scope="col">Last active<\/th><th scope="col"><span class="vh">Actions<\/span><\/th>/);
+  assert.match(page, /const inScope = LOGINS\.filter\(l => l\.role === "trainer" \|\| want === "__all" \|\| l\.cohort === want\);/);
   assert.match(page, /class="linkish" data-access="/, 'each row has Access, which opens the learner panel');
   assert.match(page, /window\.FDETrainerDesk\.openLearner\(l\.id, b, null, "access", l\)/);
   assert.doesNotMatch(page, /class="tr-reset" data-id|class="tr-revoke" data-id|class="tr-cohort"/, 'reset, revoke and cohort moved into the Access tab');
-  // AC-TDESK-13, updated Dec 7: Cohorts and Email invites follow trainer-additions.html sections 3 and 4: Cohorts sits beside Add a login and
-  // Revoked, the two invite cards come next, then the logins table.
-  assert.match(logins, /<div class="card"><h2 class="sub-h">Cohorts<\/h2>/);
-  assert.match(logins, /<ul class="lst" id="c-list">/);
-  assert.match(logins, /<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num"/);
-  assert.ok(logins.indexOf('Cohorts</h2>') < logins.indexOf('id="ei-card"'), 'Cohorts comes before the invites');
-  assert.match(logins, /'<div class="cards2" id="ei-card" hidden>' \+\n\s+'<div class="card"><h2 class="sub-h">Invite by email<\/h2>'/);
-  assert.match(logins, /<h2 class="sub-h">Invites not used yet<\/h2>/);
-  assert.match(logins, /<table class="rt" id="ei-tbl"/);
-  assert.ok(logins.indexOf('id="ei-card"') < logins.indexOf('id="list-tbl"'), 'the invites come before the logins table');
-  assert.doesNotMatch(logins, /no mockup page yet|<h2>Cohorts<\/h2>/, 'the old Cohorts and Email cards are gone');
+  assert.doesNotMatch(logins, /class="cards2"|no mockup page yet/, 'the old side-by-side cards are gone');
+  // Closing a pop-up hands focus back to the button that opened it.
+  assert.match(page, /d\.addEventListener\("close", \(\) => \{ if \(d\._opener && d\._opener\.focus\) d\._opener\.focus\(\); \}\);/);
+});
+
+// Hide from the desk (roster-cleanup draft 4; backend draft PR 96 GET /trainer/hidden, POST /trainer/hide). Never deletes.
+test('AC-TDESK-13b: hidden learners leave the roster, pace map and Needs you, and Access can hide or unhide them', () => {
+  assert.match(page, /const r = await deskApi\("\/trainer\/hidden"\);\n\s+if \(!r\.ok \|\| !Array\.isArray\(r\.data\.hidden\)\) return;/);
+  assert.match(page, /deskApi\("\/trainer\/hide", \{ method: "POST", body: JSON\.stringify\(\{ id, hidden: !!hidden \}\) \}\)/);
+  assert.match(page, /\(OV_FILTER\.hid \|\| !HIDDEN\.has\(l\.id\)\)/);
+  const D = freshDesk();
+  const l = { id: 'a', name: 'Ada Byron', role: 'learner', cohort: 'C12', furthestDay: 3, lastActive: '2026-12-10' };
+  const shown = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false, hide: true });
+  assert.match(shown, /<h3 class="mt">Hide from the desk<\/h3><p>Takes them off the roster, the pace map and Needs you\. Their login, progress and records stay as they are/);
+  assert.match(shown, /data-do="hide" data-hidden="0">Hide Ada<\/button>/);
+  const none = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false, hide: false });
+  assert.doesNotMatch(none, /data-do="hide"/, 'no Hide button until the backend answers /trainer/hidden');
+  D._test.state.bridge = { you: () => ({ id: 'me', owner: true }), loginOf: () => null, hideOk: () => true, hidden: (id) => id === 'a' };
+  assert.equal(D._test.accessFor({ id: 'a', role: 'learner' }).hide, true);
+  assert.equal(D._test.accessFor({ id: 't', role: 'trainer' }).hide, false, 'trainer logins are not hidden from the desk');
+  assert.equal(D._test.accessFor({ id: 'me', role: 'learner' }).hide, false, 'no hiding yourself');
+  const back = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false, hide: true });
+  assert.match(back, /<h3 class="mt">Hidden from the desk<\/h3>.*data-do="hide" data-hidden="1">Unhide Ada<\/button>/);
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /l\.role !== "practice" && !isHidden\(l\.id\)/, 'the pace map and Needs you skip hidden learners');
+  assert.doesNotMatch(desk + page, /\/trainer\/hide[^"]*", \{ method: "DELETE"/, 'hiding never deletes');
 });
 
 test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback moved into the learner panel', () => {
@@ -244,8 +293,8 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   assert.doesNotMatch(t, /Roll back reading progress|id="dk-mv"/);
   // What a trainer may do follows the old Logins rules: no change to yourself; only an owner changes a trainer.
   D._test.state.bridge = { you: () => ({ id: 'me', owner: false }), loginOf: (id) => ({ t: { id: 't', role: 'trainer' }, me: { id: 'me', role: 'trainer' } })[id] || null };
-  assert.deepEqual(D._test.accessFor({ id: 'a', role: 'learner' }), { reset: true, move: true, rollback: true, only: false });
-  assert.deepEqual(D._test.accessFor({ id: 't', role: 'trainer' }), { reset: false, move: false, rollback: false, only: false });
+  assert.deepEqual(D._test.accessFor({ id: 'a', role: 'learner' }), { reset: true, move: true, rollback: true, only: false, hide: false });
+  assert.deepEqual(D._test.accessFor({ id: 't', role: 'trainer' }), { reset: false, move: false, rollback: false, only: false, hide: false });
   assert.equal(D._test.accessFor({ id: 'me', role: 'trainer' }).reset, false);
   const desk = read('assets/js/trainer-desk.js');
   for (const route of ['"/trainer/learner/snapshots?id="', '"/trainer/learner/rollback"', '"/auth/reset"', '"/auth/revoke"', '"/auth/set-cohort"']) assert.ok(desk.includes(route), route);

@@ -60,7 +60,9 @@
   function sched() { return schedOf(cohortRec()); }
   function schedFor(slug) { return schedOf(S.cohorts.find(function (c) { return c.slug === slug; }) || null); }
   function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
-  function cohortLearners() { return S.learners.filter(function (l) { return (S.cohort === ALL || l.cohort === S.cohort) && l.role !== "practice"; }); }
+  /* Hidden learners (roster-cleanup draft 4) leave the pace map and Needs you; their records stay as they are. */
+  function isHidden(id) { return !!(S.bridge && S.bridge.hidden && S.bridge.hidden(id)); }
+  function cohortLearners() { return S.learners.filter(function (l) { return (S.cohort === ALL || l.cohort === S.cohort) && l.role !== "practice" && !isHidden(l.id); }); }
   /* One cohort picker (trainer-additions.html section 8): the header select drives the pace map,
      Needs you and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
   var ALL = "__all", UAT = "UAT";
@@ -492,7 +494,8 @@
   function accessFor(l) {
     var b = S.bridge || {}, me = (b.you && b.you()) || {}, lg = (b.loginOf && b.loginOf(l.id)) || l;
     var trainer = lg.role === "trainer", self = !!me.id && lg.id === me.id;
-    return { reset: !self && !(trainer && !me.owner), move: !trainer && !self, rollback: !trainer, only: !!l._loginOnly };
+    var hideOk = !!(b.hideOk && b.hideOk());
+    return { reset: !self && !(trainer && !me.owner), move: !trainer && !self, rollback: !trainer, only: !!l._loginOnly, hide: hideOk && !trainer && !self };
   }
   function cohortWord(slug) { var c = S.cohorts.find(function (x) { return x.slug === slug; }); return c ? (c.label || c.slug) : (slug || "UAT"); }
   function accessHTML(l, acc) {
@@ -507,7 +510,14 @@
       '<button type="button" class="btn btn-outline btn-sm danger" data-do="revoke">Revoke ' + esc(first) + "</button>";
     if (acc.move) h += '<h3 class="' + (acc.reset ? "mt" : "") + '">Cohort</h3><label class="fl">Move to<select id="dk-mv">' +
       (S.bridge && S.bridge.cohortOptions ? S.bridge.cohortOptions(l.cohort) : "") + "</select></label>";
-    if (!acc.reset && !acc.move) h += '<p class="dk-muted">You can’t change this login.</p>';
+    if (acc.hide) {
+      var hid = isHidden(l.id);
+      h += '<h3 class="' + (acc.reset || acc.move ? "mt" : "") + '">' + (hid ? "Hidden from the desk" : "Hide from the desk") + "</h3>" +
+        "<p>" + (hid ? "They’re off the roster, the pace map and Needs you. Unhide to bring them back as they were."
+          : "Takes them off the roster, the pace map and Needs you. Their login, progress and records stay as they are, and you can unhide them any time.") + "</p>" +
+        '<button type="button" class="btn btn-quiet btn-sm" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + (hid ? "Unhide " : "Hide ") + esc(first) + "</button>";
+    }
+    if (!acc.reset && !acc.move && !acc.hide) h += '<p class="dk-muted">You can’t change this login.</p>';
     return h + '<p class="dk-muted" id="dk-acc-msg" role="status" aria-live="polite"></p></div></div>';
   }
   /* Delete their data, the last block on Access (trainer-additions.html section 6; learner-panel-draft.html,
@@ -790,6 +800,17 @@
       hide(d);
       if (S.bridge.reloadLogins) S.bridge.reloadLogins();
       if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+    });
+    var hd = d.querySelector('[data-do="hide"]');
+    if (hd) hd.addEventListener("click", async function () {
+      var hiding = hd.getAttribute("data-hidden") !== "1";
+      hd.disabled = true;
+      var r = S.bridge.setHidden ? await S.bridge.setHidden(l.id, hiding) : { ok: false, error: "unavailable" };
+      hd.disabled = false;
+      if (!r.ok) { say("Could not " + (hiding ? "hide" : "unhide") + " them (" + (r.error || "error") + ")."); return; }
+      hd.setAttribute("data-hidden", hiding ? "1" : "0");
+      hd.textContent = (hiding ? "Unhide " : "Hide ") + String(l.name || "").split(" ")[0];
+      say(hiding ? "Hidden. Tick Show hidden learners on the roster to see them." : "Back on the desk.");
     });
     var mv = d.querySelector("#dk-mv");
     if (mv) mv.addEventListener("change", async function () {

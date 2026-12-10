@@ -199,6 +199,14 @@ test('desk: the email card ships hidden and the page loads its script', () => {
   assert.equal(desk.emailCell({ id: 'x', role: 'learner', email: 'a…@example.test' }), '', 'no email cell while off');
 });
 
+// Dec 9: Bryan is a trainer; trainer logins sign in by code (backend EMAIL_SIGNIN_ROLES covers learner and practice),
+// so their row says "Code only" instead of an empty cell with no reason.
+test('desk: a trainer row says Code only while email sign-in is on', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'trainer-email-signin.js'), 'utf8');
+  assert.match(src, /if \(l\.role === "trainer"\) return "<span class=\\"ei-hint\\">Code only<\/span>";/);
+  assert.equal(desk.emailCell({ id: 't', role: 'trainer' }), '', 'still nothing while email sign-in is off');
+});
+
 test('desk: the confirm before sending lists every name and full address, and the cohort', () => {
   const t = desk.confirmText([{ name: 'Ada Synthetic', email: 'ada@example.test' }, { name: 'Bea Synthetic', email: 'bea@example.test' }], '2480');
   assert.match(t, /Send a sign-in link to 2 people\?/);
