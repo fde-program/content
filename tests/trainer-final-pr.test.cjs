@@ -146,7 +146,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
     '.fp8 .addc { visibility: hidden;', 'background: #0969da;', '.fp8 .addc { background: #4493f8; }',
     '.fp8 .tks[data-focus] > li:not([data-on]) { opacity: 0.38; }',
     '.fp8 .pop { display: none; position: absolute; top: 100%; left: -8px; z-index: 5; width: 22rem;',
-    '.fp8 .fnd li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; }',
+    '.fp8 .fnd li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; }', // draft 8 has 8px; 16px fits the Codex check marks (Charles, Dec 10 8:04 PM)
     '.fp8 .need b { color: var(--degraded); }', '.fp8 .gauge .gd[data-down] { color: var(--fault); }',
     '.fp8 .fr-tk, .fp8 .fr-done { display: none; }']) assert.ok(css.includes(r), r);
   for (const old of ['.prline', '.fl2', '.fv .hk', '.fv-bar .nav', '.fv .lc-note', '.fp-rv .rv-', '.fp-q ', '.fp-run', '.cx-fs', '.fp .ck', '.fp-wk']) assert.ok(!css.includes(old), 'old rule gone: ' + old);
@@ -252,6 +252,28 @@ test('AC-FPR-CX: Codex counts open their findings, each jumps to its line; empty
   assert.match(T.codexHTML({ error: 'rate_limited' }), /Couldn’t read Codex’s review just now\./);
   assert.match(T.codexHTML({ status: 'not_reviewed' }), /Codex hasn’t reviewed it yet\./);
   assert.match(T.codexHTML({ status: 'limited' }), /Codex hit its limit on this pull request\./);
+});
+
+test('AC-FPR-CK: after the Sonnet run each Codex finding shows a green check, yellow dash or red X; before it, the severity dot', () => {
+  const before = T.codexHTML(cx(), null);
+  assert.doesNotMatch(before, /class="ck"/, 'no mark before the Sonnet pass');
+  assert.match(before, /<li data-s="major"><i class="dot"><\/i><span title="Reads &lt;all&gt; into memory">/);
+  const checks = [
+    { severity: 'minor', path: null, line: null, text: 'General note', status: 'mitigated', why: 'Now only logs <b>it</b>.' },
+    { severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', status: 'addressed', why: 'Streams the file now.' },
+  ];
+  const h = T.codexHTML(cx(), checks);
+  assert.match(h, /<li data-s="major"><span class="ck" data-ck="addressed" role="img" aria-label="Addressed: Streams the file now\." title="Addressed: Streams the file now\."><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8\.5l3\.2 3L13 4\.5"\/><\/svg><\/span><span title="Reads &lt;all&gt; into memory">Reads &lt;all&gt; into memory<\/span>/, 'check, then the finding sentence beside it');
+  assert.match(h, /<li data-s="minor"><span class="ck" data-ck="mitigated" role="img" aria-label="Mitigated: Now only logs &lt;b&gt;it&lt;\/b&gt;\."/, 'matched by sentence when there is no file or line; reason escaped');
+  const x = T.codexHTML(cx(), [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', status: 'untouched', why: '' }]);
+  assert.match(x, /data-ck="untouched" role="img" aria-label="Untouched" title="Untouched"><svg[^>]*><path d="M4 4l8 8M12 4l-8 8"\/>/);
+  assert.match(x, /<li data-s="minor"><i class="dot"><\/i>/, 'a finding Sonnet did not rate keeps its dot');
+  assert.doesNotMatch(T.codexHTML(cx(), [{ severity: 'major', path: 'src/intake/form.py', line: 40, status: 'fixed' }]), /class="ck"/, 'unknown status shows nothing');
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /\.fp8 \.ck\[data-ck="addressed"\] \{ color: var\(--healthy\); \}/);
+  assert.match(css, /\.fp8 \.ck\[data-ck="mitigated"\] \{ color: var\(--degraded\); \}/);
+  assert.match(css, /\.fp8 \.ck\[data-ck="untouched"\] \{ color: var\(--fault\); \}/);
+  assert.match(read('assets/js/trainer-final-pr.js'), /codexHTML\(d\.codex, d\.codexChecks\)/, 'the panel passes the backend checks in');
 });
 
 test('AC-FPR-RUN: the review moves through draft 8’s three views: form, waiting on their update, approval needed', () => {

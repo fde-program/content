@@ -168,7 +168,28 @@
      Codex's sentences are shown as text only. */
   var SEV = { major: "Major", unrated: "No priority", minor: "Minor" };
   var SEV_W = { major: "major", minor: "minor", unrated: "without a priority" };
-  function codexHTML(c) {
+  /* Sonnet's check on each finding (backend codexChecks, Charles Dec 10 8:04 PM): a green
+     check when addressed, a yellow dash when mitigated, a red X when untouched. Before the
+     Sonnet run there is no check, and the row keeps its severity dot. Matched by file, line
+     and severity, then by the finding's sentence. */
+  var CHK = {
+    addressed: { label: "Addressed", svg: '<path d="M3 8.5l3.2 3L13 4.5"/>' },
+    mitigated: { label: "Mitigated", svg: '<path d="M4 8h8"/>' },
+    untouched: { label: "Untouched", svg: '<path d="M4 4l8 8M12 4l-8 8"/>' }
+  };
+  function checkOf(f, checks) {
+    if (!Array.isArray(checks)) return null;
+    var hit = checks.filter(function (k) { return k && k.path === f.path && (k.line || null) === (f.line || null) && k.severity === f.severity; })[0] ||
+      checks.filter(function (k) { return k && k.text && k.text === f.text; })[0];
+    return hit && CHK[hit.status] ? hit : null;
+  }
+  function markHTML(k) {
+    if (!k) return '<i class="dot"></i>';
+    var m = CHK[k.status], why = String(k.why || "").trim();
+    return '<span class="ck" data-ck="' + k.status + '" role="img" aria-label="' + esc(m.label + (why ? ": " + why : "")) + '" title="' + esc(m.label + (why ? ": " + why : "")) + '">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + m.svg + "</svg></span>";
+  }
+  function codexHTML(c, checks) {
     var top = "<h3>Codex review</h3>";
     if (!c) return top + '<p class="dk-muted">Shows here once their fork can be read.</p>';
     if (c.error) return top + '<p class="dk-muted">Couldn’t read Codex’s review just now.</p>';
@@ -181,7 +202,7 @@
       if (sev === "unrated" && !n) return "";
       var rows = list.map(function (f) {
         var at = f.path ? baseName(f.path) + (f.line ? " " + f.line : "") : "";
-        return '<li data-s="' + sev + '"><i class="dot"></i><span title="' + esc(f.text || "") + '">' + esc(f.text || "") + "</span>" +
+                return '<li data-s="' + sev + '">' + markHTML(checkOf(f, checks)) + '<span title="'  + esc(f.text || "") + '">' + esc(f.text || "") + "</span>" +
           (at ? '<button type="button" class="linkish" data-fp-jump="' + esc(f.path) + '" data-line="' + esc(f.line || "") + '">' + esc(at) + "</button>" : "<span></span>") + "</li>";
       }).join("");
       var id = "fp-cx-" + sev;
@@ -648,7 +669,7 @@
     var pushed = stg.final && stg.pushedAt ? " " + esc(name) + " pushed their update on " + esc(when(stg.pushedAt)) + "." : "";
     return (stg.final ? '<p class="need"><b>Approval needed.</b>' + pushed + " This is the final round.</p>" : "") +
       '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>" +
-      '<div class="pair"><div>' + codexHTML(d.codex) + '</div><div data-rv-lc>' + reviewListHTML(st) + "</div></div>" +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '</div><div data-rv-lc>' + reviewListHTML(st) + "</div></div>" +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
