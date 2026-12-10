@@ -221,7 +221,7 @@
 .fp8 .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }
 .fp8 .seg button:disabled { opacity: .45; cursor: default; }
 .fp8 .mark[aria-pressed="true"] { color: var(--healthy); }
-.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); max-height: max(20rem, calc(100dvh - 320px)); overflow: auto; overscroll-behavior: contain; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; tab-size: 4; }
+.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); overflow-x: auto; overflow-y: hidden; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; tab-size: 4; }
 .fp8 .fv-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fp8 .code-in { display: grid; min-width: 100%; width: max-content; }
 .fp8 .ln { display: grid; grid-template-columns: 3.6em 1.4em minmax(0, 1fr); white-space: pre; }
@@ -233,8 +233,6 @@
 .fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }
 .fp8 .ln[data-k="del"] { background: color-mix(in srgb, var(--fault) 9%, transparent); }
 .fp8 .fold { display: block; width: 100%; box-sizing: border-box; border: 0; border-block: 1px dashed var(--hairline); background: none; text-align: left; color: var(--text-muted); font-family: var(--font-body); font-size: var(--t-label); padding: 4px 0 4px 5em; }
-.fp8 button.fold { cursor: pointer; }
-.fp8 button.fold:hover { color: var(--text); }
 .fp8 .fv-foot { padding: 6px 0 0; font-size: var(--t-label); color: var(--text-muted); }
 .fp8 .fv-foot:empty { display: none; }
 /* The one color D lacks: the blue add-comment mark he asked for (GitHub's own blue). */
@@ -359,12 +357,11 @@
 .fp8.fp-load .fp-col .sk:nth-child(3) { width: 85%; } .fp8.fp-load .fp-col .sk:nth-child(4) { width: 70%; }
 @keyframes fp-sk { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }
-/* Every file to read in one row at the top of the files column, so a long open file never hides the rest
-   (Charles, Dec 10). Sticks while the column scrolls. */
-.fp8 .fp-strip { position: sticky; top: -18px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -18px 0 10px; padding: 12px 0 10px; background: var(--bg); border-bottom: 1px solid var(--hairline); }
-.fp8 .fp-strip-n { font-size: var(--t-label); font-weight: 650; color: var(--text); margin-right: 4px; }
-.fp8 .fp-chip { min-height: 32px; max-width: 16rem; padding: 0 10px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.fp8 .fp-chip:hover { background: var(--surface-2); }
-.fp8 .fp-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fp8 .fp-chip[aria-current="true"] { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.fp8 .fp-chip[data-done]::before { content: "✓ "; color: var(--healthy); }
+/* Sonnet picks some of the changed files (Charles, Dec 9 draft): a line under the heading says how many of
+   how many, each picked file carries Sonnet's one-line reason, the rest sit folded under Also changed. */
+.fp8 .fr-pick { margin: -4px 0 8px; font-size: var(--t-small); }
+.fp8 .fr-why { margin: -8px 0 10px; font-size: var(--t-small); color: var(--text-muted); }
+.fp8 .fr-more-l { list-style: none; margin: 0 0 8px; padding: 0; }
+.fp8 .fr-more-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 4px 0; color: var(--text-muted); }
+.fp8 .fr-more-p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp8 .fr-more-w { grid-column: 1 / -1; font-size: var(--t-label); }

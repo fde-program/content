@@ -116,18 +116,8 @@
       '<button type="button" class="fr-name vw" aria-expanded="false" aria-controls="' + id + '" data-path="' + esc(f.path) + '"' + (f.status === "removed" ? ' data-removed="1"' : "") + ' title="' + esc(f.path) + '">' + esc(f.path) + "</button>" +
       '<span class="fr-done"' + (seen.indexOf(f.path) > -1 ? "" : " hidden") + ">Reviewed</span>" +
       '<span class="fr-tk">' + (nums.length ? "Ticket " + nums.join(", ") : "") + "</span>" +
-      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" +
+      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" + (f.why && f.why[0] ? '<p class="fr-why">' + esc(f.why[0]) + "</p>" : "") +
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
-  }
-  /* Every file to read, in one row that stays at the top of the column (Charles, Dec 10: "I have to scroll
-     down and I don't notice that there's other files there"). The open file's viewer is tall, so the rows
-     under it fall out of view; this row keeps them in sight. Only with more than one file. */
-  function stripHTML(list, seen) {
-    if (!list || list.length < 2) return "";
-    return '<nav class="fp-strip" aria-label="Files to read"><span class="fp-strip-n">' + list.length + " files</span>" + list.map(function (f, i) {
-      var name = String(f.path).split("/").pop();
-      return '<button type="button" class="fp-chip" data-fp-file="' + i + '" title="' + esc(f.path) + '"' + (seen.indexOf(f.path) > -1 ? " data-done" : "") + ">" + esc(name) + "</button>";
-    }).join("") + "</nav>";
   }
   /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
   function loadingHTML() {
@@ -136,14 +126,14 @@
       '<div class="fp-col fp-side"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div></div></div>';
   }
   /* Draft 8's "Also changed": one muted sentence naming the files not picked to read. */
+  /* The changed files nobody picked to read, folded: one line each with why it was left out. */
   function alsoHTML(files) {
-    var rest = [].concat(files.also || [], files.skipped || []);
-    if (!rest.length) return "";
-    var names = rest.slice(0, 6).map(function (f) { var r = Number(f.deletions) || 0; return baseName(f.path) + " (+" + (Number(f.additions) || 0) + (r ? " −" + r : "") + ")"; });
-    var more = rest.length - names.length;
-    var list = more ? names.join(", ") + " and " + plural(more, "more", "more") : names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
-    var why = (files.also || []).length ? "changed, but not picked to read" : "generated or setup files";
-    return '<details class="fr-more"><summary>Also changed, ' + plural(rest.length, "file", "files") + '</summary><p class="dk-muted fr-more-t">' + esc(list) + ": " + why + ".</p></details>";
+    var rows = (files.also || []).map(function (f) { return [f, ""]; })
+      .concat((files.skipped || []).map(function (f) { return [f, f.why && f.why[0] ? "skipped, " + f.why[0] : "skipped, generated or setup file"]; }));
+    if (!rows.length) return "";
+    return '<details class="fr-more"><summary>Also changed, ' + plural(rows.length, "file", "files") + '</summary><ul class="fr-more-l">' + rows.map(function (r) {
+      return '<li><span class="fr-more-p" title="' + esc(r[0].path) + '">' + esc(r[0].path) + '</span><span class="fr-d num">' + addsHTML(r[0]) + "</span>" + (r[1] ? '<span class="fr-more-w">' + esc(r[1]) + "</span>" : "") + "</li>";
+    }).join("") + "</ul></details>";
   }
   /* Tickets signed off for this week (backend: approved ticket titles only). */
   function ticketsHTML(d) {
@@ -293,15 +283,20 @@
     var r = d.run || {};
     var sub = isDev ? "Week " + esc(d.week) + " pull request into dev, #" + esc(d.devPr.number) + (d.devPr.title ? ", " + esc(d.devPr.title) : "") + ", " + esc(DEV_WORD[d.devPr.state] || d.devPr.state) + "." : "Week " + esc(d.week) + " pull request into main, #" + esc(pr.number) + ", " + esc((WORD[pr.state] || String(pr.state)).toLowerCase()) + "." + (r.dueAt ? " Due " + esc(dueWord(r.dueAt)) + "." : "") +
       (r.prLate ? ' <b class="late">Opened after the noon deadline.</b>' : "") + (r.fixLate ? ' <b class="late">Fix pushed after 2 PM.</b>' : "");
-    var files = d.files || null, left, count = "";
+    var files = d.files || null, left, count = "", heading = "";
     if (!files) left = '<p class="dk-muted">Loading the files…</p>';
     else if (files.error) left = '<p class="dk-muted">' + esc(failWord(files.error)) + "</p>";
     else {
       // Backend PR 89 sends Sonnet's picks as files.review; before it, the rules' look-first list stands in.
       var list = files.review && files.review.length ? files.review : files.lookFirst || [];
       var seen = seenOf(d), done = list.filter(function (f) { return seen.indexOf(f.path) > -1; }).length;
+      /* The file count sits in the heading (Charles, Dec 9: "I don't notice that there's other files there"). */
+      var all = Number(files.total) || list.length, picked = !!(files.review && files.review.length);
+      if (picked && all > list.length) heading = "Files to review";
+      else if (list.length > 1) heading = list.length + " changed files";
+      var pickLine = picked && all > list.length ? '<p class="dk-muted fr-pick">Sonnet picked ' + list.length + " of the " + all + " changed files. The other " + (all - list.length) + " are under Also changed.</p>" : "";
       count = list.length ? '<span class="dk-muted num" data-fp-seen-n aria-live="polite">' + done + " of " + list.length + " reviewed</span>" : "";
-      left = stripHTML(list, seen) + (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
+      left = pickLine + (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
         alsoHTML({ also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) });
     }
     var stg = stageOf(d);
@@ -311,7 +306,7 @@
       '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
-      '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Changed files</h3>' + count + "</div>" + left + "</div>" +
+      '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>' + (heading || "Changed files") + "</h3>" + count + "</div>" + left + "</div>" +
       '<div class="fp-col fp-side" role="region" aria-label="Review">' + right + "</div></div></div>";
   }
 
@@ -319,7 +314,7 @@
      it; unchanged stretches over 6 lines fold into one "N unchanged lines" row, and a run of more than 40
      added or removed lines shows its first 25. Whole file shows every line with changes marked.
      Folds fill from the whole file (view=whole); without it, only the changes show. */
-  var CTX_FOLD = 6, RUN_LONG = 40, RUN_SHOW = 25;
+  var CTX_FOLD = 6;
   /* GitHub's patch as hunks: { first, last, where, lines: [{ k: ctx|add|del, n, o, t }] }. n is the new-side
    line (blank on a removed line), o the old-side line (a removed or unchanged line). */
   function hunksOf(patch) {
@@ -475,18 +470,6 @@
     var f = doc.createElement("div"); f.className = "fold"; f.textContent = plural(lines.length, "unchanged line", "unchanged lines");
     return f;
   }
-  /* A run of more than 40 added or removed lines shows its first 25, then a button for the rest. */
-  function moreEl(doc, lines, word, cm) {
-    var f = doc.createElement("button"); f.type = "button"; f.className = "fold more-run";
-    f.textContent = "Show " + plural(lines.length, word + " line", word + " lines");
-    f.addEventListener("click", function () {
-      var frag = doc.createDocumentFragment(), code = f.parentNode;
-      lines.forEach(function (l) { frag.appendChild(lineEl(doc, l, cm)); });
-      code.replaceChild(frag, f);
-      if (cm && cm.rv) cm.rv.paint(code, cm.path);
-    });
-    return f;
-  }
   /* Draw rows into code. view: "changes" folds, "whole" draws every line. */
   function drawRows(doc, code, model, view, cm) {
     code.textContent = "";
@@ -496,20 +479,8 @@
         else code.appendChild(foldEl(doc, r.gap));
         return;
       }
-      var run = [];
-      function flush() {
-        if (view === "changes" && run.length > RUN_LONG) {
-          run.slice(0, RUN_SHOW).forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
-          code.appendChild(moreEl(doc, run.slice(RUN_SHOW), run[0].k === "add" ? "more new" : "more removed", cm));
-        } else run.forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
-        run = [];
-      }
-      r.h.lines.forEach(function (l) {
-        if (l.k !== "ctx" && (!run.length || run[0].k === l.k)) { run.push(l); return; }
-        flush();
-        if (l.k === "ctx") code.appendChild(lineEl(doc, l, cm)); else run.push(l);
-      });
-      flush();
+      // Every changed line shows, however long the run (Charles, Dec 10: no "Show more lines" click first).
+      r.h.lines.forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
     });
   }
 
@@ -535,6 +506,14 @@
     seg.hidden = true; foot.textContent = "Loading…";
     var cm = rv ? { rv: rv, path: f.path } : null;
     function draw() { drawRows(doc, code, model, view, cm); if (rv) rv.paint(code, f.path); }
+    /* The code sits in the page, with no scroll box of its own (Charles, Dec 10: the wheel got stuck in it).
+       If the first changed line is off screen, bring it to the middle, so a long file opens on its edits. */
+    function showEdits() {
+      var el = code.querySelector('.ln[data-k="add"], .ln[data-k="del"]'), win = doc.defaultView;
+      if (!el || !el.getBoundingClientRect || !win || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect(), h = win.innerHeight || 0;
+      if (h && r.height && (r.top < 0 || r.bottom > h - 40)) el.scrollIntoView({ block: "center" });
+    }
     if (rv) code.addEventListener("click", function (e) { rv.click(e, code, f.path); });
     mark.addEventListener("click", function () { if (mk) mk.toggle(); markWord(); });
     seg.addEventListener("click", function (e) {
@@ -542,7 +521,7 @@
       if (!t || t.disabled) return;
       view = t.getAttribute("data-v");
       bCh.setAttribute("aria-pressed", String(view === "changes")); bWh.setAttribute("aria-pressed", String(view === "whole"));
-      var top = wrap.scrollTop; draw(); wrap.scrollTop = top;
+      draw(); showEdits();
     });
     var q = base + "&path=" + encodeURIComponent(f.path);
     var wantWhole = f.status !== "removed";
@@ -563,7 +542,7 @@
       foot.textContent = ch.cut ? "Only the first part of the changes is shown. Open on GitHub for the rest."
         : !patch ? (ch.note || "GitHub sent no line changes for this file.")
         : !model.whole && wantWhole ? "Only the changed parts can be shown for this file." : "";
-      draw();
+      draw(); showEdits();
     });
     return { mark: markWord };
   }
@@ -816,9 +795,6 @@
           pane.hidden = !on; b.setAttribute("aria-expanded", String(on));
           if (on) r.setAttribute("data-open", ""); else r.removeAttribute("data-open");
         });
-        box.querySelectorAll(".fp-chip").forEach(function (c) {
-          if (li && rows[Number(c.getAttribute("data-fp-file"))] === li) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current");
-        });
         var f = li ? fileOf(d, pathOf(li)) : null, tks = box.querySelector(".tks");
         if (tks) {
           tks.querySelectorAll("li[data-n]").forEach(function (t) { if (f && (f.tickets || []).indexOf(Number(t.getAttribute("data-n"))) > -1) t.setAttribute("data-on", ""); else t.removeAttribute("data-on"); });
@@ -834,8 +810,6 @@
             if (now) list.push(p);
             seenSet(d, list);
             li.querySelector(".fr-done").hidden = !now;
-            var chip = box.querySelector('.fp-chip[data-fp-file="' + rows.indexOf(li) + '"]');
-            if (chip) { if (now) chip.setAttribute("data-done", ""); else chip.removeAttribute("data-done"); }
             count();
             if (!now) return;
             var i = rows.indexOf(li), next = null;
@@ -849,16 +823,6 @@
       }
       rows.forEach(function (r) {
         r.querySelector(".vw").addEventListener("click", function () { setOpen(r.hasAttribute("data-open") ? null : r); });
-      });
-      box.querySelectorAll(".fp-chip").forEach(function (c) {
-        c.addEventListener("click", function () {
-          var r = rows[Number(c.getAttribute("data-fp-file"))];
-          if (!r) return;
-          setOpen(r);
-          var b = r.querySelector(".vw");
-          if (b.scrollIntoView) b.scrollIntoView({ block: "start" });
-          b.focus();
-        });
       });
       box._fp = { d: d, rows: rows, setOpen: setOpen };
       if (rows.length) setOpen(rows[0]);
@@ -967,7 +931,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, stripHTML: stripHTML, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
   };
 })(typeof window !== "undefined" ? window : globalThis);

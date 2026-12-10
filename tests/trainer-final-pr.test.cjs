@@ -32,11 +32,13 @@ test('AC-FPR-1: draft 8 top line and left column: files to read open in place, w
   const h = T.blockHTML(panel(), 2);
   assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'one line on top, no week picker or PR title row');
   assert.doesNotMatch(h, /<select|fp-wk|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
-  assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Changed files<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><ul class="files">/);
+  assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Files to review<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><p class="dk-muted fr-pick">Sonnet picked 1 of the 3 changed files\. The other 2 are under Also changed\.<\/p><ul class="files">/, 'Sonnet picked 1 of 3: the heading and one line say so (Charles, Dec 9)');
   assert.match(h, /<li class="fr" data-i="0"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py" title="src\/intake\/form\.py">src\/intake\/form\.py<\/button><span class="fr-done" hidden>Reviewed<\/span><span class="fr-tk">Ticket 1, 2<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py" target="_blank" rel="noopener" aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg/);
+  assert.match(h, /aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg[^]*?<\/a><\/div><p class="fr-why">Week 1: intake form<\/p><div class="fv"/, "Sonnet's reason sits under the file name");
   assert.match(h, /<div class="fv" id="fp-v0" role="region" aria-label="src\/intake\/form\.py at their commit" hidden><\/div><\/li><\/ul>/, 'viewer opens under its row');
-  assert.match(h, /<details class="fr-more"><summary>Also changed, 2 files<\/summary><p class="dk-muted fr-more-t">README\.md \(\+10 −2\) and package-lock\.json \(\+10 −2\): changed, but not picked to read\.<\/p><\/details>/);
-  assert.match(T.alsoHTML({ also: [], skipped: [file('a.lock'), file('b.lock')] }), /a\.lock \(\+10 −2\) and b\.lock \(\+10 −2\): generated or setup files\./);
+  assert.match(h, /<details class="fr-more"><summary>Also changed, 2 files<\/summary><ul class="fr-more-l"><li><span class="fr-more-p" title="README\.md">README\.md<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><\/li><li><span class="fr-more-p" title="package-lock\.json">package-lock\.json<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><span class="fr-more-w">skipped, lock file<\/span><\/li><\/ul><\/details>/, 'folded, one line per file; a skipped file says why');
+  assert.match(T.alsoHTML({ also: [], skipped: [file('a.lock', { why: [] })] }), /<span class="fr-more-w">skipped, generated or setup file<\/span>/);
+  assert.equal(T.alsoHTML({ also: [], skipped: [] }), '');
   assert.match(T.blockHTML(panel({ files: { lookFirst: [f1], also: [], skipped: [], total: 1 } }), 2), /data-path="src\/intake\/form\.py"/, 'without picks the look-first files are the ones to read');
   const late = T.blockHTML(panel({ run: Object.assign(panel().run, { prLate: true, fixLate: true }) }), 2);
   assert.match(late, /<b class="late">Opened after the noon deadline\.<\/b> <b class="late">Fix pushed after 2 PM\.<\/b><\/p>/);
@@ -114,8 +116,8 @@ test('AC-FPR-4: the viewer draws draft 8 lines: number button, sign, code as tex
   assert.equal(code.kids.filter((k) => k.className === 'ln').length, 62, 'whole file: 60 lines plus 2 removed');
   const added = '@@ -0,0 +1,100 @@\n' + Array.from({ length: 100 }, (_, i) => '+n' + i).join('\n');
   T.drawRows(doc, code, T.rowsOf(added, Array.from({ length: 100 }, (_, i) => 'n' + i).join('\n')), 'changes', { path: 'a.py' });
-  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 25);
-  assert.ok(code.kids.some((k) => k.className === 'fold more-run' && k.textContent === 'Show 75 more new lines'));
+  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 100, 'a long added run shows every line (Charles, Dec 10)');
+  assert.ok(!code.kids.some((k) => /fold/.test(k.className || '')), 'no "Show more lines" button and no fold in an all-new file');
 
   const js = read('assets/js/trainer-final-pr.js');
   assert.match(js, /tx\.appendChild\(doc\.createTextNode\(l\.t\)\)/, 'fork code is text, never HTML');
@@ -139,7 +141,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
   // Draft 8's own rules, scoped to the panel (sizes, colors and radii as drawn).
   for (const r of [
     '.fp8 .fr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 44px; align-items: center; gap: 12px; min-height: 48px; }',
-    '.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); max-height: max(20rem, calc(100dvh - 320px));',
+    '.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); overflow-x: auto; overflow-y: hidden;',
     '.fp8 .ln { display: grid; grid-template-columns: 3.6em 1.4em minmax(0, 1fr); white-space: pre; }',
     '.fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }',
     '.fp8 .cmt { justify-self: start; position: relative; font-family: var(--font-body); font-size: var(--t-label); line-height: 1.4; white-space: normal; margin: 2px 12px 4px 5em; padding: 5px 60px 5px 10px; background: var(--surface-2); border-radius: 8px; max-width: 44rem; }',
@@ -175,7 +177,7 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
 test('AC-FPR-7: draft 8 right column: tickets signed off, scores, Codex beside your review, then privacy', () => {
   const h = T.blockHTML(panel({ quality: { scores: [{ metric: 'Tests', score: 4, why: 'Few' }] } }), 2);
   const at = (re) => { const m = re.exec(h); assert.ok(m, String(re)); return m.index; };
-  const order = [/aria-label="Changed files"><div class="hrow"><h3>Changed files<\/h3>/, /Also changed/, /<div class="fp-col fp-side" role="region" aria-label="Review">/, /<h3>Tickets signed off<\/h3>/, /<h3>Code quality<\/h3>/, /<section class="fp-sec rv" id="fp-rv" data-view="form"><\/section>/, /class="privacy fp-privacy">You see what they submitted and counts\. Their Ask and lead chats stay private\./].map(at);
+  const order = [/aria-label="Changed files"><div class="hrow"><h3>Files to review<\/h3>/, /Also changed/, /<div class="fp-col fp-side" role="region" aria-label="Review">/, /<h3>Tickets signed off<\/h3>/, /<h3>Code quality<\/h3>/, /<section class="fp-sec rv" id="fp-rv" data-view="form"><\/section>/, /class="privacy fp-privacy">You see what they submitted and counts\. Their Ask and lead chats stay private\./].map(at);
   assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in draft 8 order');
   assert.match(h, /<span class="dk-muted">2 tickets<\/span><\/div><ul class="tks"><li data-tone="healthy" data-n="1"><div class="tk-s"><span class="tkn" aria-label="Ticket 1">1<\/span><span class="tkt">Validate &lt;policy&gt; number<\/span><span class="pace" data-tone="healthy">Signed off<\/span><\/div><\/li>/);
   assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
@@ -294,7 +296,7 @@ test('AC-FPR-RUN: the review moves through draft 8’s three views: form, waitin
 });
 
 test('AC-FPR-DEV: a pull request into dev shows in the same view, marked as needing no review, with nothing to post (Charles, Dec 10)', () => {
-  const dev = panel({ view: 'dev', pr: null, devPr: { number: 10, title: 'Intake <form>', state: 'merged' }, devPrs: [{ number: 9, state: 'merged' }, { number: 10, state: 'merged' }], quality: null, questions: null, run: null, codex: { status: 'none' } });
+  const dev = panel({ view: 'dev', pr: null, files: { lookFirst: [f1], also: [], skipped: [], total: 1 }, devPr: { number: 10, title: 'Intake <form>', state: 'merged' }, devPrs: [{ number: 9, state: 'merged' }, { number: 10, state: 'merged' }], quality: null, questions: null, run: null, codex: { status: 'none' } });
   const h = T.blockHTML(dev, 1);
   assert.match(h, /data-fp-dev/);
   assert.match(h, /Week 1 pull request into dev, #10, Intake &lt;form&gt;, merged\./, 'the title is escaped');
@@ -387,7 +389,7 @@ test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and
   assert.match(css, /\.dk-dlg\.dk-full \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
   assert.match(css, /\.dk-dlg\.dk-full \.ld > \[role="tabpanel"\] \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/);
   assert.doesNotMatch(css, /\.dk-dlg\.dk-full\.dk-pr \{/, 'Client work no longer resizes the dialog');
-  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ max-height: max\(20rem, calc\(100dvh - 300px\)\)/);
+  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ font-size: 13\.5px; line-height: 1\.55; \}/, 'the code area grows with the file; its column scrolls, not the code');
   assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
 });
 
@@ -406,16 +408,32 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }'));
 });
 
-test('AC-FPR-STRIP: with more than one file, every file to read sits in one sticky row at the top (Charles, Dec 10)', () => {
-  const list = [{ path: 'src/claims/intake.py' }, { path: 'tests/test_intake.py' }, { path: 'docs/a<b>.md' }];
-  const h = T.stripHTML(list, ['tests/test_intake.py']);
-  assert.match(h, /^<nav class="fp-strip" aria-label="Files to read"><span class="fp-strip-n">3 files<\/span>/);
-  assert.match(h, /<button type="button" class="fp-chip" data-fp-file="0" title="src\/claims\/intake\.py">intake\.py<\/button>/);
-  assert.match(h, /data-fp-file="1" title="tests\/test_intake\.py" data-done>test_intake\.py</, 'reviewed files are ticked');
-  assert.match(h, /a&lt;b&gt;\.md/, 'names are escaped');
-  assert.equal(T.stripHTML([{ path: 'one.py' }], []), '', 'one file needs no row');
-  assert.equal(T.stripHTML([], []), '');
+test('AC-FPR-COUNT: with more than one file, the heading says how many; no file button row, nothing sticky (Charles, Dec 9)', () => {
+  const many = T.blockHTML(panel({ files: { review: [file('src/a.py'), file('src/b.py'), file('tests/c.py')], also: [], skipped: [], total: 3 } }), 2);
+  assert.match(many, /<div class="hrow"><h3>3 changed files<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 3 reviewed<\/span><\/div>/);
+  assert.doesNotMatch(many, /fp-strip|fp-chip/, 'the file button row is gone');
+  const one = T.blockHTML(panel({ files: { review: [file('src/a.py')], also: [], skipped: [], total: 1 } }), 2);
+  assert.match(one, /<h3>Changed files<\/h3>/, 'one file keeps the plain heading');
+  assert.equal(T.stripHTML, undefined);
+  const picked = T.blockHTML(panel({ files: { review: [file('src/a.py'), file('src/b.py')], also: [file('README.md')], skipped: [file('x.lock')], total: 9 } }), 2);
+  assert.match(picked, /<h3>Files to review<\/h3>[^]*Sonnet picked 2 of the 9 changed files\. The other 7 are under Also changed\./, 'never counts only the picks as all the changed files');
+  assert.doesNotMatch(picked, /2 changed files/);
   const css = read('assets/css/trainer-desk.css');
-  assert.match(css, /\.fp8 \.fp-strip \{ position: sticky;/);
-  assert.match(css, /\.fp8 \.fp-chip \{ min-height: 32px;/);
+  assert.doesNotMatch(css, /fp-strip|fp-chip/);
+});
+
+test('AC-FPR-SCROLL: the code viewer has no scroll box of its own and opens long files on their edits (Charles, Dec 10)', () => {
+  const css = read('assets/css/trainer-desk.css') + read('next/trainer.css');
+  const rules = css.split('}').filter((r) => /\.fv-code\s*\{/.test(r));
+  assert.ok(rules.length >= 2);
+  for (const r of rules) {
+    assert.doesNotMatch(r, /max-height/, 'no height cap, so the wheel scrolls the page: ' + r.trim());
+    assert.doesNotMatch(r, /overscroll-behavior/, 'nothing stops the wheel passing to the page');
+  }
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.doesNotMatch(js, /moreEl|RUN_LONG|more-run/, 'no "Show more lines" button for long runs');
+  assert.match(js, /draw\(\); showEdits\(\);\n    \}\);\n    var q = base/, 'switching Changes and Whole file brings the edits into view');
+  assert.match(js, /"Only the changed parts can be shown for this file\." : "";\n      draw\(\); showEdits\(\);/, 'opening a file brings its first edit into view');
+  assert.match(js, /code\.querySelector\('\.ln\[data-k="add"\], \.ln\[data-k="del"\]'\)/, 'the first added or removed line');
+  assert.match(js, /if \(h && r\.height && \(r\.top < 0 \|\| r\.bottom > h - 40\)\) el\.scrollIntoView\(\{ block: "center" \}\);/, 'only when it is off screen, and never while the tab is hidden');
 });
