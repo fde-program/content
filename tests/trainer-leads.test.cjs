@@ -239,3 +239,20 @@ test('AC-TL-FOCUS: closing the learner dialog returns focus to that learner even
   assert.equal(asked, '[data-open="' + A + '"]');
   assert.equal(D.returnTo(null, deskEl, 'not-an-id"]'), null, 'no selector built from a bad id');
 });
+
+test('review tickets again: the server refusal is shown as written, and the result says what the learner gets', () => {
+  const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
+  assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'already_reviewed', message: 'A ticket verdict was already saved after their newest email.' } }), 'A ticket verdict was already saved after their newest email. Nothing changed.');
+  assert.match(t.reviewAgainWord({ status: 0, data: null }), /unavailable/);
+  assert.equal(t.reviewAgainWord({ status: 500, data: null }), "That didn't run. Nothing changed.");
+  assert.equal(t.reviewAgainDone({ ticketReviews: 6, held: 'brief' }, 'Dana'), "Dana's reply was held for review, so the learner gets no message. 6 verdicts saved.");
+  assert.equal(t.reviewAgainDone({ ticketReviews: 1, held: null }, 'Dana'), '1 verdict saved. Dana\'s reply lands like an email, in 30 to 60 minutes.');
+});
+
+test('review tickets again: a Week 1 button beside Pause, behind a confirm, calling the trainer route with the learner id', () => {
+  const src = read('assets/js/trainer-leads.js');
+  assert.match(src, /if \(Number\(c\.week\) === 1\) \{/);
+  assert.match(src, /btn\(null, "Review tickets again"\)/);
+  assert.match(src, /w\.confirm\(/);
+  assert.match(src, /call\(api, "\/trainer\/leads\/review-tickets", \{ id: id \}\)/);
+});
