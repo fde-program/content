@@ -171,7 +171,8 @@ test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and no
   assert.doesNotMatch(bad, /<a /, 'no link unless it is owner/repo');
   assert.match(bad, /Their fork is private, so you can't see it\./);
   const leads = read('assets/js/trainer-leads.js');
-  assert.match(leads, /draw\(res\.data \|\| \{\}\);\n\s+if \(typeof opts\.onData === "function"\) opts\.onData\(res\.data \|\| \{\}\);/, 'one fetch feeds the lead and the repo');
+  // Dec 10: the same lead data (plus its ticket verdict counts) feeds the lead block and the repo.
+  assert.match(leads, /var d = res\.data \|\| \{\};[\s\S]{0,400}draw\(d\);\n\s+if \(typeof opts\.onData === "function"\) opts\.onData\(d\);/, 'one fetch feeds the lead and the repo');
   assert.match(leads, /opts\.onData\(null\);/);
 });
 
