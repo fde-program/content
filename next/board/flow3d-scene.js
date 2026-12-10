@@ -539,7 +539,7 @@ export async function attach(inst) {
       const tag = gateTags[gs.n] || (gateTags[gs.n] = tagEl("f3-tag f3-gate"));
       tag.dataset.tone = gs.tone; tag.style.opacity = gs.current ? "1" : "0";
       if (gs.current) {
-        const chosen = reduce || gs.u > 0.45, gk = gs.q + "|" + gs.options.join("|") + "|" + (chosen ? gs.pick : -1);
+        const chosen = (reduce || gs.u > 0.45) && gs.pick >= 0, gk = gs.q + "|" + gs.options.join("|") + "|" + (chosen ? gs.pick : -1);
         if (tag._k !== gk) {
           tag._k = gk; tag.replaceChildren(h("b", null, gs.q));
           gs.options.forEach((o, i) => { const line = h("span", "f3-opt", o); if (chosen) line.dataset.state = i === gs.pick ? "chosen" : "dropped"; tag.append(line); });
