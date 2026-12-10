@@ -504,7 +504,7 @@ SYSTEM = &quot;Answer only from the context. If it isn&#x27;t there, say you don
 def answer(question: str) -&gt; dict:
     qv = embed(question)                 # Titan V2, same model as ingest
     hits = dense_search(qv, k=20)        # bi-encoder wide net (cheap recall)
-    hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
+    hits = rerank(question, hits)[:5]    # precision pass (Haiku re-rank)
     context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;doc_id&#x27;]}] {h[&#x27;body&#x27;]}&quot; for h in hits)
     msg = llm.invoke([(&quot;system&quot;, SYSTEM), (&quot;human&quot;, f&quot;{context}\n\nQ: {question}&quot;)])
     # Adaptive thinking is on by default, so a reasoning block can come first:
@@ -551,10 +551,14 @@ def ingest(doc_id: str, text: str, conn) -&gt; None:
         )
     conn.commit()</pre>
       <pre class="cv-raw" data-file="embed.py"># Embedding with Titan V2&#x27;s built-in dimension dial (Matryoshka).
-# Auth: AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) -- no IAM credentials.
-import json, boto3
+# Auth: your FDE gateway key (fdeg_...) in AWS_BEARER_TOKEN_BEDROCK; boto3 sends it
+# as a bearer token. The gateway passes the call to Titan V2 on the program&#x27;s account.
+import json, os, boto3
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+bedrock = boto3.client(
+    &quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;] + &quot;/bedrock&quot;,  # the FDE gateway
+)
 
 def embed(text: str, dims: int = 1024) -&gt; list[float]:
     # Titan V2 emits 1024 (default), 512, or 256 dims. 512 keeps ~99% of 1024&#x27;s
@@ -563,56 +567,65 @@ def embed(text: str, dims: int = 1024) -&gt; list[float]:
         modelId=&quot;amazon.titan-embed-text-v2:0&quot;,
         body=json.dumps({&quot;inputText&quot;: text, &quot;dimensions&quot;: dims, &quot;normalize&quot;: True}),
     )
-    return json.loads(resp[&quot;body&quot;].read())[&quot;embedding&quot;]
+    return json.loads(resp[&quot;body&quot;].read())[&quot;embedding&quot;]</pre>
+      <pre class="cv-raw" data-file="retrieve.py"># Query time: hybrid (dense Titan + BM25) fusion, then a Haiku re-rank.
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY. LangChain&#x27;s ChatAnthropic talks to
+# the FDE gateway, which serves Claude Haiku 5.5 on the program&#x27;s Bedrock account.
+import os, re
+from langchain_anthropic import ChatAnthropic
 
-# The store&#x27;s vector column MUST match `dims`. Create it once, up front:
-#   CREATE TABLE chunks (id bigserial, body text, embedding vector(1024));
-#   CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);</pre>
-      <pre class="cv-raw" data-file="retrieve.py"># Query time: hybrid (dense Titan + BM25) fusion, then Bedrock re-rank.
-import boto3
-
-agent = boto3.client(&quot;bedrock-agent-runtime&quot;, region_name=&quot;us-east-1&quot;)
-RERANK_ARN = &quot;arn:aws:bedrock:us-east-1::foundation-model/cohere.rerank-v3-5:0&quot;  # Amazon Rerank 1.0 isn&#x27;t offered in us-east-1
+reranker = ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;,
+    base_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;],
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;],
+    max_tokens=1024,                 # the gateway&#x27;s ceiling
+)
+RANK_PROMPT = (&quot;Rank the passages by how well each one answers the question. &quot;
+               &quot;Reply with the passage numbers only, best first, comma-separated.&quot;)
 
 def hybrid_search(q: str, k: int = 20, alpha: float = 0.5) -&gt; list[dict]:
     qv = embed(q)                    # Titan V2, same model as ingest
     dense = dense_search(qv, k)      # pgvector: ORDER BY embedding &lt;=&gt; qv
     sparse = bm25_search(q, k)       # lexical: exact terms, part numbers
     fused = fuse(dense, sparse, alpha)[:k]   # alpha dials dense-vs-sparse
+    return rerank(q, fused)
 
-    out = agent.rerank(
-        queries=[{&quot;type&quot;: &quot;TEXT&quot;, &quot;textQuery&quot;: {&quot;text&quot;: q}}],
-        sources=[{&quot;type&quot;: &quot;INLINE&quot;, &quot;inlineDocumentSource&quot;:
-                  {&quot;type&quot;: &quot;TEXT&quot;, &quot;textDocument&quot;: {&quot;text&quot;: d[&quot;body&quot;]}}} for d in fused],
-        rerankingConfiguration={&quot;type&quot;: &quot;BEDROCK_RERANKING_MODEL&quot;,
-            &quot;bedrockRerankingConfiguration&quot;: {&quot;numberOfResults&quot;: 5,
-                &quot;modelConfiguration&quot;: {&quot;modelArn&quot;: RERANK_ARN}}},
-    )
-    return [fused[r[&quot;index&quot;]] | {&quot;score&quot;: r[&quot;relevanceScore&quot;]} for r in out[&quot;results&quot;]]</pre>
-      <pre class="cv-raw" data-file="rag.py"># Query pipeline: Titan embed -&gt; shortlist -&gt; re-rank -&gt; Claude (Bedrock) answer.
-# Auth: AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) -- no IAM credentials.
-import boto3
+def rerank(q: str, docs: list[dict], top: int = 5) -&gt; list[dict]:
+    # An LLM reranker: Haiku reads the question with every candidate at once and
+    # orders them. One call per query; slower than a cross-encoder, simpler to run.
+    listing = &quot;\n\n&quot;.join(f&quot;[{i}] {d[&#x27;body&#x27;][:1500]}&quot; for i, d in enumerate(docs))
+    msg = reranker.invoke([(&quot;system&quot;, RANK_PROMPT),
+                           (&quot;human&quot;, f&quot;Question: {q}\n\nPassages:\n{listing}&quot;)])
+    # .text joins the text blocks only, so a thinking block can&#x27;t get in the way.
+    order = [int(n) for n in re.findall(r&quot;\d+&quot;, msg.text)]
+    keep = [i for i in dict.fromkeys(order) if i &lt; len(docs)][:top]
+    if not keep:                     # no usable answer: keep the fused order
+        return docs[:top]
+    return [docs[i] | {&quot;rank&quot;: r + 1} for r, i in enumerate(keep)]</pre>
+      <pre class="cv-raw" data-file="rag.py"># Query pipeline: Titan embed -&gt; shortlist -&gt; re-rank -&gt; Claude answer.
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY. LangChain&#x27;s ChatAnthropic talks to
+# the FDE gateway, which serves Claude Haiku 5.5 on the program&#x27;s Bedrock account.
+import os
+from langchain_anthropic import ChatAnthropic
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+llm = ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;,
+    base_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;],
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;],
+    max_tokens=1024,                     # the gateway&#x27;s ceiling
+)
 SYSTEM = &quot;Answer only from the context. If it isn&#x27;t there, say you don&#x27;t know.&quot;
 
 def answer(question: str) -&gt; dict:
     qv = embed(question)                 # Titan V2, same model as ingest
     hits = dense_search(qv, k=20)        # bi-encoder wide net (cheap recall)
-    hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
+    hits = rerank(question, hits)[:5]    # precision pass (Haiku re-rank)
     context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;doc_id&#x27;]}] {h[&#x27;body&#x27;]}&quot; for h in hits)
-    resp = bedrock.converse(
-        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku 5.5 for cost; size up to Sonnet 5.5 only if answers need it
-        system=[{&quot;text&quot;: SYSTEM}],
-        messages=[{&quot;role&quot;: &quot;user&quot;,
-                   &quot;content&quot;: [{&quot;text&quot;: f&quot;{context}\n\nQ: {question}&quot;}]}],
-    )
+    msg = llm.invoke([(&quot;system&quot;, SYSTEM), (&quot;human&quot;, f&quot;{context}\n\nQ: {question}&quot;)])
     # Adaptive thinking is on by default, so a reasoning block can come first:
-    # take the first block that carries text, not content[0].
-    blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
-    text = next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b)
-    return {&quot;answer&quot;: text, &quot;sources&quot;: hits}</pre>
-      <pre class="cv-raw" data-file="evaluate.py"># Offline eval with Ragas -- judged by Claude on Bedrock + Titan embeddings.
+    # .text joins the text blocks only, not content[0].
+    return {&quot;answer&quot;: msg.text, &quot;sources&quot;: hits}</pre>
+      <pre class="cv-raw" data-file="evaluate.py"># Offline eval with Ragas -- judged by Claude Haiku 5.5 + Titan embeddings, via the gateway.
 from ragas import evaluate
 from ragas.metrics import (
     context_recall, context_precision,   # retrieval quality
@@ -620,17 +633,21 @@ from ragas.metrics import (
 )
 from ragas.llms import LangchainLLMWrapper
 from ragas.embeddings import LangchainEmbeddingsWrapper
-from langchain_aws import ChatBedrockConverse, BedrockEmbeddings
+import os
+from langchain_anthropic import ChatAnthropic
+from langchain_aws import BedrockEmbeddings
 from datasets import Dataset
 
-# bedrock_api_key sets AWS_BEARER_TOKEN_BEDROCK under the hood -- no IAM creds.
-# The judge is where we deliberately SIZE UP to Sonnet 5.5: eval quality is worth
-# the extra cost. Everywhere else in the pipeline we default to Haiku 5.5.
-judge = LangchainLLMWrapper(ChatBedrockConverse(
-    model=&quot;us.anthropic.claude-sonnet-5-5&quot;, region_name=&quot;us-east-1&quot;))  # US geo profile
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY (the judge) and in
+# AWS_BEARER_TOKEN_BEDROCK (boto3 sends it to the gateway for embeddings).
+GATEWAY = os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;]
+judge = LangchainLLMWrapper(ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;, base_url=GATEWAY,
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;], max_tokens=1024))
 emb = LangchainEmbeddingsWrapper(BedrockEmbeddings(
-    model_id=&quot;amazon.titan-embed-text-v2:0&quot;, region_name=&quot;us-east-1&quot;))
-# Sonnet 5.5 rejects sampling parameters, but the wrapper forces temperature 0.01
+    model_id=&quot;amazon.titan-embed-text-v2:0&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=GATEWAY + &quot;/bedrock&quot;))
+# Haiku 5.5 rejects sampling parameters, but the wrapper forces temperature 0.01
 # onto every judge call unless told to leave it alone. (LangchainLLMWrapper is
 # deprecated in Ragas 0.4; llm_factory is its successor.)
 judge.bypass_temperature = True

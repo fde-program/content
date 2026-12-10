@@ -81,7 +81,7 @@ SYSTEM = "Answer only from the context. If it isn't there, say you don't know."
 def answer(question: str) -&gt; dict:
     qv = embed(question)                 # Titan V2, same model as ingest
     hits = dense_search(qv, k=20)        # bi-encoder wide net (cheap recall)
-    hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
+    hits = rerank(question, hits)[:5]    # precision pass (Haiku re-rank)
     context = "\n\n".join(f"[{h['doc_id']}] {h['body']}" for h in hits)
     msg = llm.invoke([("system", SYSTEM), ("human", f"{context}\n\nQ: {question}")])
     # Adaptive thinking is on by default, so a reasoning block can come first:
