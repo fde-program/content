@@ -123,7 +123,8 @@
         </details>
         <details class="deep" data-core="optional">
           <summary>Practice: drag the dimension dial</summary>
-        <p><em>Drag the dial to see what each Titan V2 size keeps in accuracy and saves in storage.</em></p>
+        <p><em>Pick a corpus size, then drag the dial. Watch what each Titan V2 size saves in storage and costs in
+        accuracy, and at what scale shrinking is worth it.</em></p>
         <div class="ix-dims"></div>
         </details>
         <button class="code-cta" type="button" data-modal="code-d2"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· embed.py</span></button>
@@ -349,11 +350,10 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
         <p>Day 3 builds on this: dense versus sparse, fusing their results, and re-ranking. All of it runs on the
         geometry you set up today.</p>
         <details class="deep" data-core="optional">
-          <summary>Practice: hybrid on a part number, and metrics side by side</summary>
-        <p><em>Try these to watch dense search miss a part number that hybrid finds, then see one pair of phrases scored
-        by all three metrics.</em></p>
+          <summary>Practice: hybrid on a part number</summary>
+        <p><em>Run the exact part number, then the reworded question. Each single search misses one of them; hybrid finds
+        both.</em></p>
         <div class="ix-retrieve" data-scenario="partno" data-mode="hybrid"></div>
-        <div class="ix-sim" data-mode="metric"></div>
         </details>
 
         <div class="callout mindset" data-core="optional">
