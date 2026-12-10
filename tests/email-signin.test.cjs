@@ -199,12 +199,23 @@ test('desk: the email card ships hidden and the page loads its script', () => {
   assert.equal(desk.emailCell({ id: 'x', role: 'learner', email: 'a…@example.test' }), '', 'no email cell while off');
 });
 
-// Dec 9: Bryan is a trainer; trainer logins sign in by code (backend EMAIL_SIGNIN_ROLES covers learner and practice),
-// so their row says "Code only" instead of an empty cell with no reason.
-test('desk: a trainer row says Code only while email sign-in is on', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'trainer-email-signin.js'), 'utf8');
-  assert.match(src, /if \(l\.role === "trainer"\) return "<span class=\\"ei-hint\\">Code only<\/span>";/);
+// Dec 10: trainers sign in by email too (fde-backend PR 98). Only an owner may set a trainer's email, and owner
+// logins stay code-only, so the owner's own row and every trainer row a non-owner sees still say "Code only".
+test('desk: an owner can add an email to a trainer row; their own row and non-owners see Code only', async () => {
   assert.equal(desk.emailCell({ id: 't', role: 'trainer' }), '', 'still nothing while email sign-in is off');
+  const src = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'trainer-email-signin.js'), 'utf8');
+  const mod = { exports: {} };
+  const fetch = async () => ({ ok: true, status: 200, async json() { return { ok: true, on: true }; } });
+  vm.runInNewContext(src, { module: mod, fetch, document: { getElementById: () => null }, console, Array, Object, JSON, String, Promise });
+  const d = mod.exports;
+  let you = { id: 'owner1', owner: true };
+  assert.equal(await d.mount({ run: 'https://run.test', headers: () => ({}), reload() {}, you: () => you }), true);
+  assert.match(d.emailCell({ id: 'bryan', role: 'trainer' }), /data-email-add="bryan">Add email/);
+  assert.match(d.emailCell({ id: 'owner1', role: 'trainer' }), /Code only/);
+  assert.match(d.emailCell({ id: 'ada', role: 'learner' }), /Add email/);
+  you = { id: 'tr2', owner: false };
+  assert.match(d.emailCell({ id: 'bryan', role: 'trainer' }), /Code only/);
+  assert.match(src, /owner_code_only: "Owner logins sign in with their access code only\."/);
 });
 
 test('desk: the confirm before sending lists every name and full address, and the cohort', () => {

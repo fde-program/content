@@ -247,7 +247,7 @@
     if (!l || l.role === "practice") return null;
     var sch = schedFor(l.cohort), t = sch ? todayDay(sch) : 0;
     if (!t) return null;
-    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: workCell(l), week: weekOf(t) };
+    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: workCell(l), week: weekOf(t), sec: (function (s) { return s.name + ", " + wks(s); })(sectionOf(weekOf(t))) };
   }
 
   /* ---- render ---- */
@@ -291,11 +291,12 @@
     if (S.cohort === UAT) { S.el.innerHTML = head + '<p class="tr-msg">UAT logins aren’t in a cohort, so there’s no pace map.</p>' + undatedHTML(); bind(); return; }
     if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
     if (!sch) {
-      S.el.innerHTML = head + sectionsHTML(null, 0) + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
+      S.el.innerHTML = head + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
       bind(); return;
     }
     var t = todayDay(sch);
-    S.el.innerHTML = head + sectionsHTML(sch, t) + boardHTML(groups()[0], "") + alertsHTML(groups());
+    // Draft 4 (roster-cleanup Main.dc.html:95) goes from the head straight to "Where everyone is": no section strip.
+    S.el.innerHTML = head + boardHTML(groups()[0], "") + alertsHTML(groups());
     bind();
   }
   /* All cohorts: one pace map per cohort with dates, then one Needs you across them. */
@@ -319,17 +320,6 @@
       return '<button type="button" class="dk-lc" data-tone="none" data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + '">' +
         '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + "</span></button>";
     }).join("") + "</div>";
-  }
-
-  function sectionsHTML(sch, t) {
-    var cur = t ? sectionOf(wk(Math.max(1, t))) : null;
-    return '<ol class="dk-sp" aria-label="Sections">' + SECTIONS.map(function (s) {
-      var a = (s.a - 1) * 5 + 1, b = s.b * 5, n = b - a + 1, done = Math.max(0, Math.min(n, t - a + 1));
-      var st = !sch ? "next" : t > b ? "done" : s === cur ? "now" : "next";
-      var line = !sch ? "Dates not set" : st === "done" ? "Done" : st === "now" ? "Day " + done + " of " + n + " · ends " + fmt(sch[b - 1]) : "Starts " + fmt(sch[a - 1]);
-      return '<li style="--pc:' + s.c + '" data-st="' + st + '"' + (st === "now" ? ' aria-current="step"' : "") + '><span class="dk-sp-n">' + esc(s.name) + '</span><span class="dk-sp-w">' + wks(s) +
-        '</span><span class="dk-sp-bar"><i style="width:' + Math.round(done / n * 100) + '%"></i></span><span class="dk-sp-d">' + esc(line) + "</span></li>";
-    }).join("") + "</ol>";
   }
 
   function chip(l, sch, t) {
@@ -599,9 +589,11 @@
     // Tabs per learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
     // Client lead (Charles, Dec 10): Client work holds only the PR review, so their repo and the lead box
     // have a tab of their own, right after it.
-    var keys = acc.only ? ["access"] : ["overview", "work", "lead", "ai", "interviews", "designs", "access"];
+    // Draft 4 (roster-cleanup, his "draft looks great" Dec 9) leads with Quick view, Client work and Access;
+    // Charles, Dec 10: "yea keep the tabs that's fine", so Client lead, AI use, Mock interviews and Designs follow them.
+    var keys = acc.only ? ["access"] : ["overview", "work", "access", "lead", "ai", "interviews", "designs"];
     var on = keys.indexOf(tab) > -1 ? tab : keys[0];
-    var WORD = { overview: "Overview", work: "Client work", lead: "Client lead", ai: "AI use", interviews: "Mock interviews", designs: "Designs", access: "Access" };
+    var WORD = { overview: "Quick view", work: "Client work", lead: "Client lead", ai: "AI use", interviews: "Mock interviews", designs: "Designs", access: "Access" };
     function tabBtn(key) {
       return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + WORD[key] + "</button>";
     }
@@ -643,15 +635,16 @@
     // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
     var aiTab = '<div id="dk-ai"><p class="dk-muted">Loading their AI use…</p></div>';
     // Mock interviews and Designs: the mockup's empty state; only best scores are stored so far.
-    var ivTab = '<p class="empty">None yet. One mock interview a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Overview.</p>';
-    var sdTab = '<p class="empty">None yet. One design a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Overview.</p>';
+    var ivTab = '<p class="empty">None yet. One mock interview a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Quick view.</p>';
+    var sdTab = '<p class="empty">None yet. One design a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Quick view.</p>';
     var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
       esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
     return '<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + sub + '</p></div>' +
       '<div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
       '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
-      (acc.only ? "" : panel("overview", overview) + panel("work", work) + panel("lead", leadTab) + panel("ai", aiTab) + panel("interviews", ivTab) + panel("designs", sdTab)) +
+      (acc.only ? "" : panel("overview", overview) + panel("work", work)) +
       panel("access", accessHTML(l, acc) + eraseBlockHTML(l)) +
+      (acc.only ? "" : panel("lead", leadTab) + panel("ai", aiTab) + panel("interviews", ivTab) + panel("designs", sdTab)) +
       '<p class="privacy">Learners’ Ask chats and lead chats stay private. You see progress, counts, summaries and what they submit.</p></div>';
   }
   /* Tabs per the ARIA tabs pattern: click or arrow keys move the selection. */
@@ -689,8 +682,7 @@
     var snapsLoaded = false, finalLoaded = false;
     var goWeek = 0;
     function onTab(k) {
-      // Client work holds the PR review and its file viewer: the dialog grows to fill most of the page
-      // (Charles, Dec 9 4:06 PM: "that modal, expands to fill the page pretty well").
+      // The dialog keeps one size on every tab (next/trainer.css .dk-full); dk-pr only sizes the PR file viewer.
       d.classList.toggle("dk-pr", k === "work");
       if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
       if (k === "work" && (!finalLoaded || goWeek)) loadFinal();

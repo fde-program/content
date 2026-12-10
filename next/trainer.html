@@ -147,7 +147,7 @@
           '</div>' +
           '<div class="tbl-wrap">' +
             '<table class="rt" id="ov-tbl" style="display:none"><thead><tr>' +
-              '<th scope="col">Learner</th><th scope="col">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview, this week</th><th scope="col">Client work</th>' +
+              '<th scope="col">Learner</th><th scope="col" id="ov-sec-h">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview, this week</th><th scope="col" id="ov-tk-h">Tickets, this week</th><th scope="col">Pull request</th>' +
             '</tr></thead><tbody id="ov-body"></tbody></table>' +
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
@@ -297,7 +297,7 @@
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
     if (window.FDETrainerEmail) {
-      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList }).then(on => {
+      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList, you: () => YOU }).then(on => {
         document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
         if (on) loadList();
       });
@@ -500,9 +500,10 @@
   }
   function ticketWord(l) {
     const t = TICKETS[l.id];
-    if (!t) return "";
-    if (!t.reviewed) return '<span class="rco">No tickets signed off yet</span>';
-    return '<span class="rco">Tickets: ' + t.approved + " of " + t.reviewed + " signed off" + (t.sentBack ? ", " + t.sentBack + " sent back" : "") + "</span>";
+    // Draft 4 roster (roster-cleanup Main.dc.html:138, :355): its own "Tickets, week N" column, in the draft's words.
+    if (!t) return '<span class="muted">—</span>';
+    if (!t.reviewed) return '<span class="muted">No tickets yet</span>';
+    return t.approved + " of " + t.reviewed + " signed off" + (t.sentBack ? ", " + t.sentBack + " sent back" : "");
   }
   // Days since a YYYY-MM-DD date, by the desk's own today (OV_TODAY); null when never active.
   function daysSince(s) {
@@ -556,11 +557,16 @@
         '<td>' + (i ? '<span class="tr-pace" data-tone="' + esc(i.pace.tone) + '">' + esc(i.pace.w) + '</span>' : na) + '</td>' +
         '<td>' + (i ? esc(i.last) : na) + '</td>' +
         '<td>' + weekly + '</td>' +
-        '<td>' + (i ? i.work : na) + ticketWord(l) + '</td></tr>';
+        '<td>' + (l.role === "practice" ? na : ticketWord(l)) + '</td>' +
+        '<td>' + (i ? i.work : na) + '</td></tr>';
     }).join("");
     const wk = rows.map(r => r.i && r.i.week).find(Boolean);
     const ivh = document.getElementById("ov-iv-h");
     if (ivh) ivh.textContent = wk && filter !== "__all" ? "AI interview, week " + wk : "AI interview, this week";
+    const sec = rows.map(r => r.i && r.i.sec).find(Boolean), sech = document.getElementById("ov-sec-h");
+    if (sech) sech.textContent = sec && filter !== "__all" ? sec : "This section";
+    const tkh = document.getElementById("ov-tk-h");
+    if (tkh) tkh.textContent = wk && filter !== "__all" ? "Tickets, week " + wk : "Tickets, this week";
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b, null, b.getAttribute("data-tab") || null);
     }));

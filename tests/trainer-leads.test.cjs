@@ -200,7 +200,7 @@ test('AC-TL-TABS: the learner dialog opens on Overview, Client work or Client le
   const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
   const over = D.learnerHTML(l, null, 'overview', true);
   assert.match(over, /role="tablist"/);
-  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Overview</);
+  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Quick view</);
   assert.match(over, /role="tab"[^>]*data-tab="work"[^>]*aria-selected="false"[^>]*>Client work</);
   assert.match(over, /role="tab"[^>]*data-tab="lead"[^>]*aria-selected="false"[^>]*>Client lead</);
   assert.match(over, /id="dk-tab-overview"[^>]*role="tabpanel"/);
