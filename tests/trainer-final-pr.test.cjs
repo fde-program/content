@@ -32,16 +32,16 @@ test('AC-FPR-1: the panel block shows the PR, files with GitHub links and View, 
   assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7"/);
   assert.match(h, /#7 Week 1 &lt;intake&gt;/, 'titles escaped');
   assert.match(h, /3 files, \+30 −6/);
-  assert.match(h, /<h4 class="sub-h fp-gap">Changed files<\/h4><h5 class="fp-lf">Look at these first<\/h5><ul class="fl2"><li><a class="fa" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py"/, 'direct link to the committed file');
+  assert.match(h, /<h3>Changed files<\/h3><\/div><h5 class="fp-lf">Look at these first<\/h5><ul class="fl2"><li><a class="fa" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py"/, 'direct link to the committed file');
   assert.match(h, /class="btn btn-quiet vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py">View</);
   assert.match(h, /id="fp-v0" role="region"[^>]*hidden><\/div>/, 'viewer pane stays closed until asked');
   assert.match(h, /Also changed, 1 file/);
   assert.match(h, /Skipped, 1 file/);
   assert.match(h, /<b>Touched<\/b><span>Intake form<\/span>/);
   assert.match(h, /<b data-t="no">Not seen<\/b><span>Audit log<\/span>/);
-  assert.match(h, /Validate &lt;policy&gt; number<span>Lands in form\.py<\/span>/);
-  assert.match(h, /Codex review<\/h4><\/div><p class="dk-muted">Codex’s answer shows here once their fork can be read/);
-  assert.match(h, /Code quality<\/h4><p class="dk-muted">No scores for this commit/);
+  assert.match(h, /Validate &lt;policy&gt; number<\/span><span class="tkd2">Lands in form\.py<\/span>/);
+  assert.match(h, /<h3>Codex review<\/h3><\/div><p class="dk-muted">Codex’s answer shows here once their fork can be read/);
+  assert.match(h, /Code quality<\/h3><span class="dk-muted">Claude Sonnet, out of 10<\/span><\/div><p class="dk-muted">No scores for this commit/);
   assert.match(h, /1 PR into dev this week<\/summary>/);
   assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/5"/, 'dev PRs: links only');
   assert.match(h, /<ol class="qs"><li>Why &lt;validate&gt; on the server\?<span class="about">src\/intake\/form\.py<\/span>/);
@@ -165,15 +165,16 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
   T.S.weeks = {};
 });
 
-test('AC-FPR-7: Dec 9 layout: changed files, then tickets signed off, then how it is operating, then the review box', () => {
+test('AC-FPR-7: draft 8 layout: changed files on the left; tickets, quality, Codex beside your review, then questions on the right', () => {
   const h = T.blockHTML(panel(), 2);
   const at = (re) => { const m = re.exec(h); assert.ok(m, String(re)); return m.index; };
-  const order = [/Changed files<\/h4>/, /Tickets signed off<\/h4>/, /How it’s operating<\/h4>/, /Codex review<\/h4>/, /PR into dev this week/, /id="fp-rv"/, /Questions for Monday/].map(at);
-  assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in the order he asked for');
-  assert.match(h, /How it’s operating<\/h4><span class="wst" data-on="watch">1 ask not seen<\/span>/);
+  const order = [/aria-label="Changed files"><div class="hrow"><h3>Changed files<\/h3>/, /PR into dev this week/, /aria-label="Review"/, /Tickets signed off<\/h3>/, /Code quality<\/h3>/, /<div class="pair"><div class="fp-cxw">/, /<h3>Codex review<\/h3>/, /data-rv-lc><h3>Your review<\/h3>/, /id="fp-rv"/, /Questions for Monday/, /asks these files touch/].map(at);
+  assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in draft 8 order');
+  assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files">/, 'two columns');
+  assert.match(h, /Week 1 asks these files touch <span class="wst" data-on="watch">1 ask not seen<\/span>/);
   const all = T.blockHTML(panel({ asks: [{ label: 'Intake form', files: ['a'] }] }), 2);
   assert.match(all, /data-on="on">Every ask touched</);
-  assert.match(h, /<ul class="tk tk-s"><li>Validate &lt;policy&gt; number<span>Lands in form\.py/);
+  assert.match(h, /<ul class="tks tk-s"><li data-tone="healthy"><span class="tkn" aria-hidden="true">1<\/span><span class="tkt"><span class="vh">Ticket 1: <\/span>Validate &lt;policy&gt; number<\/span><span class="tkd2">Lands in form\.py/);
   assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
 });
 
@@ -203,7 +204,7 @@ test('AC-FPR-8: review from the desk: line keys, the box, checks before posting,
   assert.doesNotMatch(open, /disabled/);
   assert.match(open, /data-rv-check>Check and post</);
 
-  assert.match(T.reviewListHTML(st), /No line comments yet\. Open a file above and press a line number/);
+  assert.match(T.reviewListHTML(st), /No line comments yet\. Open a file and press a line number/);
   const st2 = { comments: [{ path: 'src/a.py', key: 'RIGHT:4', side: 'RIGHT', line: 4, body: 'Why <here>?' }], body: '', event: 'COMMENT' };
   assert.match(T.reviewListHTML(st2), /<code>a\.py<\/code> line 4<\/span><span class="rv-t">Why &lt;here&gt;\?<\/span><button type="button" class="btn btn-quiet btn-sm" data-rv-del="0">Remove/);
   assert.match(T.reviewListHTML(Object.assign({ stale: true }, st2)), /They pushed since you wrote these/);
@@ -250,9 +251,12 @@ test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, name
 test('AC-FPR-Q: quality shows a score out of 10 with a reason per metric and at most 3 major problems (Charles, Dec 9 4:06 PM)', () => {
   const qa = { scores: [{ metric: 'Matches the tickets', score: 8, why: 'Default <b>provider</b> set.' }, { metric: 'Input and errors', score: 6, why: 'No policy number crashes.' }, { metric: 'Tests', score: 2, why: 'None.' }], problems: ['One', 'Two', 'Three', 'Four'] };
   const h = T.blockHTML(panel({ quality: qa }), 2);
-  assert.match(h, /<span class="qa-m">Matches the tickets<\/span><b class="qa-n" data-band="on">8<span class="vh"> out of 10<\/span>/);
-  assert.match(h, /data-band="watch">6</);
-  assert.match(h, /data-band="off">2</);
+  assert.match(h, /class="gauge" data-b="on" aria-expanded="false" data-why="Default &lt;b&gt;provider&lt;\/b&gt; set\." data-metric="Matches the tickets">/);
+  assert.match(h, /<span class="gl qa-m">Matches the tickets<span class="vh">: 8 out of 10<\/span>/);
+  assert.match(h, /data-b="watch"[^>]*data-metric="Input and errors"/);
+  assert.match(h, /data-b="off"[^>]*data-metric="Tests"/);
+  assert.match(h, /stroke-dasharray="120\.6 150\.8"/, 'ring fills 8 of 10');
+  assert.match(h, /<p class="why1" aria-live="polite">Press a score to see why\.<\/p>/);
   assert.match(h, /Default &lt;b&gt;provider&lt;\/b&gt; set\./, 'reasons escaped');
   assert.equal((h.match(/<ol class="qa-p">(.*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3);
   assert.match(T.qualityHTML(null, false), /Scored after 2 PM Friday, with the Monday questions/);
@@ -263,7 +267,7 @@ test('AC-FPR-CX: Codex shows state, counts, one sentence and a GitHub link, neve
   const c = { status: 'reviewed', counts: { major: 1, minor: 2 }, summary: '1 major finding to fix, 2 minor.', reviewedAt: '2026-12-11T22:00:00Z', url: 'https://github.com/fde-program/ada-fork/pull/7#pullrequestreview-501' };
   const h = T.codexHTML(c);
   assert.match(h, /<span class="wst" data-on="on">Reviewed<\/span>/);
-  assert.match(h, /<b>1<\/b> major <b>2<\/b> minor/);
+  assert.match(h, /<b>1<\/b> major<\/button><\/div><div class="hov" data-s="minor" data-empty><button type="button" class="hv" aria-expanded="false" disabled><i class="dot"><\/i><b>2<\/b> minor<\/button>/, 'counts without finding rows open nothing');
   assert.match(h, /1 major finding to fix, 2 minor\./);
   assert.match(h, /href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7#pullrequestreview-501"[^>]*>Open Codex’s review/);
   assert.equal(/href="https:\/\/evil/.test(T.codexHTML(Object.assign({}, c, { url: 'https://evil.example/x' }))), false, 'only fde-program PR links');
@@ -319,7 +323,9 @@ test('AC-FPR-PICK: the files to read show sections, minutes, ticket names and a 
   const f1 = file('src/intake/form.py', { why: ['Validates the policy number'], tickets: [1], minutes: 6, sections: [{ n: 1, start: 40, changed: 12 }, { n: 3, start: 88, changed: 1 }] });
   const d = panel({ files: { review: [f1], minutes: 6, lookFirst: [f1], also: [file('README.md', { why: [] })], skipped: [], total: 2 } });
   const h = T.blockHTML(d, 1);
-  assert.match(h, /<h5 class="fp-lf">Read these<\/h5><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed, about 6 minutes<\/span>/);
+  assert.match(h, /<h3>Changed files<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed, about 6 minutes<\/span><\/div><ul class="files"><li class="fr"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py"/);
+  assert.match(h, /<span class="fr-tk">Ticket 1<\/span>/, 'ticket number beside the file');
+  assert.match(h, /<a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py"/);
   assert.match(h, /About 6 minutes/);
   assert.match(h, /For Validate &lt;policy&gt; number/, 'ticket names escaped');
   assert.match(h, /<li>Lines 40 on, 12 changed<\/li><li>Line 88<\/li>/);
@@ -335,9 +341,10 @@ test('AC-FPR-CHK: Codex findings are a checklist, ticked when their lines change
       { severity: 'unrated', path: 'src/q.py', line: 2, text: 'No priority one', changedSince: false },
       { severity: 'minor', path: null, line: null, text: 'General note', changedSince: null }] };
   const h = T.codexHTML(c);
-  assert.match(h, /<b>1<\/b> major <b>1<\/b> minor <b>1<\/b> without a priority/);
+  assert.match(h, /<b>1<\/b> major<\/button>.*<b>1<\/b> minor<\/button>.*<b>1<\/b> without a priority<\/button>/);
+  assert.match(h, /aria-controls="fp-cx-major"><i class="dot"><\/i><b>1<\/b> major<\/button><div class="pop" id="fp-cx-major" role="group"/, 'each count opens its findings');
   assert.match(h, /Codex reviewed an earlier commit\. Their fix commit came after it\./);
-  assert.match(h, /<summary>3 findings, 1 changed since the review<\/summary>/);
+  assert.match(h, /<p class="cx-moved">1 of 3 findings changed since the review<\/p>/);
   assert.match(h, /data-done="yes"><span class="cx-ck" aria-hidden="true"><svg/);
   assert.match(h, /Reads &lt;all&gt; into memory/, 'Codex text escaped');
   assert.match(h, /data-fp-jump="src\/intake\.py">intake\.py 40/);

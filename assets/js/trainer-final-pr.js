@@ -130,15 +130,26 @@
   function seenKey(d) { return "fde_fp_seen:" + (d.learnerId || "") + ":" + d.week + ":" + (d.sha || ""); }
   function seenOf(d) { try { return JSON.parse(root.localStorage.getItem(seenKey(d)) || "[]") || []; } catch (e) { return []; } }
   function seenSet(d, list) { try { root.localStorage.setItem(seenKey(d), JSON.stringify(list)); } catch (e) { /* private mode: ticks last this view only */ } }
+  /* Draft 8 (fde-program/friday-pr-review/review-draft-8, his yes Dec 10): one row per file to read, the name
+     opens the file in place, then its ticket numbers, Reviewed, the line counts and a GitHub link. */
+  var GH_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
+  function ghIcon(url, path) { return GH.test(String(url || "")) ? '<a class="gh" href="' + esc(url) + '" target="_blank" rel="noopener">' + GH_ICON + '<span class="vh">Open ' + esc(path) + " on GitHub</span></a>" : '<span class="gh" aria-hidden="true"></span>'; }
   function reviewRow(f, i, d, seen) {
-    var tk = (f.tickets || []).map(function (n) { var t = (d.tickets || [])[n - 1]; return t ? t.title : null; }).filter(Boolean);
+    var nums = (f.tickets || []).filter(function (n) { return (d.tickets || [])[n - 1]; });
+    var titles = nums.map(function (n) { return d.tickets[n - 1].title; });
     var secs = (f.sections || []).map(function (x) { return "<li>" + esc(secWord(x)) + "</li>"; }).join("");
-    var on = seen.indexOf(f.path) > -1;
-    return fileRow(f, i, true).replace(/<\/li>$/, "") +
-      '<span class="fr-meta"><span class="num">About ' + esc(plural(Number(f.minutes) || 1, "minute", "minutes")) + "</span>" +
-      (tk.length ? "<span>For " + tk.map(esc).join(", ") + "</span>" : "") + "</span>" +
+    var on = seen.indexOf(f.path) > -1, id = "fp-v" + i;
+    var ch = f.status === "added" ? '<span class="a">new, +' + f.additions + "</span>" : f.status === "removed" ? '<span class="r">deleted</span>' : '<span class="a">+' + f.additions + '</span><span class="r">−' + f.deletions + "</span>";
+    return '<li class="fr"><div class="fr-row">' +
+      '<button type="button" class="fr-name vw" aria-expanded="false" aria-controls="' + id + '" data-path="' + esc(f.path) + '"' + (f.status === "removed" ? ' data-removed="1"' : "") + ' title="' + esc(f.path) + '">' + esc(f.path) + "</button>" +
+      '<span class="fr-tk">' + (nums.length ? (nums.length > 1 ? "Tickets " : "Ticket ") + nums.join(", ") : "") + "</span>" +
+      '<label class="fr-done"><input type="checkbox" data-fp-seen="' + esc(f.path) + '"' + (on ? " checked" : "") + "> Reviewed<span class=\"vh\"> " + esc(f.path) + "</span></label>" +
+      '<span class="fr-d num">' + ch + "</span>" + ghIcon(f.url, f.path) + "</div>" +
+      '<p class="fr-meta"><span class="num">About ' + esc(plural(Number(f.minutes) || 1, "minute", "minutes")) + "</span>" +
+      (titles.length ? "<span>For " + titles.map(esc).join(", ") + "</span>" : "") +
+      (f.why && f.why.length ? "<span>" + esc(Array.isArray(f.why) ? f.why.join("; ") : f.why) + "</span>" : "") + "</p>" +
       (secs ? '<ul class="fr-secs" aria-label="Sections to read in ' + esc(f.path) + '">' + secs + "</ul>" : "") +
-      '<label class="fr-done"><input type="checkbox" data-fp-seen="' + esc(f.path) + '"' + (on ? " checked" : "") + "> Reviewed<span class=\"vh\"> " + esc(f.path) + "</span></label></li>";
+      '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
 
   function blockHTML(d, cur) {
@@ -160,27 +171,29 @@
     var line = '<p class="prline">' + ghLink(pr.url, esc("#" + pr.number + " " + (pr.title || ""))) + "<span>dev into main</span>" +
       (files && !files.error ? '<span class="num">' + plural(total, "file", "files") + ", +" + adds + " −" + dels + "</span>" : "") +
       "<span>opened " + esc(when(pr.createdAt)) + "</span>" + (pr.mergedAt ? "<span>merged " + esc(when(pr.mergedAt)) + "</span>" : "") + "</p>";
-    var left;
+    var left, seenLine = "";
     if (!files) left = '<p class="dk-muted">Loading the files…</p>';
     else if (files.error) left = '<p class="dk-muted">' + esc(failWord(files.error)) + "</p>";
     else {
       var n = 0, row = function (f) { return fileRow(f, n++, true); };
       if (files.review && files.review.length) {
         var seen = seenOf(d), done = files.review.filter(function (f) { return seen.indexOf(f.path) > -1; }).length;
-        left = '<div class="wl-top"><h5 class="fp-lf">Read these</h5><span class="dk-muted num" data-fp-seen-n aria-live="polite">' + done + " of " + files.review.length + " reviewed, about " + esc(plural(Number(files.minutes) || 0, "minute", "minutes")) + "</span></div>" +
-          '<ul class="fl2 fr">' + files.review.map(function (f) { return reviewRow(f, n++, d, seen); }).join("") + "</ul>" +
-          (files.also.length ? '<details class="more"><summary>Also changed, ' + plural(files.also.length, "file", "files") + '</summary><ul class="fl2">' + files.also.map(row).join("") + "</ul></details>" : "") +
+        seenLine = '<span class="dk-muted num" data-fp-seen-n aria-live="polite">' + done + " of " + files.review.length + " reviewed, about " + esc(plural(Number(files.minutes) || 0, "minute", "minutes")) + "</span>";
+        left = '<ul class="files">' + files.review.map(function (f) { return reviewRow(f, n++, d, seen); }).join("") + "</ul>" +
+          (files.also.length ? '<details class="more fr-more"><summary>Also changed, ' + plural(files.also.length, "file", "files") + '</summary><ul class="fl2">' + files.also.map(row).join("") + "</ul></details>" : "") +
           (files.skipped.length ? '<details class="more"><summary>Skipped, ' + plural(files.skipped.length, "file", "files") + '</summary><ul class="fl2">' + files.skipped.map(row).join("") + "</ul></details>" : "");
       } else
       left = '<h5 class="fp-lf">Look at these first</h5>' + (files.lookFirst.length ? '<ul class="fl2">' + files.lookFirst.map(row).join("") + "</ul>" : '<p class="dk-muted">No changed file matches this week’s asks.</p>') +
         (files.also.length ? '<details class="more"><summary>Also changed, ' + plural(files.also.length, "file", "files") + '</summary><ul class="fl2">' + files.also.map(row).join("") + "</ul></details>" : "") +
         (files.skipped.length ? '<details class="more"><summary>Skipped, ' + plural(files.skipped.length, "file", "files") + '</summary><ul class="fl2">' + files.skipped.map(row).join("") + "</ul></details>" : "");
     }
-    var asked = !!d.questions;
-    var tks = '<h4 class="sub-h fp-gap">Tickets signed off</h4>' + ((d.tickets || []).length ? '<ul class="tk tk-s">' + d.tickets.map(function (t) {
-      var where = !asked ? "Matched to files when the questions are written" : (t.files && t.files.length ? "Lands in " + t.files.map(function (p) { return p.split("/").pop(); }).join(", ") : "No changed file matches it, so ask");
-      return "<li>" + esc(t.title) + "<span>" + esc(where) + "</span></li>";
-    }).join("") + "</ul>" : '<p class="dk-muted">No ticket signed off for this week yet.</p>');
+    var asked = !!d.questions, tl = d.tickets || [];
+    var placed = tl.filter(function (t) { return t.files && t.files.length; }).length;
+    var tks = '<section class="fp-sec"><div class="hrow"><h3>Tickets signed off</h3><span class="dk-muted">' + (tl.length ? (asked ? placed + " of " + tl.length + " land in the changes" : plural(tl.length, "ticket", "tickets")) : "") + "</span></div>" +
+      (tl.length ? '<ul class="tks tk-s">' + tl.map(function (t, i) {
+        var where = !asked ? "Matched to files when the questions are written" : (t.files && t.files.length ? "Lands in " + t.files.map(function (p) { return p.split("/").pop(); }).join(", ") : "No changed file matches it, so ask");
+        return '<li data-tone="' + (asked && !(t.files && t.files.length) ? "degraded" : "healthy") + '"><span class="tkn" aria-hidden="true">' + (i + 1) + '</span><span class="tkt"><span class="vh">Ticket ' + (i + 1) + ": </span>" + esc(t.title) + '</span><span class="tkd2">' + esc(where) + "</span></li>";
+      }).join("") + "</ul>" : '<p class="dk-muted">No ticket signed off for this week yet.</p>') + "</section>";
     // How it's operating (d/trainer.js "Weekly code review" panel): the week's asks against the changed
     // files, the quality scores (backend #74) and Codex's answer on this PR, high level only.
     var unseen = (d.asks || []).filter(function (a) { return !(a.files && a.files.length); }).length;
@@ -189,70 +202,84 @@
       return "<li>" + (a.files && a.files.length ? "<b>Touched</b>" : '<b data-t="no">Not seen</b>') + "<span>" + esc(a.label || a.text) + "</span></li>";
     }).join("") + '</ul><p class="note">Matched from file names and changed lines, not a test run. “Not seen” means no file looks like it, so ask.</p>'
       : '<p class="note">No file rules for Week ' + week + " yet, so the biggest code changes are listed first.</p>";
-    var op = '<div class="fp-op cw-rev"><div class="wl-top"><h4 class="sub-h">How it’s operating</h4>' + opPill + "</div>" +
-      '<h4>Week ' + week + ' asks these files touch</h4>' + asks +
-      '<div class="fp-qa">' + qualityHTML(d.quality, asked, d.qualityRound1) + "</div>" +
-      codexHTML(d.codex) + "</div>";
-    return '<div class="ld-blk fp">' + head + fork + line + runHTML(d) + '<h4 class="sub-h fp-gap">Changed files</h4>' + left + tks + op + dev + "</div>" +
-      '<div class="ld-blk fp-rv" id="fp-rv"></div>' +
-      '<div class="ld-blk fp-q" id="fp-q">' + questionsHTML(d.questions, false, "", d) + "</div>";
+    var op = '<details class="more fp-asks"><summary>Week ' + week + " asks these files touch " + opPill + "</summary>" + asks + "</details>";
+    var r = d.run || {};
+    var right = tks +
+      '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, asked, d.qualityRound1) + "</section>" +
+      '<section class="fp-sec fp-rvs"><p class="round">Round ' + (Number(r.round) || 1) + " of " + (Number(r.roundsMax) || 2) + (asked ? "" : ": first review") + "</p>" +
+      '<div class="pair"><div class="fp-cxw">' + codexHTML(d.codex) + '</div><div class="fp-lcw" data-rv-lc><h3>Your review</h3><p class="dk-muted">Line comments show here.</p></div></div>' +
+      '<div class="fp-rv" id="fp-rv"></div></section>' +
+      '<section class="fp-sec fp-q" id="fp-q">' + questionsHTML(d.questions, false, "", d) + "</section>" + op +
+      '<p class="fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
+    return '<div class="ld-blk fp fp8"><div class="fp-top">' + head + fork + line + runHTML(d) + "</div>" +
+      '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Changed files</h3>' + seenLine + "</div>" + left + dev + "</div>" +
+      '<div class="fp-col fp-side" role="region" aria-label="Review">' + right + "</div></div></div>";
   }
 
   /* Quality (Charles, Dec 9 4:06 PM: "numbers out of 10"): a score and a one-line reason per
      metric, then at most 3 major problems. Written with the Monday questions, per commit. */
+  var GAUGE_C = 2 * Math.PI * 24;
   function qualityHTML(qa, asked, r1) {
-    var top = '<h4>Code quality</h4>';
+    var top = '<div class="hrow"><h3>Code quality</h3><span class="dk-muted">Claude Sonnet, out of 10</span></div>';
     if (!qa || !qa.scores || !qa.scores.length) return top + '<p class="dk-muted">' + (asked ? "No scores for this commit." : "Scored after 2 PM Friday, with the Monday questions.") + "</p>";
-    var rows = '<ul class="qa">' + qa.scores.map(function (x) {
+    var rows = '<ul class="gauges">' + qa.scores.map(function (x, i) {
       var n = Math.max(1, Math.min(10, Math.round(Number(x.score) || 0)));
       var was = r1 && r1.scores ? r1.scores.filter(function (y) { return y.metric === x.metric; })[0] : null;
       var w0 = was ? Math.max(1, Math.min(10, Math.round(Number(was.score) || 0))) : null;
-      var delta = w0 == null ? "" : n === w0 ? '<span class="qa-d">Same as round 1</span>' : '<span class="qa-d" data-up="' + (n > w0 ? "yes" : "no") + '">' + (n > w0 ? "Up " : "Down ") + Math.abs(n - w0) + " from round 1 (" + w0 + ")</span>";
-      return '<li><span class="qa-m">' + esc(x.metric) + '</span><b class="qa-n" data-band="' + (n >= 8 ? "on" : n >= 5 ? "watch" : "off") + '">' + n + '<span class="vh"> out of 10</span><small aria-hidden="true">/10</small></b><span class="qa-w">' + delta + esc(x.why || "") + "</span></li>";
+      var delta = w0 == null ? "" : n === w0 ? '<span class="qa-d gd">Same as round 1</span>' : '<span class="qa-d gd" data-up="' + (n > w0 ? "yes" : "no") + '">' + (n > w0 ? "Up " : "Down ") + Math.abs(n - w0) + " from round 1 (" + w0 + ")</span>";
+      var band = n >= 8 ? "on" : n >= 5 ? "watch" : "off";
+      return '<li><button type="button" class="gauge" data-b="' + band + '" aria-expanded="false" data-why="' + esc(x.why || "") + '" data-metric="' + esc(x.metric) + '">' +
+        '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
+        '<span class="gl qa-m">' + esc(x.metric) + '<span class="vh">: ' + n + " out of 10</span></span>" + delta + "</button></li>";
     }).join("") + "</ul>";
-    var probs = qa.problems && qa.problems.length ? '<h5 class="fp-lf">Major problems</h5><ol class="qa-p">' + qa.problems.slice(0, 3).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ol>"
+    var probs = qa.problems && qa.problems.length ? '<details class="more2" open><summary>Major problems, ' + Math.min(3, qa.problems.length) + '</summary><ol class="qa-p">' + qa.problems.slice(0, 3).map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ol></details>"
       : '<p class="dk-muted">No major problems found.</p>';
-    return top + rows + probs + '<p class="note">Claude Sonnet scores the changed code only. Treat it as a first read, not a grade.</p>';
+    return top + rows + '<p class="why1" aria-live="polite">Press a score to see why.</p>' + probs + '<p class="note">Claude Sonnet scores the changed code only. Treat it as a first read, not a grade.</p>';
   }
 
   /* Codex on this PR, high level only (his 4:06 PM ask): state, counts, one fixed sentence the
      backend builds from the counts, and a link to the review on GitHub. Codex's words stay there. */
   var CX_STATE = { reviewed: ["Reviewed", "on"], not_reviewed: ["Not reviewed yet", "watch"], limited: ["Hit its limit", "watch"] };
   function codexHTML(c) {
-    var top = '<div class="wl-top fp-cx"><h4>Codex review</h4>';
+    var top = '<div class="hrow fp-cx"><h3>Codex review</h3>';
     if (!c) return top + '</div><p class="dk-muted">Codex’s answer shows here once their fork can be read.</p>';
     if (c.error) return top + '</div><p class="dk-muted">Couldn’t read Codex’s answer just now.</p>';
     var st = CX_STATE[c.status] || ["Unknown", "watch"];
-    var counts = c.counts ? '<p class="cx-n"><b>' + (Number(c.counts.major) || 0) + "</b> major <b>" + (Number(c.counts.minor) || 0) + "</b> minor" +
-      (Number(c.counts.unrated) ? " <b>" + Number(c.counts.unrated) + "</b> without a priority" : "") + "</p>" : "";
-    var link = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/.test(String(c.url || "")) ? '<p class="cx-a"><a href="' + esc(c.url) + '" target="_blank" rel="noopener">' + (c.status === "reviewed" ? "Open Codex’s review" : "Open the PR") + '<span class="vh"> (opens on GitHub)</span></a></p>' : "";
-    return top + '<span class="wst" data-on="' + st[1] + '">' + esc(st[0]) + "</span></div>" + counts +
+    var link = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/.test(String(c.url || "")) ? '<a class="linkish cx-gh" href="' + esc(c.url) + '" target="_blank" rel="noopener">' + (c.status === "reviewed" ? "Open Codex’s review" : "Open the PR") + '<span class="vh"> (opens on GitHub)</span></a>' : "";
+    return top + '<span class="wst" data-on="' + st[1] + '">' + esc(st[0]) + "</span></div>" + findingsHTML(c) +
       '<p class="cx-s">' + esc(c.summary || "") + (c.reviewedAt ? ' <span class="dk-muted">' + esc(when(c.reviewedAt)) + "</span>" : "") + "</p>" +
-      (c.onEarlierCommit ? '<p class="note">Codex reviewed an earlier commit. Their fix commit came after it.</p>' : "") + findingsHTML(c) + link;
+      (c.onEarlierCommit ? '<p class="note">Codex reviewed an earlier commit. Their fix commit came after it.</p>' : "") + link;
   }
-  /* Codex's findings as a checklist (Charles, Dec 10: "have them like checked off if they've been addressed").
-     A finding is ticked when the lines it points at changed after Codex's review (backend changedSince). That
-     shows the code moved, not that the fix is right, so the words say "changed", never "fixed". Codex's
-     sentences are shown as text only. */
+  /* Codex's findings as a checklist (Charles, Dec 10: "have them like checked off if they've been addressed"),
+     inside draft 8's counts: each count opens its findings on hover, focus or a tap. A finding is ticked when
+     the lines it points at changed after Codex's review (backend changedSince). That shows the code moved, not
+     that the fix is right, so the words say "changed", never "fixed". Codex's sentences are text only. */
   var SEV = { major: "Major", unrated: "No priority", minor: "Minor" };
+  var SEV_N = { major: ["major", "major"], minor: ["minor", "minor"], unrated: ["without a priority", "without a priority"] };
   var TICK = '<svg viewBox="0 0 16 16" focusable="false"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function findingsHTML(c) {
-    var fs = Array.isArray(c.findings) ? c.findings : [];
-    if (!fs.length) return "";
+    var fs = Array.isArray(c.findings) ? c.findings : [], counts = c.counts || null;
+    if (!fs.length && !counts) return "";
     var moved = fs.filter(function (f) { return f.changedSince === true; }).length;
     var known = fs.some(function (f) { return f.changedSince === true || f.changedSince === false; });
-    var rows = fs.map(function (f, i) {
-      var st = f.changedSince === true ? "Changed since the review" : f.changedSince === false ? "Not changed yet" : "";
-      var at = f.path ? baseName(f.path) + (f.line ? " " + f.line : "") : "";
-      return '<li data-s="' + esc(SEV[f.severity] ? f.severity : "minor") + '" data-done="' + (f.changedSince === true ? "yes" : "no") + '">' +
-        '<span class="cx-ck" aria-hidden="true">' + (f.changedSince === true ? TICK : "") + "</span>" +
-        '<span class="cx-f"><b>' + esc(SEV[f.severity] || "Minor") + ".</b> " + esc(f.text || "") + "</span>" +
-        (at ? '<button type="button" class="linkish" data-fp-jump="' + esc(f.path) + '">' + esc(at) + '<span class="vh">, open this file</span></button>' : "") +
-        (st ? '<span class="cx-st">' + esc(st) + "</span>" : "") + "</li>";
+    var hovs = ["major", "minor", "unrated"].map(function (sev) {
+      var list = fs.filter(function (f) { return (SEV[f.severity] ? f.severity : "minor") === sev; });
+      var n = counts ? Number(counts[sev]) || 0 : list.length;
+      if (sev === "unrated" && !n) return "";
+      var rows = list.map(function (f) {
+        var stw = f.changedSince === true ? "Changed since the review" : f.changedSince === false ? "Not changed yet" : "";
+        var at = f.path ? baseName(f.path) + (f.line ? " " + f.line : "") : "";
+        return '<li data-s="' + sev + '" data-done="' + (f.changedSince === true ? "yes" : "no") + '">' +
+          '<span class="cx-ck" aria-hidden="true">' + (f.changedSince === true ? TICK : "") + "</span>" +
+          '<span class="cx-f"><b class="vh">' + esc(SEV[sev]) + ". </b>" + esc(f.text || "") + (stw ? '<span class="cx-st">' + esc(stw) + "</span>" : "") + "</span>" +
+          (at ? '<button type="button" class="linkish" data-fp-jump="' + esc(f.path) + '">' + esc(at) + '<span class="vh">, open this file</span></button>' : "") + "</li>";
+      }).join("");
+      var id = "fp-cx-" + sev;
+      return '<div class="hov" data-s="' + sev + '"' + (rows ? "" : " data-empty") + '><button type="button" class="hv" aria-expanded="false"' + (rows ? ' aria-controls="' + id + '"' : " disabled") + '><i class="dot"></i><b>' + n + "</b> " + SEV_N[sev][0] + "</button>" +
+        (rows ? '<div class="pop" id="' + id + '" role="group" aria-label="' + esc(SEV[sev]) + ' findings"><ol class="fnd cx-fs">' + rows + "</ol></div>" : "") + "</div>";
     }).join("");
-    return '<details class="more cx-l"' + (fs.length <= 5 ? " open" : "") + "><summary>" + plural(fs.length, "finding", "findings") +
-      (known ? ", " + moved + " changed since the review" : "") + '</summary><ol class="cx-fs">' + rows + "</ol>" +
-      '<p class="note">Ticked when the lines a finding points at changed after Codex’s review. Read the change to see whether it fixes it.</p></details>';
+    return '<div class="hovs cx-n">' + hovs + "</div>" +
+      (fs.length && known ? '<p class="cx-moved">' + moved + " of " + plural(fs.length, "finding", "findings") + " changed since the review</p>" : "");
   }
 
   /* A question's source in plain words (backend sourceOf checks each one; a question without one is dropped). */
@@ -662,12 +689,13 @@
   }
 
   function reviewListHTML(st) {
-    if (!st.comments.length) return '<p class="dk-muted rv-none">No line comments yet. Open a file above and press a line number to comment on that line.</p>';
-    return '<h4 class="sub-h">Line comments, ' + st.comments.length + "</h4>" + (st.stale ? '<p class="note">They pushed since you wrote these. Check each line still points where you meant.</p>' : "") +
+    if (!st.comments.length) return '<h3>Your review</h3><p class="dk-muted rv-none">No line comments yet. Open a file and press a line number to comment on that line.</p>';
+    return '<h3>Your review</h3><div class="hovs"><div class="hov"><button type="button" class="hv" aria-expanded="false" aria-controls="fp-lcs">' + plural(st.comments.length, "line comment", "line comments") + "</button>" +
+      '<div class="pop pop-r" id="fp-lcs" role="group" aria-label="Your line comments">' + (st.stale ? '<p class="note">They pushed since you wrote these. Check each line still points where you meant.</p>' : "") +
       '<ul class="rv-c">' + st.comments.map(function (c, i) {
         var t = c.body.length > 90 ? c.body.slice(0, 88) + "…" : c.body;
         return "<li><span><code>" + esc(baseName(c.path)) + "</code> " + esc(lineWord(c.key)) + "</span><span class=\"rv-t\">" + esc(t) + '</span><button type="button" class="btn btn-quiet btn-sm" data-rv-del="' + i + '">Remove<span class="vh"> comment on ' + esc(baseName(c.path) + " " + lineWord(c.key)) + "</span></button></li>";
-      }).join("") + "</ul>";
+      }).join("") + "</ul></div></div></div>";
   }
   function reviewHTML(d, st, name) {
     var done = d.pr && (d.pr.state === "merged" || d.pr.state === "closed");
@@ -676,10 +704,8 @@
       var off = done && v !== "COMMENT";
       return '<label class="rv-o"><input type="radio" name="fp-rv-ev" value="' + v + '"' + (ev === v ? " checked" : "") + (off ? " disabled" : "") + "><span><b>" + word + "</b>" + hint + "</span></label>";
     }
-    return '<div class="wl-top"><h3>Your review</h3></div>' +
-      '<p class="dk-muted">Posts to GitHub on #' + esc(d.pr.number) + " under " + REVIEW_AS + " and ends with “From [your name], FDE trainer”. The desk keeps who sent it, never the text.</p>" +
+    return '<p class="dk-muted rv-how">Posts to GitHub on #' + esc(d.pr.number) + " under " + REVIEW_AS + " and ends with “From [your name], FDE trainer”. The desk keeps who sent it, never the text.</p>" +
       '<label class="fl" for="fp-rv-body">Summary' + (name ? " for " + esc(name) : "") + '<textarea id="fp-rv-body" rows="4" maxlength="' + LIM.body + '" placeholder="What works, and what to change before Monday">' + esc(st.body) + "</textarea></label>" +
-      '<div class="rv-list" data-rv-list>' + reviewListHTML(st) + "</div>" +
       '<fieldset class="rv-kind"><legend>Send as</legend>' + opt("COMMENT", "Comment", "Notes only. It doesn’t approve.") + opt("REQUEST_CHANGES", "Request changes", "Asks for fixes before it merges.") + opt("APPROVE", "Approve", "Signs off on the pull request.") + "</fieldset>" +
       (done ? '<p class="note">This pull request is ' + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits.</p>" : "") +
       '<div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" data-rv-check>Check and post</button><span class="rv-out" role="status" aria-live="polite"></span></div>' +
@@ -699,8 +725,9 @@
     if (!el) return;
     var st = rv.st, name = String(l.name || "").split(" ")[0];
     el.innerHTML = reviewHTML(d, st, name);
-    var ta = el.querySelector("#fp-rv-body"), list = el.querySelector("[data-rv-list]"), out = el.querySelector(".rv-out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]");
-    rv.onChange = function () { list.innerHTML = reviewListHTML(st); };
+    var ta = el.querySelector("#fp-rv-body"), list = box.querySelector("[data-rv-lc]") || el, out = el.querySelector(".rv-out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]");
+    rv.onChange = function () { list.innerHTML = reviewListHTML(st); wireHov(list); };
+    rv.onChange();
     ta.addEventListener("input", function () { st.body = ta.value; });
     el.querySelectorAll('input[name="fp-rv-ev"]').forEach(function (r) { r.addEventListener("change", function () { if (r.checked) st.event = r.value; }); });
     list.addEventListener("click", function (e) {
@@ -766,6 +793,8 @@
       box.innerHTML = blockHTML(d, cur || d.week);
       wireSeen(box, d);
       wireJump(box);
+      wireHov(box);
+      wireGauges(box);
       var rv = d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box) : null;
       var sel = box.querySelector("[data-fp-week]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, Number(sel.value)); });
@@ -774,7 +803,9 @@
           var pane = box.querySelector("#" + b.getAttribute("aria-controls")), open = b.getAttribute("aria-expanded") === "true";
           if (!pane) return;
           if (!open && !pane.firstChild) viewerFor(doc, api, "/trainer/learner/final-pr/file" + q + d.week, pane, fileOf(d, b.getAttribute("data-path")), rv);
-          pane.hidden = open; b.setAttribute("aria-expanded", String(!open)); b.textContent = open ? "View" : "Hide";
+          pane.hidden = open; b.setAttribute("aria-expanded", String(!open));
+          var li = b.closest ? b.closest(".fr") : null;
+          if (li) { if (open) li.removeAttribute("data-open"); else li.setAttribute("data-open", ""); } else b.textContent = open ? "View" : "Hide";
         });
       });
       if (rv) wireReview(box, l, api, d, q, rv);
@@ -797,6 +828,27 @@
       });
     });
   }
+  /* Draft 8's counts open their list on hover or focus (CSS); a tap or Enter keeps it open, Escape closes it. */
+  function wireHov(box) {
+    box.querySelectorAll(".hov > .hv:not([data-w])").forEach(function (b) {
+      b.setAttribute("data-w", "");
+      var h = b.parentNode;
+      b.addEventListener("click", function () { var on = !h.hasAttribute("data-open"); if (on) h.setAttribute("data-open", ""); else h.removeAttribute("data-open"); b.setAttribute("aria-expanded", String(on)); });
+      h.addEventListener("keydown", function (e) { if (e.key === "Escape" && h.hasAttribute("data-open")) { e.stopPropagation(); h.removeAttribute("data-open"); b.setAttribute("aria-expanded", "false"); b.focus(); } });
+    });
+  }
+  /* A score's reason shows under the scores when it's pressed. */
+  function wireGauges(box) {
+    var out = box.querySelector(".why1");
+    box.querySelectorAll(".gauge").forEach(function (g) {
+      g.addEventListener("click", function () {
+        var on = g.getAttribute("aria-expanded") !== "true";
+        box.querySelectorAll(".gauge").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
+        g.setAttribute("aria-expanded", String(on));
+        if (out) out.textContent = on ? g.getAttribute("data-metric") + ": " + (g.getAttribute("data-why") || "No reason given.") : "Press a score to see why.";
+      });
+    });
+  }
   /* A Codex finding's file button opens that file's viewer in place. */
   function wireJump(box) {
     box.querySelectorAll("[data-fp-jump]").forEach(function (b) {
@@ -806,6 +858,8 @@
         if (!v) return;
         var det = v.closest ? v.closest("details") : null;
         if (det) det.open = true;
+        var h = b.closest ? b.closest(".hov") : null;
+        if (h) { h.removeAttribute("data-open"); var hv = h.querySelector(".hv"); if (hv) hv.setAttribute("aria-expanded", "false"); }
         if (v.getAttribute("aria-expanded") !== "true") v.click();
         v.focus();
       });
@@ -844,7 +898,7 @@
         var tk2 = tmp.querySelector(".fp .tk-s");
         if (tk && tk2) tk.innerHTML = tk2.innerHTML;
         var qa = box.querySelector(".fp-qa"), qa2 = tmp.querySelector(".fp-qa");
-        if (qa && qa2) qa.innerHTML = qa2.innerHTML;
+        if (qa && qa2) { qa.innerHTML = qa2.innerHTML; wireGauges(box); }
         if (res.data.run) d.run = res.data.run;
         qb.innerHTML = questionsHTML(d.questions, false, "", d);
       } else {
