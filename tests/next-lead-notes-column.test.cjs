@@ -33,18 +33,21 @@ test("NOTES-3: deadlines are short dates with no time: Tue 12/8 style", () => {
   assert.doesNotMatch(s, /:|AM|PM|December/);
 });
 
-test("NOTES-4: the three deadlines are tickets to the approver, the pull request, and Monday's demo", () => {
+test("NOTES-4: the deadlines are tickets to the approver, the pull request at noon, Codex fixes by about 2 PM, and Monday's 10:30 AM demo", () => {
   const t = lead();
-  const ask = new Date(2026, 11, 7, 9).getTime(), check = ask + 864e5, due = new Date(2026, 11, 11, 23, 59).getTime();
-  const r = { ask, check, due, step: "check" };
+  const ask = new Date(2026, 11, 7, 9).getTime(), check = ask + 864e5, due = new Date(2026, 11, 11, 12).getTime();
+  const fix = new Date(2026, 11, 11, 14).getTime(), demo = new Date(2026, 11, 14, 10, 30).getTime();
+  const r = { ask, check, due, fix, demo, step: "check" };
   let d = plain(t.deadlines(r, "Dana", check - 3600e3));
-  assert.deepEqual(d.map((x) => x.label), ["Tickets to Dana", "Pull request", "Demo"]);
-  assert.equal(d[2].at, ask + 7 * 864e5, "the demo is the next Monday");
-  assert.deepEqual(d.map((x) => x.s), ["now", "next", "next"]);
-  d = plain(t.deadlines({ ask, check, due, step: "due" }, "Dana", check + 864e5));
-  assert.deepEqual(d.map((x) => x.s), ["past", "now", "next"]);
-  d = plain(t.deadlines({ ask, check, due, step: "due" }, "Dana", due + 3600e3));
-  assert.deepEqual(d.map((x) => x.s), ["past", "past", "now"], "after Friday night the demo is next up");
+  assert.deepEqual(d.map((x) => x.label), ["Tickets to Dana", "Pull request", "Codex fixes", "Demo"]);
+  assert.equal(d[3].at, demo, "the demo is the next Monday at 10:30 AM");
+  assert.deepEqual(d.map((x) => x.s), ["now", "next", "next", "next"]);
+  d = plain(t.deadlines({ ...r, step: "due" }, "Dana", check + 864e5));
+  assert.deepEqual(d.map((x) => x.s), ["past", "now", "next", "next"]);
+  d = plain(t.deadlines({ ...r, step: "due" }, "Dana", due + 3600e3));
+  assert.deepEqual(d.map((x) => x.s), ["past", "past", "now", "next"], "between noon and 2 PM the Codex fixes are next up");
+  d = plain(t.deadlines({ ...r, step: "due" }, "Dana", fix + 3600e3));
+  assert.deepEqual(d.map((x) => x.s), ["past", "past", "past", "now"], "after 2 PM Friday the demo is next up");
 });
 
 test("NOTES-5: tickets come from state.tickets by number, else the newest verdict per ticket from ticketReviews", () => {

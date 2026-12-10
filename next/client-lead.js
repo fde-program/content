@@ -101,16 +101,17 @@
     if (mins < 36 * 60) { var hr = Math.round(mins / 60); return hr >= 18 && mins < 30 * 60 ? "about a day" : "about " + hr + " hours"; }
     return "about " + Math.round(mins / 1440) + " days";
   }
-  /* Monday's ask at 9 AM (plan and break it down), tickets by email by Tuesday, and delivery Friday night: the PR to the
-     fork's main by 11:59 PM (Charles's rule, Dec 7; the lead follows the same days, fde-backend src/leads/prompts.js dayNote). */
+  /* Monday's ask at 9 AM (plan and break it down), tickets by email by Tuesday, and delivery Friday: the PR to the
+     fork's main by noon, Codex fixes by about 2 PM, and the client demo the next Monday at 10:30 AM (Charles, Dec 7 and
+     Dec 10; the lead follows the same days, fde-backend src/leads/prompts.js dayNote). */
   /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
      moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week. */
   function rhythm(now, w) {
     var t = now || Date.now(), d = new Date(t); d.setHours(9, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
-    var ask = d.getTime(), check = ask + 864e5, due = ask + 4 * 864e5 + (14 * 60 + 59) * 6e4;
-    return { ask: ask, check: check, due: due, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
+    var ask = d.getTime(), check = ask + 864e5, due = ask + 4 * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
+    return { ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
   function threadKey(subject) {
@@ -747,13 +748,15 @@
     if (Array.isArray(d.tickets)) return d.tickets;
     return latestTickets(d.ticketReviews).map(function (x) { return { key: null, title: x.ticket, verdict: x.verdict, note: x.note }; });
   }
-  // The three dates the learner plans around: tickets to the approver (Tuesday), the pull request (Friday night), the
-  // demo of that pull request (the next Monday). "now" marks the one they're working toward.
+  // The dates the learner plans around: tickets to the approver (Tuesday), the pull request (Friday noon), the fixes
+  // for Codex's review (Friday about 2 PM), the demo of that pull request (the next Monday, 10:30 AM). "now" marks the
+  // one they're working toward.
   function deadlines(r, who, now) {
-    var demo = r.ask + 7 * 864e5;
-    var list = [["check", "Tickets to " + who, r.check], ["due", "Pull request", r.due], ["demo", "Demo", demo]];
+    var list = [["check", "Tickets to " + who, r.check], ["due", "Pull request", r.due], ["fix", "Codex fixes", r.fix], ["demo", "Demo", r.demo]];
     return list.map(function (x) {
-      var s = x[0] === "demo" ? (now > r.due ? "now" : "next") : x[0] === r.step && now <= r.due ? "now" : x[2] < now ? "past" : "next";
+      var s = x[0] === "demo" ? (now > r.fix ? "now" : "next")
+        : x[0] === "fix" ? (now > r.fix ? "past" : now > r.due ? "now" : "next")
+        : x[0] === r.step && now <= r.due ? "now" : x[2] < now ? "past" : "next";
       return { key: x[0], label: x[1], at: x[2], s: s };
     });
   }
