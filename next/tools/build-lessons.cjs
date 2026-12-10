@@ -87,6 +87,8 @@ const DAYS = {
   w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "Agent architectures & the ReAct loop",
     fig: true, inline: { "the-thought-action-observation": [1], "workflows-vs-agents-and": [2], "tool-use-is-a": [0] },
     video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
+    // the harness lab: a step of its own before the flow (next/tools/labs/w03d1.html, next/viz/harness-lab.js)
+    lab: { t: "Lab: harden the harness", m: "Try it" },
     next: { label: "Day 2: Tools & MCP", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
   w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Tools & MCP",
     fig: true, inline: { "host-client-server-and": [0], "two-kinds-of-error": [1], "a-tool-is-arbitrary": [2] },
@@ -349,7 +351,14 @@ function build(id) {
     '<p class="hint">The flow itself, its runs and its step-by-step play need JavaScript.</p></div>';
   const picker = specs.length > 1 ? '<div class="board-pick js-only" id="board-pick" role="group" aria-label="Pick a flow">' + specs.map((b, k) =>
     '<button type="button" class="chip" data-board="' + k + '" aria-pressed="' + (k === 0) + '">' + lib.escText(b.name) + "</button>").join("") + "</div>" : "";
-  const boardN = pathN + 1;
+  // a lab day: the lab is one step after the chapters, before the flow (its HTML is next/tools/labs/<day>.html)
+  const labN = D.lab ? pathN + 1 : pathN;
+  if (D.lab) {
+    html += '<section class="step lab-step" id="lab" data-zone="window" data-core="' + labN + '" data-path aria-labelledby="lab-h">' +
+      read("next/tools/labs/" + id + ".html").replace(/^<!--[\s\S]*?-->\n/, "") + "</section>";
+    items.push({ href: "#lab", t: D.lab.t, m: D.lab.m, n: labN });
+  }
+  const boardN = labN + 1;
   html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
     '<h2 id="board-h" class="step-h">' + lib.escText(specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system") + "</h2>" +
     '<p class="step-sub">The day&rsquo;s idea as a workflow. Pick a run in the flow, then step through it: each step below lights up its block.</p>' + picker +
@@ -404,9 +413,9 @@ function build(id) {
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
     .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
-      (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
+      (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : "") + (D.lab ? '\n<link rel="stylesheet" href="viz/harness-lab.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
-      (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
+      (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : "") + (D.lab ? '\n<script src="viz/harness-lab.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
     .split("@RESOURCES@").join(LINKS.resources)
