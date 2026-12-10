@@ -441,13 +441,17 @@ window.QUIZ = {
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: the ingestion pipeline</h2>
-    <p class="cv-cap">How W2&#x27;s load -&gt; chunk -&gt; Titan embed -&gt; index pipeline lands in real code. Build-time, run once per corpus, separate from query time. Auth is a Bedrock API key (bearer token) -- no IAM roles.</p>
+    <p class="cv-cap">How W2&#x27;s load -&gt; chunk -&gt; Titan embed -&gt; index pipeline lands in real code. Build-time, run once per corpus, separate from query time. Auth is your FDE gateway key, sent as a bearer token to the program&#x27;s gateway -- no AWS keys of your own.</p>
     <div class="cv" data-file="ingest.py" data-lang="python"><pre class="cv-raw"># Build-time ingestion: load -&gt; chunk -&gt; Titan embed -&gt; index into pgvector.
-# Auth: Bedrock API key in AWS_BEARER_TOKEN_BEDROCK (boto3 reads it; no IAM role).
-import json, boto3
+# Auth: your FDE gateway key (fdeg_...) in AWS_BEARER_TOKEN_BEDROCK; boto3 sends it
+# as a bearer token. The gateway passes the call to Titan V2 on the program&#x27;s account.
+import json, os, boto3
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+bedrock = boto3.client(
+    &quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;] + &quot;/bedrock&quot;,  # the FDE gateway
+)
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=500,      # upper bound per chunk, in characters (len)
     chunk_overlap=75,    # 15% -- rescues facts split across a boundary

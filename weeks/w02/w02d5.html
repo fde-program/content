@@ -487,11 +487,18 @@ window.QUIZ = {
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: the assembled RAG pipeline</h2>
     <p class="cv-cap">End to end at query time: Titan embeds the question, the bi-encoder casts a wide net, re-rank to a precise few, then Claude on Bedrock answers, grounded in the retrieved context.</p>
-    <div class="cv" data-file="rag.py" data-lang="python"><pre class="cv-raw"># Query pipeline: Titan embed -&gt; shortlist -&gt; re-rank -&gt; Claude (Bedrock) answer.
-# Auth: AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) -- no IAM credentials.
-import boto3
+    <div class="cv" data-file="rag.py" data-lang="python"><pre class="cv-raw"># Query pipeline: Titan embed -&gt; shortlist -&gt; re-rank -&gt; Claude answer.
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY. LangChain&#x27;s ChatAnthropic talks to
+# the FDE gateway, which serves Claude Haiku 5.5 on the program&#x27;s Bedrock account.
+import os
+from langchain_anthropic import ChatAnthropic
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+llm = ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;,
+    base_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;],
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;],
+    max_tokens=1024,                     # the gateway&#x27;s ceiling
+)
 SYSTEM = &quot;Answer only from the context. If it isn&#x27;t there, say you don&#x27;t know.&quot;
 
 def answer(question: str) -&gt; dict:
@@ -499,17 +506,10 @@ def answer(question: str) -&gt; dict:
     hits = dense_search(qv, k=20)        # bi-encoder wide net (cheap recall)
     hits = rerank(question, hits)[:5]    # precision pass (Bedrock Rerank)
     context = &quot;\n\n&quot;.join(f&quot;[{h[&#x27;doc_id&#x27;]}] {h[&#x27;body&#x27;]}&quot; for h in hits)
-    resp = bedrock.converse(
-        modelId=&quot;us.anthropic.claude-haiku-5-5&quot;,  # Haiku 5.5 for cost; size up to Sonnet 5.5 only if answers need it
-        system=[{&quot;text&quot;: SYSTEM}],
-        messages=[{&quot;role&quot;: &quot;user&quot;,
-                   &quot;content&quot;: [{&quot;text&quot;: f&quot;{context}\n\nQ: {question}&quot;}]}],
-    )
+    msg = llm.invoke([(&quot;system&quot;, SYSTEM), (&quot;human&quot;, f&quot;{context}\n\nQ: {question}&quot;)])
     # Adaptive thinking is on by default, so a reasoning block can come first:
-    # take the first block that carries text, not content[0].
-    blocks = resp[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;]
-    text = next(b[&quot;text&quot;] for b in blocks if &quot;text&quot; in b)
-    return {&quot;answer&quot;: text, &quot;sources&quot;: hits}</pre></div>
+    # .text joins the text blocks only, not content[0].
+    return {&quot;answer&quot;: msg.text, &quot;sources&quot;: hits}</pre></div>
     <p class="cv-foot">The system prompt forces grounding: answer only from the retrieved context. That single instruction is what makes faithfulness measurable instead of hoped-for. Model IDs are region/version-specific (use an inference-profile ID where required).</p>
   </div>
 </div>
@@ -521,11 +521,15 @@ def answer(question: str) -&gt; dict:
     <p class="cv-cap">Everything you built this week as one small repo: load → chunk → embed → retrieve → re-rank → answer, plus the eval harness. Read the five files in order to see how each hands off to the next.</p>
     <div class="cv" data-lang="python">
       <pre class="cv-raw" data-file="ingest.py"># Build-time ingestion: load -&gt; chunk -&gt; Titan embed -&gt; index into pgvector.
-# Auth: Bedrock API key in AWS_BEARER_TOKEN_BEDROCK (boto3 reads it; no IAM role).
-import json, boto3
+# Auth: your FDE gateway key (fdeg_...) in AWS_BEARER_TOKEN_BEDROCK; boto3 sends it
+# as a bearer token. The gateway passes the call to Titan V2 on the program&#x27;s account.
+import json, os, boto3
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+bedrock = boto3.client(
+    &quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;] + &quot;/bedrock&quot;,  # the FDE gateway
+)
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=500,      # upper bound per chunk, in characters (len)
     chunk_overlap=75,    # 15% -- rescues facts split across a boundary

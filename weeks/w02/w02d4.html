@@ -478,7 +478,7 @@ window.QUIZ = {
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: the Ragas eval harness</h2>
     <p class="cv-cap">Offline evaluation with Ragas, judged by Claude on Bedrock with Titan embeddings -- scoring retrieval and generation separately so the diagnosis is unambiguous.</p>
-    <div class="cv" data-file="evaluate.py" data-lang="python"><pre class="cv-raw"># Offline eval with Ragas -- judged by Claude on Bedrock + Titan embeddings.
+    <div class="cv" data-file="evaluate.py" data-lang="python"><pre class="cv-raw"># Offline eval with Ragas -- judged by Claude + Titan embeddings, both through the FDE gateway.
 from ragas import evaluate
 from ragas.metrics import (
     context_recall, context_precision,   # retrieval quality
@@ -486,17 +486,21 @@ from ragas.metrics import (
 )
 from ragas.llms import LangchainLLMWrapper
 from ragas.embeddings import LangchainEmbeddingsWrapper
-from langchain_aws import ChatBedrockConverse, BedrockEmbeddings
+import os
+from langchain_anthropic import ChatAnthropic
+from langchain_aws import BedrockEmbeddings
 from datasets import Dataset
 
-# bedrock_api_key sets AWS_BEARER_TOKEN_BEDROCK under the hood -- no IAM creds.
-# The judge is where we deliberately SIZE UP to Sonnet 5.5: eval quality is worth
-# the extra cost. Everywhere else in the pipeline we default to Haiku 5.5.
-judge = LangchainLLMWrapper(ChatBedrockConverse(
-    model=&quot;us.anthropic.claude-sonnet-5-5&quot;, region_name=&quot;us-east-1&quot;))  # US geo profile
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY (the judge) and in
+# AWS_BEARER_TOKEN_BEDROCK (boto3 sends it to the gateway for embeddings).
+GATEWAY = os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;]
+judge = LangchainLLMWrapper(ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;, base_url=GATEWAY,
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;], max_tokens=1024))
 emb = LangchainEmbeddingsWrapper(BedrockEmbeddings(
-    model_id=&quot;amazon.titan-embed-text-v2:0&quot;, region_name=&quot;us-east-1&quot;))
-# Sonnet 5.5 rejects sampling parameters, but the wrapper forces temperature 0.01
+    model_id=&quot;amazon.titan-embed-text-v2:0&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=GATEWAY + &quot;/bedrock&quot;))
+# Haiku 5.5 rejects sampling parameters, but the wrapper forces temperature 0.01
 # onto every judge call unless told to leave it alone. (LangchainLLMWrapper is
 # deprecated in Ragas 0.4; llm_factory is its successor.)
 judge.bypass_temperature = True
