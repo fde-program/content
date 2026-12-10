@@ -43,27 +43,27 @@ window.CLIENT = {
       2: {
         title: "RAG & Knowledge Retrieval",
         tie: "Retrieval pipelines, chunking/embeddings, and eval harnesses for retrieval quality.",
-        ask: "Our evidence reviewers keep searching the same claim twice, because the caller says one thing and the repair shop writes another. Could you make finding the right evidence on a claim less painful, and show me how we'd know it's actually finding the right thing? The last contractor left some test questions and they all pass, so I think we're most of the way there. And since January everything lives in Polaris, so it should all be searchable now.",
+        ask: "Our adjusters search the same policy twice, because callers and policies use different words. Could you make finding the right part of a claim's policy less painful, and show me how we'd know it's actually finding the right thing? The last contractor left some test questions and they all pass, so I think we're most of the way there. And since January every policy lives in Polaris, so it should all be searchable now.",
         handover: [
-          "Your fork of the starter repository, as you left it on Friday. Finding how adjusters search evidence today is part of the job.",
-          "Evidence operations lead's message: \"Citations must open the exact evidence record, not a generic claim page.\"",
-          "Claims adjuster's message: \"We use different words than repair shops. Exact keyword matches are why the current search fails.\"",
+          "Your fork of the starter repository, as you left it on Friday. Our policy documents are in <code>fixtures/policy_documents/</code>. Finding how adjusters look things up in a policy today is part of the job.",
+          "Evidence operations lead's message: \"Citations must open the exact policy document and passage, not a generic policy page.\"",
+          "Claims adjuster's message: \"Callers and repair shops don't use the policy's words. Exact keyword matches are why the current search fails.\"",
           "The contractor's test questions, <code>training/evaluation/rag_cases.json</code>. His handoff note: \"All three pass.\"",
           "Data architect's message: \"Show me the misses. A single average score will hide the cases I care about.\""
         ],
         dig: [
-          "Search one claim's evidence the way an adjuster would, using the repair shop's words instead of the caller's: what comes back, and what is missing?",
-          "The contractor's questions pass. Which claims do they ask about, and which kinds of claim do they never touch?",
-          "Open a claim whose evidence came over in the January migration. Does its evidence look like everyone else's, and should a search treat it the same way?",
-          "How would you prove that a search on one claim can never return another claim's notes?"
+          "Look something up in one claim's policy the way an adjuster would, using the caller's words instead of the policy's: what comes back, and what is missing?",
+          "The contractor's questions pass. What do they search, and which documents do they never touch?",
+          "Pick a claim and list every document on file for its policy. Which one should an answer come from, and would a search know?",
+          "How would you prove that a search on one claim can never return another policy's documents?"
         ],
         stated: [
-          "Reviewers repeat searches when the caller's words and the repair shop's words differ.",
-          "The contractor's test questions all pass, and since January everything is in Polaris."
+          "Adjusters repeat searches when the caller's words and the policy's words differ.",
+          "The contractor's test questions all pass, and since January every policy is in Polaris."
         ],
         tickets: "Write each ticket as its own markdown file under <code>docs/tickets/</code> in your fork. By Tuesday, email a link to them to the stakeholder marked “approves tickets” in the email To list. They approve or send back each ticket. From this week your lead is on chat and your stakeholders are on email.",
         quota: "Model access stays as in Week 1: your Claude Team seat, plus the short-lived Amazon Bedrock key your trainer hands you Tuesday to Friday. Keep the key in an environment variable on your laptop, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
-        deliverable: "A demo on real claims where every answer cites the exact evidence note + your own test cases with the misses shown, not one average score + the spec, user stories and tickets you wrote for it + anything in our data you think I should know about."
+        deliverable: "A demo on real claims where every answer cites the exact policy document and passage + your own test cases with the misses shown, not one average score + the spec, user stories and tickets you wrote for it + anything in our data you think I should know about."
       },
       3: {
         title: "Single-Agent Design + Memory",

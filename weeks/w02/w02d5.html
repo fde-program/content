@@ -24,7 +24,7 @@
   <div class="topbar-right">
     <span class="progressbar"><i></i></span></div>
 </div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="10 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 2 · RAG &amp; Knowledge Retrieval</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · E2E RAG + evidence readout</span></div><div class="crumb-meta"><span class="crumb-pos">Day 10 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w02d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w03/w03d1.html">Week 3 ▸</a></span></div></nav>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="10 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 2 · RAG &amp; Knowledge Retrieval</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · E2E RAG + results readout</span></div><div class="crumb-meta"><span class="crumb-pos">Day 10 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w02d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w03/w03d1.html">Week 3 ▸</a></span></div></nav>
 
 <main class="lesson2">
   <div class="reading2col">
@@ -45,9 +45,9 @@
         A RAG system you can't measure is one you can't improve, and "it seemed fine when I tried it" is not something
         you say to a client. The live diagram builds the pipeline stage by stage, then loops the harness back over it to
         score what came out.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: submit the local E2E RAG evidence pack, harness results, Claude Code skill retro, and separate executive and technical readouts.</p></aside>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: submit the local E2E RAG results pack, harness results, Claude Code skill retro, and separate executive and technical readouts.</p></aside>
         <div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Trace one synthetic question through ingest, retrieval, generation, and evaluation.</p><details><summary>Check your reasoning</summary><p>The evidence pack must reproduce the configuration, result, failure, and revision for executive and technical audiences.</p></details></section></noscript>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Trace one synthetic question through ingest, retrieval, generation, and evaluation.</p><details><summary>Check your reasoning</summary><p>The results pack must reproduce the configuration, result, failure, and revision for executive and technical audiences.</p></details></section></noscript>
       </div>
 
       <section class="step" data-diagram="0" data-step="0">
@@ -298,8 +298,8 @@
 
       <section class="project-closure" aria-labelledby="w02-delivery-close">
         <div class="tag">Source milestone · delivery closure</div>
-        <h2 id="w02-delivery-close">Package the RAG evidence for two audiences</h2>
-        <p>Run the local pipeline only over the supplied synthetic insurance corpus. Submit the corpus manifest, chunking and embedding decisions, retrieval/reranking configuration, labeled eval cases, harness output, known failures, and a no-client-data statement. The evidence must let a reviewer reproduce why a change improved or degraded faithfulness, context recall, answer relevance, or retrieval precision.</p>
+        <h2 id="w02-delivery-close">Package the RAG results for two audiences</h2>
+        <p>Run the local pipeline only over the supplied synthetic policy documents. Submit the corpus manifest, chunking and embedding decisions, retrieval/reranking configuration, labeled eval cases, harness output, known failures, and a no-client-data statement. The pack must let a reviewer reproduce why a change improved or degraded faithfulness, context recall, answer relevance, or retrieval precision.</p>
         <p>Complete the <strong>Claude Code skills retro</strong>: name the repeatable ingestion or review task the skill encoded, the boundary it enforced, one failure it caught, and one change you would make. Skill evaluation is evidence of repeatability and safe scope, not “the code looked good.”</p>
         <p>Include a static placement comparison: Chroma on ECS for the AWS path; Chroma on GKE and the managed Vertex AI Vector Search / Agent Search (formerly Vertex AI Search) plus Cloud Run option for the GCP path. Your selected cloud is the primary explanation and the other is comparison depth. Record trade-offs without provisioning, prices, credentials, or a predetermined winner.</p>
         <p>Close with two readouts. The executive version states the synthetic outcome, confidence, risk, and decision needed. The technical version shows architecture, evaluation method, failure cases, and limitations. Record feedback and one revision; do not claim deployment or client validation.</p>

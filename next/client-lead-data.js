@@ -79,16 +79,16 @@ window.CLIENT_LEAD = {
   },
   "2": {
    "e": "juniper-vale",
-   "label": "Finding the right evidence",
-   "askLine": "Could you make finding the right evidence on a claim less painful, and show me how we'd know it's actually finding the right thing?",
+   "label": "Finding the right policy wording",
+   "askLine": "Could you make finding the right part of a claim's policy less painful, and show me how we'd know it's actually finding the right thing?",
    "pin": {
     "id": "JVM-202",
-    "title": "Retrieve the right evidence, then prove it",
-    "request": "Adjusters need cited answers about a claim’s evidence. Keyword overlap currently misses paraphrases and cannot explain retrieval quality."
+    "title": "Find the right policy wording, then prove it",
+    "request": "Adjusters need cited answers about what a claim’s policy says. Keyword overlap currently misses paraphrases and cannot explain retrieval quality."
    },
    "deliverHead": "",
    "deliverParts": [
-    "A demo on real claims where every answer cites the exact evidence note",
+    "A demo on real claims where every answer cites the exact policy document and passage",
     "Your own test cases with the misses shown, not one average score",
     "The spec, user stories and tickets you wrote for it",
     "Anything in our data you think I should know about"
