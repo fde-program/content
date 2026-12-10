@@ -293,7 +293,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 }
 .rt tbody th { font-weight: 600; }
 .rt input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); }
-.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; }
+.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; text-align: left; } /* a wrapped name on a phone lines up under the left-aligned header */
 .rco { display: block; font-size: var(--t-label); color: var(--text-muted); font-weight: 400; }
 .rt .linkish { min-height: 0; }
 

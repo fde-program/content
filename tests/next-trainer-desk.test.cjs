@@ -399,6 +399,7 @@ test('AC-TDESK-NEED2: round 3 screenshot fixes: the behind reason agrees with it
   assert.match(css, /\.dk-dlg h2\[tabindex="-1"\]:focus \{ outline: none; \}/);
   assert.match(css, /@media \(max-width: 639px\) \{\n  #ov-tbl th, #ov-tbl td \{ padding: 10px 8px; \}\n  #ov-tbl tbody th \{ white-space: normal; \}\n  #ov-sec-h \{ width: 7rem; min-width: 7rem; \}\n\}/);
   assert.ok(css.indexOf('#ov-sec-h { width: 7rem') > css.indexOf('#ov-sec-h { white-space: normal'), 'the phone rule comes after the base rule, so it wins');
+  assert.match(css, /\.rname \{[^}]*display: block; text-align: left; \}/, 'a wrapped name stays left-aligned');
   delete require.cache[require.resolve('../assets/js/trainer-desk.js')];
   require('../assets/js/trainer-desk.js');
   const D = globalThis.FDETrainerDesk._test;
