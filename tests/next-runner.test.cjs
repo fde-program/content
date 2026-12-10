@@ -36,7 +36,7 @@ test("every file an exercise names exists, and each exercise ships its checks", 
     }
     for (const f of ex.readOnly || []) assert.ok(Object.values(ex.parts).some((p) => p.files.includes(f)), day + " read-only file is shown: " + f);
   }
-  for (const f of ["env.py", "standin_splitter.py", "browser_bedrock.py"]) assert.ok(fs.existsSync(path.join(NEXT, "runner/py", f)), f);
+  for (const f of ["env.py", "standin_splitter.py", "browser_gateway.py"]) assert.ok(fs.existsSync(path.join(NEXT, "runner/py", f)), f);
 });
 
 test("the learner's key stays in page memory: no storage, cookies, globals or logging", () => {
@@ -48,16 +48,17 @@ test("the learner's key stays in page memory: no storage, cookies, globals or lo
   assert.match(js, /registerJsModule\("lesson_key", \{ get: \(\) => lessonKey \}\)/);
 });
 
-test("the runner reaches only our own host; the key goes only to Bedrock", () => {
+test("the runner reaches only our own host; the key goes only to the FDE gateway", () => {
   const media = JSON.parse(fs.readFileSync(path.join(NEXT, "tools", "media.json"), "utf8")).base;
   const hosts = new Set((js.match(/https:\/\/[a-z0-9.-]+/g) || []).map((u) => u.slice(8)));
   assert.deepEqual([...hosts], [new URL(media).host], "runner.js names only the lesson video host");
   assert.match(js, /const RUNTIME = "https:\/\/videos\.jestercharles\.com\/runtime\/";/);
   assert.match(js, /packageBaseUrl: PYODIDE/, "Pyodide packages come from our host, not Pyodide's default CDN");
   for (const f of ["env.py", "standin_splitter.py"]) assert.doesNotMatch(read("runner/py/" + f), /https?:\/\//, f + " names no address");
-  const py = read("runner/py/browser_bedrock.py");
+  const py = read("runner/py/browser_gateway.py");
   const pyHosts = new Set((py.match(/https:\/\/[^/"]+/g) || []));
-  assert.deepEqual([...pyHosts], ["https://bedrock-runtime.{self.region}.amazonaws.com"]);
+  assert.deepEqual([...pyHosts], ["https://fde-backend.jestercharles.workers.dev"]);
+  assert.match(py, /headers=\{"x-api-key": key,/, "the key goes in the request header, never the URL");
   assert.doesNotMatch(py, /print\(/);
 });
 

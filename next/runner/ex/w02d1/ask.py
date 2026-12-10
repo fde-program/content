@@ -1,11 +1,11 @@
 # Ask the model, using the chunks you just made.
-# Your key stays in this page's memory and goes straight to AWS Bedrock.
+# Your gateway key stays in this page's memory and goes only to the program's model gateway.
 import re
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
-from browser_bedrock import BrowserBedrock  # lesson helper: Bedrock Converse from the page
+from browser_gateway import BrowserGateway  # lesson helper: the FDE gateway from the page
 from ingest import split_handbook
 
 prompt = ChatPromptTemplate.from_messages([
@@ -14,7 +14,7 @@ prompt = ChatPromptTemplate.from_messages([
     ("human", "Excerpts:\n{context}\n\nQuestion: {question}"),
 ])
 
-chain = prompt | BrowserBedrock(max_tokens=300) | StrOutputParser()
+chain = prompt | BrowserGateway(max_tokens=300) | StrOutputParser()
 
 
 def top_chunks(question, chunks, k=2):

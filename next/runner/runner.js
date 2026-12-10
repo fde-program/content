@@ -2,7 +2,7 @@
    Monaco, Pyodide and every Python wheel come from our own R2 host, pinned and hash-checked
    (tools/runner-runtime/runtime.json lists each file; tools/runner-runtime/runner-runtime.cjs uploads them).
    Panels are built by next/tools/build-lessons.cjs from next/runner/ex/<day>/exercise.json.
-   The learner's key lives in one variable in this file: never stored, never in the URL, sent only to Bedrock.
+   The learner's gateway key lives in one variable in this file: never stored, never in the URL, sent only to the FDE gateway.
    Nothing here writes to localStorage, sessionStorage, cookies or our backend. */
 (() => {
   "use strict";
@@ -171,11 +171,11 @@
       const py = await window.loadPyodide({ indexURL: PYODIDE, packageBaseUrl: PYODIDE }); // packages from our host too, checked against pyodide-lock.json
       py.registerJsModule("lesson_key", { get: () => lessonKey });
       await py.loadPackage("micropip");
-      const [env, standin, bedrock] = await Promise.all(["env.py", "standin_splitter.py", "browser_bedrock.py"].map((f) => getText(HERE + "py/" + f)));
+      const [env, standin, gateway] = await Promise.all(["env.py", "standin_splitter.py", "browser_gateway.py"].map((f) => getText(HERE + "py/" + f)));
       py.FS.mkdirTree(RUNNER); py.FS.mkdirTree(LESSON);
       py.FS.writeFile(RUNNER + "env.py", env);
       py.FS.writeFile(RUNNER + "standin_splitter.py", standin);
-      py.FS.writeFile(RUNNER + "browser_bedrock.py", bedrock);
+      py.FS.writeFile(RUNNER + "browser_gateway.py", gateway);
       py.FS.writeFile(RUNNER + "checks.py", ex.src["checks.py"]);
       py.runPython('import sys; sys.path.insert(0, "' + RUNNER + '"); import env');
       py.real = await py.runPythonAsync("await env.install(" + JSON.stringify(WHEELS) + ")");
@@ -302,7 +302,7 @@
       if (!py.real) { saved("LangChain couldn't install on this page, so the live call can't run."); return ""; }
       const r = JSON.parse(await py.runPythonAsync("await checks.ask_live(question_in)"));
       if (r.error) { saved("The live call failed: " + r.error); return "Live call failed."; }
-      label.textContent = "Live reply from Claude on Bedrock.";
+      label.textContent = "Live reply from Claude through the FDE gateway.";
       answer.textContent = r.answer;
       return "";
     }));

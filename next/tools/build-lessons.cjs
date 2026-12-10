@@ -189,8 +189,8 @@ function runnerHtml(day, part, ex) {
   const rid = "run-" + part, e = lib.escText, a = lib.escAttr;
   const tabs = P.files.map((f, i) => '<button class="chip" type="button" data-file="' + a(f) + '" aria-pressed="' + (i === 0) + '">' +
     e(f) + ((ex.readOnly || []).includes(f) ? ' <span class="tab-note">read only</span>' : "") + "</button>").join("");
-  const key = P.key ? '<div class="runner-key"><label class="field-label" for="runner-key">Today&rsquo;s Bedrock key</label>' +
-    '<p class="field-help" id="runner-key-help">Your trainer hands this out each morning. It stays in this page&rsquo;s memory only, goes straight to AWS, and is gone when you reload.</p>' +
+  const key = P.key ? '<div class="runner-key"><label class="field-label" for="runner-key">Your FDE gateway key</label>' +
+    '<p class="field-help" id="runner-key-help">Your own fdeg_ key from the program site. It stays in this page&rsquo;s memory only, goes only to the program&rsquo;s model gateway, and is gone when you reload.</p>' +
     '<div class="key-row"><input id="runner-key" class="text-in mono" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="runner-key-help" placeholder="Paste the key">' +
     '<button class="btn btn-outline" type="button" data-act="use-key">Use key</button><p class="key-held" hidden>Key held in this page&rsquo;s memory.</p>' +
     '<button class="btn btn-quiet" type="button" data-act="forget-key" hidden>Forget key</button></div></div>' +

@@ -108,7 +108,7 @@ def ask_preview(question):
 
 
 async def ask_live(question):
-    """Runs the learner's ask.py against Bedrock with the key held in page memory."""
+    """Runs the learner's ask.py against the FDE gateway with the key held in page memory."""
     try:
         _split()
         sys.modules.pop("ask", None)
