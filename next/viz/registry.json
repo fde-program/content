@@ -394,6 +394,16 @@
       "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; PR, tickets and AI requests from the backend's GET /me/progress (session only); Codex stays example work, marked not connected, until the route reports codex.available.",
       "used_in": ["avatar menu, Your progress"],
       "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
+    },
+    {
+      "id": "harness-lab",
+      "decision": "one-off",
+      "why_one_off": "It is built around one day's idea: the same model, four requests, and only your code's settings changing. Its four-lane run view (Person, Model, Your code, Claims system) could become a template once a second day needs it.",
+      "files": ["next/viz/harness-lab.js", "next/viz/harness-lab.css", "next/tools/labs/w03d1.html", "next/vendor/d3-lab.min.js", "next/vendor/anime.umd.min.js"],
+      "shows": "Week 3 Day 1's lab: four settings in your code (errors, writes, retries, who may see a claim), a scorecard of four day-one requests (six with the stretch), and the chosen run played card by card across four lanes. Under it, the LangChain v1 sketch for the current settings and acceptance criteria for the learner to rewrite for their ticket.",
+      "inputs": "The scenario inside harness-lab.js (scripted runs, no model call). Turned on per day with lab in next/tools/build-lessons.cjs, which inlines next/tools/labs/<day>.html as a step before the flow. D3 (selection, path, shape) and Anime.js 5.0.1 are pinned in next/vendor and load only when the reader nears the lab; Anime never loads under reduced motion.",
+      "used_in": ["w03d1"],
+      "could_apply": ["Week 3 Day 5 (a production single agent)", "Week 6 multi-agent days, with a lane per agent"]
     }
   ]
 }
