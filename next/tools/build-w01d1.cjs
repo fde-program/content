@@ -148,6 +148,7 @@ const LESSON = Object.assign({}, FACTS, {
   predict,
   goals: listAfter(/<div class="ma-k">By the end of today you can<\/div>/),
   deliverable: listAfter(/<div class="ma-k">Deliverable/),
+  weigh: listAfter(/<div class="ma-k">Worth weighing today<\/div>/),
 });
 
 /* ---------- 2. the Week 1 client ask, from next/client-delivery-data.js ---------- */
@@ -311,7 +312,9 @@ steps +=
   '<h2 id="finish-h" class="step-h">Checks and sources</h2>' +
   checksIn(QS_FINISH) +
   '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
-  '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+  (LESSON.weigh.length
+    ? '<div><h3 class="sub-h">Worth weighing today</h3><ul class="deliv">' + LESSON.weigh.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>"
+    : '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>") +
   (SOURCES.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + SOURCES.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
   '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next day</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
   "<span>Week 1, Tuesday.</span></a></section>";

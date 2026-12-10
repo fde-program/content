@@ -1,5 +1,5 @@
-// Week 2 (Charles, Dec 10): the daily deliverable lists become 2 or 3 guidance questions, what a good FDE would
-// weigh, with no count and nothing to hand in. Other weeks keep their lists until he has seen Week 2.
+// Charles, Dec 10: the daily deliverable lists become 2 or 3 guidance questions, what a good FDE would weigh, with
+// no count and nothing to hand in. Week 2 first (his yes at 11:10 AM UTC), then every lesson day the same way.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -12,11 +12,12 @@ function lesson(id) {
   vm.runInNewContext(fs.readFileSync(path.join(NEXT, id + "-data.js"), "utf8"), ctx);
   return ctx.window.LESSON;
 }
-const W2 = ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5"];
+const DAYS = fs.readdirSync(NEXT).filter((f) => /^w\d\dd\d-data\.js$/.test(f)).map((f) => f.slice(0, 5)).sort();
 const ORDERS = /\b(commit|submit|hand[- ]in|add (an? )?\w*\.md|NOTES\.md|EVAL\.md|deliverable)\b/i;
 
-test("Week 2: each day has 2 or 3 questions and no deliverable list", () => {
-  for (const id of W2) {
+test("Every lesson day has 2 or 3 questions and no deliverable list", () => {
+  assert.equal(DAYS.length, 25, "Weeks 1 to 5, five days each");
+  for (const id of DAYS) {
     const L = lesson(id);
     assert.equal(L.deliverable.length, 0, id + ": no deliverable lines");
     assert.ok(Array.isArray(L.weigh) && L.weigh.length >= 2 && L.weigh.length <= 3, id + ": 2 or 3 questions");
@@ -27,8 +28,8 @@ test("Week 2: each day has 2 or 3 questions and no deliverable list", () => {
   }
 });
 
-test("Week 2 pages: the no-JavaScript grid shows the questions, not a deliverable", () => {
-  for (const id of W2) {
+test("Every lesson page: the no-JavaScript grid shows the questions, not a deliverable", () => {
+  for (const id of DAYS) {
     const s = fs.readFileSync(path.join(NEXT, id + ".html"), "utf8");
     assert.match(s, /<h3 class="sub-h">Worth weighing today<\/h3>/, id);
     assert.doesNotMatch(s, /Today’s deliverable|Commit this to your project repo/, id);
@@ -41,10 +42,8 @@ test("Progress tab: questions show with no count and say there is nothing to han
   assert.match(js, /L\.weigh && L\.weigh\.length \?/, "questions come first when a day has them");
 });
 
-test("Other weeks are unchanged until Week 2 is approved", () => {
-  for (const id of ["w01d2", "w03d1", "w04d1", "w05d1"]) {
-    const L = lesson(id);
-    assert.ok(L.deliverable.length > 0, id + " keeps its list");
-    assert.equal(L.weigh, undefined, id + " has no questions yet");
-  }
+test("Week 1 questions keep the schedule facts the old Project lines carried", () => {
+  assert.match(lesson("w01d2").weigh.join(" "), /email today, and her replies take 30 to 60 minutes/);
+  assert.match(lesson("w01d5").weigh.join(" "), /by noon/);
+  assert.match(lesson("w01d5").weigh.join(" "), /Monday at 10:30 AM/);
 });

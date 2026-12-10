@@ -1,4 +1,4 @@
-// Week 1's daily deliverables follow the week's rhythm and the client's ask (Charles, Dec 7):
+// Week 1's daily questions (deliverables until Dec 10) follow the week's rhythm and the client's ask (Charles, Dec 7):
 // Monday plan and break the ask down, tickets to Dana by email by Tuesday (Week 1 is light: her read is a
 // first pass, approval optional; stakeholders start in Week 2), Wednesday and Thursday build, Friday the
 // pull request to the fork's main by noon, Codex fixes by about 2 PM, demoed on Monday at 10:30 AM (Charles, Dec 10). Dana answers in chat right away; her
@@ -16,38 +16,39 @@ const lesson = (d) => {
   vm.runInNewContext(read(`next/w01d${d}-data.js`), c);
   return c.window.LESSON;
 };
-const projectLine = (d) => {
-  const items = lesson(d).deliverable.filter((s) => s.startsWith("<b>Project:</b>"));
-  assert.equal(items.length, 1, `w01d${d} has one Project line in its deliverables`);
-  return items[0];
+// Dec 10 (Charles): the daily lists became questions to weigh, so the rhythm's facts now ride in the questions.
+const asks = (d) => {
+  const q = lesson(d).weigh || [];
+  assert.ok(q.length >= 2 && q.length <= 3, `w01d${d} has 2 or 3 questions`);
+  return q.join(" ");
 };
 
-test("AC-W1RHY-1: each Week 1 day's Notes deliverables carry one Project line, in source and built page", () => {
+test("AC-W1RHY-1: each Week 1 day has questions and no Project line, in source and built page", () => {
   for (const d of [1, 2, 3, 4, 5]) {
     const src = read(`weeks/w01/d${d}.html`);
-    assert.equal((src.match(/<li><b>Project:<\/b>/g) || []).length, 1, `weeks/w01/d${d}.html`);
-    projectLine(d);
+    assert.equal((src.match(/<li><b>Project:<\/b>/g) || []).length, 0, `weeks/w01/d${d}.html`);
+    assert.equal(lesson(d).deliverable.length, 0, `w01d${d} has no deliverable list`);
+    asks(d);
   }
 });
 
-test("AC-W1RHY-2: the Project lines land on the right days of the rhythm", () => {
-  const l1 = projectLine(1), l2 = projectLine(2), l3 = projectLine(3), l4 = projectLine(4), l5 = projectLine(5);
-  assert.match(l1, /Dana's ask/);
+test("AC-W1RHY-2: the rhythm's facts land on the right days", () => {
+  const l1 = asks(1), l2 = asks(2), l3 = asks(3), l4 = asks(4), l5 = asks(5);
   assert.match(l1, /spec, user stories and tickets/);
-  assert.match(l2, /email your tickets to Dana today/);
-  assert.match(l2, /approval is optional/);
-  assert.match(l3, /build the quick demo/);
+  assert.match(l2, /tickets go to Dana by email today/);
+  assert.match(l2, /first pass/);
+  assert.match(l3, /quick demo/);
   assert.match(l4, /honest read of the system/);
-  assert.match(l5, /pull request to your fork's main by noon/);
-  assert.match(l5, /your fixes are due by about 2 PM/);
-  assert.match(l5, /demo it on Monday at 10:30 AM/);
-  // nothing the client never asked for, and no ticket step outside Monday-Tuesday
-  for (const l of [l3, l4, l5]) assert.doesNotMatch(l, /email your tickets/);
+  assert.match(l5, /pull request is due to your fork's main by noon/);
+  assert.match(l5, /Codex's review by about 2 PM/);
+  assert.match(l5, /demo on Monday at 10:30 AM/);
+  // no ticket step outside Monday-Tuesday
+  for (const l of [l3, l4, l5]) assert.doesNotMatch(l, /email today/);
 });
 
 test("AC-W1RHY-3: reply-time lines name their channel: chat right away, email 30 to 60 minutes", () => {
-  assert.match(projectLine(1), /chat replies come right away/);
-  assert.match(projectLine(2), /Email replies take 30 to 60 minutes/);
+  assert.match(asks(1), /answers chat right away/);
+  assert.match(asks(2), /her replies take 30 to 60 minutes/);
   for (const p of ["next/client-delivery-data.js", "next/client-delivery.html"]) {
     const s = read(p);
     assert.doesNotMatch(s, /15 to 30|15–30|15-30/, `${p} has no old 15 to 30 minute line`);
@@ -77,8 +78,7 @@ test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, 
 });
 
 test("AC-W1RHY-6: Week 1 is solo, so Day 5's code review is the Codex review of the end-of-week PR (Charles, Dec 7)", () => {
-  const items = lesson(5).deliverable.join(" ");
-  assert.match(items, /Codex review run on your pull request to your fork's main/);
+  assert.match(asks(5), /Codex's review/);
   for (const p of ["weeks/w01/d5.html", "next/w01d5.html", "next/w01d5-data.js"]) {
     assert.doesNotMatch(read(p), /partner's client|your partner's\)/, p);
   }

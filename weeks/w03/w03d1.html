@@ -324,14 +324,13 @@
       <li>Tell a workflow apart from an agent, and apply the anti-complexity rule to decide which to build</li>
       <li>Write the agentic loop as a <code>while</code> on <code>stop_reason</code>, and set <code>tool_choice</code> to match a task</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to your running <code>NOTES.md</code></li>
-      <li><b>①</b> one task you'd build as a <em>workflow</em> and one you'd build as an <em>agent</em>, with the reason</li>
-      <li><b>②</b> the five-step tool-calling loop written out in your own words, including where it exits</li>
-      <li><b>③</b> one client complaint you'd now diagnose as a <code>tool_choice</code> or loop-control bug before blaming the model</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>Which part of the client's work is a fixed workflow, and which really needs an agent to choose its next step?</li>
+      <li>Where does your agent's loop stop, and what happens when it doesn't?</li>
+      <li>When an agent misbehaves, how would you tell a loop or tool-choice bug from a model problem?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 2, where we take this loop apart under load — what happens when tools fail,
+    <p class="goals-foot">Bring your answers to Day 2, where we take this loop apart under load — what happens when tools fail,
     time out, or return garbage, and how a production agent stays safe.</p>
   </div>
 </div>

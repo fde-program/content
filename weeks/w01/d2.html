@@ -714,14 +714,11 @@ def backoff(attempt, base, cap):
       <li>Retry only transient errors with exponential backoff + jitter and a bounded cap, and explain why retries are unsafe without idempotency</li>
       <li>Pair a deliberate timeout with the retry count to bound the worst-case wait, and define a fallback so failure never reaches the user raw</li>
     </ul>
-    <div class="ma-k">Deliverable: add to your <code>NOTES.md</code></div>
-    <ul class="deliv-list check">
-      <li><b>①</b> a 3-candidate model scorecard for one realistic feature, with the axis weights you'd defend to a client and the pick that falls out the bottom</li>
-    </ul>
-    <ul class="deliv-list check">
-      <li><b>①</b> one feature sorted into interactive-vs-batch, with the delivery mode (stream / batch) that follows from it</li>
-      <li><b>②</b> the resilient-call checklist you'd apply to one untrusted API call: timeout, retry policy (which errors, how many, backoff+jitter), idempotency, and fallback</li>
-      <li><b>Project:</b> email your tickets to Dana today. Email replies take 30 to 60 minutes, so send them early. This week her read is a first pass, and approval is optional</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>Which model would you defend to the client for this feature, and which of cost, speed and quality are you willing to give up?</li>
+      <li>When the model's API is slow or fails, what should the person waiting see, and how many retries is too many?</li>
+      <li>Your tickets go to Dana by email today, and her replies take 30 to 60 minutes. What does a ticket need so she can answer it on the first pass?</li>
     </ul>
   </div>
 </div>

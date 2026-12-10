@@ -434,14 +434,13 @@
       <li>Choose a durability mode (<code>sync</code>/<code>async</code>/<code>exit</code>) for a given workload and defend the trade-off</li>
       <li>Design an <code>interrupt()</code>/<code>Command(resume=...)</code> approval gate that respects restart-from-the-top semantics</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to <code>NOTES.md</code></li>
-      <li><b>①</b> the state schema (keys + reducers) for one agent workflow in your project, with one sentence per key on why that reducer</li>
-      <li><b>②</b> your checkpointer + durability choice for that workflow, justified in two sentences</li>
-      <li><b>③</b> one place a human approval gate belongs, and the idempotency risk in the node that would host the <code>interrupt()</code></li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>What must the workflow remember between steps, and what happens if two steps change the same thing at once?</li>
+      <li>If the process stops halfway, where should it pick up, and what must never run twice?</li>
+      <li>Where does a person need to approve before the workflow goes on?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 3 — the graph gets teammates, and durable state becomes the thing multiple
+    <p class="goals-foot">Bring your answers to Day 3 — the graph gets teammates, and durable state becomes the thing multiple
     agents share.</p>
   </div>
 </div>
