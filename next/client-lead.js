@@ -13,6 +13,7 @@
      GET  /leads/unread         new lead chat and email counts
      POST /leads/chat           { message }           -> { reply, scopeChange, newItems }
      POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 30-60 min later.
+     GET  /leads/ticket-check?to= -> { warning }; a plain note before the first Send when a ticket runs long.
                                                          to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
                                                          from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
@@ -646,6 +647,7 @@
       last ? h("details", { class: "sim-quoted" }, [h("summary", { text: "Quoted email" }), h("blockquote", null, [
         h("p", { class: "sim-quoted-h", text: "On " + fmtWhen(last.at) + ", " + (last.sender === "learner" ? "you" : last.from || who.name) + " wrote:" }), h("p", { text: last.body || "" })
       ])]) : null,
+      h("p", { class: "sim-warn", id: "sim-warn", role: "status" }),
       h("p", { class: "sim-err", id: "sim-err", role: "alert" }),
       h("div", { class: "sim-win-acts" }, [
         h("button", { type: "submit", class: "btn btn-primary", disabled: S.busy ? true : null, text: "Send" }),
@@ -1016,6 +1018,19 @@
     if (ros.length && !to) { err.textContent = "Choose who this email is for."; if (sel) sel.focus(); return; }
     if (!subj) subj = "Re: " + (t ? t.subject : "");
     S.busy = true; $('#sim-mail-form [type="submit"]').disabled = true;
+    // A long ticket gets one plain warning before the first Send (GET /leads/ticket-check
+    // counts characters, no model). The learner can still send; if the check can't run, the email goes.
+    if (!form.hasAttribute("data-len-ok")) {
+      form.setAttribute("data-len-ok", "");
+      var chk = await call("/leads/ticket-check" + (to ? "?to=" + encodeURIComponent(to) : ""));
+      if (chk.ok && chk.body && chk.body.warning) {
+        S.busy = false;
+        var sb = $('#sim-mail-form [type="submit"]'); if (sb) { sb.disabled = false; sb.textContent = "Send anyway"; }
+        var wn = $("#sim-warn"); if (wn) wn.textContent = chk.body.warning;
+        if (sb) sb.focus();
+        return;
+      }
+    }
     var payload = { subject: subj.slice(0, 200), body: bodyT.slice(0, MAX_EMAIL) };
     if (to) payload.to = to;
     var r = await call("/leads/email", payload);
