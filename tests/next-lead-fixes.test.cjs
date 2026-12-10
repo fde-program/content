@@ -9,9 +9,11 @@ const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
 function lead() { const box = {}; vm.runInNewContext(read("client-lead.js"), box); return box.FDELeadWorkspace._test; }
 
 test("AC-LEADFIX-1: the curriculum page's full ask opens the lead page's Requirements tab", () => {
+  // draft 3 (Dec 9): the full ask is the top bar's "Read the client ask" button, for the week it is now
   const hub = read("hub.js");
-  assert.match(hub, /class="cl-more" href="' \+ "client-lead\.html\?w=" \+ w \+ "#requirements"/);
-  assert.doesNotMatch(hub, /class="cl-more" href="client-delivery\.html/);
+  assert.match(hub, /go\.href = "client-lead\.html#requirements"; go\.textContent = "Read the client ask";/);
+  assert.match(read("index.html"), /id="hub-lead-go" href="client-lead\.html#requirements">Read the client ask</, "and without scripts");
+  assert.doesNotMatch(hub, /client-delivery\.html/);
   assert.match(read("client-lead.js"), /#requirements and #architecture their tabs/, "the lead page opens that tab from the hash");
 });
 

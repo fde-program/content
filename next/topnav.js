@@ -1,11 +1,13 @@
 /* topnav.js: the top bar's menus, a shared template (see viz/registry.json). shell.js loads it on every next/ page.
    It enhances the bar each page already has, so pages keep working without it:
      Resources  opens a three-column menu of every program page (no scrolling the hub to find one).
-     Client     opens this week's client lead: chat and email with a red count of new messages, and the week's ask.
-     Phone      under 640px the links fold into a menu sheet; a chat icon carries the client count. The sheet ends with
+     Client     opens this week's client lead: chat, email and the week's ask. No red number badges (Charles, Dec 9
+                review of PR 202): new client email shows in the notifications bell as a Client message instead.
+     Phone      under 640px the links fold into a menu sheet behind a chat icon. The sheet ends with
                 Send feedback when feedback.js is on the page.
    Counts come from the client lead service (fde-backend: GET /leads/unread), only for a signed-in learner and only
-   while the lead page is switched on (open-weeks.js sets FDE_LEAD_PAGE). Any failure just hides the numbers.
+   while the lead page is switched on (open-weeks.js sets FDE_LEAD_PAGE). They are only read out to screen readers
+   ("2 new") and passed to the curriculum page (hub.js). Any failure just drops them.
    The lead page clears them (POST /leads/seen) and fires "fde-lead-seen" when it does.
    Everything the service returns is set with textContent, never as HTML. */
 (function () {
@@ -47,7 +49,6 @@
     if (sub) a.appendChild(el("span", "d", sub));
     return a;
   }
-  function count(kind) { var c = el("span", "count"); c.setAttribute("data-count", kind); c.setAttribute("aria-hidden", "true"); c.hidden = true; return c; }
   function srCount(kind) { var s = el("span", "sr-only"); s.setAttribute("data-count-sr", kind); return s; }
   function initials(name) { return String(name || "").trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join(""); }
   function signedIn() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.code); } catch (e) { return false; } }
@@ -63,7 +64,7 @@
     b.setAttribute("aria-expanded", "false");
     b.setAttribute("aria-controls", "tn-" + key);
     b.appendChild(document.createTextNode(label + " "));
-    if (key === "client") { b.appendChild(count("total")); b.appendChild(srCount("total")); }
+    if (key === "client") b.appendChild(srCount("total"));
     b.insertAdjacentHTML("beforeend", CHEV);
     b.addEventListener("click", function () { toggle(key); });
     triggers[key] = b;
@@ -94,9 +95,9 @@
     if (leadOn()) {
       var first = state.lead ? String(state.lead.name).split(/\s+/)[0] : "";
       var chat = link("nm-item", "client-lead.html#chat", short && first ? "Chat with " + first : "Chat", short ? null : "Questions, scope and sign-off");
-      chat.appendChild(count("chat")); chat.appendChild(srCount("chat"));
+      chat.appendChild(srCount("chat"));
       var mail = link("nm-item", "client-lead.html#email", "Email", short ? null : "Requests and updates from the client team");
-      mail.appendChild(count("email")); mail.appendChild(srCount("email"));
+      mail.appendChild(srCount("email"));
       out.push(chat, mail);
     }
     // The week's ask is the lead page's Requirements tab (as on the curriculum page, hub.js).
@@ -149,7 +150,6 @@
     var s = el("summary");
     var right = el("span", "tn-right");
     s.appendChild(el("span", null, key === "client" ? "Client" : "Resources"));
-    if (key === "client") right.appendChild(count("total"));
     right.insertAdjacentHTML("beforeend", CHEV);
     s.appendChild(right);
     d.appendChild(s);
@@ -166,11 +166,6 @@
   /* ---------- counts ---------- */
   function paint() {
     var n = { chat: state.chat, email: state.email, total: state.chat + state.email };
-    header.querySelectorAll("[data-count]").forEach(function (c) {
-      var v = n[c.getAttribute("data-count")] || 0;
-      c.textContent = v > 9 ? "9+" : String(v);
-      c.hidden = v <= 0;
-    });
     header.querySelectorAll("[data-count-sr]").forEach(function (s) {
       var v = n[s.getAttribute("data-count-sr")] || 0;
       s.textContent = v > 0 ? ", " + v + " new" : "";
@@ -195,6 +190,8 @@
       state.client = b.client && b.client.name ? String(b.client.name).slice(0, 80) : null;
       fillClient(panels.client);
       fillSheet();
+      // The curriculum page's top bar names the lead and the new-message count from this same answer (hub.js).
+      try { document.dispatchEvent(new CustomEvent("fde-lead-info", { detail: { name: state.lead ? state.lead.name : "", chat: state.chat, email: state.email } })); } catch (x) {}
     } catch (e) {
       state.chat = state.email = 0; paint();
     } finally { inflight = false; }
@@ -264,7 +261,7 @@
       header.appendChild(panels.client);
     }
 
-    // Phone: a chat icon with the count, and a menu button for the sheet.
+    // Phone: a chat icon (no number on it; new client email shows in the notifications bell), and a menu button for the sheet.
     var search = bar.querySelector(".search-btn");
     // Its word is hidden on phones, so the button keeps a name of its own.
     if (search && !search.getAttribute("aria-label")) search.setAttribute("aria-label", "Search");
@@ -272,7 +269,6 @@
       clientIcon = el("button", "icon-btn client-icon");
       clientIcon.type = "button";
       clientIcon.innerHTML = CHAT_ICON;
-      clientIcon.appendChild(count("total"));
       clientIcon.addEventListener("click", function () { openSheetAt("client"); });
       bar.insertBefore(clientIcon, search || null);
     }

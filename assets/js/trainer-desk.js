@@ -89,7 +89,7 @@
   }
   /* Day percent (day-pct-draft.html, approved Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
      a learner has read part of (fde-backend PR 65). Owner, Dec 9: "80% counts", so for pace a day at 80% or more
-     counts as finished (next/day-part-core.js COUNTS). Finishing a day still means its end-of-day summary. */
+     counts as finished (next/day-part-core.js COUNTS). A day at 80% counts as finished on the site too (draft 3, Dec 9); there is no end-of-day summary. */
   var COUNTS = (root.FDE_DAY_PART && root.FDE_DAY_PART.COUNTS) || 80;
   function idOfDay(d) { return "w" + (wk(d) < 10 ? "0" : "") + wk(d) + "d" + dIn(d); }
   function pctOf(l, d) {

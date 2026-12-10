@@ -36,19 +36,27 @@
 
 <main id="main" tabindex="-1">
   <div class="hub-wrap">
-    <div class="hub-top">
-      <div class="hub-title">
-        <h1 id="hub-h">Curriculum</h1>
-        <p class="hub-sub"><span class="num" id="hub-count">0 of 50 days done.</span> Ten weeks, one at a time. <button type="button" class="linkish hub-tourbtn" id="hub-tour" hidden>Show the tour</button></p>
-      </div>
-
-      <section class="today" id="hub-today" aria-labelledby="today-line">
-        <span class="today-n num" id="today-n" aria-hidden="true">1</span>
-        <div class="today-text">
-          <h2 class="today-line" id="today-line"><span class="today-state" data-state="not-started">Up next</span> Week 1, Monday: LLM fundamentals</h2>
-          <p class="today-sub" id="today-sub">Day 1 of 50.</p>
+    <!-- Draft 3 (Charles, Dec 9): one bar across the top. Left resumes the day, right returns to the client lead.
+         The visible "Curriculum" title and the days-done line went; the heading stays for screen readers. -->
+    <div class="hub-top hub-top-bar">
+      <h1 class="sr-only" id="hub-h">Curriculum</h1>
+      <section class="today today-bar" id="hub-today" aria-label="Pick up where you left off">
+        <div class="tb-half">
+          <span class="today-n num" id="today-n" aria-hidden="true">1</span>
+          <div class="today-text">
+            <h2 class="today-line" id="today-line"><span class="today-state" data-state="not-started">Day 1, up next</span> LLM fundamentals</h2>
+            <p class="today-sub" id="today-sub">Day 1 of 50.</p>
+          </div>
+          <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start day 1</a>
         </div>
-        <a class="btn btn-primary" id="hub-continue" href="w01d1.html">Start day 1</a>
+        <div class="tb-half" id="hub-lead-half">
+          <span class="today-n lead-n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5.5h16v10H9l-5 4z"/></svg></span>
+          <div class="today-text">
+            <h2 class="today-line" id="lead-line"><span class="today-state">This week's client</span> Read the ask and plan your tickets</h2>
+            <p class="today-sub" id="lead-sub">Tickets by Tuesday. Pull request by Friday, 11:59 PM.</p>
+          </div>
+          <a class="btn btn-quiet" id="hub-lead-go" href="client-lead.html#requirements">Read the client ask</a>
+        </div>
       </section>
     </div>
 
@@ -71,6 +79,7 @@
         <li><a href="survey.html">Weekly feedback</a></li>
       </ul>
       <a class="more-all" id="hub-allres" href="index.html#resources">All resources</a>
+      <button type="button" class="linkish hub-tourbtn" id="hub-tour" hidden>Show the tour</button>
     </section>
   </div>
 </main>
@@ -91,7 +100,6 @@
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
 <script src="viz/walkthrough.js"></script>
-<script src="client-delivery-data.js"></script>
 <script src="hub-core.js"></script>
 <script src="hub.js"></script>
 <script src="class-link.js"></script>

@@ -226,7 +226,9 @@
       sheet.hidden = true;
       btn.setAttribute("aria-expanded", "false");
       // On phones the bar button is hidden and the menu's Send feedback opened this, so focus goes back to the menu button.
-      var back = btn.offsetParent !== null ? btn : document.querySelector("header.topbar .menu-btn");
+      // Signed in, the button lives in the avatar menu instead (draft 3, learner.js), so focus goes back to the avatar.
+      var vis = function (n) { return n && n.offsetParent !== null ? n : null; };
+      var back = vis(btn) || vis(document.querySelector("header.topbar .menu-btn")) || vis(document.querySelector("header.topbar .av-btn"));
       if (back) back.focus();
     }
   }

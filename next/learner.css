@@ -92,33 +92,63 @@
 .av-menu .nm-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .av-btn:active { transform: none; } }
 
-/* ---------- end-of-day summary, in the finish block ---------- */
-.lsum { display: grid; gap: 10px; margin-top: 4px; }
-.lsum .panel-h3 { margin: 0; }
-.lsum-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
-.lsum-gate { margin: 0; }
-.lsum-box {
-  width: 100%; box-sizing: border-box; resize: vertical; min-height: 8rem;
-  font: inherit; font-size: var(--t-body); line-height: 1.5; color: var(--text);
-  background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl); padding: 10px 12px;
+/* ---------- draft 3 after the Dec 9 review of PR 202: a notifications bell beside the avatar ----------
+   assets/js/notifications.js puts the bell just left of the avatar on next/ pages. It is a 44px round icon like the
+   theme switch, the unread count sits on the bell (not on the avatar), and its list opens in a panel with the avatar
+   menu's look. Opening marks everything read. A dot marks a new one; space and one hairline separate the parts. */
+.nb-next { position: relative; display: inline-flex; flex: none; }
+.nb-next[hidden] { display: none; }
+.nb-next .nb-bell {
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform var(--dur-press) var(--ease-out);
 }
-.lsum-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.lsum-box:disabled { background: var(--surface-2); color: var(--text-muted); }
-/* length toward the minimum: the lesson's .meter bar (4px on --hairline), filled with the accent; full turns --healthy */
-.lsum-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
-.lsum-bar { height: 4px; border-radius: 2px; background: var(--hairline); overflow: hidden; }
-.lsum-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; }
-.lsum-bar[data-full] i { background: var(--healthy); }
-.lsum-count { white-space: nowrap; font-size: var(--t-label); }
-@media (prefers-reduced-motion: no-preference) { .lsum-bar i { transition: transform 0.2s ease-out; } }
-.lsum-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.lsum-row .btn[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-ink); }
-.lsum-revisit { display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
-.lsum-revisit ul { margin: 0; padding-left: 1.2em; }
-.lsum-revisit .lsum-k { margin: 0; font-weight: 600; }
-.lsum-revisit .btn { justify-self: start; text-decoration: none; }
+.nb-next .nb-bell:active { transform: scale(0.94); }
+.nb-next .nb-ic { width: 20px; height: 20px; }
+/* No number on the bell: a plain red dot only while an unread Deadline item waits (notifications.js setUnread). */
+.nb-next .nb-dot { position: absolute; top: 10px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--fault); box-shadow: 0 0 0 2px var(--surface-1); }
+.nb-next .nb-dot[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) { .nb-next .nb-bell:hover { background: var(--surface-2); } }
+.nb-next .nb-bell[aria-expanded="true"] { background: var(--surface-2); }
+.nb-next .nb-panel {
+  position: absolute; top: calc(100% + 4px); right: -48px; z-index: 46; width: 320px; max-width: calc(100vw - 32px);
+  display: grid; gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
+  background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
+  box-shadow: var(--shadow-float);
+}
+.nb-next .nb-panel[hidden] { display: none; }
+.nb-next .nb-panel:focus { outline: none; }
+.nb-next .nb-title { margin: 2px 10px 4px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.nb-next .nb-status { margin: 4px 10px; font-size: var(--t-small); color: var(--text-muted); }
+.nb-next .nb-status:empty { display: none; }
+.nb-next .nb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(50vh, 360px); overflow: auto; }
+.nb-next .nb-item { padding: 8px 10px; border-radius: var(--r-ctl); }
+/* Each item opens with what kind it is: an icon and a word (Deadline, Client ask, Client message, Trainer
+   announcement, Update). Deadlines read in red; the rest keep the text colour and differ by icon and word. */
+.nb-next .nb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: var(--t-label); color: var(--text-muted); }
+.nb-next .nb-type { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.nb-next .nb-type-ic { width: 16px; height: 16px; flex: none; }
+.nb-next .nb-type-deadline { color: var(--fault); }
+/* A missed deadline (nudge, stage "late"): the bell itself turns red, and the item sits first with a red icon,
+   word and title. No fill or border: the colour and the order carry it. */
+.nb-next.is-late .nb-bell { color: var(--fault); }
+.nb-next .nb-type-late { color: var(--fault); }
+.nb-next .nb-item[data-type="late"] .nb-item-title { color: var(--fault); }
+.nb-next .nb-new { color: var(--accent-ink); font-weight: 600; }
+.nb-next .nb-item-title { margin: 2px 0 0; font-size: var(--t-small); font-weight: 600; overflow-wrap: anywhere; }
+.nb-next .nb-item-body { margin: 2px 0 0; font-size: var(--t-label); line-height: 1.4; color: var(--text-muted); white-space: pre-line; overflow-wrap: anywhere; }
+.nb-next .nb-acts { display: flex; gap: 12px; margin-top: 2px; }
+.nb-next .nb-open, .nb-next .nb-hide { display: inline-flex; align-items: center; min-height: 32px; padding: 0; font: inherit; font-size: var(--t-label); font-weight: 600; }
+.nb-next .nb-open { color: var(--accent-ink); }
+.nb-next .nb-hide { border: 0; background: transparent; color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.nb-next button.nb-more { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
+.nb-next button.nb-more[hidden], .av-menu .nm-item[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .nb-next .nb-bell:active { transform: none; } }
+@media (max-width: 559px) { .nb-next .nb-panel { position: fixed; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 4px); left: 16px; right: 16px; width: auto; max-width: none; } }
+.av-menu .av-sep { height: 1px; margin: 4px 0; background: var(--hairline); }
+html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
-@media print { .login-overlay, .id-badge, .av-menu, .lsum-row { display: none !important; } }
+@media print { .login-overlay, .id-badge, .av-menu, .nb-next { display: none !important; } }
 
 /* ---------- weeks that are not open yet (open-weeks.js) ---------- */
 .is-locked { cursor: default; opacity: 0.72; }

@@ -1,8 +1,10 @@
 /* hub.js: the curriculum page (next/index.html), ported from the approved hub draft (direction D, pass 4).
-   Draws, from data.js (WEEKS, PHASES), client-delivery-data.js (CLIENT) and hub-core.js (HUB_CORE):
-     - the Today card: the next open day, its state and one Start or Resume button (#hub-continue);
+   Draws, from data.js (WEEKS, PHASES), hub-core.js (HUB_CORE):
+     - the top bar (draft 3, Charles Dec 9): left half is the next open day with its percent and one Start or Resume
+       button (#hub-continue); right half is this week's client lead with the ticket and pull request dates;
      - a strip of ten week tabs grouped by phase, five progress ticks each (a real tablist: arrow keys, Home, End);
-     - one week at a time: "This week with the client" (Monday, the ask, who you talk to, next steps) and its five days.
+     - one week at a time: its five days. (The "This week with the client" block went in draft 3; its dates are in the
+       top bar's right half and the full ask stays one click away on the client page.)
    Open weeks (open-weeks.js) link their days; a locked week's tab says it opens soon and its days show unlinked.
    Day states come from the shell (and, when signed in, the server's progress via learner.js, which fires
    "fde-learner-progress"). Links: #week-3 or #w3 opens a week; #w03d2 opens its week and focuses the day. */
@@ -11,7 +13,6 @@
   var F = window.FDE || {};
   var WEEKS = window.WEEKS || [];
   var PHASES = window.PHASES || {};
-  var CLIENT = window.CLIENT || {};
   var CORE = window.HUB_CORE || {};
   var NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   var SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -53,62 +54,6 @@
     return last ? { w: last.w, d: last.d, id: last.id, all: true } : null;
   }
 
-  /* ---------- the client, from client-delivery-data.js ---------- */
-  function clientOf(w) {
-    for (var k in CLIENT) if (CLIENT[k] && CLIENT[k].weeks && CLIENT[k].weeks[w]) return { p: CLIENT[k], wk: CLIENT[k].weeks[w] };
-    return null;
-  }
-  function plain(s) { return String(s || "").replace(/<[^>]*>/g, ""); }
-  // The ask's question: the first sentence that asks something, else its opening sentences (about 100 characters).
-  function askLine(ask) {
-    var parts = (plain(ask).match(/[^.?!]+[.?!]+['"’)\]]*|[^.?!]+$/g) || []).map(function (x) { return x.trim(); });
-    var q = parts.filter(function (s) { return s.indexOf("?") !== -1; })[0];
-    if (!q) { q = ""; for (var i = 0; i < parts.length && q.length < 100; i++) q += (q ? " " : "") + parts[i]; }
-    if (q.length > 240) q = q.slice(0, 236).replace(/\s+\S*$/, "") + "…";
-    return q;
-  }
-
-  function clientCol(wk, nd) {
-    var c = clientOf(wk.w);
-    var w = wk.w;
-    var h = '<section class="cl" aria-labelledby="w' + w + '-cl"><h3 class="cl-h" id="w' + w + '-cl">This week with the client</h3><div class="cl-card">';
-    if (!c) return h + '<p class="cl-who">The client ask for this week is on the <a href="client-lead.html#requirements">client page</a>.</p></div></section>';
-    var p = c.p, cw = c.wk;
-    if (p.label) h += '<p class="cl-who"><b>' + esc(p.label) + "</b>" + (p.short ? " " + esc(p.short) : "") + "</p>";
-    var rows = "";
-    var prev = w > 1 ? clientOf(w - 1) : null;
-    rows += '<div class="cl-row"><dt>Monday</dt><dd>' +
-      (prev && prev.wk.title ? "Deliver Week " + (w - 1) + ": " + esc(prev.wk.title) + ". Then you receive this ask." : "You receive this ask.") + "</dd></div>";
-    if (cw.ask) {
-      rows += '<div class="cl-row cl-ask"><dt>The ask</dt><dd><q class="cl-quote">' + esc(askLine(cw.ask)) + "</q>" +
-        '<a class="cl-more" href="' + "client-lead.html?w=" + w + "#requirements" + '">Read the full ask on the client page</a></dd></div>';
-    }
-    if (p.persona) rows += '<div class="cl-row"><dt>Talking to</dt><dd>' + esc(p.persona) + "</dd></div>";
-    h += '<dl class="cl-facts">' + rows + "</dl>";
-
-    // Next steps: clarify the ask, the day to work on, the delivery.
-    var lead = leadOn() ? "client-lead.html#chat" : "client-lead.html?w=" + w + "#requirements";
-    var steps = '<li><span class="step-n num" aria-hidden="true">1</span><span class="step-t"><a href="' + lead + '">Clarify the ask with your lead</a></span></li>';
-    var cls = "", lbl, sub, target;
-    if (nd && !nd.all && nd.w === w) {
-      cls = ' class="is-today"';
-      lbl = (nd.fresh ? "Up next" : "Today") + ": Day " + pday(nd.w, nd.d); sub = wk.days[nd.d - 1].t; target = nd.d;
-    } else if (nd && (nd.all ? nd.w >= w : nd.w > w)) {
-      lbl = "Week done. Review from Day " + pday(w, 1); sub = wk.days[0].t; target = 1;
-    } else {
-      lbl = "Starts with Day " + pday(w, 1); sub = wk.days[0].t; target = 1;
-    }
-    var lab = linkable(w, target) ? '<a href="' + id(w, target) + '.html">' + esc(lbl) + "</a>" : '<span class="step-lead">' + esc(lbl) + "</span>";
-    steps += "<li" + cls + '><span class="step-n num" aria-hidden="true">2</span><span class="step-t">' + lab +
-      '<span class="sr-only">, </span><span class="step-s">' + esc(sub) + "</span></span></li>";
-    if (cw.deliverable) {
-      steps += '<li><span class="step-n num" aria-hidden="true">3</span><span class="step-t"><span class="step-due">Due Friday</span>' +
-        '<span class="sr-only">. </span><a class="step-s" href="client-lead.html?w=' + w + '#requirements">What to deliver</a></span></li>';
-    }
-    h += '<h4 class="cl-sub" id="w' + w + '-next">Next steps</h4><ol class="steps" aria-labelledby="w' + w + '-next">' + steps + "</ol>";
-    return h + "</div></section>";
-  }
-
   /* ---------- the weekly cert review (certifications.html#review-wN) ----------
      Weeks whose review is written. A week's review ships with that week, so this grows as weeks open. */
   var CERT_REVIEW_WEEKS = [1];
@@ -122,14 +67,13 @@
     var d = i + 1, k = id(wk.w, d), day = wk.days[i];
     var s = state(k);
     var cur = !!(nd && !nd.all && nd.id === k);
-    var rit = (F.rituals ? F.rituals(wk.w, d) : []).filter(function (r) { return r.key !== "iv"; }).map(function (r) { return r.label; });
     var core = CORE[k];
     var main = '<span class="day-when"><b>' + SHORT[i] + '</b><span class="sr-only">, ' + NAMES[i] + ', </span><span class="num">Day ' + pday(wk.w, d) + "</span>" +
       '<span class="sr-only">: </span></span>' +
       '<span class="day-main"><span class="day-t">' + esc(day.t) + "</span>" +
       (day.star ? '<span class="day-mile">' + FLAG + "Milestone</span>" : "") +
       '<span class="sr-only">. </span><span class="day-s">' + esc(topics(day.s)) + "</span>" +
-      (rit.length ? '<span class="sr-only">. </span><span class="day-rit">Also: ' + esc(rit.join(", ")) + "</span>" : "") + "</span>" +
+      "</span>" +
       '<span class="sr-only">. </span><span class="day-side">' +
       (cur ? '<span class="day-today">' + (s === "in-progress" ? "Today" : "Up next") + "</span>" : "") +
       (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + (part(k) ? '<span class="num">' + part(k) + "%</span> through" : word(s)) + "</span></span>"
@@ -143,15 +87,14 @@
 
   function weekSection(wk, nd) {
     var isOpen = open(wk.w);
-    var done = wk.days.filter(function (_, i) { return state(id(wk.w, i + 1)) === "done"; }).length;
-    var ph = phaseOf(wk);
     var days = wk.days.map(function (_, i) { return dayRow(wk, i, nd, isOpen); }).join("");
     return '<section class="wk-sec" id="week-' + wk.w + '" role="tabpanel" aria-labelledby="tab-w' + wk.w + '" data-w="' + wk.w + '"' + pcStyle(wk) + ">" +
-      '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2>" +
-      '<p class="wk-meta"><span class="pm" aria-hidden="true"></span>Week ' + wk.w + " of " + WEEKS.length + (ph.label ? ", " + esc(ph.label) : "") +
-      '<span class="wk-count num">' + (isOpen ? done + " of " + wk.days.length + " done" : "Opens soon") + "</span></p></div>" +
-      '<button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div>' +
-      '<div class="wk-body">' + clientCol(wk, nd) +
+      // Dec 9 review of PR 202 (Charles): no "Week N of 10, phase, N of 5 done" line under the title (the tab strip
+      // already shows the week, phase and ticks); the class Zoom link sits beside Ask (class-link.js fills .wk-zoom).
+      '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2></div>" +
+      '<div class="wk-acts"><span class="wk-zoom" hidden></span>' +
+      '<button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div></div>' +
+      '<div class="wk-body">' +
       '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="mat-h" id="w' + wk.w + '-mat">This week’s material</h3>' +
       '<ol class="days">' + days + "</ol>" +
       '<p class="mat-note">' + (isOpen ? (wk.w === 1 ? "AI interview every day from Tuesday." : "AI interview every day.") + certReview(wk.w)
@@ -185,7 +128,9 @@
     }).join("");
   }
 
-  /* ---------- Today ---------- */
+  /* ---------- the top bar ---------- */
+  // Left half: the next open day, how far into it, and one button. A day counts as finished at 80% (day-part-core.js
+  // COUNTS), so a day shown here is under 80% or not started.
   function today(nd) {
     var line = document.getElementById("today-line"), sub = document.getElementById("today-sub");
     var go = document.getElementById("hub-continue"), n = document.getElementById("today-n"), card = document.getElementById("hub-today");
@@ -194,31 +139,66 @@
     var c = phaseOf(wk).c;
     if (card && c) card.style.setProperty("--phase", c);
     go.href = nd.id + ".html";
+    if (n) n.textContent = num;
     if (nd.all) {
       if (line) line.innerHTML = '<span class="today-state" data-state="done">Done</span> You finished every open day.';
       if (sub) sub.textContent = open(nd.w + 1) || nd.w >= WEEKS.length ? "Every week stays open for review." : "Week " + (nd.w + 1) + " opens soon. Every open week stays open for review.";
       go.textContent = "Review day " + num;
-      if (n) n.textContent = num;
       return;
     }
-    var started = !nd.fresh;
-    if (line) line.innerHTML = '<span class="today-state" data-state="' + (started ? "in-progress" : "not-started") + '">' + (started ? "In progress" : "Up next") + "</span> Week " +
-      nd.w + ", " + NAMES[nd.d - 1] + ": " + esc(day.t);
-    var core = CORE[nd.id];
-    var rit = (F.rituals ? F.rituals(nd.w, nd.d) : []).map(function (r) { return r.label; }).join(", ");
-    if (sub) sub.textContent = "Day " + num + " of " + WEEKS.length * 5 + "." + (core ? " About " + core.req + " min of Core 30 required work." : "") + (rit ? " Also today: " + rit + "." : "");
+    var started = !nd.fresh, p = part(nd.id), core = CORE[nd.id];
+    var where = started ? (p ? ', <span class="today-pct num">' + p + "%</span> through" : ", in progress") : ", up next";
+    if (line) line.innerHTML = '<span class="today-state" data-state="' + (started ? "in-progress" : "not-started") + '">Day ' + num + where + "</span> " + esc(day.t);
+    var mins = core ? (p ? Math.max(1, Math.round(core.req * (100 - p) / 100)) : core.req) : 0;
+    if (sub) sub.textContent = mins ? "About " + mins + " min" + (p ? " left" : " of required work") + "." : "Week " + nd.w + ", " + NAMES[nd.d - 1] + ".";
     go.textContent = (started ? "Resume" : "Start") + " day " + num;
-    if (n) n.textContent = num;
   }
+
+  // Right half: this week's client lead. The dates follow the weekly rhythm (Charles, Dec 7): tickets by email by
+  // Tuesday, the pull request to the fork's main by Friday 11:59 PM (the same days as client-lead.js rhythm()).
+  // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
+  // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
+  var LEAD = { name: "", chat: 0, email: 0 };
+  function weekDates(now) {
+    var d = new Date(now || Date.now()); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
+    var tue = new Date(d); tue.setDate(d.getDate() + 1);
+    var fri = new Date(d); fri.setDate(d.getDate() + 4);
+    return { tue: tue, fri: fri, ticketsPast: (now || Date.now()) >= tue.getTime() + 864e5, prPast: (now || Date.now()) >= fri.getTime() + 864e5 };
+  }
+  function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  function leadHalf(now) {
+    var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
+    if (!line || !sub || !go) return;
+    var w = weekDates(now);
+    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " Tuesday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Friday " + md(w.fri) + ", 11:59 PM.";
+    var state = line.querySelector(".today-state");
+    var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
+    if (!leadOn()) {
+      state.textContent = "This week's client";
+      rest.textContent = " Read the ask and plan your tickets";
+      go.href = "client-lead.html#requirements"; go.textContent = "Read the client ask";
+      return;
+    }
+    var first = LEAD.name ? LEAD.name.split(/\s+/)[0] : "";
+    var news = LEAD.chat + LEAD.email;
+    state.textContent = "Your client lead";
+    // No message count here (Charles, Dec 9 review of PR 202: no "2" anywhere); the bell lists each Client message.
+    rest.textContent = " " + (first || "Your lead") + (news ? " sent you new messages" : " is on chat for this week's ask");
+    go.href = "client-lead.html#chat"; go.textContent = first ? "Return to " + first : "Open the chat";
+  }
+  document.addEventListener("fde-lead-info", function (e) {
+    var d = (e && e.detail) || {};
+    LEAD.name = d.name ? String(d.name).slice(0, 80) : "";
+    LEAD.chat = Math.max(0, Number(d.chat) || 0); LEAD.email = Math.max(0, Number(d.email) || 0);
+    leadHalf();
+  });
 
   /* ---------- render ---------- */
   function render() {
     var nd = nextDay();
-    var total = 0, done = 0;
-    WEEKS.forEach(function (wk) { wk.days.forEach(function (_, i) { total++; if (state(id(wk.w, i + 1)) === "done") done++; }); });
-    var cnt = document.getElementById("hub-count");
-    if (cnt) cnt.textContent = done + " of " + total + " days done.";
     today(nd);
+    leadHalf();
 
     var tablist = document.getElementById("wk-tabs"), panels = document.getElementById("wk-panels");
     if (!tablist || !panels) return;
