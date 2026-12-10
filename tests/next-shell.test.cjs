@@ -605,3 +605,19 @@ test("lesson footers no longer call the site a staging copy beside the old lesso
   const m = /<div class="wrap"><p>FDE program · (Week \d+ Day \d)<\/p><\/div>/.exec(read("w01d1.html"));
   assert.ok(m && m[1] === "Week 1 Day 1", "Week 1 Day 1 footer names its day");
 });
+
+test("Previous and Next say one word; Next toward a chapter's practice reads Practice and is drawn differently (Charles, Dec 9)", () => {
+  const js = read("lesson.js"), css = read("lesson.css");
+  assert.doesNotMatch(js, /var label = "Next: " \+ titleOf\(next\)/, "the step title is no longer the button's text");
+  assert.match(js, /word = tryNext \? "Practice" : "Next"/);
+  assert.match(js, /aria-label="' \+\s*word \+ ": " \+ esc\(titleOf\(next\)\)/, "the full title is still the button's accessible name");
+  assert.match(js, /\(tryNext \? "btn-try" : "btn-primary"\)/, "an outline button toward a practice, the filled one otherwise");
+  assert.match(js, /"Skip to step " \+ \(t \+ 1\)/, "skip names the step number, as the stepper's dot does");
+  assert.match(js, /"Back to step " \+ \(miss\[0\]\.n \+ 1\)/);
+  assert.match(css, /\.nav-row \.btn-try \{ background: transparent; color: var\(--accent-ink\); border: 2px solid var\(--accent\); \}/);
+  for (const id of ["w01d2", "w02d2"]) {
+    const html = read(id + ".html");
+    assert.match(html, /<section class="step try" id="[^"]+" data-zone="[a-z]+"[^>]* data-path /, id + " has a practice step on the Next path");
+    assert.doesNotMatch(html.match(/<section class="step try"[^>]*>/g).join(""), /data-core|\bcore\b/, id + ": a practice step is not a chapter");
+  }
+});

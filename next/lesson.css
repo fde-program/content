@@ -359,7 +359,10 @@ html:not(.js) .js-only { display: none !important; }
 .step-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--hairline); }
 .lesson[data-mode="scroll"] .step-nav { display: none; }
 .nav-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.nav-row .btn-primary, .nav-row .nav-next { margin-left: auto; }
+.nav-row .btn-primary, .nav-row .btn-try, .nav-row .nav-next { margin-left: auto; }
+/* Next toward a chapter's practice: an orange outline with a play mark, so it reads differently from the filled Next (Charles, Dec 9). */
+.nav-row .btn-try { background: transparent; color: var(--accent-ink); border: 2px solid var(--accent); }
+@media (hover: hover) and (pointer: fine) { .nav-row .btn-try:hover { background: var(--accent-wash); } }
 .nav-row { min-width: 0; }
 .nav-row .btn { max-width: 100%; min-width: 0; }
 .nav-row .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

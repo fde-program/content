@@ -83,15 +83,22 @@
   function titleOf(s) { return s.querySelector(".step-h").textContent; }
   function nextOf(s) { return pathSteps[pathSteps.indexOf(s) + 1] || null; }
   function prevOf(s) { return pathSteps[pathSteps.indexOf(s) - 1] || null; }
+  // A practice step sits right after its chapter (next/tools/lesson-lib.cjs practiceStep): on the path, never in the stepper.
+  function isTry(s) { return s.classList.contains("try"); }
+  var PLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>';
 
   // Previous / Next, written into each step. Go deeper blocks are already in the chapter, above this row.
   steps.forEach(function (s) {
     var prev = prevOf(s), next = nextOf(s), h = "";
     h += '<div class="nav-row">';
-    if (prev) h += '<a class="btn btn-quiet" href="#' + prev.id + '" data-go="prev">' + F.icons.chev.replace("<svg", '<svg style="transform:scaleX(-1)"') + "<span>Previous</span></a>";
+    // Short labels (Charles, Dec 9): the step's title is the button's accessible name and tooltip, not its text.
+    if (prev) h += '<a class="btn btn-quiet" href="#' + prev.id + '" data-go="prev" aria-label="Previous: ' + esc(titleOf(prev)) + '" title="' + esc(titleOf(prev)) + '">' +
+      F.icons.chev.replace("<svg", '<svg style="transform:scaleX(-1)"') + "<span>Previous</span></a>";
     if (next) {
-      var label = "Next: " + titleOf(next);
-      h += '<a class="btn btn-primary" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight"><span>' + esc(label) + "</span>" + F.icons.chev + "</a>";
+      // the step after a chapter can be its practice: the button reads "Practice" and is drawn as an outline, not the filled Next
+      var tryNext = isTry(next), word = tryNext ? "Practice" : "Next";
+      h += '<a class="btn ' + (tryNext ? "btn-try" : "btn-primary") + '" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight" aria-label="' +
+        word + ": " + esc(titleOf(next)) + '" title="' + esc(titleOf(next)) + '"><span>' + word + "</span>" + (tryNext ? PLAY : F.icons.chev) + "</a>";
     }
     h += "</div>";
     var nav = document.createElement("nav");
@@ -772,19 +779,17 @@
     if (!currentStep) return;
     var navRow = currentStep.querySelector(".nav-row");
     if (!navRow) return;
-    var st = navState(), cn = coreIndexFor(currentStep), nx = nextOf(currentStep), href = "", label = "", go = "skip";
+    var st = navState(), cn = coreIndexFor(currentStep), nx = nextOf(currentStep), href = "", label = "", full = "", go = "skip";
     if (nx) {
       var t = NAV.skipTo(st, cn, coreIndexFor(nx)), ts = t == null ? null : stepForCore(t);
-      if (ts) { href = "#" + ts.id; label = "Skip to: " + titleOf(ts); }
+      if (ts) { href = "#" + ts.id; label = "Skip to step " + (t + 1); full = titleOf(ts); }
     } else {
       var miss = NAV.missedBefore(st, cn), ms = miss.length ? stepForCore(miss[0].n) : null;
-      if (ms) { href = hrefFor(miss[0]); label = "Back to: " + titleOf(ms); go = "back"; }
+      if (ms) { href = hrefFor(miss[0]); label = "Back to step " + (miss[0].n + 1); full = titleOf(ms); go = "back"; }
     }
     if (!href) return;
     var tmp = document.createElement("div");
-    tmp.innerHTML = go === "back"
-      ? '<a class="btn btn-quiet nav-skip" data-go="back" href="' + esc(href) + '"><span>' + esc(label) + "</span></a>"
-      : '<a class="btn btn-quiet nav-skip" data-go="skip" href="' + esc(href) + '"><span>' + esc(label) + "</span></a>";
+    tmp.innerHTML = '<a class="btn btn-quiet nav-skip" ' + (go === "back" ? 'data-go="back"' : 'data-go="skip"') + ' href="' + esc(href) + '" aria-label="' + esc(label + ": " + full) + '" title="' + esc(full) + '"><span>' + esc(label) + "</span></a>";
     var nextBtn = navRow.querySelector('[data-go="next"]');
     navRow.insertBefore(tmp.firstChild, nextBtn || null);
   }
@@ -795,6 +800,7 @@
     // Numbered like the stepper's dots: the opening section has no dot, so it is not counted.
     var n = coreIndexFor(currentStep), total = steps.filter(function (s) { return s.hasAttribute("data-core"); }).length;
     el.textContent = n < 0 ? "Introduction, before step 1 of " + total : "Step " + (n + 1) + " of " + total;
+    if (n >= 0 && isTry(currentStep)) el.textContent += ", practice";   // a chapter's practice counts with its chapter
   }
 
   // One-page mode: a reading line a third down the viewport, and a short hold before switching.
