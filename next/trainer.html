@@ -141,13 +141,13 @@
             '<label class="fl">Pace<select id="ovf-pace"><option value="all">Any pace</option><option value="on">On pace or ahead</option><option value="behind">Behind or inactive</option><option value="stuck">Inactive 2+ days</option></select></label>' +
             '<label class="fl">Last active<select id="ovf-act"><option value="any">Any time</option><option value="quiet">Not in the last 60 days</option></select></label>' +
             '<label class="fl">AI interview<select id="ovf-iv"><option value="any">Any</option><option value="due">Not done this week</option></select></label>' +
-            '<label class="fl">Client work<select id="ovf-work"><option value="any">Any</option><option value="back">A ticket sent back</option><option value="none">No tickets yet</option></select></label>' +
+            '<label class="fl">Tickets<select id="ovf-work"><option value="any">Any</option><option value="back">A ticket sent back</option><option value="none">No tickets yet</option></select></label>' +
             '<label class="chk"><input type="checkbox" id="ovf-hid"> Show hidden learners</label>' +
             '<span class="filt-n" id="ov-count" role="status"></span>' +
           '</div>' +
           '<div class="tbl-wrap">' +
             '<table class="rt" id="ov-tbl" style="display:none"><thead><tr>' +
-              '<th scope="col">Learner</th><th scope="col">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview, this week</th><th scope="col">Client work</th>' +
+              '<th scope="col">Learner</th><th scope="col" id="ov-sec-h">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview, this week</th><th scope="col" id="ov-tk-h">Tickets, this week</th><th scope="col">Pull request</th>' +
             '</tr></thead><tbody id="ov-body"></tbody></table>' +
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
@@ -297,14 +297,14 @@
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
     if (window.FDETrainerEmail) {
-      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList }).then(on => {
+      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList, you: () => YOU }).then(on => {
         document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
         if (on) loadList();
       });
     }
   }
 
-  // ---- trainer desk (assets/js/trainer-desk.js): pace map, Needs you, learner dialog ----
+  // ---- trainer desk (assets/js/trainer-desk.js): board with Needs you marks, learner dialog ----
   let OV_TODAY = "";
   function showTab(name, target) {
     const tab = document.getElementById("tab-" + name);
@@ -325,7 +325,7 @@
       api: deskApi,
       reloadCohorts: loadCohorts,
       reloadLearners: loadOverview,
-      // Needs you's "more in the roster" links: the roster already follows the header's cohort.
+      // The board's "still owe this week's mock interview" link: the roster already follows the header's cohort.
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
         renderOverview();
@@ -500,9 +500,10 @@
   }
   function ticketWord(l) {
     const t = TICKETS[l.id];
-    if (!t) return "";
-    if (!t.reviewed) return '<span class="rco">No tickets signed off yet</span>';
-    return '<span class="rco">Tickets: ' + t.approved + " of " + t.reviewed + " signed off" + (t.sentBack ? ", " + t.sentBack + " sent back" : "") + "</span>";
+    // Draft 4 roster (roster-cleanup Main.dc.html:138, :355): its own "Tickets, week N" column, in the draft's words.
+    if (!t) return '<span class="muted">—</span>';
+    if (!t.reviewed) return '<span class="muted">No tickets yet</span>';
+    return t.approved + " of " + t.reviewed + " signed off" + (t.sentBack ? ", " + t.sentBack + " sent back" : "");
   }
   // Days since a YYYY-MM-DD date, by the desk's own today (OV_TODAY); null when never active.
   function daysSince(s) {
@@ -556,11 +557,16 @@
         '<td>' + (i ? '<span class="tr-pace" data-tone="' + esc(i.pace.tone) + '">' + esc(i.pace.w) + '</span>' : na) + '</td>' +
         '<td>' + (i ? esc(i.last) : na) + '</td>' +
         '<td>' + weekly + '</td>' +
-        '<td>' + (i ? i.work : na) + ticketWord(l) + '</td></tr>';
+        '<td>' + (l.role === "practice" ? na : ticketWord(l)) + '</td>' +
+        '<td>' + (i ? i.work : na) + '</td></tr>';
     }).join("");
     const wk = rows.map(r => r.i && r.i.week).find(Boolean);
     const ivh = document.getElementById("ov-iv-h");
     if (ivh) ivh.textContent = wk && filter !== "__all" ? "AI interview, week " + wk : "AI interview, this week";
+    const sec = rows.map(r => r.i && r.i.sec).find(Boolean), sech = document.getElementById("ov-sec-h");
+    if (sech) sech.textContent = sec && filter !== "__all" ? sec : "This section";
+    const tkh = document.getElementById("ov-tk-h");
+    if (tkh) tkh.textContent = wk && filter !== "__all" ? "Tickets, week " + wk : "Tickets, this week";
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b, null, b.getAttribute("data-tab") || null);
     }));
@@ -591,7 +597,7 @@
       classDay: () => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay() : 0
     });
   }
-  // Needs you's "more in the roster" links set one filter and clear the others, then the selects show it.
+  // The board's "still owe" link sets one filter and clears the others, then the selects show it.
   function setOvFilter(f) {
     OV_FILTER = Object.assign({ pace: "all", act: "any", iv: "any", work: "any", hid: false }, f);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) => {

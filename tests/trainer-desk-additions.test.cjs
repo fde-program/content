@@ -87,7 +87,7 @@ test('AC-DADD-3: learner panel: AI use tab present, weekly report in Overview, D
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Synthetic Learner Alpha', role: 'learner', cohort: 'C12', furthestDay: 3 };
   const html = D.learnerHTML(l, null, 'overview', true, { reset: true, move: true, rollback: true, only: false });
-  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'lead', 'ai', 'interviews', 'designs', 'access']);
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'access', 'lead', 'ai', 'interviews', 'designs']);
   assert.match(html, /role="tab"[^>]*data-tab="ai"[^>]*>AI use</);
   const panel = (k) => { const at = html.indexOf('id="dk-tab-' + k + '"'); const next = html.indexOf('id="dk-tab-', at + 5); return html.slice(at, next < 0 ? undefined : next); };
   assert.ok(panel('overview').includes('id="dk-rep"'), 'the weekly report is in Overview');
@@ -123,9 +123,10 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   D.render();
   assert.match(el.innerHTML, /<select id="dk-cohort"><option value="__all" selected>All cohorts<\/option><option value="C12">Cohort 12<\/option><option value="C13">Cohort 13<\/option><\/select>/);
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
-  assert.match(el.innerHTML, /Pace map · Cohort 12/, 'one pace map per cohort with dates');
+  assert.match(el.innerHTML, /Where everyone is · Cohort 12/, 'one board per cohort with dates (draft 4 title)');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /Needs you <span class="dk-cnt">1<\/span>/, 'one Needs you across cohorts');
+  assert.match(el.innerHTML, /Where everyone is · Cohort 12 · [^<]*<span class="dk-need-n" data-need="(urgent|soon)">· 1 needs you<\/span>/, 'each board counts who needs you (Charles, Dec 10)');
+  assert.doesNotMatch(el.innerHTML, /dk-alerts-h/, 'no Needs you section across cohorts');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');
   assert.match(page, /onCohort: function/, 'the header select drives the roster');
