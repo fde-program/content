@@ -403,16 +403,13 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }'));
 });
 
-test('AC-FPR-STRIP: with more than one file, every file to read sits in one sticky row at the top (Charles, Dec 10)', () => {
-  const list = [{ path: 'src/claims/intake.py' }, { path: 'tests/test_intake.py' }, { path: 'docs/a<b>.md' }];
-  const h = T.stripHTML(list, ['tests/test_intake.py']);
-  assert.match(h, /^<nav class="fp-strip" aria-label="Files to read"><span class="fp-strip-n">3 files<\/span>/);
-  assert.match(h, /<button type="button" class="fp-chip" data-fp-file="0" title="src\/claims\/intake\.py">intake\.py<\/button>/);
-  assert.match(h, /data-fp-file="1" title="tests\/test_intake\.py" data-done>test_intake\.py</, 'reviewed files are ticked');
-  assert.match(h, /a&lt;b&gt;\.md/, 'names are escaped');
-  assert.equal(T.stripHTML([{ path: 'one.py' }], []), '', 'one file needs no row');
-  assert.equal(T.stripHTML([], []), '');
+test('AC-FPR-COUNT: with more than one file, the heading says how many; no file button row, nothing sticky (Charles, Dec 9)', () => {
+  const many = T.blockHTML(panel({ files: { review: [file('src/a.py'), file('src/b.py'), file('tests/c.py')], also: [], skipped: [], total: 3 } }), 2);
+  assert.match(many, /<div class="hrow"><h3>3 changed files<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 3 reviewed<\/span><\/div>/);
+  assert.doesNotMatch(many, /fp-strip|fp-chip/, 'the file button row is gone');
+  const one = T.blockHTML(panel({ files: { review: [file('src/a.py')], also: [], skipped: [], total: 1 } }), 2);
+  assert.match(one, /<h3>Changed files<\/h3>/, 'one file keeps the plain heading');
+  assert.equal(T.stripHTML, undefined);
   const css = read('assets/css/trainer-desk.css');
-  assert.match(css, /\.fp8 \.fp-strip \{ position: sticky;/);
-  assert.match(css, /\.fp8 \.fp-chip \{ min-height: 32px;/);
+  assert.doesNotMatch(css, /fp-strip|fp-chip/);
 });
