@@ -319,7 +319,7 @@ test('AC-FPR-DEV: a pull request into dev shows in the same view, marked as need
 
 test('AC-FPR-HELD: before 2 PM or while waiting on a fix the desk calls nothing, and a 409 reads in plain words', () => {
   const src = read('assets/js/trainer-final-pr.js');
-  assert.match(src, /if \(!dev && d\.sha && !d\.questions && \(!d\.run \|\| d\.run\.open\)\) ask\(/);
+  assert.match(src, /if \(!dev && d\.sha && !d\.questions && \(!d\.run \|\| d\.run\.open\)\) \{\n\s*if \(hiddenBox\(box\)\) box\._fpAsk = function \(\) \{ ask\(box, l, api, d, q, false\); \};\n\s*else ask\(box, l, api, d, q, false\);/);
   assert.match(T.mondayHTML(panel({ questions: null }), false), /Written with the scores once Claude Sonnet runs\./);
   assert.match(T.mondayHTML(panel({ questions: null }), true), /role="status">Writing questions from the changed code…/);
   assert.match(T.HELD.before_cutoff('2026-12-11T19:00:00Z'), /^Scored after 2 PM Friday \([^)]+\), once Codex fixes are in\.$/);
@@ -388,3 +388,31 @@ test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and
   assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
 });
 
+
+test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and the model write waits until the tab is shown (Charles, Dec 10)', () => {
+  const lh = T.loadingHTML();
+  assert.match(lh, /^<div class="ld-blk fp fp8 fp-load" aria-busy="true"><p class="dk-muted fp-sub" role="status">Loading their pull request…<\/p><div class="fp-cols">/);
+  assert.equal(T.hiddenBox({ nodeType: 1, hidden: false, parentNode: { nodeType: 1, hidden: true, parentNode: null } }), true, 'inside a hidden tab');
+  assert.equal(T.hiddenBox({ nodeType: 1, hidden: false, parentNode: { nodeType: 1, hidden: false, parentNode: { nodeType: 9 } } }), false);
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /if \(!finalLoaded\) loadFinal\(\);/, 'mounted when the learner opens');
+  assert.match(desk, /root\.FDETrainerFinalPR\.shown\(d\.querySelector\("#dk-final"\)\)/, 'a waiting write runs when Client work shows');
+  const src = read('assets/js/trainer-final-pr.js');
+  assert.match(src, /box\.innerHTML = loadingHTML\(\);\n\s*box\._fpAsk = null;/);
+  const css = read('assets/css/trainer-desk.css');
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }'));
+});
+
+test('AC-FPR-STRIP: with more than one file, every file to read sits in one sticky row at the top (Charles, Dec 10)', () => {
+  const list = [{ path: 'src/claims/intake.py' }, { path: 'tests/test_intake.py' }, { path: 'docs/a<b>.md' }];
+  const h = T.stripHTML(list, ['tests/test_intake.py']);
+  assert.match(h, /^<nav class="fp-strip" aria-label="Files to read"><span class="fp-strip-n">3 files<\/span>/);
+  assert.match(h, /<button type="button" class="fp-chip" data-fp-file="0" title="src\/claims\/intake\.py">intake\.py<\/button>/);
+  assert.match(h, /data-fp-file="1" title="tests\/test_intake\.py" data-done>test_intake\.py</, 'reviewed files are ticked');
+  assert.match(h, /a&lt;b&gt;\.md/, 'names are escaped');
+  assert.equal(T.stripHTML([{ path: 'one.py' }], []), '', 'one file needs no row');
+  assert.equal(T.stripHTML([], []), '');
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /\.fp8 \.fp-strip \{ position: sticky;/);
+  assert.match(css, /\.fp8 \.fp-chip \{ min-height: 32px;/);
+});

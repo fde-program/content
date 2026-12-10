@@ -195,24 +195,27 @@ test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit l
   assert.equal(handled.length, 2, 'the trainer can still close each one');
 });
 
-test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the lead lives in Client work', () => {
+test('AC-TL-TABS: the learner dialog opens on Overview, Client work or Client lead; Client work is the PR review alone, the lead lives in Client lead (Charles, Dec 10)', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
   const over = D.learnerHTML(l, null, 'overview', true);
   assert.match(over, /role="tablist"/);
   assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Overview</);
   assert.match(over, /role="tab"[^>]*data-tab="work"[^>]*aria-selected="false"[^>]*>Client work</);
+  assert.match(over, /role="tab"[^>]*data-tab="lead"[^>]*aria-selected="false"[^>]*>Client lead</);
   assert.match(over, /id="dk-tab-overview"[^>]*role="tabpanel"/);
   assert.match(over, /id="dk-tab-work"[^>]*role="tabpanel"[^>]*hidden/);
   const work = D.learnerHTML(l, null, 'work', true);
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
-  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'));
-  assert.ok(workPanel.includes('id="dk-lead"'), 'the lead box sits in Client work');
-  assert.ok(workPanel.includes('Their repo'), 'Their repo sits in Client work (mockup d/trainer.js)');
-  assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work (friday-pr-review draft)');
+  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'), work.indexOf('id="dk-tab-lead"'));
+  assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work');
+  assert.ok(!workPanel.includes('id="dk-lead"') && !workPanel.includes('Their repo'), 'nothing else sits in Client work, so nothing jumps when the review loads');
+  const leadPanel = work.slice(work.indexOf('id="dk-tab-lead"'), work.indexOf('id="dk-tab-ai"'));
+  assert.ok(leadPanel.includes('id="dk-lead"'), 'the lead box sits in Client lead');
+  assert.ok(leadPanel.includes('Their repo'), 'Their repo sits in Client lead');
   assert.ok(!workPanel.includes('Weekly code review'), 'the old code review slot is gone; Codex sits inside the PR review');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
-  assert.equal(D.tabFor({ change: C }), 'work');
+  assert.equal(D.tabFor({ change: C }), 'lead', 'a bell link about a scope change opens on the lead box');
   assert.equal(D.tabFor(null), 'overview');
 });
 
