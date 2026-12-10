@@ -65,8 +65,9 @@ function getStarted(repo, name) {
   a.push('    <ul class="cl-when">');
   a.push("      <li><b>Tuesday:</b> email your user stories and tickets to your client lead from the Workspace tab. Your lead gives them a first pass.</li>");
   a.push("      <li><b>Wednesday and Thursday:</b> build on a branch in your fork.</li>");
-  a.push("      <li><b>Friday by 11:59 PM:</b> open a pull request into your fork’s <code>main</code> with everything under Deliver by Friday night, and run a Codex review on it. Week 1 Day 5 shows how.</li>");
-  a.push("      <li><b>Monday:</b> demo that pull request.</li>");
+  a.push("      <li><b>Friday by noon:</b> open a pull request into your fork’s <code>main</code> with everything under Deliver by Friday noon. Codex reviews it then. Week 1 Day 5 shows how.</li>");
+  a.push("      <li><b>Friday by about 2 PM:</b> push your fixes for what Codex found.</li>");
+  a.push("      <li><b>Monday at 10:30 AM:</b> demo that pull request to your client.</li>");
   a.push("    </ul>");
   a.push("  </section>");
   return a.join("\n");
@@ -98,7 +99,8 @@ function build() {
     a.push('    <details class="cl-fullask"><summary>The full ask, from the ' + esc(low(p.sponsor)) + "</summary><blockquote><p>" + rich(cw.ask) + "</p></blockquote></details>");
     a.push('    <ol class="cl-time" aria-label="This week’s rhythm">');
     // The week's rhythm (Charles, Dec 7): Monday plan and break the ask down, tickets by email by Tuesday
-    // (Week 1 to the lead; stakeholders from Week 2), Wednesday and Thursday build, Friday the PR to main.
+    // (Week 1 to the lead; stakeholders from Week 2), Wednesday and Thursday build, Friday the PR to main
+    // (due at noon, Codex fixes by about 2 PM, demo Monday at 10:30 AM: Charles, Dec 10).
     a.push('      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives: plan and break it down</b></li>');
     a.push('      <li data-step="check"><span class="cl-time-d" data-date="check">Tuesday</span><b>' + (w === 1 ? "Tickets to your lead by email" : "Tickets to your stakeholders by email") + "</b></li>");
     a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Friday</span><b>Delivery: PR to your fork’s main</b></li>');
@@ -108,7 +110,7 @@ function build() {
     a.push('  <div class="cl-wait-slot" data-wait="' + w + '"></div>');
     a.push('  <div class="cl-cols">');
     a.push('    <section class="cl-blk" aria-labelledby="' + id + '-del">');
-    a.push('      <h4 id="' + id + '-del">' + ico("deliver") + "Deliver by Friday night</h4>");
+    a.push('      <h4 id="' + id + '-del">' + ico("deliver") + "Deliver by Friday noon</h4>");
     if (x.deliverHead) a.push('      <p class="cl-sub">' + esc(x.deliverHead) + "</p>");
     a.push('      <ul class="cl-check" data-check="' + w + '">' + x.deliverParts.map((d, i) => '<li data-i="' + i + '"><span class="cl-check-t">' + esc(d) + "</span></li>").join("") + "</ul>");
     if (x.deliverNote) a.push('      <p class="cl-sub">' + esc(x.deliverNote) + "</p>");

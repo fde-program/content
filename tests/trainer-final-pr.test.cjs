@@ -63,7 +63,7 @@ test('AC-FPR-2: only github.com links; no rules, missing and due states; fork re
   assert.doesNotMatch(miss, /Questions for Monday/, 'no questions without a PR');
   const due = T.blockHTML(panel({ week: 2, pr: null, files: null, questions: null }), 2);
   assert.match(due, /data-s="due">Due Friday</);
-  assert.match(due, /It’s due Friday 11:59 PM\./);
+  assert.match(due, /It’s due Friday at noon\./);
   const err = T.blockHTML(panel({ files: { error: 'rate_limited' } }), 2);
   assert.match(err, /GitHub is busy/);
   assert.match(T.blockHTML(panel({ fork: { reason: 'not_linked' } }), 2), /They haven’t linked their fork yet\./);

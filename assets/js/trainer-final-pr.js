@@ -112,7 +112,7 @@
     var dev = '<details class="more"><summary>' + plural((d.devPrs || []).length, "PR", "PRs") + " into dev this week</summary>" + (devList ? '<ul class="tk">' + devList + "</ul>" : '<p class="dk-muted">None.</p>') + "</details>";
     if (!pr || pr.state === "missing") {
       var other = pr && pr.otherMain ? " " + plural(pr.otherMain, "other pull request", "other pull requests") + " into main, not counted." : "";
-      return '<div class="ld-blk fp">' + head + fork + '<p class="dk-muted">' + (week >= cur ? "No pull request from dev into main yet. It’s due Friday 11:59 PM." : "No pull request from dev into main for this week.") + esc(other) + "</p>" + dev + "</div>";
+      return '<div class="ld-blk fp">' + head + fork + '<p class="dk-muted">' + (week >= cur ? "No pull request from dev into main yet. It’s due Friday at noon." : "No pull request from dev into main for this week.") + esc(other) + "</p>" + dev + "</div>";
     }
     var files = d.files || null, total = files && !files.error ? files.total : 0;
     var adds = 0, dels = 0;
