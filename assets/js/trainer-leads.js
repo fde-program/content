@@ -101,6 +101,25 @@
     });
     return t;
   }
+  /* Dec 10 (Charles: "when I go to molly's client lead page I see 0 of 0 signed off"): since
+     fde-backend PR 66 tickets are signed off as verdicts (lead_ticket_review), not as lead items, so
+     tickets() above counts 0 for every learner. The panel now reads the same verdict counts as the
+     roster's "Tickets, week N" column: GET /trainer/ticket-counts (src/desk-hide.js), this learner's
+     row. Only verdicts already shown to the learner are counted (visible_at), as on the roster. */
+  function verdictRow(data, id) {
+    var rows = data && Array.isArray(data.learners) ? data.learners : null;
+    if (!rows) return null;
+    var want = String(id || "").toLowerCase();
+    var r = rows.find(function (x) { return x && String(x.id || "").toLowerCase() === want; });
+    if (!r) return { reviewed: 0, approved: 0, sentBack: 0 };
+    var n = function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; };
+    return { reviewed: n(r.reviewed), approved: n(r.approved), sentBack: n(r.sentBack) };
+  }
+  function ticketTiles(items, week, verdicts) {
+    if (verdicts) return [["Tickets reviewed", String(verdicts.reviewed)], ["Signed off", verdicts.approved + " of " + verdicts.reviewed]];
+    var t = tickets(items, week); /* an older backend with no ticket-counts route */
+    return [["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]];
+  }
   /* The lead's first name by week, as fde-backend src/leads/clients.js clientForWeek:
      weeks 1-5 Juniper Vale (Dana Whitfield), 6-10 Morrowfield (Marcus Ibarra). */
   function leadName(week) { return Number(week) <= 5 ? "Dana" : "Marcus"; }
@@ -215,8 +234,15 @@
         if (typeof opts.onData === "function") opts.onData(null);
         return;
       }
-      draw(res.data || {});
-      if (typeof opts.onData === "function") opts.onData(res.data || {});
+      var d = res.data || {};
+      var wk = counts(d, opts.week).week, cohort = d.learner && d.learner.cohort;
+      d.verdicts = null;
+      if (wk && cohort) {
+        var tc = await call(api, "/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(wk));
+        if (tc && tc.ok) d.verdicts = verdictRow(tc.data, id);
+      }
+      draw(d);
+      if (typeof opts.onData === "function") opts.onData(d);
     }
 
     /* The client lead block, D look (trainer-additions.html section 2; learner-panel-draft.html,
@@ -251,9 +277,8 @@
       blk.appendChild(top);
 
       /* counts (draft: Messages this week, Emails this week, Tickets sent, Signed off x of y) */
-      var t = tickets(items, c.week);
       var kv = el(doc, "dl", "kv");
-      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)], ["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]].forEach(function (p) {
+      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)]].concat(ticketTiles(items, c.week, d.verdicts)).forEach(function (p) {
         var w = el(doc, "div"); w.append(el(doc, "dt", "", p[0]), el(doc, "dd", "num", p[1])); kv.appendChild(w);
       });
       blk.appendChild(kv);
@@ -568,6 +593,6 @@
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
     counts: counts,
-    _test: { counts: counts, summarize: summarize, tickets: tickets, leadName: leadName, bannerLink: bannerLink, failWord: failWord, reviewAgainWord: reviewAgainWord, reviewAgainDone: reviewAgainDone, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
+    _test: { counts: counts, summarize: summarize, tickets: tickets, verdictRow: verdictRow, ticketTiles: ticketTiles, leadName: leadName, bannerLink: bannerLink, failWord: failWord, reviewAgainWord: reviewAgainWord, reviewAgainDone: reviewAgainDone, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);

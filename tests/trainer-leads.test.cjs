@@ -264,3 +264,27 @@ test('review the rest: a second Week 1 button that sends folder: true behind its
   const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
   assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'all_reviewed', message: 'Every ticket in their folder already has a verdict.' } }), 'Every ticket in their folder already has a verdict. Nothing changed.');
 });
+
+test('AC-TL-VERDICTS: Signed off counts the ticket verdicts the roster counts, not old lead items (Charles, Dec 10)', async () => {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  const t = L._test;
+  // A learner with 6 verdicts this week, one sent back, and no lead items: was "0 of 0".
+  const seen = [];
+  const api = async (p) => {
+    seen.push(p);
+    if (p.startsWith('/trainer/ticket-counts')) return ok({ week: 2, learners: [{ id: B, reviewed: 1, approved: 1, sentBack: 0 }, { id: A.toUpperCase(), reviewed: 6, approved: 5, sentBack: 1 }] });
+    return ok(leadData({ items: [], learner: { id: A, name: 'Synthetic Learner Alpha', cohort: 'c12' } }));
+  };
+  const doc = fakeDoc(), box = doc.createElement('div');
+  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
+  const text = allText(box);
+  assert.match(text, /Tickets reviewed\s*6/);
+  assert.match(text, /Signed off\s*5 of 6/);
+  assert.ok(!/0 of 0/.test(text), 'no 0 of 0');
+  assert.ok(seen.includes('/trainer/ticket-counts?cohort=c12&week=2'), seen.join(' | '));
+  // A learner the route doesn't list has no verdicts yet; a failed or old route falls back to lead items.
+  assert.deepEqual({ ...t.verdictRow({ learners: [] }, A) }, { reviewed: 0, approved: 0, sentBack: 0 });
+  assert.equal(t.verdictRow({ ok: false }, A), null);
+  assert.equal(JSON.stringify(t.ticketTiles(leadData().items, 2, null)), JSON.stringify([['Tickets sent', '2'], ['Signed off', '1 of 2']]));
+  assert.equal(JSON.stringify(t.ticketTiles([], 2, { reviewed: 6, approved: 5, sentBack: 1 })), JSON.stringify([['Tickets reviewed', '6'], ['Signed off', '5 of 6']]));
+});
