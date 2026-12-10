@@ -332,8 +332,9 @@
           call, where its order overrides the knowledge base's default ranking. The models are <strong>Amazon Rerank
           1.0</strong> and <strong>Cohere Rerank 3.5</strong>, the cross-encoder from stage two, and they rerank text
           only.</p>
-          <p>One regional catch: Amazon Rerank 1.0 is not offered in US East (N. Virginia), so the day's production code,
-          which runs there, uses Cohere Rerank 3.5.</p>
+          <p>One regional catch: Amazon Rerank 1.0 is not offered in US East (N. Virginia). The day's production code
+          uses neither model. It re-ranks with Claude Haiku 5.5 through your FDE gateway: an LLM reranker, one call
+          per query, slower than a cross-encoder but simpler to run.</p>
         </details>
 
         <details class="cloud-block" data-cloud="gcp" open>
@@ -359,7 +360,7 @@
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html" target="_blank" rel="noopener">AWS: Configure and customize queries and response generation</a>: the HYBRID / SEMANTIC search type, the stores that support hybrid, and rerankers in knowledge base queries (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS: Prerequisites for using a vector store you created for a knowledge base</a>: the Aurora HNSW and full-text (GIN) indexes behind hybrid search (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html" target="_blank" rel="noopener">AWS: Improve the relevance of query responses with a reranker model</a>: the Rerank operation and reranking inside Retrieve / RetrieveAndGenerate (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html" target="_blank" rel="noopener">AWS: Supported Regions and models for reranking</a>: Amazon Rerank 1.0 and Cohere Rerank 3.5 model IDs, and the us-east-1 note behind the code tab (accessed 2026-10-14).</li>
+          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank-supported.html" target="_blank" rel="noopener">AWS: Supported Regions and models for reranking</a>: Amazon Rerank 1.0 and Cohere Rerank 3.5 model IDs, and the us-east-1 note (accessed 2026-10-14).</li>
           <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/builder-apis" target="_blank" rel="noopener">Google Cloud: APIs for building search and RAG experiences</a>: Agent Search as an out-of-the-box semantic and keyword search engine for RAG, vs building your own retrieval (accessed 2026-10-14).</li>
           <li><a href="https://docs.cloud.google.com/generative-ai-app-builder/docs/parse-chunk-documents" target="_blank" rel="noopener">Google Cloud: Parse and chunk documents</a>: Agent Search document chunking and the layout parser for RAG (accessed 2026-10-14).</li>
           <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search" target="_blank" rel="noopener">Google Cloud: About hybrid search (Vector Search)</a>: dense + sparse in one index, RRF fusion, and <code>rrf_ranking_alpha</code> (accessed 2026-10-14).</li>
@@ -562,28 +563,41 @@ window.QUIZ = {
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: hybrid retrieval + re-ranking</h2>
-    <p class="cv-cap">Query time: fuse a dense vector search with a sparse (BM25) lexical search, then a managed reranker re-ranks the shortlist to restore precision -- Bedrock&#x27;s Rerank API on AWS, the ranking API on GCP.</p>
-    <div class="cv" data-file="retrieve.py" data-lang="python"><pre class="cv-raw" data-cloud="aws" data-file="aws · retrieve.py"># Query time: hybrid (dense Titan + BM25) fusion, then Bedrock re-rank.
-import boto3
+    <p class="cv-cap">Query time: fuse a dense vector search with a sparse (BM25) lexical search, then a reranker re-orders the shortlist to restore precision -- Claude Haiku 5.5 through your FDE gateway on AWS, the ranking API on GCP.</p>
+    <div class="cv" data-file="retrieve.py" data-lang="python"><pre class="cv-raw" data-cloud="aws" data-file="aws · retrieve.py"># Query time: hybrid (dense Titan + BM25) fusion, then a Haiku re-rank.
+# Auth: your FDE gateway key in FDE_GATEWAY_KEY. LangChain&#x27;s ChatAnthropic talks to
+# the FDE gateway, which serves Claude Haiku 5.5 on the program&#x27;s Bedrock account.
+import os, re
+from langchain_anthropic import ChatAnthropic
 
-agent = boto3.client(&quot;bedrock-agent-runtime&quot;, region_name=&quot;us-east-1&quot;)
-RERANK_ARN = &quot;arn:aws:bedrock:us-east-1::foundation-model/cohere.rerank-v3-5:0&quot;  # Amazon Rerank 1.0 isn&#x27;t offered in us-east-1
+reranker = ChatAnthropic(
+    model=&quot;claude-haiku-5-5&quot;,
+    base_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;],
+    api_key=os.environ[&quot;FDE_GATEWAY_KEY&quot;],
+    max_tokens=1024,                 # the gateway&#x27;s ceiling
+)
+RANK_PROMPT = (&quot;Rank the passages by how well each one answers the question. &quot;
+               &quot;Reply with the passage numbers only, best first, comma-separated.&quot;)
 
 def hybrid_search(q: str, k: int = 20, alpha: float = 0.5) -&gt; list[dict]:
     qv = embed(q)                    # Titan V2, same model as ingest
     dense = dense_search(qv, k)      # pgvector: ORDER BY embedding &lt;=&gt; qv
     sparse = bm25_search(q, k)       # lexical: exact terms, part numbers
     fused = fuse(dense, sparse, alpha)[:k]   # alpha dials dense-vs-sparse
+    return rerank(q, fused)
 
-    out = agent.rerank(
-        queries=[{&quot;type&quot;: &quot;TEXT&quot;, &quot;textQuery&quot;: {&quot;text&quot;: q}}],
-        sources=[{&quot;type&quot;: &quot;INLINE&quot;, &quot;inlineDocumentSource&quot;:
-                  {&quot;type&quot;: &quot;TEXT&quot;, &quot;textDocument&quot;: {&quot;text&quot;: d[&quot;body&quot;]}}} for d in fused],
-        rerankingConfiguration={&quot;type&quot;: &quot;BEDROCK_RERANKING_MODEL&quot;,
-            &quot;bedrockRerankingConfiguration&quot;: {&quot;numberOfResults&quot;: 5,
-                &quot;modelConfiguration&quot;: {&quot;modelArn&quot;: RERANK_ARN}}},
-    )
-    return [fused[r[&quot;index&quot;]] | {&quot;score&quot;: r[&quot;relevanceScore&quot;]} for r in out[&quot;results&quot;]]</pre><pre class="cv-raw" data-cloud="gcp" data-file="gcp · retrieve.py"># Query time: hybrid (dense + BM25) fusion, then the ranking API re-ranks.
+def rerank(q: str, docs: list[dict], top: int = 5) -&gt; list[dict]:
+    # An LLM reranker: Haiku reads the question with every candidate at once and
+    # orders them. One call per query; slower than a cross-encoder, simpler to run.
+    listing = &quot;\n\n&quot;.join(f&quot;[{i}] {d[&#x27;body&#x27;][:1500]}&quot; for i, d in enumerate(docs))
+    msg = reranker.invoke([(&quot;system&quot;, RANK_PROMPT),
+                           (&quot;human&quot;, f&quot;Question: {q}\n\nPassages:\n{listing}&quot;)])
+    # .text joins the text blocks only, so a thinking block can&#x27;t get in the way.
+    order = [int(n) for n in re.findall(r&quot;\d+&quot;, msg.text)]
+    keep = [i for i in dict.fromkeys(order) if i &lt; len(docs)][:top]
+    if not keep:                     # no usable answer: keep the fused order
+        return docs[:top]
+    return [docs[i] | {&quot;rank&quot;: r + 1} for r, i in enumerate(keep)]</pre><pre class="cv-raw" data-cloud="gcp" data-file="gcp · retrieve.py"># Query time: hybrid (dense + BM25) fusion, then the ranking API re-ranks.
 # Auth: Application Default Credentials (gcloud auth application-default login).
 from google.cloud import discoveryengine_v1 as discoveryengine
 
@@ -607,7 +621,7 @@ def hybrid_search(q: str, k: int = 20, alpha: float = 0.5) -&gt; list[dict]:
                  for i, d in enumerate(fused)],
     ))
     return [fused[int(r.id)] | {&quot;score&quot;: r.score} for r in out.records]   # score in [0, 1]</pre></div>
-    <p class="cv-foot">The reranker reads (query, doc) together, so it&#x27;s precise but costly -- that&#x27;s why it only runs on the fused top-k shortlist, never the whole corpus. On AWS, cohere.rerank-v3-5:0 is called through the bedrock-agent-runtime Rerank API; on GCP, the ranking API&#x27;s default ranking config does the same job.</p>
+    <p class="cv-foot">The reranker reads (query, doc) together, so it&#x27;s precise but costly -- that&#x27;s why it only runs on the fused top-k shortlist, never the whole corpus. On AWS, Claude Haiku 5.5 does it through your FDE gateway, reading the question with all the candidates in one call; on GCP, the ranking API&#x27;s default ranking config does the same job.</p>
   </div>
 </div>
 
