@@ -462,6 +462,62 @@ function flattenInside(n) {
 const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / 150));
 /* a day is rewritten for the new design when it has a note in next/tools/rewritten/ (see content-check.cjs) */
 const isRewritten = (id) => require("fs").existsSync(path.join(__dirname, "rewritten", id + ".md"));
+// Practice out of Go deeper (Charles, Dec 9): each interactive in a chapter's deep dive moves to its own step right after
+// that chapter, so Next walks to it. The step is not a chapter: no core class, no data-core, so the stepper and the
+// chapter count stay as they are. A topic that was only the practice moves whole; otherwise the interactive moves with
+// the short line that sets it up, and the reading stays in Go deeper.
+const IX = new Set([...DEMOS, ...RAG_DEMOS]);
+const isIx = (n) => n.tag === "div" && IX.has(cls(n)[0]);
+const IX_H = { "ix-predict": "Make the call", "ix-spot": "Spot the problem", "ix-cost": "Run the cost math", "ix-retry": "Run the retry simulator",
+  "ix-temp": "Turn the temperature dial", "ix-chunk": "Try the chunk sizes", "ix-sim": "Compare the similarity scores", "ix-retrieve": "Run the retrieval",
+  "ix-dims": "Drag the dimension dial", "ix-precision": "Check the ranking precision", "ix-faith": "Check the answer against its sources", "ix-ragas": "Score the answer" };
+const words = (t) => t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
+const LEAD = /\b(try|run|make your call|test yourself|yourself|simulator|feel how|drag|compare|inspect|read this)\b/i;
+function takePractice(t) {
+  const isPractice = /^\s*(deeper )?practice\b/i.test(serialize({ tag: "#root", children: t.title }).replace(/<[^>]+>/g, "")) || /^practice-/.test(t.id || "");
+  const box = { children: t.body };
+  const ix = all(box, isIx);
+  if (!ix.length) return null;
+  // the whole topic when it was only the practice
+  const other = words(textOf(box)) - ix.reduce((a, d) => a + words(textOf(d)), 0);
+  if (isPractice || other < 30) {
+    return { whole: true, nodes: t.body, ix };
+  }
+  const moved = [];
+  for (const d of ix) {
+    const par = parentOf(box, d), kids = par.children, i = kids.indexOf(d);
+    let j = i - 1; while (j >= 0 && isBlank(kids[j])) j--;
+    const prev = j >= 0 ? kids[j] : null;
+    let lead = prev && prev.tag === "p" && words(textOf(prev)) <= 35 && LEAD.test(textOf(prev)) ? prev : null;
+    if (lead) kids.splice(kids.indexOf(lead), 1);
+    else if (prev && prev.tag === "p" && /:\s*$/.test(textOf(prev))) {
+      // a long paragraph that ends by introducing the practice: its last sentence goes with the practice
+      const tail = prev.children[prev.children.length - 1];
+      const m = tail && tail.text !== undefined && tail.text.match(/^([\s\S]*[.!?])\s+([^.!?]+:\s*)$/);
+      if (m) { tail.text = m[1]; lead = { tag: "p", attrs: {}, children: [{ text: m[2].trim() }] }; }
+      else if (tail && tail.text !== undefined) tail.text = tail.text.replace(/:\s*$/, ".");
+    }
+    kids.splice(kids.indexOf(d), 1);
+    if (lead) moved.push(lead);
+    moved.push(d);
+  }
+  return { whole: false, nodes: [{ tag: "div", attrs: { class: "prose" }, children: moved }], ix };
+}
+function practiceStep(sec, taken) {
+  const one = taken.length === 1 && taken[0].whole ? taken[0] : null;
+  let h = one ? serialize({ tag: "#root", children: one.title }).trim().replace(/^\s*(deeper )?practice:\s*/i, "") : "";
+  if (h) h = h.charAt(0).toUpperCase() + h.slice(1);
+  else h = [...new Set(taken.flatMap((t) => t.ix.map((d) => IX_H[cls(d)[0]] || "Try it")))].map((x, k) => k ? x.charAt(0).toLowerCase() + x.slice(1) : x).join(", then ");
+  const id = one && one.id ? one.id : sec.attrs.id + "-try";
+  const own = !!one;
+  const mins = Math.max(1, taken.reduce((a, t) => a + (t.whole ? t.mins || 1 : 1), 0));
+  const body = taken.flatMap((t) => t.nodes).map(serialize).join("");
+  const html = '<section class="step try" id="' + escAttr(id) + '" data-zone="' + escAttr(sec.attrs["data-zone"] || "") + '"' +
+    (sec.attrs["data-fig"] ? ' data-fig="' + escAttr(sec.attrs["data-fig"]) + '"' : "") + ' data-path aria-labelledby="' + escAttr(id) + '-h">' +
+    '<h2 id="' + escAttr(id) + '-h" class="step-h"' + (own ? "" : ' data-generic=""') + ">" + h + "</h2>" +
+    '<p class="step-sub">Practice for this chapter, <span class="num">about ' + mins + " min</span>.</p>" + body + "</section>";
+  return parse(html).children[0];
+}
 function oneClick(html) {
   const root = parse(html);
   for (const sec of all(root, (x) => x.tag === "section" && has(x, "step"))) {
@@ -487,6 +543,19 @@ function oneClick(html) {
       topics.push({ id: "", fig: "", title: head ? head.children : [{ text: "More" }], kind: "Go deeper",
         mins: MINS(textOf(o)), body: [{ tag: "div", attrs: { class: "prose" + (has(d, "code-more") ? " dd-code" : "") }, children: o.children }] });
     }
+    // practice out of Go deeper, into its own step after the chapter (core chapters only)
+    const taken = [];
+    if (has(sec, "core")) for (let k = 0; k < topics.length; k++) {
+      const t = topics[k], got = takePractice(t);
+      if (!got) continue;
+      taken.push(Object.assign({ title: t.title, id: t.id, mins: t.mins }, got));
+      if (got.whole) { topics.splice(k, 1); k--; }
+    }
+    if (taken.length) {
+      const par = parentOf(root, sec);
+      par.children.splice(par.children.indexOf(sec) + 1, 0, practiceStep(sec, taken));
+    }
+    if (!topics.length) { if (deeper) sec.children.splice(sec.children.indexOf(deeper), 1); continue; }
     for (const t of topics) t.body.forEach((b) => b.tag && flattenInside(b));
     const many = topics.length > 1;
     const head = topics.map((t) => serialize({ tag: "#root", children: t.title }).trim()).join(' <span class="dd-sep" aria-hidden="true">·</span> ');
@@ -502,6 +571,16 @@ function oneClick(html) {
     const node = parse(one).children[0];
     if (deeper) sec.children[sec.children.indexOf(deeper)] = node; else sec.children.push(node);
   }
+  // a generic practice heading ("Make the call") used twice in a day takes its chapter's title, so every heading stays its own
+  const gen = all(root, (x) => x.tag === "h2" && x.attrs["data-generic"] !== undefined);
+  const said = gen.map(textOf);
+  for (const h of gen) {
+    const same = said.filter((t) => t === said[gen.indexOf(h)]);
+    const sec = parentOf(root, h), secs = parentOf(root, sec).children.filter((x) => x.tag === "section");
+    const ch = secs[secs.indexOf(sec) - 1], chH = ch && first(ch, (x) => x.tag === "h2" && has(x, "step-h"));
+    if (same.length > 1 && chH) h.children = h.children.concat([{ text: ": " }], chH.children);
+  }
+  for (const h of gen) delete h.attrs["data-generic"];
   return serialize(root);
 }
 
