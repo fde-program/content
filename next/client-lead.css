@@ -451,6 +451,8 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-quoted-h { font-weight: 600; }
 .sim-err { padding: 0 14px; color: var(--fault); font-size: var(--t-label); font-weight: 600; }
 .sim-err:empty { display: none; }
+.sim-warn { padding: 0 14px; color: var(--degraded); font-size: var(--t-label); font-weight: 600; text-wrap: pretty; }
+.sim-warn:empty { display: none; }
 .sim-win-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 14px 14px; }
 .sim-saved { font-size: var(--t-label); color: var(--text-muted); }
 
