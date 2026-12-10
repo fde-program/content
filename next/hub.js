@@ -155,7 +155,8 @@
   }
 
   // Right half: this week's client lead. The dates follow the weekly rhythm (Charles, Dec 7): tickets by email by
-  // Tuesday, the pull request to the fork's main by Friday 11:59 PM (the same days as client-lead.js rhythm()).
+  // Tuesday, the pull request to the fork's main by Friday at noon, Codex fixes by about 2 PM, and the demo the next
+  // Monday at 10:30 AM (Charles, Dec 10; the same days as client-lead.js rhythm()).
   // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
@@ -164,14 +165,14 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
     var tue = new Date(d); tue.setDate(d.getDate() + 1);
     var fri = new Date(d); fri.setDate(d.getDate() + 4);
-    return { tue: tue, fri: fri, ticketsPast: (now || Date.now()) >= tue.getTime() + 864e5, prPast: (now || Date.now()) >= fri.getTime() + 864e5 };
+    return { tue: tue, fri: fri, ticketsPast: (now || Date.now()) >= tue.getTime() + 864e5, prPast: (now || Date.now()) >= fri.getTime() + 12 * 36e5 };
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
   function leadHalf(now) {
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " Tuesday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Friday " + md(w.fri) + ", 11:59 PM.";
+    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " Tuesday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Friday " + md(w.fri) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
