@@ -352,3 +352,19 @@
   .fp8 .fr-tk, .fp8 .fr-done { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .fp8 .tks > li { transition: none; } }
+/* Client work holds only the PR review (Charles, Dec 10). While it loads, the panel's own frame and grey
+   bars hold its place, so nothing jumps when it arrives. */
+.fp8.fp-load .sk { display: block; height: 14px; margin: 0 0 14px; border-radius: 6px; background: var(--surface-2); animation: fp-sk 1.4s ease-in-out infinite; }
+.fp8.fp-load .sk-h { width: 40%; height: 18px; margin-bottom: 20px; }
+.fp8.fp-load .fp-col .sk:nth-child(3) { width: 85%; } .fp8.fp-load .fp-col .sk:nth-child(4) { width: 70%; }
+@keyframes fp-sk { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }
+/* Every file to read in one row at the top of the files column, so a long open file never hides the rest
+   (Charles, Dec 10). Sticks while the column scrolls. */
+.fp8 .fp-strip { position: sticky; top: -18px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: -18px 0 10px; padding: 12px 0 10px; background: var(--bg); border-bottom: 1px solid var(--hairline); }
+.fp8 .fp-strip-n { font-size: var(--t-label); font-weight: 650; color: var(--text); margin-right: 4px; }
+.fp8 .fp-chip { min-height: 32px; max-width: 16rem; padding: 0 10px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.fp8 .fp-chip:hover { background: var(--surface-2); }
+.fp8 .fp-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp8 .fp-chip[aria-current="true"] { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.fp8 .fp-chip[data-done]::before { content: "✓ "; color: var(--healthy); }

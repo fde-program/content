@@ -119,6 +119,22 @@
       '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" +
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
+  /* Every file to read, in one row that stays at the top of the column (Charles, Dec 10: "I have to scroll
+     down and I don't notice that there's other files there"). The open file's viewer is tall, so the rows
+     under it fall out of view; this row keeps them in sight. Only with more than one file. */
+  function stripHTML(list, seen) {
+    if (!list || list.length < 2) return "";
+    return '<nav class="fp-strip" aria-label="Files to read"><span class="fp-strip-n">' + list.length + " files</span>" + list.map(function (f, i) {
+      var name = String(f.path).split("/").pop();
+      return '<button type="button" class="fp-chip" data-fp-file="' + i + '" title="' + esc(f.path) + '"' + (seen.indexOf(f.path) > -1 ? " data-done" : "") + ">" + esc(name) + "</button>";
+    }).join("") + "</nav>";
+  }
+  /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
+  function loadingHTML() {
+    return '<div class="ld-blk fp fp8 fp-load" aria-busy="true"><p class="dk-muted fp-sub" role="status">Loading their pull request…</p>' +
+      '<div class="fp-cols"><div class="fp-col"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' +
+      '<div class="fp-col fp-side"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div></div></div>';
+  }
   /* Draft 8's "Also changed": one muted sentence naming the files not picked to read. */
   function alsoHTML(files) {
     var rest = [].concat(files.also || [], files.skipped || []);
@@ -285,7 +301,7 @@
       var list = files.review && files.review.length ? files.review : files.lookFirst || [];
       var seen = seenOf(d), done = list.filter(function (f) { return seen.indexOf(f.path) > -1; }).length;
       count = list.length ? '<span class="dk-muted num" data-fp-seen-n aria-live="polite">' + done + " of " + list.length + " reviewed</span>" : "";
-      left = (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
+      left = stripHTML(list, seen) + (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
         alsoHTML({ also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) });
     }
     var stg = stageOf(d);
@@ -772,7 +788,8 @@
     if (!box || !api || !l) return;
     var doc = box.ownerDocument || root.document, wk = week || cur || 1;
     var q = "?id=" + encodeURIComponent(l.id) + "&week=";
-    box.innerHTML = '<p class="dk-muted">Reading their pull requests…</p>';
+    box.innerHTML = loadingHTML();
+    box._fpAsk = null;
     var seq = (box._fpSeq = (box._fpSeq || 0) + 1);
     wireBox(box);
     call(api, "/trainer/learner/final-pr" + q + wk + (pr ? "&pr=" + encodeURIComponent(pr) : "")).then(function (res) {
@@ -799,6 +816,9 @@
           pane.hidden = !on; b.setAttribute("aria-expanded", String(on));
           if (on) r.setAttribute("data-open", ""); else r.removeAttribute("data-open");
         });
+        box.querySelectorAll(".fp-chip").forEach(function (c) {
+          if (li && rows[Number(c.getAttribute("data-fp-file"))] === li) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current");
+        });
         var f = li ? fileOf(d, pathOf(li)) : null, tks = box.querySelector(".tks");
         if (tks) {
           tks.querySelectorAll("li[data-n]").forEach(function (t) { if (f && (f.tickets || []).indexOf(Number(t.getAttribute("data-n"))) > -1) t.setAttribute("data-on", ""); else t.removeAttribute("data-on"); });
@@ -814,6 +834,8 @@
             if (now) list.push(p);
             seenSet(d, list);
             li.querySelector(".fr-done").hidden = !now;
+            var chip = box.querySelector('.fp-chip[data-fp-file="' + rows.indexOf(li) + '"]');
+            if (chip) { if (now) chip.setAttribute("data-done", ""); else chip.removeAttribute("data-done"); }
             count();
             if (!now) return;
             var i = rows.indexOf(li), next = null;
@@ -828,6 +850,16 @@
       rows.forEach(function (r) {
         r.querySelector(".vw").addEventListener("click", function () { setOpen(r.hasAttribute("data-open") ? null : r); });
       });
+      box.querySelectorAll(".fp-chip").forEach(function (c) {
+        c.addEventListener("click", function () {
+          var r = rows[Number(c.getAttribute("data-fp-file"))];
+          if (!r) return;
+          setOpen(r);
+          var b = r.querySelector(".vw");
+          if (b.scrollIntoView) b.scrollIntoView({ block: "start" });
+          b.focus();
+        });
+      });
       box._fp = { d: d, rows: rows, setOpen: setOpen };
       if (rows.length) setOpen(rows[0]);
       if (rv) wireReview(box, l, api, d, q, rv);
@@ -835,8 +867,21 @@
       else { var rb = box.querySelector("#fp-rv"); if (rb) rb.innerHTML = '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>'; }
       // First open of a PR with no questions yet: write them once (kept per commit by the backend), with the
       // scores. Only when the run is open (backend runState): before 2 PM or while waiting on a fix, nothing is called.
-      if (!dev && d.sha && !d.questions && (!d.run || d.run.open)) ask(box, l, api, d, q, false);
+      // Loaded in the background when the learner opens (Charles, Dec 10): the write waits until Client work
+      // is on screen, so opening Overview alone never calls the model.
+      if (!dev && d.sha && !d.questions && (!d.run || d.run.open)) {
+        if (hiddenBox(box)) box._fpAsk = function () { ask(box, l, api, d, q, false); };
+        else ask(box, l, api, d, q, false);
+      }
     });
+  }
+  function hiddenBox(box) { for (var n = box; n && n.nodeType === 1; n = n.parentNode) if (n.hidden) return true; return false; }
+  /* Client work came on screen: run the write that waited, once. */
+  function shown(box) {
+    var go = box && box._fpAsk;
+    if (!go) return;
+    box._fpAsk = null;
+    go();
   }
   /* One set of listeners per box (it can be mounted again): counts that open their list, score rings, and
      buttons that jump to a file and line. */
@@ -919,8 +964,10 @@
   }
 
   root.FDETrainerFinalPR = {
+    shown: shown,
+    loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, stripHTML: stripHTML, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
   };
 })(typeof window !== "undefined" ? window : globalThis);

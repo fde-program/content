@@ -227,8 +227,8 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
   assert.match(html, /^<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">Ada Byron<\/h2><p class="dk-sub">Cohort 12 · last active today<\/p><\/div><div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close">/);
   assert.match(html, /<div class="tabs" role="tablist" aria-label="About Ada Byron">/);
-  // AC-TDESK-15, updated Dec 7: learner-panel-draft.html tabs: Overview, Client work, AI use, Mock interviews, Designs, Access.
-  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'ai', 'interviews', 'designs', 'access']);
+  // AC-TDESK-15, updated Dec 7, then Dec 10 (Charles: Client work holds only the PR review, so Client lead follows it).
+  assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'lead', 'ai', 'interviews', 'designs', 'access']);
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
   assert.match(html, /<h3>Access code<\/h3>.*data-do="reissue">Issue a new code<\/button><p class="code-out" id="dk-code-out" hidden><\/p>/);
@@ -283,7 +283,7 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
   assert.match(js, /<h3>Week by week<\/h3>/);
   // Client work now holds the Friday PR review (trainer-final-pr.js), which replaces the Deliverables list.
-  assert.match(js, /'<div id="dk-final"><p class="dk-muted">Reading their pull requests…<\/p><\/div>' \+\s*'<div class="ld-grid cw mt">/, 'the final PR review comes first in Client work (draft 8)');
+  assert.match(js, /var work = '<div id="dk-final">' \+ \(FPm && FPm\.loadingHTML \? FPm\.loadingHTML\(\) : '<p class="dk-muted">Loading their pull request…<\/p>'\) \+ "<\/div>";/, 'Client work is the final PR review alone, with its loading frame (Charles, Dec 10)');
   assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
   for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top', '.cw-dh']) assert.ok(css.includes(sel), sel);

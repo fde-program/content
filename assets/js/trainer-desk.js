@@ -451,9 +451,9 @@
     var o = {}; o[m[1]] = m[2]; return o;
   }
   /* Direction D's learner dialog (the site redesign mockup d/trainer.html, its Learner dialog):
-     a head with name and pace, then tabs. The rebuild keeps two: Overview and Client work,
-     and a bell link about a scope change or escalation opens on Client work. */
-  function tabFor(focus) { return focus ? "work" : "overview"; }
+     a head with name and pace, then tabs. A bell link about a scope change or escalation opens on
+     Client lead, where the lead box lives since Dec 10 (Client work holds only the PR review). */
+  function tabFor(focus) { return focus ? "lead" : "overview"; }
   /* "Their repo" (mockup d/trainer.js, Client work tab): the fork link a learner gave the
      platform, read by the backend (GET /trainer/leads/learner, forks[]). Commits ahead and
      open pull requests are the only numbers it has; nothing here is guessed. */
@@ -587,9 +587,11 @@
   function learnerHTML(l, p, tab, hasLead, acc) {
     acc = acc || { reset: false, move: false, rollback: l.role !== "trainer", only: !!l._loginOnly };
     // Tabs per learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
-    var keys = acc.only ? ["access"] : ["overview", "work", "ai", "interviews", "designs", "access"];
+    // Client lead (Charles, Dec 10): Client work holds only the PR review, so their repo and the lead box
+    // have a tab of their own, right after it.
+    var keys = acc.only ? ["access"] : ["overview", "work", "lead", "ai", "interviews", "designs", "access"];
     var on = keys.indexOf(tab) > -1 ? tab : keys[0];
-    var WORD = { overview: "Overview", work: "Client work", ai: "AI use", interviews: "Mock interviews", designs: "Designs", access: "Access" };
+    var WORD = { overview: "Overview", work: "Client work", lead: "Client lead", ai: "AI use", interviews: "Mock interviews", designs: "Designs", access: "Access" };
     function tabBtn(key) {
       return '<button type="button" role="tab" id="dk-tb-' + key + '" data-tab="' + key + '" aria-selected="' + (on === key) + '" aria-controls="dk-tab-' + key + '"' + (on === key ? "" : ' tabindex="-1"') + ">" + WORD[key] + "</button>";
     }
@@ -620,10 +622,13 @@
     // Friday PR review first (review-draft-8, his yes Dec 10: the tab opens on the two-column review):
     // the week's dev-to-main PR, files to read, tickets, scores, Codex, the review and Monday questions.
     // Drawn by trainer-final-pr.js when the tab opens. Their repo and the client lead follow it.
-    var work = '<div id="dk-final"><p class="dk-muted">Reading their pull requests…</p></div>' +
-      '<div class="ld-grid cw mt"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
+    // Charles, Dec 10: "I just want that pull request panel up top loaded, and that's really the only thing on
+    // the client work ... maybe give it like a loading phase." The panel's own frame holds the space while it loads.
+    var FPm = root.FDETrainerFinalPR;
+    var work = '<div id="dk-final">' + (FPm && FPm.loadingHTML ? FPm.loadingHTML() : '<p class="dk-muted">Loading their pull request…</p>') + "</div>";
+    var leadTab = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
       "</div>" +
-      // Client lead after Deliverables (trainer-additions.html section 2): counts and decisions, never the chat.
+      // Client lead (trainer-additions.html section 2): counts and decisions, never the chat.
       (hasLead ? '<div class="tl-box mt" id="dk-lead"></div>' : "");
     // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
     var aiTab = '<div id="dk-ai"><p class="dk-muted">Loading their AI use…</p></div>';
@@ -635,7 +640,7 @@
     return '<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + sub + '</p></div>' +
       '<div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
       '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
-      (acc.only ? "" : panel("overview", overview) + panel("work", work) + panel("ai", aiTab) + panel("interviews", ivTab) + panel("designs", sdTab)) +
+      (acc.only ? "" : panel("overview", overview) + panel("work", work) + panel("lead", leadTab) + panel("ai", aiTab) + panel("interviews", ivTab) + panel("designs", sdTab)) +
       panel("access", accessHTML(l, acc) + eraseBlockHTML(l)) +
       '<p class="privacy">Learners’ Ask chats and lead chats stay private. You see progress, counts, summaries and what they submit.</p></div>';
   }
@@ -678,11 +683,16 @@
       // (Charles, Dec 9 4:06 PM: "that modal, expands to fill the page pretty well").
       d.classList.toggle("dk-pr", k === "work");
       if (k === "access" && acc.rollback && !snapsLoaded) { snapsLoaded = true; loadSnaps(d, l); }
-      if (k === "work" && (!finalLoaded || goWeek) && !acc.only && root.FDETrainerFinalPR && S.bridge && S.bridge.api) {
-        finalLoaded = true;
-        root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
-        goWeek = 0;
-      }
+      if (k === "work" && (!finalLoaded || goWeek)) loadFinal();
+      if (k === "work" && root.FDETrainerFinalPR && root.FDETrainerFinalPR.shown) root.FDETrainerFinalPR.shown(d.querySelector("#dk-final"));
+    }
+    // The PR review loads as soon as the learner opens, in the background (Charles, Dec 10: "When we go to
+    // click client work, hopefully it's already loaded"). Its newest PR, into main first, is the backend's pick.
+    function loadFinal() {
+      if (acc.only || !root.FDETrainerFinalPR || !S.bridge || !S.bridge.api) return;
+      finalLoaded = true;
+      root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
+      goWeek = 0;
     }
     wireTabs(d, onTab);
     // Overview's "Review the PR" opens Client work on that week's review.
@@ -699,6 +709,7 @@
     show(d);
     var h = d.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus(); }
     var sel = d.querySelector('[role="tab"][aria-selected="true"]'); if (sel) onTab(sel.getAttribute("data-tab"));
+    if (!finalLoaded) loadFinal();
     // The AI use tab draws from three answers as they arrive: their progress (ai), the lead (counts and
     // flags) and /trainer/burn (injection flags). Each one redraws it.
     var week = t ? weekOf(t) : 0;
