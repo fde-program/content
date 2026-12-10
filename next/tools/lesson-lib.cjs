@@ -584,4 +584,18 @@ function oneClick(html) {
   return serialize(root);
 }
 
-module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+/* The start step's tasks (Charles, Dec 10: six blocks above chapter 1 become three). A Week 1 launch brief keeps every
+   word but loses its heading block: the heading becomes the first paragraph's bold lead, unless that paragraph already
+   opens with one. From Week 2 on, the project's step for the day reads the same way, without its labelled box. */
+function startTasks(h, html) {
+  const lead = textOf(parse(h)).replace(/\s+/g, " ").trim().replace(/[.:]$/, "");
+  const body = /^<p><strong>/.test(html) || !lead ? html
+    : /^<p>/.test(html) ? html.replace(/^<p>/, () => "<p><strong>" + escText(lead) + ".</strong> ")
+    : "<p><strong>" + escText(lead) + "</strong></p>" + html;
+  return '<div class="prose start-tasks">' + body + "</div>";
+}
+function projectStep(progress) {
+  return '<div class="prose start-tasks">' + progress.html.replace(/^<p>Advance:\s*/, "<p>Today on your project: ") + "</div>";
+}
+
+module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson, startTasks, projectStep };

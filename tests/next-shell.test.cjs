@@ -621,3 +621,36 @@ test("Previous and Next say one word; Next toward a chapter's practice reads Pra
     assert.doesNotMatch(html.match(/<section class="step try"[^>]*>/g).join(""), /data-core|\bcore\b/, id + ": a practice step is not a chapter");
   }
 });
+
+// Charles, Dec 10: "Lesson day top, build the 6 to 3 block cut". Above chapter 1 a day shows its title, the chapter row
+// (with the one-page switch and shortcuts at its end) and the summary beside the video, nothing else.
+test("a lesson's top is three blocks: title, chapter row with its controls, summary beside the video", () => {
+  const lessons = pages.filter((f) => /^w\d\dd\d\.html$/.test(f));
+  assert.ok(lessons.length >= 25);
+  for (const f of lessons) {
+    const html = read(f);
+    const top = html.slice(html.indexOf('<main class="read"'), html.indexOf('<div class="steps"'));
+    assert.match(top, /<header class="lede" id="lede">\s*<p class="lede-where">[\s\S]*?<\/p>\s*<h1 id="lesson-title">[^<]+<\/h1>\s*<\/header>/, f + ": the lede is the day line (hidden) and the title only");
+    const nav = top.slice(top.indexOf('<nav class="stepper"'), top.indexOf("</nav>"));
+    assert.match(nav, /<\/ol>\s*<div class="mode-bar js-only" id="mode-bar">/, f + ": the switch and shortcuts sit in the chapter row");
+    assert.match(nav, /id="mode-switch"[\s\S]*<span class="mode-long">Read as one page<\/span><span class="mode-short" aria-hidden="true">One page<\/span>/, f);
+    const rest = top.replace(/^<main[^>]*>/, "").replace('<div id="draft-note"></div>', "").replace(/<header class="lede"[\s\S]*?<\/header>/, "").replace(/<nav class="stepper"[\s\S]*?<\/nav>/, "");
+    assert.equal(rest.trim(), "", f + ": no other block above the steps");
+    const start = (html.match(/<section class="step" id="start"[\s\S]*?<\/section>/) || [""])[0];
+    assert.match(start, /^<section[^>]*><h2 id="start-h" class="step-h sr-only">/, f + ": the start step's heading is for screen readers only");
+    assert.match(start, /<div class="start-grid"><div class="start-text"><p class="summary">/, f);
+    assert.match(start, /<figure class="intro">/, f + ": the video sits beside the summary");
+    assert.doesNotMatch(start, /class="launch"|Start here|<span>Phase<\/span>|<span>Client project<\/span>|class="mindset-k">Project/, f + ": an old start block is back");
+  }
+  const lcss = read("lesson.css");
+  assert.match(lcss, /\.stepper ol \{\n  flex: 1 1 auto; min-width: 0;/, "the chapter row takes the room the controls leave");
+  assert.doesNotMatch(lcss, /\.lede-ask|\.launch \{/, "no styles for the removed blocks");
+});
+
+test("Week 1's first tasks and later weeks' project step read under the summary, with no heading block", () => {
+  const d2 = read("w01d2.html");
+  assert.match(d2, /<div class="prose start-tasks"><p><strong>Begin the brownfield engagement\.<\/strong> Before you recommend a model/);
+  assert.match(read("w01d1.html"), /<div class="prose start-tasks"><p><strong>Orient, verify, then change\.<\/strong>/);
+  assert.match(read("w02d1.html"), /<div class="prose start-tasks"><p>Today on your project: inventory a synthetic document corpus/);
+  assert.doesNotMatch(read("w02d2.html"), /Watch today&rsquo;s video first, then read the Core 30 path/, "the empty Week 2 start line is gone");
+});
