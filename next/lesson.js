@@ -1291,7 +1291,7 @@
   var WT = window.FDEViz && window.FDEViz.walkthrough;
   if (WT) {
     var TOUR = [
-      { target: "#lede", title: "Today\u2019s lesson", text: "The day, its title and this week\u2019s client ask. The video in the first step gives you the day in five minutes." },
+      { target: "#lede", title: "Today\u2019s lesson", text: "Today\u2019s title. The video beside the summary gives you the day in five minutes." },
       { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional <b>Go deeper</b> reading opens in place, under its chapter." },
       { target: "#mode-switch", title: "Step by step or one page", text: "Read one step at a time, or switch to one long page. Your place is kept either way." },
       { target: function () { return sheetMq.matches ? document.getElementById("wb-peek") : document.getElementById("wb-tabs"); },

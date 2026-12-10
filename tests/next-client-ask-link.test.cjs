@@ -15,20 +15,22 @@ function lead(search, data) {
   return box.FDELeadWorkspace._test;
 }
 
-test("AC-ASKLINK-1: every lesson's client ask links its own week on the lead page's Requirements tab", () => {
+// AC-ASKLINK-1/2 changed Dec 10 (Charles: "Lesson day top, build the 6 to 3 block cut"): the lesson top no longer quotes
+// the client ask; the top bar's Client link and the lead page's Requirements tab carry it. The lead page still honours ?w=.
+test("AC-ASKLINK-1: no lesson quotes the client ask over its title, or links the old packet", () => {
   assert.ok(lessons.length >= 25, "found " + lessons.length + " lessons");
   for (const f of lessons) {
-    const w = +f.slice(1, 3), s = read(f);
-    const m = /class="lede-ask">[^\n]*?<a href="([^"]+)">/.exec(s);
-    assert.ok(m, f + " has a client ask line");
-    assert.equal(m[1], "client-lead.html?w=" + w + "#requirements", f);
+    const s = read(f);
+    assert.doesNotMatch(s, /class="lede-ask"/, f + " still has the client ask line");
     assert.doesNotMatch(s, /client-delivery\.html\?w=/, f + " still links the old packet");
+    assert.match(s, /<a href="client-lead\.html">Client<\/a>/, f + " top bar still goes to the lead page");
   }
 });
 
-test("AC-ASKLINK-2: the builders write that link, so a rebuild keeps it", () => {
-  assert.match(read("tools/build-lessons.cjs"), /'<a href="client-lead\.html\?w=' \+ week \+ '#requirements">/);
-  assert.match(read("tools/build-w01d1.cjs"), /clientWeek1: "client-lead\.html\?w=1#requirements"/);
+test("AC-ASKLINK-2: the builders no longer write the ask line, so a rebuild keeps it off", () => {
+  assert.doesNotMatch(read("tools/lesson.tpl.html"), /@CLIENT_ASK@|lede-ask/);
+  assert.doesNotMatch(read("tools/build-lessons.cjs"), /clientAsk|@CLIENT_ASK@/);
+  assert.doesNotMatch(read("tools/build-w01d1.cjs"), /clientAsk|@CLIENT_ASK@/);
 });
 
 test("AC-ASKLINK-3: the lead page reads the week from its link and ignores anything else", () => {

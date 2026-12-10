@@ -46,20 +46,19 @@
     <header class="lede" id="lede">
       <p class="lede-where"><a href="@HUB@#week-1">@LESSON_WHERE@</a></p>
       <h1 id="lesson-title">@LESSON_TITLE@</h1>
-      <p class="lede-ask">@CLIENT_ASK@</p>
     </header>
 
-    <nav class="stepper" id="stepper" aria-label="Core 30 path">@STEPPER@</nav>
-
-    <div class="mode-bar js-only" id="mode-bar">
-      <p class="step-count num" id="step-count" aria-live="polite"></p>
-      <button type="button" class="mode-switch" id="mode-switch" role="switch" aria-checked="false">
-        <span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Read as one page
-      </button>
-      <button type="button" class="icon-btn keys-btn" id="keys-open" aria-label="Keyboard shortcuts" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/></svg>
-      </button>
-    </div>
+    <nav class="stepper" id="stepper" aria-label="Core 30 path">@STEPPER@
+      <div class="mode-bar js-only" id="mode-bar">
+        <p class="step-count num" id="step-count" aria-live="polite"></p>
+        <button type="button" class="mode-switch" id="mode-switch" role="switch" aria-checked="false">
+          <span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span><span class="mode-long">Read as one page</span><span class="mode-short" aria-hidden="true">One page</span>
+        </button>
+        <button type="button" class="icon-btn keys-btn" id="keys-open" aria-label="Keyboard shortcuts" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h1M10.5 10h1M14.5 10h1M8 14h8"/></svg>
+        </button>
+      </div>
+    </nav>
 
     <div class="steps" id="steps">@STEPS@</div>
   </main>

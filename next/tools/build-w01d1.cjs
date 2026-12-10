@@ -31,7 +31,6 @@ const LINKS = {
   nextDay: "w01d2.html",
   resources: "index.html#resources",
   client: "client-lead.html",
-  clientWeek1: "client-lead.html?w=1#requirements",
   news: "news.html",
   atlas: "atlas.html",
 };
@@ -150,15 +149,6 @@ const LESSON = Object.assign({}, FACTS, {
   deliverable: listAfter(/<div class="ma-k">Deliverable/),
 });
 
-/* ---------- 2. the Week 1 client ask, from next/client-delivery-data.js ---------- */
-const cd = read("next/client-delivery-data.js");
-const w1 = cd.match(/\n\s*1:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"/);
-if (!w1) throw new Error("no Week 1 ask in next/client-delivery-data.js");
-const w1Ask = JSON.parse('"' + w1[1] + '"');
-const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
-const clientAsk = "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-  '<a href="' + LINKS.clientWeek1 + '">&ldquo;' + esc(firstSentence(w1Ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
-
 /* ---------- 3. the board spec (no-JavaScript legend) ---------- */
 const specCtx = { module: {} };
 vm.createContext(specCtx);
@@ -246,16 +236,15 @@ const introFigure = MEDIA
   : '<figure class="intro"><div class="intro-box intro-soon" aria-describedby="intro-cap"><span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Today\'s video is on its way</span></span></div>' +
     '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> The day\'s video appears here once it is published. Until then, start with the reading.</figcaption></figure>';
 
+// The top of the day is three blocks (Charles, Dec 10), as build-lessons.cjs writes it: the launch sequence reads under
+// the summary with no heading block of its own, and the Phase and Client project lines are gone.
 let steps =
   '<section class="step" id="start" data-zone="window" data-fig="0" data-path aria-labelledby="start-h">' +
+  '<h2 id="start-h" class="step-h sr-only">Today&rsquo;s overview</h2>' +
   '<div class="start-grid"><div class="start-text"><p class="summary">' + LESSON.summary + "</p>" +
-  '<ul class="facts">' +
-    "<li><span>Phase</span> " + esc(LESSON.phase) + "</li>" +
-    "<li><span>Client project</span> " + esc(LESSON.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul></div>" +
-  introFigure + "</div>" +
-  '<div class="launch"><h2 id="start-h" class="step-h">' + esc(launch.h2) + '</h2><p class="step-sub">Start here, before the Core 30 path.</p>' +
-    '<div class="prose">' + launch.html + "</div></div></section>";
+  '<ul class="facts"><li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+  lib.startTasks(esc(launch.h2), launch.html) + "</div>" +
+  introFigure + "</div></section>";
 
 let parent = "start";
 sections.forEach((s, i) => {
@@ -347,7 +336,6 @@ const html = read("next/tools/lesson.tpl.html")
   .replace("@STEPPER@", () => stepper)
   .replace("@LESSON_TITLE@", () => esc(LESSON.title))
   .replace("@LESSON_WHERE@", () => "Week " + LESSON.week + ", Monday. " + esc(LESSON.dayOf) + ".")
-  .replace("@CLIENT_ASK@", () => clientAsk)
   .replace("@VIDEO_DIALOG@\n", () => video)
   .replace("@VIDEO_KEY@", () => MEDIA ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
   .replace("@VIDEO_SCRIPT@", () => MEDIA ? '<script src="dayvideo.js"></script>\n' : "");

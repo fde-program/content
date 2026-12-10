@@ -64,11 +64,11 @@ test("no link in next/ points at the old client page or an old lesson", () => {
   assert.deepEqual(back, [], "old pages linked: " + back.join(", "));
 });
 
-test("the lessons link the client ask to that week on the lead page's Requirements tab", () => {
-  for (const [id, w] of [["w01d1", 1], ["w01d3", 1], ["w02d1", 2], ["w02d5", 2]]) {
+test("the lessons reach the client through the top bar (the ask line over the title went Dec 10)", () => {
+  for (const id of ["w01d1", "w01d3", "w02d1", "w02d5"]) {
     const s = read("next/" + id + ".html");
     assert.match(s, /<a href="client-lead\.html">Client<\/a>/, id + " top bar goes to the lead page");
-    assert.match(s, new RegExp('class="lede-ask">[^\\n]*<a href="client-lead\\.html\\?w=' + w + '#requirements">'), id + " client ask");
+    assert.doesNotMatch(s, /class="lede-ask"/, id + " has no client ask line");
   }
 });
 

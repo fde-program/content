@@ -159,17 +159,6 @@ function weekData(D, id) {
 const LINKS = { hub: "index.html", resources: "index.html#resources", client: "client-lead.html", news: "news.html" };
 const MATCH_TEXT = { item: "answer", items: "answers", target: "situation" };
 
-/* the week's client ask, as Day 1 shows it, from next/client-delivery-data.js; the link opens that week on the lead page's Requirements tab */
-function clientAsk(week) {
-  const cd = read("next/client-delivery-data.js");
-  const w1 = cd.match(new RegExp(String.raw`\n\s*${week}:\s*\{[\s\S]*?\bask:\s*"((?:[^"\\]|\\.)*)"`));
-  if (!w1) throw new Error("no Week " + week + " ask in next/client-delivery-data.js");
-  const ask = JSON.parse('"' + w1[1] + '"');
-  const firstSentence = (t) => { const f = ((t.match(/^.*?[.!?](\s|$)/) || [t])[0]).trim(); return f.length > 96 ? f.slice(0, 96).replace(/\s+\S*$/, "") : f; };
-  return "This week&rsquo;s client ask, from Juniper Vale Mutual Loss Desk: " +
-    '<a href="client-lead.html?w=' + week + '#requirements">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
-}
-
 function loadSpec(file) {
   const ctx = { module: {} };
   vm.createContext(ctx);
@@ -250,8 +239,11 @@ function build(id) {
   try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
   const key = media.lessons && media.lessons[id];
   const BASE = media.base && key ? media.base.replace(/\/?$/, "/") : "";
-  const launch = briefs[0] || { h: "Start here", none: true, html: BASE ? "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>"
-    : "<p>Read the Core 30 path step by step, then walk the flow and take the check.</p>" };
+  /* The top of the day is three blocks (Charles, Dec 10): the title, the chapter list, and this start step with the summary
+     beside the video. The day's first tasks (a Week 1 launch brief) or its project step (Week 2 on) read under the summary,
+     with no heading of their own; the old "Start here" heading, the Phase and Client project lines and the client ask are gone. */
+  const launch = briefs[0] ? lib.startTasks(briefs[0].h, briefs[0].html) : "";
+  const projectStep = R.progress ? lib.projectStep(R.progress) : "";
   const POSTER = "media/" + id + "-lesson-poster.jpg";
   const hasPoster = fs.existsSync(path.join(ROOT, "next", POSTER));
   const introFigure = BASE
@@ -264,13 +256,10 @@ function build(id) {
 
   let html =
     '<section class="step" id="start" data-zone="window" data-fig="0.0" data-path aria-labelledby="start-h">' +
+    '<h2 id="start-h" class="step-h sr-only">Today&rsquo;s overview</h2>' +
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
-    '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
-    (R.progress ? '<aside class="mindset"><p class="mindset-k">' + lib.escText(R.progress.label) + "</p>" + R.progress.html + "</aside>" : "") +
-    "</div>" + introFigure + "</div>" +
-    '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2>' + (launch.none ? "" : '<p class="step-sub">Start here, before the Core 30 path.</p>') +
-    '<div class="prose">' + launch.html + "</div></div></section>";
+    '<ul class="facts"><li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+    launch + projectStep + "</div>" + introFigure + "</div></section>";
 
   // checks that sit right after their chapter (D.inline: chapter id -> question indexes)
   const inline = D.inline || {};
@@ -416,7 +405,6 @@ function build(id) {
     .replace("@STEPPER@", () => stepper)
     .replace("@LESSON_TITLE@", () => lib.escText(R.title))
     .replace("@LESSON_WHERE@", () => "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.")
-    .replace("@CLIENT_ASK@", () => clientAsk(D.week))
     .replace("@VIDEO_DIALOG@\n", () => video)
     .replace("@VIDEO_KEY@", () => BASE ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
     .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "");
