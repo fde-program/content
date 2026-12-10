@@ -1094,10 +1094,11 @@
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
-        board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
+        board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, askGates: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
         boardHost.removeAttribute("aria-busy");
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
         else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
+        applyGateAnswers();                              // the first run was reported before board was set
       })
       .catch(function () {
         boardLoading = false;
@@ -1109,16 +1110,42 @@
 
   // The play-by-play: one text block per board step, for the selected session.
   var variantNow = null;
+  /* Decisions the reader makes: a decision step whose spec gives a reason for each option (why) asks the reader first.
+     The board shows no choice and Play stops there until they pick. A right pick, or "Show the run's choice", is kept
+     in this browser (lesson store, gates: { key: option or -1 }). A wrong pick shows why it fails and is not kept. */
+  function askable(it) { return it && it.t === "gate" && it.why && it.why.length === it.options.length; }
+  function gateKey(k) { return variantNow ? boardIdx + ":" + variantNow.scenario + "/" + variantNow.variant + ":" + k : ""; }
+  function gateAnswer(k) { var g = ls().gates || {}, v = g[gateKey(k)]; return typeof v === "number" ? v : null; }
+  function applyGateAnswers() {
+    if (!board || !variantNow) return;
+    variantNow.list.forEach(function (it, k) { if (askable(it) && gateAnswer(k) !== null) board.answerGate(k); });
+  }
+  function gateHtml(it, k) {
+    var a = gateAnswer(k), done = a !== null;
+    var h = '<fieldset class="play-ask" data-gate="' + k + '"' + (done ? " data-done" : "") + '><legend class="play-q">' + esc(it.q) + "</legend>" +
+      it.options.map(function (o, j) {
+        var right = done && j === it.pick;
+        return '<label class="opt"' + (right ? ' data-mark="right"' : "") + '><input type="radio" name="gate-' + k + '" value="' + j + '"' +
+          (right && a === j ? " checked" : "") + (done ? " disabled" : "") + "><span>" + esc(o) + "</span>" +
+          '<span class="why">' + (right ? esc(it.why[j]) : "") + "</span></label>";
+      }).join("") +
+      '<p class="fb' + (done ? " ok" : "") + '" aria-live="polite">' + (done ? "<b>" + (a === -1 ? "The run\u2019s choice is marked." : "Yes, that is the run\u2019s choice.") + "</b>" : "") + "</p>" +
+      (done ? "" : '<button type="button" class="linkish play-reveal" data-reveal="' + k + '">Show the run\u2019s choice</button>') + "</fieldset>";
+    return h;
+  }
   function titleFor(it) {
     if (it.t === "end") return "How it ends";
     if (it.t === "gate") return "Decision at " + it.name;
     if (it.t === "retry") return it.label || "Try again at " + it.name;
     return it.name;
   }
-  function moreFor(it) {
+  function sayHtml(it) { return it.say ? '<p class="play-say"><b>' + esc(it.say.title || "") + "</b> " + esc(it.say.detail || "") + "</p>" : ""; }
+  function moreFor(it, k) {
     var h = "";
-    if (it.say) h += '<p class="play-say"><b>' + esc(it.say.title || "") + "</b> " + esc(it.say.detail || "") + "</p>";
-    if (it.t === "gate") h += '<p class="play-q">' + esc(it.q) + '</p><ul class="play-opts">' + it.options.map(function (o, j) {
+    var ask = askable(it);
+    if (ask) h += gateHtml(it, k) + (gateAnswer(k) !== null ? sayHtml(it) : "");
+    else h += sayHtml(it);
+    if (it.t === "gate" && !ask) h += '<p class="play-q">' + esc(it.q) + '</p><ul class="play-opts">' + it.options.map(function (o, j) {
       return "<li" + (j === it.pick ? ' data-chosen=""' : "") + ">" + esc(o) + (j === it.pick ? ' <span class="sr-only">(chosen)</span>' : "") + "</li>";
     }).join("") + "</ul>";
     if (it.t === "retry" && it.sub) h += '<p class="play-sub">' + esc(it.sub.replace(/\s*·\s*/g, ". ")) + "</p>";
@@ -1150,12 +1177,13 @@
             '<span class="play-n num" aria-hidden="true">' + (k + 1) + "</span>" +
             '<span class="play-main"><span class="play-t"><span class="sr-only">Step ' + (k + 1) + ". </span>" + esc(titleFor(it)) +
               (it.note && it.t !== "end" ? " <em>" + esc(it.note) + "</em>" : "") + "</span>" +
-              '<span class="play-log">' + esc(it.t === "end" ? it.title + ". " + it.text : it.log) + "</span>" +
+              '<span class="play-log">' + esc(it.t === "end" ? it.title + ". " + it.text : askable(it) && gateAnswer(k) === null ? "Your call, before the run shows its choice" : it.log) + "</span>" +
               (split && k === split.at ? '<span class="play-splittag">The two versions split here</span>' : "") +
             "</span></button>" +
-          '<div class="play-more" hidden>' + moreFor(it) + "</div></li>";
+          '<div class="play-more" hidden>' + moreFor(it, k) + "</div></li>";
       }).join("") + "</ol>";
     boardNow = { k: -1, total: info.list.length, item: null };
+    applyGateAnswers();
     watchPlays();
     updatePeek();
   }
@@ -1182,6 +1210,7 @@
         }
       }
     }
+    if (info.held && askable(info.item)) say("Step " + (info.k + 1) + ", your call: " + info.item.q);
     if (currentStep === byId.board && info.item) document.body.setAttribute("data-ask-topic", titleOf(byId.board) + ", step " + (info.k + 1) + ": " + titleFor(info.item));
     updatePeek();
   }
@@ -1193,7 +1222,34 @@
     showTab("board", {});
     say("Workbench shows Flow.");
   }
+  function settleGate(k, j) {
+    var it = variantNow && variantNow.list[k]; if (!askable(it)) return;
+    setLs(function (st) { st.gates = st.gates || {}; st.gates[gateKey(k)] = j; });
+    var li = document.getElementById("play-" + k);
+    if (li) {
+      li.querySelector(".play-more").innerHTML = moreFor(it, k);
+      li.querySelector(".play-log").textContent = it.log;
+      var fb = li.querySelector(".fb");                  // the radios were replaced; keep focus where the answer is
+      if (fb) { fb.removeAttribute("aria-live"); fb.setAttribute("tabindex", "-1"); fb.focus({ preventScroll: true }); }
+    }
+    if (board) board.answerGate(k);
+  }
+  playsWrap.addEventListener("change", function (e) {
+    var r = e.target.closest('input[type="radio"]'), fs = r && r.closest("[data-gate]");
+    if (!fs || fs.hasAttribute("data-done")) return;
+    var k = +fs.getAttribute("data-gate"), j = +r.value, it = variantNow && variantNow.list[k];
+    if (!askable(it)) return;
+    if (j === it.pick) { settleGate(k, j); return; }
+    fs.querySelectorAll(".opt").forEach(function (o, i) {
+      o.toggleAttribute("data-mark", i === j); if (i === j) o.setAttribute("data-mark", "wrong");
+      o.querySelector(".why").textContent = i === j ? it.why[j] : "";
+    });
+    var fb = fs.querySelector(".fb"); fb.className = "fb no";
+    fb.innerHTML = '<b>Not this one.</b><span class="sr-only">' + esc(it.why[j]) + " </span>Pick again, or show the run\u2019s choice.";
+  });
   playsWrap.addEventListener("click", function (e) {
+    var rv = e.target.closest("[data-reveal]");
+    if (rv) { settleGate(+rv.getAttribute("data-reveal"), -1); return; }
     var b = e.target.closest("[data-play]");
     if (b && board) { showFlow(); board.goTo(+b.getAttribute("data-play")); return; }
     var o = e.target.closest("[data-other]");
