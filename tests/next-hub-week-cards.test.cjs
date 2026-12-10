@@ -48,11 +48,15 @@ test("AC-HUBBAR-2: the client column and the day rows' 'Also:' line are gone", (
 test("AC-HUBBAR-3: the lead half gives this week's ticket and pull request dates, and says when they have passed", () => {
   const b = leadBox(false);
   b.box.leadHalf(new Date(2026, 11, 7, 10, 0).getTime());            // Mon Dec 7 2026
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/8. Pull request due Friday 12/11, 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
   b.box.leadHalf(new Date(2026, 11, 9, 10, 0).getTime());            // Wed Dec 9
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request due Friday 12/11, 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  b.box.leadHalf(new Date(2026, 11, 11, 11, 59).getTime());          // Fri Dec 11, 11:59 AM: still due (Charles, Dec 10)
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  b.box.leadHalf(new Date(2026, 11, 11, 12, 1).getTime());           // Fri Dec 11, 12:01 PM: past
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request was due Friday 12/11 at noon.");
   b.box.leadHalf(new Date(2026, 11, 13, 10, 0).getTime());           // Sun Dec 13, the same week
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request was due Friday 12/11, 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request was due Friday 12/11 at noon.");
   assert.equal(b.nodes["hub-lead-go"].href, "client-lead.html#requirements", "signed out, it opens the week's ask");
 });
 
