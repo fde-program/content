@@ -290,8 +290,6 @@ html:not(.js) .js-only { display: none !important; }
 .intro figcaption b { color: var(--text); font-weight: 600; }
 .start-tasks { font-size: var(--t-body); }
 .step .start-tasks { margin-top: 20px; }
-.start-text .hand-in { margin: 16px 0 0; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
-.start-text .hand-in strong { color: var(--text); }
 
 /* Predict: a native disclosure, so it works with JavaScript off */
 .predict { margin-top: 24px; padding: 20px; border-radius: var(--r-card); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline); }
