@@ -275,7 +275,7 @@
       if (Number(c.week) === 1) {
       var ln = leadName(c.week);
       var rr = el(doc, "div", "row-acts tl-pause");
-      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again, or the rest: every ticket in her folder with no verdict yet. Any reply lands like an email.");
+      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again, or the rest: every ticket in their folder with no verdict yet. Any reply lands like an email.");
       /* folder: true (fde-backend, Dec 10): the newest email that links the whole ticket folder, skipping tickets
          that already have a verdict. Refused once every ticket has one. */
       var reviewBtn = function (label, folder, ask) {
