@@ -474,7 +474,7 @@ const IX_H = { "ix-predict": "Make the call", "ix-spot": "Spot the problem", "ix
 const words = (t) => t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 const LEAD = /\b(try|run|make your call|test yourself|yourself|simulator|feel how|drag|compare|inspect|read this)\b/i;
 function takePractice(t) {
-  const isPractice = /^\s*(deeper )?practice\b/i.test(serialize({ tag: "#root", children: t.title }).replace(/<[^>]+>/g, "")) || /^practice-/.test(t.id || "");
+  const isPractice = /^\s*(deeper )?practice\b/i.test(textOf({ children: t.title })) || /^practice-/.test(t.id || "");
   const box = { children: t.body };
   const ix = all(box, isIx);
   if (!ix.length) return null;
