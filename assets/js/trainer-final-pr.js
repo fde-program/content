@@ -314,7 +314,7 @@
      it; unchanged stretches over 6 lines fold into one "N unchanged lines" row, and a run of more than 40
      added or removed lines shows its first 25. Whole file shows every line with changes marked.
      Folds fill from the whole file (view=whole); without it, only the changes show. */
-  var CTX_FOLD = 6, RUN_LONG = 40, RUN_SHOW = 25;
+  var CTX_FOLD = 6;
   /* GitHub's patch as hunks: { first, last, where, lines: [{ k: ctx|add|del, n, o, t }] }. n is the new-side
    line (blank on a removed line), o the old-side line (a removed or unchanged line). */
   function hunksOf(patch) {
@@ -470,18 +470,6 @@
     var f = doc.createElement("div"); f.className = "fold"; f.textContent = plural(lines.length, "unchanged line", "unchanged lines");
     return f;
   }
-  /* A run of more than 40 added or removed lines shows its first 25, then a button for the rest. */
-  function moreEl(doc, lines, word, cm) {
-    var f = doc.createElement("button"); f.type = "button"; f.className = "fold more-run";
-    f.textContent = "Show " + plural(lines.length, word + " line", word + " lines");
-    f.addEventListener("click", function () {
-      var frag = doc.createDocumentFragment(), code = f.parentNode;
-      lines.forEach(function (l) { frag.appendChild(lineEl(doc, l, cm)); });
-      code.replaceChild(frag, f);
-      if (cm && cm.rv) cm.rv.paint(code, cm.path);
-    });
-    return f;
-  }
   /* Draw rows into code. view: "changes" folds, "whole" draws every line. */
   function drawRows(doc, code, model, view, cm) {
     code.textContent = "";
@@ -491,20 +479,8 @@
         else code.appendChild(foldEl(doc, r.gap));
         return;
       }
-      var run = [];
-      function flush() {
-        if (view === "changes" && run.length > RUN_LONG) {
-          run.slice(0, RUN_SHOW).forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
-          code.appendChild(moreEl(doc, run.slice(RUN_SHOW), run[0].k === "add" ? "more new" : "more removed", cm));
-        } else run.forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
-        run = [];
-      }
-      r.h.lines.forEach(function (l) {
-        if (l.k !== "ctx" && (!run.length || run[0].k === l.k)) { run.push(l); return; }
-        flush();
-        if (l.k === "ctx") code.appendChild(lineEl(doc, l, cm)); else run.push(l);
-      });
-      flush();
+      // Every changed line shows, however long the run (Charles, Dec 10: no "Show more lines" click first).
+      r.h.lines.forEach(function (l) { code.appendChild(lineEl(doc, l, cm)); });
     });
   }
 
@@ -530,6 +506,14 @@
     seg.hidden = true; foot.textContent = "Loading…";
     var cm = rv ? { rv: rv, path: f.path } : null;
     function draw() { drawRows(doc, code, model, view, cm); if (rv) rv.paint(code, f.path); }
+    /* The code sits in the page, with no scroll box of its own (Charles, Dec 10: the wheel got stuck in it).
+       If the first changed line is off screen, bring it to the middle, so a long file opens on its edits. */
+    function showEdits() {
+      var el = code.querySelector('.ln[data-k="add"], .ln[data-k="del"]'), win = doc.defaultView;
+      if (!el || !el.getBoundingClientRect || !win || !el.scrollIntoView) return;
+      var r = el.getBoundingClientRect(), h = win.innerHeight || 0;
+      if (h && r.height && (r.top < 0 || r.bottom > h - 40)) el.scrollIntoView({ block: "center" });
+    }
     if (rv) code.addEventListener("click", function (e) { rv.click(e, code, f.path); });
     mark.addEventListener("click", function () { if (mk) mk.toggle(); markWord(); });
     seg.addEventListener("click", function (e) {
@@ -537,7 +521,7 @@
       if (!t || t.disabled) return;
       view = t.getAttribute("data-v");
       bCh.setAttribute("aria-pressed", String(view === "changes")); bWh.setAttribute("aria-pressed", String(view === "whole"));
-      var top = wrap.scrollTop; draw(); wrap.scrollTop = top;
+      draw(); showEdits();
     });
     var q = base + "&path=" + encodeURIComponent(f.path);
     var wantWhole = f.status !== "removed";
@@ -558,7 +542,7 @@
       foot.textContent = ch.cut ? "Only the first part of the changes is shown. Open on GitHub for the rest."
         : !patch ? (ch.note || "GitHub sent no line changes for this file.")
         : !model.whole && wantWhole ? "Only the changed parts can be shown for this file." : "";
-      draw();
+      draw(); showEdits();
     });
     return { mark: markWord };
   }

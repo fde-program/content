@@ -221,7 +221,7 @@
 .fp8 .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }
 .fp8 .seg button:disabled { opacity: .45; cursor: default; }
 .fp8 .mark[aria-pressed="true"] { color: var(--healthy); }
-.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); max-height: max(20rem, calc(100dvh - 320px)); overflow: auto; overscroll-behavior: contain; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; tab-size: 4; }
+.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); overflow-x: auto; overflow-y: hidden; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.5; tab-size: 4; }
 .fp8 .fv-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fp8 .code-in { display: grid; min-width: 100%; width: max-content; }
 .fp8 .ln { display: grid; grid-template-columns: 3.6em 1.4em minmax(0, 1fr); white-space: pre; }
@@ -233,8 +233,6 @@
 .fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }
 .fp8 .ln[data-k="del"] { background: color-mix(in srgb, var(--fault) 9%, transparent); }
 .fp8 .fold { display: block; width: 100%; box-sizing: border-box; border: 0; border-block: 1px dashed var(--hairline); background: none; text-align: left; color: var(--text-muted); font-family: var(--font-body); font-size: var(--t-label); padding: 4px 0 4px 5em; }
-.fp8 button.fold { cursor: pointer; }
-.fp8 button.fold:hover { color: var(--text); }
 .fp8 .fv-foot { padding: 6px 0 0; font-size: var(--t-label); color: var(--text-muted); }
 .fp8 .fv-foot:empty { display: none; }
 /* The one color D lacks: the blue add-comment mark he asked for (GitHub's own blue). */

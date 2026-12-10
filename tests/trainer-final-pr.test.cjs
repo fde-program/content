@@ -116,8 +116,8 @@ test('AC-FPR-4: the viewer draws draft 8 lines: number button, sign, code as tex
   assert.equal(code.kids.filter((k) => k.className === 'ln').length, 62, 'whole file: 60 lines plus 2 removed');
   const added = '@@ -0,0 +1,100 @@\n' + Array.from({ length: 100 }, (_, i) => '+n' + i).join('\n');
   T.drawRows(doc, code, T.rowsOf(added, Array.from({ length: 100 }, (_, i) => 'n' + i).join('\n')), 'changes', { path: 'a.py' });
-  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 25);
-  assert.ok(code.kids.some((k) => k.className === 'fold more-run' && k.textContent === 'Show 75 more new lines'));
+  assert.equal(code.kids.filter((k) => k.className === 'ln').length, 100, 'a long added run shows every line (Charles, Dec 10)');
+  assert.ok(!code.kids.some((k) => /fold/.test(k.className || '')), 'no "Show more lines" button and no fold in an all-new file');
 
   const js = read('assets/js/trainer-final-pr.js');
   assert.match(js, /tx\.appendChild\(doc\.createTextNode\(l\.t\)\)/, 'fork code is text, never HTML');
@@ -141,7 +141,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
   // Draft 8's own rules, scoped to the panel (sizes, colors and radii as drawn).
   for (const r of [
     '.fp8 .fr-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 44px; align-items: center; gap: 12px; min-height: 48px; }',
-    '.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); max-height: max(20rem, calc(100dvh - 320px));',
+    '.fp8 .fv-code { border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); overflow-x: auto; overflow-y: hidden;',
     '.fp8 .ln { display: grid; grid-template-columns: 3.6em 1.4em minmax(0, 1fr); white-space: pre; }',
     '.fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }',
     '.fp8 .cmt { justify-self: start; position: relative; font-family: var(--font-body); font-size: var(--t-label); line-height: 1.4; white-space: normal; margin: 2px 12px 4px 5em; padding: 5px 60px 5px 10px; background: var(--surface-2); border-radius: 8px; max-width: 44rem; }',
@@ -386,7 +386,7 @@ test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, name
 test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and the code area with it', () => {
   const css = read('next/trainer.css');
   assert.match(css, /\.dk-dlg\.dk-full\.dk-pr \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
-  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ max-height: max\(20rem, calc\(100dvh - 300px\)\)/);
+  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ font-size: 13\.5px; line-height: 1\.55; \}/, 'the code area grows with the file; the dialog scrolls, not the code');
   assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
 });
 
@@ -417,4 +417,20 @@ test('AC-FPR-COUNT: with more than one file, the heading says how many; no file 
   assert.doesNotMatch(picked, /2 changed files/);
   const css = read('assets/css/trainer-desk.css');
   assert.doesNotMatch(css, /fp-strip|fp-chip/);
+});
+
+test('AC-FPR-SCROLL: the code viewer has no scroll box of its own and opens long files on their edits (Charles, Dec 10)', () => {
+  const css = read('assets/css/trainer-desk.css') + read('next/trainer.css');
+  const rules = css.split('}').filter((r) => /\.fv-code\s*\{/.test(r));
+  assert.ok(rules.length >= 2);
+  for (const r of rules) {
+    assert.doesNotMatch(r, /max-height/, 'no height cap, so the wheel scrolls the page: ' + r.trim());
+    assert.doesNotMatch(r, /overscroll-behavior/, 'nothing stops the wheel passing to the page');
+  }
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.doesNotMatch(js, /moreEl|RUN_LONG|more-run/, 'no "Show more lines" button for long runs');
+  assert.match(js, /draw\(\); showEdits\(\);\n    \}\);\n    var q = base/, 'switching Changes and Whole file brings the edits into view');
+  assert.match(js, /"Only the changed parts can be shown for this file\." : "";\n      draw\(\); showEdits\(\);/, 'opening a file brings its first edit into view');
+  assert.match(js, /code\.querySelector\('\.ln\[data-k="add"\], \.ln\[data-k="del"\]'\)/, 'the first added or removed line');
+  assert.match(js, /if \(h && r\.height && \(r\.top < 0 \|\| r\.bottom > h - 40\)\) el\.scrollIntoView\(\{ block: "center" \}\);/, 'only when it is off screen, and never while the tab is hidden');
 });
