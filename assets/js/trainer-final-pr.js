@@ -116,7 +116,7 @@
       '<button type="button" class="fr-name vw" aria-expanded="false" aria-controls="' + id + '" data-path="' + esc(f.path) + '"' + (f.status === "removed" ? ' data-removed="1"' : "") + ' title="' + esc(f.path) + '">' + esc(f.path) + "</button>" +
       '<span class="fr-done"' + (seen.indexOf(f.path) > -1 ? "" : " hidden") + ">Reviewed</span>" +
       '<span class="fr-tk">' + (nums.length ? "Ticket " + nums.join(", ") : "") + "</span>" +
-      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" +
+      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" + (f.why && f.why[0] ? '<p class="fr-why">' + esc(f.why[0]) + "</p>" : "") +
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
   /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
@@ -126,14 +126,14 @@
       '<div class="fp-col fp-side"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div></div></div>';
   }
   /* Draft 8's "Also changed": one muted sentence naming the files not picked to read. */
+  /* The changed files nobody picked to read, folded: one line each with why it was left out. */
   function alsoHTML(files) {
-    var rest = [].concat(files.also || [], files.skipped || []);
-    if (!rest.length) return "";
-    var names = rest.slice(0, 6).map(function (f) { var r = Number(f.deletions) || 0; return baseName(f.path) + " (+" + (Number(f.additions) || 0) + (r ? " −" + r : "") + ")"; });
-    var more = rest.length - names.length;
-    var list = more ? names.join(", ") + " and " + plural(more, "more", "more") : names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0];
-    var why = (files.also || []).length ? "changed, but not picked to read" : "generated or setup files";
-    return '<details class="fr-more"><summary>Also changed, ' + plural(rest.length, "file", "files") + '</summary><p class="dk-muted fr-more-t">' + esc(list) + ": " + why + ".</p></details>";
+    var rows = (files.also || []).map(function (f) { return [f, ""]; })
+      .concat((files.skipped || []).map(function (f) { return [f, f.why && f.why[0] ? "skipped, " + f.why[0] : "skipped, generated or setup file"]; }));
+    if (!rows.length) return "";
+    return '<details class="fr-more"><summary>Also changed, ' + plural(rows.length, "file", "files") + '</summary><ul class="fr-more-l">' + rows.map(function (r) {
+      return '<li><span class="fr-more-p" title="' + esc(r[0].path) + '">' + esc(r[0].path) + '</span><span class="fr-d num">' + addsHTML(r[0]) + "</span>" + (r[1] ? '<span class="fr-more-w">' + esc(r[1]) + "</span>" : "") + "</li>";
+    }).join("") + "</ul></details>";
   }
   /* Tickets signed off for this week (backend: approved ticket titles only). */
   function ticketsHTML(d) {
@@ -291,9 +291,12 @@
       var list = files.review && files.review.length ? files.review : files.lookFirst || [];
       var seen = seenOf(d), done = list.filter(function (f) { return seen.indexOf(f.path) > -1; }).length;
       /* The file count sits in the heading (Charles, Dec 9: "I don't notice that there's other files there"). */
-      if (list.length > 1) heading = list.length + " changed files";
+      var all = Number(files.total) || list.length, picked = !!(files.review && files.review.length);
+      if (picked && all > list.length) heading = "Files to review";
+      else if (list.length > 1) heading = list.length + " changed files";
+      var pickLine = picked && all > list.length ? '<p class="dk-muted fr-pick">Sonnet picked ' + list.length + " of the " + all + " changed files. The other " + (all - list.length) + " are under Also changed.</p>" : "";
       count = list.length ? '<span class="dk-muted num" data-fp-seen-n aria-live="polite">' + done + " of " + list.length + " reviewed</span>" : "";
-      left = (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
+      left = pickLine + (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
         alsoHTML({ also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) });
     }
     var stg = stageOf(d);

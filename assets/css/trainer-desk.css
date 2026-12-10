@@ -359,3 +359,11 @@
 .fp8.fp-load .fp-col .sk:nth-child(3) { width: 85%; } .fp8.fp-load .fp-col .sk:nth-child(4) { width: 70%; }
 @keyframes fp-sk { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }
+/* Sonnet picks some of the changed files (Charles, Dec 9 draft): a line under the heading says how many of
+   how many, each picked file carries Sonnet's one-line reason, the rest sit folded under Also changed. */
+.fp8 .fr-pick { margin: -4px 0 8px; font-size: var(--t-small); }
+.fp8 .fr-why { margin: -8px 0 10px; font-size: var(--t-small); color: var(--text-muted); }
+.fp8 .fr-more-l { list-style: none; margin: 0 0 8px; padding: 0; }
+.fp8 .fr-more-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 4px 0; color: var(--text-muted); }
+.fp8 .fr-more-p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp8 .fr-more-w { grid-column: 1 / -1; font-size: var(--t-label); }
