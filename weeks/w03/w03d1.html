@@ -245,13 +245,13 @@
         <strong><code>tool_choice</code></strong>. Claude offers four settings. <em>auto</em>, the default, lets the model
         decide each turn. <em>any</em> means it must call some tool. <em>tool</em>
         means it must call one named tool. <em>none</em> turns tools off for the turn. OpenAI has the same four and calls
-        the second one "required".</p>
+        the second one &ldquo;required&rdquo;.</p>
         <p>Leave <em>auto</em> on for an open assistant that should answer
         from its own knowledge but reach for tools when a task needs them. When it has no business answering from memory,
         as when a booking agent must check live availability, check the model before you force a call. Some current Claude
         models reject <em>any</em> and named-tool forcing with a 400 error, and others skip their thinking on a forced
         call. <em>auto</em> with <code>strict: true</code> tools, and a prompt that says when to call, works on every model.</p>
-        <p>"The AI sometimes answers from stale memory instead of checking our database" is usually not a smarter-model
+        <p>&ldquo;The AI sometimes answers from stale memory instead of checking our database&rdquo; is usually not a smarter-model
         problem. It is a steering problem: nothing tells the model that the live check is required.</p>
         <div class="callout mindset">
           <div class="k">FDE mindset</div>
