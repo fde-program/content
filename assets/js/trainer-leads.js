@@ -275,19 +275,26 @@
       if (Number(c.week) === 1) {
       var ln = leadName(c.week);
       var rr = el(doc, "div", "row-acts tl-pause");
-      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again. The verdicts are saved, and any reply lands like an email.");
-      var rb = btn(null, "Review tickets again");
-      rb.addEventListener("click", async function () {
-        var w = doc.defaultView;
-        if (w && typeof w.confirm === "function" && !w.confirm(ln + " will read " + name + "'s newest ticket email and fork again, and " + name + " will see the verdicts. Go ahead?")) return;
-        rb.disabled = true;
-        say("Asking " + ln + "…");
-        var res = await call(api, "/trainer/leads/review-tickets", { id: id });
-        if (!res.ok) { say(reviewAgainWord(res), "bad"); rb.disabled = false; return; }
-        say(reviewAgainDone(res.data, ln), "good");
-        await load(true);
-      });
-      rr.append(rw, rb);
+      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again, or the rest: every ticket in her folder with no verdict yet. Any reply lands like an email.");
+      /* folder: true (fde-backend, Dec 10): the newest email that links the whole ticket folder, skipping tickets
+         that already have a verdict. Refused once every ticket has one. */
+      var reviewBtn = function (label, folder, ask) {
+        var b = btn(null, label);
+        b.addEventListener("click", async function () {
+          var w = doc.defaultView;
+          if (w && typeof w.confirm === "function" && !w.confirm(ask)) return;
+          b.disabled = true;
+          say("Asking " + ln + "…");
+          var res = await call(api, "/trainer/leads/review-tickets", folder ? { id: id, folder: true } : { id: id });
+          if (!res.ok) { say(reviewAgainWord(res), "bad"); b.disabled = false; return; }
+          say(reviewAgainDone(res.data, ln), "good");
+          await load(true);
+        });
+        return b;
+      };
+      var rb = reviewBtn("Review tickets again", false, ln + " will read " + name + "'s newest ticket email and fork again, and " + name + " will see the verdicts. Go ahead?");
+      var rb2 = reviewBtn("Review the rest", true, ln + " will read " + name + "'s ticket folder email and fork again and review only tickets with no verdict yet. " + name + " will see the verdicts. Go ahead?");
+      rr.append(rw, rb, rb2);
       blk.appendChild(rr);
       }
 

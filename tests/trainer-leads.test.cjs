@@ -252,7 +252,15 @@ test('review tickets again: the server refusal is shown as written, and the resu
 test('review tickets again: a Week 1 button beside Pause, behind a confirm, calling the trainer route with the learner id', () => {
   const src = read('assets/js/trainer-leads.js');
   assert.match(src, /if \(Number\(c\.week\) === 1\) \{/);
-  assert.match(src, /btn\(null, "Review tickets again"\)/);
-  assert.match(src, /w\.confirm\(/);
-  assert.match(src, /call\(api, "\/trainer\/leads\/review-tickets", \{ id: id \}\)/);
+  assert.match(src, /reviewBtn\("Review tickets again", false,/);
+  assert.match(src, /w\.confirm\(ask\)/);
+  assert.match(src, /call\(api, "\/trainer\/leads\/review-tickets", folder \? \{ id: id, folder: true \} : \{ id: id \}\)/);
+});
+
+test('review the rest: a second Week 1 button that sends folder: true behind its own confirm', () => {
+  const src = read('assets/js/trainer-leads.js');
+  assert.match(src, /reviewBtn\("Review the rest", true, ln \+ " will read "/);
+  assert.match(src, /rr\.append\(rw, rb, rb2\)/);
+  const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
+  assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'all_reviewed', message: 'Every ticket in their folder already has a verdict.' } }), 'Every ticket in their folder already has a verdict. Nothing changed.');
 });
