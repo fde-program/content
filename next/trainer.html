@@ -304,7 +304,7 @@
     }
   }
 
-  // ---- trainer desk (assets/js/trainer-desk.js): pace map, Needs you, learner dialog ----
+  // ---- trainer desk (assets/js/trainer-desk.js): board with Needs you marks, learner dialog ----
   let OV_TODAY = "";
   function showTab(name, target) {
     const tab = document.getElementById("tab-" + name);
@@ -325,7 +325,7 @@
       api: deskApi,
       reloadCohorts: loadCohorts,
       reloadLearners: loadOverview,
-      // Needs you's "more in the roster" links: the roster already follows the header's cohort.
+      // The board's "still owe this week's mock interview" link: the roster already follows the header's cohort.
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
         renderOverview();
@@ -597,7 +597,7 @@
       classDay: () => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay() : 0
     });
   }
-  // Needs you's "more in the roster" links set one filter and clear the others, then the selects show it.
+  // The board's "still owe" link sets one filter and clears the others, then the selects show it.
   function setOvFilter(f) {
     OV_FILTER = Object.assign({ pace: "all", act: "any", iv: "any", work: "any", hid: false }, f);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) => {

@@ -1,4 +1,4 @@
-/* Trainer desk: section strip, pace map and "Needs you" for one cohort, plus the
+/* Trainer desk: the "Where everyone is" board (who needs you is marked on the circles) for one cohort, plus the
    learner detail and holidays dialogs. It reads only what the trainer page
    already loads (/trainer/overview + /trainer/cohorts) and writes only the
    cohort schedule (/trainer/cohort/schedule). Everything that has no service
@@ -14,7 +14,7 @@
     { a: 8, b: 8, name: "AI Observability", c: "#0ca678" },
     { a: 9, b: 9, name: "Production and Security", c: "#e03131" },
     { a: 10, b: 10, name: "Delivery and Handover", c: "#f08c00" }];
-  var DAYS = 50, ALERT_MAX = 5;
+  var DAYS = 50;
   var I = {
     alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -296,10 +296,10 @@
     }
     var t = todayDay(sch);
     // Draft 4 (roster-cleanup Main.dc.html:95) goes from the head straight to "Where everyone is": no section strip.
-    S.el.innerHTML = head + boardHTML(groups()[0], "") + alertsHTML(groups());
+    S.el.innerHTML = head + boardHTML(groups()[0], "");
     bind();
   }
-  /* All cohorts: one pace map per cohort with dates, then one Needs you across them. */
+  /* All cohorts: one board per cohort with dates; each marks who needs you on its own circles. */
   function allHTML() {
     var gs = groups().filter(function (g) { return g.ls.length; });
     if (!gs.length) return '<p class="tr-msg">No learners in your cohorts yet.</p>';
@@ -307,7 +307,7 @@
       var name = esc(g.c.label || g.c.slug);
       if (!g.sch) return '<p class="tr-msg"><b>' + name + "</b> has no start date yet. Pick it above to set one.</p>";
       return boardHTML(g, String(i + 1), name + (g.t ? " · " + esc(dayName(Math.max(1, g.t))) : ""));
-    }).join("") + alertsHTML(gs);
+    }).join("");
   }
 
   // A cohort with no start date still lists its learners, so a trainer can switch to
@@ -322,13 +322,26 @@
     }).join("") + "</div>";
   }
 
+  /* Needs you, on the circle (Charles, Dec 10: "applied it as a symbol over the top panel with the circles?
+     then we click and it'll show their progress page"). A learner needs you when their first reason is one
+     Needs you used to card: client lead flag, inactive 2+ class days, client scope change, or behind. */
+  function needOf(l, sch, t) {
+    if (!t || l.role === "practice") return null;
+    var r = reasons(l, sch, t), top = r[0];
+    if (!top || RANK[top.k] == null) return null;
+    var f = top.focus;
+    return { top: top, also: r[1] || null, urgent: top.tone === "fault", focus: f ? (f.change ? "change:" + f.change : "escalation:" + f.escalation) : "",
+      words: top.t + (top.d ? ". " + top.d : "") + "." };
+  }
   function chip(l, sch, t) {
     var p = pace(l, sch, t), nm = String(l.name || "").trim().split(/\s+/), iv = l.role === "practice" ? null : !!l.weeklyInterviewDone, sc = leadOf(l.id).scope;
-    var x = l.daysOpened == null ? 0 : aheadOf(l), r = reachOf(l);
-    return '<button type="button" class="dk-lc" data-tone="' + p.tone + '" data-k="' + p.k + '"' + (sc ? ' data-sc="1"' : "") + ' data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", " + esc(p.w) +
+    var x = l.daysOpened == null ? 0 : aheadOf(l), r = reachOf(l), nd = needOf(l, sch, t);
+    return '<button type="button" class="dk-lc" data-tone="' + p.tone + '" data-k="' + p.k + '"' + (sc ? ' data-sc="1"' : "") + ' data-open="' + esc(l.id) + '"' +
+      (nd ? ' data-need="' + (nd.urgent ? "urgent" : "soon") + '" data-tip="' + esc(l.name + ": " + nd.words) + '"' + (nd.focus ? ' data-focus="' + esc(nd.focus) + '"' : "") : "") +
+      ' aria-label="' + esc(l.name) + (nd ? ", needs you: " + esc(nd.words) : "") + ", " + esc(p.w) +
       ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + (x ? ", opened up to " + esc(dayName(r)) : "") + ", this week’s mock interview " + (iv ? "done" : "not yet") + (sc ? ", client scope changed, needs review" : "") + '">' +
       (x ? '<span class="dk-lc-x" aria-hidden="true">+' + x + "</span>" : "") +
-      (sc ? '<span class="dk-lc-sc" aria-hidden="true"></span>' : "") +
+      (nd ? '<span class="dk-lc-nd" aria-hidden="true">!</span>' : sc ? '<span class="dk-lc-sc" aria-hidden="true"></span>' : "") +
       '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + '</span><span class="dk-lc-p" aria-hidden="true"><b class="' + (iv ? "on" : "") + '">I</b></span></button>';
   }
 
@@ -339,7 +352,9 @@
     var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
     var hol = ((g.c && g.c.holidays) || []);
     var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
-    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? " · " + title : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
+    var needs = ls.map(function (l) { return needOf(l, sch, t); }).filter(Boolean), urgent = needs.some(function (n) { return n.urgent; });
+    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? " · " + title : "") +
+      (needs.length ? ' <span class="dk-need-n" data-need="' + (urgent ? "urgent" : "soon") + '">· ' + needs.length + (needs.length === 1 ? " needs" : " need") + " you</span>" : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
     // Weeks 1 and 2: everyone in this column has no day finished yet, so it is a plain column, not "behind".
     var early = weeks[0] === 1;
     if (below.length) h += '<div class="dk-col ' + (early ? "dk-none" : "dk-below") + '"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh">' +
@@ -361,12 +376,15 @@
     h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") +
       (ls.some(function (l) { return l.daysOpened != null && aheadOf(l); }) ? '<span><b class="dk-lg-x">+2</b>Opened two days past the last one finished</span>' : "") + '<span>Each circle sits on the furthest day that learner finished</span></div>' +
       '<p class="dk-sum">' + ic("mic") + '<b>' + ivn + "/" + ls.length + "</b> mock interviews this week</p></div>";
+    // Cohort-wide, so it stays a line under the board rather than a mark on one circle.
+    var owe = dIn(t) >= 3 ? ls.filter(function (l) { return l.role !== "practice" && !l.weeklyInterviewDone; }).length : 0;
+    if (owe) h += '<p class="dk-later"><button type="button" class="dk-link" data-roster="due">' + ic("mic") + owe + " still owe this week’s mock interview</button></p>";
     return h;
   }
 
-  /* Needs you: only what needs an action now. A card goes up for a learner who
-     is inactive 2+ class days or 2+ days behind. This week's interview waits in
-     the line under the cards. */
+  /* Needs you: only what needs an action now. A circle gets the mark when a learner is inactive
+     2+ class days, behind, flagged by the client lead or has a client scope change. This week's
+     interview stays in the line under the board. */
   var RANK = { esc: 0, stuck: 1, scope: 2, behind: 3 };
   function reasons(l, sch, t) {
     var p = pace(l, sch, t), r = [], ld = leadOf(l.id);
@@ -382,39 +400,35 @@
     if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
     return r.sort(function (a, b) { return (RANK[a.k] == null ? 9 : RANK[a.k]) - (RANK[b.k] == null ? 9 : RANK[b.k]); });
   }
-  function alertsHTML(gs) {
-    gs = gs.filter(function (g) { return g.ls.length && g.t; });
-    if (!gs.length) return "";
-    var cards = [], owe = 0;
-    gs.forEach(function (g) {
-      g.ls.forEach(function (l) { var x = { l: l, r: reasons(l, g.sch, g.t) }; if (x.r.length && RANK[x.r[0].k] != null) cards.push(x); });
-      if (dIn(g.t) >= 3) owe += g.ls.filter(function (l) { return !l.weeklyInterviewDone; }).length;
-    });
-    cards.sort(function (a, b) { return RANK[a.r[0].k] - RANK[b.r[0].k] || (a.l.furthestDay || 0) - (b.l.furthestDay || 0); });
-    var shown = cards.slice(0, ALERT_MAX), more = cards.length - shown.length;
-    var urgent = cards.filter(function (x) { return x.r[0].tone === "fault"; }).length;
-    cards.forEach(function (x) { var f = x.r[0].focus; x.focus = f ? (f.change ? "change:" + f.change : "escalation:" + f.escalation) : ""; });
-    var h = '<h2 class="dk-sec-h" id="dk-alerts-h">Needs you <span class="dk-cnt">' + cards.length + "</span>" + (urgent ? '<span class="dk-cnt-f">' + ic("alert") + urgent + " urgent</span>" : "") + "</h2>";
-    h += shown.length ? '<ul class="dk-al-grid" aria-labelledby="dk-alerts-h">' + shown.map(function (x) {
-      var l = x.l, top = x.r[0], also = x.r[1];
-      return '<li class="dk-al" data-tone="' + top.tone + '"><div class="dk-al-top">' + ic(top.icon) + '<b>' + esc(l.name) + "</b></div>" +
-        '<p class="dk-al-what"><b>' + esc(top.t) + "</b> " + esc(top.d) + "</p>" +
-        (also ? '<p class="dk-al-also">' + ic(also.icon) + "Also: " + esc(also.t.charAt(0).toLowerCase() + also.t.slice(1)) + "</p>" : "") +
-        '<button type="button" class="btn secondary" data-open="' + esc(l.id) + '"' + (x.focus ? ' data-focus="' + esc(x.focus) + '"' : "") + ">" + (x.focus ? "Review" : "Details") + "</button></li>";
-    }).join("") + "</ul>" : '<p class="tr-msg">Nothing needs you right now.</p>';
-    var later = [];
-    if (more > 0) later.push('<button type="button" class="dk-link" data-roster="behind">' + more + " more in the roster</button>");
-    if (owe) later.push('<button type="button" class="dk-link" data-roster="due">' + ic("mic") + owe + " still owe this week’s mock interview</button>");
-    if (later.length) h += '<p class="dk-later">' + later.join("") + "</p>";
-    h += '<p class="dk-note">' + (S.lead && S.lead.leadsOn ? "" : "Client lead scope changes and flags show here once client leads are switched on. ") + "One-on-one asks, nudges and code review flags show here once those services are connected.</p>";
-    return h;
+  /* One floating box, fixed to the window, so the board's sideways scroll never clips it. */
+  function tipShow(b) {
+    var doc = b.ownerDocument, box = doc.getElementById("dk-tipbox");
+    if (!box) { box = doc.createElement("div"); box.id = "dk-tipbox"; box.className = "dk-tipbox"; box.setAttribute("aria-hidden", "true"); doc.body.appendChild(box); }
+    box.textContent = b.getAttribute("data-tip");
+    box.setAttribute("data-need", b.getAttribute("data-need") || "soon");
+    box.hidden = false;
+    var r = b.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, vw = doc.documentElement.clientWidth || 0;
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, vw - w - 8)), top = r.top - h - 8;
+    if (top < 8) top = r.bottom + 8;
+    box.style.left = Math.round(left) + "px"; box.style.top = Math.round(top) + "px";
   }
+  function tipHide() { var box = document.getElementById("dk-tipbox"); if (box) box.hidden = true; }
 
   function bind() {
     var sel = S.el.querySelector("#dk-cohort");
     if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
     ["#dk-sched", "#dk-sched2"].forEach(function (id) { var b = S.el.querySelector(id); if (b) b.addEventListener("click", function () { openSchedule(b); }); });
     S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus"))); }); });
+    // Charles, Dec 10: "it hovers the short details then when you click it opens their panel like it would on the
+    // name in the roster". Hover or keyboard focus shows the reason beside the circle; a click goes through
+    // openLearner, the same call the roster's names make.
+    S.el.querySelectorAll("[data-tip]").forEach(function (b) {
+      b.addEventListener("mouseenter", function () { tipShow(b); });
+      b.addEventListener("focus", function () { tipShow(b); });
+      b.addEventListener("mouseleave", tipHide);
+      b.addEventListener("blur", tipHide);
+      b.addEventListener("click", tipHide);
+    });
     var bn = S.el.querySelector("#dk-banner");
     if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
     S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
@@ -503,8 +517,8 @@
     if (acc.hide) {
       var hid = isHidden(l.id);
       h += '<h3 class="' + (acc.reset || acc.move ? "mt" : "") + '">' + (hid ? "Hidden from the desk" : "Hide from the desk") + "</h3>" +
-        "<p>" + (hid ? "They’re off the roster, the pace map and Needs you. Unhide to bring them back as they were."
-          : "Takes them off the roster, the pace map and Needs you. Their login, progress and records stay as they are, and you can unhide them any time.") + "</p>" +
+        "<p>" + (hid ? "They’re off the roster and the board. Unhide to bring them back as they were."
+          : "Takes them off the roster and the board. Their login, progress and records stay as they are, and you can unhide them any time.") + "</p>" +
         '<button type="button" class="btn btn-quiet btn-sm" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + (hid ? "Unhide " : "Hide ") + esc(first) + "</button>";
     }
     if (!acc.reset && !acc.move && !acc.hide) h += '<p class="dk-muted">You can’t change this login.</p>';
@@ -618,7 +632,11 @@
       '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p></div>";
     // learner-panel-draft.html, Overview: Sections, then the Weekly report under it; Week by week beside them.
     var rep = '<div class="ld-blk rep" id="dk-rep">' + reportHTML(undefined, l) + "</div>";
-    var overview = '<div class="ld-grid"><div>' + secs + rep + "</div>" + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
+    // The reason behind the circle's mark, first thing in Quick view, so a tap on a phone shows it too.
+    var nd = lt ? needOf(l, lsch, lt) : null;
+    var needLine = nd ? '<p class="ld-need" data-need="' + (nd.urgent ? "urgent" : "soon") + '">' + ic(nd.top.icon) + "<span><b>" + esc(nd.top.t) + "</b>" + (nd.top.d ? " " + esc(nd.top.d) + "." : "") +
+      (nd.also ? " Also: " + esc(nd.also.t.charAt(0).toLowerCase() + nd.also.t.slice(1)) + "." : "") + "</span></p>" : "";
+    var overview = needLine + '<div class="ld-grid"><div>' + secs + rep + "</div>" + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
     // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
     // no mockup block, so it follows them.
     // Friday PR review first (review-draft-8, his yes Dec 10: the tab opens on the two-column review):
@@ -991,6 +1009,6 @@
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, pctOf: pctOf, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, pctOf: pctOf, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
   };
 })(typeof window !== "undefined" ? window : globalThis);
