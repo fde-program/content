@@ -283,7 +283,7 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
   assert.match(js, /<h3>Week by week<\/h3>/);
   // Client work now holds the Friday PR review (trainer-final-pr.js), which replaces the Deliverables list.
-  assert.match(js, /<div id="dk-final" class="mt">/);
+  assert.match(js, /'<div id="dk-final"><p class="dk-muted">Reading their pull requests…<\/p><\/div>' \+\s*'<div class="ld-grid cw mt">/, 'the final PR review comes first in Client work (draft 8)');
   assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
   for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top', '.cw-dh']) assert.ok(css.includes(sel), sel);

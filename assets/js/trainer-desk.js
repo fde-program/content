@@ -617,12 +617,12 @@
     var overview = '<div class="ld-grid"><div>' + secs + rep + "</div>" + weekBlk + "</div>" + '<div class="ld-grid mt">' + scores + "</div>";
     // Mockup order (trainer.js:290-307): repo and code review, then Deliverables. The client lead box has
     // no mockup block, so it follows them.
-    var work = '<div class="ld-grid cw"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
+    // Friday PR review first (review-draft-8, his yes Dec 10: the tab opens on the two-column review):
+    // the week's dev-to-main PR, files to read, tickets, scores, Codex, the review and Monday questions.
+    // Drawn by trainer-final-pr.js when the tab opens. Their repo and the client lead follow it.
+    var work = '<div id="dk-final"><p class="dk-muted">Reading their pull requests…</p></div>' +
+      '<div class="ld-grid cw mt"><section class="ld-blk"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>" +
       "</div>" +
-      // Friday PR review (fde-program/friday-pr-review/draft): the week's dev-to-main PR, its files,
-      // asks, approved tickets, Codex slot and Monday questions. Drawn by trainer-final-pr.js when the
-      // tab opens. It replaces the old code review slot and Deliverables list.
-      '<div id="dk-final" class="mt"><p class="dk-muted">Reading their pull requests…</p></div>' +
       // Client lead after Deliverables (trainer-additions.html section 2): counts and decisions, never the chat.
       (hasLead ? '<div class="tl-box mt" id="dk-lead"></div>' : "");
     // AI use (learner-panel-draft.html, AI use): Today, Flags, Last 7 days; filled by trainer-ai-use.js.
