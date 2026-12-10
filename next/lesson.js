@@ -561,7 +561,9 @@
         return '<li data-state="' + stt + '"><a href="#q' + i + '"><span class="qb-top">' + F.stateIcon(stt) + '<span class="qb-n num">Check ' + (i + 1) + "</span></span><span class=\"qb-stem\">" + esc(q.stem) + "</span>" +
           "<small>" + (step ? esc(titleOf(step)) + ". " : "") + word + "</small></a></li>";
       }).join("") + "</ol>" +
-      (L.deliverable.length ? '<details class="deliv-once"' + (delivOpen ? " open" : "") + '><summary>Today’s deliverable <span class="hint num">' + L.deliverable.length +
+      (L.weigh && L.weigh.length ? '<details class="deliv-once"' + (delivOpen ? " open" : "") + '><summary>Worth weighing today <span class="hint">Questions to think through. Nothing to hand in.</span></summary>' +
+        '<ul class="ticks-plain">' + L.weigh.map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul></details>" :
+      L.deliverable.length ? '<details class="deliv-once"' + (delivOpen ? " open" : "") + '><summary>Today’s deliverable <span class="hint num">' + L.deliverable.length +
         (L.deliverable.length === 1 ? " line" : " lines") + ", commit to your project repo</span></summary>" +
         '<ul class="ticks-plain">' + L.deliverable.map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul></details>" : "") +
       (ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : "");
@@ -1295,7 +1297,7 @@
       { target: "#stepper", title: "The Core 30 path", text: "The required chapters, in order, with minutes for each. Ticks show what you have reached. Optional <b>Go deeper</b> reading opens in place, under its chapter." },
       { target: "#mode-switch", title: "Step by step or one page", text: "Read one step at a time, or switch to one long page. Your place is kept either way." },
       { target: function () { return sheetMq.matches ? document.getElementById("wb-peek") : document.getElementById("wb-tabs"); },
-        title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Progress</b> shows how far into the day you are, your checks and the deliverable." },
+        title: "The workbench", text: "<b>Visualizer</b> follows your reading and builds the day\u2019s diagram. <b>Flow</b> plays the day as a working system, step by step. <b>Progress</b> shows how far into the day you are, your checks and " + (L.weigh && L.weigh.length ? "questions worth weighing" : "the deliverable") + "." },
       { target: "#keys-open", title: "Shortcuts", text: "Arrow keys move between steps, 1 to 3 switch the workbench, and ? lists the rest." },
       { target: ".ask-fab", title: "Ask", text: "Questions about this page go here. Ask knows which chapter you are on." }
     ];

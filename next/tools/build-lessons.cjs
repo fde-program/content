@@ -366,7 +366,9 @@ function build(id) {
     '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
     '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, inlineQs) +
     '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
-    '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+    (R.weigh.length
+      ? '<div><h3 class="sub-h">Worth weighing today</h3><ul class="deliv">' + R.weigh.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>"
+      : '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>") +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
     (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
@@ -384,7 +386,7 @@ function build(id) {
     boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
-    goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
+    goals: R.goals, deliverable: R.deliverable, ...(R.weigh.length ? { weigh: R.weigh } : {}), next: { label: D.next.label, href: D.next.href },
   };
 
   const transcriptFile = "next/tools/transcripts/" + id + ".html";

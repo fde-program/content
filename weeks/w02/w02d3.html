@@ -419,15 +419,13 @@
       <li>Choose between weighted alpha fusion and rank fusion, and pick a sensible alpha for a given query type</li>
       <li>Describe the two-stage "hybrid for recall, re-rank for precision" pipeline and justify the re-ranker's cost</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
-    <ul class="deliv-list check">
-      <li>Add to your <code>NOTES.md</code></li>
-      <li><b>①</b> a query from your domain that dense search would handle well, and one sparse would handle well</li>
-      <li><b>②</b> the fusion method you'd default to (alpha or RRF) and why</li>
-      <li><b>③</b> where you'd put the re-ranker, and the candidate-set width you'd feed it</li>
+    <div class="ma-k">Worth weighing today</div>
+    <ul class="weigh-list">
+      <li>Which questions arrive as exact codes and names, and which arrive in everyday words? The mix tells you how much to lean on keyword search.</li>
+      <li>What does a re-ranker cost per question, and how many wrong answers does it have to save to earn that?</li>
+      <li>How would you show the client that your blend works across questions, not just on the one you tuned it on?</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 4, where we build on retrieval toward the rest of the RAG pipeline. This keeps
-    growing the engineering journal you started in Week 1.</p>
+    <p class="goals-foot">Bring your answers to Day 4, where we build on retrieval toward the rest of the RAG pipeline.</p>
   </div>
 </div>
 
