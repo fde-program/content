@@ -161,9 +161,11 @@
   // ---- Existing logins: the email cell ----
   function emailCell(l) {
     if (!ON || !l) return "";
-    // Trainer logins sign in with their access code. Email sign-in covers learner and practice logins
-    // (fde-backend EMAIL_SIGNIN_ROLES), so the row says so rather than showing an empty cell.
-    if (l.role === "trainer") return "<span class=\"ei-hint\">Code only</span>";
+    // Trainers sign in by email too (fde-backend PR 98, Charles Dec 10: "we want trainer to have email sign-in too").
+    // Only an owner may set a trainer's email (canManage), and owner logins stay code-only: the backend answers
+    // owner_code_only, so your own row as an owner and every trainer row a non-owner sees say "Code only".
+    const you = (OPTS && OPTS.you && OPTS.you()) || {};
+    if (l.role === "trainer" && (!you.owner || l.id === you.id)) return "<span class=\"ei-hint\">Code only</span>";
     if (l.email) {
       return "<span class=\"ei-hint\">" + esc(l.email) + "</span> " +
         "<button class=\"tr-revoke\" type=\"button\" data-email-remove=\"" + esc(l.id) + "\">Remove email</button>";
@@ -188,14 +190,14 @@
       b.disabled = true;
       const r = await api("/auth/set-email", { id, email: email.trim() });
       if (!r.ok) {
-        const why = { bad_email: "That isn't an email address.", email_in_use: "That email is already on another login." }[r.data && r.data.error];
+        const why = { bad_email: "That isn't an email address.", email_in_use: "That email is already on another login.", owner_code_only: "Owner logins sign in with their access code only." }[r.data && r.data.error];
         window.alert(why || "Could not add the email (" + ((r.data && r.data.error) || r.status) + ").");
       }
       OPTS.reload();
     }));
   }
 
-  // opts: { run, headers(), reload() }. Resolves true when email sign-in is on.
+  // opts: { run, headers(), reload(), you() }; you() is { id, owner } from /auth/list. Resolves true when email sign-in is on.
   async function mount(opts) {
     OPTS = opts;
     try {

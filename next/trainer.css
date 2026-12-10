@@ -112,13 +112,7 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .btn-sm { min-height: 36px; padding: 0 14px; font-size: var(--t-small); }
 
 /* sections strip and pace map (d/trainer.css .sp, .board, .lc) */
-.dk-sp li { background: var(--surface-1); border: 1px solid var(--hairline); border-top: 3px solid var(--pc, var(--hairline)); padding: 10px 12px; }
-.dk-sp li[data-st="now"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.dk-sp li[data-st="next"] { background: transparent; }
-.dk-sp-n { font-weight: 700; font-size: var(--t-small); text-wrap: balance; }
-.dk-sp-w, .dk-sp-d { font-size: var(--t-label); color: var(--text-muted); }
 .dk-sp-bar { height: 6px; border-radius: 3px; background: var(--surface-3); }
-.dk-sp { margin-bottom: 12px; }
 .dk-bd-scroll { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px; }
 .dk-bd { gap: 10px; min-height: 0; }
 .dk-week { border-left: 0; gap: 6px; }
@@ -151,17 +145,18 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .dk-none { align-self: end; background: var(--surface-2); border-right: 0; border-radius: var(--r-ctl); }
 .dk-sum { font-size: var(--t-small); color: var(--text); }
 
-/* Needs you (d/trainer.css .alerts-sec, .al): a section title, cards with a top rule in the status colour */
-.dk-sec-h { font-size: var(--t-title); font-weight: 700; letter-spacing: -0.015em; margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.dk-cnt { font-size: var(--t-small); font-weight: 600; background: var(--surface-2); border: 0; padding: 2px 10px; }
-.dk-cnt-f { font-size: var(--t-small); color: var(--fault); }
-.dk-al-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-.dk-al { background: var(--surface-1); border: 1px solid var(--hairline); border-top: 3px solid var(--tone, var(--control-line)); border-left-width: 1px; padding: 10px 12px 12px; gap: 8px; }
-.dk-al-top b { font-size: var(--t-body); font-weight: 700; }
-.dk-al-what { font-size: var(--t-small); color: var(--text-muted); }
-.dk-al-what b { color: var(--text); font-weight: 650; display: block; }
-.dk-al-also { font-size: var(--t-label); color: var(--text-muted); }
-.dk-al .btn { min-height: 34px; padding: 0 12px; font-size: var(--t-label); }
+/* Needs you on the board (Charles, Dec 10): a "!" mark on the circle, red when urgent, amber otherwise;
+   the count sits beside the board title and the reason opens Quick view */
+.dk-lc[data-need] { --nd: var(--degraded); }
+.dk-lc[data-need="urgent"] { --nd: var(--fault); }
+.dk-lc-nd { position: absolute; top: -6px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; background: var(--nd); box-shadow: 0 0 0 2px var(--surface-2); }
+.dk-need-n { font-weight: 600; color: var(--degraded); }
+.dk-need-n[data-need="urgent"] { color: var(--fault); }
+.dk-tipbox { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: var(--t-label); line-height: 1.35; pointer-events: none; box-shadow: var(--shadow-2, 0 2px 8px rgba(0,0,0,.18)); }
+.dk-tipbox[hidden] { display: none; }
+.ld-need { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; font-size: var(--t-small); color: var(--text); }
+.ld-need .dk-ic { flex: none; margin-top: 2px; color: var(--degraded); }
+.ld-need[data-need="urgent"] .dk-ic { color: var(--fault); }
 .dk-later { font-size: var(--t-small); gap: 4px 20px; margin-top: 12px; }
 .dk-link { color: var(--text); font-size: var(--t-small); text-decoration-color: var(--control-line); min-height: 36px; }
 
@@ -289,9 +284,16 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 .rt th, .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }
 .rt thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
+#ov-sec-h { white-space: normal; width: 9rem; min-width: 9rem; } /* a long section name wraps, so Pace stays on a phone screen */
+/* Phone: names wrap and cells tighten so the whole Pace cell ("2 days behind") shows without scrolling sideways. */
+@media (max-width: 639px) {
+  #ov-tbl th, #ov-tbl td { padding: 10px 8px; }
+  #ov-tbl tbody th { white-space: normal; }
+  #ov-sec-h { width: 7rem; min-width: 7rem; }
+}
 .rt tbody th { font-weight: 600; }
 .rt input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); }
-.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; }
+.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; text-align: left; } /* a wrapped name on a phone lines up under the left-aligned header */
 .rco { display: block; font-size: var(--t-label); color: var(--text-muted); font-weight: 400; }
 .rt .linkish { min-height: 0; }
 
@@ -310,13 +312,23 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 @media (prefers-reduced-motion: reduce) { .hold.holding .fill { transition: none; } }
 
 /* Learner panel (mockup .dlg-full, .ld) [256-281] */
-.dk-dlg.dk-full { width: min(1040px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; }
-/* Client work (the PR review): most of the page, so code reads without squinting. */
-.dk-dlg.dk-full.dk-pr { width: min(1600px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-height: calc(100dvh - 48px); }
+/* One fixed size for every tab (Charles, Dec 10: "make sure the modal doesn't jump around so much"). The frame
+   is the Client work size he asked for on Dec 9 ("expands to fill the page pretty well"), on every tab, so
+   switching tabs or a tab's data arriving never moves or resizes it. The name, the tabs and the privacy line
+   stay put; only the open tab's panel scrolls, and its scrollbar space is kept so the width never shifts. */
+.dk-dlg.dk-full { width: min(1600px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-height: calc(100dvh - 48px); padding: 0; overflow: hidden; }
+.dk-dlg.dk-full .ld { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding-bottom: 12px; }
+.dk-dlg.dk-full .ld-head, .dk-dlg.dk-full .ld > .tabs, .dk-dlg.dk-full .ld > .privacy { flex: none; }
+.dk-dlg.dk-full .ld > [role="tabpanel"] { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.dk-dlg.dk-full .ld > [role="tabpanel"][hidden] { display: none; }
+.dk-dlg.dk-full .ld > .privacy { margin-top: 10px; }
+/* Loading states hold about the room their content takes, so the panel doesn't grow under the reader. */
+.dk-dlg.dk-full #dk-ai { min-height: 12rem; }
 .dk-dlg.dk-pr .fv-code { font-size: 13.5px; line-height: 1.55; }
 @media (max-width: 639px) { .dk-dlg.dk-full { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
 .ld { padding: 20px; padding-top: max(20px, env(safe-area-inset-top, 0px)); }
-.ld-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.ld-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ld-head > div:first-child { min-width: 0; } /* the close button stays on the name's line, phone too */
 .ld-head h2 { margin: 0 0 2px; font-size: var(--t-title); }
 .ld-head .dk-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
 .ld-acts { display: flex; gap: 6px; align-items: center; }
@@ -325,6 +337,10 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .ld .tabs button[aria-selected="true"] { color: var(--text); }
 .ld .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px; }
 .ld .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (max-width: 639px) { .ld .tabs { flex-wrap: wrap; overflow-x: visible; } } /* every tab shows on a phone; none is cut off, after the base .ld .tabs rule so it wins */
+/* The pop-up's heading takes focus only so a screen reader starts there; it is not a control, so no ring,
+   whether the pop-up opened from a roster name or a board circle. */
+.dk-dlg h2[tabindex="-1"]:focus { outline: none; }
 .ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
 .ld-blk { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
 .ld-blk h3 { font-size: var(--t-small); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }

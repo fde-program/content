@@ -385,8 +385,11 @@ test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, name
 
 test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and the code area with it', () => {
   const css = read('next/trainer.css');
-  assert.match(css, /\.dk-dlg\.dk-full\.dk-pr \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
-  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ font-size: 13\.5px; line-height: 1\.55; \}/, 'the code area grows with the file; the dialog scrolls, not the code');
+  // One fixed frame for every tab (Charles, Dec 10: "make sure the modal doesn't jump around so much"): same size on every tab, the panel scrolls inside.
+  assert.match(css, /\.dk-dlg\.dk-full \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
+  assert.match(css, /\.dk-dlg\.dk-full \.ld > \[role="tabpanel"\] \{ flex: 1 1 auto; min-height: 0; overflow-y: auto;/);
+  assert.doesNotMatch(css, /\.dk-dlg\.dk-full\.dk-pr \{/, 'Client work no longer resizes the dialog');
+  assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ font-size: 13\.5px; line-height: 1\.55; \}/, 'the code area grows with the file; its column scrolls, not the code');
   assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
 });
 
