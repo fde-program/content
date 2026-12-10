@@ -255,7 +255,7 @@ test('AC-FPR-Q: quality shows a score out of 10 with a reason per metric and at 
   assert.match(h, /data-band="off">2</);
   assert.match(h, /Default &lt;b&gt;provider&lt;\/b&gt; set\./, 'reasons escaped');
   assert.equal((h.match(/<ol class="qa-p">(.*?)<\/ol>/)[1].match(/<li>/g) || []).length, 3);
-  assert.match(T.qualityHTML(null, false), /Scored when the Monday questions are written/);
+  assert.match(T.qualityHTML(null, false), /Scored after 2 PM Friday, with the Monday questions/);
   assert.match(T.qualityHTML({ scores: [{ metric: 'Tests', score: 9, why: '' }], problems: [] }, true), /No major problems found/);
 });
 
@@ -276,4 +276,89 @@ test('AC-FPR-FULL: Client work grows the learner dialog to most of the page, and
   assert.match(css, /\.dk-dlg\.dk-full\.dk-pr \{ width: min\(1600px, calc\(100vw - 48px\)\); height: calc\(100dvh - 48px\)/);
   assert.match(css, /\.dk-dlg\.dk-pr \.fv-code \{ max-height: max\(20rem, calc\(100dvh - 300px\)\)/);
   assert.match(read('assets/js/trainer-desk.js'), /d\.classList\.toggle\("dk-pr", k === "work"\)/);
+});
+
+// Charles, Dec 10: PR due Friday noon and Codex reviews it then, fixes by about 2 PM, Sonnet once after 2 PM (waits
+// for the fix commit when Codex found a major), one more round after changes are requested, late flagged clearly.
+const run = (over) => Object.assign({ dueAt: '2026-12-11T17:00:00Z', after: '2026-12-11T19:00:00Z', prLate: false, codex: 'reviewed', needsFix: false, fixLanded: false, fixAt: null, fixLate: false, round: 1, roundsUsed: 0, roundsMax: 2, waitingOn: null, open: true }, over || {});
+
+test('AC-FPR-RUN: the run line says when Sonnet scores, what it waits on, and flags a late PR or fix', () => {
+  assert.match(T.runHTML(panel({ run: run() })), /<span>Due [^<]+<\/span><span>Round 1 of 2<\/span>/);
+  assert.doesNotMatch(T.runHTML(panel({ run: run() })), /fp-wait/, 'an open run shows no wait line');
+  assert.match(T.runHTML(panel({ run: run({ waitingOn: 'cutoff', open: false }) })), /Claude Sonnet scores this after 2 PM \([^)]+\), once Codex fixes are in\./);
+  const fix = T.runHTML(panel({ codex: { status: 'reviewed', counts: { major: 2, minor: 0, unrated: 0 } }, run: run({ waitingOn: 'fix', needsFix: true, open: false }) }));
+  assert.match(fix, /Codex found 2 major problems, so Claude Sonnet waits for their fix commit\./);
+  assert.match(fix, /No fix commit since Codex’s review yet/);
+  assert.match(T.runHTML(panel({ codex: { status: 'reviewed', counts: { major: 0, minor: 0, unrated: 1 } }, run: run({ waitingOn: 'fix', open: false }) })), /Codex left findings without a priority/);
+  const late = T.runHTML(panel({ run: run({ prLate: true, fixLanded: true, fixAt: '2026-12-11T20:10:00Z', fixLate: true }) }));
+  assert.match(late, /data-late="yes"/);
+  assert.match(late, /<b class="late">Opened after the noon deadline<\/b>/);
+  assert.match(late, /<b class="late">Fix pushed [^<]+, after 2 PM<\/b>/);
+  assert.match(T.runHTML(panel({ run: run({ round: 2, roundsUsed: 1, waitingOn: 'changes_requested', open: false }) })), /Round 2 of 2[\s\S]*Round 2 runs when you request changes/);
+  assert.match(T.runHTML(panel({ run: run({ waitingOn: 'rounds_used', open: false }) })), /Both rounds are scored/);
+  assert.equal(T.runHTML(panel()), '', 'no run, no line');
+  assert.match(T.blockHTML(panel({ run: run({ waitingOn: 'cutoff', open: false }) }), 1), /class="prline"[\s\S]*class="fp-run"[\s\S]*Changed files/);
+});
+
+test('AC-FPR-HELD: before 2 PM or while waiting on a fix the desk calls nothing, and a 409 reads in plain words', () => {
+  const src = read('assets/js/trainer-final-pr.js');
+  assert.match(src, /if \(d\.sha && !d\.questions && \(!d\.run \|\| d\.run\.open\)\) ask\(/);
+  const waiting = panel({ questions: null, run: run({ waitingOn: 'cutoff', open: false }) });
+  const q = T.questionsHTML(null, false, '', waiting);
+  assert.match(q, /Written with the scores once Claude Sonnet runs\./);
+  assert.doesNotMatch(q, /data-fp-new/, 'no Write button while Sonnet waits');
+  assert.match(T.questionsHTML(null, false, '', panel({ run: run() })), /data-fp-new>Write questions/);
+  assert.match(T.HELD.before_cutoff('2026-12-11T19:00:00Z'), /^Claude Sonnet runs after 2 PM Friday \(/);
+  assert.match(T.HELD.waiting_on_fix(), /waits for their fix commit/);
+  assert.match(T.HELD.no_changes_requested(), /request changes/);
+  assert.match(T.HELD.rounds_used(), /Both rounds/);
+  assert.match(src, /res\.status === 409 && HELD\[e\]/);
+});
+
+test('AC-FPR-PICK: the files to read show sections, minutes, ticket names and a Reviewed tick; the rest stay under Also changed', () => {
+  const f1 = file('src/intake/form.py', { why: ['Validates the policy number'], tickets: [1], minutes: 6, sections: [{ n: 1, start: 40, changed: 12 }, { n: 3, start: 88, changed: 1 }] });
+  const d = panel({ files: { review: [f1], minutes: 6, lookFirst: [f1], also: [file('README.md', { why: [] })], skipped: [], total: 2 } });
+  const h = T.blockHTML(d, 1);
+  assert.match(h, /<h5 class="fp-lf">Read these<\/h5><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed, about 6 minutes<\/span>/);
+  assert.match(h, /About 6 minutes/);
+  assert.match(h, /For Validate &lt;policy&gt; number/, 'ticket names escaped');
+  assert.match(h, /<li>Lines 40 on, 12 changed<\/li><li>Line 88<\/li>/);
+  assert.match(h, /<input type="checkbox" data-fp-seen="src\/intake\/form\.py"> Reviewed/);
+  assert.match(h, /Also changed, 1 file/);
+  assert.doesNotMatch(h, /Look at these first/);
+  assert.match(T.blockHTML(panel(), 1), /Look at these first/, 'without picks the old list stays');
+});
+
+test('AC-FPR-CHK: Codex findings are a checklist, ticked when their lines changed after the review, and say changed not fixed', () => {
+  const c = { status: 'reviewed', counts: { major: 1, minor: 1, unrated: 1 }, summary: 's', url: 'https://github.com/fde-program/ada-fork/pull/7', onEarlierCommit: true,
+    findings: [{ severity: 'major', path: 'src/intake.py', line: 40, text: 'Reads <all> into memory', changedSince: true },
+      { severity: 'unrated', path: 'src/q.py', line: 2, text: 'No priority one', changedSince: false },
+      { severity: 'minor', path: null, line: null, text: 'General note', changedSince: null }] };
+  const h = T.codexHTML(c);
+  assert.match(h, /<b>1<\/b> major <b>1<\/b> minor <b>1<\/b> without a priority/);
+  assert.match(h, /Codex reviewed an earlier commit\. Their fix commit came after it\./);
+  assert.match(h, /<summary>3 findings, 1 changed since the review<\/summary>/);
+  assert.match(h, /data-done="yes"><span class="cx-ck" aria-hidden="true"><svg/);
+  assert.match(h, /Reads &lt;all&gt; into memory/, 'Codex text escaped');
+  assert.match(h, /data-fp-jump="src\/intake\.py">intake\.py 40/);
+  assert.match(h, /Not changed yet/);
+  assert.doesNotMatch(h, /\bfixed\b/i);
+  assert.equal(T.findingsHTML({ findings: [] }), '');
+});
+
+test('AC-FPR-SRC: quality shows the change since round 1, and each Monday question shows its source and why', () => {
+  const qa = { scores: [{ metric: 'Readability', score: 8, why: 'Clear' }, { metric: 'Tests', score: 4, why: 'Few' }, { metric: 'Security', score: 6, why: 'ok' }] };
+  const r1 = { scores: [{ metric: 'Readability', score: 5 }, { metric: 'Tests', score: 6 }, { metric: 'Security', score: 6 }] };
+  const h = T.qualityHTML(qa, true, r1);
+  assert.match(h, /data-up="yes">Up 3 from round 1 \(5\)/);
+  assert.match(h, /data-up="no">Down 2 from round 1 \(6\)/);
+  assert.match(h, /Same as round 1/);
+  assert.doesNotMatch(T.qualityHTML(qa, true), /round 1/);
+  const d = panel();
+  assert.equal(T.srcWord({ kind: 'file', ref: 'src/intake/form.py', line: 40 }, d), 'form.py, line 40');
+  assert.equal(T.srcWord({ kind: 'ticket', ref: '1' }, d), 'the ticket “Validate <policy> number”');
+  assert.equal(T.srcWord({ kind: 'codex', ref: '2' }, d), 'Codex finding 2');
+  assert.equal(T.srcWord({ kind: 'score', ref: 'Tests' }, d), 'the Tests score');
+  const q = T.questionsHTML({ items: [{ text: 'Why check <it>?', about: 'How it works', source: { kind: 'ticket', ref: '1' }, why: 'Ticket asks <it>' }] }, false, '', d);
+  assert.match(q, /<span class="src"><b>From the ticket “Validate &lt;policy&gt; number”\.<\/b> Ticket asks &lt;it&gt;<\/span>/);
 });
