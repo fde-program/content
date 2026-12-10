@@ -285,6 +285,12 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .rt th, .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }
 .rt thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
 #ov-sec-h { white-space: normal; width: 9rem; min-width: 9rem; } /* a long section name wraps, so Pace stays on a phone screen */
+/* Phone: names wrap and cells tighten so the whole Pace cell ("2 days behind") shows without scrolling sideways. */
+@media (max-width: 639px) {
+  #ov-tbl th, #ov-tbl td { padding: 10px 8px; }
+  #ov-tbl tbody th { white-space: normal; }
+  #ov-sec-h { width: 7rem; min-width: 7rem; }
+}
 .rt tbody th { font-weight: 600; }
 .rt input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); }
 .rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; }
@@ -332,6 +338,9 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .ld .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px; }
 .ld .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 639px) { .ld .tabs { flex-wrap: wrap; overflow-x: visible; } } /* every tab shows on a phone; none is cut off, after the base .ld .tabs rule so it wins */
+/* The pop-up's heading takes focus only so a screen reader starts there; it is not a control, so no ring,
+   whether the pop-up opened from a roster name or a board circle. */
+.dk-dlg h2[tabindex="-1"]:focus { outline: none; }
 .ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
 .ld-blk { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
 .ld-blk h3 { font-size: var(--t-small); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }

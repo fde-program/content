@@ -78,7 +78,7 @@ test('Needs you names the furthest day opened, and keeps the old line without op
   assert.equal(tess.t, 'Hasn’t started');
   assert.equal(tess.d, 'Nothing opened yet');
   const old = D.reasons(learner({ name: 'Jonah Reyes', furthestDay: 1, lastActive: '2026-12-09' }), sch, t)[0];
-  assert.equal(old.d, 'On W1 D2, cohort on W1 D3', 'an older backend without daysOpened keeps the old wording');
+  assert.equal(old.d, 'Finished W1 D1, cohort on W1 D3', 'an older backend without daysOpened keeps the old wording');
 });
 
 test('roster ticks mark opened days as outlined and count them in the label', () => {

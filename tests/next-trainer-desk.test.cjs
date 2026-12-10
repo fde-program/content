@@ -390,3 +390,27 @@ test('AC-TDESK-NEED: Needs you is a mark on the circle; hover or focus shows the
   assert.doesNotMatch(D.learnerHTML(fine, null, 'overview', true), /ld-need/);
   delete globalThis.FDETrainerLeads;
 });
+
+test('AC-TDESK-NEED2: round 3 screenshot fixes: the behind reason agrees with its count, Escape hides the hover box, no focus ring on the pop-up heading, phone Pace cell fits (Dec 10)', () => {
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /doc\.addEventListener\("keydown", function \(e\) \{ if \(e\.key === "Escape" \|\| e\.key === "Esc"\) tipHide\(\); \}\);/);
+  assert.match(desk, /\n    tipEscape\(\);\n/, 'bind() wires Escape');
+  const css = read('next/trainer.css');
+  assert.match(css, /\.dk-dlg h2\[tabindex="-1"\]:focus \{ outline: none; \}/);
+  assert.match(css, /@media \(max-width: 639px\) \{\n  #ov-tbl th, #ov-tbl td \{ padding: 10px 8px; \}\n  #ov-tbl tbody th \{ white-space: normal; \}\n  #ov-sec-h \{ width: 7rem; min-width: 7rem; \}\n\}/);
+  assert.ok(css.indexOf('#ov-sec-h { width: 7rem') > css.indexOf('#ov-sec-h { white-space: normal'), 'the phone rule comes after the base rule, so it wins');
+  delete require.cache[require.resolve('../assets/js/trainer-desk.js')];
+  require('../assets/js/trainer-desk.js');
+  const D = globalThis.FDETrainerDesk._test;
+  globalThis.FDETrainerLeads = { forLearner: () => ({ changes: [], escalations: [], markers: [], scope: false }), urgent: () => false };
+  Object.assign(D.state, { cohorts: [{ slug: 'C12', label: 'Cohort 12', start: '2026-12-07', holidays: [] }], cohort: 'C12', today: '2026-12-11' });
+  const sch = D.schedule('2026-12-07', []), t = D.todayDay(sch);
+  assert.equal(t, 5);
+  const alex = { id: 'a'.repeat(32), name: 'Alex Example', role: 'learner', cohort: 'C12', furthestDay: 3, lastActive: '2026-12-11' };
+  const r = D.reasons(alex, sch, t)[0];
+  assert.equal(r.t, '2 days behind');
+  assert.equal(r.d, 'Finished W1 D3, cohort on W1 D5', 'D3 to D5 is the 2 days the count says');
+  const pct = { ...alex, furthestDay: 2, dayPct: { w01d3: 90 } };
+  assert.equal(D.reasons(pct, sch, t)[0].d, 'Finished W1 D3, cohort on W1 D5', 'a day at 80% or more counts, as in the pace math');
+  delete globalThis.FDETrainerLeads;
+});

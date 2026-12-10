@@ -386,6 +386,13 @@
      2+ class days, behind, flagged by the client lead or has a client scope change. This week's
      interview stays in the line under the board. */
   var RANK = { esc: 0, stuck: 1, scope: 2, behind: 3 };
+  /* "N days behind" is today's class day minus the last day that counts for pace (paceDay), as in the approved
+     day-pct and days-opened drafts ("2 days behind" with "Finished W1 D1" on Day 3). So the second line names
+     that last day, and the two agree: finished W1 D3, cohort on W1 D5 is 2 days. */
+  function behindWords(l, t) {
+    var f = paceDay(l);
+    return (f ? "Finished " + shortDay(f) : "None finished") + ", cohort on " + shortDay(t);
+  }
   function reasons(l, sch, t) {
     var p = pace(l, sch, t), r = [], ld = leadOf(l.id);
     if (ld.escalations.length) {
@@ -395,7 +402,7 @@
     // Second line names the furthest day opened when the overview has it (days-opened-draft.html, section 2).
     var ow = l.daysOpened == null ? "" : openedWords(l);
     if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: ow || (l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet") });
-    else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: ow || "On " + shortDay(Math.min(DAYS, (l.furthestDay || 0) + 1)) + ", cohort on " + shortDay(t) });
+    else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: ow || behindWords(l, t) });
     if (ld.scope) r.push({ k: "scope", icon: "scope", tone: "scope", t: "Client scope changed", d: ld.changes.length ? String(ld.changes[0].summary || "").slice(0, 140) : "Review it in their client lead", focus: ld.changes.length ? { change: ld.changes[0].change_id } : null });
     if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
     return r.sort(function (a, b) { return (RANK[a.k] == null ? 9 : RANK[a.k]) - (RANK[b.k] == null ? 9 : RANK[b.k]); });
@@ -412,7 +419,13 @@
     if (top < 8) top = r.bottom + 8;
     box.style.left = Math.round(left) + "px"; box.style.top = Math.round(top) + "px";
   }
-  function tipHide() { var box = document.getElementById("dk-tipbox"); if (box) box.hidden = true; }
+  function tipHide() { var doc = S.el && S.el.ownerDocument, box = doc && doc.getElementById ? doc.getElementById("dk-tipbox") : null; if (box) box.hidden = true; }
+  // Escape hides it without moving focus (WCAG 1.4.13), once for the page.
+  function tipEscape() {
+    var doc = S.el && S.el.ownerDocument;
+    if (S.tipEsc || !doc || !doc.addEventListener) return; S.tipEsc = true;
+    doc.addEventListener("keydown", function (e) { if (e.key === "Escape" || e.key === "Esc") tipHide(); });
+  }
 
   function bind() {
     var sel = S.el.querySelector("#dk-cohort");
@@ -429,6 +442,7 @@
       b.addEventListener("blur", tipHide);
       b.addEventListener("click", tipHide);
     });
+    tipEscape();
     var bn = S.el.querySelector("#dk-banner");
     if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
     S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
