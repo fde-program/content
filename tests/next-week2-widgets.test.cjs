@@ -63,7 +63,8 @@ function mount(cls, dataset = {}) {
   vm.runInNewContext(SRC, { document, Math, Array, Object, String, Number });
   return el;
 }
-const text = (h) => unesc(h.replace(/<[^>]+>/g, ""));
+// the visible words: tags removed until none are left (assertions match plain words, so entities stay as they are)
+const text = (h) => { let s = h, prev; do { prev = s; s = s.replace(/<[^>]*>/g, ""); } while (s !== prev); return s; };
 const drag = (input, v) => { input.value = String(v); input.fire("input"); };
 
 test("dimension dial shows absolute storage that changes with corpus size, not 100% and 100%", () => {
