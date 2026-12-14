@@ -204,7 +204,7 @@
   var D = null;          // the document
   var S = {
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
-    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0
+    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0
   };
   var typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
@@ -861,13 +861,18 @@
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   /* -> { ok, status, body } and never throws. */
+  /* The newest open week, sent with every call. The server reads it only for trainers and practice testers
+     (fde-backend src/leads/index.js:82) and ignores it for learners, whose week comes from their cohort's first
+     class day. Without it a trainer's page opens on the newest open week, then the server's answer (week 1, since a
+     trainer login has no cohort date) shrinks the switcher back to Week 1 (Dec 14). */
+  function weekParam(path) { return S.ask ? (path.indexOf("?") < 0 ? "?" : "&") + "week=" + S.ask : ""; }
   async function call(path, payload, retried) {
     if (!run()) return { ok: false, status: 0, body: null };
     var t = await token(retried);
     if (!t) return { ok: false, status: 401, body: null };
     var res;
     try {
-      res = await root.fetch(run() + path, {
+      res = await root.fetch(run() + path + weekParam(path), {
         method: payload ? "POST" : "GET",
         headers: Object.assign({ authorization: "Bearer " + t }, payload ? { "content-type": "application/json" } : {}),
         body: payload ? JSON.stringify(payload) : undefined
@@ -1501,7 +1506,7 @@
     if (!ws || !$(".cl-tabs")) return false;
     REACT = store(KEYS.reacts) || {}; DRAFTS = store(KEYS.drafts) || {}; CHECK = store(KEYS.check) || {};
     var ow = Array.isArray(root.FDE_OPEN_WEEKS) && root.FDE_OPEN_WEEKS.length ? root.FDE_OPEN_WEEKS.map(Number) : [1];
-    S.open = ow; S.want = wantedWeek(root.location && root.location.search);
+    S.open = ow; S.ask = Math.max.apply(null, ow); S.want = wantedWeek(root.location && root.location.search);
     S.sel = ow.indexOf(S.want) >= 0 ? S.want : Math.max.apply(null, ow);
     ws.replaceChildren(
       h("nav", { class: "sim-rail", "aria-labelledby": "sim-rail-h" }, [h("h3", { class: "vh", id: "sim-rail-h", text: "Conversations and email" }),
@@ -1526,7 +1531,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords, shortDay: shortDay, ticketRows: ticketRows, deadlines: deadlines,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, state: S
     }
   };
   if (root.document) {
