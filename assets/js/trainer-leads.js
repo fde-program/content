@@ -101,6 +101,25 @@
     });
     return t;
   }
+  /* Dec 10 (Charles: "when I go to molly's client lead page I see 0 of 0 signed off"): since
+     fde-backend PR 66 tickets are signed off as verdicts (lead_ticket_review), not as lead items, so
+     tickets() above counts 0 for every learner. The panel now reads the same verdict counts as the
+     roster's "Tickets, week N" column: GET /trainer/ticket-counts (src/desk-hide.js), this learner's
+     row. Only verdicts already shown to the learner are counted (visible_at), as on the roster. */
+  function verdictRow(data, id) {
+    var rows = data && Array.isArray(data.learners) ? data.learners : null;
+    if (!rows) return null;
+    var want = String(id || "").toLowerCase();
+    var r = rows.find(function (x) { return x && String(x.id || "").toLowerCase() === want; });
+    if (!r) return { reviewed: 0, approved: 0, sentBack: 0 };
+    var n = function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; };
+    return { reviewed: n(r.reviewed), approved: n(r.approved), sentBack: n(r.sentBack) };
+  }
+  function ticketTiles(items, week, verdicts) {
+    if (verdicts) return [["Tickets reviewed", String(verdicts.reviewed)], ["Signed off", verdicts.approved + " of " + verdicts.reviewed]];
+    var t = tickets(items, week); /* an older backend with no ticket-counts route */
+    return [["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]];
+  }
   /* The lead's first name by week, as fde-backend src/leads/clients.js clientForWeek:
      weeks 1-5 Juniper Vale (Dana Whitfield), 6-10 Morrowfield (Marcus Ibarra). */
   function leadName(week) { return Number(week) <= 5 ? "Dana" : "Marcus"; }
@@ -129,6 +148,19 @@
     if (err === "bad_link" || err === "link_too_long") return "The link must be an https link or a page on this site like /weeks/w01/.";
     if (st === 404) return "Not found. It may have been removed, or it's outside your cohorts.";
     return fallback;
+  }
+
+  /* Review tickets again: the server's own sentence for a refusal, else the usual wording. */
+  function reviewAgainWord(res) {
+    var d = res && res.data;
+    if (d && typeof d.message === "string" && d.message && d.message.length < 200) return d.message + " Nothing changed.";
+    return failWord(res, "That didn't run. Nothing changed.");
+  }
+  function reviewAgainDone(d, lead) {
+    var n = d && typeof d.ticketReviews === "number" ? d.ticketReviews : 0;
+    var v = n === 1 ? "1 verdict" : n + " verdicts";
+    if (d && d.held) return lead + "'s reply was held for review, so the learner gets no message. " + v + " saved.";
+    return v + " saved. " + lead + "'s reply lands like an email, in 30 to 60 minutes.";
   }
 
   async function call(api, path, body) {
@@ -202,8 +234,15 @@
         if (typeof opts.onData === "function") opts.onData(null);
         return;
       }
-      draw(res.data || {});
-      if (typeof opts.onData === "function") opts.onData(res.data || {});
+      var d = res.data || {};
+      var wk = counts(d, opts.week).week, cohort = d.learner && d.learner.cohort;
+      d.verdicts = null;
+      if (wk && cohort) {
+        var tc = await call(api, "/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(wk));
+        if (tc && tc.ok) d.verdicts = verdictRow(tc.data, id);
+      }
+      draw(d);
+      if (typeof opts.onData === "function") opts.onData(d);
     }
 
     /* The client lead block, D look (trainer-additions.html section 2; learner-panel-draft.html,
@@ -238,9 +277,8 @@
       blk.appendChild(top);
 
       /* counts (draft: Messages this week, Emails this week, Tickets sent, Signed off x of y) */
-      var t = tickets(items, c.week);
       var kv = el(doc, "dl", "kv");
-      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)], ["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]].forEach(function (p) {
+      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)]].concat(ticketTiles(items, c.week, d.verdicts)).forEach(function (p) {
         var w = el(doc, "div"); w.append(el(doc, "dt", "", p[0]), el(doc, "dd", "num", p[1])); kv.appendChild(w);
       });
       blk.appendChild(kv);
@@ -255,6 +293,35 @@
       pb.addEventListener("click", function () { act("/trainer/leads/pause", { id: id, paused: !paused }, paused ? "The lead is answering again." : "The lead is paused.", pb); });
       pr.append(pw, pb);
       blk.appendChild(pr);
+
+      /* review tickets again (fde-backend PR 101, Dec 10): the lead answers the learner's newest ticket email
+         again, reading their fork, and saves verdicts. Runs once per email; the server refuses everything else. */
+      /* Only Week 1 has the lead review tickets; from Week 2 a stakeholder does, and the server refuses. */
+      if (Number(c.week) === 1) {
+      var ln = leadName(c.week);
+      var rr = el(doc, "div", "row-acts tl-pause");
+      var rw = el(doc, "p", "tl-pause-w", "Ask " + ln + " to review " + name + "'s newest ticket email again, or the rest: every ticket in their folder with no verdict yet. Any reply lands like an email.");
+      /* folder: true (fde-backend, Dec 10): the newest email that links the whole ticket folder, skipping tickets
+         that already have a verdict. Refused once every ticket has one. */
+      var reviewBtn = function (label, folder, ask) {
+        var b = btn(null, label);
+        b.addEventListener("click", async function () {
+          var w = doc.defaultView;
+          if (w && typeof w.confirm === "function" && !w.confirm(ask)) return;
+          b.disabled = true;
+          say("Asking " + ln + "…");
+          var res = await call(api, "/trainer/leads/review-tickets", folder ? { id: id, folder: true } : { id: id });
+          if (!res.ok) { say(reviewAgainWord(res), "bad"); b.disabled = false; return; }
+          say(reviewAgainDone(res.data, ln), "good");
+          await load(true);
+        });
+        return b;
+      };
+      var rb = reviewBtn("Review tickets again", false, ln + " will read " + name + "'s newest ticket email and fork again, and " + name + " will see the verdicts. Go ahead?");
+      var rb2 = reviewBtn("Review the rest", true, ln + " will read " + name + "'s ticket folder email and fork again and review only tickets with no verdict yet. " + name + " will see the verdicts. Go ahead?");
+      rr.append(rw, rb, rb2);
+      blk.appendChild(rr);
+      }
 
       /* open escalations: the reason and the system's own line, never a message */
       var openEsc = escs.filter(function (e) { return e && e.status === "open"; });
@@ -526,6 +593,6 @@
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
     counts: counts,
-    _test: { counts: counts, summarize: summarize, tickets: tickets, leadName: leadName, bannerLink: bannerLink, failWord: failWord, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
+    _test: { counts: counts, summarize: summarize, tickets: tickets, verdictRow: verdictRow, ticketTiles: ticketTiles, leadName: leadName, bannerLink: bannerLink, failWord: failWord, reviewAgainWord: reviewAgainWord, reviewAgainDone: reviewAgainDone, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);

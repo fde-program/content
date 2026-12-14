@@ -1,7 +1,7 @@
 // Week 1's daily deliverables follow the week's rhythm and the client's ask (Charles, Dec 7):
 // Monday plan and break the ask down, tickets to Dana by email by Tuesday (Week 1 is light: her read is a
 // first pass, approval optional; stakeholders start in Week 2), Wednesday and Thursday build, Friday the
-// pull request to the fork's main by 11:59 PM, demoed on Monday. Dana answers in chat right away; her
+// pull request to the fork's main by noon, Codex fixes by about 2 PM, demoed on Monday at 10:30 AM (Charles, Dec 10). Dana answers in chat right away; her
 // emails arrive 30 to 60 minutes later (fde-backend src/leads/graph.js:131-133).
 const test = require("node:test");
 const assert = require("node:assert");
@@ -38,8 +38,9 @@ test("AC-W1RHY-2: the Project lines land on the right days of the rhythm", () =>
   assert.match(l2, /approval is optional/);
   assert.match(l3, /build the quick demo/);
   assert.match(l4, /honest read of the system/);
-  assert.match(l5, /pull request to your fork's main by 11:59 PM/);
-  assert.match(l5, /demo it on Monday/);
+  assert.match(l5, /pull request to your fork's main by noon/);
+  assert.match(l5, /your fixes are due by about 2 PM/);
+  assert.match(l5, /demo it on Monday at 10:30 AM/);
   // nothing the client never asked for, and no ticket step outside Monday-Tuesday
   for (const l of [l3, l4, l5]) assert.doesNotMatch(l, /email your tickets/);
 });

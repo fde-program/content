@@ -234,7 +234,7 @@
     { target: "#pg-tiles", title: "Your totals", text: "Days finished, weekly PRs merged to your fork's main, your tickets done, and today's AI use." },
     { target: "#pg-sections", title: "Sections", text: "Days finished in each of the program's six sections, and the day you're on." },
     { target: "#pg-report", title: "Your weekly report", text: "What to focus on next week and your action items, from your latest weekly report." },
-    { target: "#pg-weeks", title: "Week by week", text: "Each week's PR to main, which is due Friday at 11:59 PM, your tickets done and your AI requests." },
+    { target: "#pg-weeks", title: "Week by week", text: "Each week's PR to main, which is due Friday at noon, your tickets done and your AI requests." },
     { target: "#pg-ai", title: "AI use today", text: "Today's AI use against your daily limit. It resets at midnight Eastern." },
     { target: "#pg-cert", title: "Certification", text: "The cloud you picked and the certification that goes with it. Change it here." },
     { target: function () { return D.querySelector(".id-badge .av-btn"); }, title: "Come back any time", text: "Open Your progress from your avatar menu." }

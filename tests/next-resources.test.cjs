@@ -285,7 +285,7 @@ test("no page in next/ is cut short: Delivery track carries the full week and th
   }
   const html = read("delivery-track.html");
   for (const w of ["8", "9", "10"]) assert.match(html, new RegExp('<div class="rx-layer" data-from="' + w + '">'), "Week " + w + " layer is on the page");
-  assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due by 11:59 PM/, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
+  assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due at noon\. Codex reviews it then, and your fixes are due by about 2 PM\./, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
   assert.doesNotMatch(html, /personas\//, "no trainer-only paths on a learner page");
 });
 

@@ -195,24 +195,27 @@ test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit l
   assert.equal(handled.length, 2, 'the trainer can still close each one');
 });
 
-test('AC-TL-TABS: the learner dialog opens on Overview or Client work, and the lead lives in Client work', () => {
+test('AC-TL-TABS: the learner dialog opens on Overview, Client work or Client lead; Client work is the PR review alone, the lead lives in Client lead (Charles, Dec 10)', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
   const over = D.learnerHTML(l, null, 'overview', true);
   assert.match(over, /role="tablist"/);
-  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Overview</);
+  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Quick view</);
   assert.match(over, /role="tab"[^>]*data-tab="work"[^>]*aria-selected="false"[^>]*>Client work</);
+  assert.match(over, /role="tab"[^>]*data-tab="lead"[^>]*aria-selected="false"[^>]*>Client lead</);
   assert.match(over, /id="dk-tab-overview"[^>]*role="tabpanel"/);
   assert.match(over, /id="dk-tab-work"[^>]*role="tabpanel"[^>]*hidden/);
   const work = D.learnerHTML(l, null, 'work', true);
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
-  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'));
-  assert.ok(workPanel.includes('id="dk-lead"'), 'the lead box sits in Client work');
-  assert.ok(workPanel.includes('Their repo'), 'Their repo sits in Client work (mockup d/trainer.js)');
-  assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work (friday-pr-review draft)');
+  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'), work.indexOf('id="dk-tab-lead"'));
+  assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work');
+  assert.ok(!workPanel.includes('id="dk-lead"') && !workPanel.includes('Their repo'), 'nothing else sits in Client work, so nothing jumps when the review loads');
+  const leadPanel = work.slice(work.indexOf('id="dk-tab-lead"'), work.indexOf('id="dk-tab-ai"'));
+  assert.ok(leadPanel.includes('id="dk-lead"'), 'the lead box sits in Client lead');
+  assert.ok(leadPanel.includes('Their repo'), 'Their repo sits in Client lead');
   assert.ok(!workPanel.includes('Weekly code review'), 'the old code review slot is gone; Codex sits inside the PR review');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
-  assert.equal(D.tabFor({ change: C }), 'work');
+  assert.equal(D.tabFor({ change: C }), 'lead', 'a bell link about a scope change opens on the lead box');
   assert.equal(D.tabFor(null), 'overview');
 });
 
@@ -235,4 +238,53 @@ test('AC-TL-FOCUS: closing the learner dialog returns focus to that learner even
   assert.equal(D.returnTo({ isConnected: false, focus() {} }, deskEl, A), fresh, 'the redrawn button for that learner');
   assert.equal(asked, '[data-open="' + A + '"]');
   assert.equal(D.returnTo(null, deskEl, 'not-an-id"]'), null, 'no selector built from a bad id');
+});
+
+test('review tickets again: the server refusal is shown as written, and the result says what the learner gets', () => {
+  const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
+  assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'already_reviewed', message: 'A ticket verdict was already saved after their newest email.' } }), 'A ticket verdict was already saved after their newest email. Nothing changed.');
+  assert.match(t.reviewAgainWord({ status: 0, data: null }), /unavailable/);
+  assert.equal(t.reviewAgainWord({ status: 500, data: null }), "That didn't run. Nothing changed.");
+  assert.equal(t.reviewAgainDone({ ticketReviews: 6, held: 'brief' }, 'Dana'), "Dana's reply was held for review, so the learner gets no message. 6 verdicts saved.");
+  assert.equal(t.reviewAgainDone({ ticketReviews: 1, held: null }, 'Dana'), '1 verdict saved. Dana\'s reply lands like an email, in 30 to 60 minutes.');
+});
+
+test('review tickets again: a Week 1 button beside Pause, behind a confirm, calling the trainer route with the learner id', () => {
+  const src = read('assets/js/trainer-leads.js');
+  assert.match(src, /if \(Number\(c\.week\) === 1\) \{/);
+  assert.match(src, /reviewBtn\("Review tickets again", false,/);
+  assert.match(src, /w\.confirm\(ask\)/);
+  assert.match(src, /call\(api, "\/trainer\/leads\/review-tickets", folder \? \{ id: id, folder: true \} : \{ id: id \}\)/);
+});
+
+test('review the rest: a second Week 1 button that sends folder: true behind its own confirm', () => {
+  const src = read('assets/js/trainer-leads.js');
+  assert.match(src, /reviewBtn\("Review the rest", true, ln \+ " will read "/);
+  assert.match(src, /rr\.append\(rw, rb, rb2\)/);
+  const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
+  assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'all_reviewed', message: 'Every ticket in their folder already has a verdict.' } }), 'Every ticket in their folder already has a verdict. Nothing changed.');
+});
+
+test('AC-TL-VERDICTS: Signed off counts the ticket verdicts the roster counts, not old lead items (Charles, Dec 10)', async () => {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  const t = L._test;
+  // A learner with 6 verdicts this week, one sent back, and no lead items: was "0 of 0".
+  const seen = [];
+  const api = async (p) => {
+    seen.push(p);
+    if (p.startsWith('/trainer/ticket-counts')) return ok({ week: 2, learners: [{ id: B, reviewed: 1, approved: 1, sentBack: 0 }, { id: A.toUpperCase(), reviewed: 6, approved: 5, sentBack: 1 }] });
+    return ok(leadData({ items: [], learner: { id: A, name: 'Synthetic Learner Alpha', cohort: 'c12' } }));
+  };
+  const doc = fakeDoc(), box = doc.createElement('div');
+  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
+  const text = allText(box);
+  assert.match(text, /Tickets reviewed\s*6/);
+  assert.match(text, /Signed off\s*5 of 6/);
+  assert.ok(!/0 of 0/.test(text), 'no 0 of 0');
+  assert.ok(seen.includes('/trainer/ticket-counts?cohort=c12&week=2'), seen.join(' | '));
+  // A learner the route doesn't list has no verdicts yet; a failed or old route falls back to lead items.
+  assert.deepEqual({ ...t.verdictRow({ learners: [] }, A) }, { reviewed: 0, approved: 0, sentBack: 0 });
+  assert.equal(t.verdictRow({ ok: false }, A), null);
+  assert.equal(JSON.stringify(t.ticketTiles(leadData().items, 2, null)), JSON.stringify([['Tickets sent', '2'], ['Signed off', '1 of 2']]));
+  assert.equal(JSON.stringify(t.ticketTiles([], 2, { reviewed: 6, approved: 5, sentBack: 1 })), JSON.stringify([['Tickets reviewed', '6'], ['Signed off', '5 of 6']]));
 });

@@ -53,7 +53,7 @@
       { t: "Embeddings + vector stores", s: "dimensionality · pgvector/Chroma/Pinecone", href: "weeks/w02/w02d2.html" },
       { t: "Retrieval strategies", s: "dense · sparse · hybrid · re-ranking", href: "weeks/w02/w02d3.html" },
       { t: "RAG evaluation", s: "faithfulness · recall · failure modes", href: "weeks/w02/w02d4.html" },
-      { t: "E2E RAG + evidence readout", s: "harness submission · skills retro · two-audience delivery", star: true, href: "weeks/w02/w02d5.html" } ] },
+      { t: "E2E RAG + results readout", s: "harness submission · skills retro · two-audience delivery", star: true, href: "weeks/w02/w02d5.html" } ] },
     { w: 3, phase: "agent", title: "Single-Agent Design & Memory", days: [
       { t: "Agent architectures + ReAct loop", s: "tool-calling agents · provider-native tool use", href: "weeks/w03/w03d1.html" },
       { t: "Tools & MCP", s: "Model Context Protocol · tool/context interface", href: "weeks/w03/w03d2.html" },

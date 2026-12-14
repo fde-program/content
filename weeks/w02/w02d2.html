@@ -47,7 +47,7 @@
         Four small choices made here set retrieval quality, speed, memory and the monthly bill: how long the vector is,
         how you measure closeness, how you index, and where you store it. Get them right and RAG works. Get them wrong
         and no amount of prompt tuning saves you.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: record the selected embedding dimensions, distance metric, index shape, metadata fields, and cost/quality rationale for the synthetic corpus.</p></aside>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: record the selected embedding dimensions, distance metric, index shape, metadata fields, and cost/quality rationale for the policy documents.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Select embedding dimensions, similarity, index, and storage for the synthetic corpus.</p><details><summary>Check your reasoning</summary><p>The dimensions must fit the chosen index; measure recall, latency, and storage instead of assuming bigger is better.</p></details></section></noscript>
       </div>
@@ -123,7 +123,8 @@
         </details>
         <details class="deep" data-core="optional">
           <summary>Practice: drag the dimension dial</summary>
-        <p><em>Drag the dial to see what each Titan V2 size keeps in accuracy and saves in storage.</em></p>
+        <p><em>Pick a corpus size, then drag the dial. Watch what each Titan V2 size saves in storage and costs in
+        accuracy, and at what scale shrinking is worth it.</em></p>
         <div class="ix-dims"></div>
         </details>
         <button class="code-cta" type="button" data-modal="code-d2"><span class="cc-ico">&lt;/&gt;</span> See the production code <span class="cc-meta">· embed.py</span></button>
@@ -205,7 +206,7 @@
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">Choice 4 · where it lives</div>
         <h2>Three stores you'll meet: pgvector, Chroma and Pinecone</h2>
-        <p><strong>pgvector</strong> (current release 0.8.7) is an extension that puts vectors <em>inside
+        <p><strong>pgvector</strong> (current release 1.0.0) is an extension that puts vectors <em>inside
         Postgres</em>. Your embeddings sit next to your relational data, with no extra service to run, and you get both
         HNSW and IVFFlat indexes.</p>
         <p><strong>Chroma</strong> is a developer-friendly store with a simple collections API, and it is the program's
@@ -349,11 +350,10 @@ CREATE INDEX ON chunks USING hnsw (embedding vector_cosine_ops);
         <p>Day 3 builds on this: dense versus sparse, fusing their results, and re-ranking. All of it runs on the
         geometry you set up today.</p>
         <details class="deep" data-core="optional">
-          <summary>Practice: hybrid on a part number, and metrics side by side</summary>
-        <p><em>Try these to watch dense search miss a part number that hybrid finds, then see one pair of phrases scored
-        by all three metrics.</em></p>
+          <summary>Practice: hybrid on a part number</summary>
+        <p><em>Run the exact part number, then the reworded question. Each single search misses one of them; hybrid finds
+        both.</em></p>
         <div class="ix-retrieve" data-scenario="partno" data-mode="hybrid"></div>
-        <div class="ix-sim" data-mode="metric"></div>
         </details>
 
         <div class="callout mindset" data-core="optional">
@@ -480,7 +480,7 @@ window.DIAGRAM = {
 
     // vector stores + the limit gotcha
     { id:"store", step:6, x:28, y:412, w:458, h:78, label:"VECTOR STORES\npgvector  ·  Chroma  ·  Pinecone",
-      detail:"pgvector 0.8.7 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit. Use halfvec (4,000) or shorten." },
+      detail:"pgvector 1.0.0 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit. Use halfvec (4,000) or shorten." },
 
     // hybrid
     { id:"sparse", step:7, x:28, y:506, w:458, h:62, label:"SPARSE + DENSE = HYBRID   (sparse -> dotproduct)",

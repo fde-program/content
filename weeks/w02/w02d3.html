@@ -103,7 +103,7 @@
         system is keyword search in disguise.</p>
         <p>So normalize and weight both signals before production. The common control is an <strong>alpha convex
         combination</strong>. Scale both into a comparable range, then compute <code>alpha · dense + (1 − alpha) ·
-        sparse</code>, where alpha runs from 0 (pure sparse) to 1 (pure dense). Three defaults are worth knowing.</p>
+        sparse</code>, where alpha runs from 0 (pure sparse) to 1 (pure dense). Pinecone suggests three starting values, and says there is no universal best value.</p>
         <ul>
           <li><strong>alpha ≈ 0.75</strong> for natural-language questions, to lean on meaning.</li>
           <li><strong>alpha ≈ 0.5</strong> to weight both evenly.</li>
@@ -134,7 +134,8 @@
         <p>The switch can be cheap. A lightweight classifier, or even a regex that spots ID-shaped queries, can pick alpha
         per request: "reset my password" rides high alpha, while "TS-4471" drops toward sparse. That is reading the query
         and spending your retrieval budget where the signal is.</p>
-        <p>Slide alpha between sparse and dense on a sample query and watch the ranking change.</p>
+        <p>Slide alpha and switch between the exact and reworded queries. Find the band where both put the right chunk
+        first, and see which query breaks outside it.</p>
         <div class="ix-retrieve" data-scenario="apikey" data-mode="alpha"></div>
         </div>
       </details>
@@ -148,8 +149,9 @@
         dense and #3 by sparse scores high; one that a single retriever ranked far down adds little.</p>
         <p>The point is that <strong>rank has no units</strong>. RRF never looks at how big a BM25 score or a cosine
         similarity is, only at the order each retriever produced. So it is <strong>robust to incompatible score
-        scales</strong>, the exact problem that breaks naive score-summing. Weaviate makes it the default hybrid fusion,
-        <code>rankedFusion</code>, with the score-based <code>relativeScoreFusion</code> as the alternative.</p>
+        scales</strong>, the exact problem that breaks naive score-summing. Weaviate offers it as
+        <code>rankedFusion</code>. Since Weaviate 1.24 the default is the score-based <code>relativeScoreFusion</code>,
+        so set <code>rankedFusion</code> explicitly when you want RRF.</p>
       </section>
 
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
@@ -254,8 +256,9 @@
         <p>Version 0.8.0 added <strong>iterative index scans</strong>. When <code>WHERE</code>-clause filters reject most of
         the nearest rows, the scan keeps going until enough rows pass, instead of returning too few. That fixes the classic
         "my metadata filter starved the vector search" bug.</p>
-        <p>Check the version when a client says they are current. The stable release as of December 2026 is
-        <strong>0.8.7</strong>, so a "we're on a current version" claim should point past 0.8.0.</p>
+        <p>Check the version when a client says they are current. The current release is <strong>1.0.0</strong>
+        (December 8, 2026), which turns iterative scans on by default for HNSW. Before 1.0 you had to enable them, so
+        a client on 0.8.x should check that setting.</p>
         </div>
       </details>
 
@@ -349,14 +352,14 @@
       <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
         <h2>Sources &amp; deeper dive</h2>
         <ul>
-          <li><a href="https://docs.pinecone.io/guides/search/hybrid-search" target="_blank" rel="noopener">Pinecone: Hybrid search</a>: why dense and sparse are complementary, the BM25 normalization trap, and the alpha convex-combination defaults (0.75 / 0.5 / 0.25).</li>
+          <li><a href="https://docs.pinecone.io/guides/legacy/vectors-api/hybrid-search-single-index" target="_blank" rel="noopener">Pinecone: Hybrid search with a single index (legacy guide)</a>: the alpha convex combination and its recommended starting values (0.75 / 0.5 / 0.25). Pinecone's current hybrid guide no longer uses alpha.</li>
           <li><a href="https://weaviate.io/blog/hybrid-search-explained" target="_blank" rel="noopener">Weaviate: Hybrid Search Explained</a>: the "Alaskan Pollock" example, and RRF (<code>rankedFusion</code>) vs <code>relativeScoreFusion</code>.</li>
           <li><a href="https://qdrant.tech/articles/hybrid-search/" target="_blank" rel="noopener">Qdrant: Hybrid Search with Reranking</a>: the two-stage "hybrid boosts recall; reranking restores precision" pattern and ColBERT late-interaction reranking.</li>
           <li><a href="https://docs.cohere.com/changelog/rerank-v3.5" target="_blank" rel="noopener">Cohere: Announcing Rerank-v3.5</a>: cross-encoder reranker, 4096-token context, SOTA on BEIR and multilingual retrieval.</li>
           <li><a href="https://www.pinecone.io/blog/cascading-retrieval/" target="_blank" rel="noopener">Pinecone: Introducing cascading retrieval</a>: dense + sparse in parallel then rerank; up to 48% (avg 24%) improvement over dense-only.</li>
           <li><a href="https://www.postgresql.org/about/news/pgvector-080-released-2952/" target="_blank" rel="noopener">PostgreSQL: pgvector 0.8.0 Released</a>: iterative index scans that prevent over-filtering under <code>WHERE</code>-clause filters.</li>
           <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: README</a>: the <code>sparsevec</code> and <code>halfvec</code> types enabling dense + sparse columns in one Postgres table.</li>
-          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector: CHANGELOG</a>: release history; current stable is 0.8.7 (2026-10-01).</li>
+          <li><a href="https://github.com/pgvector/pgvector/blob/master/CHANGELOG.md" target="_blank" rel="noopener">pgvector: CHANGELOG</a>: release history; current release is 1.0.0 (2026-12-08), which enables iterative index scans by default for HNSW.</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html" target="_blank" rel="noopener">AWS: Configure and customize queries and response generation</a>: the HYBRID / SEMANTIC search type, the stores that support hybrid, and rerankers in knowledge base queries (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-setup.html" target="_blank" rel="noopener">AWS: Prerequisites for using a vector store you created for a knowledge base</a>: the Aurora HNSW and full-text (GIN) indexes behind hybrid search (accessed 2026-10-14).</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/rerank.html" target="_blank" rel="noopener">AWS: Improve the relevance of query responses with a reranker model</a>: the Rerank operation and reranking inside Retrieve / RetrieveAndGenerate (accessed 2026-10-14).</li>
@@ -451,7 +454,7 @@ window.DIAGRAM = {
     { id:"fuse", step:3, x:70, y:190, w:360, h:50, label:"FUSE  ·  normalize first!\nalpha · dense + (1−alpha) · sparse",
       detail:"BM25 scores aren't normalized to the dense 0–1 range, so a raw sum lets sparse dominate. Normalize, then weight: alpha≈0.75 favors natural-language meaning, 0.5 balances, ≈0.25 favors keyword-specific queries (SKUs, IDs, named entities)." },
     { id:"rrf", step:4, x:70, y:252, w:360, h:46, label:"…or RRF  ·  Σ 1/(k+rank)  ·  scale-robust",
-      detail:"Reciprocal Rank Fusion combines ranked lists by summing reciprocal ranks, never raw scores — so it shrugs off incompatible BM25 vs cosine scales. Weaviate's default rankedFusion; relativeScoreFusion is the score-based alternative." },
+      detail:"Reciprocal Rank Fusion combines ranked lists by summing reciprocal ranks, never raw scores, so it shrugs off incompatible BM25 vs cosine scales. Weaviate calls it rankedFusion; its default since 1.24 is the score-based relativeScoreFusion." },
 
     // stage 1 output: wide candidate set
     { id:"cand", step:5, x:110, y:320, w:280, h:56, label:"WIDE candidate set  (~100 + 100)\nSTAGE 1 — high RECALL",
@@ -466,7 +469,7 @@ window.DIAGRAM = {
     { id:"colbert", step:7, x:14, y:556, w:224, h:80, label:"Late interaction (ColBERT)\nper-token emb · MaxSim\nrerank stage",
       detail:"ColBERT stores per-token embeddings and scores with MaxSim (best doc token per query token, summed) — recovers nuance a single vector flattens. Heavy to store, so used as a rerank stage: retrieve cheap, rerank with late interaction (Qdrant)." },
     { id:"pg", step:7, x:262, y:556, w:224, h:80, label:"pgvector native hybrid\nvector + sparsevec columns\n(0.8.0 iterative scans)",
-      detail:"pgvector's sparsevec (and halfvec) types — both from 0.7.0 — let dense + sparse columns live in one Postgres table. 0.8.0 added iterative index scans that prevent over-filtering under WHERE clauses. Current stable: 0.8.7." }
+      detail:"pgvector's sparsevec (and halfvec) types — both from 0.7.0 — let dense + sparse columns live in one Postgres table. 0.8.0 added iterative index scans that prevent over-filtering under WHERE clauses. Current release: 1.0.0 (iterative scans on by default for HNSW)." }
   ],
   edges: [
     { id:"e_qd", step:1, from:"query", to:"dense",  label:"semantic", lx:-8 },
@@ -514,7 +517,7 @@ window.QUIZ = {
     { type: "tf",
       stem: "Reciprocal Rank Fusion (RRF) combines retrievers by summing their raw relevance scores.",
       answer: false,
-      explain: "No. RRF sums reciprocal ranks (Σ 1/(k+rank)), not raw scores. Using rank instead of magnitude is exactly what makes it robust to incompatible score scales between BM25 and dense retrieval. It's Weaviate's default rankedFusion." },
+      explain: "No. RRF sums reciprocal ranks (Σ 1/(k+rank)), not raw scores. Using rank instead of magnitude is exactly what makes it robust to incompatible score scales between BM25 and dense retrieval. Weaviate offers it as rankedFusion." },
     { type: "mcq",
       stem: "In the standard two-stage pipeline, which statements are true? (select all that apply)",
       options: [

@@ -3,9 +3,9 @@
    search panels of the current site are left out because the new site calls no backend from a lesson.
    Each demo is declared by markup and set up on load:
      <div class="ix-chunk" data-overlap="1" data-strategy="1"></div>    where a split lands, and what overlap recovers
-     <div class="ix-sim" data-mode="dims|metric"></div>                  similarity and the choice of metric
+     <div class="ix-sim" data-mode="dims"></div>                         cut the vector, watch the right match lose its margin
      <div class="ix-retrieve" data-scenario="apikey|partno" data-mode="hybrid|alpha|rerank|biencoder"></div>
-     <div class="ix-dims"></div>                                         vector size against recall and storage
+     <div class="ix-dims"></div>                                         vector size against accuracy and storage, by corpus size
      <div class="ix-precision"></div>                                    context precision at k
      <div class="ix-faith" data-scenario="refund"></div>                 faithfulness, claim by claim
      <div class="ix-ragas"></div>                                        a scorecard split by retrieval and generation
@@ -16,12 +16,11 @@
   const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
   const norm = (a) => Math.sqrt(dot(a, a));
   const cosine = (a, b) => { const d = norm(a) * norm(b); return d ? dot(a, b) / d : 0; };
-  const l2 = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) * (x - b[i]), 0));
 
   /* ---------- 1. CHUNK SPLITTER ------------------------------------------ */
   // A real (small) recursive/fixed splitter over a baked document. Shows where
-  // each strategy cuts, and — with overlap on — how a fact split across a
-  // boundary is recovered once overlap is large enough.
+  // each strategy cuts, whether the retry fact survives in one chunk, and what
+  // overlap costs in repeated text.
   const SAMPLE_DOC =
     "A retry is attempted with exponential backoff. The base delay doubles each " +
     "attempt and is capped at eight seconds. The maximum retry count is 5, after " +
@@ -48,29 +47,30 @@
     if (cur.trim()) chunks.push(cur.trim());
     return chunks;
   }
+  // the fact a question will ask about; it has to land whole in one chunk.
+  const FACT = "maximum retry count is 5, after which the job is marked failed";
 
   function chunkWidget(elist) {
     elist.forEach(el => {
-      const doc = el.dataset.doc && el.dataset.doc !== "sample" ? el.dataset.doc : SAMPLE_DOC;
+      const custom = el.dataset.doc && el.dataset.doc !== "sample";
+      const doc = custom ? el.dataset.doc : SAMPLE_DOC;
       const showStrat = el.dataset.strategy !== "0";
       const showOverlap = el.dataset.overlap !== "0";
+      let strat = 0; // Fixed first: it is the split that can cut the fact, and the tab below says so.
       el.innerHTML =
         `<p class="demo-k">Try it <span>chunk the document · watch the boundaries move</span></p>` +
         (showStrat ? `<div class="rag-tabs" role="group" aria-label="Splitting strategy">${["Fixed", "Recursive"].map((s, i) =>
-          `<button type="button" class="chip rag-tab${i === 1 ? " on" : ""}" aria-pressed="${i === 1}" data-s="${i}">${s}</button>`).join("")}</div>` : "") +
+          `<button type="button" class="chip rag-tab${i === strat ? " on" : ""}" aria-pressed="${i === strat}" data-s="${i}">${s}</button>`).join("")}</div>` : "") +
         `<div class="ix-grid rag-controls">` +
         `<label>chunk size (chars) <b class="cz-v">160</b><input class="demo-range ix-range cz" type="range" min="60" max="300" value="160"></label>` +
         (showOverlap ? `<label>overlap (chars) <b class="ov-v">0</b><input class="demo-range ix-range ov" type="range" min="0" max="80" value="0"></label>` : "") +
         `</div>` +
-        `<div class="rag-note cz-note"></div>` +
+        `<div class="rag-note cz-note" aria-live="polite"></div>` +
         `<div class="rag-chunks"></div>`;
       const czR = el.querySelector(".cz"), ovR = el.querySelector(".ov");
       const czV = el.querySelector(".cz-v"), ovV = el.querySelector(".ov-v");
       const box = el.querySelector(".rag-chunks"), note = el.querySelector(".cz-note");
       const tabs = Array.from(el.querySelectorAll(".rag-tab"));
-      let strat = 0;
-      // the two halves of the classic split fact, for the recovery check.
-      const FACT_A = "maximum retry count is", FACT_B = "5, after which the job is marked failed";
       function render() {
         const size = +czR.value; czV.textContent = size;
         const ov = ovR ? +ovR.value : 0; if (ovV) ovV.textContent = ov;
@@ -79,14 +79,15 @@
           `<div class="rag-chunk rag-c${i % 6}">` +
           `<span class="rag-chunk-h">chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
           `<div>${esc(c)}</div></div>`).join("");
-        // recovery check: does any single chunk contain the full fact?
-        const whole = chunks.some(c => c.includes(FACT_A) && c.includes(FACT_B));
-        const split = chunks.some(c => c.includes(FACT_A)) && chunks.some(c => c.includes(FACT_B));
-        if (ovR) {
-          if (whole) note.innerHTML = `<span class="ok">✓ Recovered.</span> "…the maximum retry count is <b>5</b>…" now survives intact in one chunk — retrieval can answer it.`;
-          else if (split) note.innerHTML = `<span class="bad">⚠ Split fact.</span> "the maximum retry count is" and "5, after which…" landed in different chunks. Raise overlap until one chunk holds both.`;
-          else note.innerHTML = "";
-        }
+        // what overlap costs: characters stored more than once.
+        const stored = chunks.reduce((s, c) => s + c.length, 0);
+        const repeat = Math.max(0, stored - doc.trim().length);
+        const cost = repeat ? ` Overlap stores <b>${repeat}</b> characters twice (~${Math.ceil(repeat / 4)} tokens, ${Math.round(repeat / doc.length * 100)}% of the document) in ${chunks.length} chunks.` : ` ${chunks.length} chunks, no text stored twice.`;
+        if (custom) { note.innerHTML = cost.trim(); return; }
+        const whole = chunks.some(c => c.includes(FACT));
+        if (whole && ov === 0) note.innerHTML = `<span class="ok">✓ Intact.</span> No boundary falls inside "the maximum retry count is <b>5</b>…", so one chunk can answer it.` + cost;
+        else if (whole) note.innerHTML = `<span class="ok">✓ Recovered.</span> Overlap put "the maximum retry count is <b>5</b>…" back in one chunk.` + cost + (repeat > doc.length * 0.25 ? ` That is a lot of repeated text to embed and pay for; try less overlap.` : "");
+        else note.innerHTML = `<span class="bad">⚠ Split fact.</span> A boundary cuts "the maximum retry count is 5, after which…", so no single chunk holds the answer. Raise overlap, or switch to Recursive, which cuts at sentence ends.` + cost;
       }
       tabs.forEach(t => t.addEventListener("click", () => { strat = +t.dataset.s; tabs.forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-pressed", String(x === t)); }); render(); }));
       czR.addEventListener("input", render); if (ovR) ovR.addEventListener("input", render);
@@ -94,10 +95,11 @@
     });
   }
 
-  /* ---------- 2. SIMILARITY / METRIC EXPLORER --------------------------- */
-  // Baked 6-dim unit-ish vectors for a bank of phrases, hand-tuned so cosine
-  // matches intuition. mode="dims" adds a truncation slider; mode="metric"
-  // shows cosine / dot / L2 side by side.
+  /* ---------- 2. SHORTER VECTORS: does the right match still win? ------- */
+  // Baked 6-dim toy vectors, three pairs of paraphrases. Pick a query, cut the
+  // vector, and watch the margin between its paraphrase and the best wrong
+  // phrase shrink until a wrong one ties or wins. Toy vectors: a real
+  // Matryoshka model is trained so its leading dimensions carry the meaning.
   const PHRASES = {
     "how do I reset my password":        [0.62, 0.55, 0.10, 0.20, 0.05, 0.30],
     "steps to recover a forgotten login":[0.58, 0.60, 0.12, 0.18, 0.08, 0.28],
@@ -106,73 +108,47 @@
     "the server room is on floor 3":     [0.15, 0.10, 0.10, 0.12, 0.72, 0.55],
     "where are the data-center machines": [0.18, 0.14, 0.12, 0.10, 0.68, 0.58],
   };
-  const PAIRS = {
-    metric: [
-      ["what is the refund policy", "can I get my money back"],
-      ["how do I reset my password", "the server room is on floor 3"],
-    ],
-    dims: [
-      ["how do I reset my password", "steps to recover a forgotten login"],
-      ["what is the refund policy", "can I get my money back"],
-    ],
-  };
+  const NAMES = Object.keys(PHRASES);
+  const partner = (n) => NAMES[NAMES.indexOf(n) ^ 1]; // phrases are stored in paraphrase pairs
   function simWidget(elist) {
     elist.forEach(el => {
-      const mode = el.dataset.mode === "metric" ? "metric" : "dims";
-      const pairs = PAIRS[mode];
-      const sub = mode === "metric" ? "one pair · three distance metrics at once" : "cosine · then truncate the vector's dimensions";
       el.innerHTML =
-        `<p class="demo-k">Try it <span>${sub}</span></p>` +
-        `<div class="ix-grid">` +
-        `<label>phrase A<select class="sim-a">${Object.keys(PHRASES).map(p => `<option>${p}</option>`).join("")}</select></label>` +
-        `<label>phrase B<select class="sim-b">${Object.keys(PHRASES).map(p => `<option>${p}</option>`).join("")}</select></label>` +
-        `</div>` +
-        `<div class="rag-chips">${pairs.map((p, i) => `<button type="button" class="chip rag-chip" data-a="${esc(p[0])}" data-b="${esc(p[1])}">preset ${i + 1}</button>`).join("")}</div>` +
-        (mode === "dims" ? `<label class="sim-dimwrap">keep dimensions <b class="dm-v">6</b> / 6<input class="demo-range ix-range dm" type="range" min="1" max="6" value="6"></label>` : "") +
-        `<div class="sim-out"></div>`;
-      const selA = el.querySelector(".sim-a"), selB = el.querySelector(".sim-b");
-      const dmR = el.querySelector(".dm"), dmV = el.querySelector(".dm-v");
+        `<p class="demo-k">Try it <span>cut the vector · does the right match still win?</span></p>` +
+        `<div class="ix-grid"><label>query<select class="sim-a">${NAMES.map(p => `<option>${esc(p)}</option>`).join("")}</select></label></div>` +
+        `<label class="sim-dimwrap">keep dimensions <b class="dm-v">6</b> / 6<input class="demo-range ix-range dm" type="range" min="1" max="6" value="6"></label>` +
+        `<div class="sim-out" aria-live="polite"></div>`;
+      const selA = el.querySelector(".sim-a"), dmR = el.querySelector(".dm"), dmV = el.querySelector(".dm-v");
       const out = el.querySelector(".sim-out");
-      selA.selectedIndex = Object.keys(PHRASES).indexOf(pairs[0][0]);
-      selB.selectedIndex = Object.keys(PHRASES).indexOf(pairs[0][1]);
-      function bar(label, val, pct, cls) {
-        return `<div class="ix-bar-row"><span class="ix-bar-l">${label}</span>` +
-          `<span class="ix-bar"><i class="${cls || ""}" style="width:${clamp(pct, 0, 100)}%"></i></span>` +
-          `<span class="ix-bar-p">${val}</span></div>`;
-      }
       function render() {
-        let a = PHRASES[selA.value], b = PHRASES[selB.value];
-        if (mode === "dims") {
-          const k = +dmR.value; dmV.textContent = k;
-          const full = cosine(a, b);
-          const trunc = cosine(a.slice(0, k), b.slice(0, k));
-          out.innerHTML =
-            bar("cosine · full 6d", full.toFixed(3), full * 100, "acc-blue") +
-            bar("cosine · " + k + "d", trunc.toFixed(3), trunc * 100, "acc-green") +
-            `<p class="rag-foot">Truncating (Matryoshka) keeps most of the signal until you cut too far — smaller vectors, cheaper storage, slightly softer ranking. ${k <= 2 ? "<b class='bad'>At " + k + "d the score is drifting — you've cut past the useful signal.</b>" : ""}</p>`;
-        } else {
-          const cos = cosine(a, b), dp = dot(a, b), dist = l2(a, b);
-          out.innerHTML =
-            bar("cosine", cos.toFixed(3), cos * 100, "acc-blue") +
-            bar("dot product", dp.toFixed(3), (dp / 2) * 100, "acc-green") +
-            bar("L2 distance", dist.toFixed(3), (1 - dist) * 100, "acc-orange") +
-            `<p class="rag-foot">Cosine is bounded [-1,1] (angle only). Dot rewards magnitude too. L2 is a distance — <b>smaller = closer</b>, so its ranking runs opposite to the other two.</p>`;
-        }
+        const q = selA.value, k = +dmR.value; dmV.textContent = k;
+        const match = partner(q);
+        const ranked = NAMES.filter(n => n !== q)
+          .map(n => ({ n, s: cosine(PHRASES[q].slice(0, k), PHRASES[n].slice(0, k)) }))
+          .sort((a, b) => b.s - a.s);
+        const pos = ranked.findIndex(x => x.n === match);
+        const gap = ranked[pos].s - ranked.find(x => x.n !== match).s;
+        out.innerHTML = ranked.map((x, i) =>
+          `<div class="rag-row${x.n === match ? " gold" : ""}"><span class="rag-score">${x.s.toFixed(3)}</span>` +
+          `<span class="rag-doc">${i + 1}. ${esc(x.n)}${x.n === match ? ' <span class="rag-tag">right match</span>' : ""}</span></div>`).join("") +
+          `<p class="rag-foot">` + (pos === 0 && gap >= 0.2
+            ? `<span class="ok">Clear margin.</span> The right match leads the best wrong phrase by <b>${gap.toFixed(3)}</b>.`
+            : pos === 0 && gap > 0.02
+              ? `<span class="bad">Thin margin.</span> The right match still leads, but by only <b>${gap.toFixed(3)}</b>. On real data, a little noise could flip this.`
+              : `<span class="bad">Cut too far.</span> At ${k} dimension${k > 1 ? "s" : ""} a wrong phrase ${pos === 0 ? "ties" : "beats"} the right match, so search returns the wrong chunk.`) +
+          ` Shorter vectors are cheaper to store and search; the cost shows up as a shrinking margin before it shows up as a wrong answer. These are toy 6-number vectors; a real Matryoshka model is trained to keep meaning in its leading dimensions, so it degrades far more slowly.</p>`;
       }
-      el.querySelectorAll(".rag-chip").forEach(c => c.addEventListener("click", () => {
-        selA.value = c.dataset.a; selB.value = c.dataset.b; render();
-      }));
-      selA.addEventListener("change", render); selB.addEventListener("change", render);
-      if (dmR) dmR.addEventListener("input", render);
+      selA.addEventListener("change", render); dmR.addEventListener("input", render);
       render();
     });
   }
 
   /* ---------- 3. RETRIEVAL ENGINE (hybrid / alpha / rerank / biencoder) -- */
-  // Baked scenarios: each doc carries a dense (semantic) score, a sparse (BM25/
-  // lexical) score, and a rerank (cross-encoder) score, all 0..1, hand-tuned so
-  // the pedagogy lands (exact-term queries reward sparse; paraphrases reward
-  // dense; rerank fixes ordering).
+  // Baked scenarios. Each doc carries a dense (semantic) score, a sparse (BM25/
+  // lexical) score and a rerank (cross-encoder) score, all 0..1, for the
+  // scenario's exact-words query. `para` holds [dense, sparse] for a reworded
+  // query with the same right answer; `hard` holds [dense, sparse, rerank] for a
+  // query where both first-stage searches rank a near-miss above the answer.
+  // Tuned so each single search fails one query and the fix is visible.
   const SCENARIOS = {
     apikey: {
       query: "how do I rotate the API key",
@@ -187,6 +163,10 @@
         { id: "d7", t: "Billing FAQ: how usage is metered per key", dense: .30, sparse: .45, rerank: .12 },
         { id: "d8", t: "Deprecation notice for the v1 keys endpoint", dense: .35, sparse: .52, rerank: .20 },
       ],
+      para: { query: "how do I swap out an old access token for a fresh one",
+        s: { d1: [.78, .48], d2: [.86, .45], d3: [.40, .15], d4: [.55, .60], d5: [.50, .52], d6: [.70, .20], d7: [.25, .30], d8: [.30, .35] } },
+      hard: { query: "safe way to rotate keys without downtime",
+        s: { d1: [.80, .62, .70], d2: [.62, .38, .95], d3: [.40, .35, .15], d4: [.58, .40, .35], d5: [.45, .50, .30], d6: [.78, .75, .55], d7: [.25, .30, .10], d8: [.34, .70, .25] } },
     },
     partno: {
       query: "part number BX-4471 torque spec",
@@ -201,67 +181,118 @@
         { id: "p7", t: "Material properties of grade 10.9 steel", dense: .52, sparse: .34, rerank: .48 },
         { id: "p8", t: "Warranty terms for replacement hardware", dense: .22, sparse: .18, rerank: .08 },
       ],
+      para: { query: "how hard do I tighten the flange fasteners",
+        s: { p1: [.80, .35], p2: [.60, .55], p3: [.86, .45], p4: [.30, .10], p5: [.62, .15], p6: [.60, .48], p7: [.50, .20], p8: [.20, .12] } },
     },
   };
+  // one query's docs with its own dense/sparse/rerank scores.
+  function queryDocs(sc, which) {
+    if (which === "exact" || !sc[which]) return sc.docs;
+    const s = sc[which].s;
+    return sc.docs.map(d => ({ id: d.id, t: d.t, dense: s[d.id][0], sparse: s[d.id][1], rerank: s[d.id][2] == null ? d.rerank : s[d.id][2] }));
+  }
+  // dense and sparse scales differ, so each is divided by its top score before blending.
+  function blendRank(docs, a) {
+    const mxD = Math.max(...docs.map(d => d.dense)) || 1, mxS = Math.max(...docs.map(d => d.sparse)) || 1;
+    return docs.map(d => ({ d, s: a * (d.dense / mxD) + (1 - a) * (d.sparse / mxS) })).sort((x, y) => y.s - x.s);
+  }
+  const goldRank = (ranked, gold) => ranked.findIndex(x => (x.d || x).id === gold) + 1;
+
   function retrieveWidget(elist) {
     elist.forEach(el => {
       const sc = SCENARIOS[el.dataset.scenario] || SCENARIOS.apikey;
       const mode = el.dataset.mode || "hybrid";
-      const subs = { hybrid: "dense vs BM25 vs hybrid — same query, three rankings", alpha: "blend dense + sparse with α — watch the ranking reorder", rerank: "fused top-k, then a cross-encoder re-rank", biencoder: "the cheap wide net — did the gold chunk make the shortlist?" };
+      const subs = { hybrid: "two queries · dense, BM25 and hybrid each rank them", alpha: "blend dense + sparse with α · find the band that serves both queries", rerank: "fused shortlist, then a cross-encoder re-rank · pick the shortlist size", biencoder: "the cheap wide net — did the gold chunk make the shortlist?" };
       const rank = (key) => sc.docs.slice().sort((a, b) => b[key] - a[key]);
       const chip = (d, score, extra) =>
         `<div class="rag-row${d.id === sc.gold ? " gold" : ""}">` +
         `<span class="rag-score">${score.toFixed(2)}</span>` +
         `<span class="rag-doc">${esc(d.t)}${d.id === sc.gold ? ' <span class="rag-tag">gold</span>' : ""}</span>${extra || ""}</div>`;
+      const queryTabs = (label) => `<div class="rag-tabs" role="group" aria-label="${label}">` +
+        [["exact", "Exact words"], ["para", "Reworded"]].map(([k, l], i) =>
+          `<button type="button" class="chip rag-tab${i === 0 ? " on" : ""}" aria-pressed="${i === 0}" data-q="${k}">${l}</button>`).join("") + `</div>`;
+      const bindTabs = (render) => {
+        const tabs = Array.from(el.querySelectorAll(".rag-tab[data-q]"));
+        tabs.forEach(t => t.addEventListener("click", () => { tabs.forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-pressed", String(x === t)); }); render(t.dataset.q); }));
+      };
+      const qText = (which) => which === "exact" || !sc[which] ? sc.query : sc[which].query;
 
       el.innerHTML = `<p class="demo-k">Try it <span>${subs[mode]}</span></p>` +
-        `<div class="rag-query">query: <b>“${esc(sc.query)}”</b></div><div class="rt-body"></div>`;
-      const body = el.querySelector(".rt-body");
+        (mode === "hybrid" || mode === "alpha" ? queryTabs("Query") : "") +
+        `<div class="rag-query">query: <b class="rq-t"></b></div><div class="rt-body" aria-live="polite"></div>`;
+      const body = el.querySelector(".rt-body"), qEl = el.querySelector(".rq-t");
+      qEl.textContent = "“" + qText(mode === "rerank" && sc.hard ? "hard" : "exact") + "”";
 
       if (mode === "hybrid") {
-        const norm01 = (arr, k) => { const mx = Math.max(...arr.map(d => d[k])) || 1; return d => d[k] / mx; };
-        const nd = norm01(sc.docs, "dense"), ns = norm01(sc.docs, "sparse");
-        const cols = [
-          { h: "Dense only", key: d => nd(d) },
-          { h: "BM25 only", key: d => ns(d) },
-          { h: "Hybrid (½+½)", key: d => .5 * nd(d) + .5 * ns(d) },
-        ];
-        body.innerHTML = `<div class="rag-cols">` + cols.map(c => {
-          const top = sc.docs.slice().sort((a, b) => c.key(b) - c.key(a)).slice(0, 4);
-          return `<div class="rag-col"><div class="rag-col-h">${c.h}</div>` +
-            top.map(d => chip(d, c.key(d))).join("") + `</div>`;
-        }).join("") + `</div>` +
-          `<p class="rag-foot">Dense catches paraphrase; BM25 nails the exact term. Neither alone puts the <b>gold</b> chunk on top — the hybrid does. That's the whole argument for fusing them.</p>`;
+        const methods = [["Dense only", 1], ["BM25 only", 0], ["Hybrid (½+½)", .5]];
+        const ranksFor = (which) => methods.map(([, a]) => goldRank(blendRank(queryDocs(sc, which), a), sc.gold));
+        const exactR = ranksFor("exact"), paraR = ranksFor("para");
+        function render(which) {
+          qEl.textContent = "“" + qText(which) + "”";
+          const docs = queryDocs(sc, which);
+          body.innerHTML = `<div class="rag-cols">` + methods.map(([h, a]) =>
+            `<div class="rag-col"><div class="rag-col-h">${h}</div>` +
+            blendRank(docs, a).slice(0, 4).map(x => chip(x.d, x.s)).join("") + `</div>`).join("") + `</div>` +
+            `<p class="rag-note">Gold chunk's rank · exact-words query: dense <b>#${exactR[0]}</b>, BM25 <b>#${exactR[1]}</b>, hybrid <b>#${exactR[2]}</b> · reworded query: dense <b>#${paraR[0]}</b>, BM25 <b>#${paraR[1]}</b>, hybrid <b>#${paraR[2]}</b></p>` +
+            `<p class="rag-foot">${which === "exact"
+              ? "BM25 wins on the exact words; dense ranks a doc about the same idea above the answer. Switch to the reworded query."
+              : "Reworded, the answer shares few words with the query, so BM25 drops it and dense wins."} Each search alone fails one of the two queries; hybrid puts the gold chunk first on both. The price: two indexes to build and keep in sync, and a blend weight to tune (Day 3).</p>`;
+        }
+        bindTabs(render); render("exact");
       }
 
       else if (mode === "alpha") {
-        body.innerHTML = `<label class="sim-dimwrap">α (dense weight) <b class="al-v">0.50</b><input class="demo-range ix-range al" type="range" min="0" max="100" value="50"></label>` +
-          `<div class="al-hint"></div><div class="al-list"></div>`;
+        // the α values where both queries put the gold chunk first.
+        const both = [];
+        for (let i = 0; i <= 20; i++) { const a = i / 20; if (goldRank(blendRank(queryDocs(sc, "exact"), a), sc.gold) === 1 && goldRank(blendRank(queryDocs(sc, "para"), a), sc.gold) === 1) both.push(a); }
+        const band = both.length ? `Both queries put the gold chunk first for α from <b>${both[0].toFixed(2)}</b> to <b>${both[both.length - 1].toFixed(2)}</b>.` : `No single α puts the gold chunk first on both queries.`;
+        body.innerHTML = `<label class="sim-dimwrap">α (dense weight) <b class="al-v">0.50</b><input class="demo-range ix-range al" type="range" min="0" max="100" step="5" value="50"></label>` +
+          `<div class="al-hint"></div><div class="al-list"></div><p class="rag-foot">${band} Outside that band one kind of query breaks. If your traffic mixes both, stay inside the band, or pick α per query as the lesson describes.</p>`;
         const alR = body.querySelector(".al"), alV = body.querySelector(".al-v"), list = body.querySelector(".al-list"), hint = body.querySelector(".al-hint");
-        const mxD = Math.max(...sc.docs.map(d => d.dense)), mxS = Math.max(...sc.docs.map(d => d.sparse));
+        let which = "exact";
         function render() {
           const a = alR.value / 100; alV.textContent = a.toFixed(2);
-          hint.innerHTML = a >= .8 ? "→ dense-leaning: paraphrases float up, exact-term docs sink" : a <= .2 ? "→ sparse-leaning: exact keyword matches dominate" : "→ balanced blend";
-          const scored = sc.docs.map(d => ({ d, s: a * (d.dense / mxD) + (1 - a) * (d.sparse / mxS) })).sort((x, y) => y.s - x.s).slice(0, 5);
-          list.innerHTML = scored.map(x => chip(x.d, x.s)).join("");
+          qEl.textContent = "“" + qText(which) + "”";
+          const rE = goldRank(blendRank(queryDocs(sc, "exact"), a), sc.gold), rP = goldRank(blendRank(queryDocs(sc, "para"), a), sc.gold);
+          const mark = (r) => r === 1 ? `<span class="ok">#1</span>` : `<span class="bad">#${r}</span>`;
+          hint.innerHTML = `Gold chunk at α ${a.toFixed(2)}: exact words ${mark(rE)} · reworded ${mark(rP)}`;
+          list.innerHTML = blendRank(queryDocs(sc, which), a).slice(0, 5).map(x => chip(x.d, x.s)).join("");
         }
+        bindTabs((q) => { which = q; render(); });
         alR.addEventListener("input", render); render();
       }
 
       else if (mode === "rerank") {
-        const fused = sc.docs.map(d => ({ d, s: .5 * d.dense + .5 * d.sparse })).sort((a, b) => b.s - a.s).slice(0, 6);
-        const reranked = fused.slice().sort((a, b) => b.d.rerank - a.d.rerank);
-        const posBefore = {}; fused.forEach((x, i) => posBefore[x.d.id] = i);
-        body.innerHTML = `<div class="rag-cols">` +
-          `<div class="rag-col"><div class="rag-col-h">Fused top-6 (before)</div>` +
-          fused.map(x => chip(x.d, x.s)).join("") + `</div>` +
-          `<div class="rag-col"><div class="rag-col-h">After cross-encoder</div>` +
-          reranked.map((x, i) => {
-            const delta = posBefore[x.d.id] - i;
-            const tag = delta > 0 ? `<span class="rag-delta up">▲${delta}</span>` : delta < 0 ? `<span class="rag-delta down">▼${-delta}</span>` : `<span class="rag-delta">–</span>`;
-            return chip(x.d, x.d.rerank, tag);
-          }).join("") + `</div></div>` +
-          `<p class="rag-foot">The bi-encoder fuses fast but coarse. The cross-encoder reads query + doc <b>together</b>, so it pushes the truly-relevant <b>gold</b> chunk to the top and demotes keyword-lucky noise. Precision restored — at higher cost per candidate, which is why it only runs on the shortlist.</p>`;
+        const docs = queryDocs(sc, sc.hard ? "hard" : "exact");
+        const fusedAll = docs.map(d => ({ d, s: .5 * d.dense + .5 * d.sparse })).sort((a, b) => b.s - a.s);
+        const goldBefore = goldRank(fusedAll, sc.gold);
+        const sizes = [3, 6, docs.length];
+        body.innerHTML = `<div class="rag-tabs" role="group" aria-label="Shortlist size">` + sizes.map((k, i) =>
+          `<button type="button" class="chip rag-tab${i === 1 ? " on" : ""}" aria-pressed="${i === 1}" data-k="${k}">top ${k}${k === docs.length ? " (all)" : ""}</button>`).join("") +
+          `</div><div class="rr-out"></div>`;
+        const outEl = body.querySelector(".rr-out");
+        function render(k) {
+          const fused = fusedAll.slice(0, k);
+          const reranked = fused.slice().sort((a, b) => b.d.rerank - a.d.rerank);
+          const posBefore = {}; fused.forEach((x, i) => posBefore[x.d.id] = i);
+          const goldAfter = goldRank(reranked, sc.gold);
+          outEl.innerHTML = `<div class="rag-cols">` +
+            `<div class="rag-col"><div class="rag-col-h">Fused top ${k} (before)</div>` +
+            fused.map(x => chip(x.d, x.s)).join("") + `</div>` +
+            `<div class="rag-col"><div class="rag-col-h">After cross-encoder</div>` +
+            reranked.map((x, i) => {
+              const delta = posBefore[x.d.id] - i;
+              const tag = delta > 0 ? `<span class="rag-delta up">▲${delta}</span>` : delta < 0 ? `<span class="rag-delta down">▼${-delta}</span>` : `<span class="rag-delta">–</span>`;
+              return chip(x.d, x.d.rerank, tag);
+            }).join("") + `</div></div>` +
+            `<p class="rag-foot">${goldAfter
+              ? `<span class="ok">Lifted.</span> Both searches ranked a near-miss higher, so the gold chunk entered at #${goldBefore}; the cross-encoder reads query and doc together and moves it to <b>#${goldAfter}</b>.`
+              : `<span class="bad">Cut before re-ranking.</span> The gold chunk entered at #${goldBefore}, below a top-${k} shortlist, so the re-ranker never sees it. No re-ranker can fix a recall miss.`}` +
+            ` Cost: <b>${k}</b> cross-encoder passes for this one query, one per candidate. A bigger shortlist catches more answers and costs more on every query; that is why re-ranking runs on a shortlist, never the whole corpus.</p>`;
+        }
+        const tabs = Array.from(body.querySelectorAll(".rag-tab[data-k]"));
+        tabs.forEach(t => t.addEventListener("click", () => { tabs.forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-pressed", String(x === t)); }); render(+t.dataset.k); }));
+        render(6);
       }
 
       else if (mode === "biencoder") {
@@ -281,26 +312,43 @@
     });
   }
 
-  /* ---------- 4. DIMENSIONALITY (recall vs storage) --------------------- */
+  /* ---------- 4. DIMENSIONALITY (storage vs accuracy, by corpus size) --- */
   function dimsWidget(elist) {
     elist.forEach(el => {
       // Amazon Titan Text Embeddings V2 selectable sizes + AWS-documented accuracy
-      // retention (512 ≈ 99%, 256 ≈ 97% of the 1024-dim accuracy).
+      // retention (512 ≈ 99%, 256 ≈ 97% of the 1024-dim accuracy). Storage is raw
+      // float32 vector bytes (dims × 4 × chunks), before any index overhead.
       const DIMS = [1024, 512, 256];
       const RECALL = { 1024: 1.00, 512: 0.99, 256: 0.97 };
-      el.innerHTML = `<p class="demo-k">Try it <span>Titan V2 Matryoshka · accuracy vs storage</span></p>` +
+      const CORPUS = [[1e5, "100k chunks"], [1e6, "1M chunks"], [1e7, "10M chunks"]];
+      const MAX_GB = CORPUS[CORPUS.length - 1][0] * 1024 * 4 / 1e9; // the largest case fills the bar
+      const gb = (n, d) => n * d * 4 / 1e9;
+      const fmt = (g) => g < 1 ? Math.round(g * 1000) + " MB" : (g < 10 ? g.toFixed(1) : Math.round(g)) + " GB";
+      el.innerHTML = `<p class="demo-k">Try it <span>Titan V2 Matryoshka · what each size costs at your scale</span></p>` +
+        `<div class="rag-tabs" role="group" aria-label="Corpus size">${CORPUS.map(([, l], i) =>
+          `<button type="button" class="chip rag-tab${i === 1 ? " on" : ""}" aria-pressed="${i === 1}" data-n="${i}">${l}</button>`).join("")}</div>` +
         `<label class="sim-dimwrap">dimensions <b class="dz-v">1024</b><input class="demo-range ix-range dz" type="range" min="0" max="2" value="0"></label>` +
-        `<div class="dz-out"></div>`;
+        `<div class="dz-out" aria-live="polite"></div>`;
       const r = el.querySelector(".dz"), v = el.querySelector(".dz-v"), out = el.querySelector(".dz-out");
+      const tabs = Array.from(el.querySelectorAll(".rag-tab[data-n]"));
+      let ci = 1;
       function render() {
         const d = DIMS[+r.value]; v.textContent = d;
-        const recall = RECALL[d], store = d / 1024;
-        const bytes = d * 4; // float32
+        const [n, label] = CORPUS[ci];
+        const recall = RECALL[d], g = gb(n, d), full = gb(n, 1024), saved = full - g;
+        const advice = d === 1024
+          ? (ci === 0 ? `At ${label} even full size is ${fmt(full)}. Storage is not your problem here; keep 1024.`
+            : `Full quality. Drag down to see what a smaller vector saves at ${label}.`)
+          : ci === 0 ? `It saves ${fmt(saved)}, which buys you almost nothing at ${label}, for ~${Math.round((1 - recall) * 100)}% less accuracy. Not worth it at this scale.`
+          : ci === 1 ? `It saves ${fmt(saved)} for ~${Math.round((1 - recall) * 100)}% less accuracy. Worth it if the index must fit in a smaller database's memory; otherwise keep 1024.`
+          : `It saves ${fmt(saved)}, enough to change the size of database you pay for, at ~${Math.round((1 - recall) * 100)}% less accuracy. At this scale, test ${d} against your own evaluation set first.`;
         out.innerHTML =
-          `<div class="ix-bar-row"><span class="ix-bar-l">accuracy</span><span class="ix-bar"><i class="acc-green" style="width:${recall * 100}%"></i></span><span class="ix-bar-p">${(recall * 100).toFixed(0)}%</span></div>` +
-          `<div class="ix-bar-row"><span class="ix-bar-l">storage</span><span class="ix-bar"><i class="acc-blue" style="width:${store * 100}%"></i></span><span class="ix-bar-p">${(store * 100).toFixed(0)}%</span></div>` +
-          `<p class="rag-foot">${bytes} bytes/vector. ${d === 1024 ? "Full quality — Titan V2's default, and it indexes directly in pgvector (under the 2,000-dim cap)." : d === 512 ? "Half the storage, ~99% of the accuracy — worth it at scale." : "Quarter the storage, still ~97% accuracy. Below this, Titan doesn't go — 256 is the floor."} Find the smallest vector that still clears your quality bar.</p>`;
+          `<div class="ix-bar-row"><span class="ix-bar-l">accuracy vs 1024</span><span class="ix-bar"><i class="acc-green" style="width:${recall * 100}%"></i></span><span class="ix-bar-p">${(recall * 100).toFixed(0)}%</span></div>` +
+          `<div class="ix-bar-row"><span class="ix-bar-l">vector storage</span><span class="ix-bar"><i class="acc-blue" style="width:${Math.max(1, g / MAX_GB * 100)}%"></i></span><span class="ix-bar-p">${fmt(g)}</span></div>` +
+          `<p class="rag-foot">${d} dims × 4 bytes × ${label} = <b>${fmt(g)}</b> of raw vectors, before index overhead. ${advice}` +
+          ` The catch: the size is fixed at ingestion, so changing it later means re-embedding all ${label}. Titan V2 tops out at 1024, under pgvector's 2,000-dimension index limit.</p>`;
       }
+      tabs.forEach(t => t.addEventListener("click", () => { ci = +t.dataset.n; tabs.forEach(x => { x.classList.toggle("on", x === t); x.setAttribute("aria-pressed", String(x === t)); }); render(); }));
       r.addEventListener("input", render); render();
     });
   }

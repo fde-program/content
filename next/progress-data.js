@@ -8,7 +8,7 @@
      { signedIn, live, week, position, sections: { days, pr, codex, tickets, ai }, aiToday, cloud, report }
    Each section is { source: "real" | "example", weeks: [ten entries, Week 1 first] }:
      days:    number of the week's five days finished (0 to 5)
-     pr:      "merged" | "open" | "closed" | "missing" | "upcoming"   (the week's PR to fork main, due Friday 11:59 PM)
+     pr:      "merged" | "open" | "closed" | "missing" | "upcoming"   (the week's PR to fork main, due Friday at noon)
      codex:   { runs, passed }                               (Codex review runs on that PR)
      tickets: { sent, signed }                               (tickets written on the lead page, and ticked done)
      ai:      number of AI requests that week
@@ -149,7 +149,7 @@
     for (var w = 1; w <= WEEKS; w++) {
       var x = at(w), p = x && x.pr, tk = (x && x.tickets) || {}, n = Number(x && x.ai && x.ai.n) || 0;
       if (p) anyPr = true;
-      // no PR yet: missing for a past week, upcoming for this week (due Friday 11:59 PM) and later ones
+      // no PR yet: missing for a past week, upcoming for this week (due Friday at noon) and later ones
       pr.push(p ? (PR_STATE[p.state] || "open") : (w < cur ? "missing" : "upcoming"));
       var total = Number(tk.total) || 0, done = Number(tk.done) || 0;
       if (total) anyTickets = true;
