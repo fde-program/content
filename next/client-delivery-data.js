@@ -46,7 +46,7 @@ window.CLIENT = {
         ask: "Our adjusters search the same policy twice, because callers and policies use different words. Could you make finding the right part of a claim's policy less painful, and show me how we'd know it's actually finding the right thing? The last contractor left some test questions and they all pass, so I think we're most of the way there. And since January every policy lives in Polaris, so it should all be searchable now.",
         handover: [
           "Your fork of the starter repository, as you left it on Friday. Our policy documents are in <code>fixtures/policy_documents/</code>. Finding how adjusters look things up in a policy today is part of the job.",
-          "Evidence operations lead's message: \"Citations must open the exact policy document and passage, not a generic policy page.\"",
+          "Coverage review lead's message: \"Citations must open the exact policy document and passage, not a generic policy page.\"",
           "Claims adjuster's message: \"Callers and repair shops don't use the policy's words. Exact keyword matches are why the current search fails.\"",
           "The contractor's test questions, <code>training/evaluation/rag_cases.json</code>. His handoff note: \"All three pass.\"",
           "Data architect's message: \"Show me the misses. A single average score will hide the cases I care about.\""

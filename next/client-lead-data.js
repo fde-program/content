@@ -101,7 +101,7 @@ window.CLIENT_LEAD = {
      "sub": "Repository"
     },
     {
-     "name": "Evidence operations lead's message",
+     "name": "Coverage review lead's message",
      "kind": "doc",
      "sub": "Note"
     },
