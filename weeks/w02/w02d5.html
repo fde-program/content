@@ -121,7 +121,7 @@
         budgets.</p>
         <p><strong>Filtered queries.</strong> On real data you often add a <code>WHERE</code> clause, such as one
         client's policies or one date range, and it prunes the candidate set the index returns. pgvector's
-        <strong>iterative index scans</strong> (since version 0.8.0) keep those filtered queries accurate.</p>
+        <strong>iterative index scans</strong> (added in 0.8.0, on by default for HNSW since 1.0) keep those filtered queries accurate.</p>
         <p><strong>Hybrid search in the same database.</strong> pgvector can combine vector similarity with Postgres'
         built-in full-text search, fused with Reciprocal Rank Fusion or a cross-encoder. It is the hybrid retrieval you
         met on Day 3, without a second system to run.</p>
@@ -313,7 +313,7 @@
           <li><a href="https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/answer_relevance/" target="_blank" rel="noopener">Ragas: Response / Answer Relevancy</a>. The generate-artificial-questions-and-average-cosine method.</li>
           <li><a href="https://docs.ragas.io/en/stable/getstarted/rag_testset_generation/" target="_blank" rel="noopener">Ragas: Testset Generation for RAG</a>. KnowledgeGraph build, transformations, and the default query-type distribution.</li>
           <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain: Splitting recursively</a>. Priority-ordered separators and the recursive splitting behavior.</li>
-          <li><a href="https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/character.py" target="_blank" rel="noopener">langchain-text-splitters: character.py</a>. Default separator list (L253).</li>
+          <li><a href="https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/character.py" target="_blank" rel="noopener">langchain-text-splitters: character.py</a>. Default separator list (L107).</li>
           <li><a href="https://github.com/langchain-ai/langchain/blob/master/libs/text-splitters/langchain_text_splitters/base.py" target="_blank" rel="noopener">langchain-text-splitters: base.py</a>. TextSplitter <code>__init__</code> defaults (chunk_size 4000, chunk_overlap 200).</li>
           <li><a href="https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html" target="_blank" rel="noopener">Sentence Transformers: Retrieve &amp; Re-Rank</a>. The two-stage bi-encoder + cross-encoder pattern.</li>
           <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: GitHub</a>. HNSW index, tuning parameters, iterative scans, and hybrid search.</li>
@@ -395,7 +395,7 @@ window.DIAGRAM = {
     { id:"chunk", step:1, x:40, y:92, w:204, h:52, label:"Recursive splitter (chunk)",
       detail:"RecursiveCharacterTextSplitter splits on a priority-ordered separator list ['\\n\\n','\\n',' ',''], keeping the largest semantic unit intact and recursing finer only when a piece exceeds chunk_size. chunk_overlap (base defaults: size 4000, overlap 200) repeats trailing characters into the next chunk so facts don't get orphaned at a boundary." },
     { id:"index", step:2, x:40, y:158, w:204, h:56, label:"Embed → HNSW index",
-      detail:"Chunks become vectors stored in an ANN index. pgvector 0.8.7 HNSW: m=16, ef_construction=64 (build-time, raise for recall at cost of build time/memory), ef_search=40 (query-time, raise for recall at cost of latency). Also: iterative scans for filtered queries, hybrid vector+full-text via RRF. Chroma is the lighter PersistentClient alternative." },
+      detail:"Chunks become vectors stored in an ANN index. pgvector 1.0.0 HNSW: m=16, ef_construction=64 (build-time, raise for recall at cost of build time/memory), ef_search=40 (query-time, raise for recall at cost of latency). Also: iterative scans for filtered queries, hybrid vector+full-text via RRF. Chroma is the lighter PersistentClient alternative." },
     { id:"retr",  step:3, x:40, y:228, w:204, h:52, label:"Bi-encoder retrieve ~100",
       detail:"Query and documents are embedded independently, so document vectors are precomputed and only the query is embedded at run time — cheap and scalable over a huge corpus, but approximate. So retrieve a wide shortlist (~100), not a final answer. If the gold chunk misses this net, nothing downstream recovers it (low Context Recall)." },
     { id:"rerank",step:4, x:40, y:294, w:204, h:52, label:"Cross-encoder rerank → top-k",
@@ -619,7 +619,7 @@ from ragas.embeddings import LangchainEmbeddingsWrapper
 from langchain_aws import ChatBedrockConverse, BedrockEmbeddings
 from datasets import Dataset
 
-# bedrock_api_key sets AWS_BEARER_TOKEN_BEDROCK under the hood -- no IAM creds.
+# With AWS_BEARER_TOKEN_BEDROCK set, langchain-aws signs in with your Bedrock API key -- no IAM creds.
 # The judge is where we deliberately SIZE UP to Sonnet 5.5: eval quality is worth
 # the extra cost. Everywhere else in the pipeline we default to Haiku 5.5.
 judge = LangchainLLMWrapper(ChatBedrockConverse(

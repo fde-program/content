@@ -113,7 +113,7 @@
         <div class="tag">Retrieval · variants</div>
         <h2>Choose a context precision variant</h2>
         <p><em>Read this when you set up an eval and have to pick which precision score to run.</em></p>
-        <p>Ragas offers context precision in three forms. Each asks whether the relevant chunks are ranked high, but
+        <p>Ragas offers context precision in four forms. Each asks whether the relevant chunks are ranked high, but
         each judges "relevant" against something different.</p>
         <ul>
           <li><strong>With a reference</strong> (<code>LLMContextPrecisionWithReference</code>). An LLM judges each
@@ -121,6 +121,8 @@
           <li><strong>Without a reference</strong> (<code>LLMContextPrecisionWithoutReference</code>). An LLM judges
           each chunk against the generated response. Use it early in an engagement, before anyone has written gold
           answers.</li>
+          <li><strong>Non-LLM with a reference</strong> (<code>NonLLMContextPrecisionWithReference</code>). No LLM: it
+          compares each retrieved chunk with reference chunks you supply, by string similarity.</li>
           <li><strong>ID-based</strong> (<code>IDBasedContextPrecision</code>). No LLM at all: it matches the retrieved
           chunk ids against ids you already know are relevant. It is cheap and deterministic, but only works when
           someone has labelled which chunks answer which question.</li>
@@ -446,7 +448,7 @@ window.QUIZ = {
     { type: "tf",
       stem: "In context precision, an irrelevant chunk ranked first hurts the score more than the same chunk ranked lower.",
       answer: true,
-      explain: "True. Context precision is mean precision@k and is position-aware on purpose: junk at the top does the most damage to budget and answer quality, so it's penalized harder." },
+      explain: "True. Context precision averages precision@k at the ranks that hold a relevant chunk, so it is position-aware on purpose: junk at the top does the most damage to budget and answer quality, so it's penalized harder." },
     { type: "mcq",
       stem: "Which statements about LLM-as-judge scoring are correct? (select all that apply)",
       options: [
@@ -489,7 +491,7 @@ from ragas.embeddings import LangchainEmbeddingsWrapper
 from langchain_aws import ChatBedrockConverse, BedrockEmbeddings
 from datasets import Dataset
 
-# bedrock_api_key sets AWS_BEARER_TOKEN_BEDROCK under the hood -- no IAM creds.
+# With AWS_BEARER_TOKEN_BEDROCK set, langchain-aws signs in with your Bedrock API key -- no IAM creds.
 # The judge is where we deliberately SIZE UP to Sonnet 5.5: eval quality is worth
 # the extra cost. Everywhere else in the pipeline we default to Haiku 5.5.
 judge = LangchainLLMWrapper(ChatBedrockConverse(

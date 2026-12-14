@@ -206,7 +206,7 @@
       <section class="step" data-diagram="0" data-step="6">
         <div class="tag">Choice 4 · where it lives</div>
         <h2>Three stores you'll meet: pgvector, Chroma and Pinecone</h2>
-        <p><strong>pgvector</strong> (current release 0.8.7) is an extension that puts vectors <em>inside
+        <p><strong>pgvector</strong> (current release 1.0.0) is an extension that puts vectors <em>inside
         Postgres</em>. Your embeddings sit next to your relational data, with no extra service to run, and you get both
         HNSW and IVFFlat indexes.</p>
         <p><strong>Chroma</strong> is a developer-friendly store with a simple collections API, and it is the program's
@@ -480,7 +480,7 @@ window.DIAGRAM = {
 
     // vector stores + the limit gotcha
     { id:"store", step:6, x:28, y:412, w:458, h:78, label:"VECTOR STORES\npgvector  ·  Chroma  ·  Pinecone",
-      detail:"pgvector 0.8.7 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit. Use halfvec (4,000) or shorten." },
+      detail:"pgvector 1.0.0 lives inside Postgres (HNSW + IVFFlat). Chroma: simple collections API + SPANN on Chroma Cloud. Pinecone: serverless, dense + sparse + document records. pgvector trap: a 3072-dim vector STORES in a vector column (limit 16,000) but EXCEEDS the 2,000-dim INDEX limit. Use halfvec (4,000) or shorten." },
 
     // hybrid
     { id:"sparse", step:7, x:28, y:506, w:458, h:62, label:"SPARSE + DENSE = HYBRID   (sparse -> dotproduct)",
