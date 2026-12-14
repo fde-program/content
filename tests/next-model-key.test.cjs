@@ -1,6 +1,8 @@
 "use strict";
-// The Model key page (next/model-key.html + model-key.js), from the approved draft
-// (fde-program/week2-gateway/design/key-page-draft.html). Charles, Dec 14: "Yes, build the key page".
+// Model key (next/model-key.js), shown on model-key.html and in a dialog from learners' avatar menu. From the approved
+// draft (fde-program/week2-gateway/design/key-page-draft.html) and Charles's Dec 14 asks: build the key page; learners
+// can see their key again and reuse it; Rotate asks why; 3 rotations a week, then the card asks what keeps letting the key
+// out and the trainers are told; a note that the gateway goes live Tuesday, Dec 15.
 // Runs the real script against the page model with a fake fde-backend.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -15,103 +17,174 @@ const HTML = read("model-key.html");
 const SRC = read("model-key.js");
 const RUN = "https://backend.example";
 const KEY = "fdeg_" + "a".repeat(40);
+const KEY2 = "fdeg_" + "b".repeat(40);
 
 function store(init) { const m = new Map(Object.entries(init || {})); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), all: () => m }; }
 const tick = () => new Promise((r) => setTimeout(r, 0));
-async function settle() { for (let i = 0; i < 8; i++) await tick(); }
+async function settle() { for (let i = 0; i < 10; i++) await tick(); }
+function fixedDate(iso) {                                   // `new Date()` in the page reads this moment
+  const T = new Date(iso).getTime();
+  return class extends Date { constructor(...a) { if (a.length) super(...a); else super(T); } static now() { return T; } };
+}
 
 function page(routes, opts) {
+  opts = opts || {};
   const body = HTML.slice(HTML.indexOf("<body"), HTML.indexOf("<script src=\"data.js\""));
-  const doc = new Document("<html><head></head>" + body + "</body></html>");
+  const doc = new Document("<html><head></head>" + (opts.bare ? "<body><main></main>" : body) + "</body></html>");
   doc.readyState = "complete";
-  const calls = [], local = store({ fde_session: "tok" }), logs = [], clip = [];
+  const calls = [], sent = [], local = store({ fde_session: "tok" }), logs = [], clip = [];
   const fetch = async (url, init) => {
     const p = url.replace(RUN, ""), m = (init && init.method) || "GET";
     calls.push(m + " " + p);
+    sent.push({ at: m + " " + p, body: init && init.body ? JSON.parse(init.body) : null });
     const h = routes[m + " " + p];
-    const [status, json] = h ? h() : [404, { ok: false }];
+    const [status, json] = h ? h(init && init.body ? JSON.parse(init.body) : null) : [404, { ok: false }];
     return { ok: status >= 200 && status < 300, status, json: async () => json };
   };
-  const win = { document: doc, localStorage: local, FDE_RUN_URL: opts && opts.noRun ? "" : RUN, fetch, setTimeout, clearTimeout,
+  const win = { document: doc, localStorage: local, FDE_RUN_URL: opts.noRun ? "" : RUN, fetch, setTimeout, clearTimeout,
+    Date: fixedDate(opts.now || "2026-12-16T15:00:00Z"),
     navigator: { clipboard: { writeText: async (t) => clip.push(t) } }, console: { log: (...a) => logs.push(a), error: (...a) => logs.push(a), warn: (...a) => logs.push(a) } };
   win.window = win;
   vm.runInNewContext(SRC, win);
-  return { doc, calls, local, logs, clip, shown: () => ["kp-wait", "kp-none", "kp-made", "kp-active", "kp-ended"].filter((id) => !doc.getElementById(id).hidden) };
+  const card = () => doc.querySelector(".kp-card[data-state]");
+  return { doc, win, calls, sent, local, logs, clip, card, state: () => (card() ? card().getAttribute("data-state") : null),
+    title: () => card().querySelector("h2").textContent, text: () => card().textContent,
+    button: (label) => card().querySelectorAll("button").find((b) => b.textContent === label) };
 }
-const status = (o) => () => [200, Object.assign({ ok: true, lifetimeDays: 2, limits: { maxTokens: 1024, dayUsd: 2 } }, o)];
+const status = (o) => () => [200, Object.assign({ ok: true, lifetimeDays: 2, limits: { maxTokens: 1024, dayUsd: 2 }, rotations: { used: 0, limit: 3 } }, o)];
+const ACTIVE = { active: true, expiresAt: "2026-12-17T20:12:00Z" };
+const NOSPEND = () => [200, { ok: true, ai: null }];
+function noLeak(p, ...keys) {
+  for (const k of keys) {
+    for (const [, v] of p.local.all()) assert.equal(String(v).includes(k), false, "a key is never written to storage");
+    assert.equal(JSON.stringify(p.logs).includes(k), false, "a key is never logged");
+  }
+}
 
-test("model key: no key shows the one Make a key card, and the page says 2 days and $2", async () => {
+test("model key: no key shows one Make a key card that says 2 days and $2", async () => {
   const p = page({ "GET /gateway/key": status({ active: false }) });
   await settle();
-  assert.deepEqual(p.shown(), ["kp-none"]);
-  assert.match(p.doc.getElementById("kp-sub").textContent, /lasts 2 days and can spend up to \$2 a day/);
+  assert.equal(p.state(), "none");
+  assert.match(p.text(), /lasts 2 days and can spend up to \$2\.00 a day/);
   assert.equal((HTML.match(/<h1[\s>]/g) || []).length, 1);
-  assert.equal((HTML.match(/btn-primary/g) || []).length, 2, "only the no-key and ended cards have a primary button, and only one card shows");
+  assert.equal(p.card().querySelectorAll(".btn-primary").length, 1);
 });
 
-test("model key: Make a key shows the key once, copies it, and never stores or logs it", async () => {
-  const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-17T15:00:00Z", lifetimeDays: 2 }] });
+test("model key: Make a key shows the key, copies it, and never stores or logs it", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z", lifetimeDays: 2 }] });
   await settle();
-  p.doc.querySelector("#kp-none [data-make]").click();
-  await settle();
-  assert.deepEqual(p.shown(), ["kp-made"]);
-  assert.equal(p.doc.getElementById("kp-key").textContent, KEY);
-  assert.match(p.doc.getElementById("kp-made-until").textContent, /^Works until .+ Making another key ends this one\.$/);
-  p.doc.getElementById("kp-copy").click();
-  await settle();
+  p.button("Make a key").click(); await settle();
+  assert.equal(p.state(), "made");
+  assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY);
+  assert.match(p.text(), /You can see it again here with Show my key/);
+  assert.equal(p.sent.find((s) => s.at === "POST /gateway/key").body && Object.keys(p.sent.find((s) => s.at === "POST /gateway/key").body).length, 0, "a first key needs no reason");
+  p.button("Copy").click(); await settle();
   assert.deepEqual(p.clip, [KEY]);
-  assert.equal(p.doc.getElementById("kp-copy").textContent, "Copied");
-  for (const [, v] of p.local.all()) assert.equal(String(v).includes(KEY), false, "the key is never written to storage");
-  assert.equal(JSON.stringify(p.logs).includes(KEY), false, "the key is never logged");
+  noLeak(p, KEY);
 });
 
 test("model key: an active key shows its end time and today's spend by the learner's own apps only", async () => {
-  const p = page({
-    "GET /gateway/key": status({ active: true, expiresAt: "2026-12-16T20:12:00Z" }),
-    "GET /me/progress": () => [200, { ok: true, ai: { today: { usd: 0.9, n: 40, byFeature: { "learner-gateway": { usd: 0.5, n: 7 }, ask: { usd: 0.4, n: 33 } } } } }]
-  });
+  const p = page({ "GET /gateway/key": status(ACTIVE), "GET /me/progress": () => [200, { ok: true, ai: { today: { usd: 0.9, n: 40, byFeature: { "learner-gateway": { usd: 0.5, n: 7 }, ask: { usd: 0.4, n: 33 } } } } }] });
   await settle();
-  assert.deepEqual(p.shown(), ["kp-active"]);
-  assert.match(p.doc.getElementById("h-active").textContent, /^Your key works until \w{3}, Dec 1[67] at \d{1,2}:\d{2} [AP]M$/);
-  assert.equal(p.doc.getElementById("kp-usd").textContent, "$0.50", "the lessons' AI use is not counted");
-  assert.equal(p.doc.getElementById("kp-of").textContent, "of $2.00 today");
-  assert.equal(p.doc.getElementById("kp-bar").style.width, "25%");
+  assert.equal(p.state(), "active");
+  assert.match(p.title(), /^Your key works until \w{3}, Dec 1[78] at \d{1,2}:\d{2} [AP]M$/);
+  assert.equal(p.card().querySelector(".kp-meter b").textContent, "$0.50", "the lessons' AI use is not counted");
+  assert.equal(p.card().querySelector(".kp-bar i").style.width, "25%");
+  assert.equal(p.button("End this key"), undefined, "learners rotate; there is no plain End button");
 });
 
-test("model key: End this key asks for a second press, then ends it", async () => {
-  const p = page({ "GET /gateway/key": status({ active: true, expiresAt: "2026-12-16T20:12:00Z" }), "GET /me/progress": () => [200, { ok: true, ai: null }], "POST /gateway/key/revoke": () => [200, { ok: true, active: false }] });
+test("model key: Show my key fetches the live key on the learner's press only, and copies it", async () => {
+  const p = page({ "GET /gateway/key": status(ACTIVE), "GET /me/progress": NOSPEND, "POST /gateway/key/reveal": () => [200, Object.assign({ ok: true, key: KEY }, ACTIVE)] });
   await settle();
-  const b = p.doc.getElementById("kp-end");
-  b.click(); await settle();
-  assert.equal(p.calls.includes("POST /gateway/key/revoke"), false, "one press does nothing yet");
-  assert.equal(b.textContent, "Press again to end it");
-  b.click(); await settle();
-  assert.ok(p.calls.includes("POST /gateway/key/revoke"));
-  assert.deepEqual(p.shown(), ["kp-none"]);
+  assert.equal(p.calls.includes("POST /gateway/key/reveal"), false, "nothing is fetched until they ask");
+  p.button("Show my key").click(); await settle();
+  assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY);
+  assert.equal(p.button("Show my key").hidden, true);
+  p.button("Copy").click(); await settle();
+  assert.deepEqual(p.clip, [KEY]);
+  noLeak(p, KEY);
 });
 
-test("model key: a trainer's end, the gateway still off, and signed out each get their own words", async () => {
+test("model key: Rotate asks why, refuses a blank reason, then sends it and shows the new key", async () => {
+  const p = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { rotations: { used: 1, limit: 3 } })), "GET /me/progress": NOSPEND,
+    "POST /gateway/key": (b) => (b && b.reason ? [200, { ok: true, key: KEY2, expiresAt: "2026-12-18T15:00:00Z" }] : [400, { ok: false, error: "reason_required" }]) });
+  await settle();
+  p.button("Rotate key").click(); await settle();
+  assert.equal(p.state(), "rotate");
+  assert.match(p.text(), /You’ve rotated 1 of 3 times this week\./);
+  const form = p.card().querySelector("form"), ta = form.querySelector("textarea");
+  assert.equal(form.querySelector("label").getAttribute("for"), ta.id);
+  ta.value = "oops"; form.dispatch("submit"); await settle();
+  assert.equal(p.calls.includes("POST /gateway/key"), false, "a too-short reason isn't sent");
+  ta.value = "Pushed my .env to the fork by mistake"; form.dispatch("submit"); await settle();
+  assert.deepEqual(p.sent.find((s) => s.at === "POST /gateway/key").body, { reason: "Pushed my .env to the fork by mistake" });
+  assert.equal(p.state(), "made");
+  assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY2);
+  noLeak(p, KEY2);
+});
+
+test("model key: at 3 rotations the card asks what keeps letting the key out, and a refusal tells them their trainer has the note", async () => {
+  const p = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { rotations: { used: 3, limit: 3 } })), "GET /me/progress": NOSPEND,
+    "POST /gateway/key": () => [429, { ok: false, error: "rotation_limit", rotations: { used: 3, limit: 3 } }] });
+  await settle();
+  p.button("Rotate key").click(); await settle();
+  assert.equal(p.state(), "habit");
+  assert.equal(p.title(), "You’ve rotated your key 3 times this week");
+  assert.match(p.text(), /a habit to break, not bad luck/);
+  assert.match(p.text(), /Put \.env in \.gitignore before your first commit\./);
+  const form = p.card().querySelector("form");
+  assert.equal(form.querySelector("label").textContent, "What keeps letting your key out, and what will you change?");
+  form.querySelector("textarea").value = "I keep pasting it into screenshots; I'll crop them";
+  form.dispatch("submit"); await settle();
+  assert.equal(p.state(), "limit");
+  assert.equal(p.title(), "Your trainer has your note");
+  assert.match(p.text(), /Your key still works\. Your trainer can end it from the desk/);
+});
+
+test("model key: before Tue Dec 15 the gateway-off card says it goes live then; after, it says not switched on yet", async () => {
+  const off = { "GET /gateway/key": () => [503, { ok: false, error: "gateway_off" }] };
+  let p = page(off, { now: "2026-12-14T19:00:00Z" });
+  await settle();
+  assert.equal(p.state(), "soon");
+  assert.equal(p.title(), "The model gateway goes live Tuesday, Dec 15");
+  p = page(off, { now: "2026-12-15T15:00:00Z" });
+  await settle();
+  assert.equal(p.title(), "Model keys aren’t switched on yet");
+});
+
+test("model key: a trainer's end and signed out each get their own words", async () => {
   let p = page({ "GET /gateway/key": status({ active: false, endedByTrainer: true }) });
   await settle();
-  assert.deepEqual(p.shown(), ["kp-ended"]);
-  p = page({ "GET /gateway/key": () => [503, { ok: false, error: "gateway_off" }] });
-  await settle();
-  assert.deepEqual(p.shown(), ["kp-wait"]);
-  assert.equal(p.doc.getElementById("h-wait").textContent, "Model keys aren’t switched on yet");
+  assert.equal(p.state(), "ended");
+  assert.ok(p.button("Make a key"));
   p = page({ "GET /gateway/key": () => [401, { ok: false, error: "unauthorized" }] });
   await settle();
-  assert.equal(p.doc.getElementById("h-wait").textContent, "Sign in to make a key");
+  assert.equal(p.title(), "Sign in to make a key");
 });
 
-test("model key: the .env block points at this site's own service, and the page talks to fde-backend only", async () => {
+test("model key: the .env block points at this site's own service, and the code talks to fde-backend only", async () => {
   const p = page({ "GET /gateway/key": status({ active: false }) });
   await settle();
-  assert.equal(p.doc.getElementById("kp-env").textContent, "FDE_GATEWAY_BASE_URL=" + RUN + "/gateway\nFDE_GATEWAY_KEY=fdeg_your_key\nAWS_BEARER_TOKEN_BEDROCK=fdeg_your_key");
+  assert.equal(p.doc.querySelector(".kp-env code").textContent, "FDE_GATEWAY_BASE_URL=" + RUN + "/gateway\nFDE_GATEWAY_KEY=fdeg_your_key\nAWS_BEARER_TOKEN_BEDROCK=fdeg_your_key");
   assert.deepEqual(p.calls, ["GET /gateway/key"]);
   assert.doesNotMatch(SRC, /localStorage\.setItem|sessionStorage|console\.(log|error|warn|info|debug)/, "nothing is stored or logged");
 });
 
-test("model key: listed in pages.js and in learners' avatar menu", () => {
+test("model key: the same cards open in a dialog on any page", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }) }, { bare: true });
+  assert.equal(typeof p.win.FDE_MODEL_KEY.open, "function");
+  await p.win.FDE_MODEL_KEY.open(); await settle();
+  const dlg = p.doc.getElementById("kp-dialog");
+  assert.ok(dlg && dlg.classList.contains("bf"), "uses the site's dialog look");
+  assert.equal(dlg.getAttribute("aria-labelledby"), "kp-dlg-h");
+  assert.equal(p.doc.getElementById("kp-dlg-h").textContent, "Your model key");
+  assert.equal(p.state(), "none");
+});
+
+test("model key: listed in pages.js, and learners' avatar menu opens it as a dialog", () => {
   assert.match(read("pages.js"), /file: "model-key\.html", group: "Weekly work", title: "Your model key"/);
-  assert.match(read("learner.js"), /setAttribute\("href", "model-key\.html"\)/);
+  const L = read("learner.js");
+  assert.match(L, /lazyOpen\("model-key\.js", "data-model-key-js", "fde-model-key-ready", "FDE_MODEL_KEY"\)/);
+  assert.match(L, /el\("button", "nm-item av-key"\)/);
+  assert.match(SRC, /dispatchEvent\(new root\.CustomEvent\("fde-model-key-ready"\)\)/);
 });

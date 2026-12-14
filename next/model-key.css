@@ -20,3 +20,11 @@
 .kp-fine { font-size: var(--t-small); color: var(--text-muted); }
 .kp-err { color: var(--danger, var(--text)); font-size: var(--t-small); min-height: 1em; margin: 8px 0 0; }
 .kp [hidden], .kp-card[hidden] { display: none; }
+/* Dec 14: the same cards in a dialog (avatar menu "Model key"), plus Rotate with a reason and the weekly-limit card. */
+.kp-dlg .kp { margin: 0; max-width: none; }
+.kp-dlg .kp-card { box-shadow: none; padding: 16px 0; border-radius: 0; background: transparent; }
+.kp-dlg .kp-card + .kp-card { border-top: 1px solid var(--hairline); }
+.kp-form { display: grid; gap: 8px; margin-top: 4px; }
+.kp-label { font-weight: 600; }
+.kp-input { width: 100%; font: inherit; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-2); color: inherit; resize: vertical; }
+.kp-tips { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; }
