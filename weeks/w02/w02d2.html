@@ -584,10 +584,14 @@ window.QUIZ = {
     <h2>Production code: embeddings and the dimension dial</h2>
     <p class="cv-cap">Use this when you write the embedding call. Both clouds ship a Matryoshka dimension dial: on AWS, Titan Text Embeddings V2 takes 1024, 512 or 256; on GCP, gemini-embedding-001 takes an output_dimensionality below its 3072 default. You trade a little accuracy for storage and latency.</p>
     <div class="cv" data-file="embed.py" data-lang="python"><pre class="cv-raw" data-cloud="aws" data-file="aws · embed.py"># Embedding with Titan V2&#x27;s built-in dimension dial (Matryoshka).
-# Auth: AWS_BEARER_TOKEN_BEDROCK (Bedrock API key) -- no IAM credentials.
-import json, boto3
+# Auth: your FDE gateway key (fdeg_...) in AWS_BEARER_TOKEN_BEDROCK; boto3 sends it
+# as a bearer token. The gateway passes the call to Titan V2 on the program&#x27;s account.
+import json, os, boto3
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+bedrock = boto3.client(
+    &quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;] + &quot;/bedrock&quot;,  # the FDE gateway
+)
 
 def embed(text: str, dims: int = 1024) -&gt; list[float]:
     # Titan V2 emits 1024 (default), 512, or 256 dims. 512 keeps ~99% of 1024&#x27;s
