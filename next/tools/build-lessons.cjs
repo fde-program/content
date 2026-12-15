@@ -267,6 +267,7 @@ function build(id) {
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
     '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
     '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+    (R.dayNote ? '<aside class="mindset day-note" role="note"><p class="mindset-k">' + lib.escText(R.dayNote.label) + "</p>" + R.dayNote.html + "</aside>" : "") +
     (R.progress ? '<aside class="mindset"><p class="mindset-k">' + lib.escText(R.progress.label) + "</p>" + R.progress.html + "</aside>" : "") +
     "</div>" + introFigure + "</div>" +
     '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2>' + (launch.none ? "" : '<p class="step-sub">Start here, before the Core 30 path.</p>') +
