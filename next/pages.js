@@ -11,6 +11,8 @@ window.PAGES = [
     when: "Each week", purpose: "The client's weekly ask and artifacts: find the problem under the ask, then ship one small increment." },
   { file: "progress.html", group: "Weekly work", title: "Your progress", need: "",
     when: "Any time", purpose: "Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and AI use." },
+  { file: "model-key.html", group: "Weekly work", title: "Your model key", need: "",
+    when: "Week 2 on", purpose: "Make, copy and end the short-lived key your own code uses to reach Claude and Titan embeddings." },
   { file: "client-lead.html", group: "Delivery", title: "Your client lead", need: "required",
     when: "All week", purpose: "Chat and email with this week's client lead, track your tasks and send your tickets for sign-off." },
   { file: "w01d1.html", group: "Curriculum", title: "Week 1, Day 1: How an LLM actually spends its attention", need: "required",
