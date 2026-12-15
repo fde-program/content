@@ -607,7 +607,7 @@
   function drawMail(focusHead) {
     main.removeAttribute("aria-labelledby"); main.setAttribute("aria-label", "Email");
     main.replaceChildren(h("div", { class: "sim-mail", id: "sim-mail", "data-mpane": S.compose || thread(S.mailSel) ? "read" : "list" }, [
-      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here they arrive in 30 to 60 minutes, so ask early: a slow answer can still block you."])]),
+      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here they arrive in 30 to 60 minutes, so ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
       h("section", { class: "sim-mlist", id: "sim-mlist", "aria-labelledby": "sim-mlist-h" }),
       h("section", { class: "sim-read", id: "sim-read", "aria-label": "Reading pane" })
     ]));

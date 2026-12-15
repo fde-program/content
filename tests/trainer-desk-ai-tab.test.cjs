@@ -60,7 +60,7 @@ function setup(data, opts) {
 
 test('AC-DESKAI-1 AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
-  assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'admin']);
+  assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'facts', 'admin'], 'Working assumptions sits after AI (cohort fact log, Dec 15)');
   const panel = PAGE.slice(PAGE.indexOf('id="panel-ai"'), PAGE.indexOf('// ----- Logins panel'));
   assert.match(panel, /id="ai-chart"/);
   assert.match(panel, /id="ai-card"/);
