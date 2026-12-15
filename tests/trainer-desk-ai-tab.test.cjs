@@ -58,7 +58,7 @@ function setup(data, opts) {
   return { doc, calls, sent, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
 }
 
-test('AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
+test('AC-DESKAI-1 AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
   assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'admin']);
   const panel = PAGE.slice(PAGE.indexOf('id="panel-ai"'), PAGE.indexOf('// ----- Logins panel'));
@@ -70,7 +70,7 @@ test('AI tab: a tab of its own between Logins and Admin, holding the chart, Toda
   assert.match(PAGE, /window\.FDE_MODEL_KEY\.mount\(mk\)/);
 });
 
-test('AI tab chart: 7 days ending today, lessons plus their own apps, missing days as zero, the cohort only', () => {
+test('AC-DESKAI-1 AI tab chart: 7 days ending today, lessons plus their own apps, missing days as zero, the cohort only', () => {
   const { T } = setup(burn());
   const cd = T.chartLines(burn(), '2480');
   assert.deepEqual([...cd.days], ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15']);
@@ -139,7 +139,7 @@ test('AI tab chart: draws one line per learner with end labels spaced apart once
   assert.equal(svg.querySelectorAll('.ln')[0].getAttribute('stroke'), 'var(--ai-s2)');
 });
 
-test('AI tab Today: lessons, their apps with requests and busiest minute, model key status, and only key dates', async () => {
+test('AC-DESKAI-2 AI tab Today: lessons, their apps with requests and busiest minute, model key status, and only key dates', async () => {
   const s = setup(burn());
   await s.mount();
   const card = s.doc.getElementById('ai-card');
@@ -166,7 +166,7 @@ test('AI tab: practice and trainer rows stay off the chart (only learner ids), a
   assert.doesNotMatch(SRC, /\b(r|row|l)\.(prompt|messages|content|text)\b/, 'no learner text is read');
 });
 
-test('AI tab Today: End key on a live key only, asks first, then ends it through the trainer revoke route (Charles, Dec 15: "yes it should")', async () => {
+test('AC-DESKAI-4 AI tab Today: End key on a live key only, asks first, then ends it through the trainer revoke route (Charles, Dec 15: "yes it should")', async () => {
   let s = setup(burn(), { confirm: false });
   await s.mount();
   let card = s.doc.getElementById('ai-card');

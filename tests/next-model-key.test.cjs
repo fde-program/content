@@ -89,7 +89,7 @@ test("model key: Make a key shows the key, copies it, and never stores or logs i
   noLeak(p, KEY);
 });
 
-test("model key: Done hides an uncopied key for good, and nothing asks the service for it again", async () => {
+test("AC-DESKAI-3 model key: Done hides an uncopied key for good, and nothing asks the service for it again", async () => {
   const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z" }] });
   await settle();
   p.button("Make a key").click(); await settle();
@@ -110,7 +110,7 @@ test("model key: an active key shows its end time and today's spend by the learn
   assert.equal(p.button("End key"), undefined, "learners rotate; there is no plain End button");
 });
 
-test("model key: Your keys lists each key by its last 4 characters and dates, never the key", async () => {
+test("AC-DESKAI-3 model key: Your keys lists each key by its last 4 characters and dates, never the key", async () => {
   const keys = [
     { id: "aaa", hint: "fdeg_…1a2b", madeAt: "2026-12-16T14:00:00Z", expiresAt: "2026-12-18T14:00:00Z", status: "active", endedAt: null, endedBy: null },
     { id: "bbb", hint: "fdeg_…9z8y", madeAt: "2026-12-15T14:00:00Z", expiresAt: "2026-12-17T14:00:00Z", status: "ended", endedAt: "2026-12-16T14:00:00Z", endedBy: "rotated" },
@@ -251,7 +251,7 @@ test("model key: trainers get 7-day keys, rotate and end with one confirm and no
   noLeak(p, KEY2);
 });
 
-test("model key: in the old key's last hours, or once after keys started showing once, Rotate asks no reason and says it doesn't count (Charles, Dec 15)", async () => {
+test("AC-DESKAI-5 model key: in the old key's last hours, or once after keys started showing once, Rotate asks no reason and says it doesn't count (Charles, Dec 15)", async () => {
   const p = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { rotations: { used: 1, limit: 3 }, renewFree: true, renewFreeWhy: "expiring", renewHours: 6 })), "GET /me/progress": NOSPEND,
     "POST /gateway/key": () => [200, { ok: true, key: KEY2, expiresAt: "2026-12-18T15:00:00Z" }] });
   await settle();
