@@ -62,7 +62,7 @@ window.CLIENT = {
           "The contractor's test questions all pass, and since January every policy is in Polaris."
         ],
         tickets: "Write each ticket as its own markdown file under <code>docs/tickets/</code> in your fork. By Tuesday, email a link to them to the stakeholder marked “approves tickets” in the email To list. They approve or send back each ticket. From this week your lead is on chat and your stakeholders are on email.",
-        quota: "Model access stays as in Week 1: your Claude Team seat, plus the short-lived Amazon Bedrock key your trainer hands you Tuesday to Friday. Keep the key in an environment variable on your laptop, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
+        quota: "From Week 2 your code reaches Claude and Titan embeddings with one FDE gateway key, which you make under Model key in your account menu. Keep it in your .env, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
         deliverable: "A demo on real claims where every answer cites the exact policy document and passage + your own test cases with the misses shown, not one average score + the spec, user stories and tickets you wrote for it + anything in our data you think I should know about."
       },
       3: {

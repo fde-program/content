@@ -162,7 +162,7 @@
       <ul class="cl-rules" data-rules="2">
         <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Must</b> Work in your fork of the public starter repository <code>fde-program/fde-pc-insurance-modernization</code>.</span></li>
         <li data-k="must"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6.5" /><path d="M7 10.2l2 2 4-4.2" /></svg><span><b>Tickets</b> Write each ticket as its own markdown file under <code>docs/tickets/</code> in your fork. By Tuesday, email a link to them to the stakeholder marked “approves tickets” in the email To list. They approve or send back each ticket. From this week your lead is on chat and your stakeholders are on email.</span></li>
-        <li data-k="watch"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 13.5a6.5 6.5 0 0 1 13 0" /><path d="M10 13.5l3-4" /></svg><span><b>Watch</b> Model access stays as in Week 1: your Claude Team seat, plus the short-lived Amazon Bedrock key your trainer hands you Tuesday to Friday. Keep the key in an environment variable on your laptop, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.</span></li>
+        <li data-k="watch"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3.5 13.5a6.5 6.5 0 0 1 13 0" /><path d="M10 13.5l3-4" /></svg><span><b>Watch</b> From Week 2 your code reaches Claude and Titan embeddings with one FDE gateway key, which you make under Model key in your account menu. Keep it in your .env, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.</span></li>
       </ul>
     </section>
     <section class="cl-blk" aria-labelledby="cl-w2-dig">
@@ -494,7 +494,7 @@
 <li><b>Local rules placeholder</b>. “Safe local fallback, not an LLM and not a semantic model.” Keeps the first words of the notes after “Deterministic local summary:”, with fallback_used true and a cost of 0. No screen shows its output yet.</li>
 <li><b>SQLite</b>. The one database, seeded with synthetic claims, coverage snapshots and evidence notes.</li>
 <li><b>Records manager’s note</b>. “Two seeded claims predate the Polaris migration. If your summary quotes a dwelling limit on JVM-CL-250902, something fabricated it; that limit never left Polaris.”</li>
-<li><b>Model access</b>. Day 1 has no model key. Tuesday to Friday the trainer hands each learner a short-lived Amazon Bedrock key, kept in an environment variable, never in the repository, a log or a chat. The tests run without it.</li>
+<li><b>Model access</b>. Week 1: no key on Day 1, then a short-lived Amazon Bedrock key from the trainer Tuesday to Friday. From Week 2, one FDE gateway key that each learner makes under Model key. Either way it stays in an environment variable, never in the repository, a log or a chat. The tests run without it.</li>
 <li><b>Your proof of concept</b> (greenfield, not built yet). What the client wants: something quick she can see working on a real claim before she spends anything. What it is, and where it plugs in, is yours to propose.</li>
 </ol>
 <p class="ca-list-k">One morning summary, as the system stands</p>
@@ -504,7 +504,7 @@
 <li>The notes come out of SQLite.</li>
 <li>The seam a summary would go through: ModelGateway.complete in app/modernization/contracts.py, already defined.</li>
 <li>The only gateway that exists is the contractor’s placeholder: it keeps the first words of the notes after “Deterministic local summary:”, with fallback_used true. No screen shows it yet. <span class="ca-q">The client’s words: “The plumbing is there.”</span></li>
-<li>Model access: no key on Day 1; a short-lived Amazon Bedrock key from the trainer Tuesday to Friday, kept in an environment variable.</li>
+<li>Model access: in Week 1, no key on Day 1, then a short-lived Amazon Bedrock key from the trainer Tuesday to Friday; from Week 2, one FDE gateway key from Model key, kept in an environment variable.</li>
 <li>No live model call anywhere yet. What goes here is yours to propose.</li>
 <li><b>Questions to dig into.</b> The last contractor left a placeholder 'summary' that no screen shows yet. Find it: what does it actually do, and where would a supervisor want to see something better? What would it take before a supervisor could rely on this every morning, not just in a demo, and what is safe to write to a log?</li>
 </ol>

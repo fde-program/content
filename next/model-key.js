@@ -84,7 +84,7 @@
   function envCard() {
     var c = el("section", "kp-card kp-envcard");
     c.appendChild(el("h2", null, "Put it in your .env"));
-    c.appendChild(el("p", null, "The last two lines hold the same key. ChatAnthropic reads the first two lines; boto3 reads the third for Titan embeddings."));
+    c.appendChild(el("p", null, "Both key lines hold the same fdeg_ key. AWS_BEARER_TOKEN_BEDROCK is only the name boto3 looks for, so Titan embeddings use it too. It isn't a Bedrock key, and every call still goes through the FDE gateway."));
     var pre = el("pre", "kp-env"), code = el("code");
     code.textContent = "FDE_GATEWAY_BASE_URL=" + (run() ? run() + "/gateway" : "(the gateway address shows here once the page loads)") +
       "\nFDE_GATEWAY_KEY=fdeg_your_key\nAWS_BEARER_TOKEN_BEDROCK=fdeg_your_key";
