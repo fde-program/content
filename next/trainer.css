@@ -429,7 +429,10 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tl-lead .tl-esc[hidden] { display: none; }
 .tl-lead .tl-esc .dk-privacy { margin: 0; }
 .tl-lead .tl-esc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.tl-lead .tl-esc-list li { display: grid; gap: 2px; min-width: 0; }
+/* Each message is a single column: the .audit li two-column grid (time | row) must not reach the nested list. */
+.tl-lead .tl-esc-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; max-width: 42rem; padding: 0; border-top: 0; }
+.tl-lead .tl-esc-list + .tl-esc-before { margin-top: 4px; }
+.tl-lead .tl-esc-before[open] .tl-esc-list { margin-top: 4px; }
 .tl-lead .tl-esc-meta { font-size: var(--t-label); color: var(--text-muted); }
 .tl-lead .tl-esc-meta b { color: var(--text); font-weight: 600; }
 .tl-lead .tl-esc-subject { font-weight: 600; overflow-wrap: anywhere; }
