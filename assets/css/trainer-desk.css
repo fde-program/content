@@ -365,3 +365,50 @@
 .fp8 .fr-more-l li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 4px 0; color: var(--text-muted); }
 .fp8 .fr-more-p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fp8 .fr-more-w { grid-column: 1 / -1; font-size: var(--t-label); }
+
+/* ---------- AI tab (fde-program/desk-ai-tab/index.html, approved Dec 15) ----------
+   Rules come from the draft's own <style>; every colour is a shell.css token except the chart's series, which are the
+   dataviz reference palette's categorical slots 1 to 8 in fixed order, light and dark (validated adjacent pairs). */
+.ai-viz { --ai-s1:#257de0; --ai-s2:#f47230; --ai-s3:#00b894; --ai-s4:#f2a600; --ai-s5:#ee7fac; --ai-s6:#008a17; --ai-s7:#6a4ce2; --ai-s8:#ec4647; }
+:root[data-theme="dark"] .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; --ai-s3:#00a888; --ai-s4:#d28e05; --ai-s5:#e24d8b; --ai-s6:#0aac23; --ai-s7:#9887ef; --ai-s8:#eb6263; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; --ai-s3:#00a888; --ai-s4:#d28e05; --ai-s5:#e24d8b; --ai-s6:#0aac23; --ai-s7:#9887ef; --ai-s8:#eb6263; } }
+.ai-viz .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
+.ai-viz .ai-head h2 { margin: 0; }
+.ai-viz .seg { display: inline-flex; background: var(--surface-2); border-radius: var(--r-ctl); padding: 3px; }
+.ai-viz .seg button { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--t-small); font-weight: 600; min-height: 36px; padding: 0 14px; border-radius: 9px; cursor: pointer; }
+.ai-viz .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }
+.ai-viz .chart-sub { margin: 0 0 8px; font-size: var(--t-small); color: var(--text-muted); }
+.ai-chart { position: relative; touch-action: pan-y; }
+.ai-chart[hidden] { display: none; }
+.ai-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.ai-chart:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.ai-chart .grid { stroke: var(--hairline); stroke-width: 1; }
+.ai-chart .ax { fill: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ai-chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ai-chart .dot { stroke: var(--surface-1); stroke-width: 2; }
+.ai-chart .lbl { fill: var(--text); font-size: 12px; font-weight: 600; }
+.ai-chart .xh { stroke: var(--control-line); stroke-width: 1; }
+.ai-tip { position: absolute; top: 0; pointer-events: none; background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-float);
+  border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-label); min-width: 13rem; opacity: 0; transition: opacity 140ms var(--ease-out); }
+.ai-tip.on { opacity: 1; }
+.ai-tip b { display: block; font-size: var(--t-small); margin-bottom: 4px; }
+.ai-tip ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ai-tip li { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; }
+.ai-tip .sw, .ai-legend .sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.ai-tip .split { grid-column: 2 / 4; color: var(--text-muted); margin-top: -2px; }
+.ai-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--t-small); }
+.ai-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.ai-more { margin: 10px 0 0; }
+#aic-tbl { margin-top: 10px; }
+#aic-tbl[hidden], .ai-site[hidden] { display: none; }
+.ai-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px 24px; margin: 18px 0 0; }
+.ai-site div { display: grid; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
+#ai-card .spend { grid-template-columns: 1fr; gap: 4px; min-width: 9.5rem; }
+#ai-card .spend .sub { color: var(--text-muted); font-size: var(--t-label); }
+.ai-key { max-width: 640px; }
+.kp-desk { margin: 0; max-width: none; gap: 0; }
+.kp-desk .kp-card { box-shadow: none; padding: 14px 0; border-radius: 0; background: transparent; }
+.kp-desk .kp-card + .kp-card { border-top: 1px solid var(--hairline); }
+.kp-desk .kp-card h2 { font-size: var(--t-body, 1rem); }
+@media (max-width: 599px) { .ai-chart svg { height: 220px; } }
+@media (prefers-reduced-motion: reduce) { .ai-tip { transition: none; } }

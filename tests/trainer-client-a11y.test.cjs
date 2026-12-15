@@ -74,13 +74,19 @@ function keyEvent(key) {
 
 // The roster's own learner picker, Cohort select and Refresh button are gone: the weekly report moved into the
 // learner panel's Overview (trainer-additions.html section 5) and the header cohort select drives the roster
-// (section 8). The roster tab holds the AI use today card instead (section 1).
-test('the roster has no report picker, Cohort select or Refresh button, and holds the AI use card', () => {
+// (section 8). The AI use today card moved to the AI tab (desk-ai-tab draft, approved Dec 15).
+test('the roster has no report picker, Cohort select or Refresh button; AI use sits on its own AI tab', () => {
   const { $ } = mountTrainer();
   for (const id of ['rep-name', 'rep-go', 'rep-out', 'ov-cohort', 'ov-refresh']) assert.equal($(id), null, id + ' is gone');
   const card = $('ai-card');
   assert.ok(card, 'AI use today card');
-  assert.ok(card.closest('#panel-reports'), 'the AI use card sits on the Roster tab');
+  assert.ok(card.closest('#panel-ai'), 'the AI use card sits on the AI tab');
+  assert.equal(card.closest('#panel-reports'), null, 'and no longer on the Roster tab');
+  const tab = $('tab-ai');
+  assert.equal(tab.getAttribute('role'), 'tab');
+  assert.equal(tab.getAttribute('aria-controls'), 'panel-ai');
+  assert.equal($('panel-ai').getAttribute('aria-labelledby'), 'tab-ai');
+  assert.ok($('ai-chart').closest('#panel-ai') && $('mk-root').closest('#panel-ai'), 'chart and Your model key are on the AI tab');
   assert.ok($('ov-count'), 'the roster still says how many learners it shows');
 });
 

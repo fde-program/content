@@ -61,6 +61,7 @@
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
+<script src="model-key.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
 <script src="day-part-core.js"></script>
 <script src="day-parts.js"></script>
@@ -128,6 +129,7 @@
         '<div class="tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
           '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
           '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
+          '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">AI</button>' +
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
         '</div>' +
         // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
@@ -152,12 +154,23 @@
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
           '<p class="privacy">Hidden learners keep their login and all their work. Only the desk stops listing them.</p>' +
-          // AI use today (trainer-additions.html section 1), drawn by assets/js/trainer-ai-use.js. The weekly
-          // report moved into the learner panel's Overview tab (section 5), so the learner picker is gone.
-          '<div class="card" id="ai-card"><h2 class="sub-h">AI use today</h2><p class="muted">Loading…</p></div>' +
+          // AI use today moved to the AI tab (desk-ai-tab draft, approved Dec 15). The weekly report is in the learner
+          // panel's Overview tab (trainer-additions.html section 5).
           // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
+        '</div>' +
+        // ----- AI panel (fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on
+        // the training desk to represent each of the learners on a graph plus their other information for AI usage.
+        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The chart and
+        // Today are drawn by assets/js/trainer-ai-use.js; Your model key is next/model-key.js, the same cards learners use,
+        // where a key shows once and is then hidden for good. Counts, dollars, flags and key dates only. -----
+        '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
+          '<div class="card ai-viz" id="ai-chart"><h2 class="sub-h">AI use, last 7 days</h2><p class="muted">Loading…</p></div>' +
+          '<div class="card" id="ai-card"><h2 class="sub-h">Today</h2><p class="muted">Loading…</p></div>' +
+          '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
+            '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
+          '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
         '</div>' +
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
@@ -580,11 +593,20 @@
     const el = document.getElementById("ai-card");
     if (!el || !window.FDETrainerAI || AI_MOUNTED) return;
     AI_MOUNTED = true;
-    window.FDETrainerAI.mountRoster(el, {
+    const opts = {
       api: deskApi,
       cohort: deskCohort,
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "ai"); }
-    });
+    };
+    window.FDETrainerAI.mountRoster(el, opts);
+    const chart = document.getElementById("ai-chart");
+    if (chart && window.FDETrainerAI.mountChart) window.FDETrainerAI.mountChart(chart, opts);
+    // The chart needs its width, so it draws again when the AI tab opens.
+    const tab = document.getElementById("tab-ai");
+    if (tab) tab.addEventListener("click", () => { if (window.FDETrainerAI.drawChart) window.FDETrainerAI.drawChart(); });
+    // Your model key: the same cards learners see (next/model-key.js), for this trainer's own key.
+    const mk = document.getElementById("mk-root");
+    if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);
   }
   let DU_MOUNTED = false;
   function mountDayUseCard() {

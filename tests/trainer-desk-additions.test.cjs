@@ -22,7 +22,7 @@ function load(files, extra) {
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 const page = read('next/trainer.html');
 
-// ---- section 1: AI use today on the Roster tab
+// ---- section 1: AI use today, now the AI tab's Today table (desk-ai-tab draft, approved Dec 15)
 function burn() {
   return {
     metered: true,
@@ -42,9 +42,10 @@ function burn() {
 test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
-  assert.match(h, /<h2 class="sub-h">AI use today<\/h2>/);
-  assert.match(h, /Whole site: <b class="num">\$4\.20<\/b> of the \$20\.00 daily ceiling/, 'owners see the whole-site meter');
-  assert.doesNotMatch(T.rosterHTML({ ...burn(), site: null }, 'C12'), /Whole site/, 'trainers do not');
+  assert.match(h, /<h2 class="sub-h">Today<\/h2>/);
+  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
+  assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
+  assert.equal(T.siteHTML(null), '', 'trainers do not');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
   assert.doesNotMatch(h, /Synthetic Gamma/, 'another cohort is not shown');
@@ -60,7 +61,7 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   assert.equal(T.parseLimit('-1').ok, false);
   T.state.data = burn();
   assert.equal(T.lastAlert().what, 'An injection try');
-  assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the Roster tab');
+  assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the AI tab');
 });
 
 test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column and no text from any chat', () => {
