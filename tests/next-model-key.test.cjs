@@ -288,7 +288,7 @@ test("AC-MKW-1 the dialog is the wide window: the key beside the .env card and Y
   assert.ok(side.children[1].classList.contains("kp-list"), "then Your keys");
 });
 
-test("AC-MKW-2 See example code swaps the same window to three examples and back, without reloading the key", async () => {
+test("AC-MKW-2 See example code swaps the same window to four examples and back, without reloading the key", async () => {
   const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z", lifetimeDays: 2 }] }, { bare: true });
   await p.win.FDE_MODEL_KEY.open(); await settle();
   p.button("Make a key").click(); await settle();
@@ -301,8 +301,8 @@ test("AC-MKW-2 See example code swaps the same window to three examples and back
   const code = dlg.querySelector('[data-view="code"]');
   assert.equal(code.hidden, false);
   assert.equal(p.doc.querySelectorAll("#kp-dialog").length, 1, "one dialog, not a second one");
-  assert.deepEqual(code.querySelectorAll("h2").map((h) => h.textContent), ["By hand", "With LangChain", "Nova with LangChain"]);
-  assert.equal(code.querySelectorAll("pre.w3-code").length, 3, "the Week 3 editor look");
+  assert.deepEqual(code.querySelectorAll("h2").map((h) => h.textContent), ["By hand", "With LangChain", "Nova with LangChain", "Embeddings with LangChain"]);
+  assert.equal(code.querySelectorAll("pre.w3-code").length, 4, "the Week 3 editor look");
   assert.deepEqual(p.calls.slice(before), [], "switching views calls nothing");
   code.querySelectorAll("button").find((b) => b.textContent === "← Back to your key").click(); await settle();
   assert.equal(code.hidden, true);
@@ -314,8 +314,8 @@ test("AC-MKW-3 the examples are short, read the .env lines only, and reach Nova 
   const p = page({ "GET /gateway/key": status({ active: false }) }, { bare: true });
   await p.win.FDE_MODEL_KEY.open("code"); await settle();
   const pres = p.doc.querySelectorAll('#kp-dialog [data-view="code"] pre.w3-code');
-  const [hand, lc, nova] = pres.map(lineText);
-  for (const lines of [hand, lc, nova]) {
+  const [hand, lc, nova, titan] = pres.map(lineText);
+  for (const lines of [hand, lc, nova, titan]) {
     assert.ok(lines.length > 0 && lines.length <= 20, "short");
     for (const l of lines) assert.ok(l.length <= 49, "no line over 49 characters, so nothing scrolls sideways: " + l);
   }
@@ -326,7 +326,13 @@ test("AC-MKW-3 the examples are short, read the .env lines only, and reach Nova 
   assert.ok(n.includes('model="us.amazon.nova-lite-v1:0"') && n.includes('region_name="us-east-1"'));
   assert.ok(n.includes('endpoint_url=f"{base}/bedrock"'));
   assert.match(n, /AWS_BEARER_TOKEN_BEDROCK/);
-  const all = [hand, lc, nova].flat().join("\n");
+  // Dec 15, Charles: "we prob should have en embedding call there too for the model examples". Titan, the same call as
+  // the gateway smoke test (vector length 1024), through the same Bedrock address as Nova.
+  const t = titan.join("\n");
+  assert.ok(t.includes("from langchain_aws import BedrockEmbeddings"));
+  assert.ok(t.includes('model_id="amazon.titan-embed-text-v2:0"') && t.includes('endpoint_url=f"{base}/bedrock"'));
+  assert.ok(t.includes("emb.embed_query(") && t.includes("print(len(vec))"));
+  const all = [hand, lc, nova, titan].flat().join("\n");
   assert.doesNotMatch(all, /fdeg_[A-Za-z0-9]|amazonaws\.com|workers\.dev|api\.anthropic\.com/, "no key, no AWS or backend host");
 });
 
