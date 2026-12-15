@@ -284,7 +284,21 @@
     var l = S.data && S.data.lead ? S.data.lead : {};
     return { name: l.name || "Client lead", title: l.title || "Client lead", initials: initials(l.name || "Client lead") };
   }
-  function leadFor(w) { return projOf(w) === projOf(curWeek()) ? lead() : { name: "Client lead", title: "Client lead", initials: "CL" }; }
+  /* The lead who spoke in week w. Each week of a client can have its own chat lead, so a
+     past week takes the name the server sends on that week's lead messages (fde-backend src/leads/index.js:130, :153,
+     leadForWeek(x.week)), not this week's lead. Dec 15: Week 1's chat showed the Week 2 lead once Week 2 began.
+     Names come from /leads/state only. */
+  function pastLeadName(w) {
+    var n = "";
+    msgs().forEach(function (m) { if (m.channel === "chat" && m.sender === "lead" && m.from && weekOf(m) === w) n = String(m.from); });
+    return n;
+  }
+  function leadFor(w) {
+    if (projOf(w) !== projOf(curWeek())) return { name: "Client lead", title: "Client lead", initials: "CL" };
+    if (isCur(w)) return lead();
+    var n = pastLeadName(w);
+    return n ? { name: n, title: "Client lead", initials: initials(n) } : { name: "Client lead", title: "Client lead", initials: "CL" };
+  }
   function msgs() { return S.data && Array.isArray(S.data.messages) ? S.data.messages : []; }
   function chatOf(w) {
     var out = msgs().filter(function (m) { return (m.channel === "chat" || m.sender === "system") && weekOf(m) === w; });
@@ -1531,7 +1545,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords, shortDay: shortDay, ticketRows: ticketRows, deadlines: deadlines,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, leadFor: leadFor, state: S
     }
   };
   if (root.document) {
