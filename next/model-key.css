@@ -28,3 +28,15 @@
 .kp-label { font-weight: 600; }
 .kp-input { width: 100%; font: inherit; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-2); color: inherit; resize: vertical; }
 .kp-tips { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; }
+/* Dec 15: keys show once, then "Your keys" lists each by its last 4 characters and dates (Charles: "have a list of keys
+   where the key itself is going to be hidden after the first generate"). Pill from the D mockup's trainer.css .wst. */
+.kp-key-gone { display: block; }
+.kp-key-gone p { margin: 0; }
+.kp-keys { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 0; }
+.kp-krow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--hairline); }
+.kp-krow:first-child { border-top: 0; }
+.kp-kname { display: grid; gap: 2px; }
+.kp-kname code { font-size: var(--t-small); }
+.kp-kname .kp-fine { margin: 0; }
+.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
+.kp .wst[data-on="on"] { color: var(--healthy); }

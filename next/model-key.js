@@ -1,16 +1,26 @@
-/* model-key.js: your model key, as one reusable piece. It draws the same cards in two places:
+/* model-key.js: your model key, as one reusable piece. It draws the same cards in three places:
      - the Model key page (model-key.html), mounted into #kp-root;
-     - a dialog, opened from the avatar menu's "Model key" row on any page, or from any element with data-model-key.
+     - a dialog, opened from the avatar menu's "Model key" row on any page, or from any element with data-model-key;
+     - the trainer desk's AI tab (trainer.html, "Your model key"), for trainers' own keys.
    Built from the approved draft (fde-program/week2-gateway/design/key-page-draft.html, element map beside it), then
-   Charles's Dec 14 asks: learners can find their key again and reuse it; a Rotate button for a leaked key that asks
-   why; past 3 rotations a week the next is refused, the card asks what keeps letting the key out (a habit to break),
-   and the trainers are told. It talks to fde-backend only:
-     GET  /gateway/key          { active, expiresAt, lifetimeDays, endedByTrainer, rotations: { used, limit }, limits }
-                                or 503 gateway_off
-     POST /gateway/key          {} makes a key when none works; { reason } rotates a live one (429 rotation_limit)
-     POST /gateway/key/reveal   { key } the live key again, for its own learner only
+   Charles's Dec 14 asks: a Rotate button for a leaked key that asks why; past 3 rotations a week the next is refused,
+   the card asks what keeps letting the key out (a habit to break), and the trainers are told. Then Dec 15, his words:
+   "have a list of keys where the key itself is going to be hidden after the first generate, they can one shot to copy it
+   after that it goes hidden and requires a rotate if they lose/forget it. should be the same for us". So a new key shows
+   once with one Copy, then it is hidden for good; "Your keys" lists each key by its last 4 characters and dates only.
+   Trainers (fde-program/desk-ai-tab draft, approved Dec 15): 7-day keys, their own $2 a day, Rotate and End with no
+   reason and no weekly limit. It talks to fde-backend only:
+     GET  /gateway/key          { active, expiresAt, lifetimeDays, endedByTrainer, rotations: { used, limit } (null for
+                                trainers), renewFree, renewFreeWhy, renewHours, limits } or 503 gateway_off. renewFree: a new
+                                key now isn't a rotation ("Last 6 hours" before expiry, or the first since keys showed once),
+                                so Rotate asks no reason (Charles, Dec 15)
+     POST /gateway/key          {} makes a key when none works; { reason } rotates a learner's live one (429 rotation_limit);
+                                trainers rotate with {}
+     POST /gateway/key/revoke   ends a trainer's own key ({} ) now
+     GET  /gateway/keys         { keys: [{ id, hint: "fdeg_…abcd", madeAt, expiresAt, status, endedAt, endedBy, madeBeforeShowOnce }] }
      GET  /me/progress          ai.today.byFeature["learner-gateway"].usd, today's spend by the learner's own apps
-   A key is shown only on the learner's own press and never written to storage or the console. */
+     GET  /trainer/burn         me.trainerKey.usd, today's spend on a trainer's own key
+   A key is shown only once, right after it is made, and never written to storage or the console. */
 (function (root) {
   "use strict";
   var D = root.document;
@@ -62,13 +72,14 @@
     catch (e) { return new Date().toISOString().slice(0, 10); }
   }
 
-  // One mounted view: a card area plus the .env card, inside `host`.
+  // One mounted view: a card area, the key list and the .env card, inside `host`.
   function View(host) {
-    this.host = host; this.busy = false; this.limit = 2; this.status = null;
+    this.host = host; this.busy = false; this.limit = 2; this.status = null; this.trainer = false;
     host.textContent = "";
     this.card = el("section", "kp-card"); this.card.setAttribute("aria-live", "polite");
     this.err = el("p", "kp-err"); this.err.setAttribute("role", "alert");
-    host.appendChild(this.card); host.appendChild(this.err); host.appendChild(envCard());
+    this.list = el("section", "kp-card kp-list"); this.list.hidden = true;
+    host.appendChild(this.card); host.appendChild(this.err); host.appendChild(this.list); host.appendChild(envCard());
   }
   function envCard() {
     var c = el("section", "kp-card kp-envcard");
@@ -89,11 +100,17 @@
     this.err.textContent = "";
   };
   View.prototype.acts = function (buttons) { var a = el("div", "kp-acts"); buttons.forEach(function (b) { a.appendChild(b); }); return a; };
+  // The new key, once: one Copy, then the text is gone for good (Charles, Dec 15). If the clipboard is blocked, the
+  // text stays selectable until Done, then it is gone too.
   View.prototype.keyRow = function (key) {
     var row = el("div", "kp-key"), code = el("code", "kp-keytext", key), copy = btn("btn-quiet", "Copy");
     copy.addEventListener("click", async function () {
-      try { await root.navigator.clipboard.writeText(key); copy.textContent = "Copied"; }
-      catch (e) { copy.textContent = "Select it and copy"; }
+      try {
+        await root.navigator.clipboard.writeText(key);
+        row.textContent = "";
+        row.className = "kp-key kp-key-gone";
+        row.appendChild(el("p", "kp-fine", "Copied. The key is hidden now and can’t be shown again. If you lose it, rotate to get a new one."));
+      } catch (e) { copy.textContent = "Select it and copy"; }
     });
     row.appendChild(code); row.appendChild(copy);
     return row;
@@ -101,6 +118,7 @@
 
   View.prototype.load = async function () {
     var v = this;
+    v.list.hidden = true;
     if (!run()) return v.fill("wait", "Model keys aren’t available here", ["This copy of the site isn’t connected to the program’s service."]);
     v.fill("wait", "Checking your key", ["One moment."]);
     var r = await call("/gateway/key", "GET");
@@ -112,14 +130,43 @@
     }
     if (!r.ok) return v.fill("error", "Your key couldn’t be checked", ["The program’s service didn’t answer. Try again in a minute."]);
     v.status = r.body;
+    // fde-backend sends rotations: null for trainers, who rotate freely.
+    v.trainer = r.body.rotations === null;
     if (r.body.limits && Number(r.body.limits.dayUsd) > 0) v.limit = Number(r.body.limits.dayUsd);
+    v.loadList();
     if (r.body.active) return v.active();
     var make = btn("btn-primary", "Make a key");
     make.addEventListener("click", function () { v.make(); });
     if (r.body.endedByTrainer) {
       return v.fill("ended", "Your trainer ended your key", ["Your apps will get “key isn’t valid” until you make a new one. Ask your trainer if you’re not sure why.", v.acts([make])]);
     }
-    v.fill("none", "You don’t have a key right now", ["Make one when you start today’s lab. Each key lasts " + (Number(r.body.lifetimeDays) || 2) + " days and can spend up to " + money(v.limit) + " a day.", v.acts([make])]);
+    v.fill("none", "You don’t have a key right now", [(v.trainer
+      ? "Try learners’ code and apps the way they call the model. Your key has its own budget, so it never uses up what learners’ apps can spend. "
+      : "Make one when you start today’s lab. ") + "Each key lasts " + (Number(r.body.lifetimeDays) || 2) + " days and can spend up to " + money(v.limit) + " a day.", v.acts([make])]);
+  };
+
+  // "Your keys": every key by its last 4 characters and its dates. Never the key itself.
+  var ENDED_BY = { rotated: "Rotated", you: "Ended", trainer: "Ended by your trainer" };
+  View.prototype.loadList = async function () {
+    var v = this, r = await call("/gateway/keys", "GET");
+    var keys = r.ok && r.body && Array.isArray(r.body.keys) ? r.body.keys : [];
+    v.list.textContent = "";
+    if (!keys.length) { v.list.hidden = true; return; }
+    v.list.appendChild(el("h2", null, "Your keys"));
+    var ul = el("ul", "kp-keys");
+    keys.forEach(function (k) {
+      var li = el("li", "kp-krow"), name = el("span", "kp-kname");
+      name.appendChild(el("code", null, k.hint ? String(k.hint) : "Made before Dec 15"));
+      if (k.madeAt) name.appendChild(el("span", "kp-fine", "Made " + when(k.madeAt)));
+      var st = k.status === "active" ? "Works until " + when(k.expiresAt)
+        : k.status === "ended" ? (ENDED_BY[k.endedBy] || "Ended") + (k.endedAt ? " " + when(k.endedAt) : "")
+        : "Ran out " + when(k.expiresAt);
+      var pill = el("span", "wst", st); pill.setAttribute("data-on", k.status === "active" ? "on" : "off");
+      li.appendChild(name); li.appendChild(pill); ul.appendChild(li);
+    });
+    v.list.appendChild(ul);
+    v.list.appendChild(el("p", "kp-fine", "Keys show once, right after you make them. Here you see only each key’s last 4 characters, so you can tell them apart. If you lose your key, rotate it."));
+    v.list.hidden = false;
   };
 
   View.prototype.active = async function () {
@@ -127,25 +174,61 @@
     var meter = el("div", "kp-meter"), line = el("span"), usd = el("b", "num", "$0.00"), of = el("span", "muted", " of " + money(v.limit) + " today");
     var bar = el("span", "kp-bar"), fill = el("i"); bar.setAttribute("aria-hidden", "true"); bar.appendChild(fill);
     line.appendChild(usd); line.appendChild(of); meter.appendChild(line); meter.appendChild(bar);
-    var show = btn("btn-quiet", "Show my key"), rotate = btn("btn-outline", "Rotate key"), keyBox = el("div");
-    show.addEventListener("click", async function () {
-      if (v.busy) return;
-      v.busy = true;
-      var r = await call("/gateway/key/reveal", "POST", {});
-      v.busy = false;
-      if (!r.ok || !r.body || typeof r.body.key !== "string") { v.err.textContent = "Your key couldn’t be shown. If you lost it, rotate it to get a new one."; return; }
-      keyBox.textContent = ""; keyBox.appendChild(v.keyRow(r.body.key));
-      show.hidden = true;
-    });
-    rotate.addEventListener("click", function () { v.rotateForm(); });
-    v.fill("active", "Your key works until " + when(s.expiresAt), [meter, keyBox,
-      el("p", "kp-fine", "Spending resets at midnight Eastern. Your lessons’ AI help has its own limit, so your apps never use it up."),
-      v.acts([show, rotate])]);
-    var r = await call("/me/progress", "GET");
-    var f = r.ok && r.body && r.body.ai && r.body.ai.today && r.body.ai.today.byFeature && r.body.ai.today.byFeature[FEATURE];
-    var spent = f ? Number(f.usd) || 0 : 0;
+    var rotate = btn("btn-outline", "Rotate key"), buttons = [rotate];
+    // A new key in the old key's last hours, or the first since keys showed once, isn't a rotation (fde-backend renewFree).
+    var free = !v.trainer && s.renewFree === true;
+    rotate.addEventListener("click", function () { if (v.trainer || free) v.confirm("rotate"); else v.rotateForm(); });
+    if (v.trainer) {
+      var end = btn("btn-quiet", "End key");
+      end.addEventListener("click", function () { v.confirm("end"); });
+      buttons.push(end);
+    }
+    v.fill("active", "Your key works until " + when(s.expiresAt), [meter,
+      el("p", "kp-fine", v.trainer ? "Spending resets at midnight Eastern. Your key has its own budget, so learners’ apps never lose any of theirs."
+        : "Spending resets at midnight Eastern. Your lessons’ AI help has its own limit, so your apps never use it up."),
+      el("p", "kp-fine", "Your key was shown once, when you made it. Lost it? Rotate to get a new one."),
+      free ? el("p", "kp-fine", freeLine(s)) : null,
+      v.acts(buttons)].filter(Boolean));
+    var spent = 0;
+    if (v.trainer) {
+      var t = await call("/trainer/burn", "GET");
+      spent = t.ok && t.body && t.body.me && t.body.me.trainerKey ? Number(t.body.me.trainerKey.usd) || 0 : 0;
+    } else {
+      var r = await call("/me/progress", "GET");
+      var f = r.ok && r.body && r.body.ai && r.body.ai.today && r.body.ai.today.byFeature && r.body.ai.today.byFeature[FEATURE];
+      spent = f ? Number(f.usd) || 0 : 0;
+    }
     usd.textContent = money(spent);
     fill.style.width = Math.min(100, v.limit > 0 ? (spent / v.limit) * 100 : 0).toFixed(0) + "%";
+  };
+
+  function freeLine(s) {
+    return s && s.renewFreeWhy === "made_before_show_once"
+      ? "Your first new key since keys started showing once doesn’t count toward your rotations this week."
+      : "Your key ends within " + (Number(s && s.renewHours) || 6) + " hours, so a new key now doesn’t count toward your rotations this week.";
+  }
+
+  // Trainers: Rotate and End ask once, inline, with no reason (fde-backend skips the reason and the weekly limit).
+  // Learners get the same short ask when the new key is free (renewFree); otherwise they rotate through the reason form.
+  View.prototype.confirm = function (what) {
+    var v = this, go = btn("btn-outline", what === "end" ? "End key" : "Rotate key"), back = btn("btn-quiet", "Keep it");
+    back.addEventListener("click", function () { v.active(); });
+    go.addEventListener("click", async function () {
+      if (v.busy) return;
+      v.busy = true; go.disabled = true;
+      var r = await call(what === "end" ? "/gateway/key/revoke" : "/gateway/key", "POST", {});
+      v.busy = false; go.disabled = false;
+      if (what === "end") {
+        if (!r.ok) { v.err.textContent = "Your key couldn’t be ended. Try again in a minute."; return; }
+        return v.load();
+      }
+      if (!r.ok || !r.body || typeof r.body.key !== "string") { v.err.textContent = "Your key couldn’t be rotated. Try again in a minute."; return; }
+      v.made(r.body);
+    });
+    v.fill(what, what === "end" ? "End your key now?" : "Rotate your key now?", [
+      what === "end" ? "Anything using it stops working. You can make a new one any time." : "Your current key stops working now and you get a new one, shown once." + (!v.trainer && v.status && v.status.renewFree ? " This one doesn’t count as a rotation." : ""),
+      v.acts([go, back])]);
+    if (back.focus) back.focus();
   };
 
   // Rotate: end the live key and get a new one, with a reason. Past the weekly limit the form turns into the habit question.
@@ -180,7 +263,7 @@
         habits(), form]);
     } else {
       v.fill("rotate", "Rotate your key", [
-        "Rotating ends your current key now and gives you a new one. Do it when the key got out: a commit, a screenshot, a chat.",
+        "Rotating ends your current key now and gives you a new one. Do it when the key got out (a commit, a screenshot, a chat) or when you’ve lost it.",
         el("p", "kp-fine", "You’ve rotated " + rot.used + " of " + rot.limit + " times this week."), form]);
     }
     ta.focus();
@@ -207,10 +290,11 @@
   View.prototype.made = function (b) {
     var v = this, done = btn("btn-quiet", "Done");
     done.addEventListener("click", function () { v.load(); });
-    v.fill("made", "Here’s your key", ["Copy it into your .env now. You can see it again here with Show my key.", v.keyRow(b.key),
+    v.fill("made", "Here’s your key", ["Copy it into your .env now. This is the only time it shows. After you copy it, it’s hidden for good, and a lost key needs a rotate.", v.keyRow(b.key),
       el("p", "kp-fine", "Works until " + when(b.expiresAt) + "."), v.acts([done])]);
     var copy = v.card.querySelector(".kp-key .btn");
     if (copy && copy.focus) copy.focus();
+    v.loadList();
   };
 
   // ---------- the dialog, for the avatar menu and any [data-model-key] button ----------

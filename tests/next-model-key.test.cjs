@@ -2,7 +2,9 @@
 // Model key (next/model-key.js), shown on model-key.html and in a dialog from learners' avatar menu. From the approved
 // draft (fde-program/week2-gateway/design/key-page-draft.html) and Charles's Dec 14 asks: build the key page; learners
 // can see their key again and reuse it; Rotate asks why; 3 rotations a week, then the card asks what keeps letting the key
-// out and the trainers are told; a note that the gateway goes live Tuesday, Dec 15.
+// out and the trainers are told; a note that the gateway goes live Tuesday, Dec 15. Then Charles, Dec 15: "have a list of
+// keys where the key itself is going to be hidden after the first generate, they can one shot to copy it after that it goes
+// hidden and requires a rotate if they lose/forget it. should be the same for us" (trainers too).
 // Runs the real script against the page model with a fake fde-backend.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -76,11 +78,26 @@ test("model key: Make a key shows the key, copies it, and never stores or logs i
   p.button("Make a key").click(); await settle();
   assert.equal(p.state(), "made");
   assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY);
-  assert.match(p.text(), /You can see it again here with Show my key/);
+  assert.match(p.text(), /This is the only time it shows\. After you copy it, it’s hidden for good, and a lost key needs a rotate\./);
   assert.equal(p.sent.find((s) => s.at === "POST /gateway/key").body && Object.keys(p.sent.find((s) => s.at === "POST /gateway/key").body).length, 0, "a first key needs no reason");
   p.button("Copy").click(); await settle();
   assert.deepEqual(p.clip, [KEY]);
+  assert.equal(p.card().querySelector(".kp-keytext"), null, "one copy, then the key is gone from the page");
+  assert.equal(p.text().includes(KEY), false);
+  assert.match(p.text(), /Copied\. The key is hidden now and can’t be shown again\. If you lose it, rotate to get a new one\./);
+  assert.equal(p.button("Copy"), undefined, "no second copy");
   noLeak(p, KEY);
+});
+
+test("AC-DESKAI-3 model key: Done hides an uncopied key for good, and nothing asks the service for it again", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z" }] });
+  await settle();
+  p.button("Make a key").click(); await settle();
+  p.routes = null;
+  p.button("Done").click(); await settle();
+  assert.equal(p.doc.querySelector(".kp-keytext"), null);
+  assert.equal(p.calls.some((c) => /reveal/.test(c)), false, "there is no way to show a key again");
+  assert.doesNotMatch(SRC, /\/gateway\/key\/reveal|Show my key/);
 });
 
 test("model key: an active key shows its end time and today's spend by the learner's own apps only", async () => {
@@ -90,19 +107,30 @@ test("model key: an active key shows its end time and today's spend by the learn
   assert.match(p.title(), /^Your key works until \w{3}, Dec 1[78] at \d{1,2}:\d{2} [AP]M$/);
   assert.equal(p.card().querySelector(".kp-meter b").textContent, "$0.50", "the lessons' AI use is not counted");
   assert.equal(p.card().querySelector(".kp-bar i").style.width, "25%");
-  assert.equal(p.button("End this key"), undefined, "learners rotate; there is no plain End button");
+  assert.equal(p.button("End key"), undefined, "learners rotate; there is no plain End button");
 });
 
-test("model key: Show my key fetches the live key on the learner's press only, and copies it", async () => {
-  const p = page({ "GET /gateway/key": status(ACTIVE), "GET /me/progress": NOSPEND, "POST /gateway/key/reveal": () => [200, Object.assign({ ok: true, key: KEY }, ACTIVE)] });
+test("AC-DESKAI-3 model key: Your keys lists each key by its last 4 characters and dates, never the key", async () => {
+  const keys = [
+    { id: "aaa", hint: "fdeg_…1a2b", madeAt: "2026-12-16T14:00:00Z", expiresAt: "2026-12-18T14:00:00Z", status: "active", endedAt: null, endedBy: null },
+    { id: "bbb", hint: "fdeg_…9z8y", madeAt: "2026-12-15T14:00:00Z", expiresAt: "2026-12-17T14:00:00Z", status: "ended", endedAt: "2026-12-16T14:00:00Z", endedBy: "rotated" },
+    { id: "ccc", hint: null, madeAt: "2026-12-14T14:00:00Z", expiresAt: "2026-12-16T14:00:00Z", status: "ended", endedAt: "2026-12-15T10:00:00Z", endedBy: "trainer", madeBeforeShowOnce: true }
+  ];
+  const p = page({ "GET /gateway/key": status(ACTIVE), "GET /me/progress": NOSPEND, "GET /gateway/keys": () => [200, { ok: true, keys }] });
   await settle();
-  assert.equal(p.calls.includes("POST /gateway/key/reveal"), false, "nothing is fetched until they ask");
-  p.button("Show my key").click(); await settle();
-  assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY);
-  assert.equal(p.button("Show my key").hidden, true);
-  p.button("Copy").click(); await settle();
-  assert.deepEqual(p.clip, [KEY]);
-  noLeak(p, KEY);
+  const list = p.doc.querySelector(".kp-list");
+  assert.equal(list.hidden, false);
+  assert.equal(list.querySelector("h2").textContent, "Your keys");
+  const rows = list.querySelectorAll(".kp-krow");
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].querySelector("code").textContent, "fdeg_…1a2b");
+  assert.match(rows[0].querySelector(".wst").textContent, /^Works until /);
+  assert.equal(rows[0].querySelector(".wst").getAttribute("data-on"), "on");
+  assert.match(rows[1].querySelector(".wst").textContent, /^Rotated /);
+  assert.equal(rows[2].querySelector("code").textContent, "Made before Dec 15");
+  assert.match(rows[2].querySelector(".wst").textContent, /^Ended by your trainer /);
+  assert.equal(list.querySelectorAll("button").length, 0, "no Show or Copy on the list");
+  assert.match(p.text(), /Your key was shown once, when you made it\. Lost it\? Rotate to get a new one\./);
 });
 
 test("model key: Rotate asks why, refuses a blank reason, then sends it and shows the new key", async () => {
@@ -166,7 +194,7 @@ test("model key: the .env block points at this site's own service, and the code 
   const p = page({ "GET /gateway/key": status({ active: false }) });
   await settle();
   assert.equal(p.doc.querySelector(".kp-env code").textContent, "FDE_GATEWAY_BASE_URL=" + RUN + "/gateway\nFDE_GATEWAY_KEY=fdeg_your_key\nAWS_BEARER_TOKEN_BEDROCK=fdeg_your_key");
-  assert.deepEqual(p.calls, ["GET /gateway/key"]);
+  assert.deepEqual(p.calls, ["GET /gateway/key", "GET /gateway/keys"]);
   assert.doesNotMatch(SRC, /localStorage\.setItem|sessionStorage|console\.(log|error|warn|info|debug)/, "nothing is stored or logged");
 });
 
@@ -187,4 +215,55 @@ test("model key: listed in pages.js, and learners' avatar menu opens it as a dia
   assert.match(L, /lazyOpen\("model-key\.js", "data-model-key-js", "fde-model-key-ready", "FDE_MODEL_KEY"\)/);
   assert.match(L, /el\("button", "nm-item av-key"\)/);
   assert.match(SRC, /dispatchEvent\(new root\.CustomEvent\("fde-model-key-ready"\)\)/);
+});
+
+test("model key: trainers get 7-day keys, rotate and end with one confirm and no reason, and see their own key's spend", async () => {
+  const trainer = (o) => () => [200, Object.assign({ ok: true, lifetimeDays: 7, limits: { maxTokens: 1024, dayUsd: 2 }, rotations: null }, o)];
+  let p = page({ "GET /gateway/key": trainer({ active: false }) });
+  await settle();
+  assert.match(p.text(), /its own budget, so it never uses up what learners’ apps can spend\. Each key lasts 7 days and can spend up to \$2\.00 a day\./);
+  let ended = false;
+  p = page({ "GET /gateway/key": () => (ended ? trainer({ active: false })() : trainer(ACTIVE)()),
+    "GET /trainer/burn": () => [200, { ok: true, me: { trainerKey: { usd: 0.08, n: 3, req: 14 } } }],
+    "POST /gateway/key": () => [200, { ok: true, key: KEY2, expiresAt: "2026-12-23T15:00:00Z" }],
+    "POST /gateway/key/revoke": () => { ended = true; return [200, { ok: true, active: false }]; } });
+  await settle();
+  assert.equal(p.calls.includes("GET /me/progress"), false, "a trainer's spend comes from the desk read");
+  assert.equal(p.card().querySelector(".kp-meter b").textContent, "$0.08");
+  assert.equal(p.card().querySelector(".kp-bar i").style.width, "4%");
+  p.button("Rotate key").click(); await settle();
+  assert.equal(p.state(), "rotate");
+  assert.equal(p.card().querySelector("form"), null, "trainers give no reason");
+  p.button("Rotate key").click(); await settle();
+  assert.deepEqual(p.sent.find((s) => s.at === "POST /gateway/key").body, {});
+  assert.equal(p.state(), "made");
+  p.button("Copy").click(); await settle();
+  assert.equal(p.card().querySelector(".kp-keytext"), null, "the same show-once rule as learners");
+  p.button("Done").click(); await settle();
+  p.button("End key").click(); await settle();
+  assert.equal(p.title(), "End your key now?");
+  p.button("Keep it").click(); await settle();
+  assert.equal(p.state(), "active");
+  p.button("End key").click(); await settle();
+  p.button("End key").click(); await settle();
+  assert.ok(p.calls.includes("POST /gateway/key/revoke"));
+  assert.equal(p.state(), "none");
+  noLeak(p, KEY2);
+});
+
+test("AC-DESKAI-5 model key: in the old key's last hours, or once after keys started showing once, Rotate asks no reason and says it doesn't count (Charles, Dec 15)", async () => {
+  const p = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { rotations: { used: 1, limit: 3 }, renewFree: true, renewFreeWhy: "expiring", renewHours: 6 })), "GET /me/progress": NOSPEND,
+    "POST /gateway/key": () => [200, { ok: true, key: KEY2, expiresAt: "2026-12-18T15:00:00Z" }] });
+  await settle();
+  assert.match(p.text(), /Your key ends within 6 hours, so a new key now doesn’t count toward your rotations this week\./);
+  p.button("Rotate key").click(); await settle();
+  assert.equal(p.card().querySelector("form"), null, "no reason form");
+  assert.match(p.text(), /This one doesn’t count as a rotation\./);
+  p.button("Rotate key").click(); await settle();
+  assert.deepEqual(p.sent.find((s) => s.at === "POST /gateway/key").body, {});
+  assert.equal(p.state(), "made");
+  noLeak(p, KEY2);
+  const q = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { renewFree: true, renewFreeWhy: "made_before_show_once" })), "GET /me/progress": NOSPEND });
+  await settle();
+  assert.match(q.text(), /Your first new key since keys started showing once doesn’t count toward your rotations this week\./);
 });
