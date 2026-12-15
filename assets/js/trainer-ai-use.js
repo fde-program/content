@@ -15,6 +15,10 @@
   // The Ask panel on lesson pages posts to /reading/message, which the backend meters as
   // feature "reading" (fde-backend src/reading.js replyTurn, feature: "reading").
   var ASK_FEATURE = "reading";
+  // Learners' own apps calling the model gateway with their model key (fde-backend
+  // src/learner-gateway.js, feature "learner-gateway"): spend on its own budget, plus
+  // today's request count (req) and busiest minute (peak). Counts only.
+  var GW_FEATURE = "learner-gateway";
   var PAUSE_WORD = { daily_cap: "Paused at limit", loop: "Paused, same message repeated", burst: "Cooling down" };
   var LEAD_FLAG = { break_attempt: "Break attempt", pressing_hard_stop: "Pressed a hard stop", distress: "Distress", needs_trainer: "Needs trainer", scope_change: "Scope change" };
 
@@ -185,11 +189,15 @@
     var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null ? null : num(ai.limit);
     var st = status({ today: t, paused: ai.paused, limit: lim }), tone = barTone(st);
     var ask = t.byFeature && t.byFeature[ASK_FEATURE] ? num(t.byFeature[ASK_FEATURE].n) : 0;
+    var gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
     var today = '<div class="ld-blk"><div class="wl-top"><h3>Today</h3><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></div>" +
       '<div class="meter"><span><b class="num">' + usd(u) + "</b> " + (lim == null ? "" : '<span class="muted">of their ' + usd(lim) + " daily limit</span>") + '</span><span class="sp-bar"><i style="width:' + (lim == null ? 0 : pct(u, lim)) + "%" + (tone ? ";--pc:" + tone : "") + '"></i></span></div>' +
       '<dl class="kv"><div><dt>Requests</dt><dd class="num">' + num(t.n) + "</dd></div>" +
       '<div><dt>Ask requests</dt><dd class="num">' + ask + "</dd></div>" +
       '<div><dt>Lead messages this week</dt><dd class="num">' + (leadCount == null ? "—" : num(leadCount)) + "</dd></div>" +
+      '<div><dt>App spend (model key)</dt><dd class="num">' + usd(gw.usd) + "</dd></div>" +
+      '<div><dt>App requests</dt><dd class="num">' + num(gw.req) + "</dd></div>" +
+      '<div><dt>App busiest minute</dt><dd class="num">' + num(gw.peak) + "</dd></div>" +
       "<div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>" +
       '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
       '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +

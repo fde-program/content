@@ -73,6 +73,8 @@ test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column
   assert.match(h, /<dt>Ask requests<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
   assert.equal(T.ASK_FEATURE, 'reading');
   assert.match(h, /<dt>Lead messages this week<\/dt><dd class="num">7<\/dd>/);
+  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.00<\/dd>/, 'no app calls yet: zeros');
+  assert.match(h, /<dt>App requests<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>Flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
   assert.match(h, /<b>Distress<\/b> In a message to the client lead by email\./);
@@ -80,6 +82,16 @@ test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column
   assert.match(h, /<h3>Last 7 days<\/h3>/);
   assert.match(h, /<th scope="col">Day<\/th><th scope="col" class="num-r">Spent<\/th><th scope="col" class="num-r">Requests<\/th><\/tr>/);
   assert.doesNotMatch(h, />Paused<\/th>/, 'no per-day Paused column: the meter does not store it per day');
+});
+
+test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today and busiest minute, numbers only', () => {
+  const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
+  T.state.data = burn();
+  const ai = { metered: true, today: { usd: 0.2, n: 5, byFeature: { 'learner-gateway': { usd: 0.4567, n: 60, req: 63, peak: 14 } } }, limit: 1, paused: null, trend: [] };
+  const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' }, 0, []);
+  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.46<\/dd>/);
+  assert.match(h, /<dt>App requests<\/dt><dd class="num">63<\/dd>/);
+  assert.match(h, /<dt>App busiest minute<\/dt><dd class="num">14<\/dd>/);
 });
 
 // ---- learner panel: tabs, weekly report on Overview, empty Mock interviews and Designs, Delete on Access
