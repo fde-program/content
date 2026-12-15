@@ -40,3 +40,62 @@
 .kp-kname .kp-fine { margin: 0; }
 .kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
 .kp .wst[data-on="on"] { color: var(--healthy); }
+/* Dec 15: the roomier window and its example view, from the approved draft (fde-program/week2-gateway/design/dec15/
+   key-dialog-draft.html; his words: "more responsive and fill up more of the page with the modal", "example page should use
+   the same modal and use the colorized text like we did for week 3 code", "modal still requires too much side scrolling").
+   On the page and the trainer desk the same cards stay in one column: only the dialog body is a size container. */
+.kp-grid { display: grid; gap: 16px; }
+.kp-main, .kp-side { display: grid; gap: 16px; align-content: start; }
+.kp-envhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.kp-envhead h2 { margin: 0; }
+.kp-more { margin: 12px 0 0; }
+.kp-dlg.kp-wide { width: min(1440px, 100vw - 48px); max-width: none; max-height: calc(100dvh - 48px); }
+.kp-wide .bf-head { padding: 24px 16px 0 28px; }
+.kp-wide .bf-head p { margin: 6px 0 0; color: var(--text-muted); font-size: var(--t-small); max-width: var(--measure); }
+.kp-wide .bf-body { padding: 4px 28px 24px; font-size: var(--t-body); container-type: inline-size; }
+.kp-wide .kp-grid { gap: 24px; margin-top: 16px; }
+.kp-wide .kp-main, .kp-wide .kp-side { gap: 24px; }
+@container (min-width: 720px) {
+  .kp-wide .kp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+}
+.kp-wide .kp-card { padding: 0; }
+.kp-wide .kp-card + .kp-card { border-top: 0; }
+.kp-wide .kp-key code { font-size: 16px; padding: 12px 14px; }
+.kp-wide .kp-meter b { font-size: 28px; }
+.kp-wide .kp-bar { height: 8px; }
+.kp-wide .kp-env { font-size: 15px; padding: 14px 16px; }
+.kp [data-view][hidden] { display: none; }
+.kp-back { margin: 0; }
+.kp-code { display: grid; gap: 24px; margin-top: 16px; }
+@container (min-width: 960px) { .kp-code { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.kp-code .kp-side { gap: 24px; }
+.kp-code h2 { font-size: var(--t-title); line-height: 1.2; margin: 0 0 4px; }
+.kp-code p { margin: 0 0 12px; color: var(--text-muted); font-size: var(--t-small); }
+/* The Week 3 editor look (Week 3 draft's .w3-code rules, copied and scoped to this window). */
+.kp .w3-code { --ed-bg: #ffffff; --ed-gutter: #237893;
+  margin: 0; padding: 12px 0; border-radius: var(--r-ctl); background: var(--ed-bg); box-shadow: inset 0 0 0 1px var(--hairline);
+  color: #000000; counter-reset: ln; font: 0.84rem/1.6 Menlo, Consolas, "SF Mono", ui-monospace, monospace; tab-size: 4;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.kp .w3-code code { display: block; padding: 0; background: none; font: inherit; color: inherit; }
+.kp .w3-code .line { display: block; padding-right: 16px; padding-left: 4.3em; text-indent: -4.3em; }
+.kp .w3-code .line::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 3.2em; padding-right: 1.1em;
+  text-indent: 0; text-align: right; color: var(--ed-gutter); user-select: none; -webkit-user-select: none; }
+.kp .w3-code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="dark"] .kp .w3-code { --ed-bg: #1e1e1e; --ed-gutter: #858585; color: #d4d4d4; }
+:root[data-theme="dark"] .kp .w3-code span[style] { color: var(--shiki-dark) !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .kp .w3-code { --ed-bg: #1e1e1e; --ed-gutter: #858585; color: #d4d4d4; }
+  :root:not([data-theme="light"]) .kp .w3-code span[style] { color: var(--shiki-dark) !important; }
+}
+/* No sideways scrolling in the window: keys and .env lines break anywhere; grid children may shrink. */
+.kp-wide .kp-env, .kp-wide .kp-env code { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+.kp-wide .kp-key { flex-wrap: wrap; }
+.kp-wide .kp-grid > *, .kp-wide .kp-code > * { min-width: 0; }
+@media (max-width: 599px) {
+  .kp-dlg.kp-wide { width: 100%; max-height: 100dvh; }
+  .kp-wide .bf-head { padding: 18px 12px 0 20px; }
+  .kp-wide .bf-body { padding: 4px 20px 24px; }
+  .kp .w3-code { font-size: 0.78rem; }
+  .kp .w3-code .line { padding-left: 3.2em; text-indent: -3.2em; }
+  .kp .w3-code .line::before { width: 2.4em; padding-right: 0.8em; }
+}

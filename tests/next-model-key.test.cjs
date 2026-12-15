@@ -267,3 +267,83 @@ test("AC-DESKAI-5 model key: in the old key's last hours, or once after keys sta
   await settle();
   assert.match(q.text(), /Your first new key since keys started showing once doesn’t count toward your rotations this week\./);
 });
+
+// Dec 15, Charles: "in the model key we should have it be more responsive and fill up more of the page with the modal",
+// "example page should use the same modal and use the colorized text like we did for week 3 code and should be a lot simpler
+// please", "modal still requires too much side scrolling", then "draft looks good, send it" on the approved draft
+// (fde-program/week2-gateway/design/dec15/key-dialog-draft.html), with Nova added to the examples.
+const lineText = (pre) => pre.querySelectorAll(".line").map((l) => l.textContent.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
+
+test("AC-MKW-1 the dialog is the wide window: the key beside the .env card and Your keys, no kicker", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }) }, { bare: true });
+  await p.win.FDE_MODEL_KEY.open(); await settle();
+  const dlg = p.doc.getElementById("kp-dialog");
+  assert.ok(dlg.classList.contains("kp-wide"));
+  assert.equal(dlg.querySelector(".bf-kick"), null, "the 'Your profile' kicker is gone (tell 13)");
+  assert.match(dlg.querySelector(".bf-head p").textContent, /reaches Claude, Nova and Titan embeddings/);
+  const grid = dlg.querySelector('[data-view="key"] .kp-grid');
+  assert.ok(grid.querySelector(".kp-main .kp-card[data-state]"), "the key card on the left");
+  const side = grid.querySelector(".kp-side");
+  assert.ok(side.children[0].classList.contains("kp-envcard"), ".env card first on the right");
+  assert.ok(side.children[1].classList.contains("kp-list"), "then Your keys");
+});
+
+test("AC-MKW-2 See example code swaps the same window to three examples and back, without reloading the key", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z", lifetimeDays: 2 }] }, { bare: true });
+  await p.win.FDE_MODEL_KEY.open(); await settle();
+  p.button("Make a key").click(); await settle();
+  assert.equal(p.state(), "made");
+  const before = p.calls.length;
+  const dlg = p.doc.getElementById("kp-dialog");
+  const see = dlg.querySelectorAll("button").find((b) => b.textContent === "See example code");
+  see.click(); await settle();
+  assert.equal(dlg.querySelector('[data-view="key"]').hidden, true);
+  const code = dlg.querySelector('[data-view="code"]');
+  assert.equal(code.hidden, false);
+  assert.equal(p.doc.querySelectorAll("#kp-dialog").length, 1, "one dialog, not a second one");
+  assert.deepEqual(code.querySelectorAll("h2").map((h) => h.textContent), ["By hand", "With LangChain", "Nova with LangChain"]);
+  assert.equal(code.querySelectorAll("pre.w3-code").length, 3, "the Week 3 editor look");
+  assert.deepEqual(p.calls.slice(before), [], "switching views calls nothing");
+  code.querySelectorAll("button").find((b) => b.textContent === "← Back to your key").click(); await settle();
+  assert.equal(code.hidden, true);
+  assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY, "a key just made is still on screen");
+  noLeak(p, KEY);
+});
+
+test("AC-MKW-3 the examples are short, read the .env lines only, and reach Nova through the gateway's Bedrock address", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }) }, { bare: true });
+  await p.win.FDE_MODEL_KEY.open("code"); await settle();
+  const pres = p.doc.querySelectorAll('#kp-dialog [data-view="code"] pre.w3-code');
+  const [hand, lc, nova] = pres.map(lineText);
+  for (const lines of [hand, lc, nova]) {
+    assert.ok(lines.length > 0 && lines.length <= 20, "short");
+    for (const l of lines) assert.ok(l.length <= 49, "no line over 49 characters, so nothing scrolls sideways: " + l);
+  }
+  assert.ok(hand.join("\n").includes('requests.post(f"{base}/v1/messages"'));
+  assert.ok(lc.join("\n").includes("ChatAnthropic(") && lc.join("\n").includes('base_url=os.environ["FDE_GATEWAY_BASE_URL"]'));
+  const n = nova.join("\n");
+  assert.ok(n.includes("from langchain_aws import ChatBedrockConverse"));
+  assert.ok(n.includes('model="us.amazon.nova-lite-v1:0"') && n.includes('region_name="us-east-1"'));
+  assert.ok(n.includes('endpoint_url=f"{base}/bedrock"'));
+  assert.match(n, /AWS_BEARER_TOKEN_BEDROCK/);
+  const all = [hand, lc, nova].flat().join("\n");
+  assert.doesNotMatch(all, /fdeg_[A-Za-z0-9]|amazonaws\.com|workers\.dev|api\.anthropic\.com/, "no key, no AWS or backend host");
+});
+
+test("AC-MKW-4 Copy lines copies the .env lines, which hold only the placeholder", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }) });
+  await settle();
+  const copy = p.doc.querySelectorAll(".kp-envhead button").find((b) => b.textContent === "Copy lines");
+  copy.click(); await settle();
+  assert.deepEqual(p.clip, ["FDE_GATEWAY_BASE_URL=" + RUN + "/gateway\nFDE_GATEWAY_KEY=fdeg_your_key\nAWS_BEARER_TOKEN_BEDROCK=fdeg_your_key"]);
+  assert.equal(copy.textContent, "Copied");
+});
+
+test("AC-MKW-5 on the Model key page, See example code opens the window on the examples", async () => {
+  const p = page({ "GET /gateway/key": status({ active: false }) });
+  await settle();
+  p.doc.querySelectorAll("#kp-root button").find((b) => b.textContent === "See example code").click(); await settle();
+  const dlg = p.doc.getElementById("kp-dialog");
+  assert.ok(dlg);
+  assert.equal(dlg.querySelector('[data-view="code"]').hidden, false);
+});
