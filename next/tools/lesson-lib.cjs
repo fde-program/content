@@ -384,6 +384,10 @@ function readLesson(html, from, current, opts) {
     progress = { label: lead ? textOf(lead).replace(/\s+/g, " ").replace(/\.\s*$/, "").trim() : "Project",
       html: "<p>" + clean(pctx.children.filter((x) => x !== lead), ctx) + "</p>" };
   }
+  // A one-day note from the trainer (aside.day-note in the lede, led by a <b> label), shown on the start card above the project line
+  const dn = first(main, (x) => has(x, "day-note"));
+  const dnB = dn && first(dn, (x) => x.tag === "b");
+  const dayNote = dn ? { label: dnB ? textOf(dnB).replace(/\s+/g, " ").trim() : "Today", html: clean(dn.children.filter((x) => x !== dnB), ctx) } : null;
   const closures = all(main, (x) => has(x, "project-closure")).map((c) => {
     const h = first(c, (x) => x.tag === "h2");
     return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
@@ -399,7 +403,7 @@ function readLesson(html, from, current, opts) {
     seq,
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
-    deepDives, progress, closures,
+    deepDives, progress, dayNote, closures,
     quiz: runData(html, "QUIZ", html) || opts.quiz || null,
     sources: sources(html, from),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
