@@ -40,20 +40,22 @@ function setup(data, opts) {
   opts = opts || {};
   const doc = new Document('<html><body><div id="ai-chart"></div><div id="ai-card"></div></body></html>');
   const calls = [];
-  const api = async (p) => {
+  const sent = [];
+  const api = async (p, o) => {
     calls.push(p);
+    if (o && o.method === 'POST') { sent.push({ p, body: JSON.parse(o.body) }); return { ok: true, status: 200, data: { ok: true, active: false } }; }
     if (p.startsWith('/trainer/burn')) return { ok: true, status: 200, data };
     const id = decodeURIComponent((p.split('id=')[1] || ''));
     if (p.startsWith('/trainer/gateway?id=')) return { ok: true, status: 200, data: id === A ? { ok: true, active: true, expiresAt: '2026-12-17T20:00:00Z' } : id === B ? { ok: true, active: false, endedByTrainer: true } : { ok: true, active: false } };
     return { ok: false, status: 404 };
   };
-  const ctx = { document: doc, URL, URLSearchParams, console, Date, setTimeout, clearTimeout, Promise };
+  const ctx = { confirm: () => opts.confirm !== false, document: doc, URL, URLSearchParams, console, Date, setTimeout, clearTimeout, Promise };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx, { filename: 'trainer-ai-use.js' });
   const AI = ctx.FDETrainerAI;
   const o = { api, cohort: () => opts.cohort || '2480', open() {} };
-  return { doc, calls, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
+  return { doc, calls, sent, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
 }
 
 test('AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
@@ -153,7 +155,7 @@ test('AI tab Today: lessons, their apps with requests and busiest minute, model 
   assert.deepEqual(s.calls.filter((c) => c.startsWith('/trainer/gateway')).sort(), ['/trainer/gateway?id=' + A, '/trainer/gateway?id=' + B], 'only the shown cohort');
   await s.AI.renderRoster(); await settle();
   assert.equal(s.calls.filter((c) => c.startsWith('/trainer/gateway')).length, 2, 'each key is read once a minute at most');
-  assert.doesNotMatch(SRC, /\/trainer\/gateway\/revoke|\/gateway\/key\/reveal/, 'the tab reads key dates; it never ends or shows a key');
+  assert.doesNotMatch(SRC, /\/gateway\/key\/reveal/, 'the tab never shows a key');
 });
 
 test('AI tab: practice and trainer rows stay off the chart (only learner ids), and nothing reads chat text', () => {
@@ -162,4 +164,21 @@ test('AI tab: practice and trainer rows stay off the chart (only learner ids), a
   d.learners.push({ id: 'trainer-1', name: 'Some Trainer', cohort: '2480', today: { usd: 1, n: 1 }, trend: [] });
   assert.equal(T.chartLines(d, '2480').lines.some((l) => l.name === 'Some Trainer'), false);
   assert.doesNotMatch(SRC, /\b(r|row|l)\.(prompt|messages|content|text)\b/, 'no learner text is read');
+});
+
+test('AI tab Today: End key on a live key only, asks first, then ends it through the trainer revoke route (Charles, Dec 15: "yes it should")', async () => {
+  let s = setup(burn(), { confirm: false });
+  await s.mount();
+  let card = s.doc.getElementById('ai-card');
+  const rows = card.querySelectorAll('tbody tr');
+  assert.ok(rows.find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]'), 'a live key gets End key');
+  assert.equal(rows.find((r) => /Marisol/.test(r.textContent)).querySelector('[data-ai-endkey]'), null, 'an ended key gets none');
+  rows.find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]').click(); await settle();
+  assert.equal(s.sent.length, 0, 'saying no to the question ends nothing');
+  s = setup(burn());
+  await s.mount();
+  card = s.doc.getElementById('ai-card');
+  card.querySelectorAll('tbody tr').find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]').click(); await settle();
+  assert.deepEqual(s.sent.map((x) => [x.p, x.body.id]), [['/trainer/gateway/revoke', A]]);
+  assert.match(card.textContent, /Ended\. Avery Example can make a new key/);
 });

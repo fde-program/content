@@ -412,3 +412,6 @@
 .kp-desk .kp-card h2 { font-size: var(--t-body, 1rem); }
 @media (max-width: 599px) { .ai-chart svg { height: 220px; } }
 @media (prefers-reduced-motion: reduce) { .ai-tip { transition: none; } }
+
+/* Today table: Set limit and End key side by side in the Actions cell (End key, Dec 15). */
+#ai-card td .row-acts { margin-top: 0; gap: 6px; flex-wrap: nowrap; }

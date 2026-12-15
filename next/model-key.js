@@ -11,7 +11,9 @@
    Trainers (fde-program/desk-ai-tab draft, approved Dec 15): 7-day keys, their own $2 a day, Rotate and End with no
    reason and no weekly limit. It talks to fde-backend only:
      GET  /gateway/key          { active, expiresAt, lifetimeDays, endedByTrainer, rotations: { used, limit } (null for
-                                trainers), limits } or 503 gateway_off
+                                trainers), renewFree, renewFreeWhy, renewHours, limits } or 503 gateway_off. renewFree: a new
+                                key now isn't a rotation ("Last 6 hours" before expiry, or the first since keys showed once),
+                                so Rotate asks no reason (Charles, Dec 15)
      POST /gateway/key          {} makes a key when none works; { reason } rotates a learner's live one (429 rotation_limit);
                                 trainers rotate with {}
      POST /gateway/key/revoke   ends a trainer's own key ({} ) now
@@ -173,7 +175,9 @@
     var bar = el("span", "kp-bar"), fill = el("i"); bar.setAttribute("aria-hidden", "true"); bar.appendChild(fill);
     line.appendChild(usd); line.appendChild(of); meter.appendChild(line); meter.appendChild(bar);
     var rotate = btn("btn-outline", "Rotate key"), buttons = [rotate];
-    rotate.addEventListener("click", function () { if (v.trainer) v.confirm("rotate"); else v.rotateForm(); });
+    // A new key in the old key's last hours, or the first since keys showed once, isn't a rotation (fde-backend renewFree).
+    var free = !v.trainer && s.renewFree === true;
+    rotate.addEventListener("click", function () { if (v.trainer || free) v.confirm("rotate"); else v.rotateForm(); });
     if (v.trainer) {
       var end = btn("btn-quiet", "End key");
       end.addEventListener("click", function () { v.confirm("end"); });
@@ -183,7 +187,8 @@
       el("p", "kp-fine", v.trainer ? "Spending resets at midnight Eastern. Your key has its own budget, so learners’ apps never lose any of theirs."
         : "Spending resets at midnight Eastern. Your lessons’ AI help has its own limit, so your apps never use it up."),
       el("p", "kp-fine", "Your key was shown once, when you made it. Lost it? Rotate to get a new one."),
-      v.acts(buttons)]);
+      free ? el("p", "kp-fine", freeLine(s)) : null,
+      v.acts(buttons)].filter(Boolean));
     var spent = 0;
     if (v.trainer) {
       var t = await call("/trainer/burn", "GET");
@@ -197,7 +202,14 @@
     fill.style.width = Math.min(100, v.limit > 0 ? (spent / v.limit) * 100 : 0).toFixed(0) + "%";
   };
 
+  function freeLine(s) {
+    return s && s.renewFreeWhy === "made_before_show_once"
+      ? "Your first new key since keys started showing once doesn’t count toward your rotations this week."
+      : "Your key ends within " + (Number(s && s.renewHours) || 6) + " hours, so a new key now doesn’t count toward your rotations this week.";
+  }
+
   // Trainers: Rotate and End ask once, inline, with no reason (fde-backend skips the reason and the weekly limit).
+  // Learners get the same short ask when the new key is free (renewFree); otherwise they rotate through the reason form.
   View.prototype.confirm = function (what) {
     var v = this, go = btn("btn-outline", what === "end" ? "End key" : "Rotate key"), back = btn("btn-quiet", "Keep it");
     back.addEventListener("click", function () { v.active(); });
@@ -214,7 +226,7 @@
       v.made(r.body);
     });
     v.fill(what, what === "end" ? "End your key now?" : "Rotate your key now?", [
-      what === "end" ? "Anything using it stops working. You can make a new one any time." : "Your current key stops working now and you get a new one, shown once.",
+      what === "end" ? "Anything using it stops working. You can make a new one any time." : "Your current key stops working now and you get a new one, shown once." + (!v.trainer && v.status && v.status.renewFree ? " This one doesn’t count as a rotation." : ""),
       v.acts([go, back])]);
     if (back.focus) back.focus();
   };

@@ -99,8 +99,9 @@
         '<td><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></td>" +
         "<td>" + keyWord(S.keys[r.id]) + "</td>" +
         '<td class="num-r">' + (f ? '<span class="wst" data-s="late">' + plural(f, "injection try", "injection tries") + "</span>" : "0") + "</td>" +
-        "<td>" + (r.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(r.id) + '">Unpause</button>' :
-          '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(r.id) + '">Set limit</button>') + "</td></tr>";
+        '<td><span class="row-acts">' + (r.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(r.id) + '">Unpause</button>' :
+          '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(r.id) + '">Set limit</button>') +
+        (S.keys[r.id] && S.keys[r.id].active ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-endkey="' + esc(r.id) + '">End key</button>' : "") + "</span></td></tr>";
     }).join("");
     return h + "</tbody></table></div>" + noteHTML();
   }
@@ -122,7 +123,7 @@
   }
   function noteHTML() {
     return '<p class="note">Learners’ Ask chats stay private. You see how much they used, whether they were paused, and how many messages were flagged, never what they wrote.</p>' +
-      '<p class="tr-err" id="ai-msg" role="status" aria-live="polite"></p>';
+      '<p class="tr-err" id="ai-msg" role="status" aria-live="polite">' + esc(S.msg || "") + "</p>";
   }
 
   /* GET /trainer/burn?cohort= reads one cohort's learners; the site total stays site-wide. Data loaded for
@@ -156,9 +157,13 @@
     S.el.querySelectorAll("[data-open]").forEach(function (b) {
       b.addEventListener("click", function () { if (S.opts && S.opts.open) S.opts.open(b.getAttribute("data-open"), b); });
     });
-    var say = function (t) { var m = S.el.querySelector("#ai-msg"); if (m) m.textContent = t; };
+    // The last action's message survives the redraw that follows it.
+    var say = function (t) { S.msg = t; var m = S.el.querySelector("#ai-msg"); if (m) m.textContent = t; };
     S.el.querySelectorAll("[data-ai-limit]").forEach(function (b) {
       b.addEventListener("click", function () { setLimit(b.getAttribute("data-ai-limit"), say, function () { load(true).then(renderRoster); }); });
+    });
+    S.el.querySelectorAll("[data-ai-endkey]").forEach(function (b) {
+      b.addEventListener("click", function () { endKey(b.getAttribute("data-ai-endkey"), say, function () { delete S.keys[b.getAttribute("data-ai-endkey")]; renderRoster(); }); });
     });
     S.el.querySelectorAll("[data-ai-unpause]").forEach(function (b) {
       b.addEventListener("click", function () { unpause(b.getAttribute("data-ai-unpause"), say, function () { load(true).then(renderRoster); }); });
@@ -188,6 +193,17 @@
     var r = await S.api("/trainer/burn/limit", { method: "POST", body: JSON.stringify({ id: id, usd: p.usd }) });
     if (!r.ok) { say(r.status === 403 ? "You can only change learners in cohorts you train." : "The limit didn’t save. Nothing changed."); return; }
     say(r.data && typeof r.data.limit === "number" ? "Saved. " + nameFor(id) + "’s limit is " + usd(r.data.limit) + " a day." : "Saved. " + nameFor(id) + " is back on the default limit.");
+    if (done) done();
+  }
+  /* End a learner's model key (Charles, Dec 15: "yes it should"): POST /trainer/gateway/revoke, the existing trainer
+     route (fde-backend learner-gateway.js routeTrainerGateway, scoped to this trainer's cohorts). Their next key is free
+     and their page says a trainer ended it. Their access code and progress are untouched. */
+  async function endKey(id, say, done) {
+    if (typeof root.confirm === "function" && !root.confirm("End " + nameFor(id) + "’s model key now? Their apps stop working until they make a new key, which doesn’t count as a rotation.")) return;
+    say("Ending…");
+    var r = await S.api("/trainer/gateway/revoke", { method: "POST", body: JSON.stringify({ id: id }) });
+    if (!r.ok) { say(r.status === 403 ? "You can only change learners in cohorts you train." : "The key didn’t end. Nothing changed."); return; }
+    say("Ended. " + nameFor(id) + " can make a new key from their Model key page.");
     if (done) done();
   }
   async function unpause(id, say, done) {
@@ -474,6 +490,6 @@
     renderPanel: renderPanel,
     row: rowFor,
     lastAlert: lastAlert,
-    _test: { state: S, chart: C, chartLines: chartLines, lastDays: lastDays, siteHTML: siteHTML, keyWord: keyWord, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, status: status, flagList: flagList, flagCount: flagCount, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
+    _test: { endKey: endKey, state: S, chart: C, chartLines: chartLines, lastDays: lastDays, siteHTML: siteHTML, keyWord: keyWord, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, status: status, flagList: flagList, flagCount: flagCount, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
   };
 })(typeof window !== "undefined" ? window : globalThis);

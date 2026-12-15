@@ -250,3 +250,20 @@ test("model key: trainers get 7-day keys, rotate and end with one confirm and no
   assert.equal(p.state(), "none");
   noLeak(p, KEY2);
 });
+
+test("model key: in the old key's last hours, or once after keys started showing once, Rotate asks no reason and says it doesn't count (Charles, Dec 15)", async () => {
+  const p = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { rotations: { used: 1, limit: 3 }, renewFree: true, renewFreeWhy: "expiring", renewHours: 6 })), "GET /me/progress": NOSPEND,
+    "POST /gateway/key": () => [200, { ok: true, key: KEY2, expiresAt: "2026-12-18T15:00:00Z" }] });
+  await settle();
+  assert.match(p.text(), /Your key ends within 6 hours, so a new key now doesn’t count toward your rotations this week\./);
+  p.button("Rotate key").click(); await settle();
+  assert.equal(p.card().querySelector("form"), null, "no reason form");
+  assert.match(p.text(), /This one doesn’t count as a rotation\./);
+  p.button("Rotate key").click(); await settle();
+  assert.deepEqual(p.sent.find((s) => s.at === "POST /gateway/key").body, {});
+  assert.equal(p.state(), "made");
+  noLeak(p, KEY2);
+  const q = page({ "GET /gateway/key": status(Object.assign({}, ACTIVE, { renewFree: true, renewFreeWhy: "made_before_show_once" })), "GET /me/progress": NOSPEND });
+  await settle();
+  assert.match(q.text(), /Your first new key since keys started showing once doesn’t count toward your rotations this week\./);
+});
