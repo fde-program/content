@@ -423,6 +423,17 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tl-lead .tl-check { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); }
 .tl-lead .tl-crit { margin: 0; padding-left: 18px; font-size: var(--t-label); color: var(--text-muted); }
 .ei-bad { color: var(--fault); font-size: var(--t-label); }
+/* An escalation's messages, shown on "Show the message" (Dec 15): plain lines, no box or pill;
+   the flagged one is named in words ("Flagged"), not by colour. */
+.tl-lead .tl-esc { display: grid; gap: 8px; margin-top: 8px; }
+.tl-lead .tl-esc[hidden] { display: none; }
+.tl-lead .tl-esc .dk-privacy { margin: 0; }
+.tl-lead .tl-esc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tl-lead .tl-esc-list li { display: grid; gap: 2px; min-width: 0; }
+.tl-lead .tl-esc-meta { font-size: var(--t-label); color: var(--text-muted); }
+.tl-lead .tl-esc-meta b { color: var(--text); font-weight: 600; }
+.tl-lead .tl-esc-subject { font-weight: 600; overflow-wrap: anywhere; }
+.tl-lead .tl-esc-body { font-size: var(--t-small); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 479px) { .audit li { grid-template-columns: 1fr; gap: 2px; } }
 
 /* Least used in a day (day-pct-draft.html, approved Dec 9): assets/js/trainer-day-use.js. */
