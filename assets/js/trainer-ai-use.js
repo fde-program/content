@@ -30,6 +30,9 @@
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function usd(v) { var n = Number(v); return "$" + (isFinite(n) ? n : 0).toFixed(2); }
+  // App calls cost fractions of a cent, so show spend under a cent instead of "$0.00".
+  function appUsd(v) { var n = num(v); return n > 0 && n < 0.01 ? (n < 0.001 ? "under $0.001" : "$" + n.toFixed(3)) : usd(n); }
+  function appReq(gw) { var r = num(gw.req), a = num(gw.n); return plural(r, "request", "requests") + (r > a ? ", " + a + " answered" : ""); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function pct(a, b) { return b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : (a > 0 ? 100 : 0); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
@@ -95,7 +98,7 @@
       var spend = r.uncapped ? usd(u) : usd(u) + " of " + usd(lim);
       return '<tr><th scope="row"><button type="button" class="linkish rname" data-open="' + esc(r.id) + '">' + esc(r.name) + "</button>" + (many && r.cohort ? '<span class="rco">' + esc(r.cohort) + "</span>" : "") + "</th>" +
         '<td><span class="spend"><span class="num">' + spend + '</span><span class="sp-bar"><i style="width:' + (r.uncapped ? 0 : pct(u, lim)) + "%" + (tone ? ";--pc:" + tone : "") + '"></i></span><span class="sub num">' + plural(num(r.today && r.today.n), "request", "requests") + "</span></span></td>" +
-        '<td><span class="spend"><span class="num">' + usd(gw.usd) + '</span><span class="sub num">' + plural(num(gw.req), "request", "requests") + (num(gw.peak) ? ", busiest minute " + num(gw.peak) : "") + "</span></span></td>" +
+        '<td><span class="spend"><span class="num">' + appUsd(gw.usd) + '</span><span class="sub num">' + appReq(gw) + (num(gw.peak) ? ", busiest minute " + num(gw.peak) : "") + "</span></span></td>" +
         '<td><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></td>" +
         "<td>" + keyWord(S.keys[r.id]) + "</td>" +
         '<td class="num-r">' + (f ? '<span class="wst" data-s="late">' + plural(f, "injection try", "injection tries") + "</span>" : "0") + "</td>" +
@@ -244,8 +247,9 @@
       '<dl class="kv"><div><dt>Requests</dt><dd class="num">' + num(t.n) + "</dd></div>" +
       '<div><dt>Ask requests</dt><dd class="num">' + ask + "</dd></div>" +
       '<div><dt>Lead messages this week</dt><dd class="num">' + (leadCount == null ? "—" : num(leadCount)) + "</dd></div>" +
-      '<div><dt>App spend (model key)</dt><dd class="num">' + usd(gw.usd) + "</dd></div>" +
+      '<div><dt>App spend (model key)</dt><dd class="num">' + appUsd(gw.usd) + "</dd></div>" +
       '<div><dt>App requests</dt><dd class="num">' + num(gw.req) + "</dd></div>" +
+      '<div><dt>App answers</dt><dd class="num">' + num(gw.n) + "</dd></div>" +
       '<div><dt>App busiest minute</dt><dd class="num">' + num(gw.peak) + "</dd></div>" +
       "<div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>" +
       '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +

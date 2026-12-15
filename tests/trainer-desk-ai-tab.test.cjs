@@ -182,3 +182,18 @@ test('AC-DESKAI-4 AI tab Today: End key on a live key only, asks first, then end
   assert.deepEqual(s.sent.map((x) => [x.p, x.body.id]), [['/trainer/gateway/revoke', A]]);
   assert.match(card.textContent, /Ended\. Avery Example can make a new key/);
 });
+
+test('AC-DESKAI-7 Their apps: spend under a cent shows, and requests that got no answer show', async () => {
+  const d = burn();
+  d.learners[0].today.byFeature['learner-gateway'] = { usd: 0.0042, n: 12, req: 300, peak: 20 };
+  d.learners[1].today.byFeature = { 'learner-gateway': { usd: 0.0004, n: 5, req: 5, peak: 1 } };
+  const s = setup(d);
+  await s.mount();
+  const rows = s.doc.getElementById('ai-card').querySelectorAll('tbody tr');
+  const mar = rows.find((r) => /Marisol/.test(r.textContent));
+  assert.match(mar.textContent, /\$0\.004/, 'not $0.00');
+  assert.match(mar.textContent, /300 requests, 12 answered, busiest minute 20/);
+  const av = rows.find((r) => /Avery/.test(r.textContent));
+  assert.match(av.textContent, /under \$0\.001/);
+  assert.match(av.textContent, /5 requests, busiest minute 1/, 'no answered count when every request was answered');
+});
