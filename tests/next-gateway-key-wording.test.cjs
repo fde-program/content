@@ -35,3 +35,10 @@ test("AC-WORD-3: Juniper Vale model access keeps Week 1 and adds the Week 2 gate
     assert.ok(!s.includes("Day 1 has no model key. Tuesday to Friday the trainer hands each learner"));
   }
 });
+
+test("AC-WORD-4: the Model key page names no fixed spend or 'see again', since keys show once and limits come from the server", () => {
+  const s = read("next/model-key.html");
+  assert.ok(!s.includes("up to $2 a day"));
+  assert.ok(!s.includes("see again"));
+  assert.ok(s.includes("The card below shows how long your key lasts and what it can spend today."));
+});
