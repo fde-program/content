@@ -83,26 +83,25 @@ const DAYS = {
   w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
     fig: true, inline: { "embeddings-go-into-an": [3], "the-cross-encoder-pays": [0], "four-metrics-score-what": [2] },
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
-    next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
-  w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "Agent architectures & the ReAct loop",
-    fig: true, inline: { "the-thought-action-observation": [1], "workflows-vs-agents-and": [2], "tool-use-is-a": [0] },
+    next: { label: "Week 3, Day 1: The week's tech, and what a client changes", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
+  w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "The week's tech, and what a client changes",
+    fig: true, inline: { "the-weeks-tech-on": [0], "tickets-what-to-sign": [2], "your-first-agent-and": [1, 3] },
     video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
-    next: { label: "Day 2: Tools & MCP", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
-  w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Tools & MCP",
-    fig: true, inline: { "host-client-server-and": [0], "two-kinds-of-error": [1], "a-tool-is-arbitrary": [2] },
+    next: { label: "Day 2: Read tools you can trust", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
+  w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Read tools you can trust",
+    fig: true, inline: { "what-the-business-needs": [0], "check-the-input-and": [1], "when-a-check-says": [2], "instructions-hidden-in-data": [3] },
     video: "Tools & MCP", boards: AGENT_BOARD("tools"),
-    // the policy lab is read whole: its Python sample comes over as the lab chapter's code sample (rewritten day)
-    next: { label: "Day 3: The agent framework landscape", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
-  w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "The agent framework landscape",
-    fig: true, inline: { "openai-agents-sdk-five": [2], "handoffs-are-just-tool": [1], "microsoft-agent-framework-autogen": [0] },
+    next: { label: "Day 3: Nothing is written without a person", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
+  w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "Nothing is written without a person",
+    fig: true, inline: { "what-the-approval-has": [0], "the-pause-approve-edit": [1], "a-pause-that-survives": [2], "one-booking-permission-first": [3] },
     video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
-    next: { label: "Day 4: Agent memory", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
-  w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Agent memory",
-    fig: true, inline: { "working-memory-is-bounded": [0], "long-term-memory-lives": [1], "the-memory-store-namespaces": [2] },
+    next: { label: "Day 4: Remember the conversation, admit the gaps", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
+  w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Remember the conversation, admit the gaps",
+    fig: true, inline: { "two-kinds-of-memory": [0], "what-memory-may-keep": [1], "testing-memory-the-store": [3], "gaps-in-the-data": [2] },
     video: "Agent Memory", boards: AGENT_BOARD("memory"),
-    next: { label: "Day 5: Building a production single agent", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
-  w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Building a production single agent",
-    fig: true, inline: { "an-agent-is-a": [0], "built-in-middleware-for": [1], "response-format-folds-structure": [2] },
+    next: { label: "Day 5: Show it works, then hand it in", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
+  w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Show it works, then hand it in",
+    fig: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
     video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
     next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
   w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
@@ -178,9 +177,9 @@ function loadSpec(file) {
 }
 
 /* a check question, as Day 1 writes them; the matching wording is general here */
-function questionHtml(q, i) {
+function questionHtml(q, i, label) {
   const qid = "q" + i;
-  const num = '<span class="q-n">Quick check, not graded</span>';
+  const num = '<span class="q-n">' + (label || "Quick check, not graded") + "</span>";
   const fb = '<div class="fb" aria-live="polite"></div>';
   const t = lib.escText;
   if (q.type === "scq" || q.type === "tf" || q.type === "mcq") {
@@ -363,16 +362,37 @@ function build(id) {
   // The last chapter is checks, notes and sources. Goals, the deliverable and Finish (the day summary) live in the
   // Notes panel beside it (Charles, Dec 3, 5:36 PM); the grid below shows only without JavaScript and in print.
   const finishT = R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
+  // Week 3 on: the cloud cert step takes its cloud's exam-style check; the rest of the checks keep their place
+  const placed = new Set(inlineQs);
+  let certHtml = "";
+  if (R.cert) {
+    for (const p of R.cert.panes) {
+      const q = R.quiz.questions[p.q];
+      if (!q || q.cloud !== p.cloud) throw new Error(id + ": the " + p.cloud + " cert step names check " + p.q + ", which is not a " + p.cloud + " question");
+      placed.add(p.q);
+    }
+    certHtml = '<h3 class="sub-h">' + R.cert.h + "</h3>" + R.cert.intro + '<div class="cloudpath">' + R.cert.panes.map((p) =>
+      '<section class="cloud-pane" data-cloud="' + p.cloud + '"><h3 class="cloud-h"><span class="cloud-tag">' + lib.escText(p.tag) + "</span>" + p.h + "</h3>" +
+      p.intro + questionHtml(R.quiz.questions[p.q], p.q, "Exam-style check, not graded") + p.gap + "</section>").join("") + "</div>";
+  }
+  const rest = R.quiz.questions.some((q, k) => !placed.has(k));
+  const nextLink = '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a>";
   html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
     '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
-    '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, inlineQs) +
+    (rest || !R.cert ? '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, placed) : "") + certHtml +
     '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
     (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-    '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
+    (R.last ? "" : nextLink) + "</section>";
   items.push({ href: "#finish", t: finishT, m: "Wrap up", n: boardN + 1 });
+  // Week 3 on: the learner's own project comes last, and the Next link moves into it
+  if (R.last) {
+    html += '<section class="step core" id="project" data-zone="window" data-fig="' + R.last.fig + '" data-core="' + (boardN + 2) + '" data-path aria-labelledby="project-h">' +
+      '<p class="step-kicker"><i aria-hidden="true"></i>Your project, last step</p><h2 id="project-h" class="step-h">' + R.last.h + '</h2><div class="prose">' + R.last.html + "</div>" + nextLink + "</section>";
+    items.push({ href: "#project", t: R.last.h.replace(/<[^>]+>/g, ""), m: "Your client", n: boardN + 2 });
+  }
 
   const stepper = "<ol>" + items.map((it) =>
     '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
@@ -420,7 +440,10 @@ function build(id) {
     .replace("@CLIENT_ASK@", () => clientAsk(D.week))
     .replace("@VIDEO_DIALOG@\n", () => video)
     .replace("@VIDEO_KEY@", () => BASE ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
-    .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "");
+    .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "")
+    // Week 3 on: a note for one cohort sits under the lede, and cohort-note.js shows it to that cohort only
+    .replace("    </header>\n\n    <nav class=\"stepper\"", () => "    </header>\n" + (R.cohortNote ? "    " + R.cohortNote + "\n" : "") + "\n    <nav class=\"stepper\"")
+    .replace('<script src="open-weeks.js"></script>\n', () => '<script src="open-weeks.js"></script>\n' + (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : ""));
   const data = "/* Generated by next/tools/build-lessons.cjs from " + src + ". Do not edit by hand. */\n" +
     "window.LESSON = " + JSON.stringify(LESSON).replace(/</g, "\\u003c") + ";\n" +
     "window.QUIZ = " + JSON.stringify(R.quiz).replace(/</g, "\\u003c") + ";\n";

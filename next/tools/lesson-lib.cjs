@@ -318,6 +318,7 @@ function readLesson(html, from, current, opts) {
 
   // reading order: part briefs and steps, as they come
   const seq = [];
+  let last = null;
   (function walk(n, inOpt) {
     for (const c of n.children || []) {
       if (!c.tag) continue;
@@ -327,6 +328,13 @@ function readLesson(html, from, current, opts) {
         continue;
       }
       // Week 3 on: a section.source-bridge is a short required brief between steps (a comparison, a lab, a milestone)
+      // Week 3 on: the learner's own-project step (section.project-last) comes after the day's checks, as the last step
+      if (c.tag === "section" && has(c, "project-last")) {
+        const h = first(c, (x) => x.tag === "h2");
+        last = { h: h ? clean(h.children, ctx) : "Now on your project", fig: (+(c.attrs["data-diagram"] || 0)) + "." + (+(c.attrs["data-step"] || 0)),
+          html: clean(c.children.filter((x) => x !== h && !(x.tag && has(x, "tag"))), ctx) };
+        continue;
+      }
       if (c.tag === "section" && has(c, "source-bridge")) {
         const h = first(c, (x) => x.tag === "h2");
         const tagEl = first(c, (x) => has(x, "tag"));
@@ -393,6 +401,27 @@ function readLesson(html, from, current, opts) {
     return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
   });
 
+  // Week 3 on: a note for one cohort only (aside.cohort-note[data-cohort-note], hidden until next/cohort-note.js shows it)
+  const cn = first(main, (x) => x.tag === "aside" && has(x, "cohort-note") && /^[0-9A-Za-z-]{1,20}$/.test(x.attrs["data-cohort-note"] || ""));
+  const cohortNote = cn ? '<aside class="cohort-note" data-cohort-note="' + escAttr(cn.attrs["data-cohort-note"]) + '" hidden>' + clean(cn.children, ctx) + "</aside>" : "";
+  // Week 3 on: the day's cloud cert step (section.cert-step): a short intro, then one block per cloud
+  // (div[data-cert-cloud]) naming the exam task, today's link to it, the exam-style check (data-q, a cloud question of
+  // window.QUIZ) and what today didn't teach (p.cert-gap)
+  const cs = first(main, (x) => x.tag === "section" && has(x, "cert-step"));
+  let cert = null;
+  if (cs) {
+    const h = first(cs, (x) => x.tag === "h2");
+    const panes = all(cs, (x) => /^(aws|gcp)$/.test(x.attrs["data-cert-cloud"] || ""));
+    cert = { h: h ? clean(h.children, ctx) : "Your cloud cert",
+      intro: clean(cs.children.filter((x) => x.tag === "p"), ctx),
+      panes: panes.map((p) => {
+        const ph = first(p, (x) => x.tag === "h3"), tg = ph && first(ph, (x) => has(x, "cloud-tag"));
+        const gap = first(p, (x) => has(x, "cert-gap"));
+        return { cloud: p.attrs["data-cert-cloud"], q: +p.attrs["data-q"], tag: tg ? textOf(tg).trim() : p.attrs["data-cert-cloud"].toUpperCase(),
+          h: ph ? clean(ph.children.filter((x) => x !== tg), ctx) : "", intro: clean(p.children.filter((x) => x.tag === "p" && x !== gap), ctx),
+          gap: gap ? "<p>" + clean(gap.children, ctx) + "</p>" : "" };
+      }) };
+  }
   let diagrams = runData(html, "DIAGRAMS", html);
   if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : (opts.diagrams || []); }
   return {
@@ -403,7 +432,7 @@ function readLesson(html, from, current, opts) {
     seq,
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
-    deepDives, progress, dayNote, closures,
+    deepDives, progress, dayNote, closures, last, cohortNote, cert,
     quiz: runData(html, "QUIZ", html) || opts.quiz || null,
     sources: sources(html, from),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),

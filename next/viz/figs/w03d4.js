@@ -1,19 +1,11 @@
-/* Week 3 Day 4 figure (viz/figkit.js). Text from w03d4's diagram data; no new content. */
+/* Week 3 Day 4 figure (viz/figkit.js). Text from w03d4's chapters; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w03d4 = { parts: [
-  { template: "ladder", tab: "Agent memory", alt: "Agent memory in two tiers",
-    card: { k: "One agent turn", lines: [
-      { at: 0, lit: 0, text: "user: \"remind me what we decided about the auth migration\"" },
-      { at: 0, lit: 0, text: "the model is stateless — memory is infrastructure you build around it" },
-      { at: 0, lit: 0, text: "two tiers: short-term (in-window, this thread) · long-term (external)" }] },
-    frame: "Context window, short-term: the main context (RAM)",
+  { template: "ladder", tab: "Memory you can see, and gaps you can name", alt: "Memory you can see, and gaps you can name: Two kinds of memory, What may be kept, Testing memory, Gaps in the data, Your project",
     rungs: [
-      { at: 1, t: "System instructions", d: "Read-only" },
-      { at: 1, t: "Message history", d: "This thread ↑ grows" },
-      { at: 2, cls: "side", t: "⚠ Won't fit", d: "Trim or summarize" },
-      { at: 3, cls: "ext", t: "External store", d: "Long-term (disk): outside the window, any thread" },
-      { at: 4, t: "Namespace + key", d: "Folder / filename" },
-      { at: 5, t: "Semantic · episodic · procedural", d: "Three flavors of memory" },
-      { at: 6, cls: "side", t: "Working-context block", d: "Edited via function calls" },
-      { at: 7, cls: "key", t: "In practice", d: "OpenAI Sessions (short-term) · Anthropic memory tool /memories (long-term): complementary" }] }
+      { at: 0, t: "Two kinds of memory", d: "thread · store. The checkpointer keeps the conversation; the store keeps the clerk, in a namespace your server builds." },
+      { at: 1, t: "What may be kept", d: "allowlist · retention · approver · see and clear. The client signs what is kept; users see and clear all of it." },
+      { at: 2, t: "Testing memory", d: "carries over · stays with its owner · allowlist · clear. Tests check the store and what the model was sent, not the reply." },
+      { at: 3, t: "Gaps in the data", d: "not_migrated · not_applicable · unknown. A missing field stays missing in the draft; acting alone is the client's call." },
+      { at: 4, cls: "key", t: "Your project", d: "memory and gap checks for what your client signed. The save path, view and clear, gap statuses and your short answer." }] }
 ] };

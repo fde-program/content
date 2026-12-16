@@ -1,17 +1,11 @@
-/* Week 3 Day 3 figure (viz/figkit.js). Text from w03d3's diagram data; no new content. */
+/* Week 3 Day 3 figure (viz/figkit.js). Text from w03d3's chapters; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w03d3 = { parts: [
-  { template: "ladder", tab: "Framework landscape", alt: "The 2026 agent framework landscape",
-    card: { k: "The decision", lines: [
-      { at: 0, lit: 0, text: "DECISION  \"which agent framework do we standardize on?\"" },
-      { at: 0, lit: 0, text: "2026 board: 4 live options · none dominates · pick on axes" }] },
-    frame: "The agent loop: model → tool calls → repeat",
+  { template: "ladder", tab: "A person approves every write", alt: "A person approves every write: The approval, The pause, Surviving the night, One booking, Your project",
     rungs: [
-      { at: 1, t: "LangChain / LangGraph 1.0", d: "create_agent + middleware → durable graph runtime" },
-      { at: 2, t: "OpenAI Agents SDK", d: "Agents · handoffs · guardrails · sessions · tracing" },
-      { at: 3, cls: "side", t: "Handoff =", d: "transfer_to_refund_agent" },
-      { at: 4, t: "CrewAI 1.15 (standalone)", d: "Crews: autonomous, role-based · Flows: @start/@listen, deterministic" },
-      { at: 5, t: "Microsoft Agent Framework 1.0", d: "AutoGen ⊕ Semantic Kernel · agents + graph workflows" },
-      { at: 6, cls: "key", t: "Decision axes", d: "Control model · provider lock-in · enterprise/state features · ecosystem maturity" },
-      { at: 7, cls: "side", t: "First ask: does this even need an agent?", d: "Write a function to handle it, then do that instead" }] }
+      { at: 0, t: "The approval", d: "visible · human · before · a reason on reject. Design A pauses before the real write; the paused run waits in the checkpointer." },
+      { at: 1, t: "The pause", d: "approve · edit · reject. HumanInTheLoopMiddleware, per call, answered by interrupt id." },
+      { at: 2, t: "Surviving the night", d: "database checkpointer · drafts table you own. Write the decision before resuming, and resume only a waiting interrupt." },
+      { at: 3, t: "One booking", d: "permission first · one key per request. The guard runs before review; the tool checks again; a retry returns the first booking." },
+      { at: 4, cls: "key", t: "Your project", d: "one write behind a check, an approval and a key. Your design paragraph, the pause, the record and the key." }] }
 ] };
