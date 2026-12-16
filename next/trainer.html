@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="../assets/css/trainer-desk.css">
 <link rel="stylesheet" href="trainer.css">
+<link rel="stylesheet" href="trainer-facts.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -61,6 +62,7 @@
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
+<script src="../assets/js/trainer-facts.js"></script>
 <script src="model-key.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
 <script src="day-part-core.js"></script>
@@ -130,6 +132,7 @@
           '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
           '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
           '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">AI</button>' +
+          '<button class="tr-tab" id="tab-facts" role="tab" aria-selected="false" aria-controls="panel-facts" data-tab="facts" tabindex="-1" type="button"><span class="wa-long">Working assumptions</span><span class="wa-short" aria-hidden="true">Assumptions</span> <span class="num tab-n" id="tab-facts-n"></span></button>' +
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
         '</div>' +
         // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
@@ -247,6 +250,11 @@
               '<p class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></p>' +
             '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
           '</div></dialog>' +
+        '</div>' +
+        // ----- Working assumptions (cohort fact log; draft approved Dec 15, fde-program/cohort-fact-log/draft/working-assumptions.html).
+        // assets/js/trainer-facts.js draws it from GET /trainer/leads/facts; tier 3 shows as the count on the tab. -----
+        '<div class="tr-tabpanel" id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden>' +
+          '<div id="facts-root"></div>' +
         '</div>' +
         // ----- Admin panel (mockup sec-owner, owners only) -----
         '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
@@ -487,6 +495,7 @@
       renderCohortList(); // learner counts per cohort
       mountAiCard();
       mountDayUseCard();
+      mountFacts();
     } catch (e) {
       if (seq !== OV_SEQ) return;
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
@@ -607,6 +616,18 @@
     // Your model key: the same cards learners see (next/model-key.js), for this trainer's own key.
     const mk = document.getElementById("mk-root");
     if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);
+  }
+  // Working assumptions (cohort fact log): mounted with the desk so tier 3's count shows on the tab before it is opened;
+  // a cohort change draws it again for that cohort, and opening the tab fetches the newest.
+  let FACTS_MOUNTED = false;
+  function mountFacts() {
+    const el = document.getElementById("facts-root");
+    if (!el || !window.FDETrainerFacts) return;
+    if (FACTS_MOUNTED) { window.FDETrainerFacts.rerender(); return; }
+    FACTS_MOUNTED = true;
+    window.FDETrainerFacts.mount(el, { api: deskApi, cohort: deskCohort });
+    const tab = document.getElementById("tab-facts");
+    if (tab) tab.addEventListener("click", () => window.FDETrainerFacts.refresh());
   }
   let DU_MOUNTED = false;
   function mountDayUseCard() {
