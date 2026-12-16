@@ -52,7 +52,7 @@
         <div class="tag">Two kinds of memory</div>
         <h2>Two kinds of memory, in a namespace your server picks</h2>
 <p>LangChain v1 agents have two kinds of memory. The <strong>thread</strong> is short-term: one conversation, saved by the checkpointer under a thread id. It's why &ldquo;and the inspections on that one?&rdquo; still knows which permit. A new thread starts empty. The <strong>store</strong> is long-term: a few facts that outlast any conversation, like how a clerk likes summaries laid out. Every new thread for that clerk can read it, so treat it like user data.</p>
-<p>Each store entry has a namespace, a tuple like <code>(&quot;lakeside&quot;, &quot;clerk-07&quot;, &quot;prefs&quot;)</code>, and a key, like <code>&quot;summary_layout&quot;</code>. Whoever builds the namespace decides whose memory is read and written. Make it your server, from runtime context (Tuesday's <code>Clerk</code>), since the conversation can steer anything the model fills in.</p>
+<p>Each store entry has a namespace, a tuple like <code>(&quot;lakeside&quot;, &quot;clerk-07&quot;, &quot;prefs&quot;)</code> for clerk-07&rsquo;s preferences, and a key, like <code>&quot;summary_layout&quot;</code>. Whoever builds the namespace decides whose memory is read and written. Make it your server, from runtime context (Tuesday's <code>Clerk</code>), since the conversation can steer anything the model fills in.</p>
 <p>A save tool that keeps one of a few layouts, under the signed-in clerk.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from typing import Literal
 
@@ -95,7 +95,7 @@ agent = create_agent(model, tools=[...], middleware=[with_saved_layout, ...],
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
         <summary>Deeper: Worked example: one clerk across two days · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: one clerk across two days</h2>
-<p>Here are both kinds on one agent, end to end: one clerk across two days, then a second clerk.</p>
+<p>Here are both kinds on one agent, end to end: one clerk, clerk-07, across two days, then a second clerk, clerk-12. LK-P-2041 and LK-P-2042 are practice permits; LK-P-2042 is a deck permit in review.</p>
 <p>Worked example: the thread id picks the conversation; the store follows the clerk.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
@@ -221,7 +221,7 @@ def clear_memory(clerk_id: str) -&gt; int:
         <h2>Testing memory: the store, not the wording</h2>
 <p>Each memory criterion becomes a test that ignores what the model says: script the tool calls, then check the store. Four tests cover a memory requirement:</p>
 <ul><li><strong>It carries over.</strong> A new thread for the same clerk uses the saved preference.</li><li><strong>It stays with its owner.</strong> A second clerk's thread sees none of it.</li><li><strong>Only allowed values get in.</strong> After a scripted run over all six practice permits, including LK-P-2045's hidden instruction, every store entry is on the allowlist.</li><li><strong>Clear clears.</strong> After <code>clear_memory</code>, the namespace is empty and the next conversation gets the default prompt.</li></ul>
-<p>Two of the memory tests, with a scripted model.</p>
+<p>Two of the memory tests, with a scripted model: clerk-07 saves a layout and asks about LK-P-2041, a practice permit; clerk-12 is a second clerk; <code>c1</code> is the scripted call&rsquo;s made-up id.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from typing import get_args
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
@@ -260,7 +260,7 @@ def test_store_holds_only_allowed_entries(store_after_practice_run):
 <p>The bug: one thread per permit, shared by every clerk who opens it.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def thread_id_for(permit_id: str, clerk_id: str) -&gt; str:
     return permit_id</pre>
-<p>On Monday clerk-07 types an applicant's cell number into LK-P-2044's chat. On Wednesday clerk-12 opens LK-P-2044. The checkpointer loads Monday's messages, so clerk-12's model call carries clerk-07's note, phone number and all. The store is clean, so all four tests pass. Nothing errors and no log line warns you. In a pilot, the first sign might be clerk-12 asking why the assistant knows a number they never typed. Catch it sooner by testing what the model was sent.</p>
+<p>Clerk-07 and clerk-12 are two clerks, and LK-P-2044 is a practice permit. On Monday clerk-07 types an applicant's cell number into LK-P-2044's chat. On Wednesday clerk-12 opens LK-P-2044. The checkpointer loads Monday's messages, so clerk-12's model call carries clerk-07's note, phone number and all. The store is clean, so all four tests pass. Nothing errors and no log line warns you. In a pilot, the first sign might be clerk-12 asking why the assistant knows a number they never typed. Catch it sooner by testing what the model was sent.</p>
 <p>A test on what the model was sent. It fails on the bug.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from pydantic import Field
 
@@ -298,8 +298,8 @@ checkpointer.delete_thread("LK-P-2044")    # the old shared thread</pre>
       <section class="step" data-diagram="0" data-step="3">
         <div class="tag">Gaps in the data</div>
         <h2>Gaps in the data, and when to act alone</h2>
-<p>Some permits came from the old paper system without history. Given an empty inspection list for LK-P-2043, the model often writes &ldquo;no inspections yet&rdquo; and may propose a footing inspection that already happened. A prompt rule helps little, since the model can't tell missing from truly empty. Fix it in the tool.</p>
-<p>Two awkward Lakeside records, as the read tools should return them.</p>
+<p>Some permits, like LK-P-2043, came from the old paper system without history. Given its empty inspection list, the model often writes &ldquo;no inspections yet&rdquo; and may propose a footing inspection that already happened. A prompt rule helps little, since the model can't tell missing from truly empty. Fix it in the tool.</p>
+<p>Two awkward Lakeside records, as the read tools should return them. LK-P-2046 has no contact person.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;"># list_inspections("LK-P-2043"): came over from the old paper system
 {"permit_id": "LK-P-2043",
  "inspections": {"status": "not_migrated", "items": []}}
@@ -326,13 +326,13 @@ draft = agent.invoke({"messages": [...]}, context=...)["structured_response"]</p
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: A contact that isn&rsquo;t a person · outside Core 30</summary>
         <div class="w1-optional-body"><h2>A contact that isn&rsquo;t a person</h2>
-<p>LK-P-2046 names no person as contact, yet without room for &ldquo;no one to call&rdquo; the model adds &ldquo;call the applicant to confirm&rdquo;. The contact type fixes the data; a gaps field fixes the draft.</p>
+<p>LK-P-2046, a roof permit filed through a contractor&rsquo;s portal, names no person as contact, yet without room for &ldquo;no one to call&rdquo; the model adds &ldquo;call the applicant to confirm&rdquo;. The contact type fixes the data; a gaps field fixes the draft.</p>
         </div>
       </details>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: Backing the act-alone answer · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Backing the act-alone answer</h2>
-<p>Back your answer with what you saw, like LK-P-2043's missing history. Say what evidence would change your answer, and let the client set the bar. An agent that drafts well and waits for a person is finished, not halfway.</p>
+<p>Back your answer with what you saw, like LK-P-2043's inspection history, which never came over from the old paper system. Say what evidence would change your answer, and let the client set the bar. An agent that drafts well and waits for a person is finished, not halfway.</p>
         </div>
       </details>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">

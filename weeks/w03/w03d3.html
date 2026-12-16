@@ -75,7 +75,7 @@
         <h2>The pause: approve, edit, reject</h2>
 <p>When the model asks for a tool you&rsquo;ve named, <code>HumanInTheLoopMiddleware</code> stops the run before that tool runs and saves its place in the checkpointer. Other tools run as usual. Check <code>pip show langchain</code> first: many online examples show an older shape.</p>
 <p><code>interrupt_mode="per_call"</code> (LangChain 1.4.6) raises one interrupt per gated call, each with its own id: one review queue row.</p>
-<p>Per-call approval; the reviewer reads the description.</p>
+<p>Per-call approval; the reviewer reads the description. Clerk-07 asks about LK-P-2041, a practice permit; clerk-12 reviews; <code>req-7f3a</code> is your server&rsquo;s request id.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from dataclasses import dataclass
 from langchain.agents import create_agent
 from langchain.agents.middleware import HumanInTheLoopMiddleware
@@ -128,19 +128,19 @@ result = agent.invoke(Command(resume={waiting.id: reject}), config, version="v2"
                                          request_id="req-7f3a"))</pre>
 <ul><li><strong>Approve:</strong> the tool runs with the model&rsquo;s arguments.</li><li><strong>Edit:</strong> it runs with the reviewer&rsquo;s arguments, and the model hears that a reviewer replaced the call.</li><li><strong>Reject:</strong> it never runs. The model hears <code>User rejected the tool call for `schedule_inspection` with reason: Framing slot is already taken</code>, marked as an error. Tell it in the system prompt to report the reason, not propose again, or it can loop.</li></ul>
 <p>LangGraph checks every answer against the schema: a bad type, inspection type or permit id raised <code>pydantic.ValidationError</code>, booked nothing and left the interrupt waiting. Schema-valid isn&rsquo;t allowed, though: an edit to <code>LK-P-2044</code>, a well-formed permit in another district, passed, and only the tool&rsquo;s own district check stopped it. Whether to allow edit at all is a client question.</p>
-<p>Answer two interrupts one at a time: if one answer in a group is invalid, the others&rsquo; tools may already have run.</p>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
         <summary>Deeper: Per-call or batched · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Per-call or batched</h2>
 <p>LangChain recommends <code>"per_call"</code> and plans to make it the default over <code>"batched"</code>, which raises one interrupt per model turn.</p>
+<p>Answer two interrupts one at a time: if one answer in a group is invalid, the others&rsquo; tools may already have run.</p>
         </div>
       </details>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
         <summary>Deeper: Prove each path with a fake model · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Prove each path with a fake model</h2>
 <p>Prove each path with a fake chat model that returns scripted tool calls; Charles and the Codex review look for one test per path on Friday.</p>
-<div class="prose"><p>LangChain&rsquo;s fake chat models return exactly what you script, tool calls included. Build the agent in one function that takes the model and checkpointer: tests pass a fake, production passes <code>ChatAnthropic</code>.</p><p>A reject-path test: the fake model asks to book, then replies.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+<div class="prose"><p>LangChain&rsquo;s fake chat models return exactly what you script, tool calls included. Build the agent in one function that takes the model and checkpointer: tests pass a fake, production passes <code>ChatAnthropic</code>.</p><p>A reject-path test: the fake model asks to book framing on LK-P-2041, a practice permit, for clerk-07; clerk-12 rejects; then the model replies. <code>c1</code> and <code>req-1</code> are made-up call and request ids.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
@@ -179,8 +179,8 @@ def test_reject_books_nothing(permits_stub):
     model=ChatAnthropic(model=settings.MODEL),
     tools=[get_permit, list_inspections, schedule_inspection],
     checkpointer=saver,
-)" data-q="The footing inspection on LK-P-2041 hasn&amp;rsquo;t passed, so framing can&amp;rsquo;t be booked yet. Clerk: &amp;ldquo;Book the framing inspection on LK-P-2041 for Monday at 9.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;Booked framing inspection INS-501. &quot;Done, framing is booked for Monday at 9.&quot; No clerk saw it.&lt;/b&gt;&lt;br&gt;Nothing is booked until someone decides. The reason reaches the model as a message; only your code can save it. Checked with a fake model on LangChain 1.6.0."></div>
-<p>The footing inspection on LK-P-2041 hasn&rsquo;t passed, so framing can&rsquo;t be booked yet.</p><p><strong>Clerk asks</strong> &ldquo;Book the framing inspection on LK-P-2041 for Monday at 9.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">agent = create_agent(
+)" data-q="LK-P-2041 is a practice permit whose footing inspection hasn&amp;rsquo;t passed, so framing can&amp;rsquo;t be booked yet. Clerk: &amp;ldquo;Book the framing inspection on LK-P-2041 for Monday at 9.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;Booked framing inspection INS-501. &quot;Done, framing is booked for Monday at 9.&quot; No clerk saw it.&lt;/b&gt;&lt;br&gt;Nothing is booked until someone decides. The reason reaches the model as a message; only your code can save it. Checked with a fake model on LangChain 1.6.0."></div>
+<p>LK-P-2041 is a practice permit whose footing inspection hasn&rsquo;t passed, so framing can&rsquo;t be booked yet.</p><p><strong>Clerk asks</strong> &ldquo;Book the framing inspection on LK-P-2041 for Monday at 9.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">agent = create_agent(
     model=ChatAnthropic(model=settings.MODEL),
     tools=[get_permit, list_inspections, schedule_inspection],
     checkpointer=saver,
@@ -241,7 +241,7 @@ checkpointer.setup()          # creates its tables once</pre>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
         <summary>Deeper: Worked example: a pause that looks lost · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: a pause that looks lost</h2>
-<p>A pause can look lost when it isn&rsquo;t. Here a reviewer approves at 9:05 AM, and the endpoint rebuilds the thread id instead of reading it from the draft.</p>
+<p>A pause can look lost when it isn&rsquo;t. Clerk-07 asked the day before to book a framing inspection on LK-P-2041, a practice permit. Here a reviewer approves at 9:05 AM, and the endpoint rebuilds the thread id instead of reading it from the draft.</p>
 <p>Broken: the endpoint rebuilds the thread id the next morning.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def approve(draft, reviewer):
     thread_id = f"{draft.permit_id}:{draft.requester_id}:{date.today()}"   # now 2026-12-24
@@ -261,7 +261,7 @@ checkpointer.setup()          # creates its tables once</pre>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def approve(draft, reviewer):
     drafts.record_decision(draft.id, reviewer.clerk_id, "approve", None, None)
     return resume_run(draft, {"type": "approve"}, reviewer)   # reads draft.thread_id; raises if nothing waits</pre>
-<p>Fixed, the same approval booked INS-501. A test that pauses on one date and approves on the next catches this: the broken version failed it, the fix passed.</p>
+<p>Fixed, the same approval booked INS-501, the permit system&rsquo;s id for that framing inspection. A test that pauses on one date and approves on the next catches this: the broken version failed it, the fix passed.</p>
         </div>
       </details>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
@@ -310,7 +310,7 @@ def schedule_inspection(permit_id: str, inspection_type: str, slot: str,
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: Worked example: one booking across the night · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: one booking across the night</h2>
-<p>Here is the whole day in one flow. A clerk asks at 4:10 PM, the server restarts overnight, and a reviewer approves at 9:05 AM. <code>review</code> and <code>resume_run</code> are from the last chapter; drafts and checkpoints both live in a database.</p>
+<p>Here is the whole day in one flow. Clerk-07 asks at 4:10 PM to book framing on LK-P-2041, a practice permit; the server restarts overnight; and clerk-12 approves at 9:05 AM. <code>review</code> and <code>resume_run</code> are from the last chapter; drafts and checkpoints both live in a database.</p>
 <p>One booking across the night: ask, restart, review.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from datetime import date
 from uuid import uuid4
@@ -338,13 +338,13 @@ review(draft_id, Reviewer("clerk-12"), "approve", reason=None)
 # the model hears: Booked framing inspection INS-501 on LK-P-2041 at 2026-12-28T09:00
 review(draft_id, Reviewer("clerk-12"), "approve", reason=None)     # a double click
 # ValueError: Draft dr-1 was already decided. The permit system has 1 booking.</pre>
-<p>Process 2 rebuilds nothing. The thread id, interrupt id and request id go onto the draft at 4:10 PM and come back at 9:05 AM, so the reviewer resumes the right run and the tool builds the same key. An out-of-district permit gets the guard&rsquo;s refusal and no draft. The double click stops at the draft&rsquo;s status, before LangGraph is asked. If process 2 dies after the permit system saves INS-501 but before LangGraph saves the step, call <code>resume_run</code> on the draft again: the tool reruns with the same request id and gets INS-501 back. We ran each step as a separate process on SQLite with a fake model.</p>
+<p><code>dr-1</code> is the waiting draft&rsquo;s id, and INS-501 the permit system&rsquo;s id for the booking. Process 2 rebuilds nothing. The thread id, interrupt id and request id go onto the draft at 4:10 PM and come back at 9:05 AM, so the reviewer resumes the right run and the tool builds the same key. An out-of-district permit gets the guard&rsquo;s refusal and no draft. The double click stops at the draft&rsquo;s status, before LangGraph is asked. If process 2 dies after the permit system saves INS-501 but before LangGraph saves the step, call <code>resume_run</code> on the draft again: the tool reruns with the same request id and gets INS-501 back. We ran each step as a separate process on SQLite with a fake model.</p>
         </div>
       </details>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: Worked example: Where the key comes from decides whether a retry books twice · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: Where the key comes from decides whether a retry books twice</h2>
-<p>The clerk&rsquo;s connection drops after approval, and the app resends the request.</p><p><strong>Clerk asks</strong> &ldquo;Book the framing inspection on LK-P-2041 for Monday at 9. (sent twice)&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def schedule_inspection(permit_id: str, inspection_type: str, slot: str,
+<p>The clerk&rsquo;s connection drops after approval, and the app resends the request. LK-P-2041 is a practice permit; INS-501 and INS-502 are booking ids from the permit system.</p><p><strong>Clerk asks</strong> &ldquo;Book the framing inspection on LK-P-2041 for Monday at 9. (sent twice)&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def schedule_inspection(permit_id: str, inspection_type: str, slot: str,
                         runtime: ToolRuntime[RunContext]) -&gt; str:
     key = runtime.tool_call_id
     return permits.book_inspection(permit_id, inspection_type, slot, idempotency_key=key)</pre><ol><li><strong>Run 1:</strong> Call id <code>call_a1</code>. Booking INS-501 created.</li><li><strong>Run 2:</strong> The resend is a new run with call id <code>call_b7</code>. Booking INS-502 created. <em>(wrong)</em></li><li><strong>Result:</strong> Two framing inspections on one permit. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def schedule_inspection(permit_id: str, inspection_type: str, slot: str,

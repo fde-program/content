@@ -78,7 +78,7 @@
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
         <summary>Deeper: Worked example: An agent with no stated limits will claim it did things it can&rsquo;t do · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: An agent with no stated limits will claim it did things it can&rsquo;t do</h2>
-<p>Lakeside&rsquo;s clerk agent has <code>get_permit</code> and <code>list_inspections</code>, and no scheduling tool yet.</p><p><strong>Clerk asks</strong> &ldquo;Book the final inspection on LK-P-2041 for Thursday morning.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">agent = create_agent(
+<p>Lakeside&rsquo;s clerk agent has <code>get_permit</code> and <code>list_inspections</code>, and no scheduling tool yet. LK-P-2041 is one of Lakeside&rsquo;s made-up practice permits.</p><p><strong>Clerk asks</strong> &ldquo;Book the final inspection on LK-P-2041 for Thursday morning.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">agent = create_agent(
     model=ChatAnthropic(model=settings.MODEL),
     tools=[get_permit, list_inspections],
     system_prompt="You are a helpful permit assistant.",
@@ -147,7 +147,7 @@ def list_inspections(permit_id: str) -&gt; list:
     """Inspections for one permit (footing, framing, final), each with its date and result.
     Use this when asked what has passed, failed or still needs scheduling."""
     return permits.list_inspections(permit_id)</pre>
-<p>The smallest agent. The model name comes from your settings, never hard-coded.</p>
+<p>The smallest agent, asked about LK-P-2041, a made-up practice permit. The model name comes from your settings, never hard-coded.</p>
 <pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
 from langchain_anthropic import ChatAnthropic
 
@@ -198,7 +198,7 @@ print(list(inspect.signature(create_agent).parameters))</pre><p>In LangChain 1.6
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: The messages behind one run · outside Core 30</summary>
         <div class="w1-optional-body"><h2>The messages behind one run</h2>
-<div class="prose"><p>After <code>result = agent.invoke(...)</code>, <code>result[&quot;messages&quot;]</code> holds the conversation in order: the clerk&rsquo;s <strong>human message</strong>; an <strong>AI message</strong> with a <code>tool_calls</code> list (name, arguments, id); a <strong>tool message</strong> with your function&rsquo;s return value and the same id; and an <strong>AI message</strong> with the answer.</p><p>Print every message in a readable form.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">result = agent.invoke({"messages": [{"role": "user", "content": "Are the fees paid on LK-P-2041?"}]})
+<div class="prose"><p>After <code>result = agent.invoke(...)</code>, <code>result[&quot;messages&quot;]</code> holds the conversation in order: the clerk&rsquo;s <strong>human message</strong>; an <strong>AI message</strong> with a <code>tool_calls</code> list (name, arguments, id); a <strong>tool message</strong> with your function&rsquo;s return value and the same id; and an <strong>AI message</strong> with the answer.</p><p>Print every message in a readable form, here for a question about LK-P-2041, a made-up practice permit.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">result = agent.invoke({"messages": [{"role": "user", "content": "Are the fees paid on LK-P-2041?"}]})
 for message in result["messages"]:
     message.pretty_print()</pre><p>When something goes wrong, print this list first: it shows whether the model asked for the wrong thing or your code returned the wrong thing.</p></div>
         </div>
@@ -206,7 +206,7 @@ for message in result["messages"]:
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: Worked example: Tool names and descriptions decide which tool runs · outside Core 30</summary>
         <div class="w1-optional-body"><h2>Worked example: Tool names and descriptions decide which tool runs</h2>
-<p>The model sees only each tool&rsquo;s name, description and arguments.</p><p><strong>Clerk asks</strong> &ldquo;Has LK-P-2042 passed its framing inspection?&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">@tool
+<p>The model sees only each tool&rsquo;s name, description and arguments. LK-P-2042 is a made-up deck permit.</p><p><strong>Clerk asks</strong> &ldquo;Has LK-P-2042 passed its framing inspection?&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">@tool
 def get_permit(permit_id: str) -&gt; dict:
     """Look up a permit."""
     ...
@@ -357,7 +357,7 @@ for step in agent.stream(
     stream_mode="updates",
 ):
     print(step)</pre></div>
-    <p class="cv-foot">The permit data is made up. When you run it, every model call goes through ChatAnthropic.</p>
+    <p class="cv-foot">The permit data is made up; LK-P-2041 is one practice permit. When you run it, every model call goes through ChatAnthropic.</p>
   </div>
 </div>
 
