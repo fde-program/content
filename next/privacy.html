@@ -33,18 +33,20 @@
   </div>
 </header>
 
-<main id="main" tabindex="-1" class="pv" data-notice-version="2026-12-09">
+<main id="main" tabindex="-1" class="pv" data-notice-version="2026-12-15">
   <div class="wrap">
     <div class="page-head">
       <h1>How the FDE program uses your data</h1>
-      <p class="page-sub">Version 2026-12-09. You accept this once when you first sign in. If it changes, you'll be asked again.</p>
+      <p class="page-sub">Version 2026-12-15. You accept this once when you first sign in. If it changes, you'll be asked again.</p>
     </div>
     <ul class="pv-list">
       <li><b>What we keep:</b> your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost. For each lesson day, we keep which chapters you reached and which checks you answered, by position only and not what you wrote, so your trainer can see how far into each day you got.</li>
       <li><b>How long:</b> the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time.</li>
       <li><b>After deletion:</b> the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are.</li>
       <li><b>Who sees it:</b> you, your trainers and the program owner. Client leads and other learners don't see your interview or design results.</li>
-      <li><b>AI providers:</b> your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data.</li>
+      <li><b>AI providers:</b> your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your trainers and the program owner may also read your chats and these logs to improve the lessons, prompts and the site. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data.</li>
+      <li><b>Your app's AI calls:</b> when your own app calls a model with your gateway key, the FDE program's gateway sends it to Amazon Bedrock after the same text removal, and logs the text your app sent and the reply in Langfuse under your coded id.</li>
+      <li><b>Flags:</b> the site flags messages that look like prompt injection or an attempt to break the site or a client lead, and your trainers can see those flags and read the flagged message.</li>
       <li><b>Other services:</b> Cloudflare runs the site's backend and stores your data. Resend sends your sign-in emails. GitHub hosts your fork. In the Week 2 retrieval demos, Cloudflare turns your question into numbers and Chroma Cloud searches the course index with them.</li>
       <!-- PENDING: once Codex's "improve the model" setting is off for platform-triggered reviews, say so here (and in ../assets/js/privacy-notice.js). -->
       <li><b>Your code:</b> your fork lives in the program's GitHub organization and is public. The platform can read its commits, changed files and pull requests to track your weekly progress and to show your client lead what you've built. Code reviews on your pull requests run with OpenAI Codex.</li>
