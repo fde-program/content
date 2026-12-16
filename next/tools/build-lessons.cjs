@@ -10,6 +10,18 @@
    shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
    next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
 "use strict";
+
+// Plain text of a heading for the stepper label: drops everything between < and >, and any stray bracket.
+// The result is escaped again where it is written (lib.escText), so this only keeps markup out of the label.
+function tagFree(s) {
+  let out = "", inTag = false;
+  for (const ch of String(s)) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">") inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out;
+}
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -391,7 +403,7 @@ function build(id) {
   if (R.last) {
     html += '<section class="step core" id="project" data-zone="window" data-fig="' + R.last.fig + '" data-core="' + (boardN + 2) + '" data-path aria-labelledby="project-h">' +
       '<p class="step-kicker"><i aria-hidden="true"></i>Your project, last step</p><h2 id="project-h" class="step-h">' + R.last.h + '</h2><div class="prose">' + R.last.html + "</div>" + nextLink + "</section>";
-    items.push({ href: "#project", t: R.last.h.replace(/<[^>]*>/g, "").replace(/[<>]/g, ""), m: "Your client", n: boardN + 2 });
+    items.push({ href: "#project", t: tagFree(R.last.h), m: "Your client", n: boardN + 2 });
   }
 
   const stepper = "<ol>" + items.map((it) =>
