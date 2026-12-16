@@ -72,3 +72,45 @@ test("AC-HUBBAR-4: signed in with the lead page on, it names the lead, says ther
   assert.equal(b.rest.textContent, " <img is on chat for this week's ask", "names are set as text, never as HTML");
   assert.match(read("topnav.js"), /new CustomEvent\("fde-lead-info"/, "the top bar passes the lead's name and counts on");
 });
+
+// Cohort 2480's holiday weeks (Charles, Dec 16: tickets by Monday, pull request Thursday 11:59 PM, Dec 21 and Dec 28).
+test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets and a Thursday 11:59 PM pull request", () => {
+  const b = leadBox(false);
+  b.box.COHORT = "2480";
+  b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());           // Mon Dec 21
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
+  b.box.leadHalf(new Date(2026, 11, 22, 9, 0).getTime());            // Tue Dec 22
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
+  b.box.leadHalf(new Date(2026, 11, 24, 23, 58).getTime());          // Thu Dec 24, 11:58 PM: still due
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
+  b.box.leadHalf(new Date(2026, 11, 25, 0, 1).getTime());            // Fri Dec 25, 12:01 AM: past
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request was due Thursday 12/24 at 11:59 PM.");
+  b.box.leadHalf(new Date(2026, 11, 28, 10, 0).getTime());           // Mon Dec 28
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Thursday 12/31 at 11:59 PM.");
+  b.box.leadHalf(new Date(2027, 0, 4, 10, 0).getTime());             // Mon Jan 4: back to the usual week
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon.");
+  b.box.leadHalf(new Date(2026, 11, 14, 10, 0).getTime());           // Mon Dec 14: an ordinary week for 2480 too
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/15. Pull request due Friday 12/18 at noon.");
+});
+
+test("AC-HUBBAR-2480-only: other cohorts, near-miss names and signed-out visitors keep Tuesday and Friday", () => {
+  for (const c of ["", "2463", "12480", "Cohort 24801", "UAT"]) {
+    const b = leadBox(false);
+    b.box.COHORT = c;
+    b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
+    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22. Pull request due Friday 12/25 at noon.", "cohort " + JSON.stringify(c));
+  }
+  const b = leadBox(false);
+  b.box.COHORT = "Batch 2480";                                        // a label that holds the number still counts
+  b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
+  assert.match(b.nodes["lead-sub"].textContent, /^Tickets due Monday 12\/21\./);
+});
+
+test("AC-HUBBAR-2480-load: the cohort comes from GET /me/class-link only, after sign-in, and nothing is written", () => {
+  const js = read("hub.js");
+  const fn = js.slice(js.indexOf("  function loadCohort()"), js.indexOf("  /* ---------- render ---------- */"));
+  assert.match(fn, /"\/me\/class-link"/);
+  assert.match(fn, /fde_identity/);
+  assert.doesNotMatch(fn, /setItem|method:\s*"(POST|PUT|DELETE)"/, "reads only");
+  assert.match(js, /render\(\);\n    loadCohort\(\);/, "boot asks once, after the first render");
+});
