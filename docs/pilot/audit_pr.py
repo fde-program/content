@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-REPO = "2463-fde/content"
+REPO = "fde-program/content"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOG = os.path.join(ROOT, "docs", "pilot", "log.jsonl")
 
