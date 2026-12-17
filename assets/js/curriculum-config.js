@@ -20,6 +20,10 @@
         "2567": Object.freeze({
           id: "ltm-2567",
           clientIdentity: partnerIdentity
+        }),
+        "2480": Object.freeze({
+          id: "ltm-2480",
+          clientIdentity: partnerIdentity
         })
       })
     }),
