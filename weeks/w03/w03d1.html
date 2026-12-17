@@ -245,13 +245,14 @@
         <strong><code>tool_choice</code></strong>. Claude offers four settings. <em>auto</em>, the default, lets the model
         decide each turn. <em>any</em> means it must call some tool. <em>tool</em>
         means it must call one named tool. <em>none</em> turns tools off for the turn. OpenAI has the same four and calls
-        the second one "required".</p>
+        the second one &ldquo;required&rdquo;.</p>
         <p>Leave <em>auto</em> on for an open assistant that should answer
-        from its own knowledge but reach for tools when a task needs them. Force a tool call when the model has no business
-        answering from memory: a booking agent must always check live availability. Force one <em>named</em> tool for a
-        single structured extraction, and with <code>strict: true</code> the model becomes a reliable JSON emitter.</p>
-        <p>"The AI sometimes answers from stale memory instead of checking our database" is usually not a smarter-model
-        problem. It is <code>tool_choice: auto</code> where the task needed <code>any</code>.</p>
+        from its own knowledge but reach for tools when a task needs them. When it has no business answering from memory,
+        as when a booking agent must check live availability, check the model before you force a call. Some current Claude
+        models reject <em>any</em> and named-tool forcing with a 400 error, and others skip their thinking on a forced
+        call. <em>auto</em> with <code>strict: true</code> tools, and a prompt that says when to call, works on every model.</p>
+        <p>&ldquo;The AI sometimes answers from stale memory instead of checking our database&rdquo; is usually not a smarter-model
+        problem. It is a steering problem: nothing tells the model that the live check is required.</p>
         <div class="callout mindset">
           <div class="k">FDE mindset</div>
           <p>An agent is a <strong>loop you own</strong>. When a client's agent misbehaves, walk the loop before you reach
@@ -270,6 +271,7 @@
           <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic, Building effective agents</a>: the augmented LLM, the workflow-vs-agent line, the five workflow patterns, and the anti-complexity rule.</li>
           <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works" target="_blank" rel="noopener">Claude docs, How tool use works</a>: the tool-use contract, the five-step agentic loop, client vs. server tools, and <code>pause_turn</code>.</li>
           <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">Claude docs, Tool use overview</a>: <code>tool_choice</code> options (<code>auto</code>/<code>any</code>/<code>tool</code>/<code>none</code>) and <code>strict</code> schema enforcement.</li>
+          <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools" target="_blank" rel="noopener">Claude docs, Define tools</a>: which models accept forcing a tool call, what a forced call skips, and <code>auto</code> with strict tools as the fallback.</li>
           <li><a href="https://developers.openai.com/api/docs/guides/function-calling" target="_blank" rel="noopener">OpenAI, Function calling</a>: the same contract under a different name: <code>parameters</code>, <code>function_call_output</code>, <code>call_id</code>, and <code>tool_choice</code>.</li>
         </ul>
       </section>
@@ -413,7 +415,7 @@ window.DIAGRAM = {
     // steering
     { id:"choice", step:7, x:88, y:566, w:324, h:56,
       label:"tool_choice: auto · any/required · tool(named) · none",
-      detail:"The knob for whether/which tool the model may call. auto = model decides per turn; any/required = must call some tool; tool = must call a named tool (great with strict for reliable structured output); none = no tools. The primary lever between 'answer directly' and 'always act.'" }
+      detail:"The knob for whether/which tool the model may call. auto = model decides per turn; any/required = must call some tool; tool = must call a named tool; none = no tools. Some current Claude models reject the two forcing modes, and others skip thinking on a forced call, so check the model's row in the docs; auto with strict tools works everywhere. The primary lever between 'answer directly' and 'always act.'" }
   ],
   edges: [
     { id:"e_turn",  step:1, from:"augllm", to:"thought", label:"each turn", ly:-2 },
@@ -480,8 +482,8 @@ window.QUIZ = {
       explain: "The augmented LLM is the primitive every agent is built from. tool_choice (auto/any/tool/none) is the steering knob. Server tools (web_search, code_execution, etc.) run on the provider's side. strict mode enforces schema-conformant arguments so you stop writing defensive parsers." },
     { type: "open",
       stem: "A client says: 'Our booking assistant sometimes answers availability from stale memory instead of checking the live calendar.' In one or two sentences, what's your first fix and why, before reaching for a bigger model?",
-      hint: "Think about which single request parameter decides whether the model is allowed to skip the tool call.",
-      model: "Set tool_choice to any/required (or force the named calendar tool) so the model must call the availability tool instead of being free to answer from memory under the default 'auto'. This is a steering-knob bug, not a model-intelligence bug: auto lets the model decide per turn whether to act, and for a task that must never guess live state, you remove that discretion. It is a one-line change, not a model swap." }
+      hint: "Think about what decides whether the model may skip the tool call: the request's tool_choice, the tool's description and prompt, and your own code.",
+      model: "Make the live check required instead of optional. Under the default auto the model decides each turn whether to act, so say in the calendar tool's description and the system prompt that availability always comes from that tool, keep strict: true on its schema, and have your code refuse to show availability that no tool call returned. If the model you use accepts it, tool_choice any or the named tool forces the call; some current Claude models reject forcing with an error and others skip thinking on a forced call, so check the docs first. It is a steering bug, not a model-intelligence bug, and the fix is in your code, not a model swap." }
   ]
 };
 </script>

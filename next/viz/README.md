@@ -28,6 +28,7 @@ writes text, not markup, wherever it can.
 | `cloudpath.js`, `.css` | The AWS, Google Cloud or both switch | Week 1, Days 2 and 4; Week 2, Days 2 and 3 |
 | `walkthrough.js`, `.css` | The first-visit tour: page grayed out, one part highlighted at a time | Every lesson; meant for the public demo too |
 | `rag.js`, `.css` | The retrieval demos: chunking, similarity, hybrid and re-ranked retrieval, vector size, precision, faithfulness, a scorecard | Week 2 |
+| `harness-lab.js`, `.css` | One-off: Week 3 Day 1's lab, the same model on four requests while you change your code's settings, each run played across four lanes (D3 and Anime.js from `../vendor/`, loaded near the lab) | Week 3, Day 1 |
 
 The other templates live where they always have (`../demos.js`, `../board/`, `../tools/video.part.html`);
 the registry points to them.
