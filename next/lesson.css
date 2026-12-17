@@ -845,3 +845,8 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 html.js .finish-grid.nojs-only { display: none; }
 /* Mindset Atlas pointers in a chapter sit side by side and wrap when there is no room (Charles, Dec 3, 5:36 PM). */
 .step .atlas-link { display: inline-block; vertical-align: top; margin-right: 12px; }
+/* A note only one cohort sees (cohort-note.js), such as cohort 2480's holiday weeks */
+.cohort-note { max-width: 44rem; margin: 0 0 24px; padding: 12px 16px; border-radius: 14px; background: var(--accent-wash); font-size: var(--t-small); }
+.cohort-note[hidden] { display: none; }
+.cohort-note p { margin: 0; }
+.cohort-note p + p { margin-top: 6px; }

@@ -55,11 +55,11 @@
       { t: "RAG evaluation", s: "faithfulness · recall · failure modes", href: "weeks/w02/w02d4.html" },
       { t: "E2E RAG + results readout", s: "harness submission · skills retro · two-audience delivery", star: true, href: "weeks/w02/w02d5.html" } ] },
     { w: 3, phase: "agent", title: "Single-Agent Design & Memory", days: [
-      { t: "Agent architectures + ReAct loop", s: "tool-calling agents · provider-native tool use", href: "weeks/w03/w03d1.html" },
-      { t: "Tools & MCP", s: "Model Context Protocol · tool/context interface", href: "weeks/w03/w03d2.html" },
-      { t: "Agent framework landscape", s: "alt: LangChain v1 · CrewAI · AutoGen · OpenAI Agents SDK", href: "weeks/w03/w03d3.html" },
-      { t: "Agent memory", s: "working vs long-term · memory stores", href: "weeks/w03/w03d4.html" },
-      { t: "Production single agent", s: "end-to-end · LangChain v1 + MCP · milestone", star: true, href: "weeks/w03/w03d5.html" } ] },
+      { t: "The week's tech, and what a client changes", s: "The week's tech on a practice client; you gather your client's needs; agent on two read tools", href: "weeks/w03/w03d1.html" },
+      { t: "Read tools you can trust", s: "Tickets signed; inputs and who asks checked on two read tools; deny by default", href: "weeks/w03/w03d2.html" },
+      { t: "Nothing is written without a person", s: "A person approves each write; the pause survives a restart; one booking per request", href: "weeks/w03/w03d3.html" },
+      { t: "Remember the conversation, admit the gaps", s: "Memory across conversations, limited and clearable; drafts that name missing data", href: "weeks/w03/w03d4.html" },
+      { t: "Show it works, then hand it in", s: "Tests from your signed tickets, a small evaluation, the pull request and readout", star: true, href: "weeks/w03/w03d5.html" } ] },
     { w: 4, phase: "agent", title: "Multi-Agent Systems & Architecture Defense", days: [
       { t: "Multi-agent orchestration patterns", s: "supervisor · swarm · handoffs", href: "weeks/w04/w04d1.html" },
       { t: "LangGraph state & persistence", s: "checkpointers · interrupts · time travel", href: "weeks/w04/w04d2.html" },

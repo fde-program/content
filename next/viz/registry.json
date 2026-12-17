@@ -52,8 +52,17 @@
       "files": ["next/viz/figkit.js", "next/viz/figkit.css", "next/viz/figs/"],
       "shows": "A Day 1-quality lesson figure that follows the reading: a scorecard (candidates scored axis by axis, the losers drop out), a ladder (one thing moving down a path rung by rung, with side branches, an optional code card and two ends) or a budget (the same window row by row, input shrinking).",
       "inputs": "The day's diagram captions plus a short spec in next/viz/figs/<day>.js written from that day's diagram data and lesson text. Turned on per day with fig: true in next/tools/build-lessons.cjs; same set(part, step) interface as the step diagram.",
-      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["Week 4 and Week 5 lessons, replacing the generic step diagram day by day"]
+    },
+    {
+      "id": "week3-visualizer",
+      "decision": "template",
+      "files": ["next/viz/w3/viz-motion.js", "next/viz/w3/viz-opt-core.js", "next/viz/w3/viz-opt-core.css", "next/viz/w3/viz-opt-a.js", "next/viz/w3/viz-opt-a.css", "next/viz/w3/viz-opt-b.js", "next/viz/w3/viz-opt-b.css", "next/viz/w3/viz-opt-detail.js", "next/viz/w3/w3-viz.js", "next/viz/w3/w03d1-viz.js", "next/viz/w3/w03d2-viz.js", "next/viz/w3/w03d3-viz.js", "next/viz/w3/w03d4-viz.js", "next/viz/w3/w03d5-viz.js"],
+      "shows": "Week 3's right-hand visualizer: each chapter is one scene of the day's map, a request travelling part by part with what moves at each hop, in two views on one clock: Live trace (the map and its run log, the default) and Sequence lanes (one lane per part, time running down). A two-way toggle switches views without restarting the run; waits for a person are held in both views. Play, pause, step, scrubber, replay, reduced motion as a step mode.",
+      "inputs": "The day's map next/viz/w3/<day>-viz.js (window.W3VIZ: nodes, edges, one scene per chapter) and the detail lines in viz-opt-detail.js, taken from that day's reading. Turned on per day with w3viz: true in next/tools/build-lessons.cjs; it replaces FDEViz.stepDiagram, so lesson.js drives it with set(part, step). The chosen view is kept in this browser only (localStorage fde_viz_view, trace or lanes; anything else means Live trace).",
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "could_apply": ["Week 4's multi-agent flow, with its own day maps and detail"]
     },
     {
       "id": "cloud-switch",
