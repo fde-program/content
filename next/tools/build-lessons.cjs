@@ -48,11 +48,18 @@ const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single
 const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
 const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
+/* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
+   its two views and the mount. Its stylesheets go before the step diagram's, as in the draft. */
+const W3VIZ_CSS = ["viz-opt-core.css", "viz-opt-a.css", "viz-opt-b.css"];
+const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js"];
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
    fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
+   w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
+   Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
+   (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
    inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
    the rest stay at the end. Cloud-path questions stay at the end, side by side. */
 const DAYS = {
@@ -97,23 +104,23 @@ const DAYS = {
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
     next: { label: "Week 3, Day 1: The week's tech, and what a client changes", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
   w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "The week's tech, and what a client changes",
-    fig: true, inline: { "the-weeks-tech-on": [0], "tickets-what-to-sign": [2], "your-first-agent-and": [1, 3] },
+    w3viz: true, inline: { "the-weeks-tech-on": [0], "tickets-what-to-sign": [2], "your-first-agent-and": [1, 3] },
     video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
     next: { label: "Day 2: Read tools you can trust", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
   w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Read tools you can trust",
-    fig: true, inline: { "what-the-business-needs": [0], "check-the-input-and": [1], "when-a-check-says": [2], "instructions-hidden-in-data": [3] },
+    w3viz: true, inline: { "what-the-business-needs": [0], "check-the-input-and": [1], "when-a-check-says": [2], "instructions-hidden-in-data": [3] },
     video: "Tools & MCP", boards: AGENT_BOARD("tools"),
     next: { label: "Day 3: Nothing is written without a person", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
   w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "Nothing is written without a person",
-    fig: true, inline: { "what-the-approval-has": [0], "the-pause-approve-edit": [1], "a-pause-that-survives": [2], "one-booking-permission-first": [3] },
+    w3viz: true, inline: { "what-the-approval-has": [0], "the-pause-approve-edit": [1], "a-pause-that-survives": [2], "one-booking-permission-first": [3] },
     video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
     next: { label: "Day 4: Remember the conversation, admit the gaps", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
   w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Remember the conversation, admit the gaps",
-    fig: true, inline: { "two-kinds-of-memory": [0], "what-memory-may-keep": [1], "testing-memory-the-store": [3], "gaps-in-the-data": [2] },
+    w3viz: true, inline: { "two-kinds-of-memory": [0], "what-memory-may-keep": [1], "testing-memory-the-store": [3], "gaps-in-the-data": [2] },
     video: "Agent Memory", boards: AGENT_BOARD("memory"),
     next: { label: "Day 5: Show it works, then hand it in", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
   w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Show it works, then hand it in",
-    fig: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
+    w3viz: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
     video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
     next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
   w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
@@ -436,9 +443,12 @@ function build(id) {
     .replace("@DESCRIPTION@", () => lib.escAttr(R.title + ": Week " + D.week + ", Day " + D.day + " of the FDE program."))
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
-    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
+    .replace("@EXTRA_CSS@", (D.w3viz ? W3VIZ_CSS.map((f) => '<link rel="stylesheet" href="viz/w3/' + f + '">\n').join("") : "") +
+      '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
       (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
-    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
+    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n' +
+      (D.w3viz ? [id + "-viz.js"].concat(W3VIZ_JS).map((f) => '<script src="viz/w3/' + f + '"></script>\n').join("") : "") +
+      '<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
       (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
