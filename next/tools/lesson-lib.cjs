@@ -12,11 +12,32 @@ const vm = require("vm");
 /* ---------- a small HTML parser: enough for our own lesson pages ---------- */
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const RAW = new Set(["script", "style"]);
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+// Named entities the lesson sources use. A name missing here stays as text, gets escaped again where it is
+// written, and the reader sees "&rsquo;" (Dec 17, Week 3 Day 1 title). entityLeaks below fails the build on that.
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+  rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", mdash: "\u2014", ndash: "\u2013",
+  hellip: "\u2026", middot: "\u00b7", times: "\u00d7", rarr: "\u2192", larr: "\u2190", deg: "\u00b0" };
 const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
   e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e.toLowerCase()] ?? m));
 const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const escAttr = (s) => escText(s).replace(/"/g, "&quot;");
+
+// Entity text a reader would see literally: "&amp;rsquo;" in text or in an attribute shown as text, or
+// "&amp;amp;rsquo;" in data-q / data-a, which demos.js inserts as HTML. Scripts, styles and code samples
+// (pre, code) are skipped, since a code sample may show an entity on purpose.
+const ESCAPED_ENTITY = /&amp;(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi;
+function entityLeaks(html) {
+  const out = [];
+  const body = String(html).replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>/gi, (m) => m.replace(/[^\n]/g, " "));
+  const lines = body.split("\n");
+  lines.forEach((line, i) => {
+    const asHtml = [];
+    const rest = line.replace(/\sdata-[qa]="[^"]*"/g, (m) => { asHtml.push(m); return ""; });
+    for (const a of asHtml) for (const m of a.matchAll(/&amp;amp;(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi)) out.push({ line: i + 1, text: m[0] });
+    for (const m of rest.matchAll(ESCAPED_ENTITY)) out.push({ line: i + 1, text: m[0] });
+  });
+  return out;
+}
 
 function parse(html) {
   const root = { tag: "#root", attrs: {}, children: [] };
@@ -617,4 +638,4 @@ function oneClick(html) {
   return serialize(root);
 }
 
-module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+module.exports = { entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
