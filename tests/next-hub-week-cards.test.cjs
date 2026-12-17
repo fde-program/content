@@ -73,20 +73,21 @@ test("AC-HUBBAR-4: signed in with the lead page on, it names the lead, says ther
   assert.match(read("topnav.js"), /new CustomEvent\("fde-lead-info"/, "the top bar passes the lead's name and counts on");
 });
 
-// Cohort 2480's holiday weeks (Charles, Dec 16: tickets by Monday, pull request Thursday 11:59 PM, Dec 21 and Dec 28).
-test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets and a Thursday 11:59 PM pull request", () => {
+// Cohort 2480's holiday weeks (Charles, Dec 16: tickets by Monday, Dec 21 and Dec 28; Dec 17: the pull request is due
+// Thursday at noon, "keep it noon for the holiday weeks as well").
+test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets and a Thursday noon pull request", () => {
   const b = leadBox(false);
   b.box.COHORT = "2480";
   b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());           // Mon Dec 21
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 22, 9, 0).getTime());            // Tue Dec 22
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
-  b.box.leadHalf(new Date(2026, 11, 24, 23, 58).getTime());          // Thu Dec 24, 11:58 PM: still due
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at 11:59 PM.");
-  b.box.leadHalf(new Date(2026, 11, 25, 0, 1).getTime());            // Fri Dec 25, 12:01 AM: past
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request was due Thursday 12/24 at 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  b.box.leadHalf(new Date(2026, 11, 24, 11, 59).getTime());          // Thu Dec 24, 11:59 AM: still due
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  b.box.leadHalf(new Date(2026, 11, 24, 12, 1).getTime());           // Thu Dec 24, 12:01 PM: past
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request was due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 28, 10, 0).getTime());           // Mon Dec 28
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Thursday 12/31 at 11:59 PM.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Thursday 12/31 at noon.");
   b.box.leadHalf(new Date(2027, 0, 4, 10, 0).getTime());             // Mon Jan 4: back to the usual week
   assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon.");
   b.box.leadHalf(new Date(2026, 11, 14, 10, 0).getTime());           // Mon Dec 14: an ordinary week for 2480 too
@@ -113,4 +114,68 @@ test("AC-HUBBAR-2480-load: the cohort comes from GET /me/class-link only, after 
   assert.match(fn, /fde_identity/);
   assert.doesNotMatch(fn, /setItem|method:\s*"(POST|PUT|DELETE)"/, "reads only");
   assert.match(js, /render\(\);\n    loadCohort\(\);/, "boot asks once, after the first render");
+});
+
+// A box that runs loadCohort() against a stand-in window: storage, a run URL and a fetch that answers as given.
+function cohortBox({ store, answer, throws }) {
+  const nodes = { "lead-line": null, "lead-sub": { textContent: "" }, "hub-lead-go": null };
+  const text = (t) => ({ textContent: t });
+  const state = text("This week's client"), rest = text("");
+  nodes["lead-line"] = { firstChild: state, lastChild: rest, querySelector: () => state, appendChild: (n) => n };
+  nodes["hub-lead-go"] = { href: "", textContent: "" };
+  const calls = [];
+  const win = {
+    FDE_RUN_URL: "https://worker.test/",
+    localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem() { throw new Error("no writes"); }, removeItem() { throw new Error("no writes"); } },
+    fetch: async (url, opts) => { calls.push({ url, opts }); if (throws) throw new Error("offline"); return answer; },
+  };
+  const js = read("hub.js");
+  const src = js.slice(js.indexOf("  var LEAD = {"), js.indexOf("  /* ---------- render ---------- */"));
+  const box = { window: win, Promise, document: { getElementById: (id) => nodes[id], createTextNode: text, addEventListener() {} }, leadOn: () => false, Date, Math, Number, String };
+  vm.runInNewContext(src + "; this.loadCohort = loadCohort; this.leadHalf = leadHalf; this.cohort = function () { return COHORT; };", box);
+  return { box, nodes, calls };
+}
+const SIGNED = { fde_identity: '{"name":"Sam","role":"learner"}', fde_session: "tok" };
+const ok = (body) => ({ ok: true, json: async () => body });
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+test("AC-HUBBAR-2480-nolink: with no Zoom link saved (link:null), the top-level cohort still gives 2480 its holiday dates", async () => {
+  const b = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: null, cohort: "2480" }) });
+  b.box.loadCohort();
+  await settle(); await settle(); await settle();
+  assert.equal(b.calls.length, 1);
+  assert.equal(b.calls[0].url, "https://worker.test/me/class-link");
+  assert.equal(b.box.cohort(), "2480");
+  b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  // The older answer (cohort only inside link) still works, and the top-level field wins when both are there.
+  const old = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: { url: "https://example.zoom.us/j/0", cohort: "2480" } }) });
+  old.box.loadCohort(); await settle(); await settle(); await settle();
+  assert.equal(old.box.cohort(), "2480");
+  const both = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: { url: "https://example.zoom.us/j/0", cohort: "Cohort 2480" }, cohort: "2480" }) });
+  both.box.loadCohort(); await settle(); await settle(); await settle();
+  assert.equal(both.box.cohort(), "2480");
+});
+
+test("AC-HUBBAR-2480-nolink-others: other cohorts, signed-out visitors and errors keep Tuesday and Friday, and no Zoom slot is filled", async () => {
+  for (const [store, answer, throws] of [
+    [SIGNED, ok({ ok: true, link: null, cohort: "2463" }), false],
+    [SIGNED, ok({ ok: true, link: null, cohort: null }), false],
+    [SIGNED, { ok: false, json: async () => ({ ok: false }) }, false],
+    [SIGNED, null, true],
+    [{}, ok({ ok: true, link: null, cohort: "2480" }), false],
+  ]) {
+    const b = cohortBox({ store, answer, throws });
+    b.box.loadCohort(); await settle(); await settle(); await settle();
+    if (!store.fde_session) assert.equal(b.calls.length, 0, "signed out: nothing fetched");
+    b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
+    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22. Pull request due Friday 12/25 at noon.");
+  }
+  const js = read("hub.js");
+  const fn = js.slice(js.indexOf("  function loadCohort()"), js.indexOf("  /* ---------- render ---------- */"));
+  assert.doesNotMatch(fn.replace(/\/\/.*$/gm, ""), /wk-zoom|zoom|innerHTML|createElement|link\.url/i, "the cohort read never draws a Zoom button");
+  assert.match(js, /<span class="wk-zoom" hidden><\/span>/, "the Zoom slot starts hidden");
+  assert.match(read("hub.css"), /\.wk-zoom\[hidden\] \{ display: none; \}/);
+  const cl = read("class-link.js");
+  assert.match(cl, /if \(!l \|\| !zoomOk\(l\.url\)\) return null;/, "class-link.js draws only a checked link, never for link:null");
 });

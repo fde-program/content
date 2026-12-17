@@ -161,7 +161,8 @@
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
   // Cohort 2480's holiday weeks (Charles, Dec 16): the group finishes on Christmas Eve and New Year's Eve, so in the
-  // weeks of Dec 21 and Dec 28 tickets go for sign-off by Monday and the pull request is due Thursday at 11:59 PM.
+  // weeks of Dec 21 and Dec 28 tickets go for sign-off by Monday and the pull request is due Thursday at noon (Charles,
+  // Dec 17: "keep it noon for the holiday weeks as well... Same reason.").
   // Every other cohort, and 2480 in every other week, keeps Tuesday and Friday at noon. Keys are the week's Monday.
   var HOLIDAY_WEEKS = { "2480": ["2026-12-21", "2026-12-28"] };
   var COHORT = "";                                                  // the signed-in learner's cohort name, once known
@@ -180,7 +181,7 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
     if (holidayWeek(d)) {
       var thu = new Date(d); thu.setDate(d.getDate() + 3);
-      return { crunch: true, tue: d, fri: thu, ticketsPast: t >= d.getTime() + 864e5, prPast: t >= thu.getTime() + 864e5 };
+      return { crunch: true, tue: d, fri: thu, ticketsPast: t >= d.getTime() + 864e5, prPast: t >= thu.getTime() + 12 * 36e5 };
     }
     var tue = new Date(d); tue.setDate(d.getDate() + 1);
     var fri = new Date(d); fri.setDate(d.getDate() + 4);
@@ -192,7 +193,7 @@
     if (!line || !sub || !go) return;
     var w = weekDates(now);
     sub.textContent = w.crunch
-      ? "Tickets " + (w.ticketsPast ? "were due" : "due") + " Monday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Thursday " + md(w.fri) + " at 11:59 PM."
+      ? "Tickets " + (w.ticketsPast ? "were due" : "due") + " Monday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Thursday " + md(w.fri) + " at noon."
       : "Tickets " + (w.ticketsPast ? "were due" : "due") + " Tuesday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Friday " + md(w.fri) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
@@ -217,8 +218,9 @@
   });
 
   // The learner's cohort, for the holiday weeks above: the same guard and answer as class-link.js (GET /me/class-link,
-  // whose cohort the backend picks from the login). One fetch, no retry, nothing written. Signed out, a trainer, or a
-  // cohort with no class link saved: no name, so the usual Tuesday and Friday dates stay.
+  // whose cohort the backend picks from the login). One fetch, no retry, nothing written. It reads the answer's top-level
+  // cohort first, so a cohort with no class link saved still gets its dates; this never draws a Zoom button (class-link.js
+  // does that, only for a checked link). Signed out, a trainer or an error: no name, so Tuesday and Friday stay.
   function loadCohort() {
     var root = typeof window !== "undefined" ? window : null;
     if (!root || typeof root.fetch !== "function") return;
@@ -231,7 +233,8 @@
       if (!t) return null;
       return root.fetch(run + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" });
     }).then(function (res) { return res && res.ok ? res.json() : null; }).then(function (body) {
-      var c = body && body.ok && body.link && body.link.cohort;
+      // The top-level cohort (fde-backend, Dec 17) comes even when no Zoom link is saved; link.cohort is the older answer.
+      var c = body && body.ok && (body.cohort || (body.link && body.link.cohort));
       if (!c) return;
       COHORT = String(c).slice(0, 40);
       leadHalf();
