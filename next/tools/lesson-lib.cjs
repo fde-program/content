@@ -28,7 +28,7 @@ const escAttr = (s) => escText(s).replace(/"/g, "&quot;");
 const ESCAPED_ENTITY = /&amp;(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi;
 function entityLeaks(html) {
   const out = [];
-  const body = String(html).replace(/<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>/gi, (m) => m.replace(/[^\n]/g, " "));
+  const body = String(html).replace(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>|<pre\b[\s\S]*?<\/pre\b[^>]*>|<code\b[\s\S]*?<\/code\b[^>]*>/gi, (m) => m.replace(/[^\n]/g, " "));
   const lines = body.split("\n");
   lines.forEach((line, i) => {
     const asHtml = [];
