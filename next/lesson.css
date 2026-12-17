@@ -845,3 +845,10 @@ body[data-sheet-open] .dv-fab { opacity: 0; pointer-events: none; }
 html.js .finish-grid.nojs-only { display: none; }
 /* Mindset Atlas pointers in a chapter sit side by side and wrap when there is no room (Charles, Dec 3, 5:36 PM). */
 .step .atlas-link { display: inline-block; vertical-align: top; margin-right: 12px; }
+
+/* decisions the reader makes on the flow (board gates with a reason per option) */
+.play-ask { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 4px; }
+.play-ask legend { padding: 0; margin-bottom: 6px; }
+.play-more .opt { font-size: var(--t-small); padding: 8px 12px; margin: 0 -12px; }
+.play-ask .fb { margin-top: 6px; }
+.play-reveal { justify-self: start; min-height: 44px; }

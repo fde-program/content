@@ -131,7 +131,8 @@ function compileSteps(steps, model, where) {
       Object.assign(b, { t: "go", e: e.id, tone: TONE_WORD[s.tone] || (e.side ? "trig" : "run"), d: s.dur ?? (e.kind === "arc" || e.hidden ? DUR.arc : DUR.go), s: s.ms ?? 2 });
     } else if ("decide" in s) {
       if (!N[s.decide]) { bad(`unknown block "${s.decide}"`); return null; }
-      Object.assign(b, { t: "gate", n: s.decide, q: s.question, options: s.options || [], pick: s.pick ?? 0, tone: TONE_WORD[s.tone] || "warn", d: s.dur ?? DUR.decide });
+      if (s.why && (!Array.isArray(s.why) || s.why.length !== (s.options || []).length)) bad(`decision at "${s.decide}" needs one reason in why for each option`);
+      Object.assign(b, { t: "gate", n: s.decide, q: s.question, options: s.options || [], pick: s.pick ?? 0, why: Array.isArray(s.why) ? s.why : null, tone: TONE_WORD[s.tone] || "warn", d: s.dur ?? DUR.decide });
     } else if ("retry" in s) {
       if (!N[s.retry] || (s.to && !N[s.to])) { bad(`unknown block in retry "${s.retry}"`); return null; }
       let edge = null;
@@ -158,7 +159,8 @@ function compileSteps(steps, model, where) {
 /* ---------- state at a position: state = f(beats, position) ---------- */
 export function beatAt(beats, p) { let i = 0; while (i + 1 < beats.length && beats[i + 1].p <= p) i++; return i; }
 
-export function computeState(model, beats, p, reduce = false) {
+/* held: beat indices of decisions the reader has not answered yet. They draw with no option chosen. */
+export function computeState(model, beats, p, reduce = false, held = null) {
   const st = { nodes: {}, edges: {}, packets: [], gates: [], retries: [], hops: [], callout: null, ms: 0, att: "", beat: 0, end: null };
   for (const n of model.nodes) st.nodes[n.id] = { st: "idle", tone: "idle", note: "", open: false, parts: n.parts.map(() => "idle"), u: 1 };
   for (const e of model.edges) st.edges[e.id] = { st: e.hidden ? "hidden" : "idle", draw: e.hidden ? 0 : 1, tone: "idle" };
@@ -194,7 +196,7 @@ export function computeState(model, beats, p, reduce = false) {
       if (live) st.packets.push({ e: b.e, u, tone: b.tone });
     } else if (b.t === "gate") {
       st.gates = st.gates.filter(g => g.n !== b.n);
-      st.gates.push({ n: b.n, q: b.q, options: b.options, pick: b.pick, tone: b.tone, u: cur ? u : 1, current: cur });
+      st.gates.push({ n: b.n, q: b.q, options: b.options, pick: held && held.has(i) ? -1 : b.pick, tone: b.tone, u: cur ? u : 1, current: cur });
     } else if (b.t === "retry") {
       st.retries = st.retries.filter(r => r.n !== b.n);
       st.retries.push({ n: b.n, to: b.to, e: b.e, step: lastFail(b.n), label: b.label, sub: b.sub, tone: b.tone, u: cur ? u : 1, live, current: cur });
@@ -322,7 +324,7 @@ function playlistOf(model, beats) {
     out.push({
       i, at: b.p + b.d - 0.5, t: b.t, tone: b.tone, log: b.log || "", ms: b.sAt,
       node: n ? n.id : null, name: n ? n.name : "", note: b.note || (b.t === "node" ? STATE_WORD[b.st] : ""),
-      att: b.att || "", say: b.say || null, q: b.q || "", options: b.options || null, pick: b.pick,
+      att: b.att || "", say: b.say || null, q: b.q || "", options: b.options || null, pick: b.pick, why: b.why || null,
       label: b.label || "", sub: b.sub || "", to: b.to ? model.N[b.to].name : "",
       title: b.title || "", text: b.text || "", together: !!b.blk,
     });
@@ -354,6 +356,13 @@ export function mount(root, spec, opts = {}) {
     focusMode: opts.focus !== false, callout: opts.callout !== false };
   let scn, variant, beats = [], list = [], pos = 0, pace = "normal", lastK = -2, lastBeat = -1, raf = 0, last = 0, lastState = null;
   let run = null;                                    // { kind: "play" | "one", target, start, holdUntil }
+  /* Decisions the reader makes (opts.askGates): a decision step that carries a reason for each option waits for the
+     reader's pick before the board shows the run's choice. Play stops there. Moving past it shows the run's choice. */
+  const askGates = opts.askGates === true;
+  const answered = () => (variant ? (variant.answered ||= new Set()) : new Set());
+  function isHeld(k) { const it = list[k]; return askGates && !!it && it.t === "gate" && !!it.why && !answered().has(k) && k >= stepAt(pos); }
+  function heldBeats() { const s = new Set(); if (askGates) list.forEach((it, k) => { if (isHeld(k)) s.add(it.i); }); return s; }
+  const logOf = (it, k) => it.t === "end" ? it.title : isHeld(k) ? it.q : it.log;
 
   /* ---------- the drawer: run log, block detail, key ---------- */
   let drawerTab = "log", drawerOpen = opts.drawer !== "closed";
@@ -449,7 +458,7 @@ export function mount(root, spec, opts = {}) {
       const tone = it.t === "gate" || it.t === "retry" ? it.tone : (it.tone === "run" ? "" : it.tone || "");
       const li = h("li"); li.dataset.k = k; li.dataset.tone = tone || "";
       const btn = h("button"); btn.type = "button";
-      const txt = h("span", null, (it.t === "end" ? it.title : it.log) + " ");
+      const txt = h("span", null, (it.t === "end" ? it.title : askGates && it.t === "gate" && it.why && !answered().has(k) ? it.q : it.log) + " ");
       const tag = it.t === "gate" ? "decision" : it.t === "retry" ? (b.to ? "redirect" : "retry") : it.tone === "trig" ? "triggered" : it.together ? "same time" : "";
       if (tag) txt.append(h("em", null, tag));
       btn.append(h("span", "f3-t", fmt(b.sAt)), txt);
@@ -462,7 +471,7 @@ export function mount(root, spec, opts = {}) {
   /* which step of the playlist the run is on: -1 before the first one has played */
   function stepAt(p) { if (p <= 0) return -1; let k = -1; for (let j = 0; j < list.length; j++) if (list[j].at <= p + 0.6) k = j; return k; }
   function draw() {
-    const st = computeState(inst.model, beats, pos, reduce);
+    const st = computeState(inst.model, beats, pos, reduce, heldBeats());
     st.selected = inst.selected; st.idle = pos <= 0; lastState = st;
     updatePanel(st);
     inst.scene?.apply(st);
@@ -497,8 +506,8 @@ export function mount(root, spec, opts = {}) {
     if (k !== lastK) {
       lastK = k;
       const it = list[k];
-      if (it && (!run || run.kind !== "play" || reduce)) ui.live.textContent = "Step " + (k + 1) + ". " + (it.t === "end" ? it.title : it.log);
-      opts.onStep?.({ k, total: list.length, item: it || null, playing: !!run && run.kind === "play" });
+      if (it && (!run || run.kind !== "play" || reduce)) ui.live.textContent = "Step " + (k + 1) + ". " + logOf(it, k);
+      opts.onStep?.({ k, total: list.length, item: it || null, playing: !!run && run.kind === "play", held: isHeld(k) });
     }
   }
   function showDetail(id) {
@@ -540,7 +549,7 @@ export function mount(root, spec, opts = {}) {
     pos = reduce ? run.target : Math.min(run.target, pos + dt * ANIM_[pace]);
     draw();
     if (pos >= run.target) {
-      if (run.kind === "one" || nextTarget() == null) { stop(); return; }
+      if (run.kind === "one" || nextTarget() == null || isHeld(stepAt(pos))) { stop(); return; }
       run.holdUntil = now + Math.max(reduce ? PACE_[pace] : 600, PACE_[pace] - (now - run.start));
     }
     raf = requestAnimationFrame(frame);
@@ -616,7 +625,13 @@ export function mount(root, spec, opts = {}) {
     load, select, setStairs, redraw: draw, step, goTo, play, pause,
     get state() { return lastState; },
     playlist: () => list,
-    current: () => ({ k: stepAt(pos), total: list.length, playing: !!run && run.kind === "play", ...variantInfo() }),
+    current: () => ({ k: stepAt(pos), total: list.length, playing: !!run && run.kind === "play", held: isHeld(stepAt(pos)), ...variantInfo() }),
+    isHeld,
+    /* the reader answered decision k (or asked to see the run's choice): the board shows the choice from now on */
+    answerGate(k) {
+      if (!list[k] || list[k].t !== "gate" || answered().has(k)) return false;
+      answered().add(k); renderEvents(); lastK = -2; draw(); return true;
+    },
     useVariant(scnId, varId) {
       const s = inst.model.scenarios.find(x => x.id === scnId); if (!s) return false;
       const v = s.variants.find(x => x.id === varId) || s.variants[0];
