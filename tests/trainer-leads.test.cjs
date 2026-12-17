@@ -336,7 +336,11 @@ test('AC-TL-ESCMSG: the press loads the flagged message with what came before an
   assert.deepEqual(calls.filter((p) => p.startsWith('/trainer/leads/escalation?')), ['/trainer/leads/escalation?id=' + C]);
   const text = allText(region);
   for (const said of [ESC_ASKED, ESC_SUBJECT, ESC_BEFORE, ESC_AFTER]) assert.ok(text.includes(said), 'shown after the press: ' + said);
-  assert.ok(text.indexOf(ESC_BEFORE) < text.indexOf(ESC_ASKED) && text.indexOf(ESC_ASKED) < text.indexOf(ESC_AFTER), 'oldest first');
+  assert.ok(text.indexOf(ESC_ASKED) < text.indexOf(ESC_AFTER) && text.indexOf(ESC_AFTER) < text.indexOf(ESC_BEFORE), 'flagged first, then the reply, then earlier ones');
+  const earlier = region.all((n) => n.tagName === 'DETAILS')[0];
+  assert.ok(earlier, 'earlier messages sit behind one click');
+  assert.match(allText(earlier), /^Earlier messages \(1\)/);
+  assert.ok(allText(earlier).includes(ESC_BEFORE) && !allText(earlier).includes(ESC_ASKED), 'only the earlier ones are folded');
   assert.match(text, /Flagged Synthetic by email/);
   assert.match(text, /Tomás Reyes by email/);
   assert.match(text, /Only trainers see this\./);
@@ -376,4 +380,23 @@ test('AC-TL-ESCMSG: message text is set as text, so markup in a message stays wo
   await press();
   assert.ok(allText(region).includes('<img src=x onerror=alert(1)> Synthetic'));
   assert.equal(region.all((n) => n.tagName === 'IMG').length, 0);
+});
+
+test('AC-TL-ESCMSG: each message reads in one column, not the audit row grid (Charles, Dec 15: "looks awful")', () => {
+  const css = read('next/trainer.css');
+  const rule = css.match(/\.tl-lead \.tl-esc-list li \{([^}]*)\}/);
+  assert.ok(rule, 'the nested list has its own row rule');
+  assert.match(rule[1], /grid-template-columns:\s*minmax\(0, 1fr\)/, 'one column, so .audit li 9.5rem | 1fr does not split meta and body');
+  assert.match(rule[1], /border-top:\s*0/);
+  assert.match(rule[1], /max-width:\s*42rem/, 'readable line length');
+  assert.match(css, /\.tl-lead \.tl-esc-body \{[^}]*white-space:\s*pre-wrap/, 'line breaks and numbered lists kept');
+});
+
+test('AC-TL-ESCMSG: a learner-pressed alert with no flagged message shows the earlier messages directly', async () => {
+  const ctx = escContext();
+  const { region, press } = await escBox(ok({ context: { flagged: null, before: ctx.before, after: [] } }));
+  await press();
+  assert.ok(allText(region).includes(ESC_BEFORE));
+  assert.equal(region.all((n) => n.tagName === 'DETAILS').length, 0);
+  assert.equal(region.all((n) => /\btl-esc-flagged\b/.test(n.className)).length, 0);
 });

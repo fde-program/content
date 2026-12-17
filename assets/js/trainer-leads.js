@@ -177,14 +177,15 @@
   /* ---- the messages behind one escalation, trainer-only, on press ----
      fde-backend GET /trainer/leads/escalation?id= (src/leads/index.js trainerMessage): context
      {flagged, before[], after[]}, each {at, channel, from: learner|lead|system, who, flag, held,
-     subject, body, cut}. Shown oldest first, the flagged one marked. Text is set with textContent.
+     subject, body, cut}. The flagged one first, then what came after; earlier ones behind a click.
+     Text is set with textContent.
      The first press loads; later presses hide and show what was loaded. */
   function escMessageRow(doc, m, learnerName, flagged) {
     var li = el(doc, "li", flagged ? "tl-esc-flagged" : "");
     var who = m.from === "learner" ? learnerName : (m.from === "system" ? "System" : str(m.who || "The lead", 80));
     var meta = el(doc, "p", "tl-esc-meta");
     if (flagged) meta.appendChild(el(doc, "b", "", "Flagged "));
-    meta.appendChild(doc.createTextNode(who + (m.channel === "email" ? " by email" : " in chat") + (when(m.at) ? ", " + when(m.at) : "") + (m.held ? " (held, not sent)" : "")));
+    meta.appendChild(doc.createTextNode(who + (m.channel === "email" ? " by email" : " in chat") + (when(m.at) ? ", " + when(m.at) : "") + (m.held ? " (held, never sent to the learner)" : "")));
     li.appendChild(meta);
     if (m.subject) li.appendChild(el(doc, "p", "tl-esc-subject", str(m.subject, 300)));
     li.appendChild(el(doc, "p", "tl-esc-body", str(m.body, 4000) + (m.cut ? " …" : "")));
@@ -197,12 +198,25 @@
       box.appendChild(el(doc, "p", "muted", "No message is saved with this alert. The learner pressed the button without one, or the message is gone."));
       return;
     }
-    var ul = el(doc, "ul", "tl-esc-list");
+    /* Dec 15 (Charles: "the message render for trainers looks awful"): the flagged message comes
+       first, then the lead's reply; the messages before it sit behind one click, so an earlier
+       email isn't read as the one that raised the alert. */
     var ok = function (m) { return m && typeof m === "object"; };
-    (Array.isArray(ctx.before) ? ctx.before : []).filter(ok).forEach(function (m) { ul.appendChild(escMessageRow(doc, m, learnerName, false)); });
-    if (ok(ctx.flagged)) ul.appendChild(escMessageRow(doc, ctx.flagged, learnerName, true));
-    (Array.isArray(ctx.after) ? ctx.after : []).filter(ok).forEach(function (m) { ul.appendChild(escMessageRow(doc, m, learnerName, false)); });
-    box.appendChild(ul);
+    var before = (Array.isArray(ctx.before) ? ctx.before : []).filter(ok);
+    var after = (Array.isArray(ctx.after) ? ctx.after : []).filter(ok);
+    var list = function (rows, flagged) {
+      var ul = el(doc, "ul", "tl-esc-list");
+      rows.forEach(function (m) { ul.appendChild(escMessageRow(doc, m, learnerName, m === flagged)); });
+      return ul;
+    };
+    if (!ok(ctx.flagged)) { box.appendChild(list(before, null)); return; }
+    box.appendChild(list([ctx.flagged].concat(after), ctx.flagged));
+    if (before.length) {
+      var more = el(doc, "details", "tl-more tl-esc-before");
+      more.appendChild(el(doc, "summary", "", "Earlier messages (" + before.length + ")"));
+      more.appendChild(list(before, null));
+      box.appendChild(more);
+    }
   }
   async function escalationMessages(doc, api, escId, learnerName, button, box) {
     if (box.getAttribute("data-loaded") === "1") {
