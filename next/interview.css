@@ -316,15 +316,12 @@
 .sdr-design { display: grid; gap: 16px 28px; }
 @media (min-width: 900px) { .sdr-design { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
 .sdr-dreview .sdr-pts { gap: 16px; }
-.sdr-four { row-gap: 0; }
-.sdr-four .rep-rows { margin-top: 2px; }
 .sdr-w { color: var(--text-muted); font-weight: 400; }
 .sdr-two { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .rep-pts.sdr-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sdr-scope { display: grid; gap: 20px 40px; }
-@media (min-width: 900px) { .sdr-scope { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: start; } }
 .sdr-scope h4 { margin: 0 0 8px; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
-.sdr-convo, .sdr-better { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--t-small); line-height: 1.5; }
+.sdr-convo, .sdr-better { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; gap: 8px; font-size: var(--t-small); line-height: 1.5; }
 .sdr-convo li { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--b, var(--surface-2)) var(--band-tint), var(--surface-1)); }
 .sdr-convo li:not([data-band]) { background: var(--surface-2); }
 .sdr-qh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -335,3 +332,10 @@
 .sdr-better li:last-child { border-bottom: 0; }
 .sdr-better p:first-child { font-weight: 600; }
 .rep-card:not([data-band]) { background: var(--surface-2); }
+
+/* Dec 18 second round (Charles): the three short lists sit in three columns with bullets running down, and the
+   scoping questions run the full width like the other rows. */
+.sdr-three { display: grid; gap: 0 32px; }
+@media (min-width: 760px) { .sdr-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sdr-three .rep-list { max-width: none; }
+.sdr-scope { gap: 24px; }

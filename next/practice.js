@@ -1184,25 +1184,19 @@
       font(12, "bold", INK); txt("Summary", rx, y); y += 18;
       wrap(R.summary || "No summary came back for this attempt.", RW, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, rx, y); y += lh(10.5); });
       y = Math.max(y, leftEnd) + 22;
-      var GW = (CW - 28) / 2, gx = [M, M + GW + 28];
-      var h1 = 18 + Math.max(bulletsH(R.strengths, GW), bulletsH(R.focus, GW));
-      room(h1);
-      var a1 = bullets(R.strengths, gx[0], y + 18, GW), b1 = bullets(R.focus, gx[1], y + 18, GW);
-      font(12, "bold", INK); txt("Strengths", gx[0], y); txt("Focus areas", gx[1], y);
-      y = Math.max(a1, b1) + 18;
-      var h2 = 18 + Math.max(bulletsH(R.next, GW), R.dims.length * 26 + 30);
-      room(h2);
-      var a2 = bullets(R.next, gx[0], y + 18, GW), yy2 = y + 18;
-      font(12, "bold", INK); txt("Next time", gx[0], y); txt("Scores by area", gx[1], y);
+      var TW3 = (CW - 2 * 22) / 3, cols3 = [["Strengths", R.strengths], ["Focus areas", R.focus], ["Next time", R.next]];
+      room(18 + Math.max.apply(null, cols3.map(function (c) { return bulletsH(c[1], TW3); })));
+      var ends3 = cols3.map(function (c, k) { var x = M + k * (TW3 + 22); font(12, "bold", INK); txt(c[0], x, y); return bullets(c[1], x, y + 18, TW3); });
+      y = Math.max.apply(null, ends3) + 18;
+      room(18 + R.dims.length * 26 + 20);
+      font(12, "bold", INK); txt("Scores by area", M, y); y += 18;
       R.dims.forEach(function (d) {
-        var b = band(d.score); fill(tint(FILL[b])); doc.roundedRect(gx[1], yy2, GW, 22, 5, 5, "F");
-        var bw = badgeW(d.score), lab = pdfText(d.label);
-        font(9, "bold", INK);
-        while (lab.length > 4 && doc.getTextWidth(lab) > GW - bw - 24) lab = lab.slice(0, -1);
-        txt(lab, gx[1] + 8, yy2 + 7); badge(d.score, gx[1] + GW - 6, yy2 + 3.5); yy2 += 26;
+        var b = band(d.score); fill(tint(FILL[b])); doc.roundedRect(M, y, CW, 22, 5, 5, "F");
+        font(9, "bold", INK); txt(pdfText(d.label), M + 8, y + 7);
+        var lw = doc.getTextWidth(pdfText(d.label)); font(9, "normal", MUTED); txt(pdfText(" \u00b7 " + d.weight), M + 8 + lw, y + 7);
+        badge(d.score, M + CW - 6, y + 3.5); y += 26;
       });
-      font(8.5, "normal", MUTED); txt(pdfText("Weights: " + R.dims.map(function (d) { return d.weight.replace(" of the score", ""); }).join(", ") + ", in that order."), gx[1], yy2 + 2);
-      y = Math.max(a2, yy2 + 16) + 12;
+      y += 6;
       if (R.timeNote) para(R.timeNote, CW, M, 9, MUTED);
 
       /* page 2: the diagram with its review, then the two critics */
@@ -1705,12 +1699,12 @@
             ? pts([["worked", "What works", R.diagram.worked], ["improve", "What\u2019s missing", R.diagram.missing], ["strong", "To make it clearer, add", R.diagram.add]])
             : '<p class="pr-hint">The drawing wasn\u2019t reviewed on its own this time.</p>') + "</div></div></section>" +
           '<section class="rep-sec"><h3>What the two critics said</h3><div class="sdr-critics">' + critic({ who: "Systems design expert", v: R.critics.systems }) + critic({ who: "Senior FDE", v: R.critics.fde }) + "</div></section>" +
-          '<div class="rep-four sdr-four"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
+          '<div class="sdr-three"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
           '<section class="rep-sec"><h3>Focus areas</h3><ul class="rep-list">' + list(R.focus) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Next time</h3><ul class="rep-list">' + list(R.next) + "</ul></section>" +
+          '<section class="rep-sec"><h3>Next time</h3><ul class="rep-list">' + list(R.next) + "</ul></section></div>" +
           '<section class="rep-sec"><h3>Scores by area</h3><ol class="rep-rows sdr-rows">' + R.dims.map(function (d) {
             return '<li><span data-band="' + band(d.score) + '"><span class="rep-row-t"><b>' + esc(d.label) + '</b><span class="sdr-w"> \u00b7 ' + esc(d.weight) + "</span></span>" + badge(d.score) + "</span></li>";
-          }).join("") + "</ol>" + (R.timeNote ? '<p class="rep-note">' + esc(R.timeNote) + "</p>" : "") + "</section></div>" +
+          }).join("") + "</ol>" + (R.timeNote ? '<p class="rep-note">' + esc(R.timeNote) + "</p>" : "") + "</section>" +
           '<section class="rep-sec rep-notes"><div class="rep-notes-h"><h3>The follow-ups</h3></div>' + (R.adaptNote ? '<p class="rep-lead sdr-adapt">' + esc(R.adaptNote) + "</p>" : "") +
           (R.fu.length ? '<div class="rep-cards">' + R.fu.map(fcard).join("") + "</div>" : '<p class="pr-hint">No follow-ups this time.</p>') + "</section>" +
           '<section class="rep-sec"><h3>Scoping with the client</h3><div class="sdr-scope"><div><h4>Your questions</h4>' + (R.convo.length ? '<ol class="sdr-convo">' + R.convo.map(function (t) {
