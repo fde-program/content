@@ -113,7 +113,14 @@
      each on its file, for the trainer to approve or edit, with a "?" that shows the proof and why this one).
      Backend d.suggested = { items: [{ id, path, line, side, body, why, over, quote: [{ n, t }], ties: { metric, ticket, codex } }],
      leftOut: [text] }. Nothing posts until the trainer approves it and presses Post. */
-  function sugItems(d) { return d && d.suggested && Array.isArray(d.suggested.items) ? d.suggested.items.filter(function (s) { return s && s.id && s.path && s.line && s.body; }) : []; }
+  /* Ids carry the run's writtenAt, so after a rerun ("Score again") the new suggestions start fresh and never
+     pick up an approve or dismiss from the last run's c1..c5. Comments already approved stay as the trainer's. */
+  function sugItems(d) {
+    if (!d || !d.suggested || !Array.isArray(d.suggested.items)) return [];
+    var at = d.suggested.writtenAt ? String(d.suggested.writtenAt) + "|" : "";
+    return d.suggested.items.filter(function (s) { return s && s.id && s.path && s.line && s.body; })
+      .map(function (s) { return at ? Object.assign({}, s, { id: at + s.id }) : s; });
+  }
   function sugFor(d, path) { return sugItems(d).filter(function (s) { return s.path === path; }); }
   /* Charles, Dec 18 2:17 PM: "bumps anything with a comment to be in the top ... from like most to least comments".
      The backend already sends them this way; this keeps it true for any list. Ties keep their order. */
@@ -315,7 +322,7 @@
     var stg = stageOf(d);
     var right = '<section class="fp-sec">' + ticketsHTML(d) + "</section>" + (isDev
       ? '<section class="fp-sec">' + codexHTML(d.codex, null) + '</section><section class="fp-sec"><p class="dk-muted">Code quality, your review and the Monday questions are for the pull request into main.</p></section>'
-      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + scoreNowHTML(d) + "</section>" +
+      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + scoreNowHTML(d) + rescoreHTML(d) + "</section>" +
       '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
@@ -628,6 +635,13 @@
     rv.sugs = sugItems(d);
     function sugById(id) { for (var i = 0; i < rv.sugs.length; i++) if (rv.sugs[i].id === id) return rv.sugs[i]; return null; }
     function sugKey(s) { return (s.side === "LEFT" ? "LEFT:" : "RIGHT:") + s.line; }
+    // After Score again: a new suggestion that says word for word what an approved comment on the same line says
+    // is that comment, so it counts as approved and isn't offered twice.
+    rv.sugs.forEach(function (s) {
+      if (st.sg[s.id]) return;
+      var c = st.comments.filter(function (x) { return x.path === s.path && x.key === sugKey(s) && x.body === s.body; })[0];
+      if (c) { c.from = s.id; st.sg[s.id] = "ok"; }
+    });
     rv.pending = function () { return rv.sugs.filter(function (s) { return !st.sg[s.id]; }); };
     function find(path, key) { for (var i = 0; i < st.comments.length; i++) if (st.comments[i].path === path && st.comments[i].key === key) return i; return -1; }
     function lnOf(code, key) { return code.querySelector('.ln[data-ck="' + key + '"]'); }
@@ -983,7 +997,7 @@
       box._fp = { d: d, rows: rows, setOpen: setOpen };
       box._fpMount = function () { mount(box, l, api, cur, d.week); };
       if (rows.length) setOpen(rows[0]);
-      if (!dev) wireScoreNow(box, l, api, d, q);
+      if (!dev) { wireScoreNow(box, l, api, d, q); wireRescore(box, l, api, d, q); }
       if (rv) wireReview(box, l, api, d, q, rv);
       else if (dev) { /* a PR into dev: nothing to post */ }
       else { var rb = box.querySelector("#fp-rv"); if (rb) rb.innerHTML = '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>'; }
@@ -1113,6 +1127,45 @@
       });
     });
   }
+  /* Score again (Charles, Dec 18 4:28 PM: "a little refresh button, and it will rerun that score if need be ...
+     if something really goes wrong"). Only once this commit has its scores; it asks first, then reruns the same
+     Sonnet call (backend ?fresh=1). The scores, Monday questions and suggestions on screen stay until the new run
+     works; a new run replaces them, and the backend logs every rerun. It counts toward the AI limit. */
+  function canRescore(d) {
+    if (!d || d.view === "dev" || !d.sha || !d.pr || d.pr.state === "missing" || !d.questions) return false;
+    if (!d.quality || !d.quality.scores || !d.quality.scores.length) return false;
+    return !!d.run && !!d.run.open && !d.run.briefOnEarlierCommit;
+  }
+  var RESCORE_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg>';
+  function rescoreHTML(d) {
+    if (!canRescore(d)) return "";
+    return '<div class="fp-re" data-fp-re><button type="button" class="btn btn-quiet btn-sm" data-fp-re-go>' + RESCORE_ICON + "Score again</button>" +
+      '<div class="conf" data-fp-re-confirm hidden></div><p class="dk-muted" data-fp-re-msg role="status" hidden></p></div>';
+  }
+  function rescoreConfirm(d) {
+    var n = sugItems(d).length;
+    return "<p>Score #" + esc(d.pr.number) + " again? Claude Sonnet reads the same commit again and writes new scores, Monday questions" + (n ? " and suggested comments" : "") +
+      ". If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit." + (n ? " Comments you already approved stay in your review." : "") + "</p>" +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-fp-re-post>Score again</button><button type="button" class="btn btn-quiet btn-sm" data-fp-re-back>Back</button></div>';
+  }
+  function wireRescore(box, l, api, d, q) {
+    var wrap = box.querySelector("[data-fp-re]");
+    if (!wrap || wrap._fpWired) return;
+    wrap._fpWired = true;
+    var go = wrap.querySelector("[data-fp-re-go]"), conf = wrap.querySelector("[data-fp-re-confirm]"), msg = wrap.querySelector("[data-fp-re-msg]");
+    go.addEventListener("click", function () {
+      conf.innerHTML = rescoreConfirm(d);
+      conf.hidden = false; go.hidden = true; msg.hidden = true;
+      var post = conf.querySelector("[data-fp-re-post]"), back = conf.querySelector("[data-fp-re-back]");
+      post.focus();
+      back.addEventListener("click", function () { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; go.focus(); });
+      post.addEventListener("click", function () {
+        conf.hidden = true; conf.innerHTML = "";
+        msg.textContent = "Scoring again… the current scores stay until it’s done."; msg.hidden = false;
+        ask(box, l, api, d, q, true, false);
+      });
+    });
+  }
   /* Why Sonnet didn't run yet (backend 409, Charles, Dec 10). Nothing was spent. */
   var HELD = {
     before_cutoff: function (at) { return "Scored after 2 PM Friday" + (at ? " (" + when(at) + ")" : "") + ", once Codex fixes are in."; },
@@ -1125,7 +1178,7 @@
      the questions show when the trainer approves. */
   function ask(box, l, api, d, q, fresh, now) {
     var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
-    if (qb) qb.innerHTML = mondayHTML(d, true, "");
+    if (qb && !fresh) qb.innerHTML = mondayHTML(d, true, "");
     if (now && qa0) qa0.innerHTML = qualityHTML(null, "Scoring the code now…", d.qualityRound1);
     call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : ""), { method: "POST" }).then(function (res) {
       if (!box._fp || box._fp.d !== d) return;
@@ -1134,11 +1187,22 @@
         d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets; d.quality = res.data.quality || null;
         if (res.data.run) d.run = res.data.run;
         // New suggested comments sit on their files, so the block is drawn again from the panel (drafts are kept).
-        if (sugItems(res.data).length && box._fpMount) { box._fpMount(); return; }
-        if (qa) qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1);
+        if (res.data.suggested !== undefined) d.suggested = res.data.suggested;
+        if ((fresh || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
+        if (qa) { qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1) + rescoreHTML(d); wireRescore(box, l, api, d, q); }
       } else {
         var e = res && res.data && res.data.error;
         err = res && res.status === 409 && HELD[e] ? HELD[e](res.data.runsAt) : e === "ai_paused" || (res && res.status === 429) ? "The AI limit is reached for now. Try again later." : "Couldn’t score it this time. Open the learner again to retry.";
+        if (fresh) {
+          // A rerun that didn't work: everything on screen stays; say so beside the button.
+          var re = box.querySelector("[data-fp-re]");
+          if (re) {
+            var m = re.querySelector("[data-fp-re-msg]"), g = re.querySelector("[data-fp-re-go]");
+            m.textContent = (err || "Couldn’t score it again this time.").replace(/ Open the learner again to retry\.$/, "") + " The scores below are from the last run."; m.hidden = false;
+            if (g) g.hidden = false;
+          }
+          return;
+        }
         if (qa && !(d.quality && d.quality.scores && d.quality.scores.length)) qa.innerHTML = qualityHTML(null, err, d.qualityRound1);
       }
       qb = box.querySelector("#fp-q");
@@ -1151,6 +1215,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);
