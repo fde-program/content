@@ -57,7 +57,7 @@
   // A small HTML parser: enough for the site's own generated lesson pages. Returns { tag, attrs, kids } nodes
   // and text strings.
   function parse(html) {
-    var rootNode = { tag: "#root", attrs: {}, kids: [] }, stack = [rootNode], re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>|([^<]+)|</g, m;
+    var rootNode = { tag: "#root", attrs: {}, kids: [] }, stack = [rootNode], re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>\/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"'=]+))?)*)\s*(\/?)>|([^<]+)|</g, m;
     function top() { return stack[stack.length - 1]; }
     while ((m = re.exec(html))) {
       if (m[0].slice(0, 4) === "<!--") continue;
