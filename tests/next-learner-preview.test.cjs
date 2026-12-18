@@ -170,10 +170,11 @@ test("AC-PREVIEW-UI-6: both pages load it before any other script; the source ne
     assert.equal(first && first[1], "learner-preview.js", f);
   }
   assert.doesNotMatch(SRC, /innerHTML|insertAdjacentHTML|eval\(|new Function/);
-  assert.match(SRC, /READS = new Map\(\[\s*\["\/leads\/state"/);
-  // Only GETs are answered, and only the five reads.
-  assert.match(SRC, /var read = method === "GET" \? READS\.get\(path\) : null;/);
-  assert.equal((SRC.match(/^\s*\["\/[a-z/-]+", function/gm) || []).length, 5);
+  // Only GETs are answered, and only the five reads, picked by a fixed switch.
+  assert.match(SRC, /var part = method === "GET" \? partOf\(path\) : "";/);
+  assert.equal((SRC.match(/^\s*case "\/[a-z/-]+": return "[a-z]+";/gm) || []).length, 5);
+  const T = boot().win.FDE_PREVIEW._test;
+  for (const p of ["/constructor", "/__proto__", "/toString", "/leads/chat", "/leads/state/x", ""]) assert.equal(T.partOf(p), "", p);
 });
 
 test("AC-PREVIEW-UI-7: the desk's learner panel links to the preview for a learner only", () => {

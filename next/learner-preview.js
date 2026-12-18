@@ -80,25 +80,37 @@
       messages: st.messages.map(function (x) { return Object.assign({}, x, { body: HIDDEN }); })
     });
   }
-  // path -> the part of the preview answer it reads; each answer is { status, body } like the route's own.
-  var READS = new Map([
-    ["/leads/state", function (b) { return b.leads ? { status: 200, body: leadState(b.leads) } : null; }],
-    ["/leads/unread", function (b) { return b.unread ? { status: 200, body: b.unread } : null; }],
-    ["/me/codex-review", function (b) { return b.codex || null; }],
-    ["/me/progress", function (b) { return b.progress || null; }],
-    ["/me/report", function (b) { return b.report || null; }]
-  ]);
+  // path -> the part of the preview answer it reads. A fixed switch, so no page-made path can pick anything else.
+  function partOf(path) {
+    switch (path) {
+      case "/leads/state": return "leads";
+      case "/leads/unread": return "unread";
+      case "/me/codex-review": return "codex";
+      case "/me/progress": return "progress";
+      case "/me/report": return "report";
+      default: return "";
+    }
+  }
+  // -> { status, body } like the route's own answer, or null when the preview has no such part.
+  function pick(part, b) {
+    if (part === "leads") return b.leads ? { status: 200, body: leadState(b.leads) } : null;
+    if (part === "unread") return b.unread ? { status: 200, body: b.unread } : null;
+    if (part === "codex") return b.codex || null;
+    if (part === "progress") return b.progress || null;
+    if (part === "report") return b.report || null;
+    return null;
+  }
   function respond(status, body) {
     var text = JSON.stringify(body);
     if (typeof root.Response === "function") return new root.Response(text, { status: status, headers: { "content-type": "application/json" } });
     return { ok: status >= 200 && status < 300, status: status, json: function () { return Promise.resolve(JSON.parse(text)); } };
   }
   function answer(path, method) {
-    var read = method === "GET" ? READS.get(path) : null;   // a Map: only these five paths, nothing inherited
-    if (!read) return Promise.resolve(respond(409, BLOCKED));
+    var part = method === "GET" ? partOf(path) : "";
+    if (!part) return Promise.resolve(respond(409, BLOCKED));
     return load().then(function (s) {
       if (!s.body || !s.body.ok) return respond(s.status === 403 || s.status === 404 ? s.status : 503, { ok: false, error: "preview_unavailable" });
-      var r = read(s.body);
+      var r = pick(part, s.body);
       return r ? respond(r.status, r.body) : respond(503, { ok: false, error: "preview_unavailable" });
     });
   }
@@ -209,6 +221,6 @@
 
   root.FDE_PREVIEW = {
     id: ID,
-    _test: { previewGet: previewGet, previewFetch: previewFetch, leadState: leadState, barText: barText, overlay: overlay, READS: READS, HIDDEN: HIDDEN }
+    _test: { previewGet: previewGet, previewFetch: previewFetch, leadState: leadState, barText: barText, overlay: overlay, partOf: partOf, HIDDEN: HIDDEN }
   };
 })(typeof window !== "undefined" ? window : this);
