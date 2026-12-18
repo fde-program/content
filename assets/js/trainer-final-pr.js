@@ -167,7 +167,7 @@
         '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
         '<span class="gl">' + esc(shortOf(x.metric)) + "</span>" + (two ? '<span class="gd"' + (dd < 0 ? " data-down" : "") + ">" + (dd ? (dd > 0 ? "+" : "−") + Math.abs(dd) : "") + "</span>" : "") + "</button></li>";
     }).join("") + "</ul>";
-    return top + rows + '<p class="why1" aria-live="polite"></p>';
+    return top + rows + (qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
   }
 
   /* Codex: its counts, each opening its findings on hover, focus or a tap, then a GitHub link.
@@ -684,7 +684,7 @@
     var pushed = stg.final && stg.pushedAt ? " " + esc(name) + " pushed their update on " + esc(when(stg.pushedAt)) + "." : "";
     return (stg.final ? '<p class="need"><b>Approval needed.</b>' + pushed + " This is the final round.</p>" : "") +
       '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>" +
-      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '</div><div data-rv-lc>' + reviewListHTML(st) + "</div></div>" +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st) + "</div></div>" +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
@@ -701,12 +701,78 @@
     if (ev !== "APPROVE" && !body && !st.comments.length) return { error: "empty_review" };
     return { send: { event: ev, body: body, comments: st.comments.map(function (c) { return { path: c.path, line: c.line, side: c.side, body: c.body }; }) } };
   }
+  /* Start the learner's final Codex review from the desk (backend /trainer/learner/codex-final, Charles Dec 18).
+     It is their one final review this week, so the confirm step says so. "Also score right away" (off by
+     default) starts the scoring run now too: round 1 of 2, before any Codex fixes. */
+  var CX_FAIL = {
+    final_used: function (n) { return n + " already used this week’s final review."; },
+    not_final_pr: function () { return "That isn’t their pull request from dev into main."; },
+    pr_not_open: function () { return "That pull request isn’t open anymore."; },
+    review_not_configured: function () { return "The review token isn’t set up, so nothing was sent."; },
+    token_refused: function () { return "GitHub refused the review token, so nothing was sent."; },
+    rate_limited: function () { return "GitHub is limiting requests right now. Try again in a minute."; }
+  };
+  function startState(s, d, name) {
+    if (!s || !s.ok || s.week !== d.week || !s.configured || s.reason) return null;
+    if (s.finalUsed && s.final) return { used: (s.final.byTrainer ? "Asked from the desk" : name + " asked") + (s.final.at ? " on " + when(s.final.at) : "") + (s.final.pr ? ", on #" + s.final.pr : "") + "." };
+    var open = (s.pulls || []).some(function (p) { return p.number === (d.pr && d.pr.number); });
+    return open && d.pr.state === "open" ? { canStart: true } : null;
+  }
+  function startHTML(st) {
+    if (st.used) return '<p class="dk-muted">Codex final review: ' + esc(st.used) + "</p>";
+    return '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review</button>' +
+      '<div class="conf" data-cx-confirm hidden></div><p class="out" aria-live="polite"></p>';
+  }
+  function wireStart(box, el, l, api, d, q) {
+    var slot = el.querySelector("[data-cxs]");
+    if (!slot || !d.pr || !d.pr.number || (d.codex && d.codex.status === "reviewed")) return;
+    var name = firstName(l), path = "/trainer/learner/codex-final?id=" + encodeURIComponent(l.id);
+    call(api, path).then(function (res) {
+      if (!box.contains(slot)) return;
+      var st = startState(res && res.ok ? res.data : null, d, name);
+      if (!st) return;
+      slot.innerHTML = startHTML(st); slot.hidden = false;
+      if (st.used) return;
+      var go = slot.querySelector("[data-cx-go]"), now = slot.querySelector("[data-cx-now]"), conf = slot.querySelector("[data-cx-confirm]"), out = slot.querySelector(".out");
+      go.addEventListener("click", function () {
+        out.textContent = "";
+        var early = now.checked;
+        conf.innerHTML = "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
+          (early ? " Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
+          '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cx-back>Back</button></div>';
+        conf.hidden = false; go.hidden = true; now.disabled = true;
+        var post = conf.querySelector("[data-cx-post]"), back = conf.querySelector("[data-cx-back]");
+        post.focus();
+        back.addEventListener("click", function () { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; now.disabled = false; go.focus(); });
+        post.addEventListener("click", function () {
+          post.disabled = true; back.disabled = true; post.textContent = "Starting…";
+          call(api, path, { method: "POST", body: JSON.stringify({ pr: d.pr.number }) }).then(function (r) {
+            if (!box.contains(slot)) return;
+            var data = r && r.data || {};
+            conf.hidden = true; conf.innerHTML = "";
+            if (r && r.ok && data.ok) {
+              now.closest("label").hidden = true;
+              out.textContent = "Codex is reviewing #" + d.pr.number + ". Its findings show here once it posts." + (early ? " Scoring is running now." : "");
+              if (early && !d.questions) ask(box, l, api, d, q, false, true);
+              return;
+            }
+            go.hidden = false; now.disabled = false;
+            var f = CX_FAIL[data.error];
+            out.textContent = r && r.status === 403 ? "That learner isn’t in your cohorts." : f ? f(name) : "Couldn’t start it (" + (data.error || (r ? r.status : "no answer")) + "). Nothing was sent.";
+            go.focus();
+          });
+        });
+      });
+    });
+  }
   function wireReview(box, l, api, d, q, rv) {
     var el = box.querySelector("#fp-rv");
     if (!el) return;
     var st = rv.st, name = firstName(l), stg = stageOf(d);
     el.innerHTML = reviewHTML(d, st, name, stg);
     el.setAttribute("data-view", st.view || stg.view);
+    wireStart(box, el, l, api, d, q);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) return; // waiting or Monday view
     var list = el.querySelector("[data-rv-lc]"), out = el.querySelector(".out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
@@ -903,14 +969,16 @@
     before_cutoff: function (at) { return "Scored after 2 PM Friday" + (at ? " (" + when(at) + ")" : "") + ", once Codex fixes are in."; },
     waiting_on_fix: function () { return "Codex found a major problem, so Claude Sonnet waits for their fix commit."; },
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
-    rounds_used: function () { return "Both rounds are scored for this pull request."; }
+    rounds_used: function () { return "Both rounds are scored for this pull request."; },
+    early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;
      the questions show when the trainer approves. */
-  function ask(box, l, api, d, q, fresh) {
-    var qb = box.querySelector("#fp-q");
+  function ask(box, l, api, d, q, fresh, now) {
+    var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
     if (qb) qb.innerHTML = mondayHTML(d, true, "");
-    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : ""), { method: "POST" }).then(function (res) {
+    if (now && qa0) qa0.innerHTML = qualityHTML(null, "Scoring the code now…", d.qualityRound1);
+    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : ""), { method: "POST" }).then(function (res) {
       if (!box._fp || box._fp.d !== d) return;
       var qa = box.querySelector(".fp-qa"), err = "";
       if (res && res.ok && res.data && res.data.questions) {
@@ -932,6 +1000,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL }
   };
 })(typeof window !== "undefined" ? window : globalThis);

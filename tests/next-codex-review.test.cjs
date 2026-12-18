@@ -96,3 +96,11 @@ test("AC-CXR-UI-6: a link that isn't a fde-program PR is shown as text", () => {
   assert.equal(t.GH.test("https://evil.example/fde-program/x/pull/3"), false);
   assert.equal(t.GH.test("javascript:alert(1)"), false);
 });
+
+test("AC-CXR-UI-TR: a final review the trainer started reads 'Asked by your trainer' on the learner's card (Charles, Dec 18)", async () => {
+  const s = { status: 200, body: { ok: true, configured: true, usedToday: false, finalUsed: true, final: { pr: 4, byTrainer: true }, pulls: [PR(3), Object.assign(PR(4), { final: true, base: "main", head: "dev" })] } };
+  const { doc } = await render(s, () => ({ status: 500, body: {} }));
+  const tags = doc.querySelectorAll("#pg-codex-list .wst").map((n) => n.textContent);
+  assert.deepEqual(tags, ["Asked by your trainer"]);
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => b.textContent), ["Ask Codex"], "no final button left");
+});

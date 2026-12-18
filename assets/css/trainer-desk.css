@@ -330,6 +330,13 @@
 .fp8 .conf .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .fp8 .out { font-size: var(--t-small); margin: 8px 0 0; min-height: 1.4em; }
 .fp8 .out a { color: var(--accent-ink); font-weight: 600; }
+/* Start Codex's final review from the desk (codex-trainer): D's switch (d/trainer.css .owner-sw), then the button. */
+.fp8 .cxs { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
+.fp8 .cxs[hidden] { display: none; }
+.fp8 .cxs .owner-sw { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-small); min-height: 44px; }
+.fp8 .cxs .owner-sw[hidden] { display: none; }
+.fp8 .cxs .owner-sw input { width: 18px; height: 18px; margin: 0; accent-color: var(--text); }
+.fp8 .cxs .conf { justify-self: stretch; }
 .fp8 .round { font-size: var(--t-label); color: var(--text-muted); margin: 0 0 10px; }
 .fp8 .need { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 14px; margin: 0 0 12px; font-size: var(--t-small); }
 .fp8 .need b { color: var(--degraded); }
