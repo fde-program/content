@@ -276,7 +276,7 @@
       if (!ctx.keep(whole, "tables")) return;
       var rows = find(n, function (x) { return x.tag === "tr"; }).map(function (tr) {
         return tr.kids.filter(function (c) { return c.tag === "td" || c.tag === "th"; })
-          .map(function (c) { return squash(c.kids.map(inline).join("")).replace(/\|/g, "\\|"); });
+          .map(function (c) { return squash(c.kids.map(inline).join("")).replace(/\\/g, "\\\\").replace(/\|/g, "\\|"); });
       }).filter(function (r) { return r.length; });
       if (rows.length) out.push({ table: rows });
       return;
