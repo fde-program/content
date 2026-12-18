@@ -94,7 +94,7 @@
     return { ok: status >= 200 && status < 300, status: status, json: function () { return Promise.resolve(JSON.parse(text)); } };
   }
   function answer(path, method) {
-    var read = method === "GET" ? READS[path] : null;
+    var read = method === "GET" && Object.prototype.hasOwnProperty.call(READS, path) ? READS[path] : null;
     if (!read) return Promise.resolve(respond(409, BLOCKED));
     return load().then(function (s) {
       if (!s.body || !s.body.ok) return respond(s.status === 403 || s.status === 404 ? s.status : 503, { ok: false, error: "preview_unavailable" });

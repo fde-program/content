@@ -104,7 +104,7 @@ test("AC-PREVIEW-UI-3: the page's reads come from one preview call; every other 
   assert.deepEqual(plain(await call(win, "/me/codex-review")), SNAP.codex);
   assert.deepEqual(plain(await call(win, "/me/progress")), SNAP.progress);
   assert.deepEqual(plain(await call(win, "/me/report")), SNAP.report);
-  const backend = calls.filter((c) => c.url.startsWith(RUN));
+  const backend = calls.filter((c) => c.url.startsWith(RUN + "/"));
   assert.equal(backend.length, 1, "one call to the backend for the whole page");
   assert.equal(backend[0].url, RUN + "/trainer/learner/preview?id=" + ID);
   assert.equal(backend[0].init.headers.authorization, "Bearer TRAINER-TOKEN");
@@ -119,7 +119,7 @@ test("AC-PREVIEW-UI-3: the page's reads come from one preview call; every other 
     assert.equal(r.status, 409, p);
     assert.deepEqual(plain(r.body), { ok: false, error: "preview" });
   }
-  assert.equal(calls.filter((c) => c.url.startsWith(RUN)).length, 1, "still one backend call");
+  assert.equal(calls.filter((c) => c.url.startsWith(RUN + "/")).length, 1, "still one backend call");
   // The page's own files still load.
   const s = await win.fetch("vendor/dicebear-shapes.js");
   assert.equal(s.status, 200);
@@ -172,7 +172,7 @@ test("AC-PREVIEW-UI-6: both pages load it before any other script; the source ne
   assert.doesNotMatch(SRC, /innerHTML|insertAdjacentHTML|eval\(|new Function/);
   assert.match(SRC, /READS = \{\s*"\/leads\/state"/);
   // Only GETs are answered, and only the five reads.
-  assert.match(SRC, /var read = method === "GET" \? READS\[path\] : null;/);
+  assert.match(SRC, /var read = method === "GET" && Object\.prototype\.hasOwnProperty\.call\(READS, path\) \? READS\[path\] : null;/);
   assert.equal((SRC.match(/^\s*"\/[a-z/-]+": function/gm) || []).length, 5);
 });
 
