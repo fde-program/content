@@ -302,7 +302,7 @@
     var stg = stageOf(d);
     var right = '<section class="fp-sec">' + ticketsHTML(d) + "</section>" + (isDev
       ? '<section class="fp-sec">' + codexHTML(d.codex, null) + '</section><section class="fp-sec"><p class="dk-muted">Code quality, your review and the Monday questions are for the pull request into main.</p></section>'
-      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + "</section>" +
+      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + scoreNowHTML(d) + "</section>" +
       '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
@@ -892,6 +892,7 @@
       });
       box._fp = { d: d, rows: rows, setOpen: setOpen };
       if (rows.length) setOpen(rows[0]);
+      if (!dev) wireScoreNow(box, l, api, d, q);
       if (rv) wireReview(box, l, api, d, q, rv);
       else if (dev) { /* a PR into dev: nothing to post */ }
       else { var rb = box.querySelector("#fp-rv"); if (rb) rb.innerHTML = '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>'; }
@@ -964,6 +965,42 @@
       if (to && !to.disabled) to.focus(); else if (ln) { ln.tabIndex = -1; ln.focus(); }
     });
   }
+  /* Score now (Charles, Dec 18: "I want to be able to like do that ahead of time"). The scoring run waits for
+     2 PM Friday or Codex's fix; this starts round 1 now, on its own, without touching Codex (backend
+     /trainer/learner/final-pr/questions?now=1, which allows it only while waiting on the cutoff or a fix and
+     only before any scoring this week). It shows only in that same state, so the backend's rule decides. */
+  function canScoreNow(d) {
+    var r = d && d.run;
+    if (!d || d.view === "dev" || !d.sha || !d.pr || d.pr.state === "missing") return false;
+    if (d.quality && d.quality.scores && d.quality.scores.length) return false;
+    return !!r && !r.open && (r.waitingOn === "cutoff" || r.waitingOn === "fix") && !r.roundsUsed;
+  }
+  function scoreNowHTML(d) {
+    if (!canScoreNow(d)) return "";
+    return '<div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score now</button>' +
+      '<div class="conf" data-fp-now-confirm hidden></div></div>';
+  }
+  function scoreNowConfirm(d) {
+    var wait = d.run && d.run.waitingOn === "fix" ? "before their fix for Codex’s findings" : "before 2 PM Friday and any Codex fixes";
+    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked.</p>" +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-fp-now-post>Score now</button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back</button></div>';
+  }
+  function wireScoreNow(box, l, api, d, q) {
+    var wrap = box.querySelector("[data-fp-now]");
+    if (!wrap) return;
+    var go = wrap.querySelector("[data-fp-now-go]"), conf = wrap.querySelector("[data-fp-now-confirm]");
+    go.addEventListener("click", function () {
+      conf.innerHTML = scoreNowConfirm(d);
+      conf.hidden = false; go.hidden = true;
+      var post = conf.querySelector("[data-fp-now-post]"), back = conf.querySelector("[data-fp-now-back]");
+      post.focus();
+      back.addEventListener("click", function () { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; go.focus(); });
+      post.addEventListener("click", function () {
+        post.disabled = true; back.disabled = true;
+        ask(box, l, api, d, q, false, true);
+      });
+    });
+  }
   /* Why Sonnet didn't run yet (backend 409, Charles, Dec 10). Nothing was spent. */
   var HELD = {
     before_cutoff: function (at) { return "Scored after 2 PM Friday" + (at ? " (" + when(at) + ")" : "") + ", once Codex fixes are in."; },
@@ -1000,6 +1037,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);

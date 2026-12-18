@@ -468,3 +468,52 @@ test('AC-FPR-CXS: the trainer can start the final Codex review, with "Also score
   assert.match(src, /Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes\./);
   assert.match(src, /"&now=1"/);
 });
+
+test('AC-FPR-NOW: Score now starts round 1 on its own while scoring waits on 2 PM or a fix, after a confirm (Charles, Dec 18)', async () => {
+  const wait = (waitingOn, over) => panel(Object.assign({ questions: null, quality: null, run: { round: 1, roundsUsed: 0, open: false, waitingOn } }, over || {}));
+  // Shown only where the backend allows ?now=1: waiting on the cutoff or a fix, nothing scored yet.
+  assert.equal(T.canScoreNow(wait('cutoff')), true);
+  assert.equal(T.canScoreNow(wait('fix')), true);
+  assert.equal(T.canScoreNow(panel()), false, 'run already open: the normal run writes it');
+  assert.equal(T.canScoreNow(wait('changes_requested')), false);
+  assert.equal(T.canScoreNow(wait('rounds_used')), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { run: { open: false, waitingOn: 'cutoff', roundsUsed: 1 } })), false, 'a round already ran');
+  assert.equal(T.canScoreNow(wait('cutoff', { quality: { scores: [{ metric: 'Tests', score: 6 }] } })), false, 'already scored');
+  assert.equal(T.canScoreNow(wait('cutoff', { sha: null })), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { pr: { state: 'missing' } })), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { view: 'dev', devPr: { number: 3, state: 'open' } })), false, 'never on a PR into dev');
+  // Where it sits: under the code quality note, inside the scores section that a scoring run redraws.
+  const h = T.blockHTML(wait('cutoff'), 1);
+  assert.match(h, /<section class="fp-sec fp-qa"><div class="hrow"><h3>Code quality<\/h3>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score now<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
+  assert.doesNotMatch(T.blockHTML(panel(), 1), /data-fp-now/);
+  // The confirm says what it does and what it uses.
+  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked.</p>');
+  assert.match(T.scoreNowConfirm(wait('fix')), /before their fix for Codex’s findings,/);
+  // Pressing: Score now -> confirm -> Back puts the button back with no call; Score now -> confirm -> Score now posts once with now=1.
+  const el = () => ({ hidden: false, disabled: false, innerHTML: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
+  const go = el(), post = el(), back = el(), conf = Object.assign(el(), { hidden: true }), qa = el();
+  conf.querySelector = (s) => (s === '[data-fp-now-post]' ? post : s === '[data-fp-now-back]' ? back : null);
+  const wrap = { querySelector: (s) => (s === '[data-fp-now-go]' ? go : s === '[data-fp-now-confirm]' ? conf : null) };
+  const d = wait('cutoff');
+  const box = { querySelector: (s) => (s === '[data-fp-now]' ? wrap : s === '.fp-qa' ? qa : null), _fp: null };
+  box._fp = { d };
+  const calls = [];
+  const api = (p, o) => { calls.push([p, o && o.method]); return Promise.resolve({ ok: true, status: 200, data: { questions: { items: [] }, quality: { early: true, scores: [{ metric: 'Tests', score: 7, why: 'ok' }] }, run: { open: true } } }); };
+  T.wireScoreNow(box, { id: 'abc' }, api, d, '?id=abc&week=');
+  go.click();
+  assert.equal(go.hidden, true); assert.equal(conf.hidden, false);
+  assert.match(conf.innerHTML, /data-fp-now-post>Score now<\/button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back<\/button>/);
+  back.click();
+  assert.equal(go.hidden, false); assert.equal(conf.hidden, true); assert.equal(calls.length, 0, 'Back sends nothing');
+  go.click(); post.click();
+  assert.equal(post.disabled, true);
+  assert.match(qa.innerHTML, /Scoring the code now…/);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&now=1', 'POST']], 'one POST, now=1, no fresh, no Codex call');
+  assert.match(qa.innerHTML, /Scored early, before any Codex fixes\./);
+  assert.equal(d.run.open, true);
+  // A 409 from the backend reads in plain words.
+  assert.match(T.HELD.early_not_allowed(), /already ran this week/);
+  // Wired only for a PR into main.
+  assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) wireScoreNow\(box, l, api, d, q\);/);
+});
