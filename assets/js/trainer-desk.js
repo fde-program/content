@@ -100,12 +100,16 @@
   }
   // The furthest day that counts for pace: finished days, then any run of days right after them at 80% or more.
   function paceDay(l) { var f = l.furthestDay || 0; while (f < DAYS && pctOf(l, f + 1) >= COUNTS) f++; return f; }
+  /* Inactivity only counts against a learner who is behind (Charles, Dec 18: "We should likely only set warnings
+     on in-activity to candidates that are behind"). A learner who finished up to today, or past it, and then
+     stopped opening lessons (say, to work their signed-off tickets) stays on pace or ahead. Behind is the same
+     line as below: two or more class days short of today. */
+  var BEHIND = 2;
   function pace(l, sch, t) {
-    var day = paceDay(l), gone = idle(l, sch);
+    var day = paceDay(l), gone = idle(l, sch), gap = t - day;
     if (gone == null && day === 0) return t >= 2 ? { k: "stuck", w: "Not started", tone: "fault" } : { k: "on", w: "Not started", tone: "healthy" };
-    if (gone != null && gone >= 2) return { k: "stuck", w: "Inactive " + gone + " class days", tone: "fault", gone: gone };
-    var gap = t - day;
-    if (gap >= 2) return { k: "behind", w: gap + " days behind", tone: "degraded" };
+    if (gone != null && gone >= 2 && gap >= BEHIND) return { k: "stuck", w: "Inactive " + gone + " class days", tone: "fault", gone: gone };
+    if (gap >= BEHIND) return { k: "behind", w: gap + " days behind", tone: "degraded" };
     if (gap < 0) return { k: "ahead", w: "Ahead by " + (-gap), tone: "healthy" };
     return { k: "on", w: "On pace", tone: "healthy" };
   }
@@ -324,7 +328,7 @@
 
   /* Needs you, on the circle (Charles, Dec 10: "applied it as a symbol over the top panel with the circles?
      then we click and it'll show their progress page"). A learner needs you when their first reason is one
-     Needs you used to card: client lead flag, inactive 2+ class days, client scope change, or behind. */
+     Needs you used to card: client lead flag, behind (inactive 2+ class days ranks first), or client scope change. */
   function needOf(l, sch, t) {
     if (!t || l.role === "practice") return null;
     var r = reasons(l, sch, t), top = r[0];
@@ -373,7 +377,7 @@
       h += "</div></div>";
     });
     var ivn = ls.filter(function (l) { return l.weeklyInterviewDone; }).length;
-    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") +
+    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Behind and inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") +
       (ls.some(function (l) { return l.daysOpened != null && aheadOf(l); }) ? '<span><b class="dk-lg-x">+2</b>Opened two days past the last one finished</span>' : "") + '<span>Each circle sits on the furthest day that learner finished</span></div>' +
       '<p class="dk-sum">' + ic("mic") + '<b>' + ivn + "/" + ls.length + "</b> mock interviews this week</p></div>";
     // Cohort-wide, so it stays a line under the board rather than a mark on one circle.
@@ -382,8 +386,8 @@
     return h;
   }
 
-  /* Needs you: only what needs an action now. A circle gets the mark when a learner is inactive
-     2+ class days, behind, flagged by the client lead or has a client scope change. This week's
+  /* Needs you: only what needs an action now. A circle gets the mark when a learner is behind (and
+     inactive 2+ class days ranks above plain behind), flagged by the client lead or has a client scope change. This week's
      interview stays in the line under the board. */
   var RANK = { esc: 0, stuck: 1, scope: 2, behind: 3 };
   /* "N days behind" is today's class day minus the last day that counts for pace (paceDay), as in the approved
