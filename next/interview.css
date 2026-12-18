@@ -1,0 +1,272 @@
+/* interview.css: the AI interview's own screens on ai-interview.html (arena cards, Customize, Question, Scoring,
+   Results). Loaded only by ai-interview.html, after practice.css, which the other practice pages share.
+   Built from design draft v9 with note card look A.
+   Motion follows Emil Kowalski's rules: ease-out cubic-bezier(0.23, 1, 0.32, 1) (--ease-out), 150-220 ms,
+   press 0.97, nothing grows from scale(0), CSS transitions only (they reverse mid-flight), hover only on
+   fine pointers, and a plain cross-fade when the learner asks for reduced motion. */
+/* Arena: the interview's cards press at 0.97, matching buttons (shell.css:309), instead of 0.98 (practice.css:221). */
+.ivp-card:active { transform: scale(0.97); }
+
+/* Lobby: two columns, weeks left and settings right, one column on a phone. The panels are the live .iv-panel
+   (practice.css:226); only the grid is new. */
+.ivp-split { display: grid; gap: 16px; margin-top: 20px; }
+.ivp-split > .iv-panel { margin-top: 0; align-content: start; }
+@media (min-width: 760px) { .ivp-split { grid-template-columns: 1fr 1fr; } }
+.ivp-col .iv-fs { margin: 0; }
+.ivp-col legend { padding: 0; }
+
+/* Week chips: the live .chip (shell.css:375) as a multi-select. Five to a row (1-5, 6-10) when there is room;
+   on a narrow window the grid drops to fewer columns and adds rows, so no chip squeezes its label.
+   Two changes: 44px tall for touch (live chips are 36px), and a check circle so "picked" doesn't rest on
+   bold text alone. */
+.ivp-weeks { --gap: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.5rem, calc((100% - 4 * var(--gap)) / 5)), 1fr)); gap: var(--gap); margin: 12px 0; }
+.ivp-wk { min-height: 44px; padding: 4px 8px; justify-content: center; gap: 6px; touch-action: manipulation; transition: transform var(--dur-press) var(--ease-out); }
+.ivp-wk:active { transform: scale(0.97); }
+.ivp-box { position: relative; width: 18px; height: 18px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-line); transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.ivp-box svg { position: absolute; inset: 3px; width: 12px; height: 12px; opacity: 0; transform: scale(0.6); transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.ivp-wk[aria-pressed="true"] .ivp-box { background: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+.ivp-wk[aria-pressed="true"] .ivp-box svg { opacity: 1; transform: none; color: var(--bg); }
+.ivp-wk[aria-disabled="true"] { cursor: default; color: var(--text-muted); }
+.ivp-wk[aria-disabled="true"]:active { transform: none; }
+.ivp-lock { width: 14px; height: 14px; flex: none; }
+
+/* Topic preview under the weeks: the picked weeks' lesson titles, one line per week, in the small hint type
+   the lobby already uses. Updates as weeks are picked; no motion. */
+.ivp-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
+.ivp-topics b { color: var(--text); font-weight: 650; }
+.iv-panel .ivp-topics { padding: 0; }  /* beats .iv-panel h4 + ul (practice.css:237), which indents a bulleted list */
+
+/* Switches: copied from the lesson page's "Read as one page" switch (lesson.css:339-346), which this page
+   does not load. Same sizes, colors and 220 ms thumb slide. */
+.mode-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); font-size: var(--t-small); font-weight: 600; justify-self: start; }
+.mode-track { position: relative; width: 40px; height: 24px; border-radius: 999px; background: var(--control-line); flex: none; transition: background-color var(--dur-ui) var(--ease-out); }
+.mode-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface-1); box-shadow: var(--shadow-thumb); transition: transform var(--dur-ui) var(--ease-out); }
+.mode-switch[aria-checked="true"] .mode-track { background: var(--text); }
+.mode-switch[aria-checked="true"] .mode-thumb { transform: translateX(16px); }
+.ivp-sw-h { margin: -12px 0 0 54px; }
+
+/* Question count: a short slider, 10 to 20, not the full row. */
+.ivp-count { margin-top: 4px; max-width: 18rem; }
+.ivp-ends { display: flex; justify-content: space-between; margin: -6px 0 0; }
+
+/* The start line: the reason Start is off sits under it, not in a tooltip. */
+#ivp-why { min-height: 1.5em; }
+
+/* Week tooltip: the week's title and its five lessons. One element, moved from chip to chip.
+   Emil's tooltip rule: a short wait the first time, then none while the pointer moves along the row, and no
+   enter animation on those later moves. Enters with opacity and a scale from 0.96, origin at the chip it
+   points to; never from 0. Hover only on fine pointers; keyboard focus shows it at once. */
+.ivp-tip { position: fixed; z-index: 30; top: 0; left: 0; width: max-content; max-width: min(20rem, calc(100vw - 24px)); padding: 10px 12px; border-radius: var(--r-ctl); background: var(--text); color: var(--bg); box-shadow: var(--shadow-float); font-size: var(--t-label); line-height: 1.45; opacity: 0; transform: scale(0.96); transform-origin: var(--tip-x, 50%) 100%; transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.ivp-tip[data-below] { transform-origin: var(--tip-x, 50%) 0; }
+.ivp-tip[data-on] { opacity: 1; transform: none; }
+.ivp-tip[data-instant] { transition: none; }
+.ivp-tip b { display: block; font-size: var(--t-small); font-weight: 650; margin-bottom: 4px; }
+.ivp-tip ol { margin: 0; padding-left: 18px; }
+.ivp-tip p { margin: 6px 0 0; font-weight: 600; }
+
+/* ---------- Results report, laid out like a printed candidate report. Save as PDF draws the same sections. ---------- */
+/* Band colors. Fills for the bar and score badges, ink for band words. Tints are solid mixes, not opacity. */
+:root {
+  --band-1: #c93b3b; --band-on-1: #ffffff; --band-ink-1: var(--fault);
+  --band-2: #ee8a1a; --band-on-2: #1c1e22; --band-ink-2: var(--degraded);
+  --band-3: #f2c230; --band-on-3: #1c1e22; --band-ink-3: #7a5c00;
+  --band-4: #23824b; --band-on-4: #ffffff; --band-ink-4: var(--healthy);
+  --band-5: #155e75; --band-on-5: #ffffff; --band-ink-5: #155e75;
+  --band-tint: 14%;
+}
+:root[data-theme="dark"] { --band-1: #ff7676; --band-on-1: #17191d; --band-2: #f0a73a; --band-on-2: #17191d; --band-3: #f2c94c; --band-on-3: #17191d; --band-ink-3: #f2c94c; --band-4: #63cf78; --band-on-4: #17191d; --band-5: #5ec4e0; --band-on-5: #17191d; --band-ink-5: #5ec4e0; --band-tint: 16%; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --band-1: #ff7676; --band-on-1: #17191d; --band-2: #f0a73a; --band-on-2: #17191d; --band-3: #f2c94c; --band-on-3: #17191d; --band-ink-3: #f2c94c; --band-4: #63cf78; --band-on-4: #17191d; --band-5: #5ec4e0; --band-on-5: #17191d; --band-ink-5: #5ec4e0; --band-tint: 16%; } }
+[data-band="1"] { --b: var(--band-1); --b-on: var(--band-on-1); --b-ink: var(--band-ink-1); }
+[data-band="2"] { --b: var(--band-2); --b-on: var(--band-on-2); --b-ink: var(--band-ink-2); }
+[data-band="3"] { --b: var(--band-3); --b-on: var(--band-on-3); --b-ink: var(--band-ink-3); }
+[data-band="4"] { --b: var(--band-4); --b-on: var(--band-on-4); --b-ink: var(--band-ink-4); }
+[data-band="5"] { --b: var(--band-5); --b-on: var(--band-on-5); --b-ink: var(--band-ink-5); }
+
+.rep { color: var(--text); }
+.rep h2 { margin: 0; font-size: var(--t-page); font-weight: 700; line-height: 1.15; }
+.rep-meta { margin: 6px 0 0; font-size: var(--t-small); color: var(--text-muted); }
+.rep-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
+.rep-big b { font-size: clamp(2.75rem, 2rem + 2.4vw, 3.75rem); font-weight: 700; line-height: 1; color: var(--b-ink); }
+.rep-of { font-size: var(--t-body); color: var(--text-muted); }
+.rep-band { margin-left: 6px; font-size: var(--t-title); font-weight: 650; color: var(--b-ink); }
+.rep-big .chip { align-self: center; }
+.rep-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 16px; }
+.rep-bar i { height: 8px; border-radius: 4px; background: var(--surface-3); }
+.rep-bar i[data-band] { background: var(--b); }
+.rep-scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; font-size: var(--t-label); color: var(--text-muted); }
+.rep-scale span:nth-child(1) { grid-column: 1 / span 2; }
+.rep-scale span:nth-child(2) { grid-column: 3 / span 3; }
+.rep-scale span:nth-child(3) { grid-column: 6 / span 1; }
+.rep-scale span:nth-child(4) { grid-column: 7 / span 2; }
+.rep-scale span:nth-child(5) { grid-column: 9 / span 2; justify-self: end; white-space: nowrap; }
+.rep-scale [data-on] { color: var(--b-ink); font-weight: 650; }
+@media (max-width: 560px) { .rep-scale span:not([data-on]) { visibility: hidden; } }
+
+/* Width: the report fills the page column (up to 1240px, shell.css:90) in a few grids; each text block keeps
+   its own short line. */
+.rep-sec { margin-top: 32px; min-width: 0; }
+.rep-sec h3 { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
+.rep-sec p { margin: 0; line-height: 1.55; }
+.rep-lead { font-size: var(--t-prose); max-width: var(--measure); }
+.rep-top, .rep-four { display: grid; gap: 0 40px; }
+.rep-top { margin-top: 28px; }
+.rep-top > .rep-sec { margin-top: 28px; }
+@media (min-width: 900px) {
+  .rep-top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+  .rep-top > .rep-sec { margin-top: 0; }
+  .rep-four { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+}
+.rep-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; max-width: 30rem; }
+.rep-note { margin-top: 8px !important; font-size: var(--t-small); color: var(--text-muted); }
+
+/* Question scores: one tinted row per question, the score badge on the right. min-width: 0 keeps a long
+   question from pushing its row, and the page, wider than the column */
+.rep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rep-rows li { min-width: 0; }
+.rep-rows a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; border-radius: 8px; background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); color: var(--text); text-decoration: none; font-size: var(--t-small); transition: background-color var(--dur-1) var(--ease-out); }
+.rep-row-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rep-row-t b { font-weight: 650; }
+@media (hover: hover) and (pointer: fine) { .rep-rows a:hover { background: color-mix(in srgb, var(--b) calc(var(--band-tint) + 10%), var(--surface-1)); } }
+.rep-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 9rem; padding: 4px 10px; border-radius: 6px; background: var(--b); color: var(--b-on); font-size: var(--t-label); font-weight: 600; }
+.rep-badge b { font-weight: 750; font-variant-numeric: tabular-nums; min-width: 1.6em; }
+
+/* By week: label left, score and band word right. */
+.rep-stand { margin: 0; display: grid; gap: 8px; font-size: var(--t-small); }
+.rep-stand div { display: flex; justify-content: space-between; gap: 12px; }
+.rep-stand dt { margin: 0; }
+.rep-stand dd { margin: 0; font-weight: 650; color: var(--b-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Notes by question: one card per question, all one height (grid-auto-rows: 1fr). The body holds What worked, To
+   improve and Delivery. "Your answer" and "A strong answer" open a panel that drops below the card on hover (fine
+   pointers), and on tap, Enter or Space everywhere. The panel overlays the card below, so no card changes size. */
+.rep-notes-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.rep-notes-h h3 { margin: 0; }
+.rep-cards { display: grid; gap: 12px; grid-auto-rows: 1fr; }
+@media (min-width: 1100px) { .rep-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rep-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; border-radius: 10px; background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); scroll-margin-top: calc(var(--header-h) + 16px); }
+.rep-card[data-open] { z-index: 6; }
+.rep-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rep-card-h h4 { margin: 0; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
+.rep-card .rep-q { margin: 0; font-weight: 600; line-height: 1.45; }
+.rep-pts { display: grid; gap: 12px; margin: 0; font-size: var(--t-small); line-height: 1.45; }
+.rep-pts > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.rep-pts dt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 650; }
+.rep-pts svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--b-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rep-pts dd { margin: 0 0 0 26px; color: var(--text); }
+/* The three points in three columns ; stacked on a phone. */
+@media (min-width: 640px) { .rep-pts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.rep-peek { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 2px; }
+.rep-peek-b { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-small); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--control-line); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.rep-peek-b svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rep-peek-b:active { transform: scale(0.97); }
+.rep-peek-b[aria-expanded="true"] { background: var(--text); color: var(--bg); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .rep-peek-b:hover:not([aria-expanded="true"]) { background: var(--surface-2); } }
+@media (pointer: coarse) { .rep-peek-b { min-height: 44px; } }
+.rep-pop { position: absolute; z-index: 7; left: 0; right: 0; top: calc(100% + 6px); max-height: min(22rem, 60vh); overflow: auto; padding: 14px 16px; border-radius: 10px; background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); font-size: var(--t-small); line-height: 1.55; opacity: 0; transform: translateY(-4px); transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.rep-pop[data-on] { opacity: 1; transform: none; }
+.rep-pop h5 { margin: 0 0 4px; font-size: var(--t-small); font-weight: 650; }
+.rep-pop p { margin: 0; max-width: var(--measure); }
+.rep-pop .rep-pop-h { margin-top: 8px; color: var(--text-muted); }
+
+/* "Your report": Save as PDF, Run again, Change weeks. From 1200px it is a right-hand column that stays in view
+   (sticky) and folds to a thin tab; below that it floats at the bottom of the window and folds to one line.
+   The fold moves the column width over 220 ms (interruptible CSS transition). */
+.rep-layout { display: grid; gap: 24px; }
+.rep-dock-in { padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); animation: ivp-rise var(--dur-ui) var(--ease-out); }
+.rep-dock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rep-dock-top h3 { margin: 0; font-size: var(--t-small); font-weight: 650; }
+.rep-dock-body { display: grid; gap: 8px; margin-top: 10px; }
+.rep-dock-body .btn { width: 100%; justify-content: center; }
+.rep-dock-h { margin: -2px 0 6px; font-size: var(--t-label); }
+.ivp-fold { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); transition: transform var(--dur-press) var(--ease-out); }
+.ivp-fold svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-ui) var(--ease-out); }
+.ivp-fold:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .ivp-fold:hover { background: var(--surface-2); color: var(--text); } }
+.rep-layout[data-fold] .rep-dock-body { display: none; }
+@media (min-width: 1200px) {
+  .rep-layout { grid-template-columns: minmax(0, 1fr) 264px; align-items: start; transition: grid-template-columns var(--dur-ui) var(--ease-out); }
+  .rep-layout[data-fold] { grid-template-columns: minmax(0, 1fr) 52px; }
+  .rep-dock { position: sticky; top: calc(var(--header-h) + 16px); }
+  .rep-layout[data-fold] .rep-dock-in { padding: 10px 8px; }
+  .rep-layout[data-fold] .rep-dock-top { flex-direction: column-reverse; gap: 12px; }
+  .rep-layout[data-fold] .rep-dock-top h3 { writing-mode: vertical-rl; }
+  .rep-layout[data-fold] .ivp-fold { margin: 0; }
+  .rep-layout[data-fold] .ivp-fold svg { transform: rotate(180deg); }
+}
+@media (max-width: 1199.98px) {
+  [data-screen="results"] { padding-bottom: 300px; }
+  .rep-dock { position: fixed; z-index: 20; right: var(--gutter-r); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(26rem, calc(100vw - var(--gutter-l) - var(--gutter-r))); }
+  .ivp-fold svg { transform: rotate(90deg); }
+  .rep-layout[data-fold] .ivp-fold svg { transform: rotate(-90deg); }
+  .rep-layout[data-fold] .rep-dock-in { padding: 10px 16px; }
+}
+
+/* ---------- Arena cards, question and scoring ---------- */
+/* The arena and the interview's screens use the page column's full width (practice.css:209 caps a screen at
+   60rem). The system design and collaborator screens keep that cap. */
+.iv-screen:is([data-screen="arena"], [data-screen="lobby"], [data-screen="question"], [data-screen="scoring"], [data-screen="results"]) { max-width: none; }
+
+/* Start page cards: a line icon, plain copy, a footer line of facts pushed to the bottom. */
+.ivp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; min-height: 13rem; }
+.ivp-ico { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--text); transition: background-color var(--dur-1) var(--ease-out); }
+.ivp-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ivp-card .iv-card-b { max-width: 34ch; line-height: 1.5; }
+.ivp-card-f { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; padding-top: 6px; font-size: var(--t-label); color: var(--text-muted); }
+@media (hover: hover) and (pointer: fine) { .ivp-card:hover .ivp-ico { background: var(--surface-3); } }
+
+/* Question: the question left, the answer right, from 900px. */
+.ivp-ticks { margin-top: 4px; }
+.ivp-qgrid { display: grid; gap: 16px; margin-top: 16px; }
+.ivp-qgrid > .iv-panel { margin-top: 0; align-content: start; }
+@media (min-width: 900px) { .ivp-qgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; } }
+.ivp-qcard { gap: 18px; padding: 24px; }
+.ivp-qtop { display: flex; align-items: center; gap: 12px; }
+.ivp-say { display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -6px -6px -6px auto; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--text); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.ivp-say svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ivp-say:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .ivp-say:hover { background: var(--surface-3); } }
+.ivp-q-t { margin: 0; font-size: clamp(1.25rem, 1.05rem + 0.7vw, 1.625rem); line-height: 1.4; font-weight: 600; max-width: 32em; }
+.ivp-acard { padding: 24px; gap: 14px; }
+.ivp-acard h3, .ivp-lab { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.ivp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ivp-rec { min-height: 52px; padding-inline: 22px; gap: 10px; }
+.ivp-rec svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ivp-live { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ivp-live .iv-clock { font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem); margin-right: auto; }
+.ivp-acard textarea { width: 100%; }
+
+/* Scoring: answers are scored while the learner is still answering, so the wait is short and this shows it. */
+.ivp-wait { max-width: 36rem; margin: clamp(8px, 4vw, 48px) auto 0; padding: 28px; gap: 18px; }
+.ivp-wait h2 { margin: 0; font-size: var(--t-title); }
+.ivp-wait h2:focus { outline: none; }
+.ivp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ivp-steps li { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
+.ivp-steps li[data-st="done"], .ivp-steps li[data-st="now"] { color: var(--text); }
+.ivp-steps li[data-st="now"] { font-weight: 600; }
+.ivp-steps b { margin-left: 6px; font-weight: 650; }
+.ivp-dot { width: 12px; height: 12px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--control-line); transition: background-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+[data-st="done"] > .ivp-dot { background: var(--text); box-shadow: inset 0 0 0 1.5px var(--text); }
+[data-st="now"] > .ivp-dot { background: var(--accent); box-shadow: none; animation: ivp-pulse 1.1s var(--ease-in-out) infinite alternate; }
+@keyframes ivp-pulse { to { opacity: 0.45; } }
+.ivp-cells { display: flex; gap: 4px; }
+.ivp-cells i { flex: 1; height: 8px; border-radius: 4px; background: var(--surface-3); transition: background-color var(--dur-1) var(--ease-out); }
+.ivp-cells i[data-done] { background: var(--text); }
+
+/* The one orchestrated moment: the run score settles in once, when results open. */
+.rep-score[data-in] .rep-big b { animation: ivp-rise var(--dur-ui) var(--ease-out); }
+@keyframes ivp-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* Reduced motion: no movement anywhere, fades stay. */
+@media (prefers-reduced-motion: reduce) {
+  .ivp-card:active, .ivp-wk:active { transform: none; }
+  .mode-thumb { transition: none; }
+  .ivp-box svg { transform: none; transition: opacity var(--dur-1) linear; }
+  .rep-score[data-in] .rep-big b { animation: pr-fade var(--dur-ui) linear; }
+  .ivp-tip { transition: opacity var(--dur-1) linear; transform: none !important; }
+  [data-st="now"] > .ivp-dot { animation: none; }
+  .ivp-say:active, .ivp-fold:active, .rep-peek-b:active { transform: none; }
+  .rep-pop { transform: none !important; }
+  .rep-layout { transition: none !important; }
+  .ivp-fold svg { transition: none; }
+  .rep-dock-in { animation: pr-fade var(--dur-ui) linear; }
+}

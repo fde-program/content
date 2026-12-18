@@ -150,6 +150,25 @@ test("the System design simulator runs on the program through live.js, with the 
   assert.match(js, /\/\^\[a-z0-9-\]\{1,80\}\$\/\.test\(want\)/, "the ?sd= id is checked before use");
 });
 
+test("the interview's Save as PDF draws the report in the browser with this site's copy of jsPDF, loaded on the press", () => {
+  const html = read("ai-interview.html"), js = read("practice.js");
+  const vendor = (f) => path.join(__dirname, "..", "assets", "vendor", "jspdf", "4.2.1", f);
+  const crypto = require("node:crypto");
+  const file = fs.readFileSync(vendor("jspdf.umd.min.js"));
+  assert.equal(crypto.createHash("sha256").update(file).digest("hex"), "e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54", "the npm package's file, unchanged");
+  assert.ok(js.includes('PDF_SRI = "sha256-' + crypto.createHash("sha256").update(file).digest("base64") + '"'), "the script tag checks the same file");
+  assert.match(js, /new URL\("\.\.\/assets\/vendor\/jspdf\/4\.2\.1\/jspdf\.umd\.min\.js", document\.baseURI\)/);
+  for (const f of ["LICENSE", "SOURCE.md", "SHA256SUMS"]) assert.ok(fs.existsSync(vendor(f)), "assets/vendor/jspdf/4.2.1/" + f);
+  for (const line of fs.readFileSync(vendor("SHA256SUMS"), "utf8").trim().split("\n")) {
+    const [h, f] = line.split(/\s+/);
+    assert.equal(crypto.createHash("sha256").update(fs.readFileSync(vendor(f))).digest("hex"), h, f);
+  }
+  assert.doesNotMatch(html, /<script[^>]+jspdf/i, "the PDF maker is not loaded on every visit");
+  assert.match(js, /loadPdf\(\)\.then\(function \(J\) \{ pdfReport\(J, R\)\.save\(R\.file\);/, "it downloads under a set name, no print window");
+  assert.doesNotMatch(js, /window\.print\(/, "no print dialog");
+  assert.match(js, /"mock-interview-" \+/, "file name: mock-interview-W1-W2-<initials>.pdf");
+});
+
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
   const own = ["index.html", "news.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
