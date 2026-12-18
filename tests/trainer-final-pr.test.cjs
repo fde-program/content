@@ -437,3 +437,34 @@ test('AC-FPR-SCROLL: the code viewer has no scroll box of its own and opens long
   assert.match(js, /code\.querySelector\('\.ln\[data-k="add"\], \.ln\[data-k="del"\]'\)/, 'the first added or removed line');
   assert.match(js, /if \(h && r\.height && \(r\.top < 0 \|\| r\.bottom > h - 40\)\) el\.scrollIntoView\(\{ block: "center" \}\);/, 'only when it is off screen, and never while the tab is hidden');
 });
+
+test('AC-FPR-CXS: the trainer can start the final Codex review, with "Also score right away" off by default (Charles, Dec 18)', () => {
+  const d = panel();
+  const ok = { ok: true, configured: true, week: 1, reason: null, finalUsed: false, final: null, pulls: [{ number: 7 }] };
+  assert.deepEqual(T.startState(ok, d, 'Ada'), { canStart: true });
+  const h = T.startHTML({ canStart: true });
+  assert.match(h, /^<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away<\/label><button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review<\/button>/, 'switch above the button, unchecked');
+  assert.doesNotMatch(h, /checked/);
+  // Nothing to press: another week, no token, fork not readable, or the PR isn't the open one into main.
+  assert.equal(T.startState(Object.assign({}, ok, { week: 2 }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { configured: false }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { reason: 'not_read' }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { pulls: [] }), d, 'Ada'), null);
+  assert.equal(T.startState(ok, panel({ pr: Object.assign({}, d.pr, { state: 'merged' }) }), 'Ada'), null);
+  // Used: who asked, no button.
+  const used = (byTrainer) => T.startState(Object.assign({}, ok, { finalUsed: true, final: { pr: 7, at: '2026-12-18T15:30:00Z', byTrainer } }), d, 'Ada');
+  assert.match(used(true).used, /^Asked from the desk on .+, on #7\.$/);
+  assert.match(used(false).used, /^Ada asked on .+, on #7\.$/);
+  assert.match(T.startHTML(used(true)), /^<p class="dk-muted">Codex final review: Asked from the desk/);
+  assert.equal(T.CX_FAIL.final_used('Ada'), 'Ada already used this week’s final review.');
+  assert.match(T.HELD.early_not_allowed(), /already ran this week/);
+  // The early-score mark shows under the scores.
+  assert.match(T.qualityHTML({ early: true, scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /Scored early, before any Codex fixes\./);
+  assert.doesNotMatch(T.qualityHTML({ scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /Scored early/);
+  // The slot sits under Codex in the round-1 form.
+  const src = read('assets/js/trainer-final-pr.js');
+  assert.match(src, /codexHTML\(d\.codex, d\.codexChecks\) \+ '<div class="cxs" data-cxs hidden><\/div><\/div>/);
+  assert.match(src, /This uses up " \+ esc\(name\) \+ "’s one final review this week\./);
+  assert.match(src, /Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes\./);
+  assert.match(src, /"&now=1"/);
+});

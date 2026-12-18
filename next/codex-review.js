@@ -72,7 +72,7 @@
       t.appendChild(el("span", "muted cx-b", rowNote(p)));
       li.appendChild(t);
       var done = (p.final ? s.final : s.today);
-      if (done && done.pr === p.number) li.appendChild(el("span", "wst", "Asked"));
+      if (done && done.pr === p.number) li.appendChild(el("span", "wst", done.byTrainer ? "Asked by your trainer" : "Asked"));
       else if (canAsk(s, p)) {
         var b = el("button", "btn btn-quiet btn-sm", p.final ? "Final review" : "Ask Codex");
         b.type = "button"; b.setAttribute("data-pr", String(p.number));
