@@ -348,3 +348,9 @@
 .sd-wait-run b { color: var(--text); font-weight: 650; }
 .sd-wait-safe { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: var(--t-small); line-height: 1.45; }
 .sd-wait-safe svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The whole-attempt clock (Dec 18, Charles: aim for 45 minutes, an hour at most). Past 45 it turns to the
+   amber band ink, past an hour the red one; neither costs points. */
+.sd-sess { margin: 4px 0 0; }
+.sd-sess[data-over="1"] { color: var(--band-ink-2); font-weight: 600; }
+.sd-sess[data-over="2"] { color: var(--band-ink-1); font-weight: 600; }
