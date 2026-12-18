@@ -253,6 +253,25 @@
 .fp8 .cmt textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .fp8 .cmt .acts { display: flex; gap: 6px; margin-top: 10px; }
 .fp8 .cmt .acts .btn { min-height: 28px; padding: 0 10px; font-size: var(--t-label); }
+/* Sonnet's suggested comment (Charles, Dec 18): under its line like a comment, marked by the accent bar, with
+   Approve, Edit and Dismiss. The "?" opens the proof: the lines it read, why it matters, why this one. */
+.fp8 .cmt.sug { padding: 8px 12px 10px; box-shadow: inset 3px 0 0 var(--accent); max-width: 46rem; }
+.fp8 .sg-h { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 600; color: var(--text-muted); }
+.fp8 .sgq { position: relative; display: inline-flex; }
+.fp8 .qm { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--control-line); border-radius: 50%; background: var(--surface-1); color: var(--text-muted); font: 700 13px/1 var(--font-body); cursor: help; }
+.fp8 .qm:hover, .fp8 .qm[aria-expanded="true"] { color: var(--text); border-color: var(--text-muted); }
+.fp8 .qm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fp8 .sw { display: none; position: fixed; top: 0; left: 0; z-index: 30; width: 26rem; max-width: calc(100vw - 24px); padding: 10px 14px 12px; background: var(--surface-1); border-radius: var(--r-ctl); box-shadow: var(--shadow-float); font-weight: 400; color: var(--text); white-space: normal; }
+@media (hover: hover) and (pointer: fine) { .fp8 .sgq:hover .sw { display: block; } }
+.fp8 .sgq:focus-within .sw, .fp8 .sgq[data-open] .sw { display: block; }
+.fp8 .sw p { margin: 0 0 8px; font-size: var(--t-label); line-height: 1.45; }
+.fp8 .sw p:last-child { margin-bottom: 0; }
+.fp8 .sw .sw-h { margin: 0 0 2px; font-weight: 600; }
+.fp8 .sw .sw-t { color: var(--text-muted); }
+.fp8 .sw-code { margin: 0 0 10px; padding: 6px 8px; background: var(--surface-2); border-radius: 8px; font: 12.5px/1.5 var(--font-mono); white-space: pre; overflow-x: auto; }
+.fp8 .sw-n { display: inline-block; min-width: 3ch; margin-right: 10px; text-align: right; color: var(--text-muted); user-select: none; }
+.fp8 .fr-sg { font-weight: 600; color: var(--accent-ink); }
+.fp8 .sg-back { font-size: var(--t-label); margin-left: 12px; }
 /* VS Code colors (Light+ and Dark+ themes) and bracket-pair colors by depth, for scanLine. */
 .fv { --sx-kw: #0000ff; --sx-ct: #af00db; --sx-st: #a31515; --sx-cm: #008000; --sx-nu: #098658; --sx-fn: #795e26; --sx-ty: #267f99; --sx-pr: #0451a5; --sx-b0: #0431fa; --sx-b1: #319331; --sx-b2: #7b3814; }
 :root[data-theme="dark"] .fv { --sx-kw: #569cd6; --sx-ct: #c586c0; --sx-st: #ce9178; --sx-cm: #6a9955; --sx-nu: #b5cea8; --sx-fn: #dcdcaa; --sx-ty: #4ec9b0; --sx-pr: #9cdcfe; --sx-b0: #ffd700; --sx-b1: #da70d6; --sx-b2: #179fff; }

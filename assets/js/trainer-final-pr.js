@@ -109,14 +109,27 @@
   function ghIcon(url, path) { return GH.test(String(url || "")) ? '<a class="gh" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(baseName(path)) + ' on GitHub" title="Open on GitHub">' + GH_ICON + "</a>" : '<span class="gh" aria-hidden="true"></span>'; }
   function addsHTML(f) { var r = Number(f.deletions) || 0; return '<span class="a">+' + (Number(f.additions) || 0) + "</span>" + (r ? '<span class="r">−' + r + "</span>" : ""); }
   /* One file to read: name (opens it in place), Reviewed once marked, its tickets, the line counts, GitHub. */
+  /* Sonnet's suggested review comments (Charles, Dec 18: "3 and 5 comments, only addressing major issues",
+     each on its file, for the trainer to approve or edit, with a "?" that shows the proof and why this one).
+     Backend d.suggested = { items: [{ id, path, line, side, body, why, over, quote: [{ n, t }], ties: { metric, ticket, codex } }],
+     leftOut: [text] }. Nothing posts until the trainer approves it and presses Post. */
+  function sugItems(d) { return d && d.suggested && Array.isArray(d.suggested.items) ? d.suggested.items.filter(function (s) { return s && s.id && s.path && s.line && s.body; }) : []; }
+  function sugFor(d, path) { return sugItems(d).filter(function (s) { return s.path === path; }); }
+  /* Charles, Dec 18 2:17 PM: "bumps anything with a comment to be in the top ... from like most to least comments".
+     The backend already sends them this way; this keeps it true for any list. Ties keep their order. */
+  function byComments(list, d) {
+    return list.map(function (f, i) { return [f, i, sugFor(d, f.path).length]; })
+      .sort(function (a, b) { return b[2] - a[2] || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
   function reviewRow(f, i, d, seen) {
     var nums = (f.tickets || []).filter(function (n) { return (d.tickets || [])[n - 1]; });
-    var id = "fp-v" + i;
+    var id = "fp-v" + i, ns = sugFor(d, f.path).length;
+    var sg = ns ? '<span class="fr-sg">' + plural(ns, "suggested comment", "suggested comments") + "</span>" : "";
     return '<li class="fr" data-i="' + i + '"><div class="fr-row">' +
       '<button type="button" class="fr-name vw" aria-expanded="false" aria-controls="' + id + '" data-path="' + esc(f.path) + '"' + (f.status === "removed" ? ' data-removed="1"' : "") + ' title="' + esc(f.path) + '">' + esc(f.path) + "</button>" +
       '<span class="fr-done"' + (seen.indexOf(f.path) > -1 ? "" : " hidden") + ">Reviewed</span>" +
       '<span class="fr-tk">' + (nums.length ? "Ticket " + nums.join(", ") : "") + "</span>" +
-      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" + (f.why && f.why[0] ? '<p class="fr-why">' + esc(f.why[0]) + "</p>" : "") +
+      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" + (f.why && f.why[0] || sg ? '<p class="fr-why">' + (f.why && f.why[0] ? esc(f.why[0]) + (sg ? ", " : "") : "") + sg + "</p>" : "") +
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
   /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
@@ -288,7 +301,7 @@
     else if (files.error) left = '<p class="dk-muted">' + esc(failWord(files.error)) + "</p>";
     else {
       // Backend PR 89 sends Sonnet's picks as files.review; before it, the rules' look-first list stands in.
-      var list = files.review && files.review.length ? files.review : files.lookFirst || [];
+      var list = byComments(files.review && files.review.length ? files.review : files.lookFirst || [], d);
       var seen = seenOf(d), done = list.filter(function (f) { return seen.indexOf(f.path) > -1; }).length;
       /* The file count sits in the heading (Charles, Dec 9: "I don't notice that there's other files there"). */
       var all = Number(files.total) || list.length, picked = !!(files.review && files.review.length);
@@ -585,8 +598,37 @@
      code, with edit and remove icons, and opens as a small box with Save and Cancel. */
   var PEN = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M11.1 1.6a1.5 1.5 0 0 1 2.1 0l1.2 1.2a1.5 1.5 0 0 1 0 2.1L5.6 13.7 2 14.5l.8-3.6 8.3-9.3zM3.9 11.4l-.3 1.3 1.3-.3 7.6-7.6-1-1-7.6 7.6z"/></svg>';
   var XS = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.7 2.3 8 6.6l4.3-4.3 1.4 1.4L9.4 8l4.3 4.3-1.4 1.4L8 9.4l-4.3 4.3-1.4-1.4L6.6 8 2.3 3.7z"/></svg>';
-  function makeReview(doc, st, box) {
-    var editing = {}, rv = { st: st, onChange: null };
+  /* What a suggestion ties to, in plain words: a score, a signed-off ticket, a Codex finding. */
+  function tiesOf(s, d) {
+    var t = s.ties || {}, out = [];
+    if (t.metric) {
+      var sc = d && d.quality && d.quality.scores ? d.quality.scores.filter(function (x) { return x.metric === t.metric; })[0] : null;
+      out.push(esc(shortOf(t.metric)) + " score" + (sc ? ", " + clamp10(sc.score) + " of 10" : ""));
+    }
+    if (t.ticket && d && d.tickets && d.tickets[t.ticket - 1]) out.push("Ticket " + esc(t.ticket) + ", " + esc(d.tickets[t.ticket - 1].title));
+    if (t.codex && d && d.codex && Array.isArray(d.codex.findings) && d.codex.findings[t.codex - 1]) {
+      var f = d.codex.findings[t.codex - 1], k = checkOf(f, d.codexChecks);
+      out.push("Codex " + esc(SEV_W[f.severity] || "minor") + " finding" + (k ? ", " + esc(CHK[k.status].label.toLowerCase()) : ""));
+    }
+    return out;
+  }
+  /* The "?" on a suggestion: the lines Sonnet read (checked by the backend against the diff), why it matters,
+     and why it made the cut over what else Sonnet saw. */
+  function sugWhyHTML(s, d) {
+    var q = Array.isArray(s.quote) ? s.quote.filter(function (x) { return x && typeof x.t === "string"; }).slice(0, 6) : [];
+    var ties = tiesOf(s, d);
+    return (q.length ? '<p class="sw-h">The lines it read</p><pre class="sw-code">' + q.map(function (x) { return '<span class="sw-n">' + esc(x.n) + "</span>" + esc(x.t); }).join("\n") + "</pre>" : "") +
+      (s.why ? '<p class="sw-h">Why it matters</p><p>' + esc(s.why) + "</p>" : "") +
+      (s.over ? '<p class="sw-h">Why this one</p><p>' + esc(s.over) + "</p>" : "") +
+      (ties.length ? '<p class="sw-t">' + ties.join(". ") + ".</p>" : "");
+  }
+  function makeReview(doc, st, box, d) {
+    var editing = {}, rv = { st: st, onChange: null, d: d || null };
+    if (!st.sg) st.sg = {}; // suggestion id -> "ok" (approved, in st.comments) or "no" (dismissed)
+    rv.sugs = sugItems(d);
+    function sugById(id) { for (var i = 0; i < rv.sugs.length; i++) if (rv.sugs[i].id === id) return rv.sugs[i]; return null; }
+    function sugKey(s) { return (s.side === "LEFT" ? "LEFT:" : "RIGHT:") + s.line; }
+    rv.pending = function () { return rv.sugs.filter(function (s) { return !st.sg[s.id]; }); };
     function find(path, key) { for (var i = 0; i < st.comments.length; i++) if (st.comments[i].path === path && st.comments[i].key === key) return i; return -1; }
     function lnOf(code, key) { return code.querySelector('.ln[data-ck="' + key + '"]'); }
     function after(ln) { var a = ln; while (a.nextElementSibling && a.nextElementSibling.classList.contains("cmt")) a = a.nextElementSibling; return a; }
@@ -605,21 +647,35 @@
         n.appendChild(t); n.appendChild(a);
         code.insertBefore(n, after(ln).nextSibling);
       });
+      rv.pending().forEach(function (s) {
+        var key = sugKey(s);
+        if (s.path !== path || editing[path + "|" + key]) return;
+        var ln = lnOf(code, key);
+        if (!ln) return; // inside a fold: still listed under Your review
+        var n = doc.createElement("div"); n.className = "cmt sug"; n.setAttribute("data-ck", key); n.setAttribute("data-sid", s.id);
+        var hid = "sw-" + String(s.id).replace(/[^A-Za-z0-9_-]/g, "");
+        n.innerHTML = '<div class="sg-h"><span>Suggested comment</span><span class="sgq"><button type="button" class="qm" data-sg-why aria-expanded="false" aria-controls="' + hid + '" aria-label="Why Sonnet suggests this comment">?</button>' +
+          '<span class="sw" id="' + hid + '" role="note">' + sugWhyHTML(s, rv.d) + "</span></span></div>" +
+          "<p>" + esc(s.body) + "</p>" +
+          '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-sg-ok>Approve</button><button type="button" class="btn btn-quiet btn-sm" data-sg-edit>Edit</button><button type="button" class="btn btn-quiet btn-sm" data-sg-no>Dismiss</button></div>';
+        code.insertBefore(n, after(ln).nextSibling);
+      });
     };
     rv.paintAll = function () {
       Array.prototype.forEach.call(box.querySelectorAll(".code-in[data-path]"), function (c) { rv.paint(c, c.getAttribute("data-path")); });
     };
     function changed() { rv.paintAll(); if (rv.onChange) rv.onChange(); }
-    function openForm(code, path, key) {
+    function openForm(code, path, key, sid) {
       var ln = lnOf(code, key);
       if (!ln) return;
       var old = code.querySelector('.cmt.edit[data-ck="' + key + '"]');
       if (old) { old.querySelector("textarea").focus(); return; }
       editing[path + "|" + key] = true; rv.paint(code, path);
-      var i = find(path, key), id = "lc-" + Math.random().toString(36).slice(2, 9);
+      var i = find(path, key), id = "lc-" + Math.random().toString(36).slice(2, 9), sg = sid ? sugById(sid) : null;
       var f = doc.createElement("div"); f.className = "cmt edit"; f.setAttribute("data-ck", key);
+      if (sg) f.setAttribute("data-sid", sg.id);
       var lb = doc.createElement("label"); lb.className = "vh"; lb.htmlFor = id; lb.textContent = (i > -1 ? "Edit comment on " : "Comment on ") + lineWord(key);
-      var ta = doc.createElement("textarea"); ta.id = id; ta.rows = 1; ta.maxLength = LIM.comment; ta.value = i > -1 ? st.comments[i].body : "";
+      var ta = doc.createElement("textarea"); ta.id = id; ta.rows = 1; ta.maxLength = LIM.comment; ta.value = sg ? (i > -1 ? st.comments[i].body + "\n\n" : "") + sg.body : i > -1 ? st.comments[i].body : "";
       var a = doc.createElement("div"); a.className = "acts";
       a.appendChild(btn("btn btn-primary btn-sm", "Save", "data-lc-save")); a.appendChild(btn("btn btn-quiet btn-sm", "Cancel", "data-lc-cancel"));
       f.appendChild(lb); f.appendChild(ta); f.appendChild(a);
@@ -640,38 +696,65 @@
       if (!b || b.disabled) return;
       var holder = b.closest(".cmt"), key = b.getAttribute("data-ck") || (holder && holder.getAttribute("data-ck"));
       if (!key) return;
+      var sid = holder && holder.getAttribute("data-sid");
+      if (b.hasAttribute("data-sg-why")) { var on = b.getAttribute("aria-expanded") !== "true", sq = b.closest(".sgq"); b.setAttribute("aria-expanded", String(on)); if (on) sq.setAttribute("data-open", ""); else sq.removeAttribute("data-open"); placeWhy(sq); return; }
+      if (b.hasAttribute("data-sg-edit") && sid) return openForm(code, path, key, sid);
+      if (b.hasAttribute("data-sg-no") && sid) { st.sg[sid] = "no"; rv.paint(code, path); focusNear(code, key); return changed(); }
+      if (b.hasAttribute("data-sg-ok") && sid) { approve(sugById(sid), null); focusNear(code, key); return changed(); }
       if (b.classList.contains("lnb") || b.classList.contains("addc")) return openForm(code, path, key);
       var i = find(path, key);
       if (b.hasAttribute("data-lc-edit")) return openForm(code, path, key);
-      if (b.hasAttribute("data-lc-del")) { if (i > -1) st.comments.splice(i, 1); closeForm(code, path, key, true); return changed(); }
+      if (b.hasAttribute("data-lc-del")) { if (i > -1) { if (st.comments[i].from) delete st.sg[st.comments[i].from]; st.comments.splice(i, 1); } closeForm(code, path, key, true); return changed(); }
       if (b.hasAttribute("data-lc-cancel")) return closeForm(code, path, key, true);
       if (b.hasAttribute("data-lc-save")) {
         var ta = holder.querySelector("textarea"), text = String(ta.value || "").trim();
         if (!text) { ta.focus(); return; }
         if (i < 0 && st.comments.length >= LIM.comments) { ta.setCustomValidity && ta.setCustomValidity("25 line comments is the most one review takes."); ta.reportValidity && ta.reportValidity(); return; }
-        var p = key.split(":");
+        var p = key.split(":"), from = holder.getAttribute("data-sid") || (i > -1 ? st.comments[i].from : "");
         var c = { path: path, key: key, side: p[0], line: Number(p[1]), body: text };
+        if (from) { c.from = from; st.sg[from] = "ok"; }
         if (i > -1) st.comments[i] = c; else st.comments.push(c);
         closeForm(code, path, key, true);
         return changed();
       }
     };
-    rv.remove = function (i) { st.comments.splice(i, 1); changed(); };
-    rv.clear = function () { st.comments = []; st.body = ""; st.event = "COMMENT"; st.stale = false; editing = {}; changed(); };
+    /* Approve: the suggestion becomes one of the trainer's line comments, word for word. On a line that already
+       has their comment, it is added under it. */
+    function approve(s, text) {
+      if (!s) return;
+      var key = sugKey(s), i = find(s.path, key), body = text || s.body;
+      if (i > -1) st.comments[i] = Object.assign({}, st.comments[i], { body: st.comments[i].body + "\n\n" + body, from: s.id });
+      else st.comments.push({ path: s.path, key: key, side: key.split(":")[0], line: s.line, body: body, from: s.id });
+      st.sg[s.id] = "ok";
+    }
+    function focusNear(code, key) {
+      var b = code.querySelector('.cmt[data-ck="' + key + '"] [data-lc-edit]') || code.querySelector('button.lnb[data-ck="' + key + '"]');
+      if (b) b.focus();
+    }
+    rv.approve = function (id) { approve(sugById(id), null); changed(); };
+    rv.dismiss = function (id) { st.sg[id] = "no"; changed(); };
+    rv.restore = function (id) { delete st.sg[id]; changed(); };
+    rv.remove = function (i) { if (st.comments[i] && st.comments[i].from) delete st.sg[st.comments[i].from]; st.comments.splice(i, 1); changed(); };
+    rv.clear = function () { st.comments = []; st.body = ""; st.event = "COMMENT"; st.stale = false; rv.sugs.forEach(function (x) { if (!st.sg[x.id]) st.sg[x.id] = "done"; }); /* posted: the rest stay closed */ editing = {}; changed(); };
     return rv;
   }
 
   /* Your review: the count of line comments, opening the list; each one jumps to its line. */
-  function reviewListHTML(st) {
-    var n = st.comments.length;
-    return "<h3>Your review</h3><div class=\"hovs\"><div class=\"hov\" id=\"fp-lch\"" + (n ? "" : " data-empty") + '><button type="button" class="hv" aria-expanded="false"' + (n ? ' aria-controls="fp-lcs"' : "") + ">" + (n ? plural(n, "line comment", "line comments") : "No line comments yet") + "</button>" +
+  function reviewListHTML(st, pend) {
+    var n = st.comments.length, p = pend || [], gone = Object.keys(st.sg || {}).filter(function (k) { return st.sg[k] === "no"; }).length;
+    var sg = p.length ? '<div class="hov" id="fp-sgh"><button type="button" class="hv" aria-expanded="false" aria-controls="fp-sgs">' + plural(p.length, "suggestion", "suggestions") + " to check</button>" +
+      '<div class="pop pop-r" id="fp-sgs" role="group" aria-label="Suggested comments to check"><ul class="lcs">' + p.map(function (c) {
+        return '<li><button type="button" class="linkish" data-fp-jump="' + esc(c.path) + '" data-line="' + esc(c.line) + '">' + esc(baseName(c.path) + " " + c.line) + "</button><span>" + esc(c.body) + "</span></li>";
+      }).join("") + "</ul></div></div>" : "";
+    return "<h3>Your review</h3><div class=\"hovs\">" + sg + "<div class=\"hov\" id=\"fp-lch\"" + (n ? "" : " data-empty") + '><button type="button" class="hv" aria-expanded="false"' + (n ? ' aria-controls="fp-lcs"' : "") + ">" + (n ? plural(n, "line comment", "line comments") : p.length ? "None approved yet" : "No line comments yet") + "</button>" +
+      (gone ? '<button type="button" class="linkish sg-back" data-sg-back>' + plural(gone, "dismissed suggestion", "dismissed suggestions") + ", show again</button>" : "") +
       (n ? '<div class="pop pop-r" id="fp-lcs" role="group" aria-label="Your line comments">' + (st.stale ? '<p class="note">They pushed since you wrote these. Check each line still points where you meant.</p>' : "") +
         '<ul class="lcs">' + st.comments.map(function (c) {
           return '<li><button type="button" class="linkish" data-fp-jump="' + esc(c.path) + '" data-line="' + esc(c.line) + '">' + esc(baseName(c.path) + " " + c.line) + "</button><span>" + esc(c.body) + "</span></li>";
         }).join("") + "</ul></div>" : "") + "</div></div>";
   }
   /* The review section's three views (draft 8): the form, waiting on their update, Questions for Monday. */
-  function reviewHTML(d, st, name, stg) {
+  function reviewHTML(d, st, name, stg, pend) {
     var done = d.pr && (d.pr.state === "merged" || d.pr.state === "closed");
     var ev = done ? "COMMENT" : st.event, view = st.view || stg.view;
     if (view === "wait") return '<div class="wait"><div class="hrow"><h3>Waiting on ' + esc(name) + "’s update</h3><span class=\"dk-muted\">Round 1 of 2</span></div>" +
@@ -684,7 +767,7 @@
     var pushed = stg.final && stg.pushedAt ? " " + esc(name) + " pushed their update on " + esc(when(stg.pushedAt)) + "." : "";
     return (stg.final ? '<p class="need"><b>Approval needed.</b>' + pushed + " This is the final round.</p>" : "") +
       '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>" +
-      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st) + "</div></div>" +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
@@ -770,13 +853,14 @@
     var el = box.querySelector("#fp-rv");
     if (!el) return;
     var st = rv.st, name = firstName(l), stg = stageOf(d);
-    el.innerHTML = reviewHTML(d, st, name, stg);
+    el.innerHTML = reviewHTML(d, st, name, stg, rv.pending ? rv.pending() : []);
     el.setAttribute("data-view", st.view || stg.view);
     wireStart(box, el, l, api, d, q);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) return; // waiting or Monday view
     var list = el.querySelector("[data-rv-lc]"), out = el.querySelector(".out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
-    rv.onChange = function () { if (!box.contains(list)) return; list.innerHTML = reviewListHTML(st); };
+    rv.onChange = function () { if (!box.contains(list)) return; list.innerHTML = reviewListHTML(st, rv.pending()); };
+    list.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("[data-sg-back]") : null; if (!b) return; rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); rv.paintAll(); rv.onChange(); });
     ta.addEventListener("input", function () { st.body = ta.value; });
     el.querySelectorAll('input[name="fp-rv-ev"]').forEach(function (r) { r.addEventListener("change", function () { if (r.checked) st.event = r.value; if (hint) hint.hidden = !(stg.final && r.value === "REQUEST_CHANGES" && r.checked); }); });
     function lock(on) {
@@ -788,8 +872,14 @@
       out.textContent = "";
       var plan = reviewPlan(st, checked());
       if (plan.error) { out.textContent = RV_FAIL[plan.error]; if (plan.error !== "too_many_comments") ta.focus(); return; }
-      var s = plan.send, n = s.comments.length;
-      conf.innerHTML = '<p>Post this ' + EVENT[s.event] + " on #" + esc(d.pr.number) + (d.fork && d.fork.repo ? " in " + esc(d.fork.repo) : "") + (n ? ", with " + plural(n, "line comment", "line comments") : "") + "?</p>" +
+      var s = plan.send, n = s.comments.length, left = rv.pending().length;
+      // Counts only, for the staff audit (backend fromSuggested): how many sent comments started as suggestions.
+      var orig = {}; rv.sugs.forEach(function (x) { orig[x.id] = x.body; });
+      s.suggestedOffered = rv.sugs.length;
+      s.suggestedKept = st.comments.filter(function (c) { return c.from && c.body === orig[c.from]; }).length;
+      s.suggestedEdited = st.comments.filter(function (c) { return c.from && orig[c.from] != null && c.body !== orig[c.from]; }).length;
+      conf.innerHTML = '<p>Post this ' + EVENT[s.event] + " on #" + esc(d.pr.number) + (d.fork && d.fork.repo ? " in " + esc(d.fork.repo) : "") + (n ? ", with " + plural(n, "line comment", "line comments") : "") + "?" +
+        (left ? " " + plural(left, "suggestion you haven’t approved isn’t", "suggestions you haven’t approved aren’t") + " included." : "") + "</p>" +
         '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-rv-post>Post to GitHub</button><button type="button" class="btn btn-quiet btn-sm" data-rv-back>Back</button></div>';
       conf.hidden = false; go.hidden = true; lock(true);
       var post = conf.querySelector("[data-rv-post]"), back = conf.querySelector("[data-rv-back]");
@@ -846,7 +936,7 @@
       var dev = d.view === "dev" && d.devPr;
       var sel = box.querySelector("[data-fp-pr]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
-      var rv = !dev && d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box) : null;
+      var rv = !dev && d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box, d) : null;
       var base = "/trainer/learner/final-pr/file" + q + d.week + (dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
       var rows = Array.prototype.slice.call(box.querySelectorAll(".files > .fr"));
       var counter = box.querySelector("[data-fp-seen-n]");
@@ -891,6 +981,7 @@
         r.querySelector(".vw").addEventListener("click", function () { setOpen(r.hasAttribute("data-open") ? null : r); });
       });
       box._fp = { d: d, rows: rows, setOpen: setOpen };
+      box._fpMount = function () { mount(box, l, api, cur, d.week); };
       if (rows.length) setOpen(rows[0]);
       if (!dev) wireScoreNow(box, l, api, d, q);
       if (rv) wireReview(box, l, api, d, q, rv);
@@ -916,9 +1007,28 @@
   }
   /* One set of listeners per box (it can be mounted again): counts that open their list, score rings, and
      buttons that jump to a file and line. */
+  /* The "?" proof floats over the code. The code box scrolls sideways and clips anything inside it, so the
+     proof is placed against the window (fixed), kept on screen, and closed when the page scrolls. */
+  function placeWhy(q) {
+    var sw = q && q.querySelector(".sw"), b = q && q.querySelector(".qm"), win = q && q.ownerDocument && q.ownerDocument.defaultView;
+    if (!sw || !b || !win || !b.getBoundingClientRect) return;
+    var r = b.getBoundingClientRect(), w = Math.min(416, (win.innerWidth || 800) - 24);
+    sw.style.width = w + "px";
+    sw.style.left = Math.max(12, Math.min(r.left - 12, (win.innerWidth || 800) - w - 12)) + "px";
+    var below = r.bottom + 6, h = sw.offsetHeight || 0, vh = win.innerHeight || 0;
+    sw.style.top = (vh && h && below + h > vh - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below) + "px";
+  }
+  function closeWhys(box) {
+    box.querySelectorAll(".sgq[data-open]").forEach(function (q) { q.removeAttribute("data-open"); var b = q.querySelector(".qm"); if (b) b.setAttribute("aria-expanded", "false"); });
+  }
   function wireBox(box) {
     if (box._fpWired) return;
     box._fpWired = true;
+    ["mouseover", "focusin"].forEach(function (ev) {
+      box.addEventListener(ev, function (e) { var q = e.target && e.target.closest ? e.target.closest(".sgq") : null; if (q) placeWhy(q); });
+    });
+    var win = box.ownerDocument && box.ownerDocument.defaultView;
+    if (win) win.addEventListener("scroll", function () { closeWhys(box); var a = box.ownerDocument.activeElement; if (a && a.classList && a.classList.contains("qm")) a.blur(); }, true);
     box.addEventListener("click", function (e) {
       var t = e.target && e.target.closest ? e.target : null;
       if (!t) return;
@@ -944,6 +1054,8 @@
     });
     box.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
+      var sq = e.target && e.target.closest ? e.target.closest(".sgq") : null;
+      if (sq) { e.stopPropagation(); closeWhys(box); var qb = sq.querySelector(".qm"); if (qb) qb.blur(); return; }
       var h = e.target && e.target.closest ? e.target.closest(".hov[data-open]") : null;
       if (!h) return;
       e.stopPropagation(); h.removeAttribute("data-open");
@@ -1021,6 +1133,8 @@
       if (res && res.ok && res.data && res.data.questions) {
         d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets; d.quality = res.data.quality || null;
         if (res.data.run) d.run = res.data.run;
+        // New suggested comments sit on their files, so the block is drawn again from the panel (drafts are kept).
+        if (sugItems(res.data).length && box._fpMount) { box._fpMount(); return; }
         if (qa) qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1);
       } else {
         var e = res && res.data && res.data.error;
@@ -1037,6 +1151,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);
