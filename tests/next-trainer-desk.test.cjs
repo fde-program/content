@@ -311,6 +311,30 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   for (const rule of ['.ld-head {', '.ld-blk {', '.ld .tabs button[aria-selected="true"]::after', '.rt th, .rt td {', '.cards2 {', '.audit li {', '.hold .fill {', '.dk-dlg.dk-full {']) assert.ok(css.includes(rule), rule);
 });
 
+// Charles, Dec 18: "I can't change somebody's role on their access. So I need to be able to do that."
+// Access shows a Role picker with every role a login can have; Change role confirms, then calls
+// POST /trainer/login/role, which keeps the same code and login id.
+test('AC-TDESK-15c: Access has a Role picker that changes the role in place, owners alone see Trainer', () => {
+  const D = freshDesk();
+  const l = { id: 'a', name: 'Ada Byron', role: 'learner', cohort: 'C12', furthestDay: 3, lastActive: '2026-12-10' };
+  D._test.state.bridge = { you: () => ({ id: 'me', owner: false }), loginOf: () => null };
+  const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
+  assert.match(html, /<h3 class="mt">Role<\/h3><p>A learner: does the lessons and client work and counts on the desk\. Changing it keeps their code and everything saved under their login; they sign in again with the same code\.<\/p>/);
+  assert.match(html, /<label class="fl">Role<select id="dk-role" data-was="learner"><option value="learner" selected>Learner<\/option><option value="qc">QC auditor \(view only\)<\/option><option value="practice">Practice \(not scored\)<\/option><\/select><\/label><button type="button" class="btn btn-quiet btn-sm" data-do="role" disabled>Change role<\/button>/);
+  assert.doesNotMatch(html, /value="trainer"/, 'a trainer who is not an owner is not offered Trainer');
+  assert.doesNotMatch(html, /data-do="qc"/, 'the one-way QC button is gone; the picker covers it');
+  D._test.state.bridge = { you: () => ({ id: 'me', owner: true }), loginOf: () => null };
+  const owner = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
+  assert.match(owner, /<option value="trainer">Trainer<\/option><\/select>/, 'an owner can make someone a trainer');
+  const qc = D._test.learnerHTML({ ...l, role: 'qc' }, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
+  assert.match(qc, /data-was="qc"><option value="learner">Learner<\/option><option value="qc" selected>/);
+  const none = D._test.learnerHTML(l, null, 'access', false, { reset: false, move: false, rollback: false, only: false });
+  assert.doesNotMatch(none, /id="dk-role"/, 'no picker where this trainer may not change the login (themselves, or a trainer when not an owner)');
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /if \(!ask\("Make " \+ l\.name \+ " a " \+ name \+ "\? " \+ ROLE_EFFECT\[to\] \+ " Their code stays the same and everything saved under their login stays\./, 'a confirm step comes first');
+  assert.match(desk, /S\.bridge\.api\("\/trainer\/login\/role", \{ method: "POST", body: JSON\.stringify\(\{ id: l\.id, role: to \}\) \}\)/);
+});
+
 // Week by week, Deliverables and the Client work column (D mockup trainer.js:256, 280-284, 305-307),
 // fed by fde-backend GET /trainer/learner/progress and /trainer/overview weekPrs.
 test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the trainer progress route; roster has Client work', () => {

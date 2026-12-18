@@ -99,5 +99,7 @@ test('AC-QC-5: the desk can add a QC login and switch one, keeping the same logi
   assert.match(html, /<option value="qc">QC auditor/);
   assert.match(html, /<option value="qc">QC, view only<\/option>/);
   const desk = read('assets/js/trainer-desk.js');
-  assert.match(desk, /"\/auth\/reset", \{ method: "POST", body: JSON\.stringify\(\{ id: l\.id, role: to \}\) \}/);
+  // Dec 18: switching now goes through the desk's Role picker (AC-TDESK-15c), which keeps the same code too.
+  assert.match(desk, /"\/trainer\/login\/role", \{ method: "POST", body: JSON\.stringify\(\{ id: l\.id, role: to \}\) \}/);
+  assert.match(desk, /\["qc", "QC auditor \(view only\)"\]/);
 });
