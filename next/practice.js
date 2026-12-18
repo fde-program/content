@@ -1070,13 +1070,23 @@
       var ini = initials(), slugT = String(title || "practice").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(function (w) { return ["a", "an", "the", "for", "of", "and"].indexOf(w) < 0; }).slice(0, 4).join("-");
       return "system-design-" + (slugT || "practice") + (ini ? "-" + ini : "") + ".pdf";
     }
+    function clamp100(v) { return Math.max(0, Math.min(100, v | 0)); }
     function sdReport() {
       var x = sd.res || {}, dm = x.dims || {}, w = x.weights || SD_W, cr = x.critics || {};
       function arr(a) { return Array.isArray(a) ? a.map(String).filter(Boolean) : []; }
       function crit(c) { return c && (c.verdict || (c.held || []).length || (c.push || []).length) ? { verdict: String(c.verdict || ""), held: arr(c.held), push: arr(c.push) } : null; }
-      var total = Math.max(0, Math.min(100, x.finalScore | 0)), mins = typeof x.elapsedMin === "number" ? x.elapsedMin : null, tp = typeof x.timePenalty === "number" ? x.timePenalty : 0;
+      var total = clamp100(x.finalScore), mins = typeof x.elapsedMin === "number" ? x.elapsedMin : null, tp = typeof x.timePenalty === "number" ? x.timePenalty : 0;
+      var rated = {}; (Array.isArray(x.askedReview) ? x.askedReview : []).forEach(function (r) { if (r && r.n) rated[r.n] = r; });
       var asks = [], clar = sd.clar || [];
-      clar.forEach(function (t, i) { if (t.role === "learner") asks.push({ q: String(t.text || ""), a: clar[i + 1] && clar[i + 1].role === "client" ? String(clar[i + 1].text || "") : "" }); });
+      clar.forEach(function (t, i) {
+        if (t.role !== "learner") return;
+        var r = rated[asks.length + 1];
+        asks.push({ q: String(t.text || ""), a: clar[i + 1] && clar[i + 1].role === "client" ? String(clar[i + 1].text || "") : "", score: r ? clamp100(r.score) : null, note: r ? String(r.note || "") : "" });
+      });
+      var better = (Array.isArray(x.betterQuestions) ? x.betterQuestions : []).filter(function (q) { return q && q.question; }).map(function (q) { return { q: String(q.question), why: String(q.why || "") }; });
+      if (!better.length) better = arr(x.questionsYouShouldHaveAsked).map(function (q) { return { q: q, why: "" }; });
+      var dr = x.diagramReview && typeof x.diagramReview === "object" ? x.diagramReview : null;
+      var per = Array.isArray(x.perFollowup) ? x.perFollowup : [];
       var day = x.date && /^\d{4}-\d\d-\d\d$/.test(x.date) ? new Date(x.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       var away = Math.round((x.awayMs || 0) / 60000), res = x.resumes | 0;
       var title = (sd.sc && sd.sc.title) || x.scenarioTitle || "System design";
@@ -1084,13 +1094,18 @@
         title: title, total: total, best: !!x.personalBestToday, mastered: !!x.mastered,
         meta: ["System design practice", day, mins != null ? mins + " minute" + (mins === 1 ? "" : "s") + " of design, target " + (x.timeTarget || 20) : "", asks.length + " question" + (asks.length === 1 ? "" : "s") + " to the client"].filter(Boolean).join(" \u00b7 "),
         barLine: x.mastered ? "Clears the " + (x.masteryBar || 75) + " mastery bar. Your best this week is what counts." : "The mastery bar is " + (x.masteryBar || 75) + ". Your best this week is what counts.",
-        summary: String(x.summary || ""), strengths: arr(x.topStrengths), focus: arr(x.focusAreas), missed: arr(x.questionsYouShouldHaveAsked), next: arr(x.actionableItems),
+        summary: String(x.summary || ""), strengths: arr(x.topStrengths), focus: arr(x.focusAreas), next: arr(x.actionableItems),
         critics: { systems: crit(cr.systems), fde: crit(cr.fde) },
-        dims: SD_DIMS.map(function (d) { var v = dm[d[0]]; return { label: d[1], score: typeof v === "number" ? Math.max(0, Math.min(100, v | 0)) : 0, weight: Math.round((w[d[0]] || 0) * 100) + "% of the score" }; }),
+        diagram: dr && (arr(dr.worked).length || arr(dr.missing).length || arr(dr.addToVisual).length) ? { score: clamp100(dr.score), worked: arr(dr.worked), missing: arr(dr.missing), add: arr(dr.addToVisual) } : null,
+        dims: SD_DIMS.map(function (d) { var v = dm[d[0]]; return { label: d[1], score: typeof v === "number" ? clamp100(v) : 0, weight: Math.round((w[d[0]] || 0) * 100) + "% of the score" }; }),
         timeNote: mins == null ? "" : tp > 0 ? "You ran " + (mins - (x.timeTarget || 20)) + " minutes over the 20-minute design target, so " + tp + " point" + (tp > 1 ? "s were" : " was") + " taken off the total." : "Your design time was on target, so nothing was taken off.",
         adaptNote: String(x.adaptabilityNote || ""),
-        fu: (sd.fu || []).map(function (f) { return { question: String(f.question || ""), answer: String(f.transcript || "") }; }),
-        convo: asks,
+        fu: (sd.fu || []).map(function (f, i) {
+          var r = per[i] && typeof per[i] === "object" ? per[i] : null, ans = String(f.transcript || "");
+          return { n: i + 1, question: String(f.question || ""), answer: ans, score: r ? clamp100(r.score) : null,
+            worked: r ? String(r.worked || "") : "", improve: r ? String(r.improve || "") : "", model: r ? String(r.strongAnswer || "") : "" };
+        }),
+        convo: asks, better: better,
         png: sd.png && /^data:image\/png;base64,/.test(sd.png) ? sd.png : null,
         figLine: "As you submitted it" + (mins != null ? ", after " + mins + " minute" + (mins === 1 ? "" : "s") + " of design time" : "") + "." + (res ? " You paused and picked it up again " + (res === 1 ? "once" : res + " times") + ", " + away + " minute" + (away === 1 ? "" : "s") + " away in all, which didn\u2019t count toward the clock." : ""),
         file: sdFile(title)
@@ -1102,7 +1117,7 @@
     }
     function sdPdf(J, R) {
       var doc = new J({ unit: "pt", format: "letter" }), PW = 612, PH = 792, M = 48, CW = PW - 2 * M, BOT = PH - M - 12, y = M;
-      var INK = [28, 30, 34], MUTED = [85, 91, 100], LINE = [227, 230, 235];
+      var INK = [28, 30, 34], MUTED = [85, 91, 100], LINE = [227, 230, 235], QUIET = [246, 247, 249];
       var FILL = [null, [201, 59, 59], [238, 138, 26], [242, 194, 48], [35, 130, 75], [21, 94, 117]];
       var ON = [null, [255, 255, 255], INK, INK, [255, 255, 255], [255, 255, 255]];
       var BINK = [null, [194, 42, 42], [163, 82, 0], [122, 92, 0], [36, 107, 50], [21, 94, 117]];
@@ -1114,8 +1129,8 @@
       function fill(c) { doc.setFillColor(c[0], c[1], c[2]); }
       function newPage() { doc.addPage(); y = M; }
       function room(h) { if (y + h > BOT) newPage(); }
-      function heading(t, sz) { room(lh(sz) + 30); font(sz, "bold", INK); txt(pdfText(t), M, y); y += lh(sz) + 4; }
-      function para(t, w, x, sz, col) { wrap(t, w, sz || 10).forEach(function (l) { room(lh(sz || 10)); font(sz || 10, "normal", col || INK); txt(l, x == null ? M : x, y); y += lh(sz || 10); }); }
+      function heading(t, sz) { room(lh(sz) + 30); font(sz, "bold", INK); txt(pdfText(t), M, y); y += lh(sz) + 6; }
+      function para(t, w, x, sz, col, st) { wrap(t, w, sz || 10, st).forEach(function (l) { room(lh(sz || 10)); font(sz || 10, st || "normal", col || INK); txt(l, x == null ? M : x, y); y += lh(sz || 10); }); }
       function bulletsH(a, w) { var h = 0; (a.length ? a : ["None this time."]).forEach(function (t) { h += wrap(t, w - 12, 10).length * lh(10) + 3; }); return h; }
       function bullets(a, x, yy, w) {
         (a.length ? a : ["None this time."]).forEach(function (t) {
@@ -1125,18 +1140,36 @@
         });
         return yy;
       }
+      function badgeW(sc) { font(8.5, "bold", INK); return doc.getTextWidth(String(sc)) + 4 + doc.getTextWidth(pdfText(BANDS[band(sc)])) + 14; }
       function badge(sc, xr, yy) {
-        var b = band(sc), lab = pdfText(BANDS[b]); font(8.5, "bold", INK);
-        var w = doc.getTextWidth(String(sc)) + 4 + doc.getTextWidth(lab) + 14, x = xr - w;
+        var b = band(sc), lab = pdfText(BANDS[b]), w = badgeW(sc), x = xr - w;
         fill(FILL[b]); doc.roundedRect(x, yy, w, 15, 7.5, 7.5, "F");
         font(8.5, "bold", ON[b]); txt(String(sc), x + 7, yy + 3.5);
         font(8.5, "normal", ON[b]); txt(lab, x + 7 + doc.getTextWidth(String(sc)) + 4, yy + 3.5);
+        return w;
       }
+      /* a tinted card that may break across pages: rows first, then the fill drawn behind each page's part */
+      function card(rows, tone) {
+        var P = 12, segs = [], seg = { top: y, rows: [] }, cy = y + P;
+        rows.forEach(function (r) {
+          if (cy + r.h > BOT && seg.rows.length) { seg.h = cy - seg.top + P - 6; segs.push(seg); newPage(); seg = { top: y, rows: [] }; cy = y + P; }
+          seg.rows.push({ r: r, y: cy }); cy += r.h;
+        });
+        seg.h = cy - seg.top + P - 6; segs.push(seg);
+        segs.forEach(function (sg, k) {
+          doc.setPage(doc.getNumberOfPages() - (segs.length - 1 - k));
+          fill(tone); doc.roundedRect(M, sg.top, CW, sg.h, 6, 6, "F");
+          sg.rows.forEach(function (o) { o.r.d(o.y); });
+        });
+        doc.setPage(doc.getNumberOfPages());
+        y = segs[segs.length - 1].top + segs[segs.length - 1].h + 12;
+      }
+      function textRows(rows, t, x, w, sz, st, col) { wrap(t, w, sz, st).forEach(function (l) { rows.push({ h: lh(sz), d: function (yy) { font(sz, st || "normal", col || INK); txt(l, x, yy); } }); }); }
       doc.setProperties({ title: "System design practice", subject: R.meta, creator: "FDE program" });
 
-      /* page 1: the scenario, score with band and bar, summary, then the 2x2 and scores by area */
-      font(20, "bold", INK); wrap(R.title, CW, 20, "bold").forEach(function (l) { txt(l, M, y); y += 26; }); y += 2;
-      font(10, "normal", MUTED); wrap(R.meta, CW, 10).forEach(function (l) { font(10, "normal", MUTED); txt(l, M, y); y += 14; }); y += 12;
+      /* page 1: the scenario, score with band and bar, summary, then a 2x2 and scores by area */
+      wrap(R.title, CW, 20, "bold").forEach(function (l) { font(20, "bold", INK); txt(l, M, y); y += 26; }); y += 2;
+      wrap(R.meta, CW, 10).forEach(function (l) { font(10, "normal", MUTED); txt(l, M, y); y += 14; }); y += 12;
       var tb = band(R.total), top = y, LW = 200;
       font(40, "bold", BINK[tb]); txt(String(R.total), M, y);
       var sw = doc.getTextWidth(String(R.total)); font(12, "normal", MUTED); txt("/ 100", M + sw + 6, y + 24); y += 50;
@@ -1152,66 +1185,105 @@
       wrap(R.summary || "No summary came back for this attempt.", RW, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, rx, y); y += lh(10.5); });
       y = Math.max(y, leftEnd) + 22;
       var GW = (CW - 28) / 2, gx = [M, M + GW + 28];
-      [[["Strengths", R.strengths], ["Focus areas", R.focus]], [["Questions you could have asked", R.missed], ["Next time", R.next]]].forEach(function (row) {
-        var h = 18 + Math.max(bulletsH(row[0][1], GW), bulletsH(row[1][1], GW));
-        room(h);
-        var a = bullets(row[0][1], gx[0], y + 18, GW), b2 = bullets(row[1][1], gx[1], y + 18, GW);
-        font(12, "bold", INK); txt(row[0][0], gx[0], y); txt(row[1][0], gx[1], y);
-        y = Math.max(a, b2) + 18;
-      });
-      heading("Scores by area", 12);
+      var h1 = 18 + Math.max(bulletsH(R.strengths, GW), bulletsH(R.focus, GW));
+      room(h1);
+      var a1 = bullets(R.strengths, gx[0], y + 18, GW), b1 = bullets(R.focus, gx[1], y + 18, GW);
+      font(12, "bold", INK); txt("Strengths", gx[0], y); txt("Focus areas", gx[1], y);
+      y = Math.max(a1, b1) + 18;
+      var h2 = 18 + Math.max(bulletsH(R.next, GW), R.dims.length * 26 + 30);
+      room(h2);
+      var a2 = bullets(R.next, gx[0], y + 18, GW), yy2 = y + 18;
+      font(12, "bold", INK); txt("Next time", gx[0], y); txt("Scores by area", gx[1], y);
       R.dims.forEach(function (d) {
-        room(24); var b = band(d.score);
-        fill(tint(FILL[b])); doc.roundedRect(M, y, CW, 22, 5, 5, "F");
-        font(9.5, "bold", INK); txt(pdfText(d.label), M + 8, y + 6.5);
-        var lw = doc.getTextWidth(pdfText(d.label)); font(9.5, "normal", MUTED); txt(pdfText("  \u00b7  " + d.weight), M + 8 + lw, y + 6.5);
-        badge(d.score, M + CW - 6, y + 3.5); y += 26;
+        var b = band(d.score); fill(tint(FILL[b])); doc.roundedRect(gx[1], yy2, GW, 22, 5, 5, "F");
+        var bw = badgeW(d.score), lab = pdfText(d.label);
+        font(9, "bold", INK);
+        while (lab.length > 4 && doc.getTextWidth(lab) > GW - bw - 24) lab = lab.slice(0, -1);
+        txt(lab, gx[1] + 8, yy2 + 7); badge(d.score, gx[1] + GW - 6, yy2 + 3.5); yy2 += 26;
       });
-      if (R.timeNote) { y += 2; para(R.timeNote, CW, M, 9, MUTED); }
+      font(8.5, "normal", MUTED); txt(pdfText("Weights: " + R.dims.map(function (d) { return d.weight.replace(" of the score", ""); }).join(", ") + ", in that order."), gx[1], yy2 + 2);
+      y = Math.max(a2, yy2 + 16) + 12;
+      if (R.timeNote) para(R.timeNote, CW, M, 9, MUTED);
 
-      /* page 2: the diagram and the two critics */
+      /* page 2: the diagram with its review, then the two critics */
       newPage();
-      font(16, "bold", INK); txt("Your design", M, y); y += 26;
+      font(16, "bold", INK); txt("Your design", M, y);
+      if (R.diagram) badge(R.diagram.score, M + CW, y + 2);
+      y += 26;
       if (R.png && R.imgDims && R.imgDims.w && R.imgDims.h) {
-        var iw = CW, ih = iw * R.imgDims.h / R.imgDims.w, MAXH = 380;
+        var iw = CW - 16, ih = iw * R.imgDims.h / R.imgDims.w, MAXH = 330;
         if (ih > MAXH) { ih = MAXH; iw = ih * R.imgDims.w / R.imgDims.h; }
         doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.roundedRect(M, y, CW, ih + 16, 6, 6, "S");
         doc.addImage(R.png, "PNG", M + (CW - iw) / 2, y + 8, iw, ih); y += ih + 24;
         para(R.figLine, CW, M, 9, MUTED);
       } else para("No diagram was drawn for this attempt.", CW, M, 10, MUTED);
-      y += 16;
-      heading("What the two critics said", 14);
+      y += 10;
+      if (R.diagram) {
+        var cols = [["What works", R.diagram.worked], ["What's missing", R.diagram.missing], ["To make it clearer, add", R.diagram.add]], TW = (CW - 2 * 18) / 3;
+        var dh = 18 + Math.max.apply(null, cols.map(function (c) { return bulletsH(c[1], TW); }));
+        room(dh);
+        var ends = cols.map(function (c, k) { var x = M + k * (TW + 18); font(10.5, "bold", INK); txt(pdfText(c[0]), x, y); return bullets(c[1], x, y + 17, TW); });
+        y = Math.max.apply(null, ends) + 16;
+      }
       var cw2 = (CW - 24) / 2;
       function critH(c) { return 20 + (c ? wrap(c.verdict, cw2 - 24, 10.5).length * lh(10.5) + 8 + 16 + bulletsH(c.held, cw2 - 24) + 8 + 16 + bulletsH(c.push, cw2 - 24) : 30) + 12; }
       var ch = Math.max(critH(R.critics.systems), critH(R.critics.fde));
-      room(ch);
+      room(ch + lh(14) + 6); /* keep the heading with the two critic boxes */
+      heading("What the two critics said", 14);
       [["Systems design expert", R.critics.systems], ["Senior FDE", R.critics.fde]].forEach(function (c, k) {
-        var x = M + k * (cw2 + 24), yy = y + 12, w = cw2 - 24;
-        fill([246, 247, 249]); doc.roundedRect(x, y, cw2, ch, 8, 8, "F");
+        var x = M + k * (cw2 + 24), yy = y + 12, w2 = cw2 - 24;
+        fill(QUIET); doc.roundedRect(x, y, cw2, ch, 8, 8, "F");
         font(11.5, "bold", INK); txt(c[0], x + 12, yy); yy += 20;
         if (!c[1]) { font(10, "normal", MUTED); txt("No separate notes for this attempt.", x + 12, yy); return; }
-        wrap(c[1].verdict, w, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, x + 12, yy); yy += lh(10.5); }); yy += 8;
-        font(9, "bold", INK); txt("What held up", x + 12, yy); yy += 16; yy = bullets(c[1].held, x + 12, yy, w) + 8;
-        font(9, "bold", INK); txt("What they'd push on", x + 12, yy); yy += 16; bullets(c[1].push, x + 12, yy, w);
+        wrap(c[1].verdict, w2, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, x + 12, yy); yy += lh(10.5); }); yy += 8;
+        font(9, "bold", INK); txt("What held up", x + 12, yy); yy += 16; yy = bullets(c[1].held, x + 12, yy, w2) + 8;
+        font(9, "bold", INK); txt("What they'd push on", x + 12, yy); yy += 16; bullets(c[1].push, x + 12, yy, w2);
       });
       y += ch + 22;
 
-      /* the follow-ups and the scoping chat */
-      heading("The follow-ups", 14);
-      if (R.adaptNote) { para(R.adaptNote, CW, M, 10.5); y += 6; }
-      R.fu.forEach(function (f, i) {
-        room(40); font(9, "bold", MUTED); txt("Follow-up " + (i + 1) + " of " + R.fu.length, M, y); y += 14;
-        wrap(f.question, CW, 10.5, "bold").forEach(function (l) { room(lh(10.5)); font(10.5, "bold", INK); txt(l, M, y); y += lh(10.5); });
-        y += 4; para("Your answer: " + (f.answer || "Not answered."), CW, M, 9.5); y += 10;
+      /* the follow-ups: a card each, rated like the AI interview's questions */
+      room(160);
+      font(16, "bold", INK); txt("The follow-ups", M, y); y += 26;
+      if (R.adaptNote) { para(R.adaptNote, CW, M, 10.5); y += 8; }
+      var IW = CW - 24, HW = (IW - 16) / 2;
+      R.fu.forEach(function (f) {
+        var b = f.score == null ? 0 : band(f.score), rows = [];
+        rows.push({ h: 20, d: function (yy) { font(9, "bold", MUTED); txt("Follow-up " + f.n + " of " + R.fu.length, M + 12, yy + 3); if (f.score != null) badge(f.score, M + CW - 12, yy); } });
+        textRows(rows, f.question, M + 12, IW, 10.5, "bold"); rows[rows.length - 1].h += 6;
+        if (f.worked || f.improve) {
+          var lw = wrap(f.worked || "-", HW, 9.5), rw = wrap(f.improve || "-", HW, 9.5);
+          rows.push({ h: 14 + Math.max(lw.length, rw.length) * lh(9.5) + 8, d: function (yy) {
+            font(9, "bold", b ? BINK[b] : INK); txt("What worked", M + 12, yy); txt("To improve", M + 12 + HW + 16, yy);
+            font(9.5, "normal", INK); lw.forEach(function (l, i) { txt(l, M + 12, yy + 14 + i * lh(9.5)); }); rw.forEach(function (l, i) { txt(l, M + 12 + HW + 16, yy + 14 + i * lh(9.5)); });
+          } });
+        }
+        rows.push({ h: 15, d: function (yy) { font(9, "bold", INK); txt("Your answer", M + 12, yy); } });
+        textRows(rows, f.answer || "Not answered.", M + 12, IW, 9.5); rows[rows.length - 1].h += 6;
+        if (f.model) {
+          rows.push({ h: 15, d: function (yy) { font(9, "bold", INK); txt("A strong answer", M + 12, yy); } });
+          textRows(rows, f.model, M + 12, IW, 9.5);
+        }
+        room(60); card(rows, b ? tint(FILL[b]) : QUIET);
       });
       if (!R.fu.length) para("No follow-ups this time.", CW, M, 10, MUTED);
-      y += 8; heading("Scoping with the client", 14);
-      if (!R.convo.length) para("You didn't ask the client anything before designing.", CW, M, 10, MUTED);
-      R.convo.forEach(function (t, i) {
-        room(30); para((i + 1) + ". " + t.q, CW, M, 10);
-        if (t.a) para("Client: " + t.a, CW - 14, M + 14, 9.5, MUTED);
-        y += 6;
+
+      /* scoping: each question rated, then the ones that would have added more */
+      y += 10; heading("Scoping with the client", 14);
+      if (!R.convo.length) para("You didn't ask the client anything before designing. Scoping is a fifth of the score.", CW, M, 10, MUTED);
+      R.convo.forEach(function (t, k) {
+        var rows = [], b = t.score == null ? 0 : band(t.score);
+        rows.push({ h: 18, d: function (yy) { font(9, "bold", MUTED); txt("Question " + (k + 1), M + 12, yy + 3); if (t.score != null) badge(t.score, M + CW - 12, yy); } });
+        textRows(rows, t.q, M + 12, IW, 10, "bold");
+        if (t.a) textRows(rows, "Client: " + t.a, M + 12, IW, 9.5, "normal", MUTED);
+        if (t.note) textRows(rows, t.note, M + 12, IW, 9.5);
+        room(50); card(rows, b ? tint(FILL[b]) : QUIET);
       });
+      if (R.better.length) {
+        var bh = lh(12) + 12 + R.better.reduce(function (h, q) { return h + wrap(q.q, CW, 10, "bold").length * lh(10) + (q.why ? wrap(q.why, CW - 14, 9.5).length * lh(9.5) : 0) + 6; }, 0);
+        if (bh < BOT - M) room(bh); /* keep the list together when it fits on one page */
+        y += 6; heading("Questions that would have added more value", 12);
+        R.better.forEach(function (q, k) { room(30); para((k + 1) + ". " + q.q, CW, M, 10, INK, "bold"); if (q.why) para(q.why, CW - 14, M + 14, 9.5, MUTED); y += 6; });
+      }
 
       var N = doc.getNumberOfPages();
       for (var pg = 1; pg <= N; pg++) {
@@ -1592,26 +1664,31 @@
         }, false, { text: f.draft && !f.transcript ? f.draft : "", onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
       },
       /* System design results, laid out like the AI interview report: score with band and bar, summary, the
-         diagram as submitted, each critic's own view, strengths and focus areas, scores by area, the follow-ups
-         and the scoping chat. The program keeps the report for the trainer; Save as PDF draws the same report
-         into a file on this device (sdPdf above). */
+         drawn design beside its review, each critic's own view, a 2x2 of strengths, focus areas, next steps and
+         scores by area, a rated card per follow-up, and the scoping chat beside the questions that would have
+         added more. The program keeps the report for the trainer; Save as PDF draws the same report (sdPdf). */
       dresults: function (el) {
         var R = sdReport(), tb = band(R.total), filled = Math.max(1, Math.floor(R.total / 10));
         var L = live(); if (L && sd.id) L.post("/design/snapshot", { sessionId: sd.id, seen: true }).then(null, function () {});
         try { localStorage.removeItem("fde-d:pr-" + SDKEY); } catch (e) { /* storage blocked */ }
         function badge(sc, label) { return '<span class="rep-badge" data-band="' + band(sc) + '"><b class="num">' + sc + "</b>" + esc(label || BANDS[band(sc)]) + "</span>"; }
-        function list(a) { return a.length ? a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li class="pr-hint">None this time.</li>'; }
+        function list(a, none) { return a.length ? a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li class="pr-hint">' + esc(none || "None this time.") + "</li>"; }
+        function pts(rows) { return '<dl class="sdr-pts">' + rows.map(function (r) { return "<div><dt>" + icon(r[0]) + r[1] + "</dt><dd><ul>" + list(r[2]) + "</ul></dd></div>"; }).join("") + "</dl>"; }
         function critic(c) {
           if (!c.v) return '<article class="sdr-critic"><h4>' + c.who + '</h4><p class="pr-hint">No separate notes from this critic for this attempt.</p></article>';
           return '<article class="sdr-critic"><h4>' + c.who + '</h4><p class="sdr-verdict">' + esc(c.v.verdict || "") + "</p>" +
-            '<dl class="sdr-pts"><div><dt>' + icon("worked") + "What held up</dt><dd><ul>" + list(c.v.held || []) + "</ul></dd></div>" +
-            "<div><dt>" + icon("improve") + "What they\u2019d push on</dt><dd><ul>" + list(c.v.push || []) + "</ul></dd></div></dl></article>";
+            pts([["worked", "What held up", c.v.held || []], ["improve", "What they\u2019d push on", c.v.push || []]]) + "</article>";
         }
-        function fcard(f, i) {
-          var id = "sdr-f-" + (i + 1);
-          return '<article class="rep-card sdr-fcard" id="' + id + '"><div class="rep-card-h"><h4>Follow-up ' + (i + 1) + " of " + R.fu.length + "</h4></div>" +
-            '<p class="rep-q">' + esc(f.question) + '</p><div class="rep-peek"><button type="button" class="rep-peek-b" aria-expanded="false" aria-controls="' + id + '-a">' + icon("answer") + "Your answer</button></div>" +
-            '<div class="rep-pop" id="' + id + '-a" role="region" aria-label="Your answer, follow-up ' + (i + 1) + '" hidden><h5>Your answer</h5><p>' + esc(f.answer || "Not answered.") + "</p></div></article>";
+        function peek(id, k, label, text, n) {
+          return { b: '<button type="button" class="rep-peek-b" aria-expanded="false" aria-controls="' + id + "-" + k + '">' + icon(k) + label + "</button>",
+            p: '<div class="rep-pop" id="' + id + "-" + k + '" role="region" aria-label="' + label + ", follow-up " + n + '" hidden><h5>' + label + "</h5><p>" + esc(text) + "</p></div>" };
+        }
+        function fcard(f) {
+          var id = "sdr-f-" + f.n, a = peek(id, "answer", "Your answer", f.answer || "Not answered.", f.n), m = f.model ? peek(id, "strong", "A strong answer", f.model, f.n) : null;
+          return '<article class="rep-card" id="' + id + '"' + (f.score != null ? ' data-band="' + band(f.score) + '"' : "") + '><div class="rep-card-h"><h4>Follow-up ' + f.n + " of " + R.fu.length + "</h4>" + (f.score != null ? badge(f.score) : "") + "</div>" +
+            '<p class="rep-q">' + esc(f.question) + "</p>" +
+            (f.worked || f.improve ? '<dl class="rep-pts sdr-two"><div><dt>' + icon("worked") + "What worked</dt><dd>" + esc(f.worked || "Nothing noted.") + "</dd></div><div><dt>" + icon("improve") + "To improve</dt><dd>" + esc(f.improve || "Nothing major.") + "</dd></div></dl>" : "") +
+            '<div class="rep-peek">' + a.b + (m ? m.b : "") + "</div>" + a.p + (m ? m.p : "") + "</article>";
         }
         el.innerHTML = '<div class="rep-layout" id="sdr-layout"' + (iv.fold ? " data-fold" : "") + '><article class="rep" aria-labelledby="iv-dr-h">' +
           '<header class="rep-head"><h2 id="iv-dr-h">' + esc(R.title) + '</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
@@ -1621,21 +1698,27 @@
           '<div class="rep-scale" aria-hidden="true">' + BANDS.slice(1).map(function (b, i) { return "<span" + (i + 1 === tb ? ' data-on data-band="' + tb + '"' : "") + ">" + b + "</span>"; }).join("") + "</div>" +
           '<p class="sdr-bar">' + esc(R.barLine) + "</p></div>" +
           '<section class="rep-sec rep-sumsec"><h3>Summary</h3><p class="rep-lead">' + esc(R.summary || "No summary came back for this attempt.") + "</p></section></div>" +
-          (R.png ? '<section class="rep-sec sdr-fig"><h3>Your design</h3><figure><button type="button" class="sdr-zoom" id="sdr-zoom" aria-haspopup="dialog" aria-label="Open your diagram full size"><img src="' + R.png + '" alt="Your diagram, as you submitted it"></button>' +
-            "<figcaption>" + esc(R.figLine) + "</figcaption></figure></section>"
-            : '<section class="rep-sec sdr-fig"><h3>Your design</h3><p class="pr-hint">No diagram was drawn for this attempt.</p></section>') +
+          '<section class="rep-sec"><div class="sdr-head"><h3>Your design</h3>' + (R.diagram ? badge(R.diagram.score) : "") + '</div><div class="sdr-design">' +
+          (R.png ? '<figure class="sdr-fig"><button type="button" class="sdr-zoom" id="sdr-zoom" aria-haspopup="dialog" aria-label="Open your diagram full size"><img src="' + R.png + '" alt="Your diagram, as you submitted it"></button>' +
+            "<figcaption>" + esc(R.figLine) + "</figcaption></figure>" : '<p class="pr-hint">No diagram was drawn for this attempt.</p>') +
+          '<div class="sdr-dreview">' + (R.diagram
+            ? pts([["worked", "What works", R.diagram.worked], ["improve", "What\u2019s missing", R.diagram.missing], ["strong", "To make it clearer, add", R.diagram.add]])
+            : '<p class="pr-hint">The drawing wasn\u2019t reviewed on its own this time.</p>') + "</div></div></section>" +
           '<section class="rep-sec"><h3>What the two critics said</h3><div class="sdr-critics">' + critic({ who: "Systems design expert", v: R.critics.systems }) + critic({ who: "Senior FDE", v: R.critics.fde }) + "</div></section>" +
-          '<div class="rep-four"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
+          '<div class="rep-four sdr-four"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
           '<section class="rep-sec"><h3>Focus areas</h3><ul class="rep-list">' + list(R.focus) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Questions you could have asked</h3><ul class="rep-list">' + list(R.missed) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Next time</h3><ul class="rep-list">' + list(R.next) + "</ul></section></div>" +
+          '<section class="rep-sec"><h3>Next time</h3><ul class="rep-list">' + list(R.next) + "</ul></section>" +
           '<section class="rep-sec"><h3>Scores by area</h3><ol class="rep-rows sdr-rows">' + R.dims.map(function (d) {
-            return '<li><span data-band="' + band(d.score) + '"><span class="rep-row-t"><b>' + esc(d.label) + "</b> \u00b7 " + esc(d.weight) + "</span>" + badge(d.score) + "</span></li>";
-          }).join("") + "</ol>" + (R.timeNote ? '<p class="rep-note">' + esc(R.timeNote) + "</p>" : "") + "</section>" +
+            return '<li><span data-band="' + band(d.score) + '"><span class="rep-row-t"><b>' + esc(d.label) + '</b><span class="sdr-w"> \u00b7 ' + esc(d.weight) + "</span></span>" + badge(d.score) + "</span></li>";
+          }).join("") + "</ol>" + (R.timeNote ? '<p class="rep-note">' + esc(R.timeNote) + "</p>" : "") + "</section></div>" +
           '<section class="rep-sec rep-notes"><div class="rep-notes-h"><h3>The follow-ups</h3></div>' + (R.adaptNote ? '<p class="rep-lead sdr-adapt">' + esc(R.adaptNote) + "</p>" : "") +
           (R.fu.length ? '<div class="rep-cards">' + R.fu.map(fcard).join("") + "</div>" : '<p class="pr-hint">No follow-ups this time.</p>') + "</section>" +
-          '<section class="rep-sec"><h3>Scoping with the client</h3>' + (R.convo.length ? '<ol class="sdr-convo">' + R.convo.map(function (t) { return "<li><p>" + esc(t.q) + "</p>" + (t.a ? '<p class="sdr-a">' + esc(t.a) + "</p>" : "") + "</li>"; }).join("") + "</ol>"
-            : '<p class="pr-hint">You didn\u2019t ask the client anything before designing. Scoping is a fifth of the score.</p>') + "</section></article>" +
+          '<section class="rep-sec"><h3>Scoping with the client</h3><div class="sdr-scope"><div><h4>Your questions</h4>' + (R.convo.length ? '<ol class="sdr-convo">' + R.convo.map(function (t) {
+              return "<li" + (t.score != null ? ' data-band="' + band(t.score) + '"' : "") + '><div class="sdr-qh"><p class="sdr-q">' + esc(t.q) + "</p>" + (t.score != null ? badge(t.score) : "") + "</div>" +
+                (t.a ? '<p class="sdr-a">Client: ' + esc(t.a) + "</p>" : "") + (t.note ? '<p class="sdr-note">' + esc(t.note) + "</p>" : "") + "</li>";
+            }).join("") + "</ol>" : '<p class="pr-hint">You didn\u2019t ask the client anything before designing. Scoping is a fifth of the score.</p>') +
+          "</div><div><h4>Questions that would have added more value</h4>" + (R.better.length ? '<ol class="sdr-better">' + R.better.map(function (q) { return "<li><p>" + esc(q.q) + "</p>" + (q.why ? '<p class="sdr-a">' + esc(q.why) + "</p>" : "") + "</li>"; }).join("") + "</ol>"
+            : '<p class="pr-hint">None this time.</p>') + "</div></div></section></article>" +
           '<aside class="rep-dock" aria-labelledby="sdr-dock-h"><div class="rep-dock-in"><div class="rep-dock-top"><h3 id="sdr-dock-h">Your report</h3>' +
           '<button type="button" class="ivp-fold" id="sdr-fold" aria-expanded="' + !iv.fold + '" aria-controls="sdr-dock-body" aria-label="' + (iv.fold ? "Expand" : "Collapse") + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
           '<div class="rep-dock-body" id="sdr-dock-body"><p class="pr-hint">Your trainer can see this report. Save it as a PDF to keep your own copy.</p>' +
