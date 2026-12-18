@@ -42,7 +42,7 @@ test('there are lesson weeks to export', () => {
 });
 
 for (const week of WEEKS) {
-  test('week ' + week + ' export names no client, person or record id', () => {
+  test('AC-QC-1: week ' + week + ' export names no client, person or record id', () => {
     const r = exportWeek(week);
     assert.ok(r.md.length > 5000, 'export looks empty');
     assert.deepEqual(core.leaks(r.md, r.terms), []);
@@ -53,7 +53,7 @@ for (const week of WEEKS) {
     assert.deepEqual(ids.filter((x) => x !== 'EXAMPLE-ID'), []);
   });
 
-  test('week ' + week + ' export keeps every day and leaves out answers', () => {
+  test('AC-QC-2: week ' + week + ' export keeps every day and leaves out answers', () => {
     const r = exportWeek(week);
     for (const d of [1, 2, 3, 4, 5]) assert.match(r.md, new RegExp('^## Day ' + d + ':', 'm'));
     assert.match(r.md, /^# FDE program, Week /m);
@@ -64,7 +64,7 @@ for (const week of WEEKS) {
   });
 }
 
-test('the scrubber catches a client name and an id that slip through', () => {
+test('AC-QC-1: the scrubber catches a client name and an id that slip through', () => {
   const terms = core.BASE_TERMS.concat(core.dataTerms(DATA));
   const out = core.scrub('Kwame at Juniper Vale opened JVM-HO-22118.', terms);
   assert.equal(out.left, 3);
@@ -72,7 +72,7 @@ test('the scrubber catches a client name and an id that slip through', () => {
   assert.doesNotMatch(out.md, /Kwame|Juniper|JVM/);
 });
 
-test('the export button and its code load only for a QC login on a lesson page', () => {
+test('AC-QC-3: the export button and its code load only for a QC login on a lesson page', () => {
   const ow = read('next/open-weeks.js');
   assert.match(ow, /role\(\) !== "qc"/);
   assert.match(ow, /qc-export-core\.js/);
@@ -82,7 +82,7 @@ test('the export button and its code load only for a QC login on a lesson page',
   assert.doesNotMatch(btn, /method:\s*"POST"/, 'the export sends nothing to the server');
 });
 
-test('a QC login sees lessons and client briefs only, and does nothing', () => {
+test('AC-QC-4: a QC login sees lessons and client briefs only, and does nothing', () => {
   const nav = read('next/topnav.js');
   assert.match(nav, /isQC\(\)/);
   assert.match(read('next/practice.js'), /The practice interview is for learners/);
@@ -94,7 +94,7 @@ test('a QC login sees lessons and client briefs only, and does nothing', () => {
   assert.match(read('assets/js/auth.js'), /QC, view only/);
 });
 
-test('the desk can add a QC login and switch one, keeping the same login id', () => {
+test('AC-QC-5: the desk can add a QC login and switch one, keeping the same login id', () => {
   const html = read('next/trainer.html');
   assert.match(html, /<option value="qc">QC auditor/);
   assert.match(html, /<option value="qc">QC, view only<\/option>/);
