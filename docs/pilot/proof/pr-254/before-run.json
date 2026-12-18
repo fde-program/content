@@ -1,0 +1,111 @@
+{
+  "tag": "before",
+  "root": "main checkout",
+  "report": [
+    {
+      "run": "desktop-dark",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 300,
+          "scrollW": 760,
+          "clientW": 299,
+          "overflowX": true
+        },
+        "card": {
+          "left": 1153,
+          "right": 1428
+        },
+        "rows": [
+          {
+            "rowRight": 1901,
+            "btnRight": 1901,
+            "btnInsideCard": false
+          },
+          {
+            "rowRight": 1901,
+            "btnRight": 1901,
+            "btnInsideCard": false
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 461,
+      "errors": [],
+      "shot": "before-desktop-dark.png"
+    },
+    {
+      "run": "desktop-light",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 300,
+          "scrollW": 760,
+          "clientW": 299,
+          "overflowX": true
+        },
+        "card": {
+          "left": 1153,
+          "right": 1428
+        },
+        "rows": [
+          {
+            "rowRight": 1901,
+            "btnRight": 1901,
+            "btnInsideCard": false
+          },
+          {
+            "rowRight": 1901,
+            "btnRight": 1901,
+            "btnInsideCard": false
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 461,
+      "errors": [],
+      "shot": "before-desktop-light.png"
+    },
+    {
+      "run": "phone-dark",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 390,
+          "scrollW": 760,
+          "clientW": 390,
+          "overflowX": true
+        },
+        "card": {
+          "left": 12,
+          "right": 378
+        },
+        "rows": [
+          {
+            "rowRight": 760,
+            "btnRight": 760,
+            "btnInsideCard": false
+          },
+          {
+            "rowRight": 760,
+            "btnRight": 760,
+            "btnInsideCard": false
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 370,
+      "errors": [],
+      "shot": "before-phone-dark.png"
+    }
+  ],
+  "workerHits": [
+    "POST /uprog/get",
+    "GET /leads/state",
+    "GET /leads/unread",
+    "GET /me/codex-review",
+    "GET /notifications",
+    "GET /notifications/banners",
+    "GET /me/progress"
+  ]
+}
