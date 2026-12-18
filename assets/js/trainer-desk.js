@@ -616,6 +616,14 @@
       '<p class="dk-muted">A percent is chapters reached plus checks answered. 80% or more counts as finished for pace. The site keeps which days were opened and how far in, not when or for how long.</p>';
   }
 
+  /* View as learner (Charles, Dec 18: "let's definitely do a read-only view for sure. That way I can just see what
+     they visually see. But I can't like truly interact."). Opens their client page in a new tab in preview mode
+     (next/learner-preview.js): read only, chat text hidden, one audit line per view on the server. Not for a
+     trainer login or a login-only row, and only for a well-formed learner id. */
+  function previewLinkHTML(l, acc) {
+    if (!l || l.role === "trainer" || (acc && acc.only) || !/^[0-9a-f]{32}$/.test(String(l.id || ""))) return "";
+    return '<a class="btn secondary btn-sm ld-preview" href="client-lead.html?preview=' + l.id + '" target="_blank" rel="noopener">View as learner</a>';
+  }
   function learnerHTML(l, p, tab, hasLead, acc) {
     acc = acc || { reset: false, move: false, rollback: l.role !== "trainer", only: !!l._loginOnly };
     // Tabs per learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
@@ -676,7 +684,7 @@
     var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
       esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
     return '<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + sub + '</p></div>' +
-      '<div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
+      '<div class="ld-acts">' + previewLinkHTML(l, acc) + '<button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
       '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
       (acc.only ? "" : panel("overview", overview) + panel("work", work)) +
       panel("access", accessHTML(l, acc) + eraseBlockHTML(l)) +
