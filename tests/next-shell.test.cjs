@@ -366,12 +366,14 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
-    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift"].includes(tok)) continue; // set by the page itself
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js)
     assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
   }
   // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
   assert.match(lcss, /@media \(min-width: 768px\) \{\s*\.sim-ws \{ grid-template-columns: 280px minmax\(0, 1fr\); \}/);
-  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: 288px minmax\(0, 1fr\) 300px; \}/);
+  // Dec 18 (Charles approved the movable workspace): the learner can resize the two side columns; 288px and 300px stay the
+  // usual widths when nothing is set (tests/next-client-layout.test.cjs pins the rest).
+  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: var\(--ws-rail, 288px\) minmax\(0, 1fr\) var\(--ws-side, 300px\); \}/);
   assert.match(lcss, /@container \(min-width: 640px\)/, "mail list and reading pane side by side when there is room");
   assert.match(lcss, /prefers-reduced-motion/);
   assert.match(lcss, /forced-colors/);

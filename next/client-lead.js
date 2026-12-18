@@ -59,7 +59,11 @@
     pen: '<path d="M4 16l1-4 8.5-8.5 3 3L8 15z" /><path d="M11.5 5.5l3 3" />',
     x: '<path d="M5 5l10 10M15 5L5 15" />',
     inbox: '<path d="M3 11h4l1.5 2h3L13 11h4" /><path d="M5 5h10l2 6v5H3v-5z" />',
-    sent: '<path d="M3 10l14-6-5 13-2.5-5.5z" /><path d="M9.5 11.5L17 4" />'
+    sent: '<path d="M3 10l14-6-5 13-2.5-5.5z" /><path d="M9.5 11.5L17 4" />',
+    // the workspace layout (client-layout.js): fold, move, hide and show a column
+    chev: '<path d="M5 7.5l5 5 5-5" />',
+    grip: '<circle cx="7.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="15" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="15" r="1.2" fill="currentColor" stroke="none" />',
+    fwd: '<path d="M7.5 4l6 6-6 6" />'
   };
   var NOTE = { stop: ["Refused, now on record", I.stop], cited: ["Decision on record", I.rec], agreed: ["Agreed, on record", I.check], backlog: ["Backlogged, on record", I.box], email: ["Email", I.mail] };
   var IC = {
@@ -330,7 +334,7 @@
   /* ======================================================================== the rail (sim.js 387-457) */
   function focusKey(el) {
     if (!el || !el.getAttribute) return null;
-    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-pin", "data-notes", "data-go"];
+    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-pin", "data-notes", "data-go", "data-fold", "data-grip", "data-side-hide", "data-side-show", "data-layout-reset"];
     for (var i = 0; i < attrs.length; i++) if (el.hasAttribute(attrs[i])) return "[" + attrs[i] + (el.getAttribute(attrs[i]) ? '="' + String(el.getAttribute(attrs[i])).replace(/"/g, "") + '"' : "") + "]";
     var m = el.closest && el.closest(".sim-msg");
     if (m) {
@@ -745,7 +749,7 @@
   }
 
   /* ======================================================================== the notes column (sim.js 963-1010) */
-  function drawSideSafe() { keep(side, drawSide); }
+  function drawSideSafe() { if (LAY() && LAY().hold()) return; keep(side, drawSide); }
   // Who approves this week\u2019s tickets: /leads/state ticketsBy (fde-backend), else the lead (Week 1, Dana).
   function ticketsByName(l) { return (S.data && typeof S.data.ticketsBy === "string" && S.data.ticketsBy) || l.name; }
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
@@ -774,18 +778,39 @@
       return { key: x[0], label: x[1], at: x[2], s: s };
     });
   }
+  /* The learner's own layout (client-layout.js, Charles, Dec 18: "allow the chat sections to be draggable &
+     collapsible"): each notes card has a fold button on its title and a grip that moves it; the order and folds live
+     in this browser only. Without client-layout.js the cards keep their usual order and open state. */
+  function LAY() { return root.FDE_CLIENT_LAYOUT || null; }
+  function folded(id) { return LAY() ? LAY().folded(id) : id === "people"; }
+  function arranged(items) { return LAY() ? LAY().arrange(items) : items.map(function (x) { return x.node; }); }
+  function foldBtn(id, label, sum) {
+    var f = folded(id);
+    return h("button", { type: "button", class: "nc-fold", "data-fold": id, "aria-expanded": String(!f), "aria-controls": "nc-b-" + id },
+      [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: label }), sum ? h("span", { class: "nc-sum num", text: sum }) : null]);
+  }
+  function grip(key, label) {
+    return h("button", { type: "button", class: "nc-grip", "data-grip": key, "aria-label": "Move " + label + ". Up and down arrow keys move it; you can also drag it.", title: "Drag to move" }, ico(I.grip, "sim-ico"));
+  }
   // Code review: codex-review.js fills #pg-codex (open pull requests in the learner's fork, Ask Codex once a day, the
   // week's final review). The node is built once and moved into each redraw, so what the script drew stays. Until a
   // pull request is open (or reviews aren't switched on), only the one line shows (client-lead.css .sim-cx).
   var cxBox = null, cxBooted = false;
   function codexBox() {
     if (cxBox) return cxBox;
-    cxBox = h("div", { class: "sim-cx" }, [
-      h("p", { class: "sim-cx-line" }, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]),
+    var f = folded("codex");
+    cxBox = h("div", { class: "sim-cx nc", "data-card": "codex", "data-name": "Codex review" }, [
+      h("p", { class: "sim-cx-line" }, [h("span", null, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]), grip("codex-line", "Codex review")]),
       h("section", { class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true }, [
-        h("div", { class: "wl-top" }, [h("h4", { id: "pg-codex-h", text: "Codex review" }), h("span", { class: "wst", id: "pg-codex-state" })]),
-        h("ul", { class: "cx-l", id: "pg-codex-list" }),
-        h("p", { class: "sim-small", id: "pg-codex-note" })
+        h("div", { class: "wl-top nc-head" }, [
+          h("h4", { id: "pg-codex-h" }, h("button", { type: "button", class: "nc-fold", "data-fold": "codex", "aria-expanded": String(!f), "aria-controls": "nc-b-codex" }, [
+            ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "Codex review" }), h("span", { class: "wst nc-sum", id: "pg-codex-state" })])),
+          grip("codex", "Codex review")
+        ]),
+        h("div", { class: "nc-body", id: "nc-b-codex", hidden: f }, [
+          h("ul", { class: "cx-l", id: "pg-codex-list" }),
+          h("p", { class: "sim-small", id: "pg-codex-note" })
+        ])
       ])
     ]);
     return cxBox;
@@ -801,11 +826,14 @@
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     var tix = cur ? ticketRows(S.data) : [], okN = tix.filter(function (x) { return x.verdict === "approved"; }).length;
-    fill(side, [
-      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" })]),
-      cur ? codexBox() : null,
-      cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-tix-h" }, [
-        h("h4", { id: "sim-tix-h" }, ["Tickets ", tix.length ? h("span", { class: "num", text: okN + " of " + tix.length + " approved" }) : null]),
+    var fT = folded("tickets"), fD = folded("decisions");
+    // The usual order (Charles, Dec 9): Codex review, Tickets, Decisions and questions, People; a learner's own order
+    // from client-layout.js comes first.
+    var cards = [
+      { id: "codex", node: cur ? codexBox() : null },
+      { id: "tickets", node: cur ? h("section", { class: "sim-card nc", "data-card": "tickets", "data-name": "Tickets", "aria-labelledby": "sim-tix-h" }, [
+        h("div", { class: "nc-head" }, [h("h4", { id: "sim-tix-h" }, foldBtn("tickets", "Tickets", tix.length ? okN + " of " + tix.length + " approved" : "")), grip("tickets", "Tickets")]),
+        h("div", { class: "nc-body", id: "nc-b-tickets", hidden: fT }, [
         h("ol", { class: "sim-steps sim-dl", "aria-label": "Deadlines" }, deadlines(r, who, Date.now()).map(function (x) {
           return h("li", { "data-s": x.s }, [h("b", { text: x.label }), h("span", { class: "num", text: shortDay(x.at) }), x.s === "now" ? vh(", now") : null]);
         })),
@@ -819,20 +847,26 @@
         })) : h("p", { class: "sim-empty", text: "No tickets yet. Put one markdown file per ticket under docs/tickets/ in your fork." }),
         h("p", { class: "sim-small", text: "Email " + who + " the link to docs/tickets/ in your fork, or a fixed ticket. The reply updates this list." }),
         h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email " + who }))
-      ]) : null,
-      h("section", { class: "sim-card", "aria-labelledby": "sim-dq-h" }, [
-        h("h4", { id: "sim-dq-h" }, ["Decisions and questions ", h("span", { class: "num", text: decs.length + Math.min(qs.length, 3) })]),
+      ])]) : null },
+      { id: "decisions", node: h("section", { class: "sim-card nc", "data-card": "decisions", "data-name": "Decisions and questions", "aria-labelledby": "sim-dq-h" }, [
+        h("div", { class: "nc-head" }, [h("h4", { id: "sim-dq-h" }, foldBtn("decisions", "Decisions and questions", String(decs.length + Math.min(qs.length, 3)))), grip("decisions", "Decisions and questions")]),
+        h("div", { class: "nc-body", id: "nc-b-decisions", hidden: fD }, [
         decs.length ? h("ol", { class: "sim-decs" }, decs.map(function (d) {
           var dc = decisionOf(d.decision);
           return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: fmtWhen(d.at) })]);
         })) : null,
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
           : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by Monday?" })
-      ]),
-      h("details", { class: "sim-card sim-people", id: "sim-people" }, [
-        h("summary", null, ["People on this project ", h("span", { class: "num", text: "1" })]),
+      ])]) },
+      { id: "people", node: h("details", { class: "sim-card sim-people nc", id: "sim-people", "data-card": "people", "data-name": "People on this project", open: !folded("people") }, [
+        h("summary", null, [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "People on this project" }), h("span", { class: "num", text: "1" }), grip("people", "People on this project")]),
         h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope and questions by chat or email. Tickets are approved by email." })])]))
-      ]),
+      ]) }
+    ];
+    fill(side, [
+      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" }),
+        h("button", { type: "button", class: "icon-btn ws-hide", "data-side-hide": true, "aria-label": "Hide notes", title: "Hide notes" }, ico(I.fwd))]),
+      arranged(cards),
       h("div", { class: "sim-foot" }, [
         cur ? h("details", { class: "sim-flag" }, [
           h("summary", { text: "Show this conversation to your trainer" }),
@@ -842,8 +876,10 @@
           h("p", { class: "sim-status", id: "sim-flag-status", role: "status" })
         ]) : null,
         h("a", { class: "linkish", href: "atlas.html#at-mindset", text: "The FDE mindset, in the Atlas" }),
-        h("p", { class: "sim-small", text: "The client lead is played by AI. Your trainer can read these conversations." })
-      ])
+        h("p", { class: "sim-small", text: "The client lead is played by AI. Your trainer can read these conversations." }),
+        LAY() ? h("button", { type: "button", class: "linkish nc-reset", "data-layout-reset": true, text: "Reset the layout" }) : null
+      ]),
+      h("div", { class: "ws-strip" }, [h("button", { type: "button", class: "icon-btn", "data-side-show": true, "aria-label": "Show notes", title: "Show notes" }, ico(I.back)), h("span", { "aria-hidden": "true", text: "Notes" })])
     ]);
     if (cur) bootCodex();
   }
@@ -1526,12 +1562,16 @@
     S.sel = ow.indexOf(S.want) >= 0 ? S.want : Math.max.apply(null, ow);
     ws.replaceChildren(
       h("nav", { class: "sim-rail", "aria-labelledby": "sim-rail-h" }, [h("h3", { class: "vh", id: "sim-rail-h", text: "Conversations and email" }),
-        h("div", { class: "sim-switch", role: "group", "aria-label": "Workspace view" }), h("div", { class: "sim-list", id: "sim-list" })]),
+        h("div", { class: "sim-rail-top" }, [h("div", { class: "sim-switch", role: "group", "aria-label": "Workspace view" }),
+          h("button", { type: "button", class: "icon-btn ws-hide", "data-rail-hide": true, "aria-label": "Hide conversations", title: "Hide conversations" }, ico(I.back))]),
+        h("div", { class: "sim-list", id: "sim-list" }),
+        h("div", { class: "ws-strip" }, [h("button", { type: "button", class: "icon-btn", "data-rail-show": true, "aria-label": "Show conversations", title: "Show conversations" }, ico(I.fwd)), h("span", { "aria-hidden": "true", text: "Conversations" })])]),
       h("section", { class: "sim-main", id: "sim-main", "aria-labelledby": "sim-main-h" }),
       h("aside", { class: "sim-side", id: "sim-side", "aria-labelledby": "sim-side-h" })
     );
     rail = $(".sim-rail", ws); sw = $(".sim-switch", ws); list = $("#sim-list"); main = $("#sim-main"); side = $("#sim-side"); live = $("#sim-live");
     wire();
+    if (LAY()) LAY().mount(ws, { say: say, redraw: drawSideSafe });
     Notify.init();
     Bar.init();
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
