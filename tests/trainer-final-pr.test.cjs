@@ -469,7 +469,7 @@ test('AC-FPR-CXS: the trainer can start the final Codex review, with "Also score
   assert.match(src, /"&now=1"/);
 });
 
-test('AC-FPR-NOW: Score now starts round 1 on its own while scoring waits on 2 PM or a fix, after a confirm (Charles, Dec 18)', async () => {
+test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on 2 PM or a fix, after a confirm (Charles, Dec 18)', async () => {
   const wait = (waitingOn, over) => panel(Object.assign({ questions: null, quality: null, run: { round: 1, roundsUsed: 0, open: false, waitingOn } }, over || {}));
   // Shown only where the backend allows ?now=1: waiting on the cutoff or a fix, nothing scored yet.
   assert.equal(T.canScoreNow(wait('cutoff')), true);
@@ -484,12 +484,12 @@ test('AC-FPR-NOW: Score now starts round 1 on its own while scoring waits on 2 P
   assert.equal(T.canScoreNow(wait('cutoff', { view: 'dev', devPr: { number: 3, state: 'open' } })), false, 'never on a PR into dev');
   // Where it sits: under the code quality note, inside the scores section that a scoring run redraws.
   const h = T.blockHTML(wait('cutoff'), 1);
-  assert.match(h, /<section class="fp-sec fp-qa"><div class="hrow"><h3>Code quality<\/h3>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score now<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
+  assert.match(h, /<section class="fp-sec fp-qa"><div class="hrow"><h3>Code quality<\/h3>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score this PR<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
   assert.doesNotMatch(T.blockHTML(panel(), 1), /data-fp-now/);
   // The confirm says what it does and what it uses.
   assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked.</p>');
   assert.match(T.scoreNowConfirm(wait('fix')), /before their fix for Codex’s findings,/);
-  // Pressing: Score now -> confirm -> Back puts the button back with no call; Score now -> confirm -> Score now posts once with now=1.
+  // Pressing: Score this PR -> confirm -> Back puts the button back with no call; Score this PR -> confirm -> Score this PR posts once with now=1.
   const el = () => ({ hidden: false, disabled: false, innerHTML: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
   const go = el(), post = el(), back = el(), conf = Object.assign(el(), { hidden: true }), qa = el();
   conf.querySelector = (s) => (s === '[data-fp-now-post]' ? post : s === '[data-fp-now-back]' ? back : null);
@@ -502,7 +502,7 @@ test('AC-FPR-NOW: Score now starts round 1 on its own while scoring waits on 2 P
   T.wireScoreNow(box, { id: 'abc' }, api, d, '?id=abc&week=');
   go.click();
   assert.equal(go.hidden, true); assert.equal(conf.hidden, false);
-  assert.match(conf.innerHTML, /data-fp-now-post>Score now<\/button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back<\/button>/);
+  assert.match(conf.innerHTML, /data-fp-now-post>Score this PR<\/button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back<\/button>/);
   back.click();
   assert.equal(go.hidden, false); assert.equal(conf.hidden, true); assert.equal(calls.length, 0, 'Back sends nothing');
   go.click(); post.click();

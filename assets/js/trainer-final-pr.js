@@ -965,7 +965,7 @@
       if (to && !to.disabled) to.focus(); else if (ln) { ln.tabIndex = -1; ln.focus(); }
     });
   }
-  /* Score now (Charles, Dec 18: "I want to be able to like do that ahead of time"). The scoring run waits for
+  /* Score this PR (Charles, Dec 18: "I want to be able to like do that ahead of time"). The scoring run waits for
      2 PM Friday or Codex's fix; this starts round 1 now, on its own, without touching Codex (backend
      /trainer/learner/final-pr/questions?now=1, which allows it only while waiting on the cutoff or a fix and
      only before any scoring this week). It shows only in that same state, so the backend's rule decides. */
@@ -977,13 +977,13 @@
   }
   function scoreNowHTML(d) {
     if (!canScoreNow(d)) return "";
-    return '<div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score now</button>' +
+    return '<div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score this PR</button>' +
       '<div class="conf" data-fp-now-confirm hidden></div></div>';
   }
   function scoreNowConfirm(d) {
     var wait = d.run && d.run.waitingOn === "fix" ? "before their fix for Codex’s findings" : "before 2 PM Friday and any Codex fixes";
     return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked.</p>" +
-      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-fp-now-post>Score now</button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back</button></div>';
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-fp-now-post>Score this PR</button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back</button></div>';
   }
   function wireScoreNow(box, l, api, d, q) {
     var wrap = box.querySelector("[data-fp-now]");
