@@ -76,7 +76,8 @@ test("NOTES-7: Code review uses codex-review.js on #pg-codex, one line until a p
   assert.equal((src.match(/text: "Codex review"/g) || []).length, 2);
   assert.doesNotMatch(src, /text: "Code review"/);
   assert.match(src, /root\.FDE_CODEX_REVIEW\.boot\(\);/);
-  assert.match(css, /\.sim-cx:has\(\.cx-row\) \.sim-cx-line, \.sim-cx:not\(:has\(\.cx-row\)\) #pg-codex \{ display: none; \}/);
+  // Dec 18: a message from codex-review.js (data-cx="note") shows in place of the one line, so a reason isn't hidden.
+  assert.match(css, /\.sim-cx:has\(\.cx-row, #pg-codex\[data-cx="note"\]\) \.sim-cx-line, \.sim-cx:not\(:has\(\.cx-row, #pg-codex\[data-cx="note"\]\)\) #pg-codex \{ display: none; \}/);
   const html = read("next/client-lead.html");
   const a = html.indexOf('<script src="codex-review.js"></script>'), b = html.indexOf('<script src="client-lead.js"></script>');
   assert.ok(a > 0 && a < b, "codex-review.js loads before client-lead.js, so it waits for the column to boot it");

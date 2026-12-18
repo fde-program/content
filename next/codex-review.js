@@ -24,6 +24,7 @@
     token_refused: "GitHub refused the request. Your trainer has been told.",
     rate_limited: "GitHub is busy. Try again in a few minutes."
   };
+  var LOAD_FAIL = "Codex review couldn't load just now. Reload the page to try again.";
   var GH = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#[A-Za-z0-9_-]+)?$/;
 
   function el(tag, cls, text) { var n = D.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -86,18 +87,25 @@
     box.hidden = false;
   }
 
+  // A message with no pull request rows (a reason from the backend, or a load that failed). data-cx="note" tells the
+  // client page's notes column to show the card with this message instead of its one "Open a pull request" line,
+  // which read as if nothing was open (Charles, Dec 18: Taj saw no button on the client tab).
+  function noteOnly(box, text) {
+    D.getElementById("pg-codex-state").textContent = "";
+    D.getElementById("pg-codex-list").textContent = "";
+    D.getElementById("pg-codex-note").textContent = text;
+    box.setAttribute("data-cx", "note");
+    box.hidden = false;
+  }
+
   async function load(box) {
     var r = await call("GET");
-    if (!r || r.status === 404 || !r.body || !r.body.ok) { box.hidden = true; return null; }
+    if (!r || r.status === 404 || r.status === 401) { box.hidden = true; return null; }
+    if (!r.body || !r.body.ok) { noteOnly(box, LOAD_FAIL); return null; }
     var s = r.body;
     if (!s.configured || s.reason === "not_read") { box.hidden = true; return null; }
-    if (s.reason) {
-      D.getElementById("pg-codex-state").textContent = "";
-      D.getElementById("pg-codex-list").textContent = "";
-      D.getElementById("pg-codex-note").textContent = REASON[s.reason] || "Your fork couldn't be read just now.";
-      box.hidden = false;
-      return s;
-    }
+    if (s.reason) { noteOnly(box, REASON[s.reason] || "Your fork couldn't be read just now."); return s; }
+    box.removeAttribute("data-cx");
     draw(box, s);
     return s;
   }
@@ -125,7 +133,7 @@
     load(box);
   }
 
-  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, REASON: REASON, FAIL: FAIL, GH: GH } };
+  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, REASON: REASON, FAIL: FAIL, GH: GH, LOAD_FAIL: LOAD_FAIL } };
   if (D && D.getElementById && D.getElementById("pg-codex")) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
   }
