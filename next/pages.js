@@ -73,7 +73,7 @@ window.PAGES = [
     when: "", purpose: "Practise with a local, scripted technical lead and stakeholder inbox for Juniper Vale and Morrowfield, with formative coaching. Not graded." },
   { file: "news.html", group: "News", title: "News: the weekly AI market brief", need: "",
     when: "Weekly", purpose: "What changed in AI tools, practice and compliance this week, and which lessons it touches." },
-  { file: "ai-interview.html", group: "Interview prep", title: "AI interview", need: "",
+  { file: "ai-interview.html", group: "Interview prep", title: "Simulated practice", need: "",
     when: "Weekly", purpose: "Spoken interview practice and system design reps, scored by AI critics." },
   { file: "coding-prep.html", group: "Interview prep", title: "Coding challenge prep", need: "",
     when: "", purpose: "Tiered modules to clear the coding-screen bar: read, watch, solve the essentials, then the reps." },

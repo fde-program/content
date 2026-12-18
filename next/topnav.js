@@ -25,7 +25,7 @@
       ["Persona communications", "persona-communications.html", "Practise talking to each kind of stakeholder"]
     ] },
     { h: "Interview prep", items: [
-      ["AI interview", "ai-interview.html", "Interview and system design practice"],
+      ["Simulated practice", "ai-interview.html", "Interview and system design practice"],
       ["System design", "system-design.html", "The weekly design challenge"],
       ["Coding prep", "coding-prep.html", "Practice problems for the coding round"],
       ["Cloud paths and certifications", "certifications.html", "Which certifications fit your path"]
