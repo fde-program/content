@@ -1,0 +1,34 @@
+import { chromium } from "/tmp/shotkit/node_modules/playwright-core/index.mjs";
+import chromiumPkg from "/tmp/shotkit/node_modules/@sparticuz/chromium/build/index.js";
+const base = process.argv[2], out = process.argv[3];
+const exe = await chromiumPkg.executablePath();
+const browser = await chromium.launch({ executablePath: exe, args: chromiumPkg.args.filter((a) => !a.startsWith("--single-process")), headless: true });
+const errors = [];
+const runs = [
+  { name: "desktop-light", vp: { width: 1440, height: 1000 }, theme: "light" },
+  { name: "desktop-dark", vp: { width: 1440, height: 1000 }, theme: "dark" },
+  { name: "phone-light", vp: { width: 390, height: 844 }, theme: "light", mobile: true },
+  { name: "phone-dark", vp: { width: 390, height: 844 }, theme: "dark", mobile: true },
+];
+const results = [];
+for (const r of runs) {
+  const ctx = await browser.newContext({ viewport: r.vp, deviceScaleFactor: 2, isMobile: !!r.mobile, hasTouch: !!r.mobile });
+  const page = await ctx.newPage();
+  page.on("console", (m) => { if (m.type() === "error") errors.push(r.name + ": " + m.text()); });
+  page.on("pageerror", (e) => errors.push(r.name + ": " + e.message));
+  await page.goto(`${base}/harness.html?theme=${r.theme}`);
+  await page.waitForFunction(() => window.__ready && document.querySelector("#dk-tries .tries li"));
+  const blk = page.locator("#dk-tries");
+  await blk.scrollIntoViewIfNeeded();
+  await blk.screenshot({ path: `${out}/${r.name}-before.png` });
+  await page.getByRole("button", { name: "Add a system design try for Avery Example" }).click();
+  await page.waitForFunction(() => /Added\./.test(document.querySelector("#dk-tries-msg")?.textContent || ""));
+  await blk.screenshot({ path: `${out}/${r.name}-after.png` });
+  if (r.name === "desktop-light") await page.screenshot({ path: `${out}/${r.name}-panel.png`, fullPage: true });
+  const box = await page.getByRole("button", { name: /Add a mock interview try/ }).boundingBox();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  results.push({ run: r.name, rows: await page.locator("#dk-tries .tries li").allInnerTexts(), msg: await page.locator("#dk-tries-msg").innerText(), buttonHeight: box && box.height, pageOverflowsX: overflow });
+  await ctx.close();
+}
+await browser.close();
+console.log(JSON.stringify({ results, errors }, null, 1));

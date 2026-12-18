@@ -1,0 +1,45 @@
+{
+ "results": [
+  {
+   "run": "desktop-light",
+   "rows": [
+    "Mock interview 2 of 4 used, 2 left\nAdd a try",
+    "System design 1 of 2 used (1 added), 1 left\nAdd a try"
+   ],
+   "msg": "Added. Avery Example has 1 system design try left today.",
+   "buttonHeight": 36,
+   "pageOverflowsX": false
+  },
+  {
+   "run": "desktop-dark",
+   "rows": [
+    "Mock interview 2 of 4 used, 2 left\nAdd a try",
+    "System design 1 of 2 used (1 added), 1 left\nAdd a try"
+   ],
+   "msg": "Added. Avery Example has 1 system design try left today.",
+   "buttonHeight": 36,
+   "pageOverflowsX": false
+  },
+  {
+   "run": "phone-light",
+   "rows": [
+    "Mock interview 2 of 4 used, 2 left\nAdd a try",
+    "System design 1 of 2 used (1 added), 1 left\nAdd a try"
+   ],
+   "msg": "Added. Avery Example has 1 system design try left today.",
+   "buttonHeight": 36,
+   "pageOverflowsX": false
+  },
+  {
+   "run": "phone-dark",
+   "rows": [
+    "Mock interview 2 of 4 used, 2 left\nAdd a try",
+    "System design 1 of 2 used (1 added), 1 left\nAdd a try"
+   ],
+   "msg": "Added. Avery Example has 1 system design try left today.",
+   "buttonHeight": 36,
+   "pageOverflowsX": false
+  }
+ ],
+ "errors": []
+}

@@ -447,3 +447,10 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .du-row .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
 .du-row.low .n { color: var(--text); font-weight: 650; }
 @media (max-width: 600px) { .du-row { grid-template-columns: minmax(0, 1fr) 4.6rem; } .du-row .dk-sp-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Practice tries today on the learner panel's AI use tab (assets/js/trainer-ai-use.js triesHTML, Dec 18).
+   One line per practice that wraps under its button on a phone; no table, so nothing scrolls sideways. */
+.tries { list-style: none; margin: 0 0 8px; padding: 0; }
+.tries li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
+.tries li:first-child { border-top: 0; padding-top: 0; }
+.tries-n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
