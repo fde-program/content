@@ -835,10 +835,12 @@ html:not(.js) .cl-digq { pointer-events: none; }
 .sim-sign-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .sim-sign-acts .btn { min-height: 44px; }
 /* The notes column's Code review (Charles, Dec 9: at the top). codex-review.js fills #pg-codex; with no open pull
-   request row only the one line shows. Rows are spaced, not ruled; the state reads as plain muted text. */
+   request row only the one line shows, unless the script has a message (data-cx="note": a fork link to fix, a fork it
+   couldn't read, a load that failed), which shows in place of the line. Rows are spaced, not ruled; the state reads
+   as plain muted text. */
 .sim-cx-line { display: grid; gap: 2px; margin-top: 10px; padding: 10px 14px; border-radius: 16px; background: var(--surface-1); font-size: var(--t-small); }
 .sim-cx-line span { color: var(--text-muted); font-size: 12px; }
-.sim-cx:has(.cx-row) .sim-cx-line, .sim-cx:not(:has(.cx-row)) #pg-codex { display: none; }
+.sim-cx:has(.cx-row, #pg-codex[data-cx="note"]) .sim-cx-line, .sim-cx:not(:has(.cx-row, #pg-codex[data-cx="note"])) #pg-codex { display: none; }
 #pg-codex .wl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 #pg-codex .wl-top h4 { margin: 0; }
 #pg-codex .wst { color: var(--text-muted); font-size: var(--t-label); font-weight: 500; white-space: nowrap; }

@@ -776,7 +776,8 @@
   }
   // Code review: codex-review.js fills #pg-codex (open pull requests in the learner's fork, Ask Codex once a day, the
   // week's final review). The node is built once and moved into each redraw, so what the script drew stays. Until a
-  // pull request is open (or reviews aren't switched on), only the one line shows (client-lead.css .sim-cx).
+  // pull request is open (or reviews aren't switched on), only the one line shows, unless codex-review.js has a message
+  // for the learner, which shows instead (client-lead.css .sim-cx, #pg-codex[data-cx="note"]).
   var cxBox = null, cxBooted = false;
   function codexBox() {
     if (cxBox) return cxBox;

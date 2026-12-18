@@ -104,3 +104,22 @@ test("AC-CXR-UI-TR: a final review the trainer started reads 'Asked by your trai
   assert.deepEqual(tags, ["Asked by your trainer"]);
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => b.textContent), ["Ask Codex"], "no final button left");
 });
+
+test("AC-CXR-UI-7: a reason or a failed load marks the card data-cx=note, so the client tab shows it instead of its one line", async () => {
+  for (const reason of ["not_linked", "not_readable"]) {
+    const { doc } = await render({ status: 200, body: { ok: true, configured: true, reason, pulls: [] } });
+    assert.equal(doc.getElementById("pg-codex").hidden, false);
+    assert.equal(doc.getElementById("pg-codex").getAttribute("data-cx"), "note", reason);
+  }
+  for (const s of [{ status: 500, body: { ok: false } }, { status: 502, body: null }]) {
+    const { doc } = await render(s);
+    assert.equal(doc.getElementById("pg-codex").hidden, false);
+    assert.equal(doc.getElementById("pg-codex").getAttribute("data-cx"), "note");
+    assert.equal(doc.getElementById("pg-codex-note").textContent, "Codex review couldn't load just now. Reload the page to try again.");
+  }
+  const signedOut = await render({ status: 401, body: { ok: false, error: "not_signed_in" } });
+  assert.equal(signedOut.doc.getElementById("pg-codex").hidden, true, "signed out stays hidden");
+  const rows = await render({ status: 200, body: { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [PR(9, { base: "main", head: "dev", final: true })] } });
+  assert.equal(rows.doc.getElementById("pg-codex").getAttribute("data-cx"), null, "rows clear the mark");
+  assert.deepEqual(rows.doc.querySelectorAll("#pg-codex-list button").map((b) => b.textContent), ["Final review"]);
+});
