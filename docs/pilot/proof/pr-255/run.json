@@ -1,0 +1,505 @@
+{
+ "tag": "real",
+ "report": [
+  {
+   "run": "desktop-dark",
+   "steps": [
+    {
+     "step": "start",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 288,
+       "main": 852,
+       "side": 300,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "drag notes edge 120px left",
+     "ok": true,
+     "v": {
+      "rail": 288,
+      "main": 732,
+      "side": 420,
+      "dataRail": "open",
+      "dataSide": "open"
+     }
+    },
+    {
+     "step": "conversations edge: Tab-focus, ArrowLeft twice",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 764,
+       "side": 420,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "valuenow": "256"
+     }
+    },
+    {
+     "step": "fold Tickets by its title",
+     "ok": true,
+     "v": {
+      "expanded": "false",
+      "cards": [
+       "codex",
+       "tickets(folded)",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "move Decisions up with the keyboard",
+     "ok": true,
+     "v": {
+      "cards": [
+       "codex",
+       "decisions",
+       "tickets(folded)",
+       "people(folded)"
+      ],
+      "live": "Decisions and questions moved to place 2 of 4.",
+      "focus": "decisions"
+     }
+    },
+    {
+     "step": "drag Codex review to the bottom by its grip",
+     "ok": true,
+     "v": [
+      "decisions",
+      "tickets(folded)",
+      "people(folded)",
+      "codex"
+     ]
+    },
+    {
+     "step": "switch to Email and back to Chat (the notes redraw)",
+     "ok": true,
+     "v": [
+      "decisions",
+      "tickets(folded)",
+      "people(folded)",
+      "codex"
+     ]
+    },
+    {
+     "step": "hide notes with its header button",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 1136,
+       "side": 48,
+       "dataRail": "open",
+       "dataSide": "closed"
+      },
+      "focus": "Show notes"
+     }
+    },
+    {
+     "step": "hide conversations with its header button",
+     "ok": true,
+     "v": {
+      "rail": 48,
+      "main": 1344,
+      "side": 48,
+      "dataRail": "closed",
+      "dataSide": "closed"
+     }
+    },
+    {
+     "step": "reload: layout comes back",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 48,
+       "main": 1344,
+       "side": 48,
+       "dataRail": "closed",
+       "dataSide": "closed"
+      },
+      "cards": [
+       "decisions",
+       "tickets(folded)",
+       "people(folded)",
+       "codex"
+      ],
+      "stored": "{\"rail\":256,\"side\":420,\"railClosed\":true,\"sideClosed\":true,\"order\":[\"decisions\",\"tickets\",\"people\",\"codex\"],\"fold\":{\"tickets\":true}}"
+     }
+    },
+    {
+     "step": "show both columns again",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 764,
+       "side": 420,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "decisions",
+       "tickets(folded)",
+       "people(folded)",
+       "codex"
+      ]
+     }
+    },
+    {
+     "step": "Reset the layout",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 288,
+       "main": 852,
+       "side": 300,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ],
+      "stored": null
+     }
+    },
+    {
+     "step": "notes column overflow",
+     "ok": true,
+     "v": {
+      "scrollW": 299,
+      "clientW": 299
+     }
+    }
+   ],
+   "errors": [],
+   "failed": 0
+  },
+  {
+   "run": "desktop-light",
+   "steps": [
+    {
+     "step": "start",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 288,
+       "main": 852,
+       "side": 300,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "drag notes edge 120px left",
+     "ok": true,
+     "v": {
+      "rail": 288,
+      "main": 732,
+      "side": 420,
+      "dataRail": "open",
+      "dataSide": "open"
+     }
+    },
+    {
+     "step": "conversations edge: Tab-focus, ArrowLeft twice",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 764,
+       "side": 420,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "valuenow": "256"
+     }
+    },
+    {
+     "step": "fold Tickets by its title",
+     "ok": true,
+     "v": {
+      "expanded": "false",
+      "cards": [
+       "codex",
+       "tickets(folded)",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "move Decisions up with the keyboard",
+     "ok": true,
+     "v": {
+      "cards": [
+       "codex",
+       "decisions",
+       "tickets(folded)",
+       "people(folded)"
+      ],
+      "live": "Decisions and questions moved to place 2 of 4.",
+      "focus": "decisions"
+     }
+    },
+    {
+     "step": "drag Codex review to the bottom by its grip",
+     "ok": true,
+     "v": [
+      "decisions",
+      "tickets(folded)",
+      "people(folded)",
+      "codex"
+     ]
+    },
+    {
+     "step": "switch to Email and back to Chat (the notes redraw)",
+     "ok": true,
+     "v": [
+      "decisions",
+      "tickets(folded)",
+      "people(folded)",
+      "codex"
+     ]
+    },
+    {
+     "step": "hide notes with its header button",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 1136,
+       "side": 48,
+       "dataRail": "open",
+       "dataSide": "closed"
+      },
+      "focus": "Show notes"
+     }
+    },
+    {
+     "step": "hide conversations with its header button",
+     "ok": true,
+     "v": {
+      "rail": 48,
+      "main": 1344,
+      "side": 48,
+      "dataRail": "closed",
+      "dataSide": "closed"
+     }
+    },
+    {
+     "step": "reload: layout comes back",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 48,
+       "main": 1344,
+       "side": 48,
+       "dataRail": "closed",
+       "dataSide": "closed"
+      },
+      "cards": [
+       "decisions",
+       "tickets(folded)",
+       "people(folded)",
+       "codex"
+      ],
+      "stored": "{\"rail\":256,\"side\":420,\"railClosed\":true,\"sideClosed\":true,\"order\":[\"decisions\",\"tickets\",\"people\",\"codex\"],\"fold\":{\"tickets\":true}}"
+     }
+    },
+    {
+     "step": "show both columns again",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 256,
+       "main": 764,
+       "side": 420,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "decisions",
+       "tickets(folded)",
+       "people(folded)",
+       "codex"
+      ]
+     }
+    },
+    {
+     "step": "Reset the layout",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 288,
+       "main": 852,
+       "side": 300,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ],
+      "stored": null
+     }
+    },
+    {
+     "step": "notes column overflow",
+     "ok": true,
+     "v": {
+      "scrollW": 299,
+      "clientW": 299
+     }
+    }
+   ],
+   "errors": [],
+   "failed": 0
+  },
+  {
+   "run": "phone-dark",
+   "steps": [
+    {
+     "step": "start",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 0,
+       "main": 0,
+       "side": 390,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "fold Tickets by its title",
+     "ok": true,
+     "v": {
+      "expanded": "false",
+      "cards": [
+       "codex",
+       "tickets(folded)",
+       "decisions",
+       "people(folded)"
+      ]
+     }
+    },
+    {
+     "step": "move Decisions up with the keyboard",
+     "ok": true,
+     "v": {
+      "cards": [
+       "codex",
+       "decisions",
+       "tickets(folded)",
+       "people(folded)"
+      ],
+      "live": "Decisions and questions moved to place 2 of 4.",
+      "focus": "decisions"
+     }
+    },
+    {
+     "step": "switch to Email and back to Chat (the notes redraw)",
+     "ok": true,
+     "v": [
+      "codex",
+      "decisions",
+      "tickets(folded)",
+      "people(folded)"
+     ]
+    },
+    {
+     "step": "reload: layout comes back",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 0,
+       "main": 0,
+       "side": 390,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "decisions",
+       "tickets(folded)",
+       "people(folded)"
+      ],
+      "stored": "{\"rail\":288,\"side\":300,\"railClosed\":false,\"sideClosed\":false,\"order\":[\"codex\",\"decisions\",\"tickets\",\"people\"],\"fold\":{\"tickets\":true}}"
+     }
+    },
+    {
+     "step": "Reset the layout",
+     "ok": true,
+     "v": {
+      "cols": {
+       "rail": 0,
+       "main": 0,
+       "side": 390,
+       "dataRail": "open",
+       "dataSide": "open"
+      },
+      "cards": [
+       "codex",
+       "tickets",
+       "decisions",
+       "people(folded)"
+      ],
+      "stored": null
+     }
+    },
+    {
+     "step": "notes column overflow",
+     "ok": true,
+     "v": {
+      "scrollW": 390,
+      "clientW": 390
+     }
+    }
+   ],
+   "errors": [],
+   "failed": 0
+  }
+ ],
+ "workerHits": [
+  "POST /uprog/get",
+  "GET /leads/state",
+  "GET /leads/unread",
+  "GET /me/codex-review",
+  "GET /notifications",
+  "GET /notifications/banners",
+  "GET /me/progress"
+ ]
+}
