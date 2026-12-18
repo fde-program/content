@@ -599,7 +599,7 @@ test('AC-FPR-RE-1: Score again shows only once this commit has its scores, and a
   const h = T.blockHTML(scored(), 1);
   assert.match(h, /<\/ul>(<p class="dk-muted">[^<]*<\/p>)?<p class="why1" aria-live="polite"><\/p><div class="fp-re" data-fp-re><button type="button" class="btn btn-quiet btn-sm" data-fp-re-go><svg[^]*?<\/svg>Score again<\/button><div class="conf" data-fp-re-confirm hidden><\/div><p class="dk-muted" data-fp-re-msg role="status" hidden><\/p><\/div><\/section>/, 'under the gauges, inside the scores section');
   assert.doesNotMatch(T.blockHTML(scored({ quality: null }), 1), /data-fp-re/);
-  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Score #7 again? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>'.replace('scores, Monday questions.', 'scores, Monday questions.'));
+  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Score #7 again? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>');
   assert.match(T.rescoreConfirm(scored({ suggested: { writtenAt: 't1', items: [sug()] } })), /new scores, Monday questions and suggested comments\. If it doesn’t work, what you see now stays\.[^<]* Comments you already approved stay in your review\.<\/p>/);
 });
 
