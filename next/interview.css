@@ -339,3 +339,12 @@
 @media (min-width: 760px) { .sdr-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .sdr-three .rep-list { max-width: none; }
 .sdr-scope { gap: 24px; }
+
+/* The wait between system design steps (Dec 18, Charles): what is running, what comes next, how long, and
+   that a reload loses nothing. Reuses the interview's step list. */
+.sd-wait { max-width: 40rem; }
+.sd-wait .iv-lede { margin: 0; }
+.sd-wait-run { margin: 0; font-size: var(--t-small); color: var(--text-muted); }
+.sd-wait-run b { color: var(--text); font-weight: 650; }
+.sd-wait-safe { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: var(--t-small); line-height: 1.45; }
+.sd-wait-safe svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

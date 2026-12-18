@@ -430,7 +430,7 @@
     var flowEl = $("#iv-flow");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
-      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dresults: 4 } },
+      design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } },
       collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
     };
     var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
@@ -442,7 +442,7 @@
     var curRec = null;
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
-      sdFlush = null; clearInterval(sdTick); sdTick = 0;
+      sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false);
       clearTimers();
       unmountEx();
       if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
@@ -561,6 +561,9 @@
         slot.innerHTML = '<div class="sd-paused">' + (a.finished
           ? "<div><h3>Your system design results are ready</h3><p>" + esc(t || "Your last attempt") + " was scored after you left. Open it to see the critics\u2019 feedback.</p></div>" +
             '<button type="button" class="btn btn-primary" data-sd-continue>See your results</button>'
+          : a.attempt.grading
+          ? "<div><h3>Your system design review is still running</h3><p>" + esc(t || "Your attempt") + ": " + (a.attempt.grading === "followup" ? "your follow-up answers are being scored" : "the two critics are reviewing your design") + ". Nothing is lost; open it to watch it finish.</p></div>" +
+            '<button type="button" class="btn btn-primary" data-sd-continue>See where it is</button>'
           : "<div><h3>Your system design attempt is paused</h3><p>" + esc(t || "Your attempt") + ", at " + PHASE_T[a.attempt.phase] + ". Saved " + ago(a.attempt.savedAt) +
             (a.attempt.phase === "design" ? ", with " + used + " of 20 design minutes used" : "") + ". The clock stopped when you left.</p></div>" +
             '<button type="button" class="btn btn-primary" data-sd-continue>Continue where you left off</button>') + "</div>";
@@ -574,6 +577,9 @@
         var x = r.data || {};
         sdOpen = r.ok && x.ok && (x.open || x.finished) ? x : null;
         paintOpen();
+        // The page reloaded while it was waiting on a review: go straight back to that wait.
+        var loc = ls(SDKEY, null), b = $("[data-sd-resume] [data-sd-continue]", root);
+        if (b && sdOpen && !sdOpen.finished && sdOpen.attempt.grading && loc && loc.waiting && loc.id === sdOpen.attempt.sessionId) sdContinue(b);
       }, function () { /* no card: the page works as before */ });
     }
     function sdContinue(btn) {
@@ -598,11 +604,60 @@
           fu: (st.followups || []).map(function (f, i) { var d = String(dr[i] || ""); return { question: String((f && f.question) || f || ""), transcript: i < fi ? d : "", draft: d, delivery: null }; }) };
         sdOpen = null; paintOpen();
         say("Picked up where you left off.");
+        var gr = x.attempt.grading;
+        if (gr === "design") { sd.explain = sd.draft; sd.end = now; show("reviewing"); return; }
+        if (gr === "followup") { sd.fu.forEach(function (f) { f.transcript = f.draft; }); show("dscoring"); return; }
         show(ph === "adapt" && sd.fu.length ? "adapt" : ph === "explain" ? "explain" : "design");
       }).catch(function () { btn.disabled = false; btn.textContent = "Try again"; say("Your attempt didn\u2019t open. Try again in a moment."); });
     }
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } } });
     window.addEventListener("pagehide", function () { if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } } });
+    /* While a review runs, the browser asks before the page is closed or reloaded. Nothing would be lost
+       (the review keeps running and the page comes back to the same step), but it saves a needless wait. */
+    function sdLeave(e) { e.preventDefault(); e.returnValue = ""; return ""; }
+    function sdGuard(on) { if (on) window.addEventListener("beforeunload", sdLeave); else window.removeEventListener("beforeunload", sdLeave); }
+    /* The wait between steps: what is running now, what comes next, how long it has run, and that nothing
+       is lost if the page reloads. post() is asked again every few seconds while the program says a
+       review for this attempt is still running (a reload, a second tab). */
+    function sdWait(el, o) {
+      el.innerHTML = '<div class="iv-panel ivp-wait sd-wait"><h2 id="' + o.hid + '">' + esc(o.title) + '</h2><p class="iv-lede">' + esc(o.lede) + "</p>" +
+        '<ol class="ivp-steps">' + o.steps.map(function (t, i) { return '<li data-st="' + (i < o.done ? "done" : i < o.done + o.running ? "now" : "next") + '"><span class="ivp-dot" aria-hidden="true"></span><span>' + esc(t) + "</span></li>"; }).join("") + "</ol>" +
+        '<p class="sd-wait-run"><span>Running for <b class="num" id="sd-wait-t">0:00</b></span></p>' +
+        '<p class="pr-hint" id="sd-wait-msg" role="status">' + esc(o.msg) + "</p>" +
+        '<p class="sd-wait-safe">' + icon("worked") + "<span>No need to refresh. If the page reloads or closes, your work is kept and you’ll come back to this same step.</span></p>" +
+        '<p class="iv-row" id="sd-wait-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p></div>';
+      var steps = $(".ivp-steps", el).children, msg = $("#sd-wait-msg", el), retry = $("#sd-wait-retry", el), tEl = $("#sd-wait-t", el);
+      var t0 = Date.now(), tries = 0, gone = false, box = el.firstChild;
+      function clock() {
+        var sec = Math.round((Date.now() - t0) / 1000); tEl.textContent = clockText(sec * 1000);
+        if (sec === 45) msg.textContent = o.slow;
+        if (sec === 150) msg.textContent = "This is taking longer than usual. It’s still running, and your place is kept if you step away.";
+      }
+      clock(); timers.push(setInterval(clock, 1000));
+      sdKeep({ waiting: true }); sdGuard(true);
+      function fail(t) { sdGuard(false); msg.textContent = t; retry.hidden = false; $("button", retry).focus(); }
+      function go() {
+        retry.hidden = true; msg.textContent = o.msg; sdGuard(true); tries++;
+        o.post().then(function (r) {
+          if (gone || !box.isConnected) return; // the learner moved on
+          var x = r.data || {};
+          if (r.ok && x.ok) {
+            gone = true; sdGuard(false); sdKeep({ waiting: false });
+            for (var i = 0; i < steps.length; i++) steps[i].setAttribute("data-st", "done");
+            msg.textContent = o.doneMsg;
+            timers.push(setTimeout(function () { o.done_(x); }, reduced() ? 0 : 700));
+            return;
+          }
+          if (x.pending) {
+            if (x.since && x.since < t0) { t0 = x.since; clock(); } // a reload: count from when the review began
+            if (Date.now() - t0 < 240000) { timers.push(setTimeout(go, 4000)); return; }
+          }
+          fail(o.failMsg);
+        }, function () { if (!gone && box.isConnected) fail("Couldn’t reach the program. Your work is kept; try again."); });
+      }
+      $("button", retry).onclick = go; go();
+      return { tries: function () { return tries; } };
+    }
     function thumb() { return sd.png && /^data:image\/png;base64,/.test(sd.png) ? '<div class="iv-panel"><h3>Your design</h3><img class="sd-thumb" src="' + sd.png + '" alt="Your diagram, as you left it"></div>' : ""; }
     function srcLine(s) {
       var u = null; try { u = s.sourceUrl ? new URL(s.sourceUrl) : null; } catch (e) { u = null; }
@@ -1619,42 +1674,54 @@
         answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t, d) { sd.explain = t.trim(); sd.draft = sd.explain; sd.delivery = d; dirty = true; show("reviewing"); }, false,
           { text: sd.draft || "", onInput: function (t) { sd.draft = t; dirty = true; sdKeep({ explainDraft: t }); } });
       },
+      /* Between Explain and the follow-ups: the two critics and the drawing review run at the same time on the
+         program, so all three show as running together; the follow-up questions come back with them. */
       reviewing: function (el) {
-        el.innerHTML = '<h2 id="iv-v-h">Two experts are reviewing your design</h2><p class="iv-lede" role="status" id="sd-rv">' + esc(C.reviewing || "") + '</p><p class="iv-row" id="sd-rv-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p>';
-        var L = live(), retry = $("#sd-rv-retry", el);
-        function go() {
-          retry.hidden = true; $("#sd-rv", el).textContent = C.reviewing || "";
-          L.post("/design/submit", { sessionId: sd.id, sceneJson: sd.scene, scenePng: sd.png, explanation: sd.explain, delivery: sd.delivery, designElapsedMs: (sd.end || Date.now()) - sd.start }).then(function (r) {
-            var x = r.data || {};
-            if (r.ok && x.ok) { sd.sub = x; sd.fu = (x.followups || []).map(function (f) { return { question: String((f && f.question) || f || ""), transcript: "", draft: "", delivery: null }; }); sd.fi = 0; show("adapt"); return; }
-            $("#sd-rv", el).textContent = "The review didn't come back. Your design is kept here; try again."; retry.hidden = false;
-          }, function () { $("#sd-rv", el).textContent = "Couldn't reach the program. Your design is kept here; try again."; retry.hidden = false; });
-        }
-        $("button", retry).onclick = go; go();
+        var L = live();
+        sdWait(el, {
+          hid: "iv-v-h", title: "Two experts are reviewing your design",
+          lede: "They review at the same time, so this takes about as long as the slowest of them. Your design and explanation are saved.",
+          steps: ["Design and explanation saved", "Systems design expert is reviewing the architecture", "Senior FDE is reviewing how you’d deliver it to the client", "Your drawing is being reviewed on its own", "Then: your follow-up questions"],
+          done: 1, running: 3,
+          msg: "The critics are reading your design now.",
+          slow: "Still working. A careful review can take a minute or two.",
+          doneMsg: "Reviews are in. Opening your follow-up questions.",
+          failMsg: "The review didn’t come back. Your design is kept; try again.",
+          post: function () { return L.post("/design/submit", { sessionId: sd.id, sceneJson: sd.scene, scenePng: sd.png, explanation: sd.explain, delivery: sd.delivery, designElapsedMs: (sd.end || Date.now()) - sd.start }); },
+          done_: function (x) { sd.sub = x; sd.fu = (x.followups || []).map(function (f) { return { question: String((f && f.question) || f || ""), transcript: "", draft: "", delivery: null }; }); sd.fi = 0; show("adapt"); }
+        });
+      },
+      /* After the last follow-up: the answers are scored, then the report is put together from both critics'
+         notes, the drawing review and the ratings. */
+      dscoring: function (el) {
+        var L = live();
+        sdWait(el, {
+          hid: "iv-d-h", title: "Scoring your follow-ups and building your report",
+          lede: "Your answers are saved. This is the last step before your results.",
+          steps: ["Follow-up answers saved", "Scoring each follow-up answer", "Adding up your scores by area", "Putting your report together: both critics, your drawing and your questions"],
+          done: 1, running: 1,
+          msg: "Your follow-up answers are being scored now.",
+          slow: "Still working. Scoring each answer can take a minute.",
+          doneMsg: "Your report is ready.",
+          failMsg: "Your feedback didn’t come back. Your answers are kept; try again.",
+          post: function () { return L.post("/design/followup", { sessionId: sd.id, answers: sd.fu }); },
+          done_: function (x) { sd.res = x; show("dresults"); }
+        });
       },
       adapt: function (el) {
         var n = sd.fu.length, f = sd.fu[sd.fi] || null;
         el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" + thumb() +
           '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + "</p>" +
           (f ? '<p class="iv-q"><span class="chip">Follow-up ' + (sd.fi + 1) + " of " + n + '</span></p><p class="iv-q-t">' + esc(f.question) + '</p><div id="iv-a-box"></div>' : '<p class="pr-hint">No follow-ups this time.</p><div id="iv-a-box"></div>') +
-          '</div><p class="pr-hint" id="sd-fmsg" role="status"></p><p class="iv-row" id="sd-fretry" hidden><button type="button" class="btn btn-primary">Try again</button></p>';
-        var L = live(), msg = $("#sd-fmsg", el), retry = $("#sd-fretry", el);
-        function finish() {
-          retry.hidden = true; msg.textContent = "Scoring and revealing your feedback…";
-          L.post("/design/followup", { sessionId: sd.id, answers: sd.fu }).then(function (r) {
-            var x = r.data || {};
-            if (r.ok && x.ok) { sd.res = x; show("dresults"); return; }
-            msg.textContent = "Your feedback didn't come back. Your answers are kept here; try again."; retry.hidden = false;
-          }, function () { msg.textContent = "Couldn't reach the program. Your answers are kept here; try again."; retry.hidden = false; });
-        }
-        $("button", retry).onclick = finish;
+          '</div>';
+        function finish() { show("dscoring"); }
         if (!f) { $("#iv-a-box", el).innerHTML = '<p class="iv-row"><button type="button" class="btn btn-primary">See my feedback</button></p>'; $("#iv-a-box button", el).onclick = finish; return; }
         var dirty = false;
         sdFlush = function () { if (dirty) { dirty = false; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); } };
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
         answerBox($("#iv-a-box", el), 120000, sd.fi < n - 1 ? "Next follow-up" : "Submit and reveal my feedback", function (t, d) {
           f.transcript = t.trim(); f.draft = f.transcript; f.delivery = d; dirty = false;
-          if (sd.fi < n - 1) { sd.fi++; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); show("adapt"); } else { sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); sdFlush = null; $("#iv-a-box", el).innerHTML = ""; finish(); }
+          if (sd.fi < n - 1) { sd.fi++; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); show("adapt"); } else { sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); sdFlush = null; finish(); }
         }, false, { text: f.draft && !f.transcript ? f.draft : "", onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
       },
       /* System design results, laid out like the AI interview report: score with band and bar, summary, the

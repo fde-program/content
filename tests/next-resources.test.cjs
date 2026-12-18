@@ -121,6 +121,8 @@ test("the System design simulator runs on the program through live.js, with the 
     assert.doesNotMatch(p, /passcode|code\(\)/, p + " carries no code");
   }
   assert.match(html, /data-screen="scen"/);
+  // the waits between system design steps each have their screen (a missing one throws on show)
+  for (const n of ["reviewing", "dscoring"]) assert.match(html, new RegExp('data-screen="' + n + '"'));
   assert.doesNotMatch(js, /This draft does not load it|the client answers on the live site|This draft has no critics/, "the simulator preview notes are gone");
   // the canvas comes only from this site's own copy, loaded when a session opens
   assert.match(js, /var base = new URL\("\.\.\/assets\/vendor\/", document\.baseURI\)\.href;/);
