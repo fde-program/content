@@ -182,7 +182,7 @@
           // The table follows the header's cohort; trainer logins always show.
           '<div class="rtools">' +
           '<div class="filt" role="search" aria-label="Filter logins">' +
-            '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="trainer">Trainer</option></select></label>' +
+            '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC, view only</option><option value="trainer">Trainer</option></select></label>' +
             '<label class="fl">Last active<select id="lgf-act"><option value="any">Any time</option><option value="quiet">Not in the last 60 days</option></select></label>' +
             '<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden</label>' +
             '<span class="filt-n" id="lg-count" role="status"></span>' +
@@ -201,7 +201,7 @@
             '<div class="dk-dlg-top"><h2 id="lg-add-h">Add a login</h2></div>' +
               '<div class="form">' +
                 '<label class="fl">Name<input id="f-name" type="text" autocomplete="off" spellcheck="false"></label>' +
-                '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
+                '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="qc">QC auditor (view only, not counted as a learner)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
                 '<div class="addco"><label class="fl">Cohort<select id="f-cohort"></select></label>' +
                   '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="f" aria-expanded="false" aria-label="Add a new cohort">+</button></div>' +
                 '<div class="addco" id="f-newco" hidden><label class="fl">New cohort number<input id="f-newco-num" type="text" placeholder="Like 2491" autocomplete="off" spellcheck="false"></label>' +

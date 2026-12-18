@@ -850,3 +850,7 @@ html.js .finish-grid.nojs-only { display: none; }
 .cohort-note[hidden] { display: none; }
 .cohort-note p { margin: 0; }
 .cohort-note p + p { margin-top: 6px; }
+
+/* The "Export this week" button a QC auditor's login sees under the lesson title (qc-export.js). */
+.qc-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.qc-export-note { font-size: var(--t-small); color: var(--text-muted); }

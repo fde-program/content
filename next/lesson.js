@@ -481,7 +481,7 @@
   function runUrl() { return String(window.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function sendPart(leaving) {
     clearTimeout(partTimer); partTimer = 0;
-    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function") return;
+    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
     var body = JSON.stringify(dayPart());
     if (body === partSent) return;
     var tok = "";
@@ -499,8 +499,10 @@
      so a practice login, a failure or a sign-out leaves it to try on the next lesson open. The server adds
      positions to what it keeps and never lowers a day, so a repeat send changes nothing. */
   var copyBusy = false;
+  // A QC auditor's login is view-only and never counted as a learner, so its reading isn't sent.
+  function qcLogin() { try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   function copyEarlierDays() {
-    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function") return;
+    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
     var tok = "";
     try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
     if (!tok || !DP.copyPending(F.readStore(), DAY)) return;

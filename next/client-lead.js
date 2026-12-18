@@ -1303,6 +1303,7 @@
     function nameOf(id) { return Object.keys(NAMES).filter(function (k) { return NAMES[k] === id; })[0]; }
     function show(name, focus) {
       if (!NAMES[name]) name = "workspace";
+      if (S.qc && name === "workspace") name = "requirements";   // a QC login reads the briefs only
       tabs.forEach(function (t) {
         var on = t.id === NAMES[name], panel = D.getElementById(t.getAttribute("aria-controls"));
         t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; panel.hidden = !on;
@@ -1392,6 +1393,7 @@
         var i = li.getAttribute("data-i"), st = check(w, i), lab = STATUS.filter(function (s) { return s[0] === st; })[0][1], t = $(".cl-check-t", li);
         li.setAttribute("data-st", st);
         var b = $(".cl-st", li);
+        if (S.qc) { if (b) b.hidden = true; return; }   // nothing to tick for a QC login
         if (!b) { b = h("button", { type: "button", class: "cl-st", "data-i": i }); li.insertBefore(b, li.firstChild); }
         b.replaceChildren(st === "done" ? ico(IC.check, "cl-ico") : h("span", { class: "cl-st-dot", "aria-hidden": "true" }), h("span", { text: lab }));
         b.setAttribute("aria-label", "Status " + lab + ": " + (t ? t.textContent : "") + ". Change status");
@@ -1534,10 +1536,23 @@
     Bar.init();
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
     if (!idt) { showGate("signin"); return true; }
+    if (idt.role === "qc") { qcMode(); return true; }
     load(false);
     // Emails land 30 to 60 minutes after sending; pick them up while the page is open.
     S.timer = root.setInterval(function () { if (!D.hidden && S.data && !S.busy) load(true); }, REFRESH_MS);
     return true;
+  }
+
+  /* A QC auditor's login (role "qc") sees the client briefs and nothing else here (owner, Dec 18: "Lessons and
+     briefs only"): the Requirements and Architecture tabs stay; the workspace (chat and email), the starter
+     prompt, the bell, the status ticks and the "ask the lead" questions are hidden. Nothing is loaded from the
+     server, which refuses a QC login on every lead route anyway. */
+  function qcMode() {
+    S.qc = true;
+    D.documentElement.classList.add("cl-qc");
+    ["#cl-t-work", "#cl-starter-open", "#cl-bell", "#cl-p-work"].forEach(function (sel) { var n = $(sel); if (n) n.hidden = true; });
+    $$(".cl-digq, .cl-st").forEach(function (n) { n.hidden = true; });
+    Bar.show("requirements");
   }
 
   root.FDELeadWorkspace = {
