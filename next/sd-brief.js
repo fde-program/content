@@ -40,6 +40,13 @@
         var left = Math.max(0, (d.perDayCap || 1) - d.attemptsToday);
         note.textContent = left > 0 ? left + " attempt" + (left > 1 ? "s" : "") + " left today, scored in the AI interview" : "No attempts left today. Back tomorrow.";
       }
+      /* a paused attempt on this week's scenario: the button picks it up where it was left */
+      if (code && start) L.post("/design/resume", { passcode: code }).then(function (r) {
+        var x = r.data || {}, a = x.attempt;
+        if (!(r.ok && x.ok && x.open && a && a.scenarioId === sc.id)) return;
+        start.href = "ai-interview.html?resume=1"; start.textContent = "Continue your attempt";
+        if (note) note.textContent = "Paused. Your place and the clock are saved.";
+      }, function () { /* the Start button stays as it was */ });
     }, fail);
   }
 

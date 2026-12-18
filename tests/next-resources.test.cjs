@@ -110,7 +110,10 @@ test("the Collaborator chat runs on the program through live.js: the code only i
 test("the System design simulator runs on the program through live.js, with the drawing canvas served from this site", () => {
   const html = read("ai-interview.html"), js = read("practice.js");
   const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/design\/(?!assignment)/.test(p));
-  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/resume"', '.post("/design/resume"', '.post("/design/resume"',
+    '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+  // save and resume: the code travels only in the body of /design/resume, never in a URL
+  for (const p of posts.filter((p) => /resume/.test(p))) assert.match(p, /\{ passcode: (code|L\.code\(\)|L0\.code\(\))(?:[,\s}]|$)/, p + " carries the code in its body");
   assert.match(js, /L\.post\("\/design\/scenarios", \{ passcode: code, track: sd\.track \}\)/);
   assert.match(js, /L\.post\("\/design\/start", \{ passcode: L\.code\(\), scenarioId: /);
   for (const p of posts.filter((p) => /clarify|snapshot|submit|followup/.test(p))) {

@@ -270,3 +270,40 @@
   .ivp-fold svg { transition: none; }
   .rep-dock-in { animation: pr-fade var(--dur-ui) linear; }
 }
+
+/* System design results (practice.js dresults): the interview report's layout, plus the diagram, the two
+   critics, scores by area and the scoping chat. A paused attempt shows as one card on the practice page. */
+.sdr-bar { margin: 10px 0 0; font-size: var(--t-small); color: var(--text-muted); }
+.sdr-fig figure { margin: 0; }
+.sdr-zoom { display: block; width: 100%; padding: 0; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); cursor: zoom-in; overflow: hidden; transition: transform var(--dur-press) var(--ease-out); }
+.sdr-zoom:active { transform: scale(0.99); }
+.sdr-zoom img { display: block; width: 100%; max-height: min(560px, 70vh); object-fit: contain; }
+.sdr-fig figcaption { margin-top: 8px; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
+.sdr-critics { display: grid; gap: 12px; }
+@media (min-width: 760px) { .sdr-critics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sdr-critic { min-width: 0; padding: 16px 18px; border-radius: 10px; background: var(--surface-2); }
+.sdr-critic h4 { margin: 0 0 6px; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
+.sdr-verdict { margin: 0 0 12px !important; font-size: var(--t-prose); line-height: 1.5; }
+.sdr-pts { display: grid; gap: 12px; margin: 0; font-size: var(--t-small); line-height: 1.45; }
+.sdr-pts dt { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 650; }
+.sdr-pts svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sdr-pts dd { margin: 0 0 0 26px; }
+.sdr-pts ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
+.sdr-rows > li > span { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; border-radius: 8px; background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); font-size: var(--t-small); }
+.sdr-adapt { margin-bottom: 12px !important; }
+.sdr-fcard { grid-auto-rows: auto; }
+.sdr-convo { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; }
+.sdr-convo p { margin: 0; }
+.sdr-convo .sdr-a { color: var(--text-muted); }
+.sdr-dialog { width: min(96vw, 1400px); max-height: 92vh; padding: 16px; border: 0; border-radius: var(--r-panel); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-float); overscroll-behavior: contain; }
+.sdr-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+.sdr-dialog img { display: block; width: 100%; max-height: calc(92vh - 96px); object-fit: contain; border-radius: 10px; background: #fff; }
+.sdr-dialog form { display: flex; justify-content: flex-end; margin-top: 12px; }
+.sd-paused { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 20px; padding: 16px 18px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline); }
+.sd-paused h3 { margin: 0 0 4px; font-size: var(--t-body); font-weight: 650; }
+.sd-paused p { margin: 0; max-width: var(--measure); font-size: var(--t-small); color: var(--text-muted); line-height: 1.5; }
+/* The design results use the full page width like the interview report, with room under them for the dock
+   that floats at the bottom below 1200px. */
+.iv-screen[data-screen="dresults"] { max-width: none; }
+@media (max-width: 1199.98px) { [data-screen="dresults"] { padding-bottom: 300px; } }
+@media (prefers-reduced-motion: reduce) { .sdr-zoom:active { transform: none; } }
