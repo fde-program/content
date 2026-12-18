@@ -1,0 +1,175 @@
+{
+  "tag": "after",
+  "root": "this branch",
+  "report": [
+    {
+      "run": "desktop-dark",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 300,
+          "scrollW": 299,
+          "clientW": 299,
+          "overflowX": false
+        },
+        "card": {
+          "left": 1153,
+          "right": 1428
+        },
+        "rows": [
+          {
+            "rowRight": 1413,
+            "btnRight": 1413,
+            "btnInsideCard": true
+          },
+          {
+            "rowRight": 1413,
+            "btnRight": 1413,
+            "btnInsideCard": true
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 0,
+      "errors": [],
+      "shot": "after-desktop-dark.png"
+    },
+    {
+      "run": "desktop-light",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 300,
+          "scrollW": 299,
+          "clientW": 299,
+          "overflowX": false
+        },
+        "card": {
+          "left": 1153,
+          "right": 1428
+        },
+        "rows": [
+          {
+            "rowRight": 1413,
+            "btnRight": 1413,
+            "btnInsideCard": true
+          },
+          {
+            "rowRight": 1413,
+            "btnRight": 1413,
+            "btnInsideCard": true
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 0,
+      "errors": [],
+      "shot": "after-desktop-light.png"
+    },
+    {
+      "run": "phone-dark",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 390,
+          "scrollW": 390,
+          "clientW": 390,
+          "overflowX": false
+        },
+        "card": {
+          "left": 12,
+          "right": 378
+        },
+        "rows": [
+          {
+            "rowRight": 363,
+            "btnRight": 363,
+            "btnInsideCard": true
+          },
+          {
+            "rowRight": 363,
+            "btnRight": 363,
+            "btnInsideCard": true
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 0,
+      "errors": [],
+      "shot": "after-phone-dark.png"
+    },
+    {
+      "run": "phone-light",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 390,
+          "scrollW": 390,
+          "clientW": 390,
+          "overflowX": false
+        },
+        "card": {
+          "left": 12,
+          "right": 378
+        },
+        "rows": [
+          {
+            "rowRight": 363,
+            "btnRight": 363,
+            "btnInsideCard": true
+          },
+          {
+            "rowRight": 363,
+            "btnRight": 363,
+            "btnInsideCard": true
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 0,
+      "errors": [],
+      "shot": "after-phone-light.png"
+    },
+    {
+      "run": "mid-dark",
+      "metrics": {
+        "found": true,
+        "cardVisible": true,
+        "side": {
+          "w": 300,
+          "scrollW": 299,
+          "clientW": 299,
+          "overflowX": false
+        },
+        "card": {
+          "left": 893,
+          "right": 1168
+        },
+        "rows": [
+          {
+            "rowRight": 1153,
+            "btnRight": 1153,
+            "btnInsideCard": true
+          },
+          {
+            "rowRight": 1153,
+            "btnRight": 1153,
+            "btnInsideCard": true
+          }
+        ]
+      },
+      "scrollLeftAfterSwipe": 0,
+      "errors": [],
+      "shot": "after-mid-dark.png"
+    }
+  ],
+  "workerHits": [
+    "POST /uprog/get",
+    "GET /leads/state",
+    "GET /leads/unread",
+    "GET /me/codex-review",
+    "GET /notifications",
+    "GET /notifications/banners",
+    "GET /me/progress"
+  ]
+}
