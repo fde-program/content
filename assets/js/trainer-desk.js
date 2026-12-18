@@ -530,6 +530,16 @@
       '<button type="button" class="btn btn-quiet btn-sm" data-do="reissue">Issue a new code</button><p class="code-out" id="dk-code-out" hidden></p>' +
       '<h3 class="mt">Revoke</h3><p>Signs them out everywhere and stops their code. Nothing is deleted, and you can restore them from Logins.</p>' +
       '<button type="button" class="btn btn-outline btn-sm danger" data-do="revoke">Revoke ' + esc(first) + "</button>";
+    // QC auditor (Charles, Dec 18: "a QC role or flag ... effectively still like a learner where they can see all the information.
+    // But they don't have to, perform any additional actions"). Same login id, so nothing saved under it is touched.
+    var lgRole = ((S.bridge && S.bridge.loginOf && S.bridge.loginOf(l.id)) || l).role || l.role;
+    if (acc.reset && (lgRole === "learner" || lgRole === "qc")) {
+      var isQc = lgRole === "qc";
+      h += '<h3 class="mt">QC view</h3><p>' + (isQc ? "This is a QC login: it reads the lessons and client briefs, can export a week, and can’t do anything else. It isn’t counted as a learner."
+        : "Make this a QC login if they audit content rather than learn. They keep reading the lessons and client briefs, get an Export this week button, can’t do anything else, and stop counting as a learner.") +
+        ' It issues a new code, so share that with them.</p><button type="button" class="btn btn-quiet btn-sm" data-do="qc" data-to="' + (isQc ? "learner" : "qc") + '">' +
+        (isQc ? "Make " + esc(first) + " a learner" : "Make " + esc(first) + " a QC login") + "</button>";
+    }
     if (acc.move) h += '<h3 class="' + (acc.reset ? "mt" : "") + '">Cohort</h3><label class="fl">Move to<select id="dk-mv">' +
       (S.bridge && S.bridge.cohortOptions ? S.bridge.cohortOptions(l.cohort) : "") + "</select></label>";
     if (acc.hide) {
@@ -819,6 +829,23 @@
       co.innerHTML = "New code for " + esc(l.name) + ': <b class="dk-code">' + esc(r.data.code) + "</b>. Share it now; it won’t be shown again.";
       co.hidden = false;
       if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+    });
+    var qb = d.querySelector('[data-do="qc"]');
+    if (qb) qb.addEventListener("click", async function () {
+      var to = qb.getAttribute("data-to");
+      if (!ask(to === "qc"
+        ? "Make " + l.name + " a QC login? They get a new code (the old one stops working), can only read lessons and client briefs, and stop counting as a learner. Anything saved under their login stays."
+        : "Make " + l.name + " a learner again? They get a new code (the old one stops working) and count as a learner from now on.")) return;
+      qb.disabled = true;
+      var r = await S.bridge.api("/auth/reset", { method: "POST", body: JSON.stringify({ id: l.id, role: to }) });
+      qb.disabled = false;
+      if (!r.ok) { say("Could not change the login (" + failWord(r) + ")."); return; }
+      var co = d.querySelector("#dk-code-out");
+      co.innerHTML = "New code for " + esc(l.name) + " (" + (to === "qc" ? "QC, view only" : "learner") + '): <b class="dk-code">' + esc(r.data.code) + "</b>. Share it now; it won’t be shown again.";
+      co.hidden = false;
+      qb.hidden = true;
+      if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+      if (S.bridge.reloadLearners) S.bridge.reloadLearners();
     });
     var rv = d.querySelector('[data-do="revoke"]');
     if (rv) rv.addEventListener("click", async function () {

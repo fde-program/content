@@ -7,6 +7,24 @@
 
   var F = window.FDE || {};
   var PR = window.PR || {};
+
+  /* A QC auditor's login (role "qc") reads lessons and client briefs only (owner, Dec 18: "Lessons and briefs
+     only"), so the practice interview shows a short note in place of the app; the server refuses it too. */
+  (function qcGate() {
+    var qc = false;
+    try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); qc = !!(i && i.role === "qc"); } catch (e) { qc = false; }
+    var iv = document.getElementById("iv");
+    if (!qc || !iv) return;
+    iv.hidden = true;
+    var flow = document.getElementById("iv-flow"); if (flow) flow.hidden = true;
+    var note = document.createElement("p");
+    note.className = "pr-note";
+    note.id = "qc-note";
+    note.textContent = "The practice interview is for learners. Your QC login can read the lessons and the client briefs.";
+    iv.parentNode.insertBefore(note, iv);
+    window.FDE_QC_BLOCKED = true;
+  })();
+  if (window.FDE_QC_BLOCKED) return;
   var esc0 = F.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   /* typographic apostrophes on display text, then escape */
   function esc(s) { return esc0(String(s).replace(/([A-Za-z])'([A-Za-z])/g, "$1\u2019$2")); }

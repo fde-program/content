@@ -36,6 +36,11 @@
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];
+  // A QC auditor's login (role "qc") reads lessons and client briefs only (owner, Dec 18: "Lessons and briefs
+  // only"), so the practice interview and the lead chat and email are left out of the menus for them.
+  function isQC() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.role === "qc"); } catch (e) { return false; } }
+  window.FDE_isQC = isQC;
+  if (isQC()) RES.forEach(function (c) { c.items = c.items.filter(function (it) { return it[1] !== "ai-interview.html"; }); });
   var RES_COUNT = RES.reduce(function (n, c) { return n + c.items.length; }, 0);
 
   var CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -92,7 +97,7 @@
   // Rebuilt when the counts or the lead arrive.
   function clientItems(short) {
     var out = [];
-    if (leadOn()) {
+    if (leadOn() && !isQC()) {
       var first = state.lead ? String(state.lead.name).split(/\s+/)[0] : "";
       var chat = link("nm-item", "client-lead.html#chat", short && first ? "Chat with " + first : "Chat", short ? null : "Questions, scope and sign-off");
       chat.appendChild(srCount("chat"));
@@ -175,7 +180,7 @@
 
   var last = 0, inflight = false;
   async function refresh(force) {
-    if (!leadOn() || !signedIn() || !RUN || inflight) return;
+    if (!leadOn() || !signedIn() || isQC() || !RUN || inflight) return;
     if (!force && Date.now() - last < REFRESH_MS) return;
     inflight = true; last = Date.now();
     try {

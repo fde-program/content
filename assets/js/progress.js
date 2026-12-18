@@ -18,7 +18,8 @@ window.FDE_PROGRESS = (function () {
   var RANK = { none: 0, started: 1, completed: 2 };
 
   function code() {
-    try { var id = JSON.parse(localStorage.getItem("fde_identity") || "null"); return (id && id.code) || ""; }
+    // A QC auditor's login is view-only and never counted as a learner: its progress stays in this browser.
+    try { var id = JSON.parse(localStorage.getItem("fde_identity") || "null"); return (id && id.role !== "qc" && id.code) || ""; }
     catch (e) { return ""; }
   }
   function cacheKey() { var c = code(); return "fde_progress" + (c ? "_" + c : ""); }
