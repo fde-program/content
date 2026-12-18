@@ -517,3 +517,71 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   // Wired only for a PR into main.
   assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) wireScoreNow\(box, l, api, d, q\);/);
 });
+
+// ---- Suggested review comments (Charles, Dec 18 2:08 PM ET; draft 4zW4wjoQUYNkrapJ7skVgp, his "approved" 2:16 PM) ----
+// Sonnet's up-to-5 major-issue comments sit under their lines with Approve, Edit and Dismiss and a "?" for the proof.
+// Nothing posts until the trainer approves one and presses Post. Files with comments come first, most first (2:17 PM).
+const sug = (over) => Object.assign({ id: 'c1', path: 'src/intake/form.py', line: 64, side: 'RIGHT', body: 'This reads every <upload> first. I’d check the size first.',
+  why: 'Ticket 1 caps <b>uploads</b>.', over: 'Over naming nits.', quote: [{ n: 64, t: '    data = [f.read() for f in <files>]' }], ties: { ticket: 1, codex: 1, metric: 'Input and errors' } }, over || {});
+
+test('AC-FPR-SC-1: a file row says how many suggestions it has, and files with suggestions come first, most first', () => {
+  const a = file('a.py'), b = file('b.py'), c = file('c.py');
+  const d = panel({ files: { review: [a, b, c], lookFirst: [a, b, c], also: [], skipped: [], total: 3 },
+    suggested: { items: [sug({ id: 'c1', path: 'c.py' }), sug({ id: 'c2', path: 'b.py' }), sug({ id: 'c3', path: 'c.py', line: 70 })] } });
+  assert.deepEqual(T.byComments([a, b, c], d).map((f) => f.path), ['c.py', 'b.py', 'a.py']);
+  const h = T.blockHTML(d, 2);
+  assert.ok(h.indexOf('data-path="c.py"') < h.indexOf('data-path="b.py"') && h.indexOf('data-path="b.py"') < h.indexOf('data-path="a.py"'), 'drawn in that order');
+  assert.match(h, /<p class="fr-why">Week 1: intake form, <span class="fr-sg">2 suggested comments<\/span><\/p>/);
+  assert.match(h, /data-path="a\.py"[^]*?<p class="fr-why">Week 1: intake form<\/p>/, 'no count on a file without one');
+  assert.deepEqual(T.sugItems({ suggested: { items: [{ id: 'x' }, sug()] } }).map((s) => s.id), ['c1'], 'a suggestion missing its line or text is not shown');
+  assert.deepEqual(T.sugItems({}), []);
+});
+
+test('AC-FPR-SC-2: the "?" shows the lines read, why it matters and why this one, as text, with what it ties to', () => {
+  const d = panel({ codex: cx(), codexChecks: [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', status: 'mitigated', why: 'x' }],
+    quality: { scores: [{ metric: 'Input and errors', score: 4, why: 'w' }] } });
+  const h = T.sugWhyHTML(sug(), d);
+  assert.match(h, /^<p class="sw-h">The lines it read<\/p><pre class="sw-code"><span class="sw-n">64<\/span>    data = \[f\.read\(\) for f in &lt;files&gt;\]<\/pre>/);
+  assert.match(h, /<p class="sw-h">Why it matters<\/p><p>Ticket 1 caps &lt;b&gt;uploads&lt;\/b&gt;\.<\/p><p class="sw-h">Why this one<\/p><p>Over naming nits\.<\/p>/);
+  assert.match(h, /<p class="sw-t">Errors score, 4 of 10\. Ticket 1, Validate &lt;policy&gt; number\. Codex major finding, mitigated\.<\/p>$/);
+  assert.equal(T.sugWhyHTML(sug({ quote: [], why: '', over: '', ties: {} }), d), '', 'nothing to show, nothing drawn');
+});
+
+test('AC-FPR-SC-3: Your review lists suggestions to check apart from approved comments, and dismissed ones can come back', () => {
+  const st = { comments: [], sg: {} };
+  const h = T.reviewListHTML(st, [sug()]);
+  assert.match(h, /<button type="button" class="hv" aria-expanded="false" aria-controls="fp-sgs">1 suggestion to check<\/button>/);
+  assert.match(h, /data-fp-jump="src\/intake\/form\.py" data-line="64">form\.py 64<\/button><span>This reads every &lt;upload&gt; first\./);
+  assert.match(h, />None approved yet<\/button>/);
+  assert.match(T.reviewListHTML({ comments: [], sg: { c1: 'no' } }, []), /data-sg-back>1 dismissed suggestion, show again<\/button>/);
+  assert.match(T.reviewListHTML({ comments: [], sg: { c1: 'done' } }, []), />No line comments yet<\/button><\/div><\/div>$/, 'after posting, the rest are closed, not dismissed');
+});
+
+test('AC-FPR-SC-4: approve, edit and dismiss change only the draft in this page; only approved ones are sent', () => {
+  const st = T.draftFor('sc-learner', 2, 'abc1234');
+  const box = { querySelectorAll: () => [] };
+  const rv = T.makeReview({ createElement: () => ({}) }, st, box, panel({ suggested: { items: [sug(), sug({ id: 'c2', line: 70, body: 'Second one is long enough to show.' })] } }));
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2']);
+  rv.approve('c1');
+  assert.deepEqual(st.comments.map((c) => [c.path, c.line, c.side, c.from, c.body]), [['src/intake/form.py', 64, 'RIGHT', 'c1', 'This reads every <upload> first. I’d check the size first.']], 'approved word for word');
+  rv.dismiss('c2');
+  assert.deepEqual(rv.pending(), []);
+  rv.restore('c2');
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c2']);
+  rv.remove(0);
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2'], 'removing an approved suggestion puts it back to check');
+  const plan = T.reviewPlan(st, 'COMMENT');
+  assert.equal(plan.error, 'empty_review', 'a pending suggestion alone is never sent');
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /suggestions you haven’t approved aren’t" \) \+ " included\."|suggestions you haven’t approved aren’t"\) \+ " included\."/);
+  assert.match(js, /s\.suggestedKept = st\.comments\.filter/, 'counts only go with the review, for the staff audit');
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest/, 'the panel calls nothing new: approvals live in the page');
+});
+
+test('AC-FPR-SC-5: suggestion styles live under .fp8, the proof floats above the code, motion-free', () => {
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /\.fp8 \.cmt\.sug \{[^}]*box-shadow: inset 3px 0 0 var\(--accent\)/);
+  assert.match(css, /\.fp8 \.sw \{ display: none; position: fixed;/, 'fixed, so the sideways-scrolling code box does not clip it');
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.fp8 \.sgq:hover \.sw \{ display: block; \} \}/, 'hover only on a mouse; tap and focus open it elsewhere');
+  assert.match(css, /\.fp8 \.qm \{[^}]*width: 24px; height: 24px;/);
+});
