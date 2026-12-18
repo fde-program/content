@@ -9,12 +9,15 @@
    today: { usd, n, byFeature, flags }, trend: [{ date, usd, n, byFeature }], paused, limit, uncapped }], me,
    events: [{ type, at, learnerId, feature }] };
    GET /trainer/gateway?id= -> { active, expiresAt, endedByTrainer } for the Model key column (never the key);
-   POST /trainer/burn/limit { id, usd } and POST /trainer/burn/unpause { id }.
+   POST /trainer/burn/limit { id, usd } and POST /trainer/burn/unpause { id };
+   GET /trainer/attempts?id= -> { date, practice, kinds: [{ kind: "iv"|"sd", base, extra, allowed, used, left, canAdd,
+   grants: [{ at, by }] }] } and POST /trainer/attempts/grant { id, kind } (fde-backend src/attempt-grants.js) for the
+   learner panel's Practice tries today block (Charles, Dec 18: "I should be able to just add an additional attempt").
    Learners' Ask chats stay private: nothing here reads or shows what anyone wrote. */
 (function (root) {
   "use strict";
 
-  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "", keys: {} };
+  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "", keys: {}, tries: {} };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel on lesson pages posts to /reading/message, which the backend meters as
   // feature "reading" (fde-backend src/reading.js replyTurn, feature: "reading").
@@ -235,9 +238,9 @@
     return out.sort(function (a, b) { return b.at - a.at; });
   }
   function aiTabHTML(ai, l, leadCount, leadFlags) {
-    if (!ai) return '<p class="dk-muted">Loading their AI use…</p>';
-    if (ai.fail) return '<p class="dk-muted">' + esc(ai.fail) + "</p>";
-    if (!ai.metered) return '<p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p>';
+    if (!ai) return '<p class="dk-muted">Loading their AI use…</p>' + TRIES_SLOT;
+    if (ai.fail) return '<p class="dk-muted">' + esc(ai.fail) + "</p>" + TRIES_SLOT;
+    if (!ai.metered) return '<p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p>' + TRIES_SLOT;
     var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null ? null : num(ai.limit);
     var st = status({ today: t, paused: ai.paused, limit: lim }), tone = barTone(st);
     var ask = t.byFeature && t.byFeature[ASK_FEATURE] ? num(t.byFeature[ASK_FEATURE].n) : 0;
@@ -265,12 +268,79 @@
     var days = '<div class="ld-blk"><h3>Last 7 days</h3>' + (trend.length ? '<div class="tbl-wrap"><table class="rt"><thead><tr><th scope="col">Day</th><th scope="col" class="num-r">Spent</th><th scope="col" class="num-r">Requests</th></tr></thead><tbody>' +
       trend.map(function (d) { return '<tr><th scope="row">' + esc(dayWord(d.date)) + '</th><td class="num-r">' + usd(d.usd) + '</td><td class="num-r">' + num(d.n) + "</td></tr>"; }).join("") +
       "</tbody></table></div>" : '<p class="dk-muted">No AI use yet.</p>') + "</div>";
-    return '<div class="ld-grid">' + today + flags + "</div>" + days;
+    return '<div class="ld-grid">' + today + flags + "</div>" + TRIES_SLOT + days;
+  }
+
+  /* Practice tries today: the mock interview's and system design's daily tries, and Add a try. A grant only raises
+     today's allowance (fde-backend src/attempt-grants.js): their past attempts, scores and reports stay as they are.
+     The block is drawn into its own slot so the meter's redraws keep it, from S.tries[id]. */
+  var TRIES_SLOT = '<div class="ld-blk" id="dk-tries" aria-labelledby="dk-tries-h"></div>';
+  var TRY_WORD = { iv: "Mock interview", sd: "System design" };
+  function clock(iso) { var d = new Date(String(iso || "")); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
+  function triesHTML(t, l) {
+    var h = '<h3 id="dk-tries-h">Practice tries today</h3>';
+    if (!t || t.pending) return h + '<p class="dk-muted">Loading their tries…</p>';
+    if (t.fail) return h + '<p class="dk-muted">' + esc(t.fail) + "</p>";
+    var kinds = (t.data && t.data.kinds) || [];
+    if (t.data && t.data.practice) return h + '<p class="dk-muted">Practice logins have no daily limit.</p>';
+    if (!kinds.length) return h + '<p class="dk-muted">No tries to show.</p>';
+    var rows = kinds.filter(function (k) { return TRY_WORD[k.kind]; }).map(function (k) {
+      var word = TRY_WORD[k.kind];
+      var nums = num(k.used) + " of " + num(k.allowed) + " used" + (num(k.extra) ? " (" + num(k.extra) + " added)" : "") + ", " + num(k.left) + " left";
+      var act = k.canAdd ? '<button type="button" class="btn btn-quiet btn-sm" data-try-add="' + esc(k.kind) + '" aria-label="Add a ' + esc(word.toLowerCase()) + " try for " + esc(l.name) + '">Add a try</button>' :
+        '<span class="dk-muted">Most for one day</span>';
+      return '<li><span><b>' + esc(word) + '</b> <span class="tries-n">' + esc(nums) + "</span></span>" + act + "</li>";
+    }).join("");
+    var given = [];
+    kinds.forEach(function (k) { (k.grants || []).forEach(function (g) { given.push(TRY_WORD[k.kind] + ", " + (g.by || "a trainer") + (clock(g.at) ? " at " + clock(g.at) : "")); }); });
+    return h + '<ul class="tries">' + rows + "</ul>" +
+      (given.length ? "<p>Added today: " + esc(given.join("; ")) + ".</p>" : "") +
+      '<p class="dk-muted">Tries reset at midnight ET. Adding one keeps their past attempts and scores as they are.</p>' +
+      '<p class="dk-muted" id="dk-tries-msg" role="status" aria-live="polite"></p>';
+  }
+  async function loadTries(id, force) {
+    var c = S.tries[id];
+    if (c && !force && (c.pending || Date.now() - c.at < 30000)) return c;
+    S.tries[id] = { at: Date.now(), pending: true };
+    var r;
+    try { r = await S.api("/trainer/attempts?id=" + encodeURIComponent(id)); } catch (e) { r = { ok: false, status: 0 }; }
+    S.tries[id] = r && r.ok && r.data ? { at: Date.now(), data: r.data } :
+      { at: Date.now(), fail: r && r.status === 403 ? "You can only see tries for learners in cohorts you train." : "Their tries didn’t load. Reopen this learner to try again." };
+    return S.tries[id];
+  }
+  function drawTries(box, l) {
+    var slot = box && box.querySelector("#dk-tries");
+    if (!slot) return;
+    if (l.role === "practice") { slot.hidden = true; return; }    // practice logins have no daily cap
+    slot.innerHTML = triesHTML(S.tries[l.id], l);
+    slot.querySelectorAll("[data-try-add]").forEach(function (b) {
+      b.addEventListener("click", function () { addTry(box, l, b.getAttribute("data-try-add"), b); });
+    });
+  }
+  async function addTry(box, l, kind, btn) {
+    var say = function (t) { var m = box.querySelector("#dk-tries-msg"); if (m) m.textContent = t; };
+    if (btn) btn.disabled = true;
+    say("Adding…");
+    var r;
+    try { r = await S.api("/trainer/attempts/grant", { method: "POST", body: JSON.stringify({ id: l.id, kind: kind }) }); } catch (e) { r = { ok: false, status: 0 }; }
+    if (!r || !r.ok) {
+      if (btn) btn.disabled = false;
+      say(r && r.data && r.data.error === "grant_limit" ? "That’s the most extra tries for one day. Nothing changed." :
+        r && r.status === 403 ? "You can only change learners in cohorts you train." : "The try wasn’t added. Nothing changed.");
+      return;
+    }
+    S.tries[l.id] = { at: Date.now(), data: r.data };
+    drawTries(box, l);
+    var k = ((r.data && r.data.kinds) || []).find(function (x) { return x.kind === kind; });
+    say("Added. " + l.name + " has " + plural(k ? num(k.left) : 1, (TRY_WORD[kind] || "").toLowerCase() + " try", (TRY_WORD[kind] || "").toLowerCase() + " tries") + " left today.");
   }
   /* Draws the tab into box and wires Set limit and Unpause; refresh() re-reads their numbers. */
   function renderPanel(box, ai, l, leadCount, leadFlags, refresh) {
     if (!box) return;
     box.innerHTML = aiTabHTML(ai, l, leadCount, leadFlags);
+    drawTries(box, l);
+    var tc = S.tries[l.id];
+    if (S.api && l.role !== "practice" && (!tc || (!tc.pending && Date.now() - tc.at >= 30000))) loadTries(l.id, false).then(function () { drawTries(box, l); });
     var say = function (t) { var m = box.querySelector("#dk-ai-msg"); if (m) m.textContent = t; };
     var after = function () { load(true).then(function () { renderRoster(); if (refresh) refresh(); }); };
     var lb = box.querySelector("[data-ai-limit]"), ub = box.querySelector("[data-ai-unpause]");
@@ -494,6 +564,6 @@
     renderPanel: renderPanel,
     row: rowFor,
     lastAlert: lastAlert,
-    _test: { endKey: endKey, state: S, chart: C, chartLines: chartLines, lastDays: lastDays, siteHTML: siteHTML, keyWord: keyWord, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, status: status, flagList: flagList, flagCount: flagCount, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
+    _test: { endKey: endKey, triesHTML: triesHTML, addTry: addTry, loadTries: loadTries, state: S, chart: C, chartLines: chartLines, lastDays: lastDays, siteHTML: siteHTML, keyWord: keyWord, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, status: status, flagList: flagList, flagCount: flagCount, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
   };
 })(typeof window !== "undefined" ? window : globalThis);

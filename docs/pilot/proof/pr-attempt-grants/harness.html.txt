@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="next/shell.css"><link rel="stylesheet" href="next/learner.css">
+<link rel="stylesheet" href="assets/css/trainer-desk.css"><link rel="stylesheet" href="next/trainer.css">
+<title>Harness: learner panel AI use tab</title></head>
+<body data-page="trainer"><main id="main"></main>
+<script src="assets/js/trainer-leads.js"></script>
+<script src="assets/js/trainer-ai-use.js"></script>
+<script src="assets/js/trainer-desk.js"></script>
+<script>
+(async function () {
+  var A = "a".repeat(32), q = new URLSearchParams(location.search);
+  if (q.get("theme")) document.documentElement.setAttribute("data-theme", q.get("theme"));
+  var extra = Number(q.get("extra") || 0);
+  function kinds(x) {
+    return [{ kind: "iv", base: 4, extra: 0, allowed: 4, used: 2, left: 2, canAdd: true, grants: [] },
+      { kind: "sd", base: 1, extra: x, allowed: 1 + x, used: 1, left: x, canAdd: x < 5, grants: x ? [{ at: "2026-12-18T19:14:00Z", by: "Charles Example" }] : [] }];
+  }
+  var api = async function (p, o) {
+    if (o && o.method === "POST") { extra++; return { ok: true, status: 200, data: { ok: true, kinds: kinds(extra) } }; }
+    return { ok: true, status: 200, data: { ok: true, date: "2026-12-18", practice: false, kinds: kinds(extra) } };
+  };
+  window.FDETrainerAI.use(api);
+  var l = { id: A, name: "Avery Example", role: "learner", cohort: "2480", furthestDay: 9 };
+  var html = window.FDETrainerDesk._test.learnerHTML(l, null, "ai", true, { reset: true, move: true, rollback: true, only: false });
+  var d = document.createElement("dialog"); d.className = "dk-dlg dk-wide dk-full"; d.innerHTML = html; document.body.appendChild(d); d.show();
+  var ai = { metered: true, today: { usd: 0.41, n: 38, byFeature: { reading: { usd: 0.2, n: 12 } } }, limit: 1, paused: null, trend: [{ date: "2026-12-17", usd: 0.5, n: 20 }, { date: "2026-12-18", usd: 0.41, n: 38 }] };
+  window.FDETrainerAI.renderPanel(d.querySelector("#dk-ai"), ai, l, 7, [], null);
+  window.__ready = true;
+})();
+</script></body></html>
