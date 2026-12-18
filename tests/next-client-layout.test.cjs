@@ -22,14 +22,14 @@ function load(stored) {
 }
 const plain = (x) => JSON.parse(JSON.stringify(x));
 
-test("LAYOUT-1: nothing stored gives the usual layout: 288px conversations, 300px notes, People folded, the rest open", () => {
+test("AC-LAYOUT-1: nothing stored gives the usual layout: 288px conversations, 300px notes, People folded, the rest open", () => {
   const { api } = load();
   assert.deepEqual(plain(api._test.state()), { rail: 288, side: 300, railClosed: false, sideClosed: false, order: [], fold: {} });
   assert.equal(api.folded("people"), true);
   for (const id of ["codex", "tickets", "decisions"]) assert.equal(api.folded(id), false, id);
 });
 
-test("LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dropped, bad JSON falls back", () => {
+test("AC-LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dropped, bad JSON falls back", () => {
   let { api } = load(JSON.stringify({ rail: 9999, side: 10, railClosed: "yes", sideClosed: true, order: ["tickets", "<img>", 5, "codex"], fold: { tickets: true, people: "no", "x y": true } }));
   const s = plain(api._test.state());
   assert.equal(s.rail, 380); assert.equal(s.side, 260);
@@ -40,32 +40,32 @@ test("LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dro
   assert.deepEqual(plain(api._test.state()), plain(api._test.blank()));
 });
 
-test("LAYOUT-3: the learner's order comes first; cards it doesn't name keep their usual place after it; missing cards drop out", () => {
+test("AC-LAYOUT-3: the learner's order comes first; cards it doesn't name keep their usual place after it; missing cards drop out", () => {
   const { api } = load(JSON.stringify({ order: ["decisions", "codex"] }));
   const items = ["codex", "tickets", "decisions", "people"].map((id) => ({ id, node: { id } }));
   assert.deepEqual(api.arrange(items).map((n) => n.id), ["decisions", "codex", "tickets", "people"]);
   assert.deepEqual(api.arrange([{ id: "codex", node: null }, { id: "decisions", node: { id: "decisions" } }, { id: "people", node: { id: "people" } }]).map((n) => n.id), ["decisions", "people"], "a past week has no Codex card");
 });
 
-test("LAYOUT-4: a fold the learner chose wins over the usual one", () => {
+test("AC-LAYOUT-4: a fold the learner chose wins over the usual one", () => {
   const { api } = load(JSON.stringify({ fold: { people: false, tickets: true } }));
   assert.equal(api.folded("people"), false);
   assert.equal(api.folded("tickets"), true);
 });
 
-test("LAYOUT-5: the layout stays in this browser: one localStorage key, no network, no learner data", () => {
+test("AC-LAYOUT-5: the layout stays in this browser: one localStorage key, no network, no learner data", () => {
   assert.match(lay, /var KEY = "fde-lead:layout-v1";/);
   assert.doesNotMatch(lay, /fetch\(|XMLHttpRequest|sendBeacon|FDE_RUN_URL|\/leads\//);
 });
 
-test("LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace", () => {
+test("AC-LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace", () => {
   const a = html.indexOf('<script src="client-layout.js"></script>'), b = html.indexOf('<script src="client-lead.js"></script>');
   assert.ok(a > 0 && a < b);
   assert.match(src, /if \(LAY\(\)\) LAY\(\)\.mount\(ws, \{ say: say, redraw: drawSideSafe \}\);/);
   assert.match(src, /function drawSideSafe\(\) \{ if \(LAY\(\) && LAY\(\)\.hold\(\)\) return; keep\(side, drawSide\); \}/, "a refresh waits while a card is being dragged");
 });
 
-test("LAYOUT-7: every notes card folds by its title and moves by a labelled grip; the column header hides notes", () => {
+test("AC-LAYOUT-7: every notes card folds by its title and moves by a labelled grip; the column header hides notes", () => {
   for (const id of ["codex", "tickets", "decisions", "people"]) {
     assert.ok(src.includes('"data-card": "' + id + '"'), "card " + id);
     assert.ok(src.includes('grip("' + id + '"'), "grip " + id);
@@ -82,7 +82,7 @@ test("LAYOUT-7: every notes card folds by its title and moves by a labelled grip
   assert.match(lay, /e\.key === "ArrowUp" \|\| e\.key === "ArrowDown"/);
 });
 
-test("LAYOUT-8: the widths come from the learner's layout at 1100px and wider; a hidden column keeps a strip to bring it back", () => {
+test("AC-LAYOUT-8: the widths come from the learner's layout at 1100px and wider; a hidden column keeps a strip to bring it back", () => {
   assert.match(css, /\.sim-ws \{ grid-template-columns: var\(--ws-rail, 288px\) minmax\(0, 1fr\) var\(--ws-side, 300px\); \}/);
   assert.match(css, /\.sim-ws\[data-rail="closed"\] > \.sim-rail > \.ws-strip, \.sim-ws\[data-side="closed"\] > \.sim-side > \.ws-strip \{ display: flex; height: 100%; \}/);
   const block = css.slice(css.indexOf("/* ======================================================================== the learner's own layout"));
