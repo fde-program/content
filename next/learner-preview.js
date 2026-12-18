@@ -81,20 +81,20 @@
     });
   }
   // path -> the part of the preview answer it reads; each answer is { status, body } like the route's own.
-  var READS = {
-    "/leads/state": function (b) { return b.leads ? { status: 200, body: leadState(b.leads) } : null; },
-    "/leads/unread": function (b) { return b.unread ? { status: 200, body: b.unread } : null; },
-    "/me/codex-review": function (b) { return b.codex || null; },
-    "/me/progress": function (b) { return b.progress || null; },
-    "/me/report": function (b) { return b.report || null; }
-  };
+  var READS = new Map([
+    ["/leads/state", function (b) { return b.leads ? { status: 200, body: leadState(b.leads) } : null; }],
+    ["/leads/unread", function (b) { return b.unread ? { status: 200, body: b.unread } : null; }],
+    ["/me/codex-review", function (b) { return b.codex || null; }],
+    ["/me/progress", function (b) { return b.progress || null; }],
+    ["/me/report", function (b) { return b.report || null; }]
+  ]);
   function respond(status, body) {
     var text = JSON.stringify(body);
     if (typeof root.Response === "function") return new root.Response(text, { status: status, headers: { "content-type": "application/json" } });
     return { ok: status >= 200 && status < 300, status: status, json: function () { return Promise.resolve(JSON.parse(text)); } };
   }
   function answer(path, method) {
-    var read = method === "GET" && Object.prototype.hasOwnProperty.call(READS, path) ? READS[path] : null;
+    var read = method === "GET" ? READS.get(path) : null;   // a Map: only these five paths, nothing inherited
     if (!read) return Promise.resolve(respond(409, BLOCKED));
     return load().then(function (s) {
       if (!s.body || !s.body.ok) return respond(s.status === 403 || s.status === 404 ? s.status : 503, { ok: false, error: "preview_unavailable" });
