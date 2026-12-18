@@ -513,6 +513,20 @@
      Mock interviews and Designs show the mockup's empty state (weekly scores aren't stored yet);
      Nudge and One-on-one need services the backend doesn't serve yet, so they stay unbuilt.
      acc says what this trainer may do on the Access tab: { reset, move, only } (only = no overview data). */
+  // The roles a login can have (backend MANAGED_LOGIN_ROLES), as the Add login form names them.
+  var ROLE_CHOICES = [["learner", "Learner"], ["qc", "QC auditor (view only)"], ["practice", "Practice (not scored)"], ["trainer", "Trainer"]];
+  var ROLE_NOTE = {
+    learner: "A learner: does the lessons and client work and counts on the desk.",
+    qc: "A QC auditor: reads the lessons and client briefs, can export a week, and can’t do anything else. Not counted as a learner.",
+    practice: "A practice login: tries everything like a learner, isn’t scored and sees no learner data.",
+    trainer: "A trainer: uses this desk for the cohorts on their login."
+  };
+  var ROLE_EFFECT = {
+    learner: "They do lessons and client work and count as a learner.",
+    qc: "They can only read lessons and client briefs and export a week, and stop counting as a learner.",
+    practice: "They can try everything, aren’t scored and stop counting as a learner.",
+    trainer: "They get this desk. Set their cohorts on the Logins tab, or they’ll see no one."
+  };
   function accessFor(l) {
     var b = S.bridge || {}, me = (b.you && b.you()) || {}, lg = (b.loginOf && b.loginOf(l.id)) || l;
     var trainer = lg.role === "trainer", self = !!me.id && lg.id === me.id;
@@ -530,15 +544,18 @@
       '<button type="button" class="btn btn-quiet btn-sm" data-do="reissue">Issue a new code</button><p class="code-out" id="dk-code-out" hidden></p>' +
       '<h3 class="mt">Revoke</h3><p>Signs them out everywhere and stops their code. Nothing is deleted, and you can restore them from Logins.</p>' +
       '<button type="button" class="btn btn-outline btn-sm danger" data-do="revoke">Revoke ' + esc(first) + "</button>";
-    // QC auditor (Charles, Dec 18: "a QC role or flag ... effectively still like a learner where they can see all the information.
-    // But they don't have to, perform any additional actions"). Same login id, so nothing saved under it is touched.
-    var lgRole = ((S.bridge && S.bridge.loginOf && S.bridge.loginOf(l.id)) || l).role || l.role;
-    if (acc.reset && (lgRole === "learner" || lgRole === "qc")) {
-      var isQc = lgRole === "qc";
-      h += '<h3 class="mt">QC view</h3><p>' + (isQc ? "This is a QC login: it reads the lessons and client briefs, can export a week, and can’t do anything else. It isn’t counted as a learner."
-        : "Make this a QC login if they audit content rather than learn. They keep reading the lessons and client briefs, get an Export this week button, can’t do anything else, and stop counting as a learner.") +
-        ' It issues a new code, so share that with them.</p><button type="button" class="btn btn-quiet btn-sm" data-do="qc" data-to="' + (isQc ? "learner" : "qc") + '">' +
-        (isQc ? "Make " + esc(first) + " a learner" : "Make " + esc(first) + " a QC login") + "</button>";
+    // Role (Charles, Dec 18: "I can't change somebody's role on their access. So I need to be able to do that").
+    // POST /trainer/login/role changes the role field of the same login: same code, same id, nothing saved
+    // under it moves. Their open sessions end, so they sign in again with the same code. Only an owner
+    // sees Trainer here; the server checks it again.
+    if (acc.reset) {
+      var lgRole = ((S.bridge && S.bridge.loginOf && S.bridge.loginOf(l.id)) || l).role || l.role;
+      var meOwner = !!((S.bridge && S.bridge.you && S.bridge.you()) || {}).owner;
+      var roles = ROLE_CHOICES.filter(function (r) { return r[0] !== "trainer" || meOwner || lgRole === "trainer"; });
+      h += '<h3 class="mt">Role</h3><p>' + esc(ROLE_NOTE[lgRole] || "") + ' Changing it keeps their code and everything saved under their login; they sign in again with the same code.</p>' +
+        '<div class="add-row"><label class="fl">Role<select id="dk-role" data-was="' + esc(lgRole) + '">' +
+        roles.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === lgRole ? " selected" : "") + ">" + esc(r[1]) + "</option>"; }).join("") +
+        '</select></label><button type="button" class="btn btn-quiet btn-sm" data-do="role" disabled>Change role</button></div>';
     }
     if (acc.move) h += '<h3 class="' + (acc.reset ? "mt" : "") + '">Cohort</h3><label class="fl">Move to<select id="dk-mv">' +
       (S.bridge && S.bridge.cohortOptions ? S.bridge.cohortOptions(l.cohort) : "") + "</select></label>";
@@ -830,23 +847,23 @@
       co.hidden = false;
       if (S.bridge.reloadLogins) S.bridge.reloadLogins();
     });
-    var qb = d.querySelector('[data-do="qc"]');
-    if (qb) qb.addEventListener("click", async function () {
-      var to = qb.getAttribute("data-to");
-      if (!ask(to === "qc"
-        ? "Make " + l.name + " a QC login? They get a new code (the old one stops working), can only read lessons and client briefs, and stop counting as a learner. Anything saved under their login stays."
-        : "Make " + l.name + " a learner again? They get a new code (the old one stops working) and count as a learner from now on.")) return;
-      qb.disabled = true;
-      var r = await S.bridge.api("/auth/reset", { method: "POST", body: JSON.stringify({ id: l.id, role: to }) });
-      qb.disabled = false;
-      if (!r.ok) { say("Could not change the login (" + failWord(r) + ")."); return; }
-      var co = d.querySelector("#dk-code-out");
-      co.innerHTML = "New code for " + esc(l.name) + " (" + (to === "qc" ? "QC, view only" : "learner") + '): <b class="dk-code">' + esc(r.data.code) + "</b>. Share it now; it won’t be shown again.";
-      co.hidden = false;
-      qb.hidden = true;
-      if (S.bridge.reloadLogins) S.bridge.reloadLogins();
-      if (S.bridge.reloadLearners) S.bridge.reloadLearners();
-    });
+    var rs = d.querySelector("#dk-role"), rb = d.querySelector('[data-do="role"]');
+    if (rs && rb) {
+      rs.addEventListener("change", function () { rb.disabled = rs.value === rs.getAttribute("data-was"); });
+      rb.addEventListener("click", async function () {
+        var to = rs.value, name = (ROLE_CHOICES.find(function (r) { return r[0] === to; }) || [to, to])[1];
+        if (to === rs.getAttribute("data-was")) return;
+        if (!ask("Make " + l.name + " a " + name + "? " + ROLE_EFFECT[to] + " Their code stays the same and everything saved under their login stays. They’re signed out and sign in again with the same code.")) return;
+        rb.disabled = true; rs.disabled = true; say("Saving…");
+        var r = await S.bridge.api("/trainer/login/role", { method: "POST", body: JSON.stringify({ id: l.id, role: to }) });
+        rs.disabled = false;
+        if (!r.ok) { rb.disabled = false; say("Could not change the role (" + failWord(r) + ")."); return; }
+        rs.setAttribute("data-was", to);
+        say("Now " + name + ". Same code; they sign in again.");
+        if (S.bridge.reloadLogins) S.bridge.reloadLogins();
+        if (S.bridge.reloadLearners) S.bridge.reloadLearners();
+      });
+    }
     var rv = d.querySelector('[data-do="revoke"]');
     if (rv) rv.addEventListener("click", async function () {
       if (!ask("Revoke " + l.name + "? They are signed out everywhere and their code stops working. You can restore them from Revoked on the Logins tab.")) return;
