@@ -442,13 +442,14 @@
     var curRec = null;
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
-      sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false);
+      sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false); sessRun(false);
       clearTimers();
       unmountEx();
       if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
       hush();
       var el = screen(name);
       if (RENDER[name]) RENDER[name](el);
+      if (sd && sd.id && !sd.res && (name === "design" || name === "explain" || name === "adapt")) sessRun(true);
       // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
       $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
       if (!reduced()) enter(el, "fwd");
@@ -530,6 +531,22 @@
        instead of losing it. The design clock counts only while the page is open. A resumed attempt is the
        same attempt: nothing here starts or counts one. */
     var SDKEY = "sd-open", sdFlush = null, sdTick = 0, sdOpen = null, PHASE_T = { design: "scope and design", explain: "explain your design", adapt: "the follow-ups" };
+    /* The whole attempt aims at 45 minutes, an hour at most (Charles, Dec 18). The clock runs while the
+       page is open on a step and stops on the waits and while away; only design time over 20 costs points. */
+    var SESS_T = 45 * 60000, SESS_MAX = 60 * 60000, sdSess = { acc: 0, on: 0 };
+    function sessMs() { return sdSess.acc + (sdSess.on ? Date.now() - sdSess.on : 0); }
+    function sessRun(on) { if (on && !sdSess.on) sdSess.on = Date.now(); else if (!on && sdSess.on) { sdSess.acc += Date.now() - sdSess.on; sdSess.on = 0; } }
+    function sessText() {
+      var ms = sessMs();
+      return ms < SESS_T ? "Whole attempt: " + clockText(ms) + " of 45:00"
+        : ms < SESS_MAX ? "Whole attempt: " + clockText(ms) + ". Past the 45-minute target, so start wrapping up. It doesn\u2019t cost points."
+        : "Whole attempt: " + clockText(ms) + ". Past an hour. Finish this step and submit.";
+    }
+    function sessTick(el) {
+      var n = $("#sd-sess", el); if (!n) return;
+      function paint() { var ms = sessMs(); n.textContent = sessText(); n.setAttribute("data-over", ms >= SESS_MAX ? "2" : ms >= SESS_T ? "1" : "0"); }
+      paint(); timers.push(setInterval(paint, 1000));
+    }
     function sdActive() { return sd.start ? Math.max(0, (sd.end || Date.now()) - sd.start) : 0; }
     function sdKeep(extra) {
       if (!sd.id) return;
@@ -543,7 +560,7 @@
       var L = live(); if (!sd.id || sd.res) return;
       var x = extra || {};
       sdKeep({ explainDraft: x.explainDraft, followupDrafts: x.followupDrafts, fi: x.fi });
-      if (L) L.post("/design/snapshot", Object.assign({ sessionId: sd.id, activeMs: sdActive() }, x)).then(null, function () { /* the next save tries again */ });
+      if (L) L.post("/design/snapshot", Object.assign({ sessionId: sd.id, activeMs: sdActive(), sessionMs: sessMs() }, x)).then(null, function () { /* the next save tries again */ });
     }
     function sdDrafts() { return (sd.fu || []).map(function (f) { return f.transcript || f.draft || ""; }); }
     function sceneOf(j) { try { var o = typeof j === "string" ? JSON.parse(j) : j; return o && Array.isArray(o.elements) ? { elements: o.elements } : null; } catch (e) { return null; } }
@@ -565,7 +582,7 @@
           ? "<div><h3>Your system design review is still running</h3><p>" + esc(t || "Your attempt") + ": " + (a.attempt.grading === "followup" ? "your follow-up answers are being scored" : "the two critics are reviewing your design") + ". Nothing is lost; open it to watch it finish.</p></div>" +
             '<button type="button" class="btn btn-primary" data-sd-continue>See where it is</button>'
           : "<div><h3>Your system design attempt is paused</h3><p>" + esc(t || "Your attempt") + ", at " + PHASE_T[a.attempt.phase] + ". Saved " + ago(a.attempt.savedAt) +
-            (a.attempt.phase === "design" ? ", with " + used + " of 20 design minutes used" : "") + ". The clock stopped when you left.</p></div>" +
+            (a.attempt.phase === "design" ? ", with " + used + " of 20 design minutes used" : "") + (a.attempt.sessionMs ? ", " + Math.round(a.attempt.sessionMs / 60000) + " of 45 minutes in all" : "") + ". The clock stopped when you left.</p></div>" +
             '<button type="button" class="btn btn-primary" data-sd-continue>Continue where you left off</button>') + "</div>";
         slot.hidden = false;
       });
@@ -602,6 +619,7 @@
           png: st.scenePng || null, explain: "", draft: typeof loc.explainDraft === "string" && loc.explainDraft ? loc.explainDraft : st.explainDraft || "",
           delivery: null, sub: null, fi: fi, res: null, resumed: true,
           fu: (st.followups || []).map(function (f, i) { var d = String(dr[i] || ""); return { question: String((f && f.question) || f || ""), transcript: i < fi ? d : "", draft: d, delivery: null }; }) };
+        sdSess = { acc: Math.max(x.attempt.sessionMs || 0, act), on: 0 };
         sdOpen = null; paintOpen();
         say("Picked up where you left off.");
         var gr = x.attempt.grading;
@@ -689,6 +707,7 @@
        hears every change so the page can save it */
     function answerBox(host, capMs, submitLabel, onSubmit, ivp, keep) {
       var rec = null, t0 = 0, t1 = 0, spoken = false, canSpeak = !!(STT && STT.supported());
+      var lim = (keep && keep.max) || { w: 300, c: MAXC }; // a 10-minute walkthrough needs more room than a 2-minute answer
       function ready() {
         if (keep && keep.text) { var k = keep.text; keep.text = ""; review(k, "Picked up where you left off. Check it, then submit."); return; }
         if (ivp) {
@@ -705,7 +724,7 @@
           ? '<h3>Your answer</h3><div class="ivp-live"><span class="iv-recdot" aria-hidden="true"></span><span>Recording</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>'
           : '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
         rec = STT.createRecorder({
-          onUpdate: function (t) { var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > 270 ? ", nearly at the limit" : ""); if (words(t) >= 300) stop(); },
+          onUpdate: function (t) { var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > lim.w * 0.9 ? ", nearly at the limit" : ""); if (words(t) >= lim.w) stop(); },
           onError: function (e) { if (e && e.error !== "no-speech" && e.error !== "aborted") { var r0 = rec; rec = null; curRec = null; try { if (r0) r0.stop(); } catch (x) { /* gone */ } say("Speech capture stopped. Type your answer instead."); spoken = false; review("", "Speech capture isn't working in this browser right now, so type your answer."); } }
         });
         curRec = rec; rec.start();
@@ -729,13 +748,13 @@
       function review(text, note) {
         clearTimers();
         host.innerHTML = ivp
-          ? '<div class="pr-field"><label for="iv-ans" class="ivp-lab">Your answer</label><p class="pr-hint" id="iv-ans-h">' + esc(note || (spoken ? "Fix any words the transcript got wrong, then submit." : "Type what you would say, then submit.")) + '</p><textarea id="iv-ans" rows="7" maxlength="' + MAXC + '" aria-describedby="iv-ans-h"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+          ? '<div class="pr-field"><label for="iv-ans" class="ivp-lab">Your answer</label><p class="pr-hint" id="iv-ans-h">' + esc(note || (spoken ? "Fix any words the transcript got wrong, then submit." : "Type what you would say, then submit.")) + '</p><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
             '<div class="ivp-acts"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</div>"
-          : '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + MAXC + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+          : '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
           '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</p>";
         var ta = $("#iv-ans", host);
-        ta.value = String(text || "").slice(0, MAXC);
-        function count() { var n = words(ta.value); $("#iv-wc", host).textContent = n + " words" + (n > 245 ? ". " + (C.long || "") : ""); }
+        ta.value = String(text || "").slice(0, lim.c);
+        function count() { var n = words(ta.value); $("#iv-wc", host).textContent = n + " words" + (lim.w === 300 && n > 245 ? ". " + (C.long || "") : n > lim.w * 0.9 ? ", nearly at the limit" : ""); }
         ta.oninput = function () { count(); if (keep && keep.onInput) keep.onInput(ta.value); }; count(); ta.focus();
         if (keep && keep.onInput && ta.value) keep.onInput(ta.value);
       }
@@ -1147,13 +1166,16 @@
       var title = (sd.sc && sd.sc.title) || x.scenarioTitle || "System design";
       return {
         title: title, total: total, best: !!x.personalBestToday, mastered: !!x.mastered,
-        meta: ["System design practice", day, mins != null ? mins + " minute" + (mins === 1 ? "" : "s") + " of design, target " + (x.timeTarget || 20) : "", asks.length + " question" + (asks.length === 1 ? "" : "s") + " to the client"].filter(Boolean).join(" \u00b7 "),
+        meta: ["System design practice", day, mins != null ? mins + " minute" + (mins === 1 ? "" : "s") + " of design, target " + (x.timeTarget || 20) : "",
+          typeof x.sessionMin === "number" ? x.sessionMin + " minute" + (x.sessionMin === 1 ? "" : "s") + " in all, target " + (x.sessionTarget || 45) : "", asks.length + " question" + (asks.length === 1 ? "" : "s") + " to the client"].filter(Boolean).join(" \u00b7 "),
         barLine: x.mastered ? "Clears the " + (x.masteryBar || 75) + " mastery bar. Your best this week is what counts." : "The mastery bar is " + (x.masteryBar || 75) + ". Your best this week is what counts.",
         summary: String(x.summary || ""), strengths: arr(x.topStrengths), focus: arr(x.focusAreas), next: arr(x.actionableItems),
         critics: { systems: crit(cr.systems), fde: crit(cr.fde) },
         diagram: dr && (arr(dr.worked).length || arr(dr.missing).length || arr(dr.addToVisual).length) ? { score: clamp100(dr.score), worked: arr(dr.worked), missing: arr(dr.missing), add: arr(dr.addToVisual) } : null,
         dims: SD_DIMS.map(function (d) { var v = dm[d[0]]; return { label: d[1], score: typeof v === "number" ? clamp100(v) : 0, weight: Math.round((w[d[0]] || 0) * 100) + "% of the score" }; }),
-        timeNote: mins == null ? "" : tp > 0 ? "You ran " + (mins - (x.timeTarget || 20)) + " minutes over the 20-minute design target, so " + tp + " point" + (tp > 1 ? "s were" : " was") + " taken off the total." : "Your design time was on target, so nothing was taken off.",
+        timeNote: (mins == null ? "" : tp > 0 ? "You ran " + (mins - (x.timeTarget || 20)) + " minutes over the 20-minute design target, so " + tp + " point" + (tp > 1 ? "s were" : " was") + " taken off the total." : "Your design time was on target, so nothing was taken off.") +
+          (typeof x.sessionMin !== "number" ? "" : (mins == null ? "" : " ") + "The whole attempt took " + x.sessionMin + " minute" + (x.sessionMin === 1 ? "" : "s") +
+            (x.sessionMin <= (x.sessionTarget || 45) ? ", within the 45-minute target." : ", past the 45-minute target. That doesn\u2019t cost points; aim for 45 next time.")),
         adaptNote: String(x.adaptabilityNote || ""),
         fu: (sd.fu || []).map(function (f, i) {
           var r = per[i] && typeof per[i] === "object" ? per[i] : null, ans = String(f.transcript || "");
@@ -1588,6 +1610,7 @@
           L.post("/design/start", { passcode: L.code(), scenarioId: b.getAttribute("data-sc") }).then(function (r) {
             var x = r.data || {};
             if (r.ok && x.ok && x.sessionId) {
+              sdSess = { acc: 0, on: 0 };
               sd = { track: sd.track, pick: sd.pick, id: x.sessionId, sc: x.scenario || {}, start: Date.now(), deadline: +x.deadlineAt || Date.now() + 1200000, end: 0, clar: [], scene: null, png: null, explain: "", draft: "", delivery: null, sub: null, fu: [], fi: 0, res: null };
               save(SDKEY, { id: x.sessionId, savedAt: Date.now() }); sdOpen = null;
               show("design"); return;
@@ -1602,7 +1625,7 @@
         var L = live(), ph = PR.phases.slice(0, 3), s = sd.sc || {};
         el.innerHTML = '<h2 id="iv-d-h">' + esc(s.title || "System Design Simulator") + '</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
           '<div class="iv-panel"><div class="iv-phases" aria-hidden="true">' + ph.map(function (p, i) { return '<span class="iv-phase" data-ph="' + i + '"><i></i>' + esc(p[0].replace(/^\d\.\s*/, "")) + ", " + esc(p[2]) + "</span>"; }).join("") + "</div>" +
-          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off"></p></div>' +
+          '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off"></p><p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p></div>' +
           '<div class="iv-design"><div class="sd-canvas" id="sd-canvas" aria-label="Diagram canvas"><p class="pr-hint">Loading the drawing canvas…</p></div>' +
           '<div class="iv-panel iv-panel-flush"><h3>Client brief</h3><p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
           '<p class="pr-hint">' + esc(C.brief1 || "") + '</p><p class="pr-hint">' + esc(C.brief2 || "") + "</p>" +
@@ -1663,16 +1686,17 @@
             p.toggleAttribute("data-cur", m >= b[0] && (m < b[1] || i === 2));
           });
         }
-        frame(); timers.push(setInterval(frame, 1000));
+        frame(); timers.push(setInterval(frame, 1000)); sessTick(el);
       },
       explain: function (el) {
         el.innerHTML = '<h2 id="iv-x-h">Explain your design</h2><p class="iv-lede">' + esc(C.explain || "") + "</p>" + thumb() +
-          '<div class="iv-panel"><p class="pr-hint">' + esc(C.explainHint || "") + '</p><div id="iv-x-box"></div></div>';
+          '<div class="iv-panel"><p class="pr-hint">' + esc(C.explainHint || "") + '</p><p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p><div id="iv-x-box"></div></div>';
+        sessTick(el);
         var dirty = false;
         sdFlush = function () { if (dirty) { dirty = false; sdSave({ explainDraft: sd.draft || "" }); } };
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
         answerBox($("#iv-x-box", el), 600000, "Submit design for review", function (t, d) { sd.explain = t.trim(); sd.draft = sd.explain; sd.delivery = d; dirty = true; show("reviewing"); }, false,
-          { text: sd.draft || "", onInput: function (t) { sd.draft = t; dirty = true; sdKeep({ explainDraft: t }); } });
+          { text: sd.draft || "", max: { w: 1500, c: 10000 }, onInput: function (t) { sd.draft = t; dirty = true; sdKeep({ explainDraft: t }); } });
       },
       /* Between Explain and the follow-ups: the two critics and the drawing review run at the same time on the
          program, so all three show as running together; the follow-up questions come back with them. */
@@ -1704,25 +1728,27 @@
           slow: "Still working. Scoring each answer can take a minute.",
           doneMsg: "Your report is ready.",
           failMsg: "Your feedback didn’t come back. Your answers are kept; try again.",
-          post: function () { return L.post("/design/followup", { sessionId: sd.id, answers: sd.fu }); },
+          post: function () { return L.post("/design/followup", { sessionId: sd.id, answers: sd.fu, sessionMs: sessMs() }); },
           done_: function (x) { sd.res = x; show("dresults"); }
         });
       },
       adapt: function (el) {
         var n = sd.fu.length, f = sd.fu[sd.fi] || null;
         el.innerHTML = '<h2 id="iv-a-h">Design submitted, one more round</h2><p class="iv-lede">' + esc(C.adaptLede || "") + "</p>" + thumb() +
-          '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + "</p>" +
+          '<div class="iv-panel"><h3>Re-think your design (adaptability round)</h3><p class="pr-hint">' + esc(C.adaptHow || "") + " No clock on each answer; about 5 minutes apiece keeps you near 45 in all.</p>" +
+          '<p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p>' +
           (f ? '<p class="iv-q"><span class="chip">Follow-up ' + (sd.fi + 1) + " of " + n + '</span></p><p class="iv-q-t">' + esc(f.question) + '</p><div id="iv-a-box"></div>' : '<p class="pr-hint">No follow-ups this time.</p><div id="iv-a-box"></div>') +
           '</div>';
+        sessTick(el);
         function finish() { show("dscoring"); }
         if (!f) { $("#iv-a-box", el).innerHTML = '<p class="iv-row"><button type="button" class="btn btn-primary">See my feedback</button></p>'; $("#iv-a-box button", el).onclick = finish; return; }
         var dirty = false;
         sdFlush = function () { if (dirty) { dirty = false; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); } };
         sdTick = setInterval(function () { if (sdFlush) sdFlush(); }, 15000);
-        answerBox($("#iv-a-box", el), 120000, sd.fi < n - 1 ? "Next follow-up" : "Submit and reveal my feedback", function (t, d) {
+        answerBox($("#iv-a-box", el), 300000, sd.fi < n - 1 ? "Next follow-up" : "Submit and reveal my feedback", function (t, d) {
           f.transcript = t.trim(); f.draft = f.transcript; f.delivery = d; dirty = false;
           if (sd.fi < n - 1) { sd.fi++; sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); show("adapt"); } else { sdSave({ followupDrafts: sdDrafts(), fi: sd.fi }); sdFlush = null; finish(); }
-        }, false, { text: f.draft && !f.transcript ? f.draft : "", onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
+        }, false, { text: f.draft && !f.transcript ? f.draft : "", max: { w: 750, c: 5000 }, onInput: function (t) { f.draft = t; dirty = true; sdKeep({ followupDrafts: sdDrafts(), fi: sd.fi }); } });
       },
       /* System design results, laid out like the AI interview report: score with band and bar, summary, the
          drawn design beside its review, each critic's own view, a 2x2 of strengths, focus areas, next steps and
