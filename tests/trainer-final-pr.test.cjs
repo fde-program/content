@@ -30,8 +30,10 @@ const cx = (over) => Object.assign({ status: 'reviewed', counts: { major: 1, min
 
 test('AC-FPR-1: draft 8 top line and left column: files to read open in place, with tickets, line counts and GitHub', () => {
   const h = T.blockHTML(panel(), 2);
-  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'one line on top, no week picker or PR title row');
-  assert.doesNotMatch(h, /<select|fp-wk|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
+  // The week switch sits above the top line since Charles asked for it on Dec 21 ("a previous and current week
+  // type ordeal"); draft 8's one top line and no select menu stay as they were (AC-FPR-WEEKS).
+  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-weeks" role="group" aria-label="Week to review">[^]*?<\/div><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'the week switch, then one line on top, no PR title row');
+  assert.doesNotMatch(h, /<select|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
   assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Files to review<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><p class="dk-muted fr-pick">Sonnet picked 1 of the 3 changed files\. The other 2 are under Also changed\.<\/p><ul class="files">/, 'Sonnet picked 1 of 3: the heading and one line say so (Charles, Dec 9)');
   assert.match(h, /<li class="fr" data-i="0"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py" title="src\/intake\/form\.py">src\/intake\/form\.py<\/button><span class="fr-done" hidden>Reviewed<\/span><span class="fr-tk">Ticket 1, 2<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py" target="_blank" rel="noopener" aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg/);
   assert.match(h, /aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg[^]*?<\/a><\/div><p class="fr-why">Week 1: intake form<\/p><div class="fv"/, "Sonnet's reason sits under the file name");
@@ -403,7 +405,7 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
   assert.match(desk, /if \(!finalLoaded\) loadFinal\(\);/, 'mounted when the learner opens');
   assert.match(desk, /root\.FDETrainerFinalPR\.shown\(d\.querySelector\("#dk-final"\)\)/, 'a waiting write runs when Client work shows');
   const src = read('assets/js/trainer-final-pr.js');
-  assert.match(src, /box\.innerHTML = loadingHTML\(\);\n\s*box\._fpAsk = null;/);
+  assert.match(src, /box\.innerHTML = loadingHTML\(weeksHTML\(wk, cur\)\);\n\s*box\._fpAsk = null;/, 'the loading frame keeps the week switch on top');
   const css = read('assets/css/trainer-desk.css');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }'));
 });
@@ -666,4 +668,48 @@ test('AC-FPR-RE-3: after a rerun, new suggestions start fresh and comments alrea
   const rv3 = T.makeReview({ createElement: () => ({}) }, st, box, same);
   assert.deepEqual(rv3.pending().map((s) => s.line), [90]);
   assert.equal(st.comments[0].from, '2026-12-18T22:00:00Z|c1', 'counted as kept from this run when posted');
+});
+
+test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Charles, Dec 21)', async () => {
+  // Week 1 to this week, the picked one pressed, this week named; nothing to switch in Week 1.
+  const w = T.weeksHTML(2, 3);
+  assert.equal(w, '<div class="fp-weeks" role="group" aria-label="Week to review"><button type="button" data-fp-wk="1" aria-pressed="false">Week 1</button><button type="button" data-fp-wk="2" aria-pressed="true">Week 2</button><button type="button" data-fp-wk="3" aria-pressed="false">Week 3 · this week</button></div>');
+  assert.equal(T.weeksHTML(1, 1), '', 'Week 1 has no earlier week');
+  assert.equal(T.weeksHTML(1, 0), '', 'no start date set: no switch');
+  assert.equal((T.weeksHTML(10, 12).match(/data-fp-wk=/g) || []).length, 10, 'the program has ten weeks');
+  // A past week with no PR into main says so in the past tense, with the switch still there to go back.
+  const none = T.blockHTML(panel({ week: 1, pr: { state: 'missing', otherMain: 0 } }), 3);
+  assert.match(none, /^<div class="ld-blk fp fp8"><div class="fp-weeks"[^]*data-fp-wk="1" aria-pressed="true"[^]*Week 3 · this week<\/button><\/div><p class="dk-muted fp-sub">Week 1 pull request into main\.<\/p>/);
+  assert.match(none, /No pull request into main for this week\./);
+  // A press loads that week's review in place: the GET asks for that week, and the loading frame keeps the switch.
+  const calls = [], listeners = {};
+  let html = '';
+  const box = {
+    ownerDocument: null,
+    set innerHTML(v) { html = v; }, get innerHTML() { return html; },
+    querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); }
+  };
+  const api = (p) => { calls.push(p); return Promise.resolve({ ok: false, status: 500, data: { error: 'test' } }); };
+  const tick = () => new Promise((res) => setImmediate(res));
+  FP.mount(box, { id: 'ada' }, api, 3);
+  await tick();
+  assert.match(calls[0], /^\/trainer\/learner\/final-pr\?id=ada&week=3$/, 'opens on this week, as before');
+  assert.match(html, /data-fp-wk="3" aria-pressed="true"/, 'an error still shows the switch');
+  const btn = (n, on) => ({ getAttribute: (a) => (a === 'data-fp-wk' ? String(n) : a === 'aria-pressed' ? String(on) : null) });
+  const press = (b) => listeners.click.forEach((fn) => fn({ target: { closest: (s) => (s === '[data-fp-wk]' ? b : null) } }));
+  press(btn(3, true));
+  await tick();
+  assert.equal(calls.length, 1, 'pressing the week already shown loads nothing');
+  press(btn(2, false));
+  assert.match(html, /fp-load[^]*data-fp-wk="2" aria-pressed="true"[^]*Week 3 · this week/, 'the loading frame shows Week 2 picked');
+  await tick();
+  assert.match(calls[1], /^\/trainer\/learner\/final-pr\?id=ada&week=2$/, 'Week 2 asks for Week 2');
+  assert.match(html, /data-fp-wk="2" aria-pressed="true"/, 'Week 2 stays picked after it answers');
+  // The desk still opens Client work on this week; Overview's Review the PR still opens a given week.
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
+  const css = read('assets/css/trainer-desk.css');
+  assert.ok(css.includes('.fp8 .fp-weeks [aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }'), 'the news page segmented control');
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8 .fp-weeks button { transition: none; } }'));
 });
