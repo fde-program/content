@@ -238,11 +238,15 @@
     return top + '<div class="hovs">' + hovs + "</div>" + link;
   }
 
-  /* Where the review stands, from GitHub (backend codex: changesRequestedAt, headAt):
+  /* Where the review stands, from GitHub (backend codex: changesRequestedAt, approvedAt, headAt):
      form in round 1, waiting once changes were asked for and nothing new is pushed,
-     the final round with "Approval needed" once they push after that. */
+     the final round with "Approval needed" once they push after that. Questions for Monday once
+     the PR is approved anywhere (the desk or GitHub), merged or closed, or its week is over
+     (Charles, Dec 21: past weeks and approvals made outside the desk showed the form instead). */
   function stageOf(d) {
     var c = d.codex || {}, asked = Date.parse(c.changesRequestedAt || "") || 0, head = Date.parse(c.headAt || "") || 0;
+    var ok = Date.parse(c.approvedAt || "") || 0, st = d.pr && d.pr.state;
+    if ((ok && ok > asked) || st === "merged" || st === "closed" || (d.cur && d.week < d.cur)) return { view: "mon", final: false, approvedAt: ok ? c.approvedAt : null };
     if (asked && head > asked) return { view: "form", final: true, pushedAt: c.headAt };
     if (asked) return { view: "wait", final: false };
     return { view: "form", final: !!(d.run && Number(d.run.round) >= 2) };
@@ -264,13 +268,25 @@
     }
     return "";
   }
+  /* Client and technical questions (backend items[].kind, Charles Dec 21), each under its own heading.
+     Questions written before Dec 21 carry no kind and show as one list, as before. */
+  var KIND_HEAD = { client: "Client questions", technical: "Technical questions" };
   function mondayHTML(d, busy, err) {
     if (busy) return '<p class="dk-muted" role="status">Writing questions from the changed code…</p>';
     var q = d.questions;
-    if (q && q.items && q.items.length) return '<ul class="mq">' + q.items.map(function (x) {
-      var s = srcHTML(x.source, d);
-      return '<li><p class="q">' + esc(x.text) + "</p>" + (s || x.why ? '<p class="src">' + (s ? "From " + s + ". " : "") + esc(x.why || "") + "</p>" : "") + "</li>";
-    }).join("") + "</ul>";
+    function list(items) {
+      return '<ul class="mq">' + items.map(function (x) {
+        var s = srcHTML(x.source, d);
+        return '<li><p class="q">' + esc(x.text) + "</p>" + (s || x.why ? '<p class="src">' + (s ? "From " + s + ". " : "") + esc(x.why || "") + "</p>" : "") + "</li>";
+      }).join("") + "</ul>";
+    }
+    if (q && q.items && q.items.length) {
+      if (!q.items.some(function (x) { return KIND_HEAD[x.kind]; })) return list(q.items);
+      return ["client", "technical"].map(function (k) {
+        var mine = q.items.filter(function (x) { return (KIND_HEAD[x.kind] ? x.kind : "client") === k; });
+        return mine.length ? '<h4 class="mq-h">' + KIND_HEAD[k] + "</h4>" + list(mine) : "";
+      }).join("");
+    }
     return '<p class="dk-muted">' + esc(err || "Written with the scores once Claude Sonnet runs.") + "</p>";
   }
 
@@ -781,12 +797,17 @@
         }).join("") + "</ul></div>" : "") + "</div></div>";
   }
   /* The review section's three views (draft 8): the form, waiting on their update, Questions for Monday. */
+  /* Saved Monday questions under the form or the wait, folded, so they show whatever the review state (Dec 21). */
+  function monFold(d) {
+    var n = d.questions && d.questions.items ? d.questions.items.length : 0;
+    return n ? '<details class="mq-fold"><summary>Questions for Monday, ' + n + "</summary>" + mondayHTML(d, false, "") + "</details>" : "";
+  }
   function reviewHTML(d, st, name, stg, pend) {
     var done = d.pr && (d.pr.state === "merged" || d.pr.state === "closed");
     var ev = done ? "COMMENT" : st.event, view = st.view || stg.view;
     if (view === "wait") return '<div class="wait"><div class="hrow"><h3>Waiting on ' + esc(name) + "’s update</h3><span class=\"dk-muted\">Round 1 of 2</span></div>" +
-      "<p>You requested changes. " + esc(name) + " has one round of updates; when they push, this comes back here for your approval.</p></div>";
-    if (view === "mon") return '<div class="mon"><div class="hrow"><h3 tabindex="-1" id="fp-mon-h">Questions for Monday</h3><span class="dk-muted">' + (st.approvedAt ? "Approved " + esc(when(st.approvedAt)) : "") + "</span></div><div id=\"fp-q\">" + mondayHTML(d, false, "") + "</div></div>";
+      "<p>You requested changes. " + esc(name) + " has one round of updates; when they push, this comes back here for your approval.</p>" + monFold(d) + "</div>";
+    if (view === "mon") return '<div class="mon"><div class="hrow"><h3 tabindex="-1" id="fp-mon-h">Questions for Monday</h3><span class="dk-muted">' + (st.approvedAt || stg.approvedAt ? "Approved " + esc(when(st.approvedAt || stg.approvedAt)) : "") + "</span></div><div id=\"fp-q\">" + mondayHTML(d, false, "") + "</div></div>";
     function opt(v, word) {
       var off = done && v !== "COMMENT";
       return '<label><input type="radio" name="fp-rv-ev" value="' + v + '"' + (ev === v ? " checked" : "") + (off ? " disabled" : "") + "> " + word + "</label>";
@@ -800,7 +821,7 @@
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
       (done ? '<p class="hint3">This pull request is ' + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits.</p>" : "") +
       '<button type="button" class="btn btn-outline btn-sm" data-rv-check>Check and post</button>' +
-      '<div class="conf" data-rv-confirm hidden></div><p class="out" aria-live="polite"></p>';
+      '<div class="conf" data-rv-confirm hidden></div><p class="out" aria-live="polite"></p>' + monFold(d);
   }
   /* What the trainer will send, or a reason it can't go yet. */
   function reviewPlan(st, ev) {
@@ -961,6 +982,7 @@
       if (!res || !res.ok || !res.data) { box.innerHTML = '<div class="ld-blk fp fp8">' + weeksHTML(wk, cur) + '<p class="dk-muted">' + (res && res.status === 403 ? "That learner isn’t in your cohorts." : "Couldn’t load their final PR (" + esc((res && res.data && res.data.error) || (res ? res.status : "no answer")) + ").") + "</p></div>"; showWeek(box, focusWeek); return; }
       var d = res.data;
       d.learnerId = l.id;
+      d.cur = cur || d.week; // the cohort's week today: an earlier week opens on its Monday questions (stageOf)
       box.innerHTML = blockHTML(d, cur || d.week);
       showWeek(box, focusWeek);
       var dev = d.view === "dev" && d.devPr;
@@ -1243,7 +1265,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, monFold: monFold, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);

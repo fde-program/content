@@ -385,6 +385,11 @@
 .fp8 .mq .q { margin: 0 0 2px; }
 .fp8 .mq .src { font-size: var(--t-label); color: var(--text-muted); margin: 0; }
 .fp8 .mq .src .linkish { font-size: inherit; }
+/* Client and technical Monday questions (Dec 21), and the folded copy under the form or the wait. */
+.fp8 .mq-h { font-size: var(--t-label); font-weight: 650; color: var(--text-muted); margin: 14px 0 8px; }
+.fp8 .mq-h:first-child { margin-top: 0; }
+.fp8 .mq-fold { margin-top: 18px; border-top: 1px solid var(--hairline); padding-top: 10px; font-size: var(--t-small); }
+.fp8 .mq-fold summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .fp8 .hint3 { font-size: var(--t-label); color: var(--text-muted); margin: 4px 0 0; }
 .fp8 .hint3[hidden] { display: none; }
 .fp8 .fp-privacy { font-size: var(--t-label); color: var(--text-muted); margin: 24px 0 0; }
