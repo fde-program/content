@@ -515,7 +515,7 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   // A 409 from the backend reads in plain words.
   assert.match(T.HELD.early_not_allowed(), /already ran this week/);
   // Wired only for a PR into main.
-  assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) wireScoreNow\(box, l, api, d, q\);/);
+  assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
 });
 
 // ---- Suggested review comments (Charles, Dec 18 2:08 PM ET; draft 4zW4wjoQUYNkrapJ7skVgp, his "approved" 2:16 PM) ----
@@ -584,4 +584,86 @@ test('AC-FPR-SC-5: suggestion styles live under .fp8, the proof floats above the
   assert.match(css, /\.fp8 \.sw \{ display: none; position: fixed;/, 'fixed, so the sideways-scrolling code box does not clip it');
   assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.fp8 \.sgq:hover \.sw \{ display: block; \} \}/, 'hover only on a mouse; tap and focus open it elsewhere');
   assert.match(css, /\.fp8 \.qm \{[^}]*width: 24px; height: 24px;/);
+});
+
+// ---- Score again (Charles, Dec 18 4:28 PM: "a little refresh button, and it will rerun that score if need be") ----
+test('AC-FPR-RE-1: Score again shows only once this commit has its scores, and asks first', () => {
+  const scored = (over) => panel(Object.assign({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true } }, over || {}));
+  assert.equal(T.canRescore(scored()), true);
+  assert.equal(T.canRescore(scored({ quality: null })), false, 'nothing scored yet: the first run writes it');
+  assert.equal(T.canRescore(scored({ questions: null })), false);
+  assert.equal(T.canRescore(scored({ run: { open: false, waitingOn: 'changes_requested' } })), false);
+  assert.equal(T.canRescore(scored({ run: { open: true, briefOnEarlierCommit: true } })), false, 'scores from an earlier commit: this commit gets its own first run');
+  assert.equal(T.canRescore(scored({ view: 'dev', devPr: { number: 3, state: 'open' } })), false);
+  assert.equal(T.canRescore(scored({ pr: { state: 'missing' } })), false);
+  const h = T.blockHTML(scored(), 1);
+  assert.match(h, /<\/ul>(<p class="dk-muted">[^<]*<\/p>)?<p class="why1" aria-live="polite"><\/p><div class="fp-re" data-fp-re><button type="button" class="btn btn-quiet btn-sm" data-fp-re-go><svg[^]*?<\/svg>Score again<\/button><div class="conf" data-fp-re-confirm hidden><\/div><p class="dk-muted" data-fp-re-msg role="status" hidden><\/p><\/div><\/section>/, 'under the gauges, inside the scores section');
+  assert.doesNotMatch(T.blockHTML(scored({ quality: null }), 1), /data-fp-re/);
+  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Score #7 again? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>');
+  assert.match(T.rescoreConfirm(scored({ suggested: { writtenAt: 't1', items: [sug()] } })), /new scores, Monday questions and suggested comments\. If it doesn’t work, what you see now stays\.[^<]* Comments you already approved stay in your review\.<\/p>/);
+});
+
+function reBox(d) {
+  const el = () => ({ hidden: false, disabled: false, innerHTML: '', textContent: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
+  const go = el(), post = el(), back = el(), conf = Object.assign(el(), { hidden: true }), msg = Object.assign(el(), { hidden: true }), qa = el(), qb = el();
+  conf.querySelector = (s) => (s === '[data-fp-re-post]' ? post : s === '[data-fp-re-back]' ? back : null);
+  const wrap = { querySelector: (s) => (s === '[data-fp-re-go]' ? go : s === '[data-fp-re-confirm]' ? conf : s === '[data-fp-re-msg]' ? msg : null) };
+  const box = { querySelector: (s) => (s === '[data-fp-re]' ? wrap : s === '.fp-qa' ? qa : s === '#fp-q' ? qb : null), _fp: { d }, mounts: 0 };
+  box._fpMount = () => { box.mounts++; };
+  return { go, post, back, conf, msg, qa, qb, box };
+}
+
+test('AC-FPR-RE-2: Score again posts fresh=1 once; a failed run leaves the scores, questions and suggestions as they were', async () => {
+  const d = panel({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true }, suggested: { writtenAt: 't1', items: [sug()] } });
+  const before = JSON.stringify(d);
+  const x = reBox(d);
+  const calls = [];
+  let reply = { ok: false, status: 502, data: { ok: false, error: 'questions_failed' } };
+  const api = (p, o) => { calls.push([p, o && o.method]); return Promise.resolve(reply); };
+  T.wireRescore(x.box, { id: 'abc' }, api, d, '?id=abc&week=');
+  x.go.click();
+  assert.equal(x.go.hidden, true); assert.equal(x.conf.hidden, false);
+  x.back.click();
+  assert.equal(x.go.hidden, false); assert.equal(calls.length, 0, 'Back sends nothing');
+  x.qb.innerHTML = 'QUESTIONS'; x.qa.innerHTML = 'GAUGES';
+  x.go.click(); x.post.click();
+  assert.match(x.msg.textContent, /Scoring again… the current scores stay until it’s done\./);
+  assert.equal(x.qa.innerHTML, 'GAUGES', 'the scores stay on screen while it runs');
+  assert.equal(x.qb.innerHTML, 'QUESTIONS', 'so do the questions');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&fresh=1', 'POST']]);
+  assert.equal(JSON.stringify(d), before, 'nothing in the page data changed');
+  assert.equal(x.qa.innerHTML, 'GAUGES'); assert.equal(x.box.mounts, 0);
+  assert.equal(x.msg.textContent, 'Couldn’t score it this time. The scores below are from the last run.');
+  assert.equal(x.go.hidden, false, 'the button is back to try again');
+  // The AI limit reads plainly too.
+  reply = { ok: false, status: 429, data: { error: 'ai_paused' } };
+  x.go.click(); x.post.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(x.msg.textContent, 'The AI limit is reached for now. Try again later. The scores below are from the last run.');
+  // A run that works redraws the whole block from the panel, so new files, scores and suggestions all show.
+  reply = { ok: true, status: 200, data: { questions: { items: [] }, quality: { scores: [{ metric: 'Tests', score: 8, why: 'w' }] }, suggested: null, run: { open: true } } };
+  x.go.click(); x.post.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(x.box.mounts, 1, 'redrawn once, even with no suggestions this time');
+  assert.equal(d.suggested, null);
+});
+
+test('AC-FPR-RE-3: after a rerun, new suggestions start fresh and comments already approved stay', () => {
+  const st = T.draftFor('re-learner', 2, 'abc1234');
+  const box = { querySelectorAll: () => [] };
+  const first = panel({ suggested: { writtenAt: '2026-12-18T20:00:00Z', items: [sug(), sug({ id: 'c2', line: 70, body: 'Second one is long enough to show.' })] } });
+  const rv1 = T.makeReview({ createElement: () => ({}) }, st, box, first);
+  rv1.approve(rv1.sugs[0].id); rv1.dismiss(rv1.sugs[1].id);
+  assert.deepEqual(rv1.pending(), []);
+  const again = panel({ suggested: { writtenAt: '2026-12-18T21:00:00Z', items: [sug({ body: 'A new first one.' }), sug({ id: 'c2', line: 80, body: 'A new second one, long enough.' })] } });
+  const rv2 = T.makeReview({ createElement: () => ({}) }, st, box, again);
+  assert.deepEqual(rv2.pending().map((s) => s.body), ['A new first one.', 'A new second one, long enough.'], 'the last run’s approve and dismiss do not carry over to new c1 and c2');
+  assert.deepEqual(st.comments.map((c) => c.body), ['This reads every <upload> first. I’d check the size first.'], 'the approved comment stays in the review');
+  assert.deepEqual(T.sugItems(again).map((s) => s.id), ['2026-12-18T21:00:00Z|c1', '2026-12-18T21:00:00Z|c2']);
+  // A new suggestion that says exactly what an approved comment on that line says is that comment, not a second offer.
+  const same = panel({ suggested: { writtenAt: '2026-12-18T22:00:00Z', items: [sug(), sug({ id: 'c2', line: 90, body: 'Another one, long enough to show.' })] } });
+  const rv3 = T.makeReview({ createElement: () => ({}) }, st, box, same);
+  assert.deepEqual(rv3.pending().map((s) => s.line), [90]);
+  assert.equal(st.comments[0].from, '2026-12-18T22:00:00Z|c1', 'counted as kept from this run when posted');
 });

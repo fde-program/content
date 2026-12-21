@@ -359,6 +359,12 @@
 /* Score now: starts round 1 of the scoring run before 2 PM or Codex's fix (trainer-final-pr.js scoreNowHTML). */
 .fp8 .fp-now { margin-top: 10px; }
 .fp8 .fp-now .btn[hidden] { display: none; }
+/* Score again: a quiet button under the gauges; the confirm and any message sit in its place. */
+.fp8 .fp-re { margin-top: 8px; }
+.fp8 .fp-re .btn { display: inline-flex; align-items: center; gap: 6px; }
+.fp8 .fp-re .btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.fp8 .fp-re .btn[hidden], .fp8 .fp-re [hidden] { display: none; }
+.fp8 .fp-re [data-fp-re-msg] { margin: 6px 0 0; }
 .fp8 .round { font-size: var(--t-label); color: var(--text-muted); margin: 0 0 10px; }
 .fp8 .need { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 14px; margin: 0 0 12px; font-size: var(--t-small); }
 .fp8 .need b { color: var(--degraded); }
