@@ -140,8 +140,8 @@
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
   /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
-  function loadingHTML() {
-    return '<div class="ld-blk fp fp8 fp-load" aria-busy="true"><p class="dk-muted fp-sub" role="status">Loading their pull request…</p>' +
+  function loadingHTML(top) {
+    return '<div class="ld-blk fp fp8 fp-load" aria-busy="true">' + (top || "") + '<p class="dk-muted fp-sub" role="status">Loading their pull request…</p>' +
       '<div class="fp-cols"><div class="fp-col"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' +
       '<div class="fp-col fp-side"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div></div></div>';
   }
@@ -292,13 +292,26 @@
     return '<p class="fp-devnote" role="note"><b>Into dev, not main, so it needs no review.</b> ' + main + "</p>";
   }
 
+  /* Week switch on Client work (Charles, Dec 21: "a previous and current week type ordeal. That way I can look
+     back at like the questions that had been generated for them."). Week 1 to this week, newest last; the same
+     segmented control as the news page (next/news.css .nw-weeks). The backend serves any week 1 to 10
+     (fde-backend src/final-pr.js weekParam), so a past week shows its stored PR, files and Monday questions. */
+  function weeksHTML(week, cur) {
+    var last = Math.min(10, Math.max(cur || 0, week || 0));
+    if (last < 2) return "";
+    var h = "";
+    for (var w = 1; w <= last; w++) {
+      h += '<button type="button" data-fp-wk="' + w + '" aria-pressed="' + (w === week) + '">Week ' + w + (w === cur ? " · this week" : "") + "</button>";
+    }
+    return '<div class="fp-weeks" role="group" aria-label="Week to review">' + h + "</div>";
+  }
   function blockHTML(d, cur, l) {
     var pr = d.pr;
     var fork = d.fork && d.fork.reason ? '<p class="dk-muted">' + esc(failWord(d.fork.reason)) + "</p>" : "";
     var isDev = d.view === "dev" && d.devPr;
     if (!isDev && (!pr || pr.state === "missing")) {
       var other = pr && pr.otherMain ? " " + plural(pr.otherMain, "other pull request", "other pull requests") + " into main, not counted." : "";
-      return '<div class="ld-blk fp fp8"><p class="dk-muted fp-sub">Week ' + esc(d.week) + " pull request into main.</p>" + fork + '<p class="dk-muted">' + (d.week >= cur ? "No pull request yet this week. The one into main is due Friday at 12:00 PM." : "No pull request into main for this week.") + esc(other) + "</p></div>";
+      return '<div class="ld-blk fp fp8">' + weeksHTML(d.week, cur) + '<p class="dk-muted fp-sub">Week ' + esc(d.week) + " pull request into main.</p>" + fork + '<p class="dk-muted">' + (d.week >= cur ? "No pull request yet this week. The one into main is due Friday at 12:00 PM." : "No pull request into main for this week.") + esc(other) + "</p></div>";
     }
     var r = d.run || {};
     var sub = isDev ? "Week " + esc(d.week) + " pull request into dev, #" + esc(d.devPr.number) + (d.devPr.title ? ", " + esc(d.devPr.title) : "") + ", " + esc(DEV_WORD[d.devPr.state] || d.devPr.state) + "." : "Week " + esc(d.week) + " pull request into main, #" + esc(pr.number) + ", " + esc((WORD[pr.state] || String(pr.state)).toLowerCase()) + "." + (r.dueAt ? " Due " + esc(dueWord(r.dueAt)) + "." : "") +
@@ -325,7 +338,7 @@
       : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + scoreNowHTML(d) + rescoreHTML(d) + "</section>" +
       '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
-    return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
+    return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + ">" + weeksHTML(d.week, cur) + '<div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
       '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>' + (heading || "Changed files") + "</h3>" + count + "</div>" + left + "</div>" +
       '<div class="fp-col fp-side" role="region" aria-label="Review">' + right + "</div></div></div>";
   }
@@ -933,20 +946,23 @@
     return { path: path };
   }
   /* Draw the block for one learner into box. cur = the cohort's week today. */
-  function mount(box, l, api, cur, week, pr) {
+  function mount(box, l, api, cur, week, pr, focusWeek) {
     if (!box || !api || !l) return;
     var doc = box.ownerDocument || root.document, wk = week || cur || 1;
     var q = "?id=" + encodeURIComponent(l.id) + "&week=";
-    box.innerHTML = loadingHTML();
+    box.innerHTML = loadingHTML(weeksHTML(wk, cur));
     box._fpAsk = null;
+    box._fpCtx = { l: l, api: api, cur: cur };
+    if (focusWeek) showWeek(box, true);
     var seq = (box._fpSeq = (box._fpSeq || 0) + 1);
     wireBox(box);
     call(api, "/trainer/learner/final-pr" + q + wk + (pr ? "&pr=" + encodeURIComponent(pr) : "")).then(function (res) {
       if (box._fpSeq !== seq) return;
-      if (!res || !res.ok || !res.data) { box.innerHTML = '<p class="dk-muted">' + (res && res.status === 403 ? "That learner isn’t in your cohorts." : "Couldn’t load their final PR (" + esc((res && res.data && res.data.error) || (res ? res.status : "no answer")) + ").") + "</p>"; return; }
+      if (!res || !res.ok || !res.data) { box.innerHTML = '<div class="ld-blk fp fp8">' + weeksHTML(wk, cur) + '<p class="dk-muted">' + (res && res.status === 403 ? "That learner isn’t in your cohorts." : "Couldn’t load their final PR (" + esc((res && res.data && res.data.error) || (res ? res.status : "no answer")) + ").") + "</p></div>"; showWeek(box, focusWeek); return; }
       var d = res.data;
       d.learnerId = l.id;
       box.innerHTML = blockHTML(d, cur || d.week);
+      showWeek(box, focusWeek);
       var dev = d.view === "dev" && d.devPr;
       var sel = box.querySelector("[data-fp-pr]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
@@ -1035,9 +1051,22 @@
   function closeWhys(box) {
     box.querySelectorAll(".sgq[data-open]").forEach(function (q) { q.removeAttribute("data-open"); var b = q.querySelector(".qm"); if (b) b.setAttribute("aria-expanded", "false"); });
   }
+  /* The picked week in view (a phone scrolls the switch sideways), and focus kept on it after a switch. */
+  function showWeek(box, focus) {
+    var on = box.querySelector('[data-fp-wk][aria-pressed="true"]'), g = on && on.parentNode;
+    if (!on) return;
+    if (g && g.scrollWidth > g.clientWidth) g.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth - g.clientWidth);
+    if (focus && on.focus) on.focus();
+  }
   function wireBox(box) {
     if (box._fpWired) return;
     box._fpWired = true;
+    // Week switch: one listener for every redraw; a press loads that week's review in place.
+    box.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-fp-wk]") : null, c = box._fpCtx;
+      if (!b || !c || b.getAttribute("aria-pressed") === "true") return;
+      mount(box, c.l, c.api, c.cur, Number(b.getAttribute("data-fp-wk")), undefined, true);
+    });
     ["mouseover", "focusin"].forEach(function (ev) {
       box.addEventListener(ev, function (e) { var q = e.target && e.target.closest ? e.target.closest(".sgq") : null; if (q) placeWhy(q); });
     });
@@ -1214,7 +1243,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, loadingHTML: loadingHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);
