@@ -288,7 +288,7 @@ test('AC-FPR-RUN: the review moves through draft 8’s three views: form, waitin
   assert.deepEqual(T.stageOf(d2), { view: 'form', final: true, pushedAt: '2026-12-11T19:30:00Z' });
   const st = T.draftFor('ada', 2, 'b'.repeat(40));
   const wait = T.reviewHTML(d, Object.assign({}, st, { view: 'wait' }), 'Ada', T.stageOf(d));
-  assert.match(wait, /^<div class="wait"><div class="hrow"><h3>Waiting on Ada’s update<\/h3><span class="dk-muted">Round 1 of 2<\/span><\/div><p>You requested changes\. Ada has one round of updates; when they push, this comes back here for your approval\.<\/p><\/div>$/);
+  assert.match(wait, /^<div class="wait"><div class="hrow"><h3>Waiting on Ada’s update<\/h3><span class="dk-muted">Round 1 of 2<\/span><\/div><p>You requested changes\. Ada has one round of updates; when they push, this comes back here for your approval\.<\/p><details class="mq-fold"><summary>Questions for Monday, 1<\/summary>[^]*<\/details><\/div>$/, 'saved Monday questions stay reachable, folded, while waiting (Dec 21)');
   const fin = T.reviewHTML(d2, st, 'Ada', T.stageOf(d2));
   assert.match(fin, /^<p class="need"><b>Approval needed\.<\/b> Ada pushed their update on [^<]+\. This is the final round\.<\/p><p class="round">Round 2 of 2: final PR\. Codex findings are from round 1\.<\/p>/);
   assert.match(fin, /<p class="hint3" data-hint3 hidden>Requesting changes now would add a third round\.<\/p>/);
@@ -712,4 +712,35 @@ test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Cha
   const css = read('assets/css/trainer-desk.css');
   assert.ok(css.includes('.fp8 .fp-weeks [aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }'), 'the news page segmented control');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8 .fp-weeks button { transition: none; } }'));
+});
+
+test('AC-FPR-MON: Monday questions show on any week, whatever the review state, split client and technical (Charles, Dec 21)', () => {
+  const asked = '2026-12-11T18:00:00Z';
+  // Approved anywhere (desk or GitHub, backend codex.approvedAt), merged or closed, or an earlier week: Questions for Monday.
+  assert.deepEqual(T.stageOf(panel({ codex: cx({ approvedAt: '2026-12-12T10:00:00Z' }) })), { view: 'mon', final: false, approvedAt: '2026-12-12T10:00:00Z' });
+  assert.deepEqual(T.stageOf(panel({ codex: cx({ changesRequestedAt: asked, approvedAt: '2026-12-11T17:00:00Z' }) })), { view: 'wait', final: false }, 'an approval older than the latest change request doesn\u2019t count');
+  assert.equal(T.stageOf(panel({ codex: cx({ changesRequestedAt: asked, approvedAt: '2026-12-12T09:00:00Z' }) })).view, 'mon', 'approved after the changes');
+  assert.equal(T.stageOf(panel({ pr: Object.assign(panel().pr, { state: 'merged' }) })).view, 'mon');
+  assert.equal(T.stageOf(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) })).view, 'mon');
+  assert.equal(T.stageOf(Object.assign(panel({ week: 2 }), { cur: 3 })).view, 'mon', 'Week 2 seen in Week 3');
+  assert.equal(T.stageOf(Object.assign(panel({ week: 3 }), { cur: 3 })).view, 'form', 'this week keeps the form');
+  // The header says when it was approved, from GitHub when the desk didn't post it.
+  const stg = T.stageOf(panel({ codex: cx({ approvedAt: '2026-12-12T15:00:00Z' }) }));
+  const st = T.draftFor('ada', 7, 'b'.repeat(40));
+  assert.match(T.reviewHTML(panel(), st, 'Ada', stg), /^<div class="mon"><div class="hrow"><h3 tabindex="-1" id="fp-mon-h">Questions for Monday<\/h3><span class="dk-muted">Approved [^<]+<\/span><\/div><div id="fp-q"><ul class="mq">/);
+  // Kinds: a heading each, client first; older questions with no kind stay one list.
+  const mixed = panel({ questions: { items: [
+    { kind: 'technical', text: 'How did you decide which ticket to build first?', source: { kind: 'ticket', ref: '1' }, why: 'Two tickets.' },
+    { kind: 'client', text: 'What happens to a claim with no policy number?', source: { kind: 'score', ref: 'Input and errors' }, why: 'Low score.' },
+  ] } });
+  const h = T.mondayHTML(mixed, false, '');
+  assert.match(h, /^<h4 class="mq-h">Client questions<\/h4><ul class="mq"><li><p class="q">What happens to a claim with no policy number\?<\/p>[^]*<\/ul><h4 class="mq-h">Technical questions<\/h4><ul class="mq"><li><p class="q">How did you decide which ticket to build first\?<\/p>/);
+  assert.match(T.mondayHTML(panel(), false, ''), /^<ul class="mq"><li>/, 'no kind: one list, as before');
+  // Folded under the form whatever the state; nothing when there are no saved questions.
+  assert.match(T.reviewHTML(panel(), st, 'Ada', { view: 'form', final: false }), /<details class="mq-fold"><summary>Questions for Monday, 1<\/summary><ul class="mq">[^]*<\/details>$/);
+  assert.equal(T.monFold(panel({ questions: null })), '');
+  // The panel learns the cohort's week, so an earlier week opens on its questions.
+  assert.match(read('assets/js/trainer-final-pr.js'), /d\.cur = cur \|\| d\.week;/);
+  const css = read('assets/css/trainer-desk.css');
+  assert.ok(css.includes('.fp8 .mq-fold summary { cursor: pointer; min-height: 44px;'), '44px target');
 });
