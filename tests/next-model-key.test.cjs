@@ -347,10 +347,10 @@ test("AC-MKW-4 Copy lines copies the .env lines, which hold only the placeholder
 
 test("AC-MKW-6 the examples that call the messages address set max_tokens inside the gateway's limit", () => {
   const src = read("model-key.js"), html = JSON.parse('"' + src.match(/var EXAMPLES = "([\s\S]*?)";\s*\n/)[1] + '"');
-  const blocks = html.split("<h2>").slice(1, 3).map((b) => b.replace(/<[^>]*>/g, ""));
+  const blocks = html.split("<h2>").slice(1, 3);
   assert.match(blocks[0], /^By hand/); assert.match(blocks[1], /^With LangChain/);
   for (const b of blocks) {
-    const m = b.match(/max_tokens(?:=|": )(\d+),/);   // left out, langchain-anthropic asks for 128,000 and the call is refused
+    const m = b.match(/max_tokens(?:<|")[\s\S]{0,200}?>(\d+)</);   // left out, langchain-anthropic asks for 128,000 and the call is refused
     assert.ok(m && +m[1] <= 1024, b.slice(0, 40) + " sets max_tokens to 1,024 or less");
   }
 });
