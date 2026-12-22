@@ -293,7 +293,7 @@ window.CLIENT_LEAD = {
      "sub": "Note"
     },
     {
-     "name": "Handover carry-over from the solo engagement",
+     "name": "Carry-over from the last release",
      "kind": "doc",
      "sub": "Note"
     },
