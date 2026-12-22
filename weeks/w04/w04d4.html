@@ -114,7 +114,7 @@ lead = create_deep_agent(
 cfg = {"configurable": {"thread_id": "rush-report-dec-31"}}
 paused = lead.invoke({"messages": [{"role": "user", "content": "Send today's report."}]}, cfg)
 print(paused["__interrupt__"][0].value["action_requests"][0]["args"])
-done = lead.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)</pre><p>In the check, the run paused with the tool&rsquo;s arguments, the recipient and the text, and nothing was sent until the approval. The pause needs a checkpointer, as in Week 3. Approve the arguments, not a summary of them: the person sees exactly what will go out.</p><p>Week 3 paused a run with <code>interrupt</code> and a checkpointer. A pause waits for any resume. A hold is different: Odette set it, and only Odette should lift it. In a system with many agents and many people, that difference matters.</p><p>The hold lives in your own table. Only the person who set it can release it.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.types import interrupt
+done = lead.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)</pre><p>In the check, the run paused with the tool&rsquo;s arguments, the recipient and the text, and nothing was sent until the approval. The pause needs a checkpointer, as in Week 3. Approve the arguments, not a summary of them: the person sees exactly what will go out. Deep Agents takes one decision per paused tool call, in order; your own <code>interrupt</code> nodes still answer by id, as in Week 3.</p><p>Week 3 paused a run with <code>interrupt</code> and a checkpointer. A pause waits for any resume. A hold is different: Odette set it, and only Odette should lift it.</p><p>The hold lives in your own table. Only the person who set it can release it.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.types import interrupt
 
 def check_hold(state: dict) -&gt; dict:
     # The hold lives in your own table, so a resume alone can't lift it.
@@ -155,7 +155,7 @@ fan.invoke(None, c3)                                   # resume: only those run 
         <div class="w1-optional-body"><h2>One id across every worker</h2>
 <p>When something goes wrong at 2 AM, you&rsquo;ll want every model call for BW-S-3107, the band memoir, in one place, across the lead, the readers and their subagents. Put the id in the config&rsquo;s <code>metadata</code> and pass your tracing handler in <code>callbacks</code>. LangChain passes the config down to nested runs for you.</p><p>No config passed by hand inside the node, and the nested worker&rsquo;s model call still saw the submission id.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def review_node(state: dict) -&gt; dict:
     out = worker.invoke({"messages": [{"role": "user", "content": state["sub_id"]}]})
-    return {"out": out["messages"][-1].content}       # no config passed by hand
+    return {"out": out["messages"][-1].text}          # no config passed by hand
 
 config = {"configurable": {"thread_id": "BW-S-3107"},
           "metadata": {"sub_id": "BW-S-3107"},           # every nested run carries it
@@ -403,36 +403,36 @@ window.QUIZ = {
       "type": "scq",
       "stem": "A market research firm wants a weekly brief built from forty articles. Which setup keeps the lead agent's context small?",
       "options": [
-        "A lead that hands the reading to a subagent, which returns short findings",
-        "One agent that reads all forty articles itself",
-        "A lead that pastes each article into its own messages",
-        "A graph with one node per article and no summary step"
+        "One agent that reads all forty articles itself, in order",
+        "A lead that pastes each article into its own message history",
+        "A lead that hands the reading to a subagent that returns findings",
+        "A graph with one node per article that passes every article on to the lead"
       ],
-      "answer": 0,
+      "answer": 2,
       "explain": "A subagent reads in its own context and returns only what the lead needs, so the raw articles never pile up in the lead."
     },
     {
       "type": "scq",
       "stem": "A pharmacy's refill process has fixed rules a pharmacist must be able to check. What fits best?",
       "options": [
-        "A graph with the rules in code",
         "A Deep Agent that plans its own steps",
         "One agent with every tool",
-        "A subagent per refill"
+        "A subagent per refill",
+        "A graph with the rules in code"
       ],
-      "answer": 0,
+      "answer": 3,
       "explain": "When the steps and rules are known and must be checked, draw them as a graph. Save Deep Agents for open-ended jobs."
     },
     {
       "type": "scq",
       "stem": "A bank's fraud team holds a transfer. Any staff member can resume the paused run. What should change?",
       "options": [
-        "Keep the hold in the team's own table and let only the person who set it release it",
-        "Add a second interrupt",
-        "Make the checkpointer write more often",
-        "Ask the model whether the hold still applies"
+        "Add a second interrupt so a resume has to answer twice",
+        "Store the hold in a table, released only by the person who set it",
+        "Make the checkpointer save the paused run more often",
+        "Ask the model at each resume whether the hold still applies to the transfer"
       ],
-      "answer": 0,
+      "answer": 1,
       "explain": "A resume answers a pause, not a hold. The hold needs an owner recorded outside the run, and a release that checks the person."
     },
     {
@@ -450,28 +450,28 @@ window.QUIZ = {
     {
       "type": "scq",
       "cloud": "aws",
-      "stem": "A made-up insurer's claim runs through a lead agent and three subagents. When a claim goes wrong, engineers can't tell which model calls belonged to it. What helps most?",
+      "stem": "A made-up travel agency's booking runs through a lead agent and three subagents. When a booking goes wrong, engineers can't tell which model calls belonged to it. What helps most?",
       "options": [
-        "Add the claim id to the run's metadata at the top, so every nested call carries it into the traces",
-        "Log only the final answer",
-        "Ask each subagent to mention the claim id in its reply",
-        "Turn on more verbose logging in the lead agent only"
+        "Log only the final answer, with the booking id beside it",
+        "Ask each subagent to mention the booking id somewhere in each of its replies",
+        "Turn on more verbose logging in the lead agent only",
+        "Set the booking id in the run's metadata so nested calls carry it"
       ],
-      "answer": 0,
-      "explain": "Set the id once in the config's metadata and the framework passes it to nested runs, so traces for one claim can be found together. Asking the model to repeat it is unreliable, and logging only the lead misses the subagents."
+      "answer": 3,
+      "explain": "Set the booking id once in the run's metadata and the framework passes it to nested runs, so traces for one booking can be found together. Asking the model to repeat it is unreliable, and logging only the lead misses the subagents."
     },
     {
       "type": "scq",
       "cloud": "gcp",
-      "stem": "A made-up bank's compliance officer freezes a wire transfer. Any operations clerk can resume the paused agent run. What should change?",
+      "stem": "A made-up event company runs its agent on Google Cloud. A redeploy restarts the container halfway through a run that fans out three vendor checks. What keeps the two checks that finished?",
       "options": [
-        "Store the freeze in the bank's own table with who set it, and let only that officer release it",
-        "Add a second pause in the run",
-        "Ask the model whether the freeze still applies",
-        "Save the run more often"
+        "Keeping the run's state in the container's memory until it ends",
+        "A checkpointer that saves to a database outside the container",
+        "Asking the model at restart which checks already ran",
+        "Running all three checks again, since they're only reads"
       ],
-      "answer": 0,
-      "explain": "A resume only answers a pause. A freeze needs an owner recorded outside the run and a release that checks the person. Asking the model hands a governance decision to the thing being governed."
+      "answer": 1,
+      "explain": "A checkpointer that saves outside the container survives the restart, so a resume runs only the unfinished check. Memory goes with the container, the model can't know what ran, and running all three again repeats work and cost."
     }
   ]
 };

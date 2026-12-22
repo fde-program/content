@@ -42,7 +42,7 @@
         </div>
         <p class="summary">Test the route each item takes, run the whole graph with no model, defend each architecture choice with a fact from your client, and hand in your pull request with an honest description and readout.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: every ticket your client signed, shown working, and the design behind it. You submit the pull request. About 1.5 hours of building, a lighter day.</p></aside>
-        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Thursday&rsquo;s lesson, the last before the break. Your pull request is due Thursday, December 31, at noon, and Friday, January 1, is a day off. The holiday plan is on Day 1 of this week.</p></aside>
+        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Thursday&rsquo;s lesson, the last before the break. Your pull request is due Thursday, December 31, at noon, and Friday, January 1, is a day off. The piece an adjuster can question is due Tuesday, January 5. The holiday plan is on Day 1 of this week.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A Bramblewick test checks only the final message for BW-S-3120, the family cookbook, which Odette is holding. It passes, but the rights read ran anyway. What should the test check instead?</p><details><summary>Check your answer</summary><p>The nodes that ran. A route test asserts that the read node never ran for a held submission, so a final message that looks right can&rsquo;t hide a read that shouldn&rsquo;t have happened.</p></details></section></noscript>
       </div>
@@ -67,7 +67,7 @@ def test_held_submission_is_never_reviewed():
 def test_four_reads_go_to_a_person():
     app = {"sub_id": "BW-S-3130", "documents": ["sample_chapters", "signed_form"],
            "readers": ["rights", "fact_check", "legal", "art"]}
-    assert nodes_run(app)[-1] == "supervisor"</pre><p>All three passed in the check, and a normal submission ran <code>check_documents</code>, <code>fan</code>, then <code>review</code> twice. Name each test after the promise, so Odette, Bramblewick&rsquo;s managing editor, can read the list.</p>
+    assert nodes_run(app)[-1] == "odette"</pre><p>All three passed in the check, and a normal submission ran <code>check_documents</code>, <code>fan</code>, then <code>review</code> twice. Name each test after the promise, so Odette, Bramblewick&rsquo;s managing editor, can read the list.</p>
         <button class="code-cta" type="button" data-modal="code-w04d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· route_tests.py</span></button>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
@@ -85,9 +85,12 @@ def test_four_reads_go_to_a_person():
 <p>Route tests shouldn&rsquo;t call a model, and on a rush night the provider may be slow or down. Give each model step a path that returns the same shape without a call.</p><p>The reading step with a fallback. In tests and outages, items queue for a person.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import os
 
 def classify(task: dict) -&gt; str:
-    if os.environ.get("NO_MODEL") == "1":            # tests and outages
-        return "queued for a person"                 # same shape, no provider call
-    return reviewer_model.invoke(task["reader"]).content</pre><p>With <code>NO_MODEL=1</code>, the whole graph ran and both findings came back as &ldquo;queued for a person&rdquo;. The route, the caps and the holds all still work, because they&rsquo;re code. That&rsquo;s a second reason to keep rules out of the model: the system degrades to a queue instead of stopping.</p><p>The fallback is a client decision too. &ldquo;Queue it for a person&rdquo; is what Bramblewick would sign; &ldquo;guess&rdquo; is not.</p>
+    if os.environ.get("NO_MODEL") == "1":            # tests: never call a model
+        return "queued for a person"
+    try:
+        return reviewer_model.invoke(task["reader"]).text
+    except Exception:                                # outage, timeout or refusal
+        return "queued for a person"                 # same shape, no guess</pre><p>With <code>NO_MODEL=1</code> (in PowerShell, <code>$env:NO_MODEL = "1"</code>), and again with a provider that timed out, the whole graph ran and both findings came back as &ldquo;queued for a person&rdquo;. The route, the caps and the holds all still work, because they&rsquo;re code. That&rsquo;s a second reason to keep rules out of the model: the system degrades to a queue instead of stopping.</p><p>The fallback is a client decision too. &ldquo;Queue it for a person&rdquo; is what Bramblewick would sign; &ldquo;guess&rdquo; is not.</p>
       </section>
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">The defense</div>
@@ -95,7 +98,7 @@ def classify(task: dict) -&gt; str:
 <p>A client lead, or the week&rsquo;s approver, will ask why it&rsquo;s built this way. A good answer ties each choice to a fact they gave you and names what you gave up. Use this shape for each choice.</p><p>One choice, defended. Bramblewick&rsquo;s version.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Choice:     Specialist reads run side by side, one worker per read.
 Client fact: About 300 manuscripts before the window closes Dec 31 (managing editor).
 Ruled out:  One agent doing all reads in turn. Slower, and one very long context.
-Cost:       Up to 3 model calls per submission, about $1.50 a night at example rates.
+Cost:       Up to 3 model calls per submission, about $1.50 for the whole rush at example rates.
 Guard:      A cap of 3, a step limit of 25, at most 4 at once. Over budget goes to Odette.</pre><p>Questions you should be ready for:</p><ul><li><strong>Why more than one agent?</strong> Name what the split buys: a smaller context, a typed handoff, work side by side. If nothing, one agent was the right answer.</li><li><strong>Why is this step a model and not a function?</strong> Monday&rsquo;s test: if a rule can say it, code it.</li><li><strong>Why a graph, or Deep Agents?</strong> Thursday&rsquo;s test: a signed rule or a signed outcome.</li><li><strong>What happens on a bad night?</strong> Limits, retries, holds and the fallback, each sending odd cases to a person.</li><li><strong>What does it cost?</strong> Per item and per busy day, with the rate you assumed.</li></ul><p>Other frameworks build the same shapes: CrewAI, Microsoft&rsquo;s Agent Framework, AWS Strands and Google&rsquo;s Agent Development Kit all have agents, handoffs and some kind of flow. In this program you build with LangChain and LangGraph, so the defense is about your design choices, not the framework.</p>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
@@ -122,7 +125,7 @@ Guard:      A cap of 3, a step limit of 25, at most 4 at once. Over budget goes 
       </section>
       <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which design choice was hardest to tie to a client fact, and what does that tell you?</li><li>If your client said &ldquo;make it one agent&rdquo;, what would you lose?</li><li>What did this week change about how you&rsquo;d start your next project?</li></ul></section>
       <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w04d5-project"><div class="tag">Your project, last step</div><h2 id="w04d5-project">Now on your project</h2>
-<div class="ix-predict" data-core-interaction data-q="Which of your design choices would your client lead question first? Write the defense lines you&amp;rsquo;d want ready." data-a="Questions others have asked:&lt;br&gt;&amp;bull; What&amp;rsquo;s the busiest day your system must handle?&lt;br&gt;&amp;bull; What should happen when the model is slow or down?&lt;br&gt;&amp;bull; Which route would hurt most if it went wrong?&lt;br&gt;&amp;bull; What cost per day would you be comfortable with?&lt;br&gt;&amp;bull; Could it be one agent instead? (Likely answer: &amp;ldquo;If it works, sure.&amp;rdquo; Be ready to say why it can&amp;rsquo;t, or make it one.)"></div><p>Reading&rsquo;s done. You&rsquo;re still solo this week, so do not create a Project 2 team cloud yet; teams start in Week 6. On your fork:</p><ol><li>Add a route test for each ticket promise about who sees an item, using the nodes that ran.</li><li>Give every model step a no-model path and run the whole suite with it.</li><li>Write one defense line per design choice: choice, client fact, ruled out, cost, guard. Where a person reviews an agent&rsquo;s finding, let them reject it with a reason, cap how many times it can come back, and keep their edits when the review runs again.</li><li>Open your pull request to main with the Design part, and send your readout.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my tests and my pull request description. List each ticket promise about routing and the test that proves it, or say none. Tell me if any test checks only the final answer. Then read the Design part and tell me which choice has no client fact behind it.</pre>
+<div class="ix-predict" data-core-interaction data-q="Which of your design choices would your client lead question first? Write the defense lines you&amp;rsquo;d want ready." data-a="Questions others have asked:&lt;br&gt;&amp;bull; What&amp;rsquo;s the busiest day your system must handle?&lt;br&gt;&amp;bull; What should happen when the model is slow or down?&lt;br&gt;&amp;bull; Which route would hurt most if it went wrong?&lt;br&gt;&amp;bull; What cost per day would you be comfortable with?&lt;br&gt;&amp;bull; Could it be one agent instead? (Likely answer: &amp;ldquo;If it works, sure.&amp;rdquo; Be ready to say why it can&amp;rsquo;t, or make it one.)"></div><p>Reading&rsquo;s done. You&rsquo;re still solo this week; teams start in Week 6. One piece is due later: something an adjuster can question about a flagged claim, by Tuesday of next week. On your fork:</p><ol><li>Add a route test for each ticket promise about who sees an item, using the nodes that ran.</li><li>Give every model step a no-model path and run the whole suite with it.</li><li>Write one defense line per design choice: choice, client fact, ruled out, cost, guard. Where a person reviews an agent&rsquo;s finding, let them reject it with a reason, and keep who decided, when and why. Your signed tickets say whether edits and repeat findings are part of this week.</li><li>Open your pull request to main with the Design part, and send your readout.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my tests and my pull request description. List each ticket promise about routing and the test that proves it, or say none. Tell me if any test checks only the final answer. Then read the Design part and tell me which choice has no client fact behind it.</pre>
       </section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
@@ -219,7 +222,7 @@ def test_held_submission_is_never_reviewed():
 def test_four_reads_go_to_a_person():
     app = {"sub_id": "BW-S-3130", "documents": ["sample_chapters", "signed_form"],
            "readers": ["rights", "fact_check", "legal", "art"]}
-    assert nodes_run(app)[-1] == "supervisor"</pre></div>
+    assert nodes_run(app)[-1] == "odette"</pre></div>
     <p class="cv-foot">The submissions are made up; BW-S-3120 is the family cookbook. Nothing here calls a model.</p>
   </div>
 </div>
@@ -327,38 +330,38 @@ window.QUIZ = {
   "questions": [
     {
       "type": "scq",
-      "stem": "An insurer's graph should never send a claim over $50,000 to the fast-track agent. Which test proves it?",
+      "stem": "A lender's graph should never send a loan over $50,000 to the fast-track agent. Which test proves it?",
       "options": [
-        "Stream the run and assert fast-track is not among the nodes that ran",
-        "Assert the final status says \"manual review\"",
-        "Ask the model whether the claim was fast-tracked",
-        "Check that the run finished without errors"
+        "Assert the final status says manual review for the loan",
+        "Stream the run and assert fast-track isn't among the nodes that ran",
+        "Ask the model afterwards whether the loan was fast-tracked",
+        "Check that the run finished without errors on a large loan of $60,000 or more"
       ],
-      "answer": 0,
+      "answer": 1,
       "explain": "A final status can be right while the route was wrong. Check the nodes that ran."
     },
     {
       "type": "scq",
       "stem": "A food bank's sorting graph calls a model to read donation notes. The provider is down during a holiday drive. What should happen?",
       "options": [
-        "The step returns the same shape and queues the notes for a volunteer",
-        "The whole graph stops until the provider is back",
-        "The step guesses a category",
-        "The step retries forever"
+        "The whole graph stops until the provider is back up",
+        "The step guesses a category from the words it can read in each donation note",
+        "The step returns the same shape and queues notes for a volunteer",
+        "The step retries forever until the provider answers"
       ],
-      "answer": 0,
+      "answer": 2,
       "explain": "A fallback with the same shape keeps the routes, caps and holds working, and sends what needs judgment to a person."
     },
     {
       "type": "scq",
       "stem": "A client lead asks why a ticketing system uses three agents. Which answer is a defense?",
       "options": [
-        "Triage and billing need different tools and run side by side on 2,000 tickets a day; one agent was slower in our test and cost more",
-        "Multi-agent systems are best practice",
-        "Three agents are easier to understand",
-        "The framework supports it"
+        "Multi-agent systems are best practice for support teams our size",
+        "Three agents are easier for the whole team to understand, test and maintain later",
+        "The framework supports it, so it's the natural way to build it",
+        "Billing and triage need different tools; one agent was slower in our test"
       ],
-      "answer": 0,
+      "answer": 3,
       "explain": "A defense ties the choice to a client fact and names what was measured or given up."
     },
     {
@@ -366,9 +369,9 @@ window.QUIZ = {
       "stem": "A hotel chain's booking step uses a model to check whether the guest's card is on file. What would you say in the design review?",
       "options": [
         "That's a lookup, so it should be a function, not a model call",
-        "Keep the model, it handles odd cases",
-        "Add a second model to check the first",
-        "Move it to a subagent"
+        "Keep the model, because it handles the odd cases better than any lookup could",
+        "Add a second model to check the first one's answer",
+        "Move it to a subagent so the lead stays focused"
       ],
       "answer": 0,
       "explain": "If a rule or a lookup can answer it, code it. Save the model for judgment."
@@ -378,12 +381,12 @@ window.QUIZ = {
       "cloud": "aws",
       "stem": "A made-up clinic's referral system sometimes sends urgent referrals to the routine queue, but every test passes. The tests only check the referral's final status. What's the most useful next step?",
       "options": [
+        "Switch the routing step to a larger, more careful model",
         "Add tests that check which steps each referral passed through",
-        "Switch to a larger model",
-        "Add more test cases that check the final status",
-        "Retry urgent referrals"
+        "Add more test cases that check each referral's final status and queue name",
+        "Retry every urgent referral once before it reaches a queue"
       ],
-      "answer": 0,
+      "answer": 1,
       "explain": "A final status can be right while the route was wrong. Checking the steps that ran shows where the referral went astray. More final-status tests can't see the problem."
     },
     {
@@ -391,12 +394,12 @@ window.QUIZ = {
       "cloud": "gcp",
       "stem": "A made-up retailer's returns agent is tested only against the live model, and the tests fail now and then for no clear reason. What's the best fix?",
       "options": [
-        "Test the routing with no model, and run a small real-model evaluation separately with a pass-rate bar",
-        "Delete the flaky tests",
-        "Run the tests until they pass",
-        "Lower the model's temperature to zero and keep the tests as they are"
+        "Delete the flaky tests so the suite stays green",
+        "Rerun the tests until they pass, then merge",
+        "Test routing with no model; run a small real-model eval separately",
+        "Set the model's temperature to zero and keep the live-model tests as they are"
       ],
-      "answer": 0,
+      "answer": 2,
       "explain": "Code paths should pass every time, so test them without a model. The model's judgment varies, so measure it on a fixed set against a bar. Mixing the two makes every failure hard to read."
     }
   ]

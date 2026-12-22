@@ -153,29 +153,34 @@ window.CLIENT_LEAD = {
   },
   "4": {
    "e": "juniper-vale",
-   "label": "Storm-morning intake",
-   "askLine": "Could you show me how we'd get through a morning like that, and tell me honestly whether a team of agents is the answer?",
+   "label": "Storm claims with photos",
+   "askLine": "Could you build on last week's assistant so each file is complete and anything odd is flagged before an adjuster opens it, all working in the background?",
    "deliverHead": "",
    "deliverParts": [
-    "A replay of the storm morning through your design",
-    "Your honest answer to the board on where agents earn a place and where they don't",
-    "Proof the partner connection behaves exactly as before",
+    "A storm morning replayed through your design, with one photo dropped in live",
+    "Your honest answer on which steps need an agent and which don't",
+    "What one storm claim costs",
     "The spec, user stories and tickets you wrote for it"
    ],
-   "deliverNote": "",
+   "deliverNote": "One more piece lands on the Tuesday after: something an adjuster can question about a flagged claim.",
    "files": [
     {
-     "name": "Storm-morning replay",
+     "name": "Storm files",
      "kind": "log",
      "sub": "Log or report"
     },
     {
-     "name": "Vendor slide",
+     "name": "Finance partner's message",
      "kind": "doc",
      "sub": "Note"
     },
     {
-     "name": "Finance partner's message",
+     "name": "Principal engineer's message",
+     "kind": "doc",
+     "sub": "Note"
+    },
+    {
+     "name": "Security engineer's message",
      "kind": "doc",
      "sub": "Note"
     }

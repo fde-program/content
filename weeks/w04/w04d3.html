@@ -38,7 +38,7 @@
         <div class="meta">
           <span><b>Week 4</b> · Day 3</span>
           <span>Teams of agents</span>
-          <span class="core30-meta"><b>Core 30</b> · ~7 min read · 1 interaction · 5-Q check</span>
+          <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check</span>
         </div>
         <p class="summary">Run one read per specialist side by side and gather the results, cap what one item can start, stop a runaway route, retry reads without repeating emails, and know what one item costs with a budget that sends odd cases to a person.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: any ticket of yours about busy periods, limits, retries or cost. About 5 hours of building, a build day.</p></aside>
@@ -47,7 +47,7 @@
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A Bramblewick step sends the &ldquo;we received your submission&rdquo; email and then reads the rights clearinghouse, which sometimes times out. The step has a retry policy. What goes wrong, and what fixes it?</p><details><summary>Check your answer</summary><p>A retry reruns the whole step, so each timeout sends the email again. Give the email its own step that runs once, and retry only the read.</p></details></section></noscript>
       </div>
 
-      <section class="w1-core-brief step" aria-labelledby="w04d3-start"><h2 id="w04d3-start">Start here</h2><p>Today Bramblewick&rsquo;s specialist reads run side by side, and you put limits on them that come from the client, not from the framework&rsquo;s defaults: how many reads one submission may start, how many steps a run may take, what a retry may repeat, and what one submission may cost.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Sample chapters and a signed form. Permission for quote log entry Q-118, the chapter 5 lyrics, hasn&rsquo;t been checked yet.</td><td>The rights, fact-check and legal reads run side by side. Its permission check calls the rights clearinghouse, which is slow tonight. Its three reads are the example for cost.</td></tr></tbody></table></div></div></section>
+      <section class="w1-core-brief step" aria-labelledby="w04d3-start"><h2 id="w04d3-start">Start here</h2><p>Today Bramblewick&rsquo;s specialist reads run side by side, and you put limits on them that come from the client, not from the framework&rsquo;s defaults: how many reads one submission may start, how many steps a run may take, what a retry may repeat, and what one submission may cost.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Sample chapters and a signed form. Permission for quote log entry Q-118, the chapter 5 lyrics, hasn&rsquo;t been checked yet.</td><td>The rights, fact-check and legal reads run side by side. Its permission check calls the rights clearinghouse, which is slow tonight. Its three reads are the example for cost.</td></tr><tr><td><strong>BW-S-3130</strong><br>the lighthouse picture book</td><td>An illustrated children&rsquo;s book about a real lighthouse keeper, with a cover the designer sent as a photo.</td><td>Sample chapters, a signed form and the cover.</td><td>Its art read looks at the cover, the example for sending a picture to a model.</td></tr></tbody></table></div></div></section>
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">Side by side</div>
         <h2>Reads side by side, gathered</h2>
@@ -75,17 +75,32 @@ g.add_node(merge)
 g.add_conditional_edges(START, fan_out, ["review"])
 g.add_edge("review", "merge")
 g.add_edge("merge", END)
-rush = g.compile()</pre><p><code>fan_out</code> returns a list of <code>Send</code> objects instead of a node name. Each read gets only the submission id and its reader, never the whole manuscript: an envelope, as on Tuesday. In the scripted run, the three reads ran in the same step, the findings came back in the order they were sent, and <code>merge</code> ran once after all three.</p><p>Fan out only work that doesn&rsquo;t depend on each other. If legal needs rights&rsquo;s answer first, they&rsquo;re two steps in a row, not two branches. And every branch is a model call once the reads use a model, so the next chapters put limits on them.</p>
+rush = g.compile()</pre><p><code>fan_out</code> returns a list of <code>Send</code> objects instead of a node name. Each read gets only the submission id and its reader, never the whole manuscript: an envelope, as on Tuesday. In the scripted run, the three reads ran in the same step, the findings came back in the order they were sent, and <code>merge</code> ran once after all three.</p><p>Fan out only work that doesn&rsquo;t depend on each other. If legal needs rights&rsquo;s answer first, they&rsquo;re two steps in a row, not two branches. And every branch is a model call once the reads use a model, so the next chapters put limits on them.</p><p>A read can look at a picture too. The art read for BW-S-3130, the lighthouse picture book, checks the cover against its brief, so its envelope carries the image beside the question:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import base64, os
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage
+
+reader = ChatAnthropic(model="claude-haiku-5-5", base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=300,
+                       thinking={"type": "disabled"})   # Haiku thinks by default; off, the 300 tokens are all answer
+
+with open("covers/BW-S-3130.jpg", "rb") as f:
+    cover = base64.b64encode(f.read()).decode()
+
+msg = HumanMessage(content=[
+    {"type": "text", "text": "Does this cover match the brief: a lighthouse at night, title readable?"},
+    {"type": "image", "base64": cover, "mime_type": "image/jpeg"},
+])
+answer = reader.invoke([msg])</pre><p>The FDE gateway takes images as base64 only, at most five in one request, under 4.5 MB in all. A 1000 by 1000 picture costs about 1,300 input tokens, and a much bigger one is shrunk first, so resize to about 1000 pixels on the long side before you send it.</p>
         <button class="code-cta" type="button" data-modal="code-w04d3" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· side_by_side.py</span></button>
       </section>
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Limits</div>
         <h2>Limits you set, not the model</h2>
-<p>Three limits keep a rush night bounded. Each one sends the odd case to a person instead of pushing on.</p><p><strong>A cap on what one item can start.</strong> Bramblewick has three specialist reads, so a submission asking for more, like a picture book that also wants an art read, is unusual. Send it to Odette instead of starting more workers.</p><p>A cap on reads per submission.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MAX_REVIEWS = 3
+<p>Three limits keep a rush night bounded. The first two send the odd case to a person. The third makes the rest wait.</p><p><strong>A cap on what one item can start.</strong> Bramblewick has three specialist reads, so a submission asking for more, like a picture book that also wants an art read, is unusual. Send it to Odette instead of starting more workers.</p><p>A cap on reads per submission.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MAX_REVIEWS = 3
 
 def fan_out_capped(state: Rush):
     if len(state["readers"]) &gt; MAX_REVIEWS:
-        return "supervisor"              # unusual work goes to a person, not to more workers
+        return "odette"                  # unusual work goes to a person, not to more workers
     return [Send("review", {"sub_id": state["sub_id"], "reader": d})
             for d in state["readers"]]</pre><p><strong>A step limit on the run.</strong> Pass <code>recursion_limit</code> in the config, and catch <code>GraphRecursionError</code>.</p><p>Stop a runaway route after 25 steps.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">try:
     bounce.invoke({"sub_id": "BW-S-3107"}, {"recursion_limit": 25})
@@ -117,7 +132,7 @@ def notify(state: dict) -&gt; dict:                        # a side effect: runs
 
 builder.add_node(check_permission, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))
 builder.add_node(notify)
-builder.add_edge("check_permission", "notify")</pre><p>Retry only errors that a second try can fix, like a timeout. A refusal or a bad input will fail the same way three times, so let it through to a person. And when a write itself must be retried, give it a request key, as in Week 3, so a second try returns the first result.</p>
+builder.add_edge("check_permission", "notify")</pre><p>Retry only errors that a second try can fix, like a timeout. A refusal or a bad input will fail the same way three times, so let it through to a person. And when a write itself must be retried, give it a request key, as in Week 3, so a second try returns the first result.</p><p>Your own key has a limit too: 1,000 requests or $1 a day, whichever comes first, and it starts again at midnight Eastern. Run one item before you run twelve, save each answer so a rerun doesn&rsquo;t pay twice, and run your tests on the no-model path.</p>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
         <summary>Deeper: Worked example: A retry repeats everything in the step, including what already happened · outside Core 30</summary>
@@ -147,15 +162,26 @@ BUDGET_TOKENS = 6000                     # per submission, set with the client
 
 def review_with_model(task: dict) -&gt; dict:
     msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
-    return {"findings": [{"reader": task["reader"], "text": msg.content}],
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
             "usage": msg.usage_metadata}
 
 def within_budget(state: Costed):
     spent = state["usage"].get("input_tokens", 0) + state["usage"].get("output_tokens", 0)
     if spent &gt; BUDGET_TOKENS:
-        return "supervisor"
+        return "odette"
     return [Send("review_with_model", {"sub_id": state["sub_id"], "reader": d})
-            for d in state["readers"]]</pre><p>In the scripted run, three reads of BW-S-3107, the band memoir, used 4,330 input and 155 output tokens. At example rates of $1 per million input tokens and $5 per million output, that&rsquo;s about half a cent, so about $1.50 for 300 submissions. Use your provider&rsquo;s real price list for your client&rsquo;s numbers; the arithmetic is the same.</p><p>The budget check sits before the fan-out, so a submission that has already spent its share goes to Odette instead of starting more reads. A long manuscript is the usual reason. Clients understand this as cost per item and cost per busy day. Put both in your readout on Friday, with the assumptions: how many items, how many model calls each, and the rate you used.</p><p>Two cheaper levers come before a budget. Use a smaller model for narrow workers, since a worker answering one typed question rarely needs the largest one. And skip the model for any step code can do, as on Monday.</p>
+            for d in state["readers"]]</pre><p>In the scripted run, three reads of BW-S-3107, the band memoir, used 4,330 input and 155 output tokens. At example rates of $1 per million input tokens and $5 per million output, that&rsquo;s about half a cent, so about $1.50 for 300 submissions. Use your provider&rsquo;s real price list for your client&rsquo;s numbers.</p><p>The budget check sits before the fan-out, so a submission that has already spent its share goes to Odette instead of starting more reads. A long manuscript is the usual reason. Put the cost per item and per busy day in your readout on Friday, with the assumptions: how many items, how many model calls each, and the rate you used.</p><p>Two cheaper levers come before a budget. Use a smaller model for narrow workers, since a worker answering one typed question rarely needs the largest one. And skip the model for any step code can do, as on Monday.</p><p>Your key reaches Claude Haiku 5.5 and Claude Sonnet 5.6. Build and test on Haiku, and keep Sonnet for the few photos Haiku gets wrong: twelve items on Sonnet can use your whole $1 a day. Sonnet won&rsquo;t be forced to call a tool, so <code>with_structured_output</code> fails on it. Let it choose the tool, then check that it did:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from pydantic import BaseModel
+
+class CoverCheck(BaseModel):
+    fits_brief: bool
+    reason: str
+
+sonnet = ChatAnthropic(model="claude-sonnet-5-6", base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=1024)
+judge = sonnet.bind_tools([CoverCheck], tool_choice="auto")
+reply = judge.invoke([msg, HumanMessage("Answer by calling CoverCheck.")])
+call = next((c for c in reply.tool_calls if c["name"] == "CoverCheck"), None)
+check = CoverCheck(**call["args"]) if call else None   # None: send it to Odette</pre>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
         <summary>Deeper: Cost per agent, not just per item · outside Core 30</summary>
@@ -237,7 +263,7 @@ def within_budget(state: Costed):
     <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
       <li>Fan out the work your client said can run side by side.</li>
-      <li>Set a cap, a step limit and a concurrency limit, each with a person as the fallback.</li>
+      <li>Set a cap and a step limit, each with a person as the fallback, and a limit on how many run at once.</li>
       <li>Separate side effects from retried reads.</li>
       <li>Track cost per item in the state, with a budget check before the fan-out.</li>
     </ul>
@@ -284,7 +310,7 @@ MAX_REVIEWS = 3
 
 def fan_out_capped(state: Rush):
     if len(state["readers"]) &gt; MAX_REVIEWS:
-        return "supervisor"              # unusual work goes to a person, not to more workers
+        return "odette"                  # unusual work goes to a person, not to more workers
     return [Send("review", {"sub_id": state["sub_id"], "reader": d})
             for d in state["readers"]]
 
@@ -306,13 +332,13 @@ BUDGET_TOKENS = 6000                     # per submission, set with the client
 
 def review_with_model(task: dict) -&gt; dict:
     msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
-    return {"findings": [{"reader": task["reader"], "text": msg.content}],
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
             "usage": msg.usage_metadata}
 
 def within_budget(state: Costed):
     spent = state["usage"].get("input_tokens", 0) + state["usage"].get("output_tokens", 0)
     if spent &gt; BUDGET_TOKENS:
-        return "supervisor"
+        return "odette"
     return [Send("review_with_model", {"sub_id": state["sub_id"], "reader": d})
             for d in state["readers"]]</pre></div>
     <p class="cv-foot">The submissions are made up; BW-S-3107 is the band memoir. Every sample here ran with a scripted fake model.</p>
@@ -424,46 +450,46 @@ window.QUIZ = {
       "type": "scq",
       "stem": "An online furniture store checks each order with three services: stock, fraud and delivery slots. None needs another's answer. What's the best way to run them?",
       "options": [
-        "Side by side, one branch each, with a reducer that gathers the three answers",
-        "One after another, so the order is clear",
-        "As one agent that calls all three tools",
-        "Whichever finishes first decides the order"
+        "One after another, so the order of results is always clear",
+        "As one agent that decides when to call each of the three services",
+        "Whichever service finishes first decides the order of the rest",
+        "Side by side, one branch each, with a reducer to gather results"
       ],
-      "answer": 0,
+      "answer": 3,
       "explain": "Work that doesn't depend on each other can run at once. The reducer gathers the results before the next step."
     },
     {
       "type": "scq",
       "stem": "A recruiting firm's graph can loop between a screener and a scheduler. What's the right step limit?",
       "options": [
-        "A little more than the longest honest route, with anything that hits it sent to a person",
-        "LangGraph's default, since it was chosen for you",
-        "No limit, so no candidate is dropped",
-        "One step, so it can't loop"
+        "LangGraph's default limit, since someone already chose it carefully for you",
+        "Just over the longest honest route, with overruns sent to a person",
+        "No limit at all, so that no candidate is ever dropped midway",
+        "One step, so the graph can never loop back on itself"
       ],
-      "answer": 0,
+      "answer": 1,
       "explain": "The default only stops a graph from running forever. Your limit should fit your work, and hitting it should reach a person."
     },
     {
       "type": "scq",
       "stem": "A dental chain's step sends a reminder text, then reads the patient's insurance, which sometimes times out. It has a retry policy. What goes wrong?",
       "options": [
+        "The insurance read is skipped after the first timeout",
+        "The retry policy ignores timeouts, so nothing reruns",
         "Each retry sends the reminder text again",
-        "The insurance read is skipped",
-        "The retry policy ignores timeouts",
-        "Nothing, retries are safe by default"
+        "Nothing, because retries are safe by default"
       ],
-      "answer": 0,
+      "answer": 2,
       "explain": "A retry reruns the whole node. Put the text in its own node after the read, and retry only the read."
     },
     {
       "type": "scq",
       "stem": "A legal-aid clinic's intake graph uses a model in three steps. The director asks what a busy day will cost. What do you need?",
       "options": [
-        "Tokens per item from usage metadata, items per busy day, and the provider's rates",
-        "The model's context window size",
-        "The number of agents in the graph",
-        "How long each step takes"
+        "Tokens per item from usage data, items per busy day, and rates",
+        "The model's context window size and the length of each step's prompt",
+        "The number of agents in the graph and how often they talk",
+        "How long each step takes on an ordinary weekday"
       ],
       "answer": 0,
       "explain": "Cost per item times items per day, at the provider's rates. Usage metadata gives the token counts per call."
@@ -473,12 +499,12 @@ window.QUIZ = {
       "cloud": "aws",
       "stem": "A made-up food bank runs a three-agent pipeline on every donation note. A busy weekend costs four times more than planned. Which step should come first?",
       "options": [
-        "Switch every agent to the largest model to cut retries",
-        "Record token usage per note and per agent, then find which step uses the most",
-        "Turn off logging to save storage",
-        "Run the pipeline only on weekdays"
+        "Switch every agent to the largest model so it needs fewer retries per note",
+        "Turn off logging on weekends to save on storage costs",
+        "Record tokens per note and per agent, then find the heaviest step",
+        "Run the pipeline only on weekdays when volume is lower"
       ],
-      "answer": 1,
+      "answer": 2,
       "explain": "You can't cut what you haven't measured. Usage per item and per agent shows where the cost is, and then a smaller model, a budget or a code step can fix that one place."
     },
     {
@@ -486,12 +512,12 @@ window.QUIZ = {
       "cloud": "gcp",
       "stem": "A made-up ticket reseller fans out one fraud check per order during a big on-sale. The model provider starts rejecting requests for exceeding its rate limit. What's the best first fix?",
       "options": [
-        "Remove the fan-out and check orders one at a time",
-        "Cap how many checks run at once, and retry rejected calls with growing waits",
-        "Raise the step limit",
-        "Ask the provider to ignore the limit"
+        "Cap how many run at once and retry with growing waits",
+        "Remove the fan-out and check every order one at a time",
+        "Raise the graph's step limit so the checks can finish",
+        "Ask the provider to lift the limit during the on-sale"
       ],
-      "answer": 1,
+      "answer": 0,
       "explain": "A concurrency cap keeps the work side by side while staying under the limit, and retries with growing waits recover from the occasional rejection. Going fully one at a time throws away the speed. The step limit is about loops, not rate."
     }
   ]
