@@ -71,7 +71,7 @@ function matches(source, re, kind) {
 }
 
 // style="--w: 40%; --n: 3" only passes values to a shared class, so it doesn't count.
-const INLINE_STYLE = /\sstyle=\\?"(?!(?:\s*--[\w-]+\s*:[^;"\\]*;?)+\s*\\?")[^"]*"/g;
+const INLINE_STYLE = /\sstyle=\\?"(?!\s*--[\w-]+\s*:[^;"\\]*(?:;\s*--[\w-]+\s*:[^;"\\]*)*(?:;\s*)?\\?")[^"]*"/g;
 const SHIKI_STYLE = /\sstyle=\\?"[^"]*--shiki-dark:[^"]*"/g;
 const MARKUP_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b|(?<=["'])#[0-9a-f]{3,4}(?=["'])|\brgba?\(\s*\d|\bhsla?\(\s*\d/gi;
 
