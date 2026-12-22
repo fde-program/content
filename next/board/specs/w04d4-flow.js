@@ -256,7 +256,7 @@ export default {
      "steps": [
       {
        "run": "hold",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "A new run reaches BW-S-3107, the band memoir. Odette has it on hold while the author revises",
        "open": true,
        "parts": [

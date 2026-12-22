@@ -137,7 +137,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "BW-S-3107, the band memoir, needs a rights read"
       },
       {
@@ -159,7 +159,7 @@ export default {
       {
        "pass": "envelope",
        "note": "ReviewRequest",
-       "log": "BW-S-3107, rights: is permission on file for every quoted lyric? About 47 tokens",
+       "log": "The band memoir, rights: is permission on file for every quoted lyric? About 47 tokens",
        "open": true,
        "parts": [
         "pass",
@@ -233,7 +233,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "BW-S-3107, the band memoir: rights, then legal, each add a note"
       },
       {

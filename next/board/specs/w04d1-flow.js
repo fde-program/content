@@ -145,7 +145,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "BW-S-3107, the band memoir, arrives with sample chapters and a signed form"
       },
       {
@@ -222,7 +222,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "This copy of BW-S-3107, the band memoir, has sample chapters but no signed form"
       },
       {

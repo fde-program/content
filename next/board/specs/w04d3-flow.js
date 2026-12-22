@@ -178,7 +178,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "BW-S-3107, the band memoir, needs rights, fact-check and legal reads"
       },
       {
@@ -248,7 +248,7 @@ export default {
      "steps": [
       {
        "run": "app",
-       "note": "BW-S-3107",
+       "note": "the band memoir",
        "log": "BW-S-3107, the band memoir: its rights read asks the clearinghouse about the lyrics, and it's slow tonight"
       },
       {
