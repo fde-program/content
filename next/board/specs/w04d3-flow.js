@@ -179,7 +179,7 @@ export default {
       {
        "run": "app",
        "note": "the band memoir",
-       "log": "BW-S-3107, the band memoir, needs rights, fact-check and legal reads"
+       "log": "BW-S-3107, the band memoir, needs rights and legal reads, and a fact-check on the story about the manager"
       },
       {
        "go": "app>budget"

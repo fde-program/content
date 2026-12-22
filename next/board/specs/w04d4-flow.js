@@ -228,7 +228,7 @@ export default {
       {
        "pass": "approve",
        "note": "approved",
-       "log": "A person approves, and Odette gets the report once",
+       "log": "The editorial assistant on duty approves, and Odette gets the report once",
        "open": true,
        "parts": [
         "pass",
