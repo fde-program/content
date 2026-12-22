@@ -1,5 +1,4 @@
-# On every pull request: lint next/, then run both test suites.
-# Reads files only. Free: GitHub-hosted runners, no secrets. It does not build or deploy the site.
+# On every pull request: lint next/ and run both test suites. It does not build or deploy the site.
 name: Checks
 
 on:

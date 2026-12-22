@@ -34,7 +34,7 @@ test("AC-TOKENS-2: each way around the tokens is counted, and token uses are not
   ];
   for (const [css, expected] of cases) assert.deepEqual(kinds("next/new.css", css), expected, css);
   assert.deepEqual(kinds("next/shell.css", ":root { --new: #123456; } .a { color: #123456; }"), ["color"], "only the token blocks of shell.css may hold values");
-  assert.deepEqual(kinds("next/new.html", '<meta name="theme-color" content="#f5f6f8"><p style="color: red">x</p><style>p{}</style><i style="--w: 40%"></i>'), ["inline-style", "inline-style"]);
+  assert.deepEqual(kinds("next/new.html", '<meta name="theme-color" content="#f5f6f8"><p style="color: red">x</p><style>p{}</style><i style="--w: 40%"></i><i style="--a: 1; --b: 2"></i><i style="--a: 1; top: 2px"></i>'), ["inline-style", "inline-style", "inline-style"]);
   assert.deepEqual(kinds("next/new.js", 'var c = "#1c7ed6"; // issue #276'), ["color"]);
 });
 

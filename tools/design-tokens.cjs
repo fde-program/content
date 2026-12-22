@@ -2,8 +2,7 @@
 /* Counts styles that bypass the shared tokens in next/shell.css, in next/ and in any stylesheet its pages load,
    and lists the pages that still load the old stylesheet.
      node tools/design-tokens.cjs            print each file's counts and every place found
-     node tools/design-tokens.cjs --lower    write lower counts to tools/design-tokens-baseline.json; refuses to raise one
-   tests/next-design-tokens.test.cjs compares the counts with the baseline. */
+     node tools/design-tokens.cjs --lower    write lower counts to tools/design-tokens-baseline.json; refuses to raise one */
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -71,9 +70,9 @@ function matches(source, re, kind) {
   return [...source.matchAll(re)].map((m) => ({ kind, line: lineAt(source, m.index), text: m[0].slice(0, 110) }));
 }
 
-// style="--w: 40%" passes a value to a shared class, so only styles that set a real property count.
-const INLINE_STYLE = /\sstyle=\\?"(?!\s*--[\w-]+\s*:[^;"\\]*;?\s*\\?")[^"]*"/g;
-const SHIKI_STYLE = /\sstyle=\\?"[^"]*--shiki-dark:[^"]*"/g; // code samples highlighted ahead of time by Shiki
+// style="--w: 40%; --n: 3" only passes values to a shared class, so it doesn't count.
+const INLINE_STYLE = /\sstyle=\\?"(?!(?:\s*--[\w-]+\s*:[^;"\\]*;?)+\s*\\?")[^"]*"/g;
+const SHIKI_STYLE = /\sstyle=\\?"[^"]*--shiki-dark:[^"]*"/g;
 const MARKUP_COLOR = /#(?:[0-9a-f]{8}|[0-9a-f]{6})\b|(?<=["'])#[0-9a-f]{3,4}(?=["'])|\brgba?\(\s*\d|\bhsla?\(\s*\d/gi;
 
 function scanMarkup(source) {
@@ -112,7 +111,6 @@ function audit() {
   return { styles, oldStylesheetPages, places };
 }
 
-// Compares two { file: { kind: count } } maps.
 function compareCounts(now, base) {
   const raised = [], lowered = [];
   for (const f of new Set([...Object.keys(now), ...Object.keys(base)])) {
