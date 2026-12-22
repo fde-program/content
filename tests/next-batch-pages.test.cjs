@@ -1,0 +1,105 @@
+'use strict';
+// One site, pages by batch (next/open-weeks.js, FDE_BATCHES): a listed batch gets its own lesson files and open weeks;
+// every other login, a signed-out visitor, a trainer and any error keep today's pages and list.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const NEXT = path.join(__dirname, '..', 'next');
+const SRC = fs.readFileSync(path.join(NEXT, 'open-weeks.js'), 'utf8');
+const LIVE_LIST = JSON.parse(/window\.FDE_OPEN_WEEKS = (\[[\d, ]+\]);/.exec(SRC)[1]);
+const NEW = { cohort: '2601', open: [1], version: { 1: 'v2', 2: 'v2' }, days: { 1: [{ t: 'New Monday', s: '' }] } };
+
+// Runs the real file against stand-ins for the page, storage and server.
+async function run({ page = 'index.html', who, answer, batches = [NEW], cache, links = [], blocked, down }) {
+  const store = {};
+  if (who) { store.fde_identity = JSON.stringify(who); store.fde_session = 's'; }
+  if (cache) store.fde_batch = JSON.stringify(cache);
+  const writes = [], calls = [], went = [];
+  let reloads = 0;
+  const anchors = links.map((href) => ({ href, className: '', innerHTML: '', getAttribute() { return this.href; }, setAttribute(k, v) { this.href = v; },
+    parentNode: { replaceChild(s, a) { a.locked = true; } } }));
+  const day = /^(w\d{2}d[1-5])(?:v\d)?\.html/.exec(page);
+  const main = { hidden: false, parentNode: { insertBefore() {} } };
+  const el = () => ({ setAttribute() {}, appendChild() {} });
+  const document = { readyState: 'complete', documentElement: { classList: { add() {} } }, body: { appendChild() {} }, createElement: el, createTextNode: () => ({}),
+    querySelector: (s) => (s.startsWith('meta') ? (day ? { getAttribute: () => day[1] } : null) : s === 'main' ? main : null),
+    querySelectorAll: (s) => (s === 'a[href]' ? anchors : []), getElementById: () => null };
+  const localStorage = { getItem: (k) => { if (blocked) throw new Error('blocked'); return k in store ? store[k] : null; }, setItem: (k, v) => { writes.push(k); store[k] = v; } };
+  const [pathname, hash] = page.split('#');
+  const location = { pathname: '/content/next/' + pathname, search: '', hash: hash ? '#' + hash : '', replace: (u) => went.push(u), reload: () => { reloads++; } };
+  const window = { FDE_RUN_URL: 'https://worker.test/', WEEKS: [{ w: 1, days: [{ t: 'Old Monday' }] }] };
+  const fetch = async (u, o) => { calls.push([u, o]); if (down) throw new Error('offline'); return answer; };
+  const src = SRC.replace('window.FDE_BATCHES = [];', () => 'window.FDE_BATCHES = ' + JSON.stringify(batches) + ';');
+  new Function('window', 'document', 'localStorage', 'location', 'fetch', src)(window, document, localStorage, location, fetch);
+  await new Promise((r) => setTimeout(r, 5));
+  return { open: window.FDE_OPEN_WEEKS, weeks: window.WEEKS, went, calls, writes, reloads, store, links: anchors.map((a) => (a.locked ? 'locked' : a.href)), gated: main.hidden };
+}
+const says = (cohort) => ({ ok: true, json: async () => ({ ok: true, link: null, cohort }) });
+const A = { code: 'login-a', role: 'learner' }, B = { code: 'login-b', role: 'learner' }, T = { code: 'login-t', role: 'trainer' };
+// What the browser remembers after the server named a login's batch.
+async function remembered(who, cohort) { return JSON.parse((await run({ who, answer: says(cohort) })).store.fde_batch); }
+
+test('AC-BATCH-1: with no batch listed, nothing is asked, saved or changed', async () => {
+  for (const who of [undefined, A, T]) {
+    const r = await run({ who, batches: [], page: 'w01d2.html', links: ['w01d3.html', 'w05d1.html'], answer: says('2601') });
+    assert.deepEqual([r.open, r.calls, r.writes, r.went, r.reloads, r.links[0]], [LIVE_LIST, [], [], [], 0, 'w01d3.html']);
+  }
+});
+
+test('AC-BATCH-2: cohort 2480 keeps its pages, open weeks and titles once another batch is listed', async () => {
+  const cache = await remembered(A, '2480');
+  for (const page of ['index.html', 'w01d1.html', 'w02d3.html#check', 'w03d1.html']) {
+    const r = await run({ who: A, cache, page, answer: says('2480'), links: ['w01d1.html', 'w02d5.html#sources'] });
+    assert.deepEqual([r.open, r.went, r.reloads, r.links, r.weeks[0].days[0].t, r.gated], [LIVE_LIST, [], 0, ['w01d1.html', 'w02d5.html#sources'], 'Old Monday', false]);
+  }
+  assert.equal((await run({ who: A, answer: says('2480') })).reloads, 0, 'learning that a login is 2480 changes nothing on the page');
+});
+
+test('AC-BATCH-3: the listed batch gets its own pages, open weeks and titles, through any link', async () => {
+  const cache = await remembered(A, '2601');
+  const hub = await run({ who: A, cache, links: ['w01d1.html', 'w01d3.html#check', 'w02d1.html', 'certifications.html', 'https://x.test/w01d1.html'] });
+  assert.deepEqual(hub.open, [1]);
+  assert.equal(hub.weeks[0].days[0].t, 'New Monday');
+  assert.deepEqual(hub.links, ['w01d1v2.html', 'w01d3v2.html#check', 'locked', 'certifications.html', 'https://x.test/w01d1.html']);
+  assert.deepEqual((await run({ who: A, cache, page: 'w01d2.html#check' })).went, ['w01d2v2.html#check'], 'an old link lands on the new page');
+  assert.deepEqual((await run({ who: A, cache, page: 'w01d2v2.html' })).went, [], 'and stays there');
+  assert.equal((await run({ who: A, cache, page: 'w03d1.html' })).gated, true, "a week open only for 2480 shows this batch the notice");
+});
+
+test('AC-BATCH-4: the first page after sign-in asks once, remembers, and redraws only for a listed batch', async () => {
+  const first = await run({ who: A, answer: says('2601') });
+  assert.deepEqual([first.calls.length, first.writes, first.reloads], [1, ['fde_batch'], 1]);
+  assert.match(first.calls[0][0], /\/me\/class-link$/);
+  assert.equal(first.calls[0][1].method, undefined, 'a read, never a write');
+  const again = await run({ who: A, cache: JSON.parse(first.store.fde_batch) });
+  assert.deepEqual([again.calls.length, again.reloads], [0, 0], 'no loop');
+  assert.ok(!first.store.fde_batch.includes('login-a'), 'the login code is not copied');
+});
+
+test('AC-BATCH-5: unknown, signed out, server down, storage blocked or another login: today\'s pages', async () => {
+  const cache = await remembered(A, '2601');
+  for (const o of [{}, { who: A, down: true }, { who: A, answer: { ok: false, json: async () => ({}) } }, { who: A, blocked: true }, { who: B, cache, down: true }, { who: A, answer: says(null) }]) {
+    const r = await run(Object.assign({ page: 'w01d1.html' }, o));
+    assert.deepEqual([r.open, r.went, r.reloads], [LIVE_LIST, [], 0], JSON.stringify(o));
+    assert.deepEqual((await run(Object.assign({ page: 'w01d1v2.html' }, o))).went, ['w01d1.html'], 'the new page sends them to today\'s');
+  }
+});
+
+test('AC-BATCH-6: a trainer reads every version and is never sent elsewhere', async () => {
+  for (const page of ['w01d1.html', 'w01d1v2.html']) {
+    const r = await run({ who: T, page, answer: says('2601'), links: ['w01d2.html'] });
+    assert.deepEqual([r.went, r.calls, r.links, r.open], [[], [], ['w01d2.html'], LIVE_LIST]);
+  }
+});
+
+test('AC-BATCH-7: a version named in the live list has its five pages, each keeping its day id', () => {
+  const live = new Function('return ' + /window\.FDE_BATCHES = (\[[\s\S]*?\]);\n/.exec(SRC)[1])();
+  for (const b of live) for (const [w, v] of Object.entries(b.version || {})) for (let d = 1; d <= 5; d++) {
+    const id = 'w' + String(w).padStart(2, '0') + 'd' + d, html = fs.readFileSync(path.join(NEXT, id + v + '.html'), 'utf8');
+    assert.match(html, new RegExp('<meta name="fde-day" content="' + id + '">'));
+  }
+  assert.doesNotMatch(SRC, /method:\s*["'](POST|PUT|PATCH|DELETE)/i, 'this file never writes to the server');
+  assert.doesNotMatch(SRC, /removeItem|\.clear\(/, 'and never clears anything saved in the browser');
+});
