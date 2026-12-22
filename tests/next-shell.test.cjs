@@ -273,7 +273,6 @@ test("Week 5 uses the shared templates, a flow per day and the Week 5 visualizer
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   const m = core.buildModel((await import(path.join(dir, "board", "specs", "w05-graphrag-service.js"))).default);
   assert.deepEqual(m.errors, [], "w05-graphrag-service.js");
-  const openWeeks = JSON.parse(read("open-weeks.js").match(/FDE_OPEN_WEEKS = (\[[\d, ]*\])/)[1]);
   for (const d of [1, 2, 3, 4, 5]) {
     const id = "w05d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
@@ -293,8 +292,6 @@ test("Week 5 uses the shared templates, a flow per day and the Week 5 visualizer
     // every link and file the page names exists
     for (const r of s.matchAll(/(?:href|src)="([^"#]+)/g)) {
       if (/^[a-z]+:/i.test(r[1])) continue;
-      // the claims pack is added when it is final: missing is fine only while Week 5 is locked
-      if (r[1] === "packs/juniper-week-5-v0.3.zip" && !openWeeks.includes(5)) continue;
       assert.ok(fs.existsSync(path.join(dir, r[1].split("?")[0])), id + ": " + r[1] + " exists");
     }
   }
