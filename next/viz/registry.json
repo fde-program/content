@@ -87,7 +87,7 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 3 the single agent, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["Week 6 onward", "the public demo"]
     },
@@ -168,9 +168,19 @@
       "decision": "template",
       "files": ["next/board/specs/w03-single-agent.js"],
       "shows": "One agent as a working system for the whole of Week 3: the loop on stop_reason, tools over MCP with a human approver, working memory and the long-term store, the middleware stack, a typed answer and its trace. One run per day: an early loop exit, an isError the model fixes, a checkpointed pause for approval, a fact written to the wrong memory tier, and a refund governed end to end.",
-      "inputs": "Played by the flow board; each Week 3 page names the run it opens on. Facts and fixtures come from the Week 3 lessons only.",
-      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "inputs": "Played by the flow board; each Week 3 page named the run it opened on.",
+      "used_in": [],
+      "note": "Since Dec 22 no lesson opens it: each Week 3 day has its own flow (week3-day-flows). The spec stays, so the flow can return to a page.",
       "could_apply": ["Week 4, where several of these agents hand work to each other", "the public demo"]
+    },
+    {
+      "id": "week3-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w03d1-flow.js", "next/board/specs/w03d2-flow.js", "next/board/specs/w03d3-flow.js", "next/board/specs/w03d4-flow.js", "next/board/specs/w03d5-flow.js"],
+      "shows": "Each Week 3 day's idea on the made-up practice client, Lakeside County Permit Office, as a short working system: a simple run first and an optional advanced run.",
+      "inputs": "Played by the flow board (flow-board); each Week 3 page opens its own spec on the happy run (W3_DAY_FLOW in next/tools/build-lessons.cjs). Permits, clerks and wording come from that day's lesson.",
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "could_apply": ["later weeks with a practice client of their own"]
     },
     {
       "id": "multi-agent-triage-flow",
