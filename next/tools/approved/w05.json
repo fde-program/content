@@ -117,14 +117,6 @@
    "last section: project"
   ]
  },
- "leftOut": [
-  {
-   "piece": "practice: Change one thing",
-   "why": "The move turned these run-it-before-and-after exercises into worked examples in Go deeper, and only a file in next/tools/rewritten says so.",
-   "asked": null,
-   "answer": null
-  }
- ],
  "renamed": [
   {
    "day": "w05d2",
@@ -140,6 +132,14 @@
    "day": "w05d5",
    "piece": "table: Nadia's director | The systems engineer",
    "to": "table: Ingrid's director | The systems engineer"
+  }
+ ],
+ "leftOut": [
+  {
+   "piece": "practice: Change one thing",
+   "why": "The move turned these run-it-before-and-after exercises into worked examples in Go deeper, and only a file in next/tools/rewritten says so.",
+   "asked": null,
+   "answer": null
   }
  ]
 }

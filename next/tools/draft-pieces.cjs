@@ -39,7 +39,7 @@ function pieces(dir, id) {
     const f = flow(dir, b.spec); add("flow", plain(f.title));
     for (const s of f.scenarios) { const l = (s.name.match(LEVEL) || [])[1]; if (l) add("flow level", l + " (" + plain(f.title) + ")"); }
   }
-  if (new RegExp('src="[^"]*' + id + '-viz\\.js"').test(html)) add("visualizer", "the day's own map");
+  if ([...html.matchAll(/src="([^"]*)"/g)].some((m) => m[1].endsWith(id + "-viz.js"))) add("visualizer", "the day's own map");
   for (const m of steps.matchAll(/<thead>([\s\S]*?)<\/thead>/g)) add("table", [...m[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((x) => plain(x[1])).filter(Boolean).join(" | "));
   const n = {};
   for (const m of steps.matchAll(/class="(ix-spot|ix-predict|w3-change|w3-ask)["\s]/g)) { const k = SAME_PRACTICE[m[1]] || m[1]; n[k] = (n[k] || 0) + 1; }
