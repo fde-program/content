@@ -44,8 +44,10 @@ const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & 
 const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
-/* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
-const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
+/* Week 3 gives each day its own short flow on the practice client, Lakeside County Permit Office (made up), from the
+   approved draft v18. save: these pages opened the week's one flow until Dec 22, and learners' last run on it is in their
+   browser as st.board. The day flows keep their run under st.dayFlow, so that saved run is never overwritten. */
+const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit desk, Day " + n, start: "happy", save: "dayFlow" }];
 const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
 const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
@@ -58,7 +60,7 @@ const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-
 const vizScripts = (D, id) => D.week === 4
   ? ["w4/" + id + "-viz.js"].concat(W3VIZ_JS.map((f) => "w3/" + f)).flatMap((f) => f === "w3/viz-opt-detail.js" ? [f, "w4/w4-viz-detail.js"] : [f])
   : [id + "-viz.js"].concat(W3VIZ_JS).map((f) => "w3/" + f);
-/* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
+/* One entry per day. boards: the flow specs for the Flow tab (start: the run a flow opens on; save: the name its last run is saved under, when not "board").
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
@@ -112,23 +114,23 @@ const DAYS = {
     next: { label: "Week 3, Day 1: The week's tech, and what a client changes", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
   w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "The week's tech, and what a client changes",
     w3viz: true, inline: { "the-weeks-tech-on": [0], "tickets-what-to-sign": [2], "your-first-agent-and": [1, 3] },
-    video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
+    video: "Agent Architectures & the ReAct Loop", boards: W3_DAY_FLOW("w03d1", 1),
     next: { label: "Day 2: Read tools you can trust", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
   w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Read tools you can trust",
     w3viz: true, inline: { "what-the-business-needs": [0], "check-the-input-and": [1], "when-a-check-says": [2], "instructions-hidden-in-data": [3] },
-    video: "Tools & MCP", boards: AGENT_BOARD("tools"),
+    video: "Tools & MCP", boards: W3_DAY_FLOW("w03d2", 2),
     next: { label: "Day 3: Nothing is written without a person", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
   w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "Nothing is written without a person",
     w3viz: true, inline: { "what-the-approval-has": [0], "the-pause-approve-edit": [1], "a-pause-that-survives": [2], "one-booking-permission-first": [3] },
-    video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
+    video: "The Agent Framework Landscape", boards: W3_DAY_FLOW("w03d3", 3),
     next: { label: "Day 4: Remember the conversation, admit the gaps", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
   w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Remember the conversation, admit the gaps",
     w3viz: true, inline: { "two-kinds-of-memory": [0], "what-memory-may-keep": [1], "testing-memory-the-store": [3], "gaps-in-the-data": [2] },
-    video: "Agent Memory", boards: AGENT_BOARD("memory"),
+    video: "Agent Memory", boards: W3_DAY_FLOW("w03d4", 4),
     next: { label: "Day 5: Show it works, then hand it in", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
   w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Show it works, then hand it in",
     w3viz: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
-    video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
+    video: "Building a Production Single Agent", boards: W3_DAY_FLOW("w03d5", 5),
     next: { label: "Week 4, Day 1: Teams of agents, and when one is enough", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
   w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Teams of agents, and when one is enough",
     w3viz: true, inline: { "the-weeks-tech-on": [0], "same-tech-different-client": [1], "tickets-what-to-sign": [2], "your-first-graph-and": [3] },
@@ -206,6 +208,13 @@ function loadSpec(file) {
   vm.runInContext(read("next/board/specs/" + file).replace(/export default/, "module.exports ="), ctx, { timeout: 1000 });
   return ctx.module.exports;
 }
+
+/* how to use the flow, above its steps. A day flow has two levels, named in its runs ("Simple: ", "Advanced, optional: "),
+   and the board shows one card per run, so the sentence names both levels and says which one to start with. */
+const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && spec.scenarios.some((s) => /^Advanced, optional: /.test(s.name));
+const flowHow = (specs) => specs.every((b) => hasLevels(b.data))
+  ? "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows what happens when something goes wrong. Pick one on the flow, then step through it."
+  : "Pick a run in the flow, then step through it:";
 
 /* a check question, as Day 1 writes them; the matching wording is general here */
 function questionHtml(q, i, label) {
@@ -383,7 +392,7 @@ function build(id) {
   const boardN = pathN + 1;
   html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
     '<h2 id="board-h" class="step-h">' + lib.escText(specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system") + "</h2>" +
-    '<p class="step-sub">The day&rsquo;s idea as a workflow. Pick a run in the flow, then step through it: each step below lights up its block.</p>' + picker +
+    '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => hasLevels(b.data)) ? " Each" : " each") + ' step below lights up its block.</p>' + picker +
     '<div class="board-slot" id="board-slot"></div>' +
     '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' + legend + "</section>";
   items.push({ href: "#board", t: specs.length > 1 ? "Two working systems" : "As a working system", m: "Play it", n: boardN });
@@ -433,7 +442,7 @@ function build(id) {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
     phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
     viz: "diagram", diagrams, links: {}, atlas: {}, fig: D.fig ? id : undefined,
-    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {})),
+    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {}, b.save ? { save: b.save } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
     goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
