@@ -202,30 +202,33 @@ test("Week 2 uses the shared templates, the retrieval demos and the week's one f
   assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
 });
 
-test("Week 4 uses the shared templates and the week's one flow, and keeps only the static practice", () => {
-  for (const [id, start] of [["w04d1", "handoff"], ["w04d2", "resume"], ["w04d3", "port"], ["w04d4", "fanout"], ["w04d5", "defend"]]) {
-    const s = read(id + ".html");
+test("Week 4 uses the shared templates, a flow per day and the Week 4 visualizer, with no placeholder notes", () => {
+  // Dec 22: Week 4 moved to the approved draft (practice client Bramblewick Press), as Week 3 did in content PR 242.
+  // Each day opens its own flow (board/specs/w04dN-flow.js) on its "happy" run; the old shared triage flow and the
+  // current site's activities and crash-and-resume simulator stay on the old pages' history, not here.
+  for (const d of [1, 2, 3, 4, 5]) {
+    const id = "w04d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.match(s, new RegExp('src="viz/w4/' + id + '-viz\\.js"'), id + " loads its visualizer map");
     assert.doesNotMatch(s, /lesson-activities\.js|interactive-w4-checkpoint\.js|lesson-activity-host|activity-fallback|core-practice/, id + ": the current site's activities stay there");
-    const reading = s.slice(s.indexOf('<div class="steps"'), s.indexOf('id="board"'));
-    assert.doesNotMatch(reading, /<fieldset|<input|<label/, id + ": the reading's practice is static text, not a form");
-    assert.match(s, /<summary>Required practice: [^<]+<\/summary>/, id + " keeps its required practice as a static path");
     assert.doesNotMatch(s, /2463/, id + ": the program is the FDE program");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
-    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
-    assert.doesNotMatch(steps, /Historical pacing label|GraphRAG End-to-End|former knowledge-graph lesson/, id + ": the old Week 5 bridge stays on the current lesson");
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
+    assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
+    assert.ok(fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md")), id + " has its rewrite note");
     const data = read(id + "-data.js");
     assert.match(data, /"viz":"diagram"/, id + " has its step diagram");
-    assert.match(data, /"spec":"\.\/board\/specs\/w04-multi-agent-triage\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
     assert.match(data, /"phase":"Agentic Systems"/, id);
     assert.match(data, /"project":"Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5"/, id);
-    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length >= 5, id + " keeps its check");
+    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length === 6, id + " keeps its six checks");
+    assert.match(s, /<details class="deep-dive"/, id + " keeps its optional depth outside Core 30");
+    assert.match(s, /<aside class="cohort-note" data-cohort-note="2480" hidden>/, id + " carries the cohort 2480 note, hidden");
   }
-  // Days 1 and 2 keep their optional depth outside Core 30
-  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /<details class="deep-dive"/, id);
-  assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
+  assert.match(read("w04d1.html"), /Your pull request is due Thursday at noon, December 24 and then December 31\./, "the 2480 plan names the noon deadline");
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
+  assert.match(read("w03d5.html"), /Week 4, Day 1, Teams of agents, and when one is enough/, "Week 3 Day 5 names the new Week 4 Day 1");
 });
 
 test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
@@ -249,7 +252,7 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
   assert.match(read("w03d5.html"), /class="next" href="w04d1\.html"/, "Week 3 Day 5 leads to Week 4 Day 1 in the new design");
 });
 
-test("every flow spec builds without errors, and each Week 2 and Week 3 start run exists", async () => {
+test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 start run exists", async () => {
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   for (const f of fs.readdirSync(path.join(dir, "board", "specs")).filter((f) => /\.js$/.test(f))) {
     const spec = (await import(path.join(dir, "board", "specs", f))).default;
@@ -257,6 +260,7 @@ test("every flow spec builds without errors, and each Week 2 and Week 3 start ru
     assert.deepEqual(m.errors, [], f);
     if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+    if (/^w04d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 4 day opens on");
     if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
 });

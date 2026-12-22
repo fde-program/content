@@ -47,12 +47,17 @@ const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipe
 /* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
 const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
 const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
-/* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
-const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
+/* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
+const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
 /* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
    its two views and the mount. Its stylesheets go before the step diagram's, as in the draft. */
 const W3VIZ_CSS = ["viz-opt-core.css", "viz-opt-a.css", "viz-opt-b.css"];
 const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js"];
+/* Week 4 plays the same visualizer on its own day maps (next/viz/w4/<day>-viz.js) and adds its detail lines
+   (next/viz/w4/w4-viz-detail.js) to Week 3's, before the player reads them. tests/w04-visualizer.test.cjs guards it. */
+const vizScripts = (D, id) => D.week === 4
+  ? ["w4/" + id + "-viz.js"].concat(W3VIZ_JS.map((f) => "w3/" + f)).flatMap((f) => f === "w3/viz-opt-detail.js" ? [f, "w4/w4-viz-detail.js"] : [f])
+  : [id + "-viz.js"].concat(W3VIZ_JS).map((f) => "w3/" + f);
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
@@ -61,6 +66,7 @@ const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-
    w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
    Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
    (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
+   Week 4 days use it too, with their maps and detail in next/viz/w4/ (vizScripts above).
    inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
    the rest stay at the end. Cloud-path questions stay at the end, side by side. */
 const DAYS = {
@@ -123,21 +129,26 @@ const DAYS = {
   w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Show it works, then hand it in",
     w3viz: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
     video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
-    next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
-  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
-    video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
-    next: { label: "Day 2: LangGraph state & persistence", href: "w04d2.html", note: "Week 4, Tuesday." } }, WEEK4),
-  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "LangGraph state & persistence",
-    video: "LangGraph State & Persistence", boards: TEAM_BOARD("resume"),
-    next: { label: "Day 3: Multi-agent framework landscape", href: "w04d3.html", note: "Week 4, Wednesday." } }, WEEK4),
-  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Multi-agent framework landscape",
-    video: "Multi-Agent Framework Landscape", boards: TEAM_BOARD("port"),
-    next: { label: "Day 4: Operating multi-agent systems", href: "w04d4.html", note: "Week 4, Thursday." } }, WEEK4),
-  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Operating multi-agent systems",
-    video: "Operating Multi-Agent Systems", boards: TEAM_BOARD("fanout"),
-    next: { label: "Day 5: Multi-agent architecture defense", href: "w04d5.html", note: "Week 4, Friday." } }, WEEK4),
-  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Multi-agent architecture defense",
-    video: "Multi-Agent Architecture Defense", boards: TEAM_BOARD("defend"),
+    next: { label: "Week 4, Day 1: Teams of agents, and when one is enough", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
+  w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Teams of agents, and when one is enough",
+    w3viz: true, inline: { "the-weeks-tech-on": [0], "same-tech-different-client": [1], "tickets-what-to-sign": [2], "your-first-graph-and": [3] },
+    video: "Multi-Agent Orchestration Patterns", boards: DAY_FLOW("w04d1", 1),
+    next: { label: "Day 2: Typed state and handoffs you can read", href: "w04d2.html", note: "Week 4, Tuesday." } }, WEEK4),
+  w04d2: Object.assign({ week: 4, day: 2, weekday: "Tuesday", short: "Typed state and handoffs you can read",
+    w3viz: true, inline: { "sign-off-today-and": [0], "one-shared-record-typed": [1], "send-an-envelope-not": [2], "handoffs-the-graph-can": [3] },
+    video: "LangGraph State & Persistence", boards: DAY_FLOW("w04d2", 2),
+    next: { label: "Day 3: Parallel reads with limits you set", href: "w04d3.html", note: "Week 4, Wednesday." } }, WEEK4),
+  w04d3: Object.assign({ week: 4, day: 3, weekday: "Wednesday", short: "Parallel reads with limits you set",
+    w3viz: true, inline: { "reads-side-by-side": [0], "limits-you-set-not": [1], "retries-that-dont-repeat": [2], "what-one-submission-costs": [3] },
+    video: "Multi-Agent Framework Landscape", boards: DAY_FLOW("w04d3", 3),
+    next: { label: "Day 4: Deep Agents, a hold that holds, and resume", href: "w04d4.html", note: "Week 4, Thursday." } }, WEEK4),
+  w04d4: Object.assign({ week: 4, day: 4, weekday: "Thursday", short: "Deep Agents, a hold that holds, and resume",
+    w3viz: true, inline: { "deep-agents-a-lead": [0], "a-graph-a-deep": [1], "a-hold-that-stays": [2], "pick-up-where-a": [3] },
+    video: "Operating Multi-Agent Systems", boards: DAY_FLOW("w04d4", 4),
+    next: { label: "Day 5: Defend the design, then hand it in", href: "w04d5.html", note: "Week 4, Friday." } }, WEEK4),
+  w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Defend the design, then hand it in",
+    w3viz: true, inline: { "test-the-route-not": [0], "a-run-with-no": [1], "defend-the-design": [2], "hand-it-in-and": [3] },
+    video: "Multi-Agent Architecture Defense", boards: DAY_FLOW("w04d5", 5),
     next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday." } }, WEEK4),
   w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "Property-graph domain model",
     video: "Model the Client Domain as a Property Graph", boards: GRAPH_BOARD("model"),
@@ -448,7 +459,7 @@ function build(id) {
       '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
       (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n' +
-      (D.w3viz ? [id + "-viz.js"].concat(W3VIZ_JS).map((f) => '<script src="viz/w3/' + f + '"></script>\n').join("") : "") +
+      (D.w3viz ? vizScripts(D, id).map((f) => '<script src="viz/' + f + '"></script>\n').join("") : "") +
       '<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
       (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)

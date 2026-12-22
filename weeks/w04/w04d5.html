@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w04d5">
-<meta name="fde-concepts" content="agent-boundaries,structural-handoffs,mcp-integration-boundary,architecture-defense,subagent-retro,two-audience-readout">
-<title>W4·D5 — Multi-Agent Architecture Defense | FDE program</title>
+<meta name="fde-concepts" content="llm-vs-code-orchestration,agent-observability,agent-framework-selection-tradeoffs,agent-complexity">
+<title>W4·D5 · Defend the design, then hand it in | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <link rel="stylesheet" href="../../assets/css/w4-major-refresh.css?v=20260925-2">
 <script src="../../assets/js/theme.js"></script>
@@ -25,7 +25,7 @@
   <div class="topbar-right">
     <span class="progressbar"><i></i></span></div>
 </div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="20 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · Multi-agent architecture defense</span></div><div class="crumb-meta"><span class="crumb-pos">Day 20 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w05/w05d1.html">Week 5 ▸</a></span></div></nav>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="20 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · Defend the design, then hand it in</span></div><div class="crumb-meta"><span class="crumb-pos">Day 20 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w05/w05d1.html">Week 5 ▸</a></span></div></nav>
 
 <main class="lesson2">
   <div class="reading2col">
@@ -34,273 +34,107 @@
 
     <article class="reading-col">
       <div class="lede">
-        <h1>Multi-Agent Architecture Defense &amp; Brownfield Delivery</h1>
-        <div class="meta"><span><b>Week 4</b> · Day 5</span><span>Project 2 foundation · still solo this week</span><span class="core30-meta"><b>Core 30</b> · ~4 min read · 3 interactions · 6-Q check</span></div>
-        <p class="summary">Close the week by turning agent boxes into enforceable boundaries and a defendable delivery. You will define structural handoffs, review a Claude Code subagent run, model inert ServiceNow/Jira MCP tools, place the design on your selected cloud, and produce separate executive and technical readouts.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><span>Advance: complete <code>docs/multi-agent-defense.md</code> and a synthetic walkthrough. This remains individual work through Week 5; do not create a Project 2 team cloud yet.</span></aside><div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Walk one handoff and identify schema, owner, trace, prohibited action, and escalation.</p><details><summary>Check your reasoning</summary><p>The envelope is typed and minimal; mock tools only read fixtures or propose, and one human-owned path controls commits.</p></details></section></noscript>
-      </div>
-      <section class="step" data-diagram="0" data-step="0"><div class="tag">Boundary first</div><h2>Every agent needs an explicit contract</h2><p>For each agent, name its purpose, allowed inputs, output schema, tools, data boundary, timeout, retry limit, stop condition, and owner. A specialist is not “the claims agent”; it is a bounded component that may read a synthetic claim packet and return a typed proposal. It cannot approve, send, or commit unless the contract and human authority say so.</p></section>
-      <section class="step" data-diagram="0" data-step="1"><div class="tag">Structural handoff</div><h2>Pass an envelope, not a chat dump</h2><p>A handoff envelope carries a task ID, trace context, sanitized evidence references, requested action, output schema, deadline, and escalation target. The sender validates it before routing; the receiver validates it before work. Never rely on an informal transcript to carry authorization. One coordinator owns the state transition and records accepted or rejected output.</p></section>
-      <section class="step" data-diagram="0" data-step="2"><div class="tag">Mock enterprise tools</div><h2>Model ServiceNow and Jira as inert MCP boundaries</h2><p>Create two static tool schemas: read a synthetic ticket and propose a comment. Keep “post comment,” “change status,” and “assign owner” outside learner execution. The mock MCP server lists the tool schema and validates arguments, and the host records a proposed result; no endpoint, credential, network request, or real ticket exists. The exercise proves interface judgment without pretending tool access.</p><div class="core-practice" data-core-interaction><fieldset><legend>Classify each capability before revealing the policy</legend><label><input type="checkbox"> Read a supplied synthetic ticket fixture</label><label><input type="checkbox"> Draft a proposed comment</label><label><input type="checkbox"> Post to a real ticket</label></fieldset><details><summary>Check the boundary</summary><p>Read and draft are safe inside the inert exercise. Posting is a side effect and remains prohibited; the architecture routes a proposal to a named human owner instead.</p></details></div></section>
-      <section class="step" data-diagram="0" data-step="3"><div class="tag">Managed placement</div><h2>Defend runtime placement without provisioning it</h2><p>On the learner-selected path, describe the primary model/runtime plane and the other cloud as comparison depth. The source calls for Gemini Enterprise Agent Platform practice; here that means reading an Agent Runtime placement card and defending boundaries on paper, not creating a project or deploying an agent. Keep personal AWS/GCP/Both selection separate from Project 2's later team-primary-cloud ADR.</p></section>
-      <section class="step" data-diagram="0" data-step="4"><div class="tag">Subagent retro</div><h2>Review delegation evidence, not novelty</h2><p>Choose one Claude Code subagent run from the week and compare its brief with its return: Was the task independent? Were tools scoped? Did it return the requested format and citations? Was work duplicated? Did one parent retain edit ownership? Record one boundary to keep, one to tighten, and one task that should remain single-agent.</p></section>
-<div class="lesson-activity-host" data-activity="evidence" data-activity-id="w04d5-evidence">
-<script type="application/json">{"type":"evidence","title":"Did the architecture earn its agents?","intro":"The defense panel asks why this is a multi-agent system at all. Select the evidence that answers it.","claim":"Each agent in the delivered design is justified by evidence, not novelty.","why":"The decision sheet ties each agent to budget and critical-path numbers and the trace shows the contract working end to end; a vibes slide and a big agent count argue for nothing.","artifacts":[{"id":"sheet","label":"Operable decision sheet","body":"agent: policy-lookup · justification: independent read lane cuts critical path 40% at +1.2× tokens · owner + rollback noted","probative":true,"why":"the agent exists because measured parallelism paid for it — that is delegation evidence"},{"id":"trace","label":"End-to-end trace","body":"one trace ID: envelope → supervisor route → specialist spans → inert MCP boundary → single write","probative":true,"why":"the contract is visible working: envelopes, boundaries, one write"},{"id":"vibes","label":"Slide","body":"Multi-agent is the future of AI.","probative":false,"why":"novelty is not a justification"},{"id":"countA","label":"Agent census","body":"our system has 9 agents","probative":false,"why":"a bigger org chart is not a better architecture"}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="evidence"><summary>Required practice · Did the architecture earn its agents? · static path</summary><p>The defense panel asks why this is a multi-agent system at all. Select the evidence that answers it.</p><p><b>Claim:</b> Each agent in the delivered design is justified by evidence, not novelty.</p><ul><li><b>Operable decision sheet</b> — supports the claim: the agent exists because measured parallelism paid for it — that is delegation evidence</li><li><b>End-to-end trace</b> — supports the claim: the contract is visible working: envelopes, boundaries, one write</li><li><b>Slide</b> — does not support the claim: novelty is not a justification</li><li><b>Agent census</b> — does not support the claim: a bigger org chart is not a better architecture</li></ul><p>The decision sheet ties each agent to budget and critical-path numbers and the trace shows the contract working end to end; a vibes slide and a big agent count argue for nothing.</p></details>
-</div>
-      <section class="step" data-diagram="0" data-step="5"><div class="tag">Code walkthrough</div><h2>Trace one scenario end to end</h2><p>Walk a synthetic claim question from intake through router, specialist, mock ticket tool, approval gate, and final no-commit result. At each edge, point to the schema, owner, trace field, failure behavior, and evidence. The reviewer should be able to ask “what if this times out, returns malformed output, or asks for a prohibited action?” and locate the exact control.</p></section>
-<div class="lesson-activity-host" data-activity="order" data-activity-id="w04d5-order">
-<script type="application/json">{"type":"order","title":"Walk the defense scenario","intro":"Arrange the end-to-end trace you will defend, from client request to evidence.","why":"The envelope defines what moves, the supervisor routes it, specialists work inside contracts, boundaries stay inert and modeled, the one write stays owner-controlled, outside the exercise, and the readout closes on outcome plus evidence.","items":[{"id":"envelope","label":"Client request arrives as an explicit envelope","why":"pass an envelope, not a chat dump — the contract starts at intake"},{"id":"route","label":"The supervisor routes to the owning specialist","why":"routing is a recorded decision, not an accident of prompt order"},{"id":"work","label":"Specialists work inside their contracts","why":"every agent needs an explicit contract: inputs, outputs, authority"},{"id":"boundary","label":"ServiceNow/Jira touched only as inert MCP boundaries","why":"model the boundary, never the live system — placement is defended, not provisioned"},{"id":"close","label":"One owner-controlled write, outside the exercise; the readout shows outcome and evidence","why":"the defense closes on what changed for the client and how you can prove it"}],"correct":["envelope","route","work","boundary","close"]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="order"><summary>Required practice · Walk the defense scenario · static path</summary><p>Arrange the end-to-end trace you will defend, from client request to evidence.</p><ol><li><b>Client request arrives as an explicit envelope</b> — pass an envelope, not a chat dump — the contract starts at intake</li><li><b>The supervisor routes to the owning specialist</b> — routing is a recorded decision, not an accident of prompt order</li><li><b>Specialists work inside their contracts</b> — every agent needs an explicit contract: inputs, outputs, authority</li><li><b>ServiceNow/Jira touched only as inert MCP boundaries</b> — model the boundary, never the live system — placement is defended, not provisioned</li><li><b>One owner-controlled write, outside the exercise; the readout shows outcome and evidence</b> — the defense closes on what changed for the client and how you can prove it</li></ol><p>The envelope defines what moves, the supervisor routes it, specialists work inside contracts, boundaries stay inert and modeled, the one write stays owner-controlled, outside the exercise, and the readout closes on outcome plus evidence.</p></details>
-</div>
-      <section class="step" data-diagram="0" data-step="6"><div class="tag">Architecture defense</div><h2>Defend why each agent exists</h2><p>For every split, cite one reason: context isolation, independent ownership, or useful parallelism. Then state the cost and failure mode the split introduces. Reject chatty peer loops, recursive delegation without a ceiling, and shared writes without an owner. Include the simpler single-agent alternative and the evidence that made you move beyond it.</p></section>
-      <section class="step" data-diagram="0" data-step="7"><div class="tag">Two audiences</div><h2>Close with outcome and evidence</h2><p>The executive readout states the synthetic user outcome, risk reduced, scope, and decision needed—without framework trivia. The technical readout shows boundaries, handoff schema, provider placement, trace, approval, failure tests, and limitations. Submit both with the architecture sheet, static walkthrough evidence, and feedback reflection. Never claim deployment or client validation.</p></section>
-      <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive"><h2>Sources &amp; deeper dive</h2><ul><li><a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools" target="_blank" rel="noopener">MCP tools specification</a> — schema, consent, and tool-safety boundaries.</li><li><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview" target="_blank" rel="noopener">Google Cloud — Agent Runtime</a> — managed placement referenced by the static exercise.</li><li><a href="https://a2a-protocol.org/latest/" target="_blank" rel="noopener">A2A protocol</a> — cross-agent discovery and task/message exchange.</li><li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Anthropic — Claude Code subagents</a> — separate contexts and scoped tools.</li></ul></section>
-      <details class="deep legacy-bridge" data-core="optional"><summary>Optional Week 5 bridge: the former GraphRAG milestone</summary><p>The detailed GraphRAG research remains in <code>docs/research/w04/w04d5.md</code>, the inert graph-hop popup remains below, and Week 5 now owns the authoritative graph sequence. The historical reading follows for continuity.</p>
-      <div class="lede legacy-lede">
-        <h2>GraphRAG End-to-End: When Retrieval Grows a Graph</h2>
+        <h1>Defend the design, then hand it in</h1>
         <div class="meta">
-          <span><b>Week 4</b> · Day 5 · ★ milestone</span>
-          <span>Knowledge Graphs &amp; Multi-Agent Systems</span>
-          <span><b>~18 min</b> · reading @150 wpm + diagram + check</span>
+          <span><b>Week 4</b> · Day 5</span>
+          <span>Teams of agents</span>
+          <span class="core30-meta"><b>Core 30</b> · ~7 min read · 1 interaction · 5-Q check</span>
         </div>
-        <p class="summary">Week 2 gave you vector RAG; yesterday gave you Neo4j and Cypher. Today they fuse. GraphRAG
-        is the end-to-end pipeline that turns unstructured documents into a knowledge graph, then retrieves with
-        <strong>vector similarity as the entry point and graph traversal as the context expander</strong> — and it
-        exists because a whole class of client questions is simply unanswerable by top-k chunk retrieval. This is the
-        week's milestone: by the end you can draw the full path from raw docs to grounded, graph-aware answers, and
-        justify every stage. Scroll the reading; the panel on the right assembles the pipeline one layer at a time.</p>
+        <p class="summary">Test the route each item takes, run the whole graph with no model, defend each architecture choice with a fact from your client, and hand in your pull request with an honest description and readout.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: every ticket your client signed, shown working, and the design behind it. You submit the pull request. About 1.5 hours of building, a lighter day.</p></aside>
+        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Thursday&rsquo;s lesson, the last before the break. Your pull request is due Thursday, December 31, at noon, and Friday, January 1, is a day off. The holiday plan is on Day 1 of this week.</p></aside>
         <div class="ix-legend"></div>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A Bramblewick test checks only the final message for BW-S-3120, the family cookbook, which Odette is holding. It passes, but the rights read ran anyway. What should the test check instead?</p><details><summary>Check your answer</summary><p>The nodes that ran. A route test asserts that the read node never ran for a held submission, so a final message that looks right can&rsquo;t hide a read that shouldn&rsquo;t have happened.</p></details></section></noscript>
       </div>
 
-      <section class="legacy-step" data-diagram="0" data-step="0">
-        <div class="tag">The gap</div>
-        <h2>Vector RAG hits a wall on "whole corpus" questions</h2>
-        <p>Start with the failure that motivates everything today. Your Week 2 RAG pipeline — embed the query, pull the
-        top-k most similar chunks, answer against them — is excellent at one shape of question: <em>"find me the passage
-        that says X."</em> Now imagine the client asks, <strong>"What are the top themes across all of last quarter's
-        incident reports?"</strong> There is no chunk anywhere in the corpus that contains that answer. Similarity search
-        retrieves five near-duplicate fragments about whichever theme happens to sit closest to the query embedding, and
-        the model summarizes a sliver while sounding like it surveyed the whole.</p>
-        <p>Microsoft's GraphRAG paper — <em>From Local to Global: A Graph RAG Approach to Query-Focused Summarization</em>
-        (Edge et al.) — names this precisely: baseline vector RAG fails on questions "directed at an entire text corpus."
-        These are <strong>global sensemaking</strong> questions — query-focused summarization tasks, not needle-in-haystack
-        lookups. Their proposed fix has two moves: use an LLM to build an <strong>entity knowledge graph</strong> out of
-        the documents, and <strong>pre-generate summaries for communities of closely related entities</strong> so the
-        corpus has a structured, hierarchical index to reason over. Answers are then produced hierarchically — a partial
-        answer per community summary, then a final summarizing pass. On corpora in the one-million-token range, the paper
-        reports substantial improvements over a conventional RAG baseline in both the <em>comprehensiveness</em> and
-        <em>diversity</em> of answers, and the approach "scales with both the generality of user questions and the
-        quantity of source text."</p>
-        <p>Microsoft's own framing is the one to carry into a client meeting: GraphRAG is "a structured, hierarchical
-        approach to RAG, as opposed to naive semantic-search approaches using plain text snippets." Keep the diagnostic in
-        your pocket — when a client's RAG demo aces lookup questions and faceplants on "summarize the landscape" questions,
-        that isn't a tuning problem. It's a missing layer of structure, and today you learn to build it.</p>
+      <section class="w1-core-brief step" aria-labelledby="w04d5-start"><h2 id="w04d5-start">Start here</h2><p>Friday is short. Prove the routes your tickets promised, make the graph run with no model for tests and outages, then write down why your design looks the way it does. That last part is the defense: each choice tied to something your client said, with what you gave up.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3101</strong><br>the essay collection</td><td>A short collection of essays about one small town. It needs only a legal read.</td><td>Sample chapters. The signed submission form is missing.</td><td>A test checks it goes back to the author and never reaches a specialist reader.</td></tr><tr><td><strong>BW-S-3120</strong><br>the family cookbook</td><td>A family cookbook with 80 recipes and photos. It needs a rights read for the photos.</td><td>Sample chapters and a signed form. Odette is holding it while the author revises the recipes.</td><td>A test checks it is never read.</td></tr><tr><td><strong>BW-S-3130</strong><br>the lighthouse picture book</td><td>An illustrated children&rsquo;s book about a real lighthouse keeper. It needs rights, fact-check, legal and art reads.</td><td>Sample chapters and a signed form.</td><td>It needs four reads, more than the cap of three from Wednesday, so a test checks it goes to a person.</td></tr></tbody></table></div></div></section>
+      <section class="step" data-diagram="0" data-step="0">
+        <div class="tag">Route tests</div>
+        <h2>Test the route, not just the answer</h2>
+<p>Week 3 turned each acceptance criterion into a test. With several agents, many criteria are about the route: a returned submission never reaches a specialist reader, a held one is never read, a big one goes to a person. <code>stream</code> with <code>stream_mode=&quot;updates&quot;</code> yields one update per node, so you can list the nodes that ran.</p><p>Route tests for three of Bramblewick&rsquo;s promises. No model is called: these graphs route with code.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def nodes_run(app: dict) -&gt; list[str]:
+    steps = graph.stream(app, stream_mode="updates")
+    return [name for step in steps for name in step]
+
+def test_missing_form_goes_back_to_author():
+    app = {"sub_id": "BW-S-3101", "documents": ["sample_chapters"], "readers": ["legal"]}
+    assert nodes_run(app) == ["check_documents", "return_to_author"]
+
+def test_held_submission_is_never_reviewed():
+    app = {"sub_id": "BW-S-3120", "documents": ["sample_chapters", "signed_form"],
+           "readers": ["rights"]}
+    assert "review" not in nodes_run(app)
+
+def test_four_reads_go_to_a_person():
+    app = {"sub_id": "BW-S-3130", "documents": ["sample_chapters", "signed_form"],
+           "readers": ["rights", "fact_check", "legal", "art"]}
+    assert nodes_run(app)[-1] == "supervisor"</pre><p>All three passed in the check, and a normal submission ran <code>check_documents</code>, <code>fan</code>, then <code>review</code> twice. Name each test after the promise, so Odette, Bramblewick&rsquo;s managing editor, can read the list.</p>
+        <button class="code-cta" type="button" data-modal="code-w04d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· route_tests.py</span></button>
       </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="1">
-        <div class="tag">The shape</div>
-        <h2>Two pipelines, one system: index time and query time</h2>
-        <p>Every GraphRAG system, whichever library you use, is really two pipelines welded together. The
-        <strong>index-time pipeline</strong> runs once (and on updates): it eats raw documents and emits a knowledge graph
-        plus supporting indexes. The <strong>query-time pipeline</strong> runs per request: it takes a question, enters the
-        graph somewhere, expands context, and generates a grounded answer. Confuse the two and every architecture
-        conversation goes sideways — index-time cost is paid up front and amortized; query-time cost is paid on every call,
-        the same budget discipline you learned in Week 1.</p>
-        <p>Microsoft's reference indexing pipeline is four stages. <strong>One:</strong> segment the raw text into
-        <strong>TextUnits</strong> — the chunks that remain the unit of analysis and citation throughout. <strong>Two:</strong>
-        use the LLM to extract <strong>entities, relationships, and claims</strong> from each unit. <strong>Three:</strong>
-        run hierarchical community detection over the resulting entity graph with the <strong>Leiden</strong> algorithm,
-        clustering entities that are densely connected to each other. <strong>Four:</strong> generate
-        <strong>community summaries bottom-up</strong>, so every cluster — and cluster of clusters — has a pre-written
-        digest of what it's about.</p>
-        <p>Notice what stages three and four buy you: they are the paper's answer to the global-question gap from the last
-        section. The graph alone gives you structure; the community summaries give you a <em>corpus-level semantic
-        index</em> you can answer "top themes" questions from. We'll return to them in depth near the end of the reading.
-        For the next three sections we zoom into the first half of the story — how unstructured text becomes a graph at
-        all — using the first-party Neo4j tooling you'll build the milestone with, because it plugs straight into the
-        Neo4j instance and Cypher skills you set up yesterday.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="2">
-        <div class="tag">Index time · construction</div>
-        <h2>SimpleKGPipeline: docs in, graph out</h2>
-        <p>Neo4j's official Python package, <code>neo4j-graphrag</code> (version 1.24.0, released 2026-11-10 and
-        verified 2026-12-02 UTC, on the same long-term maintained line that succeeded the older GenAI package), wraps the entire index-time pipeline in one
-        orchestrator. It chains four components, and each one maps to a decision you will defend at a client.</p>
-        <p>First, a <strong>fixed-size splitter</strong> chunks the documents, approximating boundaries by default so
-        chunks end cleanly rather than mid-word. Second, a <strong>chunk embedder</strong> computes an embedding for
-        every chunk and stores it <em>as a property on the chunk node</em> — this is the hook that lets vector search
-        live inside the graph database later. Third, the star of the show: an <strong>entity and relation
-        extractor</strong> reads each chunk and pulls out entities and relationships, guided by a schema you supply.
-        It uses structured output on providers that support it, and its error setting decides per-chunk failure
-        behaviour — whether one malformed extraction kills the run, or gets skipped and logged. Fourth, a
-        <strong>writer</strong> persists everything, batching a thousand rows at a time by default.</p>
-        <p>Read that chain again and you'll see something familiar: it's your Week 2 ingestion pipeline with one component
-        swapped. Split, embed, store — but between "embed" and "store" now sits an LLM doing <em>information
-        extraction</em>, upgrading a pile of chunks into a network of entities. That framing matters for cost
-        conversations too: the extractor is an LLM call per chunk, which makes index-time the expensive phase. You pay it
-        once per corpus, not once per query — but you should be able to estimate it before you run it.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="3">
-        <div class="tag">Index time · quality control</div>
-        <h2>Schema guardrails and entity resolution</h2>
-        <p>Left unguided, an LLM extractor will happily invent forty entity types and a zoo of one-off relationships — a
-        graph that is technically populated and practically useless. The pipeline takes a <strong>schema</strong> for
-        exactly this reason. You pass the node types, the relationship types, and the allowed patterns between them,
-        written as triples such as <code>("Person", "PARENT_OF", "Person")</code>. Turn off the flag that permits
-        additional node types and the pipeline <em>rejects</em> anything outside the schema instead of letting the
-        graph drift. Skip properties on a type and a name property is added automatically, so every entity is at least
-        addressable. This is yesterday's modeling lesson operationalized: the schema you designed on the whiteboard
-        becomes the contract the extractor is held to, chunk after chunk.</p>
-        <p>The second quality problem is subtler. Chunk 12 mentions "Acme Corp", chunk 87 says "Acme Corporation", chunk
-        203 says "ACME" — and a naive pipeline writes three disconnected nodes, quietly shattering the connectivity
-        that makes graph retrieval worth anything. The fix is an <strong>entity resolution</strong> pass after
-        writing, and the package ships a ladder of resolvers: exact match on a single key property, semantic
-        similarity of names, and a fuzzy matcher for the typo-and-abbreviation middle ground. Which rung you pick is a
-        precision-versus-recall trade you should make consciously — over-merging is as destructive as under-merging,
-        because fusing two genuinely different "J. Smith"s poisons every traversal that passes through the merged
-        node.</p>
-        <p>The FDE habit here: <strong>inspect the graph before you build retrieval on it.</strong> A handful of Cypher
-        spot-checks — how many entity types actually got created, which entities have suspicious duplicate near-names,
-        what the degree distribution looks like — catches extraction drift on day one instead of after the demo.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="4">
-        <div class="tag">The two-layer graph</div>
-        <h2>Lexical graph vs entity graph — you need both</h2>
-        <p>Here is the single most load-bearing design idea of the day. When <code>SimpleKGPipeline</code> runs with
-        <code>create_lexical_graph=True</code>, it doesn't build one graph — it builds <strong>two coexisting layers</strong>
-        in the same database.</p>
-        <p>The <strong>lexical graph</strong> preserves the documents themselves: document and chunk nodes, wired together
-        by relationships recording which chunk came from which file and what the reading order was. Its embeddings
-        live on the chunk nodes. This layer is the model's <em>evidence locker</em> — the actual source text,
-        structure intact, that a grounded answer quotes from. The <strong>entity graph</strong> is the schema-pruned
-        domain layer the extractor produced: people, systems, incidents, whatever your schema named, connected by
-        typed relationships. It is the <em>map of what the corpus is about</em>, abstracted away from any single
-        passage.</p>
-        <p>Why insist on both? Because each one alone reproduces a failure you've already met. Entity graph only, and you
-        can traverse beautifully but you've thrown away the source text — answers float free of quotable evidence, which
-        is exactly the hallucination-adjacent behavior Week 1 taught you to fear. Lexical graph only, and you're back to
-        Week 2: chunks and similarity, with no structural way to hop from a retrieved passage to the related facts two
-        documents away. The magic is in the <em>connections between the layers</em>: entities link back to the chunks
-        that mention them, so retrieval can enter through one layer and harvest from the other. Find a chunk by vector
-        similarity, hop to the entities it mentions, walk the entity graph to related entities, then collect <em>their</em>
-        source chunks — text the query's embedding would never have surfaced, but the graph knows is relevant.</p>
-        <p>That two-layer hop is the entire mechanical basis of "hybrid vector + graph retrieval." Which brings us to
-        query time.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="5">
-        <div class="tag">Query time · retrieval</div>
-        <h2>The retriever ladder: vector entry, graph expansion</h2>
-        <p>The package expresses query-time strategy as a family of first-party retrievers, best understood as a ladder
-        where each rung adds one capability:</p>
-        <ul>
-          <li><strong>Vector retriever</strong> — the floor: pure similarity search over chunk embeddings. Your Week 2
-          pipeline, living inside Neo4j.</li>
-          <li><strong>Vector-plus-Cypher retriever</strong> — the day's headline. Vector search finds the entry
-          chunks, then <strong>a graph traversal you write</strong> runs from each hit to enrich the result with
-          connected-node context. The cross-layer hop from the last section, made concrete in one class.</li>
-          <li><strong>Hybrid retriever</strong> — widens the entry point instead: it searches a vector index
-          <em>and</em> a full-text index at once and merges the results, so exact keywords such as error codes,
-          product names or statute numbers cannot slip past a purely semantic match.</li>
-          <li><strong>Hybrid-plus-Cypher retriever</strong> — both upgrades together: hybrid entry, then traversal.</li>
-          <li><strong>Text-to-Cypher retriever</strong> — steps off the ladder entirely. An LLM translates the
-          question into a graph query, executes it, and returns structured results, with a guardrail that validates
-          generated queries before execution to block destructive operations.</li>
-        </ul>
-        <p>Two composition notes that matter in real engagements. A <strong>tools retriever</strong> exposes several
-        retrievers to an LLM <em>as tools</em>, letting it pick per query and combine results with attribution —
-        Week 3's tool-routing pattern applied to retrieval. And the external-store retrievers for Qdrant, Weaviate and
-        Pinecone run vector search in an outside vector database and map the hits back to Neo4j nodes, so a client's
-        existing vector-database investment composes with the graph rather than competing with it.</p>
-        <p>Generation, after all that machinery, is one class: you construct a <code>GraphRAG</code> object with a retriever
-        and a model, then call search with your question and a retriever configuration. The retriever fetches context,
-        the model answers against it, and asking it to return the context hands you the evidence for citation and for
-        evaluations.</p>
-        <button class="code-cta" type="button" data-modal="code-w04d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only worked example <span class="cc-meta">· graph_hop.py</span></button>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="6">
-        <div class="tag">Index time · the corpus-level index</div>
-        <h2>Communities and their summaries: a table of contents the LLM wrote</h2>
-        <p>Now back to the two Microsoft indexing stages we parked earlier, because they're the part of GraphRAG that
-        answers the question this whole day opened with. Once the entity graph exists, the <strong>Leiden algorithm</strong>
-        partitions it into <strong>hierarchical communities</strong> — clusters of entities that are densely connected to
-        each other and sparsely connected to everything else. Hierarchical is the key word: small tight communities nest
-        inside larger ones, level by level, so the corpus gets organized at multiple resolutions at once — like sections
-        nesting inside chapters.</p>
-        <p>Then comes the insight that makes global questions tractable: for every community, at every level, the
-        pipeline <strong>pre-generates a summary, bottom-up</strong> — leaf communities are summarized from their
-        entities and relationships, and parent communities are summarized from their children's summaries. The result is
-        a <em>corpus-level semantic index</em>: a layered, LLM-written table of contents describing what every
-        neighborhood of the graph is about, sitting there before any user asks anything.</p>
-        <p>Spot the trade, because it's the same one you've been making all program — <strong>spend tokens at index time
-        to save capability at query time.</strong> Community summarization is a pile of LLM calls you pay once per corpus
-        build. In exchange, "what are the major themes?" stops being an impossible retrieval problem and becomes a
-        <em>reading</em> problem over a few dozen pre-written summaries. When a client balks at GraphRAG's indexing bill,
-        this is the sentence: you are pre-paying for the questions vector RAG can't answer at any price. And when their
-        corpus is genuinely all lookup traffic — no sensemaking questions in sight — that same sentence tells you they
-        may not need this layer at all. The pipeline is a menu, not a mandate.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="7">
-        <div class="tag">Query time · modes</div>
-        <h2>Local vs global search: match the mode to the question's shape</h2>
-        <p>Microsoft's reference library ships <strong>four query modes</strong> — Global, Local, DRIFT, and Basic — and
-        the local/global pair is the vocabulary you'll use for the rest of your career to sort questions into retrieval
-        strategies.</p>
-        <p><strong>Local search</strong> is entity-centric, for questions <em>about specific things</em>: "what happened
-        with the Juniper Vale FNOL intake outage?" It embeds the query and matches it against <strong>entity description embeddings</strong>
-        — entering the graph through entities, not chunks. From those access points it fans out to connected entities,
-        relationships, covariates, community reports, <em>and</em> the associated raw text chunks, then the candidates are
-        "prioritized and filtered to fit within a single context window." Hear the echo of Week 1? Even the fanciest graph
-        retrieval terminates in the same finite window, and the last step is always triage.</p>
-        <p><strong>Global search</strong> is for the corpus-shaped questions from the top of the reading, and it never
-        touches individual entities at all — it runs <strong>map-reduce over the community reports</strong>. Map: chunk
-        the community reports, and have the LLM produce intermediate answer points from each batch, <em>each with a
-        numerical importance rating</em>. Reduce: filter to the top-rated points and aggregate them as context for the
-        final answer. The dial is which community <strong>hierarchy level</strong> you read from — lower levels mean more
-        detailed reports, better answers, and more LLM calls. That's a literal cost/quality knob you can quote in a
-        proposal. <strong>DRIFT</strong> blends the two — entity-centric local search with community context folded in —
-        and <strong>Basic</strong> is plain vector similarity, kept around as the baseline (and as a quiet reminder that
-        the baseline is sometimes enough).</p>
-        <p>The milestone, assembled: the ingestion pipeline loads your corpus into the two-layer graph on yesterday's Neo4j
-        instance; a vector index goes over the chunk embeddings; a Cypher-enriched retriever — hybrid, if exact
-        keywords matter — does the retrieval; and the generation class produces grounded answers. Local versus global
-        is the frame for explaining <em>why</em> the graph hop earns its complexity over Week 2's pure-vector
-        approach.</p>
-
-        <div class="callout mindset">
-          <div class="k">FDE mindset</div>
-          <p>GraphRAG is not "better RAG" — it's <strong>more RAG</strong>: an indexing bill, a schema to govern, resolvers
-          to tune, and two retrieval layers to keep healthy. The FDE move is to ask what <em>shape</em> of question the
-          client actually has. Lookup questions? Week 2's pipeline is cheaper and simpler. Sensemaking questions across a
-          corpus — or answers that must follow relationships the text never states in one place? Now the graph earns its
-          keep. Recommending the simpler system when it suffices is what makes the client trust you when you recommend the
-          complex one.</p>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: Worked example: A test that checks only the final answer passes on a wrong route · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: A test that checks only the final answer passes on a wrong route</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="def test_held_submission_is_held():
+    assert graph.invoke(app)[&quot;route&quot;] == &quot;held&quot;" data-q="A bug in an edit: held submissions go from `hold` on to `fan`, so they get read anyway. Both tests run on the buggy graph. Your test suite: &amp;ldquo;Check BW-S-3120, the family cookbook Odette is holding.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;The final route still says &amp;ldquo;held&amp;rdquo;, so the test passes. A held submission was read, and the suite is green.&lt;/b&gt;&lt;br&gt;In a multi-agent system the route is the promise: who saw the submission, and who didn&amp;rsquo;t. Test the steps that ran, not just what came out. Both were run on the buggy graph: the final-answer test passed, the route test caught it."></div><p>A bug in an edit: held submissions go from `hold` on to `fan`, so they get read anyway. Both tests run on the buggy graph. <strong>Your test suite asks</strong> &ldquo;Check BW-S-3120, the family cookbook Odette is holding.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def test_held_submission_is_held():
+    assert graph.invoke(app)["route"] == "held"</pre><ol><li><strong>Graph:</strong> Sets <code>route</code> to &ldquo;held&rdquo;, then runs <code>hold</code>, <code>fan</code> and <code>review</code>.</li><li><strong>Test:</strong> The final route still says &ldquo;held&rdquo;, so the test passes. <em>(wrong)</em></li><li><strong>Result:</strong> A held submission was read, and the suite is green. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def test_held_submission_is_never_reviewed():
+    assert "review" not in nodes_run(app)</pre><ol><li><strong>Graph:</strong> Same bug: <code>check_documents</code>, <code>hold</code>, <code>fan</code>, <code>review</code>.</li><li><strong>Test:</strong> <code>review</code> is in the list of nodes that ran, so the test fails.</li><li><strong>Result:</strong> The bug is caught before Codex or the client finds it.</li></ol><p>In a multi-agent system the route is the promise: who saw the submission, and who didn&rsquo;t. Test the steps that ran, not just what came out. Both were run on the buggy graph: the final-answer test passed, the route test caught it.</p>
         </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">No model</div>
+        <h2>A run with no model</h2>
+<p>Route tests shouldn&rsquo;t call a model, and on a rush night the provider may be slow or down. Give each model step a path that returns the same shape without a call.</p><p>The reading step with a fallback. In tests and outages, items queue for a person.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import os
+
+def classify(task: dict) -&gt; str:
+    if os.environ.get("NO_MODEL") == "1":            # tests and outages
+        return "queued for a person"                 # same shape, no provider call
+    return reviewer_model.invoke(task["reader"]).content</pre><p>With <code>NO_MODEL=1</code>, the whole graph ran and both findings came back as &ldquo;queued for a person&rdquo;. The route, the caps and the holds all still work, because they&rsquo;re code. That&rsquo;s a second reason to keep rules out of the model: the system degrades to a queue instead of stopping.</p><p>The fallback is a client decision too. &ldquo;Queue it for a person&rdquo; is what Bramblewick would sign; &ldquo;guess&rdquo; is not.</p>
+      </section>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">The defense</div>
+        <h2>Defend the design</h2>
+<p>A client lead, or the week&rsquo;s approver, will ask why it&rsquo;s built this way. A good answer ties each choice to a fact they gave you and names what you gave up. Use this shape for each choice.</p><p>One choice, defended. Bramblewick&rsquo;s version.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Choice:     Specialist reads run side by side, one worker per read.
+Client fact: About 300 manuscripts before the window closes Dec 31 (managing editor).
+Ruled out:  One agent doing all reads in turn. Slower, and one very long context.
+Cost:       Up to 3 model calls per submission, about $1.50 a night at example rates.
+Guard:      A cap of 3, a step limit of 25, at most 4 at once. Over budget goes to Odette.</pre><p>Questions you should be ready for:</p><ul><li><strong>Why more than one agent?</strong> Name what the split buys: a smaller context, a typed handoff, work side by side. If nothing, one agent was the right answer.</li><li><strong>Why is this step a model and not a function?</strong> Monday&rsquo;s test: if a rule can say it, code it.</li><li><strong>Why a graph, or Deep Agents?</strong> Thursday&rsquo;s test: a signed rule or a signed outcome.</li><li><strong>What happens on a bad night?</strong> Limits, retries, holds and the fallback, each sending odd cases to a person.</li><li><strong>What does it cost?</strong> Per item and per busy day, with the rate you assumed.</li></ul><p>Other frameworks build the same shapes: CrewAI, Microsoft&rsquo;s Agent Framework, AWS Strands and Google&rsquo;s Agent Development Kit all have agents, handoffs and some kind of flow. In this program you build with LangChain and LangGraph, so the defense is about your design choices, not the framework.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Ticket systems as tools, and where it would run · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Ticket systems as tools, and where it would run</h2>
+<p>At a real client, the systems your agents touch, such as ServiceNow or Jira, often arrive as MCP servers. For this week&rsquo;s architecture defense, model them as inert tools with typed inputs: say which agent may call each, which calls only read, and who approves a write. Each boundary between agents is a structural handoff: a typed envelope and an edge the graph draws, not a request buried in a prompt.</p><p>Say where it would run without deploying anything. On Google Cloud, Agent Runtime is the managed place to host agents; on AWS, Amazon Bedrock AgentCore Runtime plays the same part. Keep the defense in two versions: an executive readout with the outcome, the risk reduced and the decision needed, and a technical one with the boundaries, the handoffs, the trace and the tests.</p>
+        </div>
+      </details>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Agents that talk across companies · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Agents that talk across companies</h2>
+<p>Everything this week runs in one program. When agents from different organizations need to work together, they need a shared protocol. The Agent2Agent protocol (A2A) is one: each agent publishes a card describing what it does, and others send it tasks over HTTP. Treat anything that arrives that way like any outside input: check it, and never let it carry an approval.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Hand it in</div>
+        <h2>Hand it in, and what&rsquo;s next</h2>
+<p>Codex runs a final adversarial review of your pull request to main, and your trainer reviews it too. Answer every comment with a fix and its commit, or a reason. Your tickets were signed off earlier in the week; the pull request shows they were met.</p><p>The description follows Week 3&rsquo;s shape: what it does, how it&rsquo;s tested, not done, backlogged with the client&rsquo;s reason. Add one part this week: <strong>Design</strong>, your defense lines from the last chapter, one per choice.</p><p>The readout for your lead adds two lines to last week&rsquo;s: <strong>Cost</strong>, per item and per busy day, and <strong>On a bad night</strong>, what the system does when the model is slow or a server restarts. State misses first and measure every number.</p><p>Week 5 turns to what your agents know: a knowledge graph in Neo4j, and context engineering to give each agent the right slice of it. The routes, limits and tests from this week carry over.</p>
+      </section>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 5.2: troubleshoot GenAI applications</h3><p>Task 5.2 asks you to find what went wrong. Today's version: test the route each item took, not just the answer, and keep a path with no model so you can tell a routing bug from a model problem. Today also touches task 1.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the AWS services the exam names for finding failures in a running GenAI application. Read task 5.2 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.1: evaluating agents in development and in production</h3><p>Section 4.1 asks how you know an agent works. Today's version: route tests with no model for the parts that are code, and a small evaluation on the real model for the parts that need judgment. Today also touches section 3.3.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Google Cloud services the exam names for evaluating agents. Read section 4.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which design choice was hardest to tie to a client fact, and what does that tell you?</li><li>If your client said &ldquo;make it one agent&rdquo;, what would you lose?</li><li>What did this week change about how you&rsquo;d start your next project?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w04d5-project"><div class="tag">Your project, last step</div><h2 id="w04d5-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Which of your design choices would your client lead question first? Write the defense lines you&amp;rsquo;d want ready." data-a="Questions others have asked:&lt;br&gt;&amp;bull; What&amp;rsquo;s the busiest day your system must handle?&lt;br&gt;&amp;bull; What should happen when the model is slow or down?&lt;br&gt;&amp;bull; Which route would hurt most if it went wrong?&lt;br&gt;&amp;bull; What cost per day would you be comfortable with?&lt;br&gt;&amp;bull; Could it be one agent instead? (Likely answer: &amp;ldquo;If it works, sure.&amp;rdquo; Be ready to say why it can&amp;rsquo;t, or make it one.)"></div><p>Reading&rsquo;s done. You&rsquo;re still solo this week, so do not create a Project 2 team cloud yet; teams start in Week 6. On your fork:</p><ol><li>Add a route test for each ticket promise about who sees an item, using the nodes that ran.</li><li>Give every model step a no-model path and run the whole suite with it.</li><li>Write one defense line per design choice: choice, client fact, ruled out, cost, guard. Where a person reviews an agent&rsquo;s finding, let them reject it with a reason, cap how many times it can come back, and keep their edits when the review runs again.</li><li>Open your pull request to main with the Design part, and send your readout.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my tests and my pull request description. List each ticket promise about routing and the test that proves it, or say none. Tell me if any test checks only the final answer. Then read the Design part and tell me which choice has no client fact behind it.</pre>
       </section>
 
-      <section class="legacy-reading-sources" data-core="optional" aria-label="Historical sources and deeper dive">
-        <h2>Historical sources &amp; deeper dive</h2>
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
         <ul>
-          <li><a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">Edge et al. — From Local to Global: A Graph RAG Approach to Query-Focused Summarization (arXiv 2404.16130)</a> — the paper: global sensemaking gap, entity KG + pre-generated community summaries, comprehensiveness/diversity results.</li>
-          <li><a href="https://microsoft.github.io/graphrag/" target="_blank" rel="noopener">Microsoft GraphRAG — Welcome</a> — the structured/hierarchical framing, the four-stage index pipeline (TextUnits → extraction → Leiden → community summaries), and the four query modes.</li>
-          <li><a href="https://microsoft.github.io/graphrag/query/local_search/" target="_blank" rel="noopener">Microsoft GraphRAG — Local Search</a> — entity-description-embedding entry points, fan-out sources, context-window prioritization.</li>
-          <li><a href="https://microsoft.github.io/graphrag/query/global_search/" target="_blank" rel="noopener">Microsoft GraphRAG — Global Search</a> — map-reduce over community reports, importance ratings, the hierarchy-level cost dial.</li>
-          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/" target="_blank" rel="noopener">neo4j-graphrag-python — documentation home</a> — first-party package status, compatibility, and release highlights.</li>
-          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html" target="_blank" rel="noopener">neo4j-graphrag — User Guide: KG Builder</a> — <code>SimpleKGPipeline</code> components and defaults, schema guidance, lexical vs entity graph, entity resolvers.</li>
-          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html" target="_blank" rel="noopener">neo4j-graphrag — User Guide: RAG</a> — the full retriever ladder, <code>ToolsRetriever</code>, external vector-store retrievers, and the <code>GraphRAG</code> class.</li>
-          <li><a href="https://pypi.org/project/neo4j-graphrag/" target="_blank" rel="noopener">neo4j-graphrag — PyPI</a> — v1.24.0, released 2026-11-10 and accessed 2026-12-02 UTC.</li>
-          <li><a href="https://github.com/neo4j/neo4j-graphrag-python/releases" target="_blank" rel="noopener">neo4j/neo4j-graphrag-python — Releases</a> — 1.16.0 Cypher 25 SEARCH support + query validation; 1.15.0 constraint alignment.</li>
-          <li><a href="https://pypi.org/project/graphrag/" target="_blank" rel="noopener">graphrag — PyPI</a> — Microsoft's reference library, v3.3.0 (2026-10-08) latest as accessed 2026-12-02 UTC.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph docs, Graph API</a>: streaming updates, which show which nodes ran.</li>
+          <li><a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them" target="_blank" rel="noopener">Anthropic, Building multi-agent systems: when and how to use them</a>: the case for the simplest design that works, for your defense.</li>
+          <li><a href="https://a2a-protocol.org/latest/" target="_blank" rel="noopener">Agent2Agent protocol (A2A)</a>: how agents from different organizations find each other and exchange tasks.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
         </ul>
       </section>
-      </details>
 
     </article>
 
@@ -312,14 +146,9 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Optional Week 5 bridge · GraphRAG guardrails</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
-          <div class="ac-t">6 quick questions on the architecture defense</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
           <div class="ac-meta">~5 min · practice, not graded</div>
         </button>
       </div>
@@ -336,42 +165,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 4 Day 5</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: versions, Text2Cypher guardrails &amp; index-time cost</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. The production edges of today's pipeline.</p>
-    <p><strong>Pin your versions.</strong> As of the 2026-12-02 UTC recheck the Neo4j package <code>neo4j-graphrag</code> is at
-    <strong>1.24.0</strong>, released 2026-11-10, supporting Neo4j 5.18.1 and above, Aura 5.18.0 and above, and Python
-    3.10 through 3.14. On Neo4j 2026.01 and later the package auto-detects the server and uses the newer Cypher search
-    clause for vector queries. Microsoft's reference GraphRAG library is at <strong>v3.3.0</strong>. The Neo4j package
-    replaced a now-deprecated predecessor — if a client codebase still imports the old name, that is a migration item,
-    not a style nit.</p>
-    <p><strong>Text2Cypher is powerful and sharp.</strong> An LLM writing Cypher against production data can also write
-    <em>destructive</em> Cypher. Since 1.16.0 the package validates generated queries before execution to block
-    destructive operations — but treat that as one layer, not the whole answer: run Text2Cypher through a read-only
-    database user, and log every generated query for review. Related hardening: 1.15.0 added schema constraint
-    alignment (EXISTENCE/KEY), so the graph the LLM queries actually honors the schema you promised it.</p>
-    <div class="model-answer show">
-      <div class="ma-k">Worked sketch — where the index-time money goes</div>
-      <ul class="deliv-list">
-        <li>Chunking &amp; embedding: cheap — embedding-model rates, one pass over the corpus</li>
-        <li>Entity/relation extraction: <strong>one LLM call per chunk</strong> — the dominant line item</li>
-        <li>Entity resolution: cheap-to-moderate depending on resolver (exact match ≈ free; semantic match costs compute)</li>
-        <li>Community summarization: LLM calls per community, per hierarchy level — second-biggest line</li>
-      </ul>
-      <p style="margin:8px 0 0">So the estimate a client actually wants is: <em>(number of chunks × extraction cost) +
-      (number of communities × summary cost)</em>, paid per corpus build. Query-time cost then rides on which retriever
-      and, for global search, which community level you read — lower levels = more detail = more map-reduce calls. Same
-      Week 1 arithmetic, bigger stage.</p>
-    </div>
-    <p style="margin-top:14px"><strong>When vectors live elsewhere.</strong> The external-store retrievers
-    (<code>QdrantNeo4jRetriever</code> and friends) mean "adopt GraphRAG" never has to mean "migrate the vector DB":
-    vector search runs where the embeddings already are, and hits map back to Neo4j nodes for the graph hop.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -385,45 +178,229 @@
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Day 5 — goals &amp; deliverable (★ milestone)</h2><div class="ma-k">By the end of today you can</div><ul class="goals-list"><li>Specify agent and handoff boundaries</li><li>Defend an inert enterprise-tool integration</li><li>Walk one failure-safe synthetic run</li><li>Present executive and technical evidence separately</li></ul><div class="ma-k">Deliverable — solo insurance brownfield</div><ul class="deliv-list check"><li>Submit <code>docs/multi-agent-defense.md</code></li><li>Include the boundary table, handoff schema, mock MCP tool schemas, trace, failure tests, and provider-placement defense</li><li>Attach a Claude Code subagent retro and a no-deployment/no-client-data statement</li><li>Record feedback and one revision</li></ul><p class="goals-foot">Week 5 remains solo and adds the authoritative Neo4j/GraphRAG work to this insurance project.</p>
+    <h2>Day 5: goals and deliverable</h2>
+    <div class="ma-k">By the end of today you can</div>
+    <ul class="goals-list">
+      <li>Test the route each item takes, using the nodes that ran</li>
+      <li>Give every model step a no-model path with the same shape</li>
+      <li>Defend each design choice with a client fact, what was ruled out and the cost</li>
+      <li>Hand in a pull request with a Design part and a readout with cost and bad-night lines</li>
+    </ul>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
+    <ul class="deliv-list check">
+      <li>Route tests for every ticket promise about who sees an item.</li>
+      <li>The full suite passing with no model.</li>
+      <li>Your pull request to main with the Design part, answered review comments, and your readout.</li>
+    </ul>
   </div>
 </div>
 
-<!-- read-only static worked example (w04d5) -->
+<!-- read-only code popup (w04d5) -->
 <div id="code-w04d5" class="modal-overlay" hidden>
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close code example">✕</button>
-    <h2>Inspect what the graph hop adds</h2>
-    <p class="cv-cap">Read-only worked example. Local fixtures model vector hits and neighboring graph context so the enrichment step is visible without a database or model.</p>
-    <div class="cv" data-file="graph_hop.py" data-lang="python"><pre class="cv-raw"># Synthetic retrieval fixtures: no database, credentials, model, or network.
-VECTOR_HITS = [
-    {&quot;incident_id&quot;: &quot;INC-17&quot;, &quot;score&quot;: 0.91, &quot;text&quot;: &quot;Checkout latency rose.&quot;},
-    {&quot;incident_id&quot;: &quot;INC-09&quot;, &quot;score&quot;: 0.84, &quot;text&quot;: &quot;Payment retries spiked.&quot;},
-]
-GRAPH_NEIGHBORS = {
-    &quot;INC-17&quot;: {&quot;systems&quot;: [&quot;checkout-api&quot;], &quot;root_causes&quot;: [&quot;pool exhaustion&quot;]},
-    &quot;INC-09&quot;: {&quot;systems&quot;: [&quot;payments-api&quot;], &quot;root_causes&quot;: [&quot;pool exhaustion&quot;]},
-}
+    <h2>Route tests for three of Bramblewick&rsquo;s promises</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s route tests, in one file. The no-model path is in &ldquo;A run with no model&rdquo;.</p>
+    <div class="cv" data-file="route_tests.py" data-lang="python"><pre class="cv-raw"># Synthetic Bramblewick Press: made-up submissions, no real records.
+# No model runs here: these graphs route with code.
+def nodes_run(app: dict) -&gt; list[str]:
+    steps = graph.stream(app, stream_mode="updates")
+    return [name for step in steps for name in step]
 
+def test_missing_form_goes_back_to_author():
+    app = {"sub_id": "BW-S-3101", "documents": ["sample_chapters"], "readers": ["legal"]}
+    assert nodes_run(app) == ["check_documents", "return_to_author"]
 
-def expand_with_graph(vector_hits, neighbors):
-    return [
-        {**hit, **neighbors.get(hit[&quot;incident_id&quot;], {})}
-        for hit in vector_hits
-    ]
+def test_held_submission_is_never_reviewed():
+    app = {"sub_id": "BW-S-3120", "documents": ["sample_chapters", "signed_form"],
+           "readers": ["rights"]}
+    assert "review" not in nodes_run(app)
 
-
-context = expand_with_graph(VECTOR_HITS, GRAPH_NEIGHBORS)
-assert context[0][&quot;root_causes&quot;] == [&quot;pool exhaustion&quot;]
-assert {row[&quot;incident_id&quot;] for row in context} == {&quot;INC-17&quot;, &quot;INC-09&quot;}</pre></div>
-    <p class="cv-foot">Static example, not live retrieval. All records are embedded synthetic fixtures and the code has no provider or network path.</p>
+def test_four_reads_go_to_a_person():
+    app = {"sub_id": "BW-S-3130", "documents": ["sample_chapters", "signed_form"],
+           "readers": ["rights", "fact_check", "legal", "art"]}
+    assert nodes_run(app)[-1] == "supervisor"</pre></div>
+    <p class="cv-foot">The submissions are made up; BW-S-3120 is the family cookbook. Nothing here calls a model.</p>
   </div>
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Back to Program →", href: "../../index.html" };
-window.DIAGRAM={title:"Architecture defense · boundary to readout",width:500,height:620,nodes:[{id:"ask",step:0,kind:"example",x:14,y:14,w:472,h:58,label:"SYNTHETIC INSURANCE ASK · no client data · no provider call"},{id:"contract",step:0,x:42,y:102,w:416,h:50,label:"AGENT CONTRACT · inputs · outputs · tools · owner · stop"},{id:"handoff",step:1,x:42,y:184,w:416,h:54,label:"HANDOFF ENVELOPE · task · trace · evidence refs · schema · deadline"},{id:"mcp",step:2,x:42,y:270,w:198,h:62,label:"MOCK MCP\nread fixture · propose comment"},{id:"deny",step:2,x:260,y:270,w:198,h:62,label:"PROHIBITED\npost · assign · change status"},{id:"place",step:3,x:42,y:362,w:198,h:58,label:"selected cloud\nprimary on paper"},{id:"retro",step:4,x:260,y:362,w:198,h:58,label:"subagent retro\nboundary evidence"},{id:"walk",step:5,x:42,y:452,w:416,h:52,label:"WALKTHROUGH · schema · owner · trace · failure · no commit"},{id:"defend",step:6,x:42,y:534,w:198,h:54,label:"technical defense\ncontrols + evidence"},{id:"exec",step:7,x:260,y:534,w:198,h:54,label:"executive readout\noutcome + risk"}],edges:[{id:"a",step:1,from:"contract",to:"handoff"},{id:"b",step:2,from:"handoff",to:"mcp"},{id:"c",step:2,from:"handoff",to:"deny"},{id:"d",step:5,from:"mcp",to:"walk"},{id:"e",step:6,from:"walk",to:"defend"},{id:"f",step:7,from:"walk",to:"exec"}],captions:["Every agent starts with an <b>explicit contract</b>.","A structural handoff carries typed evidence and authority—not a chat dump.","Mock enterprise tools stay inert: read fixtures and propose; never post.","Defend placement on the selected cloud without provisioning it.","The subagent retro scores boundary quality, not agent count.","Walk one synthetic run and point to every schema, owner, trace, and failure control.","Defend why every split exists—and show the simpler alternative.","Separate the executive outcome/risk story from the technical evidence."]};
-window.QUIZ={id:"w04-d5",title:"Architecture-defense check",questions:[{type:"scq",stem:"What belongs in a structural handoff?",options:["The entire unfiltered transcript","Task and trace IDs, sanitized evidence references, output schema, deadline, and escalation target","A shared password","An implied owner"],answer:1,explain:"The envelope is typed, minimal, traceable, and owned."},{type:"tf",stem:"A mock Jira MCP exercise may post to a real ticket if the learner uses a test label.",answer:false,explain:"This lesson is inert: fixture reads and proposed output only, with no endpoint or credential."},{type:"scq",stem:"How should the Gemini Enterprise Agent Platform activity run?",options:["Provision an Agent Runtime deployment","Defend a static Agent Runtime placement card without an account or deployment","Create IAM roles","Call a paid model"],answer:1,explain:"The exercise is architecture judgment on paper, not cloud action."},{type:"mcq",stem:"What should a Claude Code subagent retro inspect?",options:["Independence of the delegated task","Tool scope and requested return format","Duplicated work and edit ownership","How many agents looked impressive"],answer:[0,1,2],explain:"Review contract and evidence quality, not novelty."},{type:"scq",stem:"Which readout belongs to the technical audience?",options:["Only a benefit slogan","Boundaries, schemas, provider placement, traces, gates, failure tests, and limits","A claim that the system was deployed","Learner PII"],answer:1,explain:"The technical readout makes controls and evidence inspectable."},{type:"open",stem:"Defend one agent split in two sentences, including its cost.",hint:"Name context, ownership, or parallelism—and the new failure surface.",model:"Split the read-only evidence analyst because its bounded corpus and output schema isolate context and allow independent review. The split adds another call, handoff, trace, and timeout path, so one coordinator retains state and write ownership."}]};
+window.FDE_NEXT = {"label":"Week 5, Day 1 →","href":"../w05/w05d1.html"};
+window.DIAGRAM = {
+  "title": "Week 4 · Proof and a defense",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "Test the route, not just the answer",
+      "detail": "Test the nodes that ran. A test of the final answer passed while a held submission was read."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "A run with no model",
+      "detail": "With no model, the routes, caps and holds still work, and judgment queues for a person."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "Defend the design",
+      "detail": "Each choice: the client fact behind it, what you ruled out, what it costs, and the guard."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "Hand it in, and what’s next",
+      "detail": "The pull request adds a Design part. Codex and your trainer review it; the readout adds cost and a bad night."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: route tests, a no-model run, and a defense line for each choice."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
+  ],
+  "captions": [
+    "Test the nodes that ran. A test of the final answer passed while a held submission was read.",
+    "With no model, the routes, caps and holds still work, and judgment queues for a person.",
+    "Each choice: the client fact behind it, what you ruled out, what it costs, and the guard.",
+    "The pull request adds a Design part. Codex and your trainer review it; the readout adds cost and a bad night.",
+    "Your turn: route tests, a no-model run, and a defense line for each choice."
+  ]
+};
+
+window.QUIZ = {
+  "id": "w04-d5",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "An insurer's graph should never send a claim over $50,000 to the fast-track agent. Which test proves it?",
+      "options": [
+        "Stream the run and assert fast-track is not among the nodes that ran",
+        "Assert the final status says \"manual review\"",
+        "Ask the model whether the claim was fast-tracked",
+        "Check that the run finished without errors"
+      ],
+      "answer": 0,
+      "explain": "A final status can be right while the route was wrong. Check the nodes that ran."
+    },
+    {
+      "type": "scq",
+      "stem": "A food bank's sorting graph calls a model to read donation notes. The provider is down during a holiday drive. What should happen?",
+      "options": [
+        "The step returns the same shape and queues the notes for a volunteer",
+        "The whole graph stops until the provider is back",
+        "The step guesses a category",
+        "The step retries forever"
+      ],
+      "answer": 0,
+      "explain": "A fallback with the same shape keeps the routes, caps and holds working, and sends what needs judgment to a person."
+    },
+    {
+      "type": "scq",
+      "stem": "A client lead asks why a ticketing system uses three agents. Which answer is a defense?",
+      "options": [
+        "Triage and billing need different tools and run side by side on 2,000 tickets a day; one agent was slower in our test and cost more",
+        "Multi-agent systems are best practice",
+        "Three agents are easier to understand",
+        "The framework supports it"
+      ],
+      "answer": 0,
+      "explain": "A defense ties the choice to a client fact and names what was measured or given up."
+    },
+    {
+      "type": "scq",
+      "stem": "A hotel chain's booking step uses a model to check whether the guest's card is on file. What would you say in the design review?",
+      "options": [
+        "That's a lookup, so it should be a function, not a model call",
+        "Keep the model, it handles odd cases",
+        "Add a second model to check the first",
+        "Move it to a subagent"
+      ],
+      "answer": 0,
+      "explain": "If a rule or a lookup can answer it, code it. Save the model for judgment."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up clinic's referral system sometimes sends urgent referrals to the routine queue, but every test passes. The tests only check the referral's final status. What's the most useful next step?",
+      "options": [
+        "Add tests that check which steps each referral passed through",
+        "Switch to a larger model",
+        "Add more test cases that check the final status",
+        "Retry urgent referrals"
+      ],
+      "answer": 0,
+      "explain": "A final status can be right while the route was wrong. Checking the steps that ran shows where the referral went astray. More final-status tests can't see the problem."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up retailer's returns agent is tested only against the live model, and the tests fail now and then for no clear reason. What's the best fix?",
+      "options": [
+        "Test the routing with no model, and run a small real-model evaluation separately with a pass-rate bar",
+        "Delete the flaky tests",
+        "Run the tests until they pass",
+        "Lower the model's temperature to zero and keep the tests as they are"
+      ],
+      "answer": 0,
+      "explain": "Code paths should pass every time, so test them without a model. The model's judgment varies, so measure it on a fixed set against a bar. Mixing the two makes every failure hard to read."
+    }
+  ]
+};
 </script>
 <script src="../../assets/js/roster.js?v=20260706"></script>
 <script src="../../assets/js/progress.js?v=20260630-2"></script>
@@ -433,11 +410,10 @@ window.QUIZ={id:"w04-d5",title:"Architecture-defense check",questions:[{type:"sc
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
 <script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
-<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
 <script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
 </body>

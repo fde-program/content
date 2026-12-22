@@ -61,8 +61,9 @@
       "files": ["next/viz/w3/viz-motion.js", "next/viz/w3/viz-opt-core.js", "next/viz/w3/viz-opt-core.css", "next/viz/w3/viz-opt-a.js", "next/viz/w3/viz-opt-a.css", "next/viz/w3/viz-opt-b.js", "next/viz/w3/viz-opt-b.css", "next/viz/w3/viz-opt-detail.js", "next/viz/w3/w3-viz.js", "next/viz/w3/w03d1-viz.js", "next/viz/w3/w03d2-viz.js", "next/viz/w3/w03d3-viz.js", "next/viz/w3/w03d4-viz.js", "next/viz/w3/w03d5-viz.js"],
       "shows": "Week 3's right-hand visualizer: each chapter is one scene of the day's map, a request travelling part by part with what moves at each hop, in two views on one clock: Live trace (the map and its run log, the default) and Sequence lanes (one lane per part, time running down). A two-way toggle switches views without restarting the run; waits for a person are held in both views. Play, pause, step, scrubber, replay, reduced motion as a step mode.",
       "inputs": "The day's map next/viz/w3/<day>-viz.js (window.W3VIZ: nodes, edges, one scene per chapter) and the detail lines in viz-opt-detail.js, taken from that day's reading. Turned on per day with w3viz: true in next/tools/build-lessons.cjs; it replaces FDEViz.stepDiagram, so lesson.js drives it with set(part, step). The chosen view is kept in this browser only (localStorage fde_viz_view, trace or lanes; anything else means Live trace).",
-      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
-      "could_apply": ["Week 4's multi-agent flow, with its own day maps and detail"]
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "week4": "Week 4 plays the same files on its own day maps, next/viz/w4/<day>-viz.js, with its detail lines in next/viz/w4/w4-viz-detail.js (added to viz-opt-detail.js under the keys w4d1 to w4d5). tests/w04-visualizer.test.cjs guards it.",
+      "could_apply": ["Week 5 and later, with their own day maps and detail"]
     },
     {
       "id": "cloud-switch",
@@ -178,8 +179,18 @@
       "files": ["next/board/specs/w04-multi-agent-triage.js"],
       "shows": "The claims triage flow split into a supervisor and two specialists, as one working system for the whole of Week 4, with the checkpointer, approval gate, decision record, run budget and trace around it, and one run per day: two writers then one pen, a crash and a resume, a handoff without its receipt, a budgeted fan-out, and a no-commit defense.",
       "inputs": "Played by the flow board; each Week 4 page names the run it opens on.",
-      "used_in": ["w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "used_in": [],
+      "note": "Since Dec 22 no lesson opens it: each Week 4 day has its own flow (week4-day-flows). The spec stays, so the flow can return to a page.",
       "could_apply": ["Week 5, where context engineering feeds the same agents", "the public demo"]
+    },
+    {
+      "id": "week4-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w04d1-flow.js", "next/board/specs/w04d2-flow.js", "next/board/specs/w04d3-flow.js", "next/board/specs/w04d4-flow.js", "next/board/specs/w04d5-flow.js"],
+      "shows": "Each Week 4 day's idea on the made-up practice client, Bramblewick Press, as a short working system: a simple run of five or six points and an optional advanced run.",
+      "inputs": "Played by the flow board (flow-board); each Week 4 page opens its own spec on the happy run (DAY_FLOW in next/tools/build-lessons.cjs).",
+      "used_in": ["w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "could_apply": ["later weeks with a practice client of their own"]
     },
     {
       "id": "static-practice",
@@ -187,7 +198,7 @@
       "files": ["next/tools/lesson-lib.cjs", "next/lesson.css"],
       "shows": "A lesson's practice as reading: the choices of a pick-then-reveal check as a list with its reveal, and each required practice's static path in a collapsible section that points to the interactive version on the current lesson.",
       "inputs": "div.core-practice and div.lesson-activity-host (its details.activity-fallback) in the current lesson, cleaned by lesson-lib.cjs into known tags only.",
-      "used_in": ["w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "used_in": ["w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["every later lesson with lesson-activities practice, until the interactive activities move to the new design"]
     },
     {
