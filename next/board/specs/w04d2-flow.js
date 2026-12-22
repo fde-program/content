@@ -44,7 +44,7 @@ export default {
     "Typed fields",
     "Notes reducer"
    ],
-   "does": "One TypedDict every step reads and writes. Notes use a reducer, so each reader adds to the list.",
+   "does": "One TypedDict every step reads and writes. Notes use a reducer, a rule that adds each new note to the list.",
    "fails": "Without the reducer, the second note replaces the first.",
    "scenarios": [
     "happy",
@@ -61,7 +61,7 @@ export default {
     "Envelope out",
     "Result back"
    ],
-   "does": "Decides which reader gets the submission and sends each one an envelope.",
+   "does": "Decides which reader gets the submission and sends each one an envelope. It's here as an example: at Bramblewick, Monday's model step already picks the readers.",
    "fails": "Forward the whole conversation and the worker reads every chapter and note in it, including the author's.",
    "scenarios": [
     "happy"
@@ -79,7 +79,7 @@ export default {
     "ReviewResult"
    ],
    "does": "A typed request in, a typed result back: submission id, reader, finding, whether a person is needed.",
-   "fails": "About 2,250 tokens of transcript versus about 47 for the envelope, in the check.",
+   "fails": "Send the whole conversation instead and it's about 2,250 tokens. The envelope is about 47.",
    "scenarios": [
     "happy"
    ]
@@ -146,7 +146,7 @@ export default {
       {
        "pass": "supervisor",
        "note": "to rights",
-       "log": "",
+       "log": "The supervisor has one question for the rights reader",
        "open": true,
        "parts": [
         "pass",
@@ -159,7 +159,7 @@ export default {
       {
        "pass": "envelope",
        "note": "ReviewRequest",
-       "log": "sub_id BW-S-3107, reader rights. About 47 tokens",
+       "log": "BW-S-3107, rights: is permission on file for every quoted lyric? About 47 tokens",
        "open": true,
        "parts": [
         "pass",
@@ -172,7 +172,7 @@ export default {
       {
        "pass": "worker",
        "note": "finding",
-       "log": "Chapter 5 quotes lyrics from three songs with no permission on file. needs_person: true"
+       "log": "Chapter 5 quotes three songs. Two are granted, the third is still pending. needs_person: true"
       },
       {
        "go": "worker>envelope"
@@ -206,7 +206,7 @@ export default {
       {
        "pass": "record",
        "note": "note added",
-       "log": "Rights: no permission on file for the chapter 5 lyrics. Held for an editor",
+       "log": "Rights: one song in chapter 5 still has no permission. Held for an editor",
        "open": true,
        "parts": [
         "pass",
@@ -216,7 +216,7 @@ export default {
       {
        "end": "ok",
        "title": "Small, typed, and readable",
-       "text": "The author's note asking to accept today never reached the worker."
+       "text": "The author's own note, asking for a yes today, never reached the rights reader."
       }
      ]
     }
@@ -225,7 +225,7 @@ export default {
   {
    "id": "no-reducer",
    "name": "Advanced, optional: the second note replaces the first",
-   "blurb": "Without a reducer on notes, the last writer wins.",
+   "blurb": "A reducer is the rule for combining notes. Without one, the last writer wins.",
    "variants": [
     {
      "id": "no-reducer",
@@ -266,7 +266,7 @@ export default {
        "decide": "record",
        "question": "What fixes it?",
        "options": [
-        "Annotated[list[str], operator.add] on notes",
+        "Add each note to the list: Annotated[list[str], operator.add]",
         "Ask legal to repeat rights's note"
        ],
        "pick": 0,
@@ -285,7 +285,7 @@ export default {
       {
        "end": "warn",
        "title": "Shared state needs rules",
-       "text": "Run side by side without a reducer and LangGraph raises an error instead."
+       "text": "Without the rule a note vanished here, and two reads at once would stop with an error."
       }
      ]
     }

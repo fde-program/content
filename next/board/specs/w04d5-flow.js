@@ -119,7 +119,7 @@ export default {
       {
        "run": "tests",
        "note": "3 promises",
-       "log": "Returned, held, and four reads",
+       "log": "No form: goes back. Held: never read. Four reads, over the cap of three: to a person",
        "open": true,
        "parts": [
         "pass",
@@ -131,8 +131,8 @@ export default {
       },
       {
        "pass": "graph",
-       "note": "routes",
-       "log": "",
+       "note": "3 submissions",
+       "log": "One submission for each promise runs through it",
        "open": true,
        "parts": [
         "pass",
@@ -163,7 +163,7 @@ export default {
       {
        "pass": "nomodel",
        "note": "queued",
-       "log": "With NO_MODEL=1 both findings come back queued for a person"
+       "log": "NO_MODEL=1 switches the model off. Each finding comes back queued for a person"
       },
       {
        "go": "graph>pr"
@@ -200,7 +200,7 @@ export default {
       {
        "run": "graph",
        "note": "edit",
-       "log": "An edit adds an edge from hold to fan",
+       "log": "An edit adds an arrow from the hold step to the reading steps",
        "open": true,
        "parts": [
         "idle",
@@ -225,7 +225,7 @@ export default {
       {
        "pass": "tests",
        "note": "route: red",
-       "log": "The nodes that ran include review, so the route test fails",
+       "log": "The list of steps that ran includes a read, so the route test fails",
        "open": true,
        "parts": [
         "pass",
@@ -236,11 +236,11 @@ export default {
        "decide": "graph",
        "question": "What now?",
        "options": [
-        "Remove the edge and keep the route test",
+        "Remove the arrow and keep the route test",
         "Delete the failing test"
        ],
        "pick": 0,
-       "log": "Fix the edge"
+       "log": "The arrow is wrong, not the test"
       },
       {
        "end": "warn",

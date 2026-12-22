@@ -130,7 +130,7 @@ export default {
    "lane": "act",
    "size": "s",
    "does": "Its own step after the read, so a retry of the read can't send it again.",
-   "fails": "In the same step as the read, three tries sent three emails.",
+   "fails": "Send the email first, in the same step as the read, and three tries send three emails.",
    "scenarios": [
     "retry"
    ]
@@ -170,7 +170,7 @@ export default {
   {
    "id": "happy",
    "name": "Simple: three reads at once, merged once",
-   "blurb": "One Send per reader; a reducer gathers them.",
+   "blurb": "One envelope per reader, then a reducer gathers the findings.",
    "variants": [
     {
      "id": "happy",
@@ -199,8 +199,8 @@ export default {
       },
       {
        "pass": "fan",
-       "note": "3 sends",
-       "log": "",
+       "note": "3 envelopes",
+       "log": "Each reader gets its own envelope, all at once",
        "open": true,
        "parts": [
         "pass"
@@ -231,7 +231,7 @@ export default {
       {
        "end": "ok",
        "title": "Side by side, then gathered",
-       "text": "About 4,330 input and 155 output tokens for the three, in the check."
+       "text": "The three reads used about 4,330 input and 155 output tokens."
       }
      ]
     }
@@ -249,7 +249,7 @@ export default {
       {
        "run": "app",
        "note": "BW-S-3107",
-       "log": "BW-S-3107, the band memoir: the rights clearinghouse is slow tonight"
+       "log": "BW-S-3107, the band memoir: its rights read asks the clearinghouse about the lyrics, and it's slow tonight"
       },
       {
        "go": "app>perm"
@@ -267,7 +267,7 @@ export default {
       {
        "recover": "perm",
        "note": "retry",
-       "log": "RetryPolicy tries again: times out again, then the third try returns granted",
+       "log": "RetryPolicy tries again by itself. The second try times out, the third gets an answer",
        "open": true,
        "parts": [
         "pass",
@@ -285,7 +285,7 @@ export default {
       {
        "end": "ok",
        "title": "One email, three tries",
-       "text": "In one step with the read, the same timeouts sent three emails."
+       "text": "When one step sent the email and then did the read, every try sent it again."
       }
      ]
     }

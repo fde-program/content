@@ -110,6 +110,7 @@ export default {
    "does": "SqliteSaver keeps the pause and every finished branch across a restart.",
    "fails": "In memory only, a restart forgets the pause and the finished work.",
    "scenarios": [
+    "happy",
     "hold"
    ]
   },
@@ -211,7 +212,7 @@ export default {
       {
        "wait": "approve",
        "note": "waiting",
-       "log": "send_report to odette pauses with the exact text",
+       "log": "send_report pauses, saved, and shows the exact text going to Odette",
        "open": true,
        "parts": [
         "idle",
@@ -220,9 +221,14 @@ export default {
        ]
       },
       {
+       "pass": "ckpt",
+       "note": "pause saved",
+       "log": ""
+      },
+      {
        "pass": "approve",
        "note": "approved",
-       "log": "Approved. The report is sent once",
+       "log": "A person approves, and Odette gets the report once",
        "open": true,
        "parts": [
         "pass",
@@ -233,7 +239,7 @@ export default {
       {
        "end": "ok",
        "title": "Helpers read, people approve",
-       "text": "The lead's own tool calls were task and write_file; send_report waited for a person."
+       "text": "The lead planned, delegated and wrote. Only the send had to wait for a person."
       }
      ]
     }
@@ -251,7 +257,7 @@ export default {
       {
        "run": "hold",
        "note": "BW-S-3107",
-       "log": "Odette holds BW-S-3107, the band memoir, while the author revises chapters",
+       "log": "A new run reaches BW-S-3107, the band memoir. Odette has it on hold while the author revises",
        "open": true,
        "parts": [
         "pass",
@@ -287,12 +293,12 @@ export default {
       {
        "pass": "odette",
        "note": "released",
-       "log": "Only odette can release it. She does, and it's read once"
+       "log": "Only Odette can release it. She does, and the memoir goes on to be read, once"
       },
       {
        "end": "ok",
-       "title": "A pause answers anyone; a hold answers its owner",
-       "text": "As a flag in graph state, the assistant's resume lifted it."
+       "title": "A restart isn't a release",
+       "text": "Kept inside the run, the hold was lifted by the assistant's restart."
       }
      ]
     }

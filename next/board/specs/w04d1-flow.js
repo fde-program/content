@@ -166,8 +166,8 @@ export default {
       },
       {
        "pass": "route",
-       "note": "reads",
-       "log": "",
+       "note": "on to readers",
+       "log": "Code sends a complete submission on to be read",
        "open": true,
        "parts": [
         "idle",
@@ -181,7 +181,7 @@ export default {
       {
        "pass": "pick",
        "note": "rights, legal",
-       "log": "The model reads the pitch, lyrics and a real manager, and returns [\"rights\", \"legal\"]",
+       "log": "The model reads about the song lyrics and the real manager, and returns [\"rights\", \"legal\"]",
        "open": true,
        "parts": [
         "pass",
@@ -205,7 +205,7 @@ export default {
       {
        "end": "ok",
        "title": "One model call, where judgment is needed",
-       "text": "The file check and the route are code you can test."
+       "text": "The file check and the route are code. One agent doing every step made five model calls."
       }
      ]
     }
@@ -263,7 +263,7 @@ export default {
       {
        "end": "ok",
        "title": "No model call",
-       "text": "With one agent for every step, this took five model calls in the check."
+       "text": "A missing form is a fixed rule, so nobody pays for a guess."
       }
      ]
     }
