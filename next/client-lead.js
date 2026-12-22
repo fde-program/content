@@ -12,7 +12,7 @@
      GET  /leads/state          week, client, lead, ask, tasks, messages, signoffs, limits
      GET  /leads/unread         new lead chat and email counts
      POST /leads/chat           { message }           -> { reply, scopeChange, newItems }
-     POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 30-60 min later.
+     POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 5-30 min later.
                                                          to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
                                                          from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
@@ -611,7 +611,7 @@
   function drawMail(focusHead) {
     main.removeAttribute("aria-labelledby"); main.setAttribute("aria-label", "Email");
     main.replaceChildren(h("div", { class: "sim-mail", id: "sim-mail", "data-mpane": S.compose || thread(S.mailSel) ? "read" : "list" }, [
-      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here they arrive in 30 to 60 minutes, so ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
+      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here your first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10. Ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
       h("section", { class: "sim-mlist", id: "sim-mlist", "aria-labelledby": "sim-mlist-h" }),
       h("section", { class: "sim-read", id: "sim-read", "aria-label": "Reading pane" })
     ]));
@@ -1578,7 +1578,7 @@
     if (!idt) { showGate("signin"); return true; }
     if (idt.role === "qc") { qcMode(); return true; }
     load(false);
-    // Emails land 30 to 60 minutes after sending; pick them up while the page is open.
+    // Emails land 5 to 30 minutes after sending; pick them up while the page is open.
     S.timer = root.setInterval(function () { if (!D.hidden && S.data && !S.busy) load(true); }, REFRESH_MS);
     return true;
   }
