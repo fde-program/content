@@ -109,24 +109,24 @@ window.CLIENT = {
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
-        tie: "Property-graph modeling of case/policy citations, governed import, GraphRAG retrieval choice.",
-        ask: "The night of the wind event, several claims came in from around Alder Fork. Some of my team swear it's the same contractor, the same street, maybe the same people every time. I want to be able to see how claims, policies, places and evidence connect, so we can answer questions like 'which open claims look like that loss we already paid?' The contractor said the app already has a relationships feature, so maybe it's just a matter of switching it on.",
+        tie: "One more lookup for last week's case agent: a small graph in Neo4j that shows what's behind a claim.",
+        ask: "Last week's work got us through a storm morning. Now I'd like to give the piece my adjusters can question one more place to look. When an adjuster opens a storm claim, the question is always \"what's behind this one?\" There's the part that failed, the work someone did on it, the batch it came from, whether the maker has warned about that batch, and whether we've already paid for the same thing at another house. I'd like the agent to follow all of it and show the trail, so my adjuster can check each step. Where a trail stops, tell us why. Our platform team wants these connections kept in Neo4j. We expect to keep adding kinds of links to it, and they'll run it for us.",
         handover: [
-          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere.\"",
+          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere. And if the tool says two claims are connected, an adjuster will ask how, so every step has to be a record we can open.\"",
           "Compliance analyst's message: \"Do not create relationships that imply fraud, identity or who lives with whom from this data.\"",
-          "Platform lead's message: \"Before an agent pulls context from a graph, show me what the query costs and which index it uses.\""
+          "Platform lead's message: \"We'll be adding kinds of links to this for years, so it goes in Neo4j, and my team will run it. Show me what the query costs and which index it uses before an agent is allowed to call it.\""
         ],
         dig: [
-          "Call the app's relationships feature for one of the Alder Fork claims. What does it know about, and what does it leave out?",
-          "Write down the questions Dana's team actually asks. Which one does your model have to answer first?",
-          "Some of the team suspect the same people. What can this data honestly support, and what must you refuse to infer?",
-          "Do older and newer claims look the same in the data? What should your model do where they differ?"
+          "Pick one storm claim and follow it by hand, from the damaged part back. How many records did you open, and where did the trail stop?",
+          "What does a record say when nobody knew the answer? What would happen if two claims shared that value?",
+          "What should an adjuster read when nothing connects, and what should they read when the agent couldn't look?",
+          "Which connections must this never draw, whoever asks?"
         ],
         stated: [
-          "Several Alder Fork claims arrived the same night.",
-          "The app already has a relationships feature that just needs switching on."
+          "Everything behind a storm claim sits in five different places and in a few people's heads.",
+          "The platform team has chosen Neo4j and will run it."
         ],
-        deliverable: "A demo that answers at least one real question about how the Alder Fork claims connect + your data model and why you chose it + what you decided the data can't tell us + the spec, user stories and tickets you wrote for it, closing the solo engagement with the Week 6 handover package."
+        deliverable: "Last week's case agent, finished by Tuesday + A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops + Your graph model on one page: what's in it, what stays out and why + Proof the answers are right, including one claim with no connection and one with Neo4j switched off + A one-page close-out: what you built, what you measured and what's still open + The spec, user stories and tickets you wrote for it."
       }
     }
   },
