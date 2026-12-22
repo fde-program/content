@@ -37,7 +37,7 @@ test("the page loads the shared shell exactly as the curriculum page does", () =
   // The curriculum page's own scripts: the welcome tour, the client column's data, the Core 30 minutes and the Join class button.
   const hubScripts = scripts(hub).filter((s) => !["hub.js", "viz/walkthrough.js", "client-delivery-data.js", "hub-core.js", "class-link.js"].includes(s));
   assert.deepEqual(scripts(page).slice(0, hubScripts.length), hubScripts, "shared scripts in the curriculum page's order");
-  assert.deepEqual(scripts(page).slice(hubScripts.length), ["viz/stepdiagram.js", "client-delivery-data.js", "client-delivery.js", "brownfield-setup.js"]);
+  assert.deepEqual(scripts(page).slice(hubScripts.length), ["viz/stepdiagram.js", "client-delivery-data.js", "client-v2.js", "client-delivery.js", "brownfield-setup.js"]);
   assert.ok(sheets(page).includes("viz/stepdiagram.css"), "the arc uses the shared step diagram");
 });
 
