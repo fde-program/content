@@ -109,6 +109,8 @@ window.FDE_LEAD_PAGE = true;
         (window.PAGES || []).forEach(function (pg) { if (pg.file === id + ".html") { pg.title = "Week " + wk.w + ", Day " + (i + 1) + ": " + d.t; pg.purpose = d.s + "."; } });
       });
     });
+    // Week 1's v2 pages use the model key from the first day (pages.js says "Week 2 on")
+    if ((r.version || {})[1] === "v2") (window.PAGES || []).forEach(function (pg) { if (pg.file === "model-key.html") pg.when = "Week 1 on"; });
     window.FDE_DAY_MINUTES = min;   // hub.js shows these in place of hub-core.js for the days that differ
   }
   // The file this login should read for a lesson link, or "" when it already points there.

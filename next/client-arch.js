@@ -113,6 +113,12 @@
   var mod = null, board = null, showing = false;
   var specP = import(SPEC).then(function (m) {
     mod = m;
+    if (window.FDE_clientWords) (function each(o) {   // a batch with its own Week 1 has its own words on model access (client-v2.js)
+      Object.keys(o).forEach(function (k) {
+        if (typeof o[k] === "string") { var t = window.FDE_clientWords(o[k]); if (t !== o[k]) o[k] = t; }
+        else if (o[k] && typeof o[k] === "object") each(o[k]);
+      });
+    })(m.default);
     var body = fallback.querySelector(".ca-list-body");
     if (body) body.innerHTML = listHtml(m.default);
     return m.default;

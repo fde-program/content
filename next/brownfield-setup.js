@@ -63,11 +63,15 @@
     STEPS.forEach(function (s) { var li = make("li"); li.innerHTML = s; ol.appendChild(li); });
     body.appendChild(ol);
     var again = make("p", "bf-note");
-    again.appendChild(document.createTextNode("These steps stay in "));
-    var d1 = make("a", null, "Week 1 Day 1's launch sequence");
-    d1.href = "w01d1.html#start";
-    again.appendChild(d1);
-    again.appendChild(document.createTextNode("."));
+    if (window.FDE_versionOf && window.FDE_versionOf(1)) {   // that batch's Day 1 doesn't list the steps (open-weeks.js)
+      again.appendChild(document.createTextNode("The starter repository's README has these steps too."));
+    } else {
+      again.appendChild(document.createTextNode("These steps stay in "));
+      var d1 = make("a", null, "Week 1 Day 1's launch sequence");
+      d1.href = "w01d1.html#start";
+      again.appendChild(d1);
+      again.appendChild(document.createTextNode("."));
+    }
     body.appendChild(again);
     dlg.appendChild(body);
 
