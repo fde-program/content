@@ -95,7 +95,8 @@ from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import HumanMessage
 
 reader = ChatAnthropic(model="claude-haiku-5-5", base_url=os.environ["FDE_GATEWAY_BASE_URL"],
-                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=300)
+                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=300,
+                       thinking={"type": "disabled"})   # Haiku thinks by default; off, the 300 tokens are all answer
 
 with open("covers/BW-S-3130.jpg", "rb") as f:
     cover = base64.b64encode(f.read()).decode()
@@ -160,7 +161,7 @@ BUDGET_TOKENS = 6000                     # per submission, set with the client
 
 def review_with_model(task: dict) -&gt; dict:
     msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
-    return {"findings": [{"reader": task["reader"], "text": msg.content}],
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
             "usage": msg.usage_metadata}
 
 def within_budget(state: Costed):
@@ -212,7 +213,7 @@ BUDGET_TOKENS = 6000                     # per submission, set with the client
 
 def review_with_model(task: dict) -&gt; dict:
     msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
-    return {"findings": [{"reader": task["reader"], "text": msg.content}],
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
             "usage": msg.usage_metadata}
 
 def within_budget(state: Costed):
@@ -220,7 +221,7 @@ def within_budget(state: Costed):
     if spent &gt; BUDGET_TOKENS:
         return "odette"
     return [Send("review_with_model", {"sub_id": state["sub_id"], "reader": d})
-            for d in state["readers"]]</pre><p>In the scripted run, three reads of BW-S-3107, the band memoir, used 4,330 input and 155 output tokens. At example rates of $1 per million input tokens and $5 per million output, that&rsquo;s about half a cent, so about $1.50 for 300 submissions. Use your provider&rsquo;s real price list for your client&rsquo;s numbers; the arithmetic is the same.</p><p>The budget check sits before the fan-out, so a submission that has already spent its share goes to Odette instead of starting more reads. A long manuscript is the usual reason. Put both in your readout on Friday, with the assumptions: how many items, how many model calls each, and the rate you used.</p><p>Two cheaper levers come before a budget. Use a smaller model for narrow workers, since a worker answering one typed question rarely needs the largest one. And skip the model for any step code can do, as on Monday.</p><p>Your key reaches Claude Haiku 5.5 and Claude Sonnet 5.6. Build and test on Haiku, and keep Sonnet for the few photos Haiku gets wrong: twelve items on Sonnet can use your whole $1 a day. Sonnet won&rsquo;t be forced to call a tool, so <code>with_structured_output</code> fails on it. Let it choose the tool, then check that it did:</p><pre>from pydantic import BaseModel
+            for d in state["readers"]]</pre><p>In the scripted run, three reads of BW-S-3107, the band memoir, used 4,330 input and 155 output tokens. At example rates of $1 per million input tokens and $5 per million output, that&rsquo;s about half a cent, so about $1.50 for 300 submissions. Use your provider&rsquo;s real price list for your client&rsquo;s numbers.</p><p>The budget check sits before the fan-out, so a submission that has already spent its share goes to Odette instead of starting more reads. A long manuscript is the usual reason. Put the cost per item and per busy day in your readout on Friday, with the assumptions: how many items, how many model calls each, and the rate you used.</p><p>Two cheaper levers come before a budget. Use a smaller model for narrow workers, since a worker answering one typed question rarely needs the largest one. And skip the model for any step code can do, as on Monday.</p><p>Your key reaches Claude Haiku 5.5 and Claude Sonnet 5.6. Build and test on Haiku, and keep Sonnet for the few photos Haiku gets wrong: twelve items on Sonnet can use your whole $1 a day. Sonnet won&rsquo;t be forced to call a tool, so <code>with_structured_output</code> fails on it. Let it choose the tool, then check that it did:</p><pre>from pydantic import BaseModel
 
 class CoverCheck(BaseModel):
     fits_brief: bool

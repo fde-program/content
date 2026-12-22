@@ -88,7 +88,7 @@ def classify(task: dict) -&gt; str:
     if os.environ.get("NO_MODEL") == "1":            # tests: never call a model
         return "queued for a person"
     try:
-        return reviewer_model.invoke(task["reader"]).content
+        return reviewer_model.invoke(task["reader"]).text
     except Exception:                                # outage, timeout or refusal
         return "queued for a person"                 # same shape, no guess</pre><p>With <code>NO_MODEL=1</code> (in PowerShell, <code>$env:NO_MODEL = "1"</code>), and again with a provider that timed out, the whole graph ran and both findings came back as &ldquo;queued for a person&rdquo;. The route, the caps and the holds all still work, because they&rsquo;re code. That&rsquo;s a second reason to keep rules out of the model: the system degrades to a queue instead of stopping.</p><p>The fallback is a client decision too. &ldquo;Queue it for a person&rdquo; is what Bramblewick would sign; &ldquo;guess&rdquo; is not.</p>
       </section>
