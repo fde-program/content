@@ -7,13 +7,16 @@
 (function () {
   "use strict";
   var me = document.currentScript, day = me.getAttribute("data-day"), version = me.getAttribute("data-version");
+  // the page to go to is put together from the two numbers in the day's id, so nothing else in the markup can become an address
+  var id = /^w(\d{2})d([1-5])$/.exec(day || ""), week = id ? Number(id[1]) : 0;
+  var today = id ? "w" + (week < 10 ? "0" : "") + week + "d" + Number(id[2]) + ".html" : "index.html";
   function allowed() {
     try {
       var who = JSON.parse(localStorage.getItem("fde_identity") || "null") || {};
       if (who.role === "trainer") return true;
       var c = String(who.code || ""), h = 5381, b = JSON.parse(localStorage.getItem("fde_batch") || "null");
       for (var i = 0; i < c.length; i++) h = ((h * 33) ^ c.charCodeAt(i)) >>> 0;   // the same hash as open-weeks.js loginHash
-      return !!(c && b && b.k === h.toString(36) && b.v && b.v[+day.slice(1, 3)] === version);
+      return !!(c && b && b.k === h.toString(36) && b.v && b.v[week] === version);
     } catch (e) { return false; }
   }
   if (allowed()) return;
@@ -22,5 +25,5 @@
   Object.defineProperty(window, "LESSON", { get: function () { return undefined; }, set: function () {} });
   var m = document.querySelector('meta[name="fde-day"]');
   if (m) m.parentNode.removeChild(m);
-  location.replace(day + ".html" + location.search + location.hash);
+  location.replace(today + location.search + location.hash);
 })();

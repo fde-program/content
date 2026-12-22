@@ -51,6 +51,7 @@ test('AC-V2-2: a login not known to be in a batch on v2 goes to today\'s page, a
     assert.deepEqual(gate(s), { went: ['w01d1.html?x=1#check'], wrote: [], tag: false, leaving: true, lesson: undefined }, name);
   }
   assert.deepEqual(gate(store('login-a', 'trainer'), { blocked: true }).went, ['w01d1.html?x=1#check'], 'storage blocked');
+  for (const odd of ['javascript:alert(1)//', '//elsewhere.test/w01d1', '<b>w01d1</b>', null]) assert.deepEqual(gate({}, { page: odd }).went, ['index.html?x=1#check'], 'markup that names no day goes to the curriculum');
 });
 
 test('AC-V2-3: the batch on v2 and trainers read the page', () => {
