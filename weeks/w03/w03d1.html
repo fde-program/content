@@ -147,11 +147,20 @@ def list_inspections(permit_id: str) -&gt; list:
     """Inspections for one permit (footing, framing, final), each with its date and result.
     Use this when asked what has passed, failed or still needs scheduling."""
     return permits.list_inspections(permit_id)</pre>
-<p>The smallest agent, asked about LK-P-2041, the home-addition permit. The model name comes from your settings, never hard-coded.</p>
-<pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
+<p>The smallest agent, asked about LK-P-2041, the home-addition permit. The top lines load your gateway address and key; the starter repo doesn&rsquo;t.</p>
+<pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import os
+from dotenv import load_dotenv
+from langchain.agents import create_agent
 from langchain_anthropic import ChatAnthropic
 
-model = ChatAnthropic(model=settings.MODEL)
+load_dotenv()  # puts the .env lines from your Model key page into os.environ
+model = ChatAnthropic(
+    model=settings.MODEL,  # claude-haiku-5-5, kept in your settings, never hard-coded
+    base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+    api_key=os.environ["FDE_GATEWAY_KEY"],
+    max_tokens=1024,  # the most the gateway allows
+)
+# Use this model wherever a sample this week says ChatAnthropic(model=settings.MODEL).
 
 agent = create_agent(
     model=model,

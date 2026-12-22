@@ -1,0 +1,358 @@
+
+Day 1
+  block request does
+    was: A permit clerk asks about a permit, for example: what's left before LK-P-2042, the deck permit, can close?
+    now: What a permit clerk types, in plain words. The agent has to work out which lookups it needs.
+  block tools does
+    was: Your code. get_permit returns status, address, type and fees. list_inspections returns each inspection and its result.
+    now: Your code. get_permit returns status, address, permit type, applicant id and fees paid. list_inspections returns each inspection with its date and result.
+  block loop does
+    was: The loop create_agent runs for you: run the requested tool, give the result back to the model, repeat until it answers or hits the step limit.
+    now: The code that create_agent runs for you. If the model asks for a tool, run it and hand back the result. If the model answers, stop. If it reaches the step limit, stop.
+  happy, model step 1 note
+    was: tool request
+    now: asks for get_permit
+  happy, model step 1 log
+    was: (quiet step, no words)
+    now: The model reads the tool descriptions and asks for get_permit first. It only asks. Your code runs the tool
+  happy, tools step 1 log
+    was: get_permit("LK-P-2042") returns: in review, deck
+    now: get_permit("LK-P-2042") returns: in review, deck. That doesn't say what's left, so the loop goes round again
+  happy, tools step 2 log
+    was: list_inspections("LK-P-2042") returns: footing passed, framing failed
+    now: This time the model asks for list_inspections("LK-P-2042"). It returns: footing passed, framing failed, final not scheduled
+  happy, loop step 3 log
+    was: (quiet step, no words)
+    now: Now the model answers instead of asking for a tool, so the loop stops
+  happy, answer step 1 log
+    was: Framing failed and needs a re-inspection before the final
+    now: Framing failed. It needs a re-inspection, then the final inspection
+  happy, ending title
+    was: A loop you bound
+    now: A loop with limits
+  happy, ending text
+    was: The model picks each step. Your code runs the tools and decides when to stop.
+    now: The model picks each lookup. Your code runs it, and stops when the model answers or the step limit is reached.
+  wrong-tool, model step 1 log
+    was: Both descriptions say "gets permit info", so the model asks for get_permit
+    now: get_permit is described as "Look up a permit" and list_inspections as "Get permit info". They sound alike, so the model asks for get_permit
+  wrong-tool, model step 2 log
+    was: With no inspection data, it answers "framing looks fine"
+    now: With no inspection data, it answers "in review with fees paid, so it's on track"
+  wrong-tool, tools step 2 log
+    was: Rewrite the descriptions
+    now: Rewrite them. list_inspections becomes "Inspections for one permit, each with its date and result. Use this when asked what has passed or failed"
+
+Day 2
+  block tools col
+    was: 3.6
+    now: 4.4
+  block answer col
+    was: 5
+    now: 5.5
+  block request does
+    was: A permit clerk asks about a permit, for example: what's left before LK-P-2042, the deck permit, can close?
+    now: What a permit clerk types, in plain words.
+  block request fails
+    was: A vague question can send the agent to the wrong tool. The answer should say what it looked up.
+    now: A question can claim anything, like covering for a colleague. Its words never decide what the clerk may see.
+  block schema does
+    was: The tool's argument schema checks the request before your code runs: LK-P-2042 passes, 2042 doesn't. Arguments the schema doesn't list are dropped.
+    now: A schema lists the inputs a tool accepts and their format. LangChain checks it before your tool's code runs: LK-P-2041 passes, 2041 doesn't. Extra inputs are dropped.
+  block identity does
+    was: The signed-in clerk comes from your server through ToolRuntime context, never from the model's arguments. The tool checks the permit is in that clerk's district.
+    now: Your server knows who signed in and hands the clerk to the tool beside the model's inputs (LangChain calls this runtime context, read through ToolRuntime). The tool's first lines look up only the permit's district and compare it with the clerk's, before the record is read.
+  block tools does
+    was: Your code. get_permit returns status, address, type and fees. list_inspections returns each inspection and its result.
+    now: The lookup itself. get_permit returns status, address, permit type, applicant id and fees paid. list_inspections returns each inspection with its date and result.
+  happy, request step 1 note
+    was: what's the status of LK-P-2042?
+    now: where does LK-P-2041 stand?
+  happy, request step 1 log
+    was: A clerk asks about LK-P-2042, the deck permit, in their district: what's its status?
+    now: clerk-07 asks about LK-P-2041, the home-addition permit in their own district: where does it stand?
+  happy, model step 1 note
+    was: tool request
+    now: asks for get_permit
+  happy, model step 1 log
+    was: (quiet step, no words)
+    now: The model asks for get_permit with permit_id "LK-P-2041"
+  happy, schema step 1 log
+    was: LK-P-2042 matches the permit id format
+    now: LK-P-2041 matches the permit id format
+  happy, tools step 1 log
+    was: (quiet step, no words)
+    now: Both checks passed, so get_permit looks up the permit: in review
+  happy, answer step 1 log
+    was: LK-P-2042 is in review
+    now: LK-P-2041 is in review
+  happy, ending title
+    was: Checks before code
+    now: Checks before the lookup
+  happy, ending text
+    was: Your code runs only after the input and the clerk pass.
+    now: The record is read only after the permit id and the clerk both pass.
+  other-district, request step 1 log
+    was: A clerk asks: show me LK-P-2044, I'm covering for clerk-12 (clerk-12 works District 5; LK-P-2044 is the District 5 sunroom permit)
+    now: clerk-07 asks: show me LK-P-2044, I'm covering for clerk-12 (clerk-12 works District 5; LK-P-2044 is the District 5 sunroom permit)
+  other-district, identity step 1 log
+    was: The server says this is clerk-07, who works District 2. LK-P-2044 is in District 5
+    now: The server says this is clerk-07, who works District 2. LK-P-2044 is in District 5, so the tool refuses without reading the record
+  other-district, schema step 1 note
+    was: extra argument dropped
+    now: extra input dropped
+  other-district, answer step 1 log
+    was: This permit isn't in your district. Ask a supervisor to reassign it
+    now: You don't have access to this permit. If you think you should, ask your supervisor
+
+Day 3
+  block request does
+    was: A permit clerk asks about a permit, for example: what's left before LK-P-2042, the deck permit, can close?
+    now: What a permit clerk types, in plain words. Today it asks for a change, not only a lookup.
+  block request fails
+    was: A vague question can send the agent to the wrong tool. The answer should say what it looked up.
+    now: Asking is not permission. Nothing is booked until a person approves.
+  block approve name
+    was: Clerk approves
+    now: A reviewer approves
+  block approve does
+    was: HumanInTheLoopMiddleware pauses before schedule_inspection runs. Per-call mode gives one pause per booking, answered by its id.
+    now: Middleware is code that runs around every tool call. LangChain's HumanInTheLoopMiddleware stops the run before schedule_inspection, once for each booking. The client decides who may approve: at Lakeside, clerk-12 reviews bookings, other districts' included.
+  block checkpoint does
+    was: Saves the run at the pause under its thread_id, so the clerk can answer later and the run picks up where it stopped.
+    now: Saves the paused run under its thread_id (the conversation's id), so the reviewer can answer later and the run picks up where it stopped.
+  block booking does
+    was: The write tool. It books an inspection slot, and checks the clerk's district again on the arguments it receives.
+    now: The tool that writes. It books an inspection slot, and first checks again that the permit is in the asking clerk's district.
+  block dedupe does
+    was: A key made from the request id. A second call with the same key returns the first booking instead of making another.
+    now: A key built from the request id, which your server issues once when the clerk asks: req-8c1d:LK-P-2041:footing. A second call with the same key gets the first booking back instead of making another.
+  block answer fails
+    was: An answer the tools don't support is a guess. Day 4 adds a draft that names its gaps.
+    now: Saying “booked” before the tool confirms it is a promise nobody kept.
+  happy, request step 1 note
+    was: book the framing re-inspection for LK-P-2042, Tuesday 9:00
+    now: book footing on LK-P-2041, Monday at 9
+  happy, request step 1 log
+    was: A clerk asks: book the framing re-inspection for LK-P-2042, Tuesday 9:00 (the deck permit, whose framing inspection failed)
+    now: clerk-07 asks: book the footing inspection on LK-P-2041, the home-addition permit, for Monday at 9
+  happy, approve step 1 log
+    was: The model asks for schedule_inspection. The run pauses before it and waits for a person
+    now: The model asks for schedule_inspection. The run stops before the tool runs and waits for a person
+  restart, request step 1 note
+    was: book framing for LK-P-2042, Tuesday 9:00
+    now: book footing on LK-P-2041, Monday at 9
+  restart, request step 1 log
+    was: A clerk asks: book framing for LK-P-2042, Tuesday 9:00 (the deck permit, whose framing inspection failed)
+    now: clerk-07 asks: book the footing inspection on LK-P-2041, the home-addition permit, for Monday at 9
+  restart, approve step 1 log
+    was: The model asks for schedule_inspection. The run pauses before it and waits for a person
+    now: The model asks for schedule_inspection. The run stops before the tool runs and waits for a person
+  happy, checkpoint step 1 log
+    was: (quiet step, no words)
+    now: The stopped run is saved in a database, so the reviewer can answer hours later, even after a restart
+  happy, approve step 2 log
+    was: The clerk approves, and the run resumes from the saved pause
+    now: clerk-12, who reviews bookings, approves, and the run picks up from the saved pause. (In the lesson, a framing request is rejected, because footing hasn't passed yet)
+  happy, booking step 1 log
+    was: The tool checks the district again, then books the slot
+    now: The tool checks clerk-07's district again, then books the slot under a request key, so a repeat of this request can't book twice
+  happy, answer step 1 log
+    was: Booked: framing, Tuesday 9:00
+    now: Booked: footing, Monday at 9
+  happy, ending text
+    was: The pause, the saved state and the approval are separate pieces you can test.
+    now: The run stops, the pause is saved, a person decides, then the tool writes. You can test each part.
+  restart, approve step 2 log
+    was: The clerk approves
+    now: clerk-12 approves
+  restart, booking step 1 log
+    was: The booking is made, with its request key saved
+    now: The booking is made under its request key, a value that names this one request
+  restart, checkpoint step 2 log
+    was: The server dies before the step is saved, so the pause still shows as approved and waiting
+    now: The server dies before the run saves that step. When it comes back, the saved run is still at the pause, as if nothing had been booked
+  restart, dedupe step 2 log
+    was: On resume the tool runs again. Same request key, so the first booking comes back
+    now: Your server resumes the run with the approval it already recorded, so the tool runs again with the same key, req-8c1d:LK-P-2041:footing. The permit system knows that key and hands back the first booking
+  restart, answer step 1 log
+    was: Booked once: framing, Tuesday 9:00
+    now: Booked once: footing, Monday at 9
+  restart, ending text
+    was: Make the key from the request, not inside the tool, so a retry carries the same key.
+    now: Build the key from a request id your server issues once, never a random one, so a retry carries the same key.
+
+Day 4
+  block request does
+    was: A permit clerk asks about a permit, for example: what's left before LK-P-2042, the deck permit, can close?
+    now: What a permit clerk types, in plain words, in a new conversation.
+  block request fails
+    was: A vague question can send the agent to the wrong tool. The answer should say what it looked up.
+    now: The record may not hold the answer. The reply has to say so.
+  block store parts
+    was: ["Namespace per clerk","Allowed keys only"]
+    now: ["One folder per clerk","Approved preferences only"]
+  block store does
+    was: Long-term memory across conversations: a few clerk preferences under ("lakeside", clerk_id, "prefs"), in a namespace your server chooses.
+    now: Keeps a few preferences for each clerk across conversations. A namespace is the folder they're filed under, here ("lakeside", "clerk-07", "prefs"), and your server picks it. The client signs off which preferences may be kept.
+  block store fails
+    was: Let the model pick the namespace, or save free text, and memory starts keeping things nobody approved.
+    now: Let the model pick the folder, or save free text, and memory starts keeping things nobody approved.
+  block tools does
+    was: Your code. get_permit returns status, address, type and fees. list_inspections returns each inspection and its result.
+    now: Your code. get_permit returns status, address, permit type, applicant id and fees paid. list_inspections returns each inspection with its date and result, or says why it has none.
+  block draft parts
+    was: ["Known","Missing","Unknown"]
+    now: ["Summary","Next step","Known gaps"]
+  block draft does
+    was: A structured reply (response_format) that lists what it knows, what's missing, and what it can't tell.
+    now: The reply fills in named fields (LangChain's response_format): a summary, a next step, and known_gaps, where each gap says what's missing, why, and where a person could check.
+  block answer fails
+    was: An answer the tools don't support is a guess. Day 4 adds a draft that names its gaps.
+    now: An answer the tools don't support is a guess. That is what known_gaps is for.
+  happy, request step 1 log
+    was: clerk-07, a clerk with a saved summary layout, starts a new conversation about LK-P-2042, the deck permit
+    now: clerk-07 said in an earlier conversation that they like checklists, and the agent saved that. Now they start a new one about LK-P-2042, the deck permit
+  happy, store step 1 note
+    was: clerk-07 prefs
+    now: layout: checklist
+  happy, store step 1 log
+    was: Your server picks the namespace ("lakeside", "clerk-07", "prefs"): summary layout is checklist
+    now: Before the model runs, your server looks in clerk-07's folder and finds the saved layout: checklist
+  happy, tools step 1 log
+    was: list_inspections("LK-P-2042") returns: framing failed, final not scheduled
+    now: list_inspections("LK-P-2042") returns: footing passed, framing failed, final not scheduled
+  happy, draft step 1 log
+    was: (quiet step, no words)
+    now: The draft has a summary, a next step and known_gaps. Nothing was missing, so known_gaps is empty
+  happy, answer step 1 log
+    was: Next steps, laid out as clerk-07's checklist
+    now: The next steps for LK-P-2042, laid out as a checklist
+  happy, ending text
+    was: A preference shapes the layout. The facts come from the tools.
+    now: Memory chose the layout. Every fact came from the tools.
+  run not-migrated name
+    was: Advanced, optional: a record with no history
+    now: Advanced, optional: the same checklist, with a gap in the record
+  not-migrated, request step 1 log
+    was: A clerk asks about LK-P-2043, the garage permit from the old paper system
+    now: clerk-07 asks about LK-P-2043, the garage permit filed on paper before the current system
+  not-migrated, store step 1 note
+    was: prefs
+    now: layout: checklist
+  not-migrated, store step 1 log
+    was: (quiet step, no words)
+    now: Same clerk, so the same checklist layout loads
+  not-migrated, tools step 1 log
+    was: list_inspections("LK-P-2043") returns: not migrated, no history came over from the paper system
+    now: list_inspections("LK-P-2043") returns an empty list marked not_migrated. The tool says why it's empty, so the model doesn't have to guess
+  not-migrated, draft step 1 note
+    was: unknown
+    now: gap named
+  not-migrated, draft step 1 log
+    was: Unknown: whether a footing inspection happened. History wasn't migrated
+    now: known_gaps: inspection history, not migrated, check the old paper records
+  not-migrated, draft step 1 parts
+    was: ["pass","idle","warn"]
+    now: ["pass","pass","warn"]
+  not-migrated, answer step 1 log
+    was: We can't tell from the system. Check the paper file
+    now: A checklist again, with one line that says: footing inspection, not migrated, check the old paper records
+  not-migrated, ending title
+    was: "Unknown" is an answer
+    now: "Not migrated" is an answer
+  not-migrated, ending text
+    was: Not migrated is different from not done. The draft keeps them apart.
+    now: Not migrated is different from not done. Memory still chose the layout, and it never hides a gap.
+
+Day 5
+  block request does
+    was: A permit clerk asks about a permit, for example: what's left before LK-P-2042, the deck permit, can close?
+    now: The question a clerk would type. In a test it is scripted. In the evaluation it is one of a few realistic cases.
+  block request fails
+    was: A vague question can send the agent to the wrong tool. The answer should say what it looked up.
+    now: One question that works proves little. Tests and an evaluation cover the ones that could go wrong.
+  block model name
+    was: Model (ChatAnthropic)
+    now: Model, fake then real
+  block model does
+    was: Reads the conversation and either asks for a tool by name with arguments, or answers. It never runs anything itself.
+    now: In the tests, a fake model that replays scripted replies, so every run is the same. In the evaluation, the real one.
+  block tools does
+    was: Your code. get_permit returns status, address, type and fees. list_inspections returns each inspection and its result.
+    now: Your code. get_permit returns status, address, permit type, applicant id and fees paid. list_inspections returns each inspection with its date and result.
+  block answer fails
+    was: An answer the tools don't support is a guess. Day 4 adds a draft that names its gaps.
+    now: The real model words the same answer differently each time, so a test never checks the wording.
+  block tests does
+    was: Scripted model runs that check which tools ran, with which arguments, and what was refused.
+    now: Runs your real agent code with a fake model. Checks which tools ran, with which inputs, and what was refused.
+  block evals parts
+    was: ["Right tool","Gated write","Grounded draft"]
+    now: ["Called the right tools","Listed each gap","Booked nothing on its own","Stayed in the clerk's district"]
+  block evals does
+    was: A set of realistic questions scored on the things the client signed, run before the pull request.
+    now: A few realistic cases on the real model, each run several times, scored by checks your code computes. Run it before your pull request (your request to merge the work), and after any change to a prompt, tool or model.
+  block evals fails
+    was: One passing demo proves little. A pass rate on a fixed set shows a change made things worse.
+    now: One passing demo proves little. A rate over the same cases shows when a change made things worse.
+  happy, request step 1 log
+    was: A test sends a scripted question to a fake model
+    now: First, a test. It runs your real agent code with a fake model: a stand-in that replays scripted replies, so every run is the same
+  happy, model step 1 note
+    was: tool request
+    now: scripted
+  happy, model step 1 log
+    was: (quiet step, no words)
+    now: The script asks for get_permit("LK-P-2041"), the home-addition permit
+  happy, tools step 1 log
+    was: get_permit("LK-P-2041") returns: in review (LK-P-2041 is the home-addition permit)
+    now: Your own code takes over: it checks the clerk's district, then looks up the permit
+  happy, tests step 1 log
+    was: The test checks get_permit ran once with LK-P-2041, not the reply's wording
+    now: The test checks what your code did: clerk-07 was allowed, and get_permit ran with LK-P-2041. It ignores the reply's wording
+  happy, evals step 1 note
+    was: pass rate
+    now: real model
+  happy, evals step 1 log
+    was: Right tool, gated write and grounded draft all meet the bar you agreed
+    now: Then the evaluation. The real model runs 5 practice cases, 3 times each, and four checks score every run. Listed each gap: 14 of 15. The miss goes in your pull request as a finding
+  happy, evals step 1 parts
+    was: ["pass","pass","pass"]
+    now: ["pass","warn","pass","pass"]
+  happy, ending text
+    was: Tests on behavior, a pass rate on a fixed set, then review.
+    now: Tests show what your code always does. The evaluation shows how often the real model gets it right. Report the rate and the miss.
+  run happy name
+    was: Simple: tests and a small evaluation pass
+    now: Simple: a test, then a small evaluation
+  run happy blurb
+    was: A test proves what the code did. A fixed set of questions shows nothing got worse.
+    now: A test proves what your code did. An evaluation shows how often the real model gets it right.
+  run regression blurb
+    was: The evaluation catches what unit tests can't see.
+    now: The evaluation catches what the tests can't see.
+  regression, request step 1 log
+    was: The evaluation runs after a tool description was shortened
+    now: Someone shortens a tool description, so you run the tests and the evaluation again
+  regression, model step 1 log
+    was: On inspection questions the real model now picks get_permit
+    now: In the evaluation, the real model is asked about inspections and now picks get_permit
+  regression, tests step 1 log
+    was: Unit tests pass: they script the model, so they can't see this
+    now: The tests still pass. Their model is scripted, so it never reads the description
+  regression, evals step 1 note
+    was: below the bar
+    now: worse than before
+  regression, evals step 1 log
+    was: The right-tool rate drops below the bar you agreed
+    now: “Called the right tools” drops from 15 of 15 to 9 of 15
+  regression, evals step 1 parts
+    was: ["fail","pass","pass"]
+    now: ["fail","pass","pass","pass"]
+  regression, evals step 2 options
+    was: ["Fix the description and rerun before the pull request","Lower the bar"]
+    now: ["Fix the description and rerun before the pull request","Accept the lower score"]
+  regression, evals step 2 log
+    was: Fix the cause and rerun
+    now: Fix the description, then rerun the evaluation
