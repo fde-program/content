@@ -45,4 +45,6 @@ Serve the repository root with any static server and open `/next/index.html` for
 
 ## Checks
 
+`node next/tools/draft-pieces.cjs <approved draft folder> wNN` writes down what an approved weekly draft holds, day by day (chapters, flows and their levels, tables, practice, deep dives, checks), into `next/tools/approved/wNN.json`. `tests/approved-drafts.test.cjs` then fails when a page lacks a piece, unless the list's `leftOut` holds the owner's answer. It runs on every pull request that touches the lessons. A week needs its list before it opens. `--compare` prints what is missing now.
+
 `node --test tests/next-shell.test.cjs` checks that every colour token has dark values for both the system setting and the theme switch, that focus, reduced motion and print are handled, that nothing calls an outside host, that no private names appear, that every page has a language, a title, a skip link to its main area and one heading, and that the Day 1 page matches the current lesson (`node next/tools/build-w01d1.cjs --check`), that the other Week 1 days, the Weeks 2 to 5 match theirs (`node next/tools/build-lessons.cjs --check`) and carry only cleaned markup, that every flow spec builds without errors, and that every visual is in `viz/registry.json` with a decision.
