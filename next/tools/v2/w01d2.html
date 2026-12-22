@@ -1,0 +1,317 @@
+<!-- Week 1 Day 2 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="model-selection,api-integration,idempotency">
+<main>
+<div class="lede">
+<h1>Pick a model, then plan for the bad day</h1>
+<div class="meta"><span>Week 1, Day 2</span><span class="core30-meta" data-core-words="898">About 31 min in all, 8.3 of it reading</span></div>
+<p class="summary">Get your tickets signed, choose a model with a small test instead of an opinion, put every call behind one function, and decide what a person sees when the model doesn’t answer.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>Signed tickets, and one place in your code that calls a model. About 4 hours of building, build day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>Yesterday’s call worked on your machine, once. Today you make it something a client can lean on. First comes the choice of model, then the day the service is slow, busy or down.</p>
+<p>The examples use these made-up Pellingbrook records. The short name under each id is how the text reminds you which one it is. In an id, E is an event, M an email and D a dish.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>PB-E-118</strong><br>the library supper</td><td>A buffet supper for a library’s donors, on a Friday evening. The whole week follows this one booking.</td><td>Its emails are the test for choosing a model, and its guest count is the question that fails to get through.</td></tr>
+<tr><td><strong>PB-M-204</strong><br>the final count</td><td>Thursday’s email. The final count is 88, and could they start at 6:30 instead of 7?</td><td>It gets saved once, even when the save is tried twice.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>Get it signed, then choose by test</h2>
+<p>Send your tickets to your client lead this morning. A good sign-off email is short: what you’ll build, what you won’t, and the one question that could change it. Build the parts nobody disputes while you wait.</p>
+<p>“Which model should we use?” comes up in the first meeting. Don’t answer with a favorite. Four questions narrow it down, in this order:</p>
+<ol>
+<li><strong>Where may the data go?</strong> A contract or a law can rule out a provider before you compare anything.</li>
+<li><strong>Is someone waiting?</strong> A person on the phone needs seconds. A nightly job doesn’t.</li>
+<li><strong>How often will it run?</strong> A cent a call is nothing in a demo and $400 a day at 40,000 calls.</li>
+<li><strong>What’s the smallest model that passes?</strong> Bigger models cost more and answer slower.</li>
+</ol>
+<p>The last one needs a test, and a small one will do. Write down real cases with the right answers, then count:</p>
+<p class="code-cap">Four emails like the library supper’s, each with the label a booker would give it. <code>model</code> is Monday’s.</p>
+<pre data-lang="python">LABELED = [
+    ("Final count is 88.", "headcount"),
+    ("No nuts in the buffet please, two donors react.", "allergy"),
+    ("Could we swap the squash for something hot?", "menu"),
+    ("Thanks so much, see you Friday!", "other"),
+]
+SHORT = "Label this client email headcount, allergy, menu or other. Reply with the label only."
+RULE = " If it mentions food someone can't have, the label is always allergy."
+
+def score(model, prompt):
+    right = [model.invoke(f"{prompt}\n\n{email}").text.strip() == label
+             for email, label in LABELED]
+    return f"{sum(right)} of {len(right)}"
+
+print("short prompt:", score(model, SHORT))
+print("with one rule:", score(model, SHORT + RULE))</pre>
+<p>In my run with scripted answers, the short prompt got 3 of 4 and one extra rule got 4 of 4. That’s the use of a test: you see which change helped. Our gateway serves one model, Claude Haiku 5.5, so you’ll compare prompts this week. The same few lines compare models.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>One place that calls the model</h2>
+<p>Prices drop, models improve and a client changes provider. If ten files each call a model, that’s ten edits and one you miss. Put it behind one function:</p>
+<p class="code-cap">Every other file calls <code>make_model()</code> and never names a provider.</p>
+<pre data-lang="python">import os
+from langchain_anthropic import ChatAnthropic
+
+def make_model(name="claude-haiku-5-5", **settings):
+    """The only place that knows which model we use and how we reach it."""
+    defaults = {"max_tokens": 1024, "timeout": 20, "max_retries": 2,
+                "thinking": {"type": "disabled"}}
+    return ChatAnthropic(
+        model=name,
+        base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+        api_key=os.environ["FDE_GATEWAY_KEY"],
+        **(defaults | settings),
+    )</pre>
+<ul>
+<li><strong><code>timeout</code>:</strong> how many seconds to wait on one try. Left alone, a stuck call can hold a screen for minutes.</li>
+<li><strong><code>max_retries</code>:</strong> how often to try again after a failure that may pass. The wait grows a little each time, with some chance in it, so a crowd of users doesn’t come back in step.</li>
+<li><strong><code>max_tokens</code>:</strong> the longest answer you’ll pay for.</li>
+</ul>
+<p>The address and the key come from the environment. They’re different on your laptop, in testing and at the client, and a key in code ends up in git.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>Which failures are worth another try</h2>
+<p>A model call crosses the internet to a shared service, so it will fail some days. The number that comes back tells you whose problem it is:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What comes back</th><th>What it means</th><th>What to do</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What comes back">429, too many this minute</td><td data-th="What it means">You’re going too fast.</td><td data-th="What to do">Wait, then try again. If the reply says how long, wait that long.</td></tr>
+<tr><td data-th="What comes back">429, today’s limit used up</td><td data-th="What it means">Nothing more until midnight Eastern.</td><td data-th="What to do">Stop, and tell the person. Trying again won’t help.</td></tr>
+<tr><td data-th="What comes back">500, 503, or no answer in time</td><td data-th="What it means">The service is struggling.</td><td data-th="What to do">Try again once or twice, then stop.</td></tr>
+<tr><td data-th="What comes back">400</td><td data-th="What it means">Your request is wrong.</td><td data-th="What to do">Fix it. The same request fails the same way.</td></tr>
+<tr><td data-th="What comes back">401 or 403</td><td data-th="What it means">The key is missing, expired or not allowed.</td><td data-th="What to do">Make a new key on the Model key page. Trying again won’t help.</td></tr>
+</tbody></table>
+</div>
+<p>LangChain’s model object already knows this. It tries again after a busy-minute 429, a 5xx or a timeout. It doesn’t after a 400, a 401 or a used-up day. So your job is what happens once it gives up:</p>
+<p class="code-cap">Three endings, and every caller has to handle each one.</p>
+<pre data-lang="python">from dataclasses import dataclass
+import anthropic
+
+@dataclass
+class Answer:
+    status: str      # "answered", "try_later" or "broken"
+    text: str = ""
+
+def ask(model, prompt):
+    try:
+        return Answer("answered", model.invoke(prompt).text)
+    except (anthropic.RateLimitError, anthropic.InternalServerError,
+            anthropic.APIConnectionError):
+        return Answer("try_later")
+    except anthropic.APIStatusError as error:
+        print("Our request was refused:", error.status_code)
+        return Answer("broken")</pre>
+<div class="w3-change" data-spec="{&quot;title&quot;:&quot;Two sets of retries&quot;,&quot;setup&quot;:&quot;The model service is down for a minute on a busy Friday. The model object already tries again by itself, twice.&quot;,&quot;who&quot;:&quot;Rosalind&quot;,&quot;query&quot;:&quot;How many guests are coming to PB-E-118, the library supper?&quot;,&quot;aLabel&quot;:&quot;Your own loop around it&quot;,&quot;bLabel&quot;:&quot;Leave it to the model object&quot;,&quot;a&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;for attempt in range(3):\n    try:\n        reply = model.invoke(prompt)\n        break\n    except anthropic.InternalServerError:\n        time.sleep(2 ** attempt)&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Loop&quot;,&quot;t&quot;:&quot;Tries three times. Each of those is three requests, because the model object retries too.&quot;},{&quot;k&quot;:&quot;Service&quot;,&quot;t&quot;:&quot;Gets 9 requests for one question, while it’s already struggling.&quot;,&quot;ok&quot;:false},{&quot;k&quot;:&quot;Rosalind&quot;,&quot;t&quot;:&quot;Waits through all of them and still has no answer.&quot;,&quot;ok&quot;:false}]},&quot;b&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;answer = ask(model, prompt)   # max_retries=2 lives in make_model&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Service&quot;,&quot;t&quot;:&quot;Gets 3 requests, spaced out.&quot;,&quot;ok&quot;:true},{&quot;k&quot;:&quot;Rosalind&quot;,&quot;t&quot;:&quot;Is told “try later” within seconds, and opens the emails.&quot;,&quot;ok&quot;:true}]},&quot;why&quot;:&quot;&lt;p&gt;I counted the requests on a stand-in service: 9 against 3. Retries belong in one place. Two layers multiply, and every user who’s waiting makes the busy spell worse.&lt;/p&gt;&quot;}"></div>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+<summary>Deeper: When your client runs on Amazon Bedrock · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Many clients reach models through their own cloud. Our gateway does too: it sends your call on to Amazon Bedrock. What you’d set up and be asked about:</p>
+<ul>
+<li><strong>Getting to a first call:</strong> an account and a Region where the model is offered, permission to call it, then a request naming the model. Bedrock’s Converse call takes the same message shape for every chat model, and ConverseStream sends the answer in pieces.</li>
+<li><strong>Inference profile:</strong> an id you use in place of a plain model id. A cross-Region profile lets AWS send your call to another Region with room. Check first that the client’s data may go there.</li>
+<li><strong>429 or 503:</strong> a 429, ThrottlingException, means you passed your own quota. A 503 means Bedrock is short of room. More quota fixes the first. More Regions help with the second.</li>
+<li><strong>Busy hours:</strong> quotas count by the minute, so a low daily average can still be throttled at noon. Spread the work out, queue what can wait, and ask for more quota with numbers.</li>
+<li><strong>On-demand or Provisioned Throughput:</strong> on-demand bills per token. Provisioned buys steady capacity at a fixed price, which pays off only when it’s busy most of the time.</li>
+<li><strong>A stream can break halfway.</strong> Decide what happens to half an answer that’s already on screen.</li>
+</ul>
+<p>In LangChain, moving over means a different model class inside <code>make_model</code>. The rest of your code stays.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>What the person sees when it doesn’t work</h2>
+<p>Decide this before you build the screen, with the client. Rosalind’s rule for a frantic Friday was easy: “Tell me straight away, and give me the emails.”</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What happened</th><th>What Rosalind sees</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What happened">Answered</td><td data-th="What Rosalind sees">The answer, with the email it came from.</td></tr>
+<tr><td data-th="What happened">Try later</td><td data-th="What Rosalind sees">“I can’t check right now. Here are the three emails for the library supper.”</td></tr>
+<tr><td data-th="What happened">Broken</td><td data-th="What Rosalind sees">The same message. You get the alert, because she can’t fix it.</td></tr>
+</tbody></table>
+</div>
+<p>Three habits keep this honest:</p>
+<ul>
+<li><strong>Never show an old answer as a new one.</strong> If you keep yesterday’s, say it’s yesterday’s.</li>
+<li><strong>Never let “couldn’t check” look like “nothing found”.</strong> An empty box reads as good news.</li>
+<li><strong>Keep the old way open.</strong> The desk worked before your tool, and it has to work when your tool is off.</li>
+</ul>
+<p>If someone is watching a long answer appear, show the words as they arrive. That’s called streaming. The wait is the same length and feels shorter. Our gateway sends whole answers only, so you won’t build it this week. If nobody is waiting, send the work as an overnight batch. Many providers charge about half for that.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+<summary>Deeper: Saving once, even when you try twice · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Asking a question twice costs a little money. Saving something twice can order food for 176 people. Say the tool reads PB-M-204, the final count, saves it, and loses the connection before it hears back. It tries again.</p>
+<p class="code-cap">The email’s own id is the key, so a second save of the same email changes nothing.</p>
+<pre data-lang="python">import sqlite3
+
+db = sqlite3.connect("bookings.db")
+db.execute("CREATE TABLE IF NOT EXISTS changes (email_id TEXT PRIMARY KEY, note TEXT)")
+
+def save_change(email_id, note):
+    done = db.execute("INSERT OR IGNORE INTO changes VALUES (?, ?)", (email_id, note))
+    db.commit()
+    return "saved" if done.rowcount else "already saved"</pre>
+<p>The first call returns “saved” and the second “already saved”. The word for this is <strong>idempotent</strong>: doing it twice has the same effect as doing it once. Use an id that belongs to the event, never one you make up on each try.</p>
+</div>
+</details>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 1.2: select and configure FMs</h3>
+<p>Task 1.2 covers choosing a model and keeping the choice easy to change. Task 2.4 adds what to do when a call fails. The Bedrock fold above has the names the exam uses. Today also touches task 2.4.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon Bedrock Intelligent Prompt Routing and AWS AppConfig for switching models without a release. Read task 1.2 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.2: deploying and scaling production workloads</h3>
+<p>Section 4.2 asks how a workload holds up when it’s busy. Today’s version: read the error, wait with some chance in it, and know when to stop.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Provisioned Throughput on Google Cloud and when it’s worth reserving. Read section 4.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Which of your test cases would a client argue with?</li><li>What does your client’s desk do today when a system is down?</li><li>Where in the app could a repeated save do harm?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Your tool is down on the client’s busiest morning. What should the person at the desk see, and who decides that?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;What do they do today when a system is down?&lt;/li&gt;&lt;li&gt;How long will they wait before they go around it?&lt;/li&gt;&lt;li&gt;Is an old answer with a date on it better than none?&lt;/li&gt;&lt;li&gt;Who should hear about it, and how fast?&lt;/li&gt;&lt;li&gt;Could it switch to a second provider by itself? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Email your tickets to Dana, with the one question that could change them.</li>
+<li>Read how the app is put together: where a request comes in, where the records live, and which part nobody has finished. Write down the file and line for each claim you make.</li>
+<li>Find out what your app shows today with no key. Keep that working.</li>
+<li>Put your model call behind one function, with a timeout, retries and a limit on the answer.</li>
+<li>Write four to six test cases from the app’s own records, with the answers you’d accept.</li>
+<li>Handle all three endings on the screen or in the script you’ll demo. Turn the gateway address into a wrong one and check what you see.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Read every place my code calls a model. Tell me if any call skips my one function, has no timeout, or sits inside a retry loop of its own. Then walk through a 429, a 503, a 400 and a timeout, and tell me what the person at the screen would see each time. Quote the line that decides it.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Pick the smallest model that passes a test you wrote</li>
+<li>Keep every model call behind one function with a time limit</li>
+<li>Tell a failure worth retrying from one that isn't</li>
+<li>Say what a person sees when the model doesn't answer</li>
+</ul>
+<ul class="deliv-list">
+<li>Tickets sent to your client lead for sign-off.</li>
+<li>One function that makes every model call.</li>
+<li>Four to six test cases with the answers you'd accept.</li>
+<li>A plain message for when the model can't be reached.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "One call, and three ways it can end",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "A few real cases with known answers choose the model.",
+  "One function knows which model you use, how to reach it and how long to wait.",
+  "Busy or down: try again, a little later each time. A mistake in your request: stop.",
+  "Three endings. Each one has something to show a person.",
+  "Your turn: one function, and a plain message for the bad day."
+ ]
+};
+window.QUIZ = {
+ "id": "w01d2-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A zoo labels 60,000 visitor comments a month into five topics. A small model gets 48 of 50 test comments right, and a large one gets 49 at twenty times the price. What do you recommend?",
+   "options": [
+    "The large one, because accuracy should always win when a client is paying",
+    "The small one, after asking what the two misses would cost",
+    "Both, with the large one checking every label the small one gives",
+    "Neither, until a test with at least 5,000 comments has been run"
+   ],
+   "answer": 1,
+   "explain": " One more right in fifty rarely justifies twenty times the price. The misses decide it: if one of them were a safety complaint, you’d want to know."
+  },
+  {
+   "type": "scq",
+   "stem": "A cinema’s app gets a 400 from the model on every call since this morning’s release. What should the code do?",
+   "options": [
+    "Try again with a longer wait each time",
+    "Switch to a second model until the first one recovers",
+    "Stop, and report it to the team that made the release",
+    "Ask the user to reword the question and send it again"
+   ],
+   "answer": 2,
+   "explain": " A 400 means the request itself is wrong. It will fail the same way each time, so waiting and switching both hide a bug."
+  },
+  {
+   "type": "scq",
+   "stem": "A tool sets max_retries=3, and a teammate wraps the call in a loop that runs four times. The service is down. How many requests can one click send?",
+   "options": [
+    "16, since each pass of the loop makes four",
+    "4, because the loop replaces the retries set on the model",
+    "7, the loop’s four plus the three retries",
+    "3, because the model stops after its own limit"
+   ],
+   "answer": 0,
+   "explain": " Each pass is one try plus three retries. Four passes make sixteen. Keep retries in one place."
+  },
+  {
+   "type": "scq",
+   "stem": "A clinic’s booking helper can’t reach the model. Which message is best?",
+   "options": [
+    "“No appointments found.”",
+    "“Something went wrong. Error 503, upstream unavailable, attempt 3 of 3.”",
+    "The answer from this morning, so the screen isn’t empty",
+    "“I couldn’t check just now. Here is today’s list to look at yourself.”"
+   ],
+   "answer": 3,
+   "explain": " It says what happened and gives the person a way on. “No appointments found” is false, and an undated old answer is worse."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up ticket shop calls a model on Amazon Bedrock. On sale mornings some calls fail with ServiceUnavailableException, HTTP 503. Its quotas are barely used. Beyond waiting and trying again, what helps?",
+   "options": [
+    "Ask AWS for a higher quota on requests per minute",
+    "Treat the 503 as a mistake in the request and stop",
+    "Call the model through a cross-Region inference profile",
+    "Send each request twice and keep whichever answers first"
+   ],
+   "answer": 2,
+   "explain": "A 503 means Bedrock is short of room there, not that you passed your own limit. A cross-Region profile gives the call more places to go. First check that the data may leave the Region."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up weather service calls Gemini from one fixed region. It gets bursts of 429 “Resource exhausted” at the top of each minute. No rule says where the data must stay. What do you try first?",
+   "options": [
+    "Treat the 429 as final and show an error page",
+    "Use the global endpoint and spread the calls out",
+    "Try again at once, as often as it takes",
+    "Move to a different single region and keep the timing"
+   ],
+   "answer": 1,
+   "explain": "One region has the least room, and calls bunched at the top of a minute hit the limit even when the average is low. More room and a smoother pattern fix both."
+  }
+ ]
+};
+</script>

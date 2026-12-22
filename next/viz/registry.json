@@ -62,6 +62,7 @@
       "shows": "Week 3's right-hand visualizer: each chapter is one scene of the day's map, a request travelling part by part with what moves at each hop, in two views on one clock: Live trace (the map and its run log, the default) and Sequence lanes (one lane per part, time running down). A two-way toggle switches views without restarting the run; waits for a person are held in both views. Play, pause, step, scrubber, replay, reduced motion as a step mode.",
       "inputs": "The day's map next/viz/w3/<day>-viz.js (window.W3VIZ: nodes, edges, one scene per chapter) and the detail lines in viz-opt-detail.js, taken from that day's reading. Turned on per day with w3viz: true in next/tools/build-lessons.cjs; it replaces FDEViz.stepDiagram, so lesson.js drives it with set(part, step). The chosen view is kept in this browser only (localStorage fde_viz_view, trace or lanes; anything else means Live trace).",
       "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "v2": "The v2 pages of Weeks 1 and 2 (next/tools/build-v2.cjs) play the same files on their own day maps, next/viz/v2/<day>-viz.js, with detail lines in next/viz/v2/w1-viz-detail.js and w2-viz-detail.js (added to viz-opt-detail.js under the keys w1d1 to w2d5). tests/next-v2-lessons.test.cjs guards them.",
       "could_apply": ["Week 4's multi-agent flow, with its own day maps and detail"]
     },
     {
@@ -413,6 +414,24 @@
       "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; PR, tickets and AI requests from the backend's GET /me/progress (session only); Codex stays example work, marked not connected, until the route reports codex.available.",
       "used_in": ["avatar menu, Your progress"],
       "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
+    },
+    {
+      "id": "v2-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w01d1-flow.js", "next/board/specs/w01d2-flow.js", "next/board/specs/w01d3-flow.js", "next/board/specs/w01d4-flow.js", "next/board/specs/w01d5-flow.js", "next/board/specs/w02d1-flow.js", "next/board/specs/w02d2-flow.js", "next/board/specs/w02d3-flow.js", "next/board/specs/w02d4-flow.js", "next/board/specs/w02d5-flow.js"],
+      "shows": "Each day's idea on the week's made-up practice client (Pellingbrook Catering in Week 1, Thistlemere Nursery in Week 2) as a short working system, with a simple and an advanced run.",
+      "inputs": "Played by the flow board (flow-board). Only the v2 pages of Weeks 1 and 2 open them (boards in next/tools/build-v2.cjs).",
+      "used_in": ["w01d1v2", "w01d2v2", "w01d3v2", "w01d4v2", "w01d5v2", "w02d1v2", "w02d2v2", "w02d3v2", "w02d4v2", "w02d5v2"],
+      "could_apply": ["later weeks with a practice client of their own"]
+    },
+    {
+      "id": "change-one-thing",
+      "decision": "template",
+      "files": ["next/change.js", "next/change.css"],
+      "shows": "\"Change one thing\": two versions of the same few lines of code, what each one makes happen, and why. Also the \"Ask your client\" box and the colored code of the v2 pages.",
+      "inputs": "A div.w3-change with its spec in data-spec, written in the day's source (next/tools/v2/<day>.html).",
+      "used_in": ["w01d1v2", "w01d2v2", "w01d3v2", "w01d4v2", "w01d5v2", "w02d1v2", "w02d2v2", "w02d3v2", "w02d4v2", "w02d5v2"],
+      "could_apply": ["any lesson with a before and after in code"]
     }
   ]
 }

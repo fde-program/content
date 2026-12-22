@@ -13,7 +13,7 @@
   var F = window.FDE || {};
   var WEEKS = window.WEEKS || [];
   var PHASES = window.PHASES || {};
-  var CORE = window.HUB_CORE || {};
+  var CORE = Object.assign({}, window.HUB_CORE, window.FDE_DAY_MINUTES);   // a batch's own minutes: open-weeks.js
   var NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   var SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri"];
   var FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';

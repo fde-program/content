@@ -22,7 +22,15 @@
   var ctx = CTX[key] || { kind: "page", page: document.title.replace(/\s*[|·].*$/, ""), delivers: [] };
   if (ctx.kind === "hub" && F.currentDay) {
     var cd = F.currentDay();
-    if (cd && CTX[cd.id]) ctx = Object.assign({}, CTX[cd.id], { kind: "hub", page: "Curriculum, with " + CTX[cd.id].page.replace(/^Week \d+, /, "") + " up next", dayKey: cd.id });
+    var own = cd && window.FDE_versionOf && window.FDE_versionOf(cd.w) && versionCtx(cd);
+    if (cd && (own || CTX[cd.id])) ctx = Object.assign({}, own || CTX[cd.id], { kind: "hub", page: "Curriculum, with " + (own || CTX[cd.id]).page.replace(/^Week \d+, /, "") + " up next", dayKey: cd.id });
+  }
+
+  // the next day of a week this batch reads in another version, from the titles open-weeks.js put on the curriculum
+  function versionCtx(cd) {
+    var NAMES = F.WEEKDAYS_LONG, days = window.WEEKS[cd.w - 1].days.map(function (d, i) { return { d: i + 1, day: NAMES[i], t: d.t, s: d.s }; });
+    return { kind: "day", w: cd.w, d: cd.d, page: "Week " + cd.w + ", " + NAMES[cd.d - 1] + ": " + days[cd.d - 1].t,
+      delivers: days[cd.d - 1].s.split("; "), later: days.slice(cd.d), earlier: days.slice(0, cd.d - 1), goals: [] };
   }
 
   function suggestions() {
@@ -75,7 +83,7 @@
     return h;
   }
   ctxBody.innerHTML = ctxSummary();
-  if (key === "w01d1" || ctx.dayKey === "w01d1") {
+  if (key === "w01d1" || (ctx.dayKey === "w01d1" && !own)) {   // the sample is today's Day 1, not another version's
     fetch(BASE + "context/w01d1.md").then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (t) {
       ctxBody.innerHTML = '<p class="ask-ctx-k">Sample context file: context/w01d1.md</p><pre class="ask-file">' + esc(t) + "</pre>";
     }).catch(function () { /* keep the summary */ });
@@ -144,10 +152,13 @@
   var busy = false, locked = "";
   function who() { try { return window.FDE_getIdentity ? window.FDE_getIdentity() : null; } catch (e) { return null; } }
   function live() { var i = who(); return RUN && LIVE_DAY && /^w\d{2}d[1-5]$/.test(LIVE_DAY) && i && i.code ? i : null; }
-  function sidKey() { return "fde-ask-sid-" + LIVE_DAY; }
   // The service knows Week 1 Days 2-4 by their reading parts (a, b), not by the day. A "b" session also
   // lets the assistant load that day's "a" part, so a day page starts there and the whole day is covered.
   var READING_ID = { w01d2: "w01d2b", w01d3: "w01d3b", w01d4: "w01d4b" };
+  // A page in another version (open-weeks.js) is its own reading, "w01d1v2", so answers come from the text on the page.
+  // While the service doesn't know that reading, Ask keeps its drafted replies: never answers from the other version's text.
+  var READING = /^w\d{2}d[1-5]v\d$/.test(key) ? key : READING_ID[LIVE_DAY] || LIVE_DAY;
+  function sidKey() { return "fde-ask-sid-" + (/v\d$/.test(READING) ? READING : LIVE_DAY); }
   function post(path, body) {
     return fetch(RUN + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }); });
@@ -162,7 +173,7 @@
   function session(i) {
     var sid = ""; try { sid = sessionStorage.getItem(sidKey()) || ""; } catch (e) {}
     if (sid) return Promise.resolve(sid);
-    return post("/reading/start", { passcode: i.code, reading: READING_ID[LIVE_DAY] || LIVE_DAY }).then(function (d) {
+    return post("/reading/start", { passcode: i.code, reading: READING }).then(function (d) {
       if (!d || !d.ok || !d.sessionId) throw new Error((d && d.error) || "start");
       try { sessionStorage.setItem(sidKey(), d.sessionId); } catch (e) {}
       budget(d);

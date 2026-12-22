@@ -254,11 +254,14 @@ function checksHtml(qs, skip) {
   return '<div class="checks">' + out + "</div>";
 }
 
-function build(id) {
-  const D = DAYS[id];
-  const src = srcOf(D);
+/* v: a second version of a day for one batch (build-v2.cjs): { file: "w01d1v2", D: the day's entry, src: its source }.
+   Same day id, layout and markup; only the file name and the source differ. */
+function build(id, v) {
+  const D = v ? v.D : DAYS[id];
+  const src = v ? v.src : srcOf(D);
+  const name = v ? v.file : id;
   const dayN = (D.week - 1) * 5 + D.day;
-  const R = lib.readLesson(read(src), src, null, weekData(D, id));
+  const R = lib.readLesson(read(src), v ? "next/" + name + ".html" : src, null, v ? { optionalDepth: true, full: true } : weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
   const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
@@ -276,11 +279,11 @@ function build(id) {
   // the video, when media.json names where this day's file is hosted
   let media = {};
   try { media = JSON.parse(read("next/tools/media.json")); } catch (e) { /* no media yet */ }
-  const key = media.lessons && media.lessons[id];
+  const key = media.lessons && media.lessons[name];
   const BASE = media.base && key ? media.base.replace(/\/?$/, "/") : "";
   const launch = briefs[0] || { h: "Start here", none: true, html: BASE ? "<p>Watch today&rsquo;s video first, then read the Core 30 path step by step.</p>"
     : "<p>Read the Core 30 path step by step, then walk the flow and take the check.</p>" };
-  const POSTER = "media/" + id + "-lesson-poster.jpg";
+  const POSTER = "media/" + name + "-lesson-poster.jpg";
   const hasPoster = fs.existsSync(path.join(ROOT, "next", POSTER));
   const introFigure = BASE
     ? '<figure class="intro"><button type="button" class="intro-box dv-poster" data-dv-open aria-describedby="intro-cap">' +
@@ -437,7 +440,7 @@ function build(id) {
     goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
   };
 
-  const transcriptFile = "next/tools/transcripts/" + id + ".html";
+  const transcriptFile = "next/tools/transcripts/" + name + ".html";
   const transcript = fs.existsSync(path.join(ROOT, transcriptFile)) ? read(transcriptFile).trim() : "";
   let video = "";
   if (BASE) {
@@ -481,12 +484,12 @@ function build(id) {
     "window.QUIZ = " + JSON.stringify(R.quiz).replace(/</g, "\\u003c") + ";\n";
   const leaks = lib.entityLeaks(page);
   if (leaks.length) throw new Error(id + ": entity text would show on the page, line " + leaks.map((l) => l.line + " " + l.text).join(", "));
-  return { ["next/" + id + ".html"]: page, ["next/" + id + "-data.js"]: data };
+  return { ["next/" + name + ".html"]: page, ["next/" + name + "-data.js"]: data };
 }
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const outputs = Object.assign({}, ...Object.keys(DAYS).filter((d) => !only.length || only.includes(d)).map(build));
-module.exports = { outputs, DAYS };
+const outputs = Object.assign({}, ...Object.keys(DAYS).filter((d) => !only.length || only.includes(d)).map((d) => build(d)));
+module.exports = { outputs, DAYS, build };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");

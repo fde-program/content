@@ -1,0 +1,284 @@
+<!-- Week 2 Day 1 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="retrieval-vs-finetuning,document-ingestion-pipeline,chunking-strategy,chunk-overlap,embedding-dimensions,hybrid-retrieval">
+<main>
+<div class="lede">
+<h1>Look it up, then answer</h1>
+<div class="meta"><span>Week 2, Day 1</span><span class="core30-meta" data-core-words="852">About 30 min in all, 8.2 of it reading</span></div>
+<p class="summary">See the week’s tech at a high level on a practice client, see how that client’s work changes the design, write tickets for a search a client can trust, then cut documents into pieces that still make sense alone.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>This week’s tickets, and your client’s documents cut into pieces. About 3 hours of building, lighter day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>Last week the emails fitted in one call. This week the answer sits somewhere in a pile of documents, and the model has never read them. So your code finds the right page first, and the model answers from it.</p>
+<p>Today is the map, on a new practice client. Tuesday to Thursday go deep. What your own client needs is yours to find, in the last section.</p>
+<p>The examples use these made-up Thistlemere records. The short name under each id is how the text reminds you which one it is. In an id, S is a sheet, P a product and A a price agreement.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>TM-S-31</strong><br>the hydrangea sheet</td><td>The care sheet for <em>Hydrangea arborescens</em>, which most callers know as snowball bush. Issue 4, in use.</td><td>The answer to most pruning questions, once you’ve found it.</td></tr>
+<tr><td><strong>TM-S-12</strong><br>the old hydrangea sheet</td><td>An older sheet on the same plant, replaced by TM-S-31. It says to prune in autumn, and nobody should follow it.</td><td>It’s still in the folder, and that’s a problem you’ll meet on Tuesday.</td></tr>
+<tr><td><strong>TM-S-44</strong><br>the iron sheet</td><td>A plant that can’t get enough iron. Its word for yellow leaves with green veins is “chlorosis”.</td><td>It has a treatment and a warning that must stay together.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>The week’s tech, on one practice client</h2>
+<p>Thistlemere Nursery grows plants and sells them to landscapers. Imelda runs the advice desk. A caller says, “My snowball bush is going yellow.” The answer is in one of 900 care sheets, under a Latin name and the word “chlorosis”. Her request: “I want to type what the caller says and get the right sheet, with the line that answers them.”</p>
+<p>The pattern is called <strong>retrieval-augmented generation</strong>, or RAG. It has two halves:</p>
+<ul>
+<li><strong>Ahead of time:</strong> cut the documents into pieces, turn each piece into numbers that stand for its meaning, and save them.</li>
+<li><strong>When someone asks:</strong> find the few pieces that fit the question, send them to the model with the question, and show where the answer came from.</li>
+</ul>
+<p>Each day answers something Imelda would ask:</p>
+<ul>
+<li><strong>What’s in there (today):</strong> are our sheets cut so one piece makes sense alone?</li>
+<li><strong>Does it know what callers mean (Tuesday):</strong> will “snowball bush” find the right plant?</li>
+<li><strong>Can it answer (Wednesday):</strong> can I read a product code out loud and still get an answer with its source?</li>
+<li><strong>How do you know (Thursday):</strong> which questions does it get wrong?</li>
+<li><strong>Is it safe to leave running (Friday):</strong> what happens when a sheet changes, and who can see whose prices?</li>
+</ul>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>Same tech, different client: what changes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What Imelda told us</th><th>What it changes in the build</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What Imelda told us">Callers and sheets use different words.</td><td data-th="What it changes in the build">Search by meaning as well as by word.</td></tr>
+<tr><td data-th="What Imelda told us">Old issues stay in the folder.</td><td data-th="What it changes in the build">Every piece carries its issue and whether it’s in use.</td></tr>
+<tr><td data-th="What Imelda told us">A wrong treatment can kill a plant.</td><td data-th="What it changes in the build">No answer without the line it came from.</td></tr>
+<tr><td data-th="What Imelda told us">Prices are agreed with each customer.</td><td data-th="What it changes in the build">A search for one customer never touches another’s.</td></tr>
+<tr><td data-th="What Imelda told us">Some questions have no sheet.</td><td data-th="What it changes in the build">“We have nothing on that” is a right answer.</td></tr>
+</tbody></table>
+</div>
+<p>A cinema listing its films by title needs almost none of this. Before you build, ask whether the client needs retrieval at all:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What they have</th><th>What to try first</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What they have">Ten pages that rarely change</td><td data-th="What to try first">Send all ten with each question, and cache them.</td></tr>
+<tr><td data-th="What they have">Rows and columns</td><td data-th="What to try first">A database query. Nothing beats it for “how many” and “which ones”.</td></tr>
+<tr><td data-th="What they have">Many documents that change</td><td data-th="What to try first">Retrieval. That’s this week.</td></tr>
+<tr><td data-th="What they have">The right facts in the wrong tone</td><td data-th="What to try first">A better prompt first. Then maybe fine-tuning.</td></tr>
+</tbody></table>
+</div>
+<p>Clients often ask to <strong>fine-tune</strong> a model on their manual. Fine-tuning changes how a model behaves. It’s a poor way to store facts: it can’t show you the page, and it’s out of date the day the manual changes.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>Tickets for a search</h2>
+<p>“Better search” can’t be signed. A ticket needs a question someone really asks and the page that should come back:</p>
+<p class="code-cap">A Thistlemere ticket. TM-S-44 is the iron sheet and TM-S-12 is the old hydrangea sheet.</p>
+<pre data-lang="text">Story: As an adviser on a call, I type the caller's words,
+       so I can answer without knowing the Latin name.
+1. Given a caller says their snowball bush has yellow leaves,
+   when I search, then TM-S-44 is in the first three results.
+2. Given an answer, when I read it, then I see the sheet,
+   the section and the exact line it rests on.
+3. Given no sheet covers the question,
+   when I search, then I'm told there's nothing on it.
+4. Given TM-S-12 is no longer in use,
+   when I ask about pruning, then it's never shown.
+Hours: 6.  Not in this ticket: photos of the leaf.</pre>
+<p>Collect ten real questions while you’re asking about needs, in the caller’s own words. You’ll use them as tests on Thursday, and they settle arguments better than any opinion does.</p>
+<p>When a client says search is “nearly there” because some test questions pass, ask who wrote them. A test written by someone who has just read the page uses the page’s words. Real callers don’t.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>Cut the documents into pieces</h2>
+<p>You search pieces, not whole documents. Too big, and one useful line hides in a page of others. Too small, and a sentence loses what it was about. Start with the shape the author gave it, which is the headings:</p>
+<div class="w3-change" data-spec="{&quot;title&quot;:&quot;Where you cut decides what the model can see&quot;,&quot;setup&quot;:&quot;TM-S-44, the iron sheet, says how to treat the plant and then warns: don’t treat one with dry roots, because it can scorch.&quot;,&quot;who&quot;:&quot;Imelda&quot;,&quot;query&quot;:&quot;How do I treat a plant that’s short of iron?&quot;,&quot;aLabel&quot;:&quot;Cut every 220 characters&quot;,&quot;bLabel&quot;:&quot;Cut at the headings&quot;,&quot;a&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;pieces = [text[i:i + 220] for i in range(0, len(text), 220)]&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Piece&quot;,&quot;t&quot;:&quot;Ends in the middle of “Water in chelated iron at the rate”.&quot;},{&quot;k&quot;:&quot;Answer&quot;,&quot;t&quot;:&quot;Gives the treatment. The warning was in the next piece, and nobody sent it.&quot;,&quot;ok&quot;:false}]},&quot;b&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;pieces = by_heading.split_text(text)&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Piece&quot;,&quot;t&quot;:&quot;Holds the whole Treatment section.&quot;},{&quot;k&quot;:&quot;Answer&quot;,&quot;t&quot;:&quot;Gives the treatment and the warning together.&quot;,&quot;ok&quot;:true}]},&quot;why&quot;:&quot;&lt;p&gt;The two cuts come from a real run. The answers show what each piece would lead to. The model did nothing wrong in the first one. It never saw the warning.&lt;/p&gt;&quot;}"></div>
+<p class="code-cap">Run this in your project’s folder. Version checked December 22: langchain-text-splitters 1.2.0.</p>
+<pre data-lang="bash">uv add langchain-text-splitters</pre>
+<p class="code-cap">Cut at headings first, then cut only what’s still too long. A sheet is a dict: its text, plus the five labels named here.</p>
+<pre data-lang="python">from langchain_text_splitters import MarkdownHeaderTextSplitter, RecursiveCharacterTextSplitter
+
+by_heading = MarkdownHeaderTextSplitter([("#", "name"), ("##", "section")])
+too_long = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=150)
+
+def split(sheet):
+    pieces = too_long.split_documents(by_heading.split_text(sheet["text"]))
+    for n, piece in enumerate(pieces):
+        label = {k: sheet[k] for k in ("sheet", "title", "issue", "current", "customer")}
+        piece.metadata.update(label, id=f"{sheet['sheet']}-{sheet['issue']}-{n}")
+        piece.page_content = f"{sheet['title']}, {piece.metadata['section']}\n{piece.page_content}"
+    return pieces</pre>
+<ul>
+<li><strong>Overlap:</strong> when a long section is cut, the next piece repeats the last 150 characters, so a thought isn’t split.</li>
+<li><strong>Labels:</strong> each piece carries its sheet, issue and customer. Search uses them later.</li>
+<li><strong>The title goes in the text.</strong> “Cut back to about 30 cm” helps nobody without the plant’s name.</li>
+</ul>
+<p class="code-cap">Read a few pieces before you go on.</p>
+<pre data-lang="python">pieces = [piece for sheet in sheets for piece in split(sheet)]
+
+for piece in pieces[:3]:
+    print(piece.metadata["id"], "|", len(piece.page_content), "characters")
+    print(piece.page_content, "\n")
+print(len(pieces), "pieces from", len(sheets), "sheets")</pre>
+<p>In my run, 7 sheets became 11 pieces. Read twenty of yours aloud. If you can’t tell what one is about, neither can the search.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+<summary>Deeper: Loading a million documents, and loading them again · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Seven sheets load in a second. A client with millions of pages needs a plan:</p>
+<ul>
+<li><strong>Queue the work.</strong> One job per document, a few at a time, so you stay under the provider’s limits. When you’re told to slow down, wait and try again.</li>
+<li><strong>Make it safe to repeat.</strong> Give each piece a fixed id. A second run then replaces a piece and never adds a copy.</li>
+<li><strong>Skip what hasn’t changed.</strong> Save a fingerprint of each document’s text and compare it first.</li>
+<li><strong>Set the failures aside.</strong> A scan with no text shouldn’t stop the other million. List it and look later.</li>
+<li><strong>Work out the bill first.</strong> Pages times tokens a page times the price. Then try a thousand.</li>
+</ul>
+<p><strong>Changing the embedding model means loading everything again.</strong> The numbers from two models can’t be compared, even when the lists are the same length. Build the new set beside the old one, run your test questions on both, and switch when the new one wins. Until then the old one keeps working.</p>
+</div>
+</details>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 1.3: implement data validation and processing pipelines for FM consumption</h3>
+<p>Task 1.3 covers getting documents into a state a model can use: read, cut, labeled and checked. That was today.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> AWS Glue Data Quality and Amazon Textract for scanned pages. Read task 1.3 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 1.2: connecting enterprise data to Gemini Enterprise</h3>
+<p>Section 1.2 connects a company’s documents to Google’s own assistant. The questions are today’s: which documents, how current, and who may see them.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Gemini Enterprise data connectors and how they carry permissions over. Read section 1.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Which document would do the most harm if it were found by mistake?</li><li>What do people in the business call things that the documents never call them?</li><li>Who decides that a document is out of date?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Your client has a new request. Whose words do people search with, and whose words are the documents written in?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Can you show me the last thing you couldn’t find?&lt;/li&gt;&lt;li&gt;What did you type, and what did you type next?&lt;/li&gt;&lt;li&gt;How would you know that what you found was the right one?&lt;/li&gt;&lt;li&gt;Are there documents in there nobody should use any more?&lt;/li&gt;&lt;li&gt;Could it search the photos too? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Read this week’s request on the Client page. Your lead is on chat. This week your stakeholders are on email, and one of them signs your tickets.</li>
+<li>Search for one thing by hand, the way the client’s staff would. Write down what you typed and what came back.</li>
+<li>Open the test questions you were left. Check which documents they never touch.</li>
+<li>Write your tickets, each with a real question and the page that should answer it. Email them by Tuesday.</li>
+<li>Cut your documents into pieces and read twenty of them.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Read ten of my pieces without the rest of the document. For each one, tell me what it's about and what you can't tell. Point out any piece that starts or ends mid-thought, any that needs its heading to make sense, and any two that say different things about the same subject. Don't fix them yet.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Explain retrieval to a client in two sentences</li>
+<li>Say when a client doesn't need it</li>
+<li>Write a ticket with a real question and the page that answers it</li>
+<li>Cut documents into pieces that make sense alone</li>
+</ul>
+<ul class="deliv-list">
+<li>Tickets sent to your stakeholder by email.</li>
+<li>Ten real questions, in the words people use.</li>
+<li>Your documents cut into labeled pieces.</li>
+<li>A note on anything in the documents that contradicts itself.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "From a pile of documents to one answer",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "Find the few pieces that fit, then answer from them.",
+  "Same tech, other client: old issues, private prices, words nobody shares.",
+  "A ticket names a real question and the page that should come back.",
+  "Cut at the headings. Each piece has to make sense alone.",
+  "Your turn: whose words are the documents written in?"
+ ]
+};
+window.QUIZ = {
+ "id": "w02d1-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A theater wants an assistant for its house rules. They fill four pages and change once a year. What do you suggest?",
+   "options": [
+    "Send all four pages with each question",
+    "Cut the rules into pieces and build a search over them",
+    "Fine-tune a model on the rules each year",
+    "Ask staff to learn the rules so no tool is needed at all"
+   ],
+   "answer": 0,
+   "explain": " Four pages fit in one call, and nothing can be missed. A search adds a step that can fail."
+  },
+  {
+   "type": "scq",
+   "stem": "A boat hire firm has fine-tuned a model on its price list. In May the prices change. What happens?",
+   "options": [
+    "It looks up the new prices when a customer asks about them",
+    "It refuses to answer until it has been trained again",
+    "It keeps giving the old prices and can’t show where they came from",
+    "It mixes up the boats but keeps the prices right"
+   ],
+   "answer": 2,
+   "explain": " Training bakes facts in. Look them up instead, and a change to the list is a change to the answer."
+  },
+  {
+   "type": "scq",
+   "stem": "A toy shop’s ticket says, “Search returns relevant results.” What makes it something the client can sign?",
+   "options": [
+    "A promise that results appear in under one second every time",
+    "A real question from a customer, and the page that should come back",
+    "The name of the search product you plan to use",
+    "A list of all the pages that will be searchable"
+   ],
+   "answer": 1,
+   "explain": " Both sides can check that. “Relevant” means something different to each person who reads it."
+  },
+  {
+   "type": "scq",
+   "stem": "A recipe site cuts its pages every 300 characters. Answers sometimes give the oven time without the temperature. What do you change first?",
+   "options": [
+    "Use a larger model that can guess the temperature",
+    "Send the model more pieces from other recipes",
+    "Ask the model to be careful with ovens and to mention heat",
+    "Cut at the headings, so each step stays whole"
+   ],
+   "answer": 3,
+   "explain": " The temperature was cut off, so the model never saw it. Fix what goes in."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up airline museum loads 40,000 scanned pages for search. About 3% come out with no text, and nobody notices for a month. What should the load have done?",
+   "options": [
+    "Stop at the first empty page and wait for someone to fix it",
+    "Load the empty pages too, so that the count comes out right",
+    "Set empty pages aside, list them, and carry on with the rest",
+    "Ask a model to guess what each empty page said"
+   ],
+   "answer": 2,
+   "explain": "One bad page shouldn’t stop the load, and it shouldn’t pass in silence either. A list gives someone a place to start."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up shipping firm connects its shared drive to an assistant. It holds five versions of most policies. What do you settle before you connect it?",
+   "options": [
+    "How many files the drive can hold before it slows down",
+    "Which version counts, and how the assistant will know",
+    "Which model writes the friendliest answers about policy",
+    "Whether to rename every file so that the names look alike"
+   ],
+   "answer": 1,
+   "explain": "Connected as it is, the assistant can quote any of the five. Mark the one in use, or connect only that one."
+  }
+ ]
+};
+</script>

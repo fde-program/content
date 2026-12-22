@@ -155,7 +155,7 @@ test('AC-DAYPCT-9: least used card asks for one cohort under "All cohorts" and s
 
 test('AC-DAYPCT-10: the desk page loads the helper and names file before the desk scripts, and mounts the card on the Roster tab', () => {
   const h = read('next/trainer.html');
-  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
+  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="day-parts-v2\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
   assert.match(h, /id="du-card"><h2 class="sub-h">Least used in a day<\/h2>/);
   assert.match(h, /window\.FDETrainerDayUse\.onCohort\(\)/);
 });

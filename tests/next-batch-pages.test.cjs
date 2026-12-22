@@ -9,7 +9,9 @@ const path = require('node:path');
 const NEXT = path.join(__dirname, '..', 'next');
 const SRC = fs.readFileSync(path.join(NEXT, 'open-weeks.js'), 'utf8');
 const LIVE_LIST = JSON.parse(/window\.FDE_OPEN_WEEKS = (\[[\d, ]+\]);/.exec(SRC)[1]);
-const NEW = { cohort: '2601', open: [1], version: { 1: 'v2', 2: 'v2' }, days: { 1: [{ t: 'New Monday', s: '' }] } };
+const NEW = { cohort: '2601', open: [1], version: { 1: 'v2', 2: 'v2' } };
+const TITLES = new Function('return ' + /window\.FDE_PAGE_VERSIONS = (\{[\s\S]*?\n\});/.exec(SRC)[1])().v2;
+const NEW_MONDAY = TITLES[1].days[0].t;
 
 // Runs the real file against stand-ins for the page, storage and server.
 async function run({ page = 'index.html', who, answer, batches = [NEW], cache, links = [], blocked, down }) {
@@ -34,7 +36,7 @@ async function run({ page = 'index.html', who, answer, batches = [NEW], cache, l
   const src = SRC.replace('window.FDE_BATCHES = [];', () => 'window.FDE_BATCHES = ' + JSON.stringify(batches) + ';');
   new Function('window', 'document', 'localStorage', 'location', 'fetch', src)(window, document, localStorage, location, fetch);
   await new Promise((r) => setTimeout(r, 5));
-  return { open: window.FDE_OPEN_WEEKS, weeks: window.WEEKS, went, calls, writes, reloads, store, links: anchors.map((a) => (a.locked ? 'locked' : a.href)), gated: main.hidden };
+  return { open: window.FDE_OPEN_WEEKS, weeks: window.WEEKS, minutes: window.FDE_DAY_MINUTES, went, calls, writes, reloads, store, links: anchors.map((a) => (a.locked ? 'locked' : a.href)), gated: main.hidden };
 }
 const says = (cohort) => ({ ok: true, json: async () => ({ ok: true, link: null, cohort }) });
 const A = { code: 'login-a', role: 'learner' }, B = { code: 'login-b', role: 'learner' }, T = { code: 'login-t', role: 'trainer' };
@@ -61,7 +63,8 @@ test('AC-BATCH-3: the listed batch gets its own pages, open weeks and titles, th
   const cache = await remembered(A, '2601');
   const hub = await run({ who: A, cache, links: ['w01d1.html', 'w01d3.html#check', 'w02d1.html', 'certifications.html', 'https://x.test/w01d1.html'] });
   assert.deepEqual(hub.open, [1]);
-  assert.equal(hub.weeks[0].days[0].t, 'New Monday');
+  assert.equal(hub.weeks[0].days[0].t, NEW_MONDAY);
+  assert.equal(hub.minutes.w01d1.req, TITLES[1].days[0].min);
   assert.deepEqual(hub.links, ['w01d1v2.html', 'w01d3v2.html#check', 'locked', 'certifications.html', 'https://x.test/w01d1.html']);
   assert.deepEqual((await run({ who: A, cache, page: 'w01d2.html#check' })).went, ['w01d2v2.html#check'], 'an old link lands on the new page');
   assert.deepEqual((await run({ who: A, cache, page: 'w01d2v2.html' })).went, [], 'and stays there');
