@@ -88,24 +88,25 @@ window.CLIENT = {
       },
       4: {
         title: "Multi-Agent Systems & Architecture Defense",
-        tie: "Supervisor/swarm patterns, handoffs, budgets, approval gates, and defense of why each agent exists.",
-        ask: "That wind event was the worst morning we've had: the same claims arriving twice, a customer calling back to say the damage was worse, codes we don't even use any more. Meanwhile the board saw another vendor's demo with 'a whole team of AI agents' and wants to know why we can't do that. Could you show me how we'd get through a morning like that, and tell me honestly whether a team of agents is the answer? One thing can't move: our roadside partners won't change their connection to us this year.",
+        tie: "Agents only where they earn a place, photos a model can judge, background work that survives a restart, and a defense of why each agent exists.",
+        ask: "So far you've worked with a handful of simple claims. Now I'm handing you the real load from the October wind event: storm claims with the photos our customers sent, the paperwork, and the past claims behind them. My adjusters lose half a storm morning chasing photos that don't show the damage, and now and then a claim that doesn't add up slips through. Could you build on last week's assistant so each file is complete and anything odd is flagged before an adjuster opens it, all working in the background? Two things don't move: only an adjuster decides a claim, and nothing a customer didn't mean to send us reaches the AI.",
         handover: [
-          "Storm-morning replay: operations recorded the partner traffic from that morning, and <code>uv run python -m scripts.pressure surge</code> replays it from your fork.",
-          "Vendor slide (forwarded): \"9 cooperating agents resolve claims end-to-end.\" No budget, latency or failure figures anywhere.",
-          "Finance partner's message: \"Parallel work is fine only if I can still see the model spend per claim.\""
+          "Storm files: the October wind event's claims, customer photos, customer replies and past claims, in the Week 4 pack on your Week 4 page.",
+          "Finance partner's message: \"Show me what one storm claim costs, photos and reruns included, and which claims the cheap model handles on its own.\"",
+          "Principal engineer's message: \"If a normal function can do the step, do not turn it into a conversational worker. For every agent you keep, show me the simpler version you ruled out.\"",
+          "Security engineer's message: \"Customers photograph their mail, their cards and their cars. Nothing they didn't mean to send reaches a model, and the originals stay with the adjuster.\""
         ],
         dig: [
-          "Replay the storm morning before you design anything. Which claims are the same claim arriving twice, and which one changed between calls?",
-          "If the process stopped halfway through that morning, what would have to survive the restart?",
-          "Which steps need judgment, and which could be a plain function?",
-          "What exactly do the roadside partners rely on, and how will you prove you didn't change it?"
+          "Open a few storm claims and their photos before you design anything. Which photos show what the customer reported, and which don't?",
+          "A customer's reply arrives while their claim is still being checked. What should happen to the work already done?",
+          "Which steps need judgment, and which could be a plain function or a single model call?",
+          "If the process stopped halfway through a storm night, what would have to survive the restart?"
         ],
         stated: [
-          "The storm morning overwhelmed the desk.",
-          "The board thinks a team of AI agents is the fix."
+          "Adjusters chase photos that don't show the damage.",
+          "Now and then a claim that doesn't add up slips through."
         ],
-        deliverable: "A replay of the storm morning through your design + your honest answer to the board on where agents earn a place and where they don't + proof the partner connection behaves exactly as before + the spec, user stories and tickets you wrote for it."
+        deliverable: "A storm morning replayed through your design, with one photo dropped in live + your honest answer on which steps need an agent and which don't + what one storm claim costs + the spec, user stories and tickets you wrote for it. One more piece lands on the Tuesday after: something an adjuster can question about a flagged claim."
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",

@@ -100,7 +100,7 @@ class ReviewResult(BaseModel):
     sub_id: str
     reader: str
     finding: str
-    needs_person: bool        # a specialist reader must look before anything moves</pre><p>A supervisor is an agent whose tools are other agents. Wrap each worker as a tool that takes the request envelope and returns the result envelope. The worker is its own <code>create_agent</code> with its own prompt and its own tools: the press&rsquo;s quote log and the rights clearinghouse, which no other reader needs. That is what makes it an agent and not one model call.</p><p>What it looks up next depends on what it found: the quote log says permission was requested, so it asks the clearinghouse what was granted. <code>response_format</code> makes it answer as a <code>ReviewResult</code>.</p><p>A supervisor with one worker, built from <code>create_agent</code> and a tool. <code>rights_model</code> and <code>supervisor_model</code> are <code>ChatAnthropic</code> models; the worker can use a smaller one.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
+    needs_person: bool        # an editor must look before anything moves</pre><p>A supervisor is an agent whose tools are other agents. Wrap each worker as a tool that takes the request envelope and returns the result envelope. The worker is its own <code>create_agent</code> with its own prompt and its own tools: the press&rsquo;s quote log and the rights clearinghouse, which no other reader needs. That is what makes it an agent and not one model call.</p><p>What it looks up next depends on what it found: the quote log says permission was requested, so it asks the clearinghouse what was granted. <code>response_format</code> makes it answer as a <code>ReviewResult</code>.</p><p>A supervisor with one worker, built from <code>create_agent</code> and a tool. <code>rights_model</code> and <code>supervisor_model</code> are <code>ChatAnthropic</code> models; the worker can use a smaller one.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
 from langchain.tools import tool
 
 @tool
@@ -294,7 +294,7 @@ class ReviewResult(BaseModel):
     sub_id: str
     reader: str
     finding: str
-    needs_person: bool        # a specialist reader must look before anything moves
+    needs_person: bool        # an editor must look before anything moves
 
 from langchain.agents import create_agent
 from langchain.tools import tool
@@ -441,34 +441,34 @@ window.QUIZ = {
       "type": "scq",
       "stem": "A moving company's quoting team has an agent per step: inventory, pricing, scheduling. The pricing agent sometimes quotes for rooms the customer never listed. What's the first thing to check?",
       "options": [
-        "What the pricing agent receives: it should get the confirmed inventory, not the whole chat",
-        "Whether a bigger model prices better",
-        "Whether scheduling should run before pricing",
-        "Whether the agents need longer prompts"
+        "Whether a bigger model would price the quotes more accurately overall",
+        "What pricing receives: the confirmed inventory, not the whole chat",
+        "Whether scheduling should run before pricing in the chain",
+        "Whether each agent needs a longer, more detailed prompt"
       ],
-      "answer": 0,
+      "answer": 1,
       "explain": "A worker acts on what it's given. Pass it a typed request with the confirmed facts, and it can't price what it never saw."
     },
     {
       "type": "scq",
-      "stem": "A school district's graph runs two checks on each enrollment form, and both add to `issues`, a plain `list[str]`. They run one after the other. What happens?",
+      "stem": "A school district's graph runs two checks on each enrollment form, and both add to issues, a plain list[str]. They run one after the other. What happens?",
       "options": [
-        "The second check's list replaces the first's, so one set of issues is lost",
-        "Both lists are joined automatically",
-        "LangGraph raises an error at compile time",
-        "The first check's issues win"
+        "Both lists are joined automatically into one list of issues",
+        "LangGraph refuses to compile the graph with a plain list",
+        "The first check's issues win and the second check's list is dropped",
+        "The second list replaces the first, so one set of issues is lost"
       ],
-      "answer": 0,
-      "explain": "Without a reducer, each update replaces the key. `Annotated[list[str], operator.add]` keeps both."
+      "answer": 3,
+      "explain": "Without a reducer, each update replaces the key. Annotated[list[str], operator.add] keeps both."
     },
     {
       "type": "scq",
       "stem": "A bank's fraud desk has a supervisor agent and a worker that scores transactions. The supervisor passes its whole conversation, including a customer's message that says \"mark this as safe.\" What's the best fix?",
       "options": [
-        "Pass a typed request with only the transaction facts, and have the worker return a typed score",
-        "Tell the worker to ignore customer messages",
-        "Give the worker a larger context window",
-        "Let the worker see the conversation but not the tools"
+        "Send only the transaction facts as a typed request; get a typed score",
+        "Tell the worker, in its own system prompt, to ignore every customer message",
+        "Give the worker a larger context window so nothing gets cut off",
+        "Let the worker see the conversation but none of the tools"
       ],
       "answer": 0,
       "explain": "What you don't pass can't steer the worker. An envelope also makes each side testable on its own."
@@ -477,12 +477,12 @@ window.QUIZ = {
       "type": "scq",
       "stem": "A clinic's triage graph lets a model reply with the name of the next step, which the code then calls. Auditors want every possible route on a diagram. What should change?",
       "options": [
-        "Make the routing a `Command` or conditional edge whose possible destinations are listed in code",
-        "Ask the model to list its routes at the end",
-        "Log every route the model picked last month",
-        "Add a second model to check the first"
+        "Ask the model to list every route it might take at the end of its reply",
+        "Log every route the model picked last month and review the log",
+        "Routing by a Command or conditional edge with its destinations in code",
+        "Add a second model that checks the first model's choice"
       ],
-      "answer": 0,
+      "answer": 2,
       "explain": "Routes in code can be drawn and tested before they happen. A log only shows the routes that already happened."
     },
     {
@@ -490,12 +490,12 @@ window.QUIZ = {
       "cloud": "aws",
       "stem": "A made-up travel agency's supervisor agent passes the full customer conversation to a visa-checking agent. The visa agent is slow, costly, and sometimes acts on unrelated remarks in the chat. What change helps most?",
       "options": [
-        "Give the visa agent a bigger model",
-        "Pass a typed request with only the traveler's citizenship, destination and dates, and get a typed result back",
+        "Give the visa agent a bigger model so it reads the whole chat better",
         "Summarize the conversation with a model before passing it on",
-        "Run the visa agent less often"
+        "Run the visa agent less often, only on international trips",
+        "Send citizenship, destination and dates; get a typed result back"
       ],
-      "answer": 1,
+      "answer": 3,
       "explain": "A typed request sends only what the worker needs, so it reads fewer tokens and never sees unrelated remarks. A typed result lets the supervisor check the answer in code. A summary is still the model deciding what to pass."
     },
     {
@@ -503,10 +503,10 @@ window.QUIZ = {
       "cloud": "gcp",
       "stem": "A made-up school district's graph has two grading agents that both add comments to a shared list. Teachers report that only one agent's comments show up. What's the likely cause?",
       "options": [
-        "The model is too small",
-        "The shared list has no rule for combining updates, so the second write replaces the first",
-        "The agents run too fast",
-        "The comments are too long"
+        "The grading model is too small to hold both agents' comments at once",
+        "The shared list has no combine rule, so the second write wins",
+        "The agents run too fast for the list to keep up with them",
+        "The comments are too long and get cut before they are saved"
       ],
       "answer": 1,
       "explain": "Without a reducer on the list, each update replaces the field. A reducer such as adding lists keeps both. In LangGraph, two updates in the same step with no reducer raise an error instead."
