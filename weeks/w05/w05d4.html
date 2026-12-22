@@ -4,184 +4,525 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w05d4">
-<meta name="fde-concepts" content="institutional-memory,hybrid-retrieval,langgraph-neo4j,grounding-evaluation,context-assembly,query-performance,neo4j-mcp,graph-topology">
-<title>W5·D4 — Engineer Production Context with Graph and Vector Retrieval | FDE program</title>
+<meta name="fde-concepts" content="institutional-memory,business-rules,context-assembly,neo4j-mcp,text2cypher">
+<title>W5·D4 · What’s allowed, what we did before, and an agent that asks | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <script src="../../assets/js/theme.js"></script>
 </head>
-<body data-lesson="w05d4">
-<div class="topbar"><div class="topbar-left"><span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span><a class="topnav" href="../../index.html">Home</a></div><nav class="topbar-center" aria-label="Program"><a class="topnav" href="../../atlas/">FDE Mindset Atlas</a><a class="topnav" href="../../client-delivery.html">Client Delivery</a><a class="topnav" href="../../gauntlet.html">AI Interview</a></nav><div class="topbar-right"><span class="progressbar" aria-hidden="true"><i></i></span></div></div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="24 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 4 · Production context engineering</span></div><div class="crumb-meta"><span class="crumb-pos">Day 24 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d3.html">◂ Day 3</a><a class="crumb-step crumb-next" rel="next" href="w05d5.html">Day 5 ▸</a></span></div></nav>
-<main class="lesson2"><div class="reading2col"><nav class="toc" aria-label="On this page"></nav><article class="reading-col">
-<div class="lede"><div class="capstone-kicker">Agentic Systems → Context Engineering · Week 5 · Day 4</div><h1>Engineer Production Context with Graph and Vector Retrieval</h1><div class="meta"><span><b>Week 5</b> · Day 4</span><span>Neo4j Knowledge Graphs & Context Engineering</span><span class="core30-meta" title="Reading time is calculated from required words at 150 words per minute; diagram, the required practices, and the six-question check are included in the total."><b>Core 30</b> · ~6 min read · 3 min diagram · 3 interactions · 6-Q check · ~28 min required</span></div><p class="summary">Turn the graph into bounded agent context: combine Chroma candidates with Neo4j paths, query through a LangGraph node, evaluate grounding, manage latency and cost, review a scoped Neo4j MCP surface, and compare graph placement without provisioning anything.</p><p class="project-context"><strong>Project 1 · solo · insurance brownfield.</strong> Assemble bounded context for the fictional property-and-casualty insurer. AWS/GCP topology is comparison evidence for your personal reading path, not a team-primary-cloud decision.</p><div class="ix-legend"></div></div>
-<section class="step" data-diagram="0" data-step="0"><div class="tag">1 · Required</div><h2>Institutional memory needs ownership</h2><p>A knowledge graph can preserve entities, relationships, decisions, and evidence across agent sessions and team changes. Calling it institutional memory is justified only when correction and governance are designed. Every material assertion needs provenance, freshness or effective time, and an owner or source. Superseded facts must remain traceable without being returned as current. Unknown and conflicting evidence must survive context assembly. A graph that only accumulates edges becomes institutional rumor with excellent traversal.</p></section><section class="step" data-diagram="0" data-step="1"><div class="tag">2 · Required</div><h2>Combine Chroma candidates with Neo4j paths</h2><p>Use Chroma where semantic similarity finds passages or entities despite varied wording. Use Neo4j where an answer depends on explicit connections such as current rule → exception → owner → escalation. A hybrid path may retrieve semantic candidates, resolve their stable identifiers, traverse only required relationships, then deduplicate and assemble evidence. Do not query both stores by habit. Define what each contributes, what happens when identifiers disagree, and which source owns correction. The required lab makes you choose this bounded hybrid for a mixed semantic-and-path question.</p></section><figure class="fde-diagram"><div class="archify-kicker">Essential data flow · allow ~3 min</div><div class="fde-diagram-viewport"><svg viewBox="0 0 1000 520" role="img" lang="en" aria-labelledby="fde-d3bac9b8bd21-title fde-d3bac9b8bd21-desc" xmlns="http://www.w3.org/2000/svg" class="fde-archify" tabindex="0" focusable="true">
-        <title id="fde-d3bac9b8bd21-title">Hybrid graph and vector context assembly with grounding gate</title><desc id="fde-d3bac9b8bd21-desc">A bounded decision question is sent to Chroma for semantic candidates and to Neo4j for explicit read-only paths. The context pack deduplicates evidence, preserves freshness, and applies a token budget. A grounding gate passes supported evidence to the agent or requires abstention; the agent receives no authority.</desc><style type="text/css">svg.fde-archify{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#fff;color:#18324a;max-width:100%;height:auto}svg.fde-archify:focus{outline:3px solid #075985;outline-offset:3px}.c-grid{stroke:#dbe5ec}.c-region{fill:#f8fafc;stroke:#64748b;stroke-dasharray:6 4}.c-mask{fill:#fff;stroke:none}.c-backend{fill:#e0f2fe;stroke:#0369a1}.c-messagebus{fill:#ecfdf5;stroke:#047857}.a-default{fill:none;stroke:#334155}.a-emphasis{fill:none;stroke:#0369a1}.m-default{fill:#334155}.m-emphasis{fill:#0369a1}.t-primary{fill:#0f172a}.t-muted{fill:#475569}.t-cloud{fill:#334155}.t-edge-default{fill:#334155}.t-edge-emphasis{fill:#075985}.semantic-sigil{fill:none;stroke:currentColor;stroke-width:1.5}.semantic-sigil .sigil-fill{fill:currentColor;stroke:none}g[tabindex]:focus&gt;rect:not(.c-mask){stroke:#b45309;stroke-width:3}</style><defs>
-          <marker id="fde-d3bac9b8bd21-005-arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" class="m-default" />
-          </marker>
-          <marker id="fde-d3bac9b8bd21-007-arrowhead-emphasis" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" class="m-emphasis" />
-          </marker>
-          <marker id="fde-d3bac9b8bd21-009-arrowhead-security" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" class="m-security" />
-          </marker>
-          <marker id="fde-d3bac9b8bd21-011-arrowhead-dashed" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-            <polygon points="0 0, 10 3.5, 0 7" class="m-dashed" />
-          </marker>
-          <pattern id="fde-d3bac9b8bd21-013-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-            <path d="M 40 0 L 0 0 0 40" class="c-grid" stroke-width="0.5" />
-          </pattern>
-        </defs>
+<body>
 
-        
-        <rect width="100%" height="100%" fill="url(#fde-d3bac9b8bd21-013-grid)" />
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span>
+    <a class="topnav" href="../../index.html">Home</a>
+  </div>
+  <nav class="topbar-center">
+    <a class="topnav" href="../../atlas/">FDE Mindset Atlas</a>
+    <a class="topnav" href="../../client-delivery.html">Client Delivery</a>
+    <a class="topnav" href="../../gauntlet.html">AI Interview</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="progressbar"><i></i></span></div>
+</div>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="24 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 4 · What’s allowed, what we did before, and an agent that asks</span></div><div class="crumb-meta"><span class="crumb-pos">Day 24 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d3.html">◂ Day 3</a><a class="crumb-step crumb-next" rel="next" href="w05d5.html">Day 5 ▸</a></span></div></nav>
 
-        
-        <rect x="197" y="91" width="181" height="334" rx="12" class="c-region" stroke-width="1" />
+<main class="lesson2">
+  <div class="reading2col">
 
-        <rect x="412" y="201" width="386" height="114" rx="12" class="c-region" stroke-width="1" />
+    <nav class="toc" aria-label="On this page"></nav>
 
-        
-        <path d="M 165 260 L 215 150" class="a-default" stroke-width="1.5" marker-end="url(#fde-d3bac9b8bd21-005-arrowhead)" />
-        <path d="M 165 260 L 215 370" class="a-emphasis" stroke-width="1.8" marker-end="url(#fde-d3bac9b8bd21-007-arrowhead-emphasis)" />
-        <path d="M 360 150 L 430 260" class="a-default" stroke-width="1.5" marker-end="url(#fde-d3bac9b8bd21-005-arrowhead)" />
-        <path d="M 360 370 L 430 260" class="a-emphasis" stroke-width="1.8" marker-end="url(#fde-d3bac9b8bd21-007-arrowhead-emphasis)" />
-        <path d="M 575 260 L 635 260" class="a-emphasis" stroke-width="1.8" marker-end="url(#fde-d3bac9b8bd21-007-arrowhead-emphasis)" />
-        <path d="M 780 260 L 830 260" class="a-emphasis" stroke-width="1.8" marker-end="url(#fde-d3bac9b8bd21-007-arrowhead-emphasis)" />
+    <article class="reading-col">
+      <div class="lede">
+        <h1>What’s allowed, what we did before, and an agent that asks</h1>
+        <div class="meta">
+          <span><b>Week 5</b> · Day 4</span>
+          <span>Graphs that show their route</span>
+          <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check</span>
+        </div>
+        <p class="summary">Check a client’s rule all the way in, find past decisions without copying one whose rule is gone, turn your queries into read-only tools that say when they couldn’t look, and review any query a model writes.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: your graph query as one read-only tool for the agent that needs it. About 4 hours of building, a build day.</p></aside>
+        <div class="ix-legend"></div>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A mechanic&rsquo;s agent asks the graph what fits. The graph is switched off, and the tool returns an empty list. What will the agent say, and what should the tool return?</p><details><summary>Check your answer</summary><p>It will say nothing fits. The tool should return its own status, &ldquo;couldn&rsquo;t check&rdquo;, so the agent can say that.</p></details></section></noscript>
+      </div>
 
-        
-        <g id="fde-d3bac9b8bd21-024-node-question" tabindex="0" role="group" aria-label="Question, bounded decision, Architecture component">
-          <title>Question · bounded decision · Architecture component</title>
-          <rect x="30" y="225" width="135" height="70" rx="6" class="c-mask" />
-          <rect x="30" y="225" width="135" height="70" rx="6" class="c-backend" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-backend" transform="translate(36 231) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5" />
-          </g>
-          <text x="97.5" y="258" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Question</text>
-        <text x="97.5" y="274" class="t-muted" font-size="9" text-anchor="middle">bounded decision</text>
-        </g>
+      <section class="w1-core-brief step" aria-labelledby="w05d4-start"><h2 id="w05d4-start">Start here</h2><p>Yesterday’s graph found the fault and the order to check. The switch is dead, and the shelf is empty. Today the graph answers the next two questions: what may we fit instead, and what did we do last time? Then it becomes one more set of tools for an agent, next to the search it already has.</p><div class="sub-ref" data-core="optional"><p>The examples use these made-up Harrowmere records. The short name under each id is how the text reminds you which one it is. In an id, P is a part, T a train, F a fault, J a check, D a past repair and DOC a manual.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>HV-T-14</strong><br>Saltway 14</td><td>A Model 40 from the second build, running under the Saltway brand.</td><td>The train that needs a part today.</td></tr><tr><td><strong>HV-F-08</strong><br>the door light fault</td><td>The door light stays on with the door shut.</td><td>The fault the mechanic reported. The agent starts from it.</td></tr><tr><td><strong>HV-P-410</strong><br>the door-closed switch</td><td>A small switch that sits on the control board. None left.</td><td>It failed, and there are none left.</td></tr><tr><td><strong>HV-P-330</strong><br>the door control board</td><td>It holds the switch. None left.</td><td>The switch sits on it. None left either, and it failed on another train in October.</td></tr><tr><td><strong>HV-P-335</strong><br>the older control board</td><td>Three on the shelf. It has a loud buzzer inside its sound module.</td><td>It’s on the shelf and fits. A rule about something inside it says no.</td></tr><tr><td><strong>HV-P-210</strong><br>the door operator</td><td>The whole unit that moves the door, with the board, the motor and a cover inside. One left.</td><td>The option that’s left.</td></tr><tr><td><strong>HV-D-0192</strong><br>the August repair</td><td>The switch failed on Saltway 14 and the older control board went in. Riders complained about the buzzer, and it came out after 9 days.</td><td>The latest repair of this switch. It used a rule that’s gone.</td></tr><tr><td><strong>HV-D-0316</strong><br>the October repair</td><td>The board failed on another Saltway train and the whole door operator went in. No repeat fault.</td><td>A repair of the board, under the rule in force.</td></tr><tr><td><strong>HV-P-811</strong><br>a part number nobody listed</td><td>Someone typed it. It isn’t on the parts list.</td><td>The agent is asked about it and has to say it’s not on record.</td></tr></tbody></table></div></div></section>
+      <section class="step" data-diagram="0" data-step="0">
+        <div class="tag">What fits</div>
+        <h2>What fits instead, and what’s allowed</h2>
+<p>“What can I fit?” has three parts. The failed switch sits inside bigger units, and any of them might be on the shelf. Another part may be approved to replace the switch, or a unit around it, on some builds only. And the brand has rules. The same switch gives three different answers on three trains:</p><ol class="w5-hops" data-scene="0"><li><button type="button" data-h="0"><b>What the switch sits in</b><span>The board contains it, but there are none. The operator contains the board, and there’s one. The boarding step contains the same switch and isn’t on this train.</span></button></li><li><button type="button" data-h="1"><b>What may stand in at each level</b><span>Another part may replace the switch itself, or the board around it. Each approval names the builds it’s for.</span></button></li><li><button type="button" data-h="2"><b>What the brand allows, all the way in</b><span>The rule bans a buzzer. The buzzer is inside a sound module inside the older board, so the older board is out on a Saltway train.</span></button></li><li><button type="button" data-h="3"><b>Same switch on Local 7: a branch opens</b><span>Local 7 is the same build under the other brand. No buzzer rule, so the older board is allowed and comes first.</span></button></li><li><button type="button" data-h="4"><b>Same switch on Local 22: another set</b><span>Local 22 is a double-decker. The boarding step is on it, and the older board isn’t approved for it.</span></button></li></ol><p>The last part of the query. <code>{0,8}</code> includes the switch itself, and <code>{0,1}</code> means “the unit, or one stand-in for it”.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MATCH (build)-[:CONTAINS]-&gt;{1,8}(p:Part)
+WITH build, ruled_out, collect(DISTINCT p) AS on_train
+MATCH path = (failed:Part {id: $part})&lt;-[:CONTAINS]-{0,8}(unit:Part)
+WHERE unit IN on_train
+MATCH (option:Part)-[swap:CAN_REPLACE]-&gt;{0,1}(unit)
+WHERE option.in_stock &gt; 0
+  AND all(s IN swap WHERE build.id IN s.builds)
+  AND NOT option IN ruled_out
+RETURN option.id AS id, option.name AS name,
+       [n IN nodes(path) | n.id] AS trail
+ORDER BY size(trail), id;</pre><p>Note where the approval lives. “May replace” is a fact about two parts and the builds it was approved for, so the builds sit on the link, and the query checks them for this train. The answer carries its route too: switch, control board, door operator. A mechanic can see at a glance why a whole operator came up when they asked about a switch.</p><p>The query lists what is possible and allowed. It doesn’t say what’s wise. Fitting the last operator to save a small switch is a trade the shop lead makes, so show the stock count and let them choose.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: Worked example: A rule checked at the top misses what’s inside · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: A rule checked at the top misses what’s inside</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="OPTIONAL MATCH (brand)&lt;-[:FOR]-(:Rule)-[:BANS]-&gt;(banned:Part)
+WITH build, collect(DISTINCT banned) AS ruled_out" data-q="HV-P-410, the door-closed switch, is out on HV-T-14, Saltway 14. HV-P-335, the older control board, is on the shelf and approved for the build. Saltway bans one small part, a loud buzzer. Mechanic: &amp;ldquo;HV-P-410, the door-closed switch, failed on HV-T-14, Saltway 14. What can I fit?&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;HV-P-335, the older control board, and HV-P-210, the door operator. Fits the older board. The buzzer sits in a sound module inside it.&lt;/b&gt;&lt;br&gt;Each version was joined to the same start and end and run on the same graph. The rule names the buzzer, because that’s what Saltway cares about. Nobody would think to add every board that contains one, and the list would be out of date by spring. So let the links carry the rule. Allergens in a recipe and licenses inside software packages work the same way."></div><p>HV-P-410, the door-closed switch, is out on HV-T-14, Saltway 14. HV-P-335, the older control board, is on the shelf and approved for the build. Saltway bans one small part, a loud buzzer. <strong>Mechanic asks</strong> &ldquo;HV-P-410, the door-closed switch, failed on HV-T-14, Saltway 14. What can I fit?&rdquo;</p><p><strong>Check the option</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">OPTIONAL MATCH (brand)&lt;-[:FOR]-(:Rule)-[:BANS]-&gt;(banned:Part)
+WITH build, collect(DISTINCT banned) AS ruled_out</pre><ol><li><strong>Query:</strong> Asks whether the older board is on the banned list. It isn’t.</li><li><strong>Result:</strong> HV-P-335, the older control board, and HV-P-210, the door operator. <em>(wrong)</em></li><li><strong>Mechanic:</strong> Fits the older board. The buzzer sits in a sound module inside it. <em>(wrong)</em></li></ol><p><strong>Check everything in it</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">OPTIONAL MATCH (brand)&lt;-[:FOR]-(:Rule)-[:BANS]-&gt;(:Part)
+               &lt;-[:CONTAINS]-{0,8}(banned:Part)
+WITH build, collect(DISTINCT banned) AS ruled_out</pre><ol><li><strong>Query:</strong> Starts at the banned buzzer and rules out everything that contains it, up to eight levels.</li><li><strong>Result:</strong> HV-P-210, the door operator.</li></ol><p>Each version was joined to the same start and end and run on the same graph. The rule names the buzzer, because that’s what Saltway cares about. Nobody would think to add every board that contains one, and the list would be out of date by spring. So let the links carry the rule. Allergens in a recipe and licenses inside software packages work the same way.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">Past repairs</div>
+        <h2>Past repairs, with the rule behind each</h2>
+<p>Harrowmere’s logs say what was fitted. They rarely say why, and that’s what leaves when a mechanic retires. A record worth keeping holds what was done, the reason given, the rule it rested on, who approved it by role, and how it turned out.</p><p>A repair, tied to the train, the part that failed, what went in and the rule it used.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MATCH (train:Train {id: $train}), (failed:Part {id: $failed}),
+      (fitted:Part {id: $fitted}), (rule:Rule {id: $rule})
+MERGE (r:Repair {id: $id})
+SET r.reason = $reason, r.approved_by = $role,
+    r.at = date($at), r.outcome = $outcome
+MERGE (r)-[:ON]-&gt;(train)
+MERGE (r)-[:FOR_FAILED]-&gt;(failed)
+MERGE (r)-[:FITTED]-&gt;(fitted)
+MERGE (r)-[:RESTED_ON]-&gt;(rule);</pre><p>“What did we do last time?” sounds like a sort by date. It isn’t, for two reasons. The last time may have been a different part of the same unit, and the rules may have changed since:</p><ol class="w5-hops" data-scene="1"><li><button type="button" data-h="0"><b>The latest repair of this switch</b><span>It fitted the older control board. Copy that today and you put the buzzer back on a Saltway train.</span></button></li><li><button type="button" data-h="1"><b>Also look at what the switch sits in</b><span>The control board failed on another Saltway train in October, and that repair fitted the whole operator.</span></button></li><li><button type="button" data-h="2"><b>The rule behind each one</b><span>August used a rule that was replaced on September 1. October used the one in force. Both are shown, and one is marked.</span></button></li></ol><p>Start from the switch, look at everything it sits in, and bring the rule along.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MATCH (:Part {id: $part})&lt;-[:CONTAINS]-{0,8}(unit:Part)
+      &lt;-[:FOR_FAILED]-(r:Repair)-[:RESTED_ON]-&gt;(rule:Rule)
+MATCH (r)-[:FITTED]-&gt;(fitted:Part)
+OPTIONAL MATCH (newer:Rule)-[:REPLACES]-&gt;(rule)
+RETURN DISTINCT r.id AS id, unit.name AS failed, fitted.name AS fitted,
+       r.reason AS reason, r.outcome AS outcome, toString(r.at) AS at,
+       rule.id AS rule, newer.id AS replaced_by
+ORDER BY at DESC;</pre><p>The August repair isn’t hidden, because its outcome is worth knowing. It’s marked, so nobody copies it by mistake. This is where the two kinds of graph help each other: knowledge says the switch sits in the board, and that’s how a repair of one turns up for the other. Context says which rule it used and whether that rule still stands.</p><ul><li><strong>Record the reason someone gave.</strong> If nobody said why, leave it blank. A model’s guess at a motive isn’t evidence.</li><li><strong>Record the role, not the name,</strong> and add the outcome later.</li><li><strong>Never rewrite an old record.</strong> When a rule changes, add the new rule and link it to the one it replaces.</li><li><strong>A past repair isn’t permission.</strong> Ask your client how old one may be and still count, and put that in the query.</li></ul>
+      </section>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">Tools for an agent</div>
+        <h2>The graph as tools for an agent</h2>
+<p>An agent doesn’t need to know Cypher, or that a graph exists. It needs tools with clear names, one or two inputs, and results it can’t misread. You write the queries. The model only picks the tool and the ids.</p><p>One read-only lookup behind every tool. It has a two-second limit and a status for each kind of answer.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from neo4j import Query
+from neo4j.exceptions import DriverError, Neo4jError
 
-        <g id="fde-d3bac9b8bd21-032-node-vector" tabindex="0" role="group" aria-label="Chroma, semantic candidates, Read-only retrieval">
-          <title>Chroma · semantic candidates · Read-only retrieval · TOP-K</title>
-          <rect x="215" y="115" width="145" height="70" rx="6" class="c-mask" />
-          <rect x="215" y="115" width="145" height="70" rx="6" class="c-backend" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-backend" transform="translate(221 121) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5" />
-          </g>
-          <text x="287.5" y="148" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Chroma</text>
-        <text x="287.5" y="164" class="t-muted" font-size="9" text-anchor="middle">semantic candidates</text>
-        <text x="287.5" y="177" class="t-backend" font-size="7" text-anchor="middle">TOP-K</text>
-        </g>
+ON_RECORD = "MATCH (t:Train {id: $train}), (s:Part|Fault {id: $start}) RETURN s.id AS id"
 
-        <g id="fde-d3bac9b8bd21-041-node-graph" tabindex="0" role="group" aria-label="Neo4j, explicit paths, Read-only retrieval">
-          <title>Neo4j · explicit paths · Read-only retrieval · READ ONLY</title>
-          <rect x="215" y="335" width="145" height="70" rx="6" class="c-mask" />
-          <rect x="215" y="335" width="145" height="70" rx="6" class="c-backend" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-backend" transform="translate(221 341) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5" />
-          </g>
-          <text x="287.5" y="368" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Neo4j</text>
-        <text x="287.5" y="384" class="t-muted" font-size="9" text-anchor="middle">explicit paths</text>
-        <text x="287.5" y="397" class="t-backend" font-size="7" text-anchor="middle">READ ONLY</text>
-        </g>
+def look_up(query: str, train: str, start: str) -&gt; dict:
+    """Run one fixed, read-only query. Every kind of answer has its own status."""
+    def ask(text, **params):
+        result = graph.execute_query(Query(text, timeout=2.0), routing_="r", train=train, **params)
+        return [dict(record) for record in result.records]
+    try:
+        if not ask(ON_RECORD, start=start):
+            return {"status": "not on record: check the id"}
+        return {"status": "checked", "found": ask(query, part=start, fault=start)}
+    except (DriverError, Neo4jError):
+        return {"status": "not checked: the graph is unavailable"}</pre><p>Three tools on top of it. The order to check still comes from yesterday’s <code>plan</code>, not from the model.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.tools import tool
 
-        <g id="fde-d3bac9b8bd21-050-node-context" tabindex="0" role="group" aria-label="Context Pack, dedupe + freshness, Application-owned context policy">
-          <title>Context Pack · dedupe + freshness · Application-owned context policy · TOKEN BUDGET</title>
-          <rect x="430" y="225" width="145" height="70" rx="6" class="c-mask" />
-          <rect x="430" y="225" width="145" height="70" rx="6" class="c-backend" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-backend" transform="translate(436 231) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5" />
-          </g>
-          <text x="502.5" y="258" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Context Pack</text>
-        <text x="502.5" y="274" class="t-muted" font-size="9" text-anchor="middle">dedupe + freshness</text>
-        <text x="502.5" y="287" class="t-backend" font-size="7" text-anchor="middle">TOKEN BUDGET</text>
-        </g>
+@tool
+def check_order(fault: str, train: str) -&gt; dict:
+    """The order to check parts for a fault, with pages, tools and what comes off first."""
+    answer = look_up(BRANCHES, train, fault)
+    if answer["status"] == "checked":
+        answer["steps"] = plan(answer["found"])
+    return answer
 
-        <g id="fde-d3bac9b8bd21-059-node-gate" tabindex="0" role="group" aria-label="Grounding Gate, support or abstain, Application-owned context policy">
-          <title>Grounding Gate · support or abstain · Application-owned context policy · FAILURE BOUNDARY</title>
-          <rect x="635" y="225" width="145" height="70" rx="6" class="c-mask" />
-          <rect x="635" y="225" width="145" height="70" rx="6" class="c-messagebus" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-messagebus" transform="translate(641 231) scale(0.6875)">
-            <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
-            <circle cx="5" cy="4.5" r="1" class="sigil-fill" />
-            <circle cx="10.5" cy="8" r="1" class="sigil-fill" />
-            <circle cx="7" cy="11.5" r="1" class="sigil-fill" />
-          </g>
-          <text x="707.5" y="258" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Grounding Gate</text>
-        <text x="707.5" y="274" class="t-muted" font-size="9" text-anchor="middle">support or abstain</text>
-        <text x="707.5" y="287" class="t-messagebus" font-size="7" text-anchor="middle">FAILURE BOUNDARY</text>
-        </g>
+@tool
+def swap_options(part: str, train: str) -&gt; dict:
+    """What on the shelf fits instead and is allowed on this train, with the trail."""
+    return look_up(OPTIONS, train, part)
 
-        <g id="fde-d3bac9b8bd21-071-node-agent" tabindex="0" role="group" aria-label="Agent, sourced response, Architecture component">
-          <title>Agent · sourced response · Architecture component · NO AUTHORITY</title>
-          <rect x="830" y="225" width="135" height="70" rx="6" class="c-mask" />
-          <rect x="830" y="225" width="135" height="70" rx="6" class="c-backend" stroke-width="1.5" />
-          <g aria-hidden="true" class="semantic-sigil s-backend" transform="translate(836 231) scale(0.6875)">
-            <path d="M6 3 3 8l3 5M10 3l3 5-3 5" />
-          </g>
-          <text x="897.5" y="258" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Agent</text>
-        <text x="897.5" y="274" class="t-muted" font-size="9" text-anchor="middle">sourced response</text>
-        <text x="897.5" y="287" class="t-backend" font-size="7" text-anchor="middle">NO AUTHORITY</text>
-        </g>
+@tool
+def past_repairs(part: str, train: str) -&gt; dict:
+    """Earlier repairs of this part or anything it sits in, with the rule each one used."""
+    return look_up(PAST, train, part)</pre><p>The agent gets the tools and firm instructions. <code>model</code> is your <code>ChatAnthropic</code>. HV-T-14 is Saltway 14 and HV-F-08 the door light fault.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langchain.agents import create_agent
 
-        
+parts_desk = create_agent(
+    model,
+    [check_order, swap_options, past_repairs],
+    system_prompt="Answer the mechanic from the tools only. Show the steps, the pages and the trail. "
+                  "Say when a past repair used a rule that was replaced. "
+                  "If a tool says 'not checked', say so. The shop lead approves every swap, not you.",
+)
+question = "Train HV-T-14. Fault HV-F-08, the door light stays on. Where do I start, and do we have the parts?"
+answer = parts_desk.invoke({"messages": [{"role": "user", "content": question}]})</pre><p>In the scripted run the agent asked for the order first, then for swaps and past repairs. It gave the steps with their pages, said the door operator is on the shelf and allowed on Saltway, and left the choice to the shop lead. Asked about HV-P-811, a part number nobody listed, the tool answered “not on record: check the id”, and not “nothing fits”.</p><p>A tool returns a handful of rows, not the neighborhood. Everything extra costs tokens and gives the agent something to be wrong about. And keep the permission check from Week 3: someone who can’t open a record shouldn’t meet it at the end of a route.</p>
+        <button class="code-cta" type="button" data-modal="code-w05d4" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· graph_tools.py</span></button>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: The three queries behind the tools · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>The three queries behind the tools</h2>
+<p><code>BRANCHES</code> is Wednesday’s query for every branch of a fault. <code>PAST</code> is the past repairs query in the section above. <code>OPTIONS</code> is the longest, so here it is whole. The middle block is the brand rule, checked all the way in.</p><p><code>OPTIONS</code>, what fits on this train and is allowed on it.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MATCH (train:Train {id: $train})-[:BUILT_AS]-&gt;(build:Build),
+      (train)-[:RUNS_AS]-&gt;(brand:Brand)
+OPTIONAL MATCH (brand)&lt;-[:FOR]-(:Rule)-[:BANS]-&gt;(:Part)
+               &lt;-[:CONTAINS]-{0,8}(banned:Part)
+WITH build, collect(DISTINCT banned) AS ruled_out
+MATCH (build)-[:CONTAINS]-&gt;{1,8}(p:Part)
+WITH build, ruled_out, collect(DISTINCT p) AS on_train
+MATCH path = (failed:Part {id: $part})&lt;-[:CONTAINS]-{0,8}(unit:Part)
+WHERE unit IN on_train
+MATCH (option:Part)-[swap:CAN_REPLACE]-&gt;{0,1}(unit)
+WHERE option.in_stock &gt; 0
+  AND all(s IN swap WHERE build.id IN s.builds)
+  AND NOT option IN ruled_out
+RETURN option.id AS id, option.name AS name,
+       [n IN nodes(path) | n.id] AS trail
+ORDER BY size(trail), id;</pre>
+        </div>
+      </details>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: The graph over MCP · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>The graph over MCP</h2>
+<p>You saw MCP in Week 3: a standard way to offer tools to any agent. Neo4j publishes MCP servers, and a general one lets an agent read the schema and send its own Cypher. That’s Text2Cypher by another road, so the same three checks apply. For a client, offer your few narrow tools over MCP in place of an open query tool.</p>
+        </div>
+      </details>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Worked example: An empty list can mean “I couldn’t look” · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: An empty list can mean “I couldn’t look”</h2>
+<p>Neo4j is switched off for an update. The agent’s lookup runs anyway. <strong>Mechanic asks</strong> &ldquo;HV-P-410, the door-closed switch, failed on HV-T-14, Saltway 14. What can I fit?&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def swap_options(part, train):
+    try:
+        return ask(OPTIONS, part=part, train=train)
+    except Exception:
+        return []</pre><ol><li><strong>Tool:</strong> The connection fails. The tool returns an empty list.</li><li><strong>Model:</strong> Reads an empty list as “nothing fits”.</li><li><strong>Result:</strong> “We have nothing that fits. Order the part.” The door operator is on the shelf, and the train stays in the shop. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">    except (DriverError, Neo4jError):
+        return {"status": "not checked: the graph is unavailable"}</pre><ol><li><strong>Tool:</strong> The connection fails. The tool returns a status that says so.</li><li><strong>Model:</strong> Has been told to say so when it sees “not checked”.</li><li><strong>Result:</strong> “I couldn’t check what fits. Use the paper list for now.”</li></ol><p>The two tool results come from the check, run against a port with no database behind it. The model’s replies are written out here to show what each result invites. A tool has at least four things it may need to say: found, nothing found, no such record, and couldn’t check. Give each its own words.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Queries a model writes</div>
+        <h2>When a model writes the query</h2>
+<p>Text2Cypher tools let a model write Cypher from a question. That’s useful for an analyst exploring. It’s a poor fit for an answer people act on, because the query is different each time. If you use one, check it in this order:</p><ol><li><strong>Can it change anything?</strong> Ask the database, not the model.</li><li><strong>Can it run away?</strong> Set a time limit, and turn down paths with no upper limit.</li><li><strong>Does it answer the question?</strong> Compare it with answers you worked out by hand.</li></ol><p><code>EXPLAIN</code> plans the query without running it and says whether it only reads.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def safe_to_run(text: str) -&gt; bool:
+    try:
+        plan = graph.execute_query("EXPLAIN " + text, routing_="r").summary
+    except Neo4jError:
+        return False                    # doesn't parse, or tries to write
+    return plan.query_type == "r"       # reads only; EXPLAIN never runs it</pre><p>In the check, a normal question passed, and a query that deletes trains and one with a missing bracket were both refused. Read mode is a second lock: with <code>routing_=&quot;r&quot;</code>, Neo4j itself refused the delete. In production, add a third: a database account that can’t write. Finer-grained roles need a paid edition.</p><p>Safe isn’t the same as right. A query with one arrow reversed passed the check, ran without an error and returned nothing. Only the third step catches that one.</p>
+      </section>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 2.1: agentic AI solutions and tool integrations</h3><p>Task 2.1 covers the tools agents call. Today's version: a narrow, read-only tool with a time limit and a clear status for every kind of answer.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon Bedrock AgentCore and how it runs and secures agent tools. Read task 2.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 5.2: implementing secure agent behavior and execution</h3><p>Section 5.2 asks how you limit what an agent can do. Today's version: fixed read-only queries, a time limit, and a check on anything a model writes before it runs. Today also touches section 3.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Model Armor and Agent Gateway. Read section 5.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which past decision at your client would be dangerous to copy today?</li><li>Which of your client’s rules is about something buried inside something else?</li><li>What does your agent say when it doesn’t know, and would a tired person read it correctly?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w05d4-project"><div class="tag">Your project, last step</div><h2 id="w05d4-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Your agent is about to get one more place to look. What must it say when it finds nothing, and what must it say when it couldn’t look?" data-a="Questions others have asked:&lt;br&gt;&amp;bull; When someone asks how a similar case was handled, what do they need to see besides the result?&lt;br&gt;&amp;bull; Which of your rules changed recently, and would an old decision mislead someone?&lt;br&gt;&amp;bull; What should staff do when this lookup is down?&lt;br&gt;&amp;bull; Who may see a route that passes through a record they can’t open?&lt;br&gt;&amp;bull; Could the agent just follow the last decision? (Likely answer: “That would save time.” A person still decides.)"></div><p>Reading’s done. On your fork:</p><ol><li>Wrap your path query in a read-only tool with a fixed query, a time limit and a status for each kind of answer.</li><li>Give it to the agent that needs it, and to no other.</li><li>Have the agent show the route with every connection it mentions.</li><li>Stop Neo4j and ask again. Read what the agent says out loud.</li><li>Check that nothing your client told you to keep out can be reached through the graph.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my graph tool and the agent that uses it. List every status the tool can return and what the agent would say for each. Find any path where an error, a time-out or an unknown record ends up looking like "nothing found". For each client rule, tell me whether my query checks it only at the top or all the way in. Tell me which agents can call this tool, whether it checks who is asking, and whether any field it returns isn't needed for the answer.</pre>
+      </section>
 
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
+        <ul>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noopener">LangGraph docs, Overview</a>: the runtime under a LangChain agent.</li>
+          <li><a href="https://neo4j.com/docs/python-manual/current/performance/" target="_blank" rel="noopener">Neo4j Python driver docs, Performance</a>: read routing, limits and parameters.</li>
+          <li><a href="https://github.com/neo4j/mcp" target="_blank" rel="noopener">Neo4j&rsquo;s MCP server on GitHub</a>: a general graph server, and what it lets an agent run.</li>
+          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html" target="_blank" rel="noopener">neo4j-graphrag docs, RAG</a>: Text2Cypher, for exploring.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
+        </ul>
+      </section>
 
+    </article>
 
+    <aside class="side">
+      <div class="side-diagram">
+        <div class="stage-title">Live diagram</div>
+        <svg id="diagram"></svg>
+        <div class="stage-caption"></div>
+      </div>
 
+      <div class="side-cards">
+        <button class="activity-card accent" type="button" data-modal="quiz-modal">
+          <div class="ac-k">✓ Comprehension check</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
+          <div class="ac-meta">~5 min · practice, not graded</div>
+        </button>
+      </div>
 
+      <div class="side-nav">
+        <a class="snav-btn" href="../../index.html">◂ Back to Program</a>
+        <button class="snav-btn goals" type="button" data-modal="goals-modal">◎ Daily goals</button>
+        <a class="snav-btn snav-next"></a>
+      </div>
+    </aside>
 
+  </div>
+</main>
 
-        
-        <g>
-          <rect x="201" y="95" width="112.6" height="16" rx="3" class="c-mask" />
-          <text x="205" y="108" class="t-cloud" font-size="9" font-weight="600">Read-only retrieval</text>
-        </g>
-
-        <g>
-          <rect x="416" y="205" width="182.79999999999998" height="16" rx="3" class="c-mask" />
-          <text x="420" y="218" class="t-cloud" font-size="9" font-weight="600">Application-owned context policy</text>
-        </g>
-
-        
-
-      </svg>
-</div><figcaption><b>Follow both retrieval lanes.</b> A bounded question reaches Chroma for semantic candidates and Neo4j for explicit paths. The assembler deduplicates sourced evidence; the grounding gate either passes support to the agent or requires abstention. The agent gains context, not authority.</figcaption></figure><section class="step" data-diagram="0" data-step="2"><div class="tag">3 · Required</div><h2>Query Neo4j from a LangGraph node</h2><p>A LangGraph node can call application code that runs a parameterized, read-only Neo4j query. Keep the node contract narrow: validated input, timeout, database selection, maximum rows/paths, typed evidence output, and explicit error state. Database authorization is enforced by the application and database—not by the model’s intention. Return source IDs, path facts, and limits rather than an unbounded graph dump or a finished answer. The next node can assemble context or choose an abstention path when evidence is missing.</p><button class="code-cta" type="button" data-modal="code-modal" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> Inspect the inert example <span class="cc-meta">optional</span></button></section>
-<div class="lesson-activity-host" data-activity="trace" data-activity-id="w05d4-trace">
-<script type="application/json">{"type":"trace","title":"Assemble hybrid context for one claim decision","intro":"Step the Juniper Vale evidence node and watch Chroma candidates and Neo4j paths become one grounded context.","steps":[{"label":"Chroma returns semantic candidates","state":[["candidates","3 adjuster notes (similarity ranked)"],["path facts","none yet"],["grounding","unknown"]],"note":"Semantic candidates alone cannot say whether they belong to this claim's policy."},{"label":"Neo4j returns the known path","state":[["candidates","3 notes"],["path facts","claim → policy v4 → rule R-9 (current)"],["grounding","eligibility established"]],"note":"The graph contributes what similarity cannot: the claim's actual rule and version."},{"label":"The LangGraph node merges evidence","state":[["context","2 notes kept (on-path) · 1 dropped (other policy)"],["provenance","each fact carries its source"],["grounding","layered: retrieval + path + rule"]],"note":"Assembly is a filter with reasons, not a concatenation."},{"label":"Cost becomes visible","state":[["query profile","bounded path · index on policy version"],["latency","inside budget"],["context size","fits the token budget"]],"note":"Query cost and performance are part of the context contract, not an afterthought."}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="trace"><summary>Required practice · Assemble hybrid context for one claim decision · static path</summary><p>Step the Juniper Vale evidence node and watch Chroma candidates and Neo4j paths become one grounded context.</p><ol><li><b>Chroma returns semantic candidates</b> — candidates = 3 adjuster notes (similarity ranked) · path facts = none yet · grounding = unknown<br>Semantic candidates alone cannot say whether they belong to this claim&#39;s policy.</li><li><b>Neo4j returns the known path</b> — candidates = 3 notes · path facts = claim → policy v4 → rule R-9 (current) · grounding = eligibility established<br>The graph contributes what similarity cannot: the claim&#39;s actual rule and version.</li><li><b>The LangGraph node merges evidence</b> — context = 2 notes kept (on-path) · 1 dropped (other policy) · provenance = each fact carries its source · grounding = layered: retrieval + path + rule<br>Assembly is a filter with reasons, not a concatenation.</li><li><b>Cost becomes visible</b> — query profile = bounded path · index on policy version · latency = inside budget · context size = fits the token budget<br>Query cost and performance are part of the context contract, not an afterthought.</li></ol></details>
-</div><section class="step" data-diagram="0" data-step="3"><div class="tag">4 · Required</div><h2>Evaluate grounding in layers</h2><p>Separate retrieval relevance from answer support. First, did semantic search return the expected candidate? Second, did graph expansion return the expected connected path and current version? Third, does each material answer claim map to retrieved evidence? Fourth, does the agent abstain or surface conflict when support is absent? Track failures by layer so a generation rewrite does not hide a retrieval defect. Use synthetic golden questions and adversarial no-evidence cases. A polished answer with no trace is a failed grounding result.</p><div class="w5-lab" data-w5-lab><div class="ix-k">Required interaction · Context-pack builder</div><fieldset><legend>The question uses varied wording and asks for a current exception, its owner, and escalation path. Which context plan is most defensible?</legend><div class="w5-options" data-w5-options><label><input type="radio" name="w5-decision" value="vector"> <span>Send the top 20 Chroma passages directly to the agent</span></label><label><input type="radio" name="w5-decision" value="graph"> <span>Traverse every relationship within five hops from every Policy node</span></label><label><input type="radio" name="w5-decision" value="hybrid"> <span>Retrieve semantic candidates, traverse the required path, then assemble bounded sourced evidence</span></label><label><input type="radio" name="w5-decision" value="unbounded"> <span>Export both stores into the model context and let it decide</span></label></div></fieldset><div class="w5-actions"><button class="ix-btn" type="button" data-w5-check>Check decision</button><button class="ix-btn secondary" type="button" data-w5-reset hidden>Try again</button></div><p class="w5-status" data-w5-status role="status" aria-live="polite"></p><noscript><p class="w5-noscript">JavaScript is off. Record your choice and reasoning; the trainer can run the feedback check. The lesson and diagram key remain available.</p></noscript></div></section><section class="step" data-diagram="0" data-step="4"><div class="tag">5 · Required</div><h2>Assemble context for the decision</h2><p>Context engineering is selection, structure, and limits. Include the question, eligible claims, compact graph paths, source identifiers, freshness, conflict notes, and instructions for citation/abstention. Deduplicate the passage and graph representation of the same fact. Preserve enough path semantics to explain why evidence is connected. Apply a token budget and prioritize decision-bearing evidence over background. More context can increase latency and bury the rule that mattered; a bigger window is not a substitute for an evidence policy.</p></section><section class="step" data-diagram="0" data-step="5"><div class="tag">6 · Required</div><h2>Make query cost and performance visible</h2><p>Parameterize queries and select the intended database. Bound variable paths and result counts. Use <code>EXPLAIN</code> to inspect a plan without execution and <code>PROFILE</code> when measured execution is safe; PROFILE executes the query, so never treat it as a harmless preview of a write. Review index use, cardinality, traversal fan-out, driver transaction pattern, timeout, and context-token growth. Reuse old NFR/cost judgment here: latency, operational ownership, data movement, and model tokens are part of retrieval quality.</p></section>
-<div class="lesson-activity-host" data-activity="fault" data-activity-id="w05d4-fault">
-<script type="application/json">{"type":"fault","title":"Diagnose the slow evidence lookup","intro":"The claims evidence lookup's p95 latency tripled. Probe the query evidence, then name the failing boundary.","symptom":"p95 latency on the evidence lookup tripled after the schema grew; results are still correct.","probes":[{"id":"profile","label":"Query profile","result":"variable-length path [:CITES*] with no upper bound — row count explodes with graph growth"},{"id":"index","label":"Index check","result":"index present on Policy.version · constraint present on stable keys"},{"id":"mcp","label":"MCP tool scope","result":"read-only, scoped to the claims database — unchanged"}],"suspects":[{"id":"unbounded","label":"Unbounded traversal in the query","why":"traverse only what the question needs: the unbounded [*] expands with every new citation, so cost grows with the graph, not the question"},{"id":"missing","label":"Missing index","why":"the probe shows the needed index and constraints exist"},{"id":"mcpS","label":"MCP tool configuration","why":"the scoped read-only tool neither changed nor shapes query cost"}],"culprit":"unbounded"}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="fault"><summary>Required practice · Diagnose the slow evidence lookup · static path</summary><p>The claims evidence lookup&#39;s p95 latency tripled. Probe the query evidence, then name the failing boundary.</p><p><b>Symptom:</b> p95 latency on the evidence lookup tripled after the schema grew; results are still correct.</p><ul><li><b>Query profile:</b> variable-length path [:CITES*] with no upper bound — row count explodes with graph growth</li><li><b>Index check:</b> index present on Policy.version · constraint present on stable keys</li><li><b>MCP tool scope:</b> read-only, scoped to the claims database — unchanged</li></ul><p><b>Failing boundary:</b> Unbounded traversal in the query. traverse only what the question needs: the unbounded [*] expands with every new citation, so cost grows with the graph, not the question</p></details>
-</div><section class="step" data-diagram="0" data-step="6"><div class="tag">7 · Required</div><h2>Use Neo4j through MCP as a scoped tool</h2><p>Neo4j's official MCP server can expose graph operations to Claude Code or another MCP client; its read-only mode hides write tools. Treat it as a tool surface, not an authorization boundary. Allowlist read operations for the lab, use synthetic/local data, keep credentials outside prompts and repositories, and require application/database policy. Review the exact tool schema and returned payload. No MCP connection is performed by this page, and no external action is authorized. The useful retro question is which configuration improved evidence access without widening power.</p></section><section class="step" data-diagram="0" data-step="7"><div class="tag">8 · Required</div><h2>Compare topology without choosing a cloud path</h2><p>The source curriculum requires a graph-topology comparison: self-managed Neo4j on EC2 or GCE versus Aura available through AWS or Google Cloud marketplaces; private connectivity; and data gravity. Compare dated eligibility, regions, networking, operational ownership, workload volume, latency, egress, and correction/recovery needs. Marketplace presence proves availability—not price parity, private connectivity, suitability, or a recommendation. This is an architecture worksheet only: no cloud picker, certification objective, account change, provisioning, or deployment. Record unknowns and the evidence that would flip a placement decision.</p></section>
-<details class="deep" data-core="optional"><summary>Grounding scorecard · optional depth</summary><p>Record candidate recall, path/result correctness, claim support, citation/provenance validity, conflict handling, and abstention behavior separately. One blended score can hide the failing layer.</p></details>
-<details class="deep" data-core="optional"><summary>MCP review checklist · optional depth</summary><p>Exact tool and operation; caller identity; database/tenant scope; read versus write; arguments; result limit; timeout; audit event; secret location; denial test. MCP transport does not replace any row.</p></details>
-<details class="deep" data-core="optional"><summary>Topology evidence sheet · optional depth</summary><p>Compare self-managed and managed options using dated region/eligibility, private-network pattern, operations owner, data gravity, egress, workload assumptions, normalized cost unit, and flip condition. Leave unknown cells pending rather than filling them from memory.</p></details>
-<section class="reading-sources" data-core="optional" aria-label="Sources and evidence"><h2>Sources &amp; evidence trail</h2><p>Optional first-party references; claims were checked 2026-10-14.</p><ul><li><a href="https://docs.trychroma.com/docs/overview/introduction" target="_blank" rel="noopener">Chroma — overview</a></li><li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html" target="_blank" rel="noopener">Neo4j GraphRAG — retrievers</a></li><li><a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noopener">LangGraph — overview</a></li><li><a href="https://neo4j.com/docs/python-manual/current/performance/" target="_blank" rel="noopener">Neo4j Python driver — performance</a></li><li><a href="https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/" target="_blank" rel="noopener">Neo4j Cypher — planning and tuning</a></li><li><a href="https://github.com/neo4j/mcp" target="_blank" rel="noopener">Neo4j MCP server (official)</a>: <code>NEO4J_MCP_READ_ONLY=true</code> disables the <code>write-cypher</code> tool (accessed 2026-12-02)</li><li><a href="../../docs/research/w05/w05d4.md" target="_blank" rel="noopener">Research record — checked 2026-10-14</a></li></ul></section>
-</article><aside class="side"><div class="side-diagram"><div class="stage-title">Essential diagram · allow ~3 min</div><svg id="diagram" role="img" aria-label="Engineer Production Context with Graph and Vector Retrieval decision diagram"><title>Engineer Production Context with Graph and Vector Retrieval</title></svg><div class="stage-caption"></div><noscript><div class="diagram-fallback"><b>Diagram key:</b> Institutional memory needs ownership → Combine Chroma candidates with Neo4j paths → Query Neo4j from a LangGraph node → Evaluate grounding in layers → Assemble context for the decision → Make query cost and performance visible → Use Neo4j through MCP as a scoped tool → Compare topology without choosing a cloud path</div></noscript></div><div class="side-cards"><button class="activity-card" type="button" data-modal="deep-modal"><div class="ac-k">Evidence note</div><div class="ac-t">Evidence notes · hybrid context, operations, and topology</div><div class="ac-meta">optional · dated sources</div></button><button class="activity-card accent" type="button" data-modal="quiz-modal"><div class="ac-k">Comprehension check</div><div class="ac-t">6 questions on today’s decisions</div><div class="ac-meta">~5 min · practice</div></button></div><div class="side-nav"><a class="snav-btn" href="../../index.html#curriculum">◂ Curriculum hub</a><button class="snav-btn goals" type="button" data-modal="goals-modal">Daily goals</button><a class="snav-btn snav-next"></a></div></aside></div></main>
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 5 Day 4</footer>
-<div id="deep-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Evidence notes · hybrid context, operations, and topology</h2><p>Open the optional depth blocks and dated research record from the reading. Product behavior is sourced to current first-party documentation. Experimental behavior, assumptions, and missing evidence stay labeled; this page makes no certification or deployment claim.</p></div></div>
-<div id="quiz-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><section id="quiz"></section><div class="modal-next"></div></div></div>
-<div id="goals-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Week 5 · Day 4 goals</h2><div class="ma-k">By the end of today you can</div><ul class="goals-list"><li>Design trustworthy graph-based institutional memory</li><li>Combine Chroma and Neo4j according to one bounded access pattern</li><li>Define a safe LangGraph evidence-node contract and layered grounding evaluation</li><li>Review performance, MCP boundaries, and graph topology without provisioning</li></ul><div class="ma-k">Repository-local deliverable</div><ul class="deliv-list check"><li>Create <code>graph/day4-context-service.md</code> with the hybrid path and typed evidence object</li><li>Add grounding fixtures for support, no evidence, stale evidence, and conflict</li><li>Record latency, fan-out, context-size, ownership, and cost assumptions</li><li>Complete an MCP scope row and provider-neutral topology evidence sheet; leave unsupported cells pending</li></ul><p class="goals-foot">Use synthetic data. No provisioning, cloud/account change, deployment, publication, external messaging, paid call, backend change, or real learner data is authorized.</p></div></div>
-<div id="code-modal" class="modal-overlay" hidden><div class="modal-card code-modal"><button class="modal-close" type="button" aria-label="Close code example">✕</button><h2>LangGraph evidence node — inert Python</h2><p class="cv-cap">Synthetic read-only node contract. The driver call is intentionally omitted; no credentials, database, or network action is present.</p><div class="cv" data-file="graph_context_node.py" data-lang="python"><pre class="cv-raw"># Synthetic boundary — no live driver or external call
-from typing import TypedDict
 
-class Evidence(TypedDict):
-    claims: list[dict]
-    source_ids: list[str]
-    conflicts: list[str]
-    limited: bool
+<!-- quiz modal -->
+<div id="quiz-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <section id="quiz"></section>
+    <div class="modal-next"></div>
+  </div>
+</div>
 
-def graph_context_node(state: dict) -&gt; dict:
-    case_id = validate_synthetic_id(state[&quot;case_id&quot;])
-    rows = run_read_query(  # approved adapter: timeout + max 20 rows
-        &quot;MATCH (c:Case {case_id: $id})-[:CITES]-&gt;(p:Policy) &quot;
-        &quot;RETURN p.policy_id AS policy_id LIMIT 20&quot;,
-        {&quot;id&quot;: case_id},
-    )
-    return {&quot;evidence&quot;: assemble_bounded(rows)}</pre></div><p class="cv-foot">Read-only curriculum example · synthetic identifiers · no execution control</p></div></div>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/curriculum-week5.js?v=20261202-fix"></script>
-<script src="../../assets/js/roster.js?v=20260706"></script><script src="../../assets/js/progress.js?v=20260630-2"></script><script src="../../assets/js/day-summary.js?v=20260630-2"></script><script src="../../assets/js/auth.js?v=20261203-e"></script><script src="../../assets/js/diagram.js?v=20261014"></script><script src="../../assets/js/scrolly.js"></script><script src="../../assets/js/modals.js?v=20261014"></script><script src="../../assets/js/quiz.js?v=20261014"></script><script src="../../assets/js/codeviewer.js?v=20261014"></script><script src="../../assets/js/learning-chrome.js?v=20261014"></script><script src="../../assets/js/reading-coach.js?v=20261014"></script>
-</body></html>
+<!-- daily goals + deliverable modal -->
+<div id="goals-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <h2>Day 4: goals and deliverable</h2>
+    <div class="ma-k">By the end of today you can</div>
+    <ul class="goals-list">
+      <li>Check a rule against everything inside an option, not only its name</li>
+      <li>Find past decisions and mark the ones whose rule was replaced</li>
+      <li>Wrap queries in read-only tools with a status for every kind of answer</li>
+      <li>Review a generated query for safety first, then for the right answer</li>
+    </ul>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
+    <ul class="deliv-list check">
+      <li>A read-only graph tool with a fixed query, a time limit and clear statuses.</li>
+      <li>Your agent answering with a route, on the cases from yesterday.</li>
+      <li>Your agent's exact words with Neo4j switched off.</li>
+      <li>A check that nothing off limits can be reached through the graph.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- read-only code popup (w05d4) -->
+<div id="code-w05d4" class="modal-overlay" hidden>
+  <div class="modal-card code-modal">
+    <button class="modal-close" type="button" aria-label="Close code example">✕</button>
+    <h2>The graph as read-only tools</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s lookup with its statuses, the three tools and the agent, in one file.</p>
+    <div class="cv" data-file="graph_tools.py" data-lang="python"><pre class="cv-raw"># Synthetic Harrowmere Valley Rail: a made-up railroad, no real records.
+# model is your ChatAnthropic, with the model name from your settings:
+#   from langchain_anthropic import ChatAnthropic
+#   model = ChatAnthropic(model=settings.MODEL)
+from neo4j import Query
+from neo4j.exceptions import DriverError, Neo4jError
+
+ON_RECORD = "MATCH (t:Train {id: $train}), (s:Part|Fault {id: $start}) RETURN s.id AS id"
+
+def look_up(query: str, train: str, start: str) -&gt; dict:
+    """Run one fixed, read-only query. Every kind of answer has its own status."""
+    def ask(text, **params):
+        result = graph.execute_query(Query(text, timeout=2.0), routing_="r", train=train, **params)
+        return [dict(record) for record in result.records]
+    try:
+        if not ask(ON_RECORD, start=start):
+            return {"status": "not on record: check the id"}
+        return {"status": "checked", "found": ask(query, part=start, fault=start)}
+    except (DriverError, Neo4jError):
+        return {"status": "not checked: the graph is unavailable"}
+
+from langchain.tools import tool
+
+@tool
+def check_order(fault: str, train: str) -&gt; dict:
+    """The order to check parts for a fault, with pages, tools and what comes off first."""
+    answer = look_up(BRANCHES, train, fault)
+    if answer["status"] == "checked":
+        answer["steps"] = plan(answer["found"])
+    return answer
+
+@tool
+def swap_options(part: str, train: str) -&gt; dict:
+    """What on the shelf fits instead and is allowed on this train, with the trail."""
+    return look_up(OPTIONS, train, part)
+
+@tool
+def past_repairs(part: str, train: str) -&gt; dict:
+    """Earlier repairs of this part or anything it sits in, with the rule each one used."""
+    return look_up(PAST, train, part)
+
+from langchain.agents import create_agent
+
+parts_desk = create_agent(
+    model,
+    [check_order, swap_options, past_repairs],
+    system_prompt="Answer the mechanic from the tools only. Show the steps, the pages and the trail. "
+                  "Say when a past repair used a rule that was replaced. "
+                  "If a tool says 'not checked', say so. The shop lead approves every swap, not you.",
+)
+question = "Train HV-T-14. Fault HV-F-08, the door light stays on. Where do I start, and do we have the parts?"
+answer = parts_desk.invoke({"messages": [{"role": "user", "content": question}]})</pre></div>
+    <p class="cv-foot">Every sample here ran with a scripted fake model; when you run it, every model call goes through ChatAnthropic. Harrowmere Valley Rail and its records are made up.</p>
+  </div>
+</div>
+
+<script>
+window.FDE_NEXT = {"label":"Day 5 · Prove it, defend it, close it out →","href":"w05d5.html"};
+window.DIAGRAM = {
+  "title": "Week 5 · An agent with new places to look",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "What fits instead, and what’s allowed",
+      "detail": "What fits, on this build, and allowed by the brand all the way in."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "Past repairs, with the rule behind each",
+      "detail": "A past repair keeps its reason, its rule and how it turned out."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "The graph as tools for an agent",
+      "detail": "Fixed, read-only queries behind tools. When one can't look, it says so."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "When a model writes the query",
+      "detail": "If a model writes the query: can it change anything, can it run away, is it right?"
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: one new tool for the agent that needs it, with a status for every kind of answer."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
+  ],
+  "captions": [
+    "What fits, on this build, and allowed by the brand all the way in.",
+    "A past repair keeps its reason, its rule and how it turned out.",
+    "Fixed, read-only queries behind tools. When one can't look, it says so.",
+    "If a model writes the query: can it change anything, can it run away, is it right?",
+    "Your turn: one new tool for the agent that needs it, with a status for every kind of answer."
+  ]
+};
+
+window.QUIZ = {
+  "id": "w05-d4",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "A bakery’s app lists cakes safe for a nut allergy. It checks each cake’s ingredient list, and “praline paste” isn’t a nut. What should change?",
+      "options": [
+        "Add “praline paste” to the list of nuts and check for other names later",
+        "Follow each ingredient to what it’s made of, and rule out from there",
+        "Ask a model whether each cake sounds safe for someone with an allergy",
+        "Show the full ingredient list so the customer can decide for themselves"
+      ],
+      "answer": 1,
+      "explain": "The rule is about nuts, however deep they sit. A longer list of names works until the next mixture arrives."
+    },
+    {
+      "type": "scq",
+      "stem": "A clinic’s agent finds a past decision that fits perfectly, but the policy behind it was replaced last month. What should it do?",
+      "options": [
+        "Leave it out, since showing it could lead someone wrong",
+        "Follow it, since the facts match and it turned out well",
+        "Show it, marked as made under a replaced policy",
+        "Update the old record so it points to the new policy"
+      ],
+      "answer": 2,
+      "explain": "The outcome can still teach something, but the label stops anyone from copying it. Rewriting history makes every record less trustworthy."
+    },
+    {
+      "type": "scq",
+      "stem": "A warehouse agent’s graph lookup times out and returns an empty list. The agent says no orders are affected. Where’s the bug?",
+      "options": [
+        "In the tool, which returns the same thing for a failure and for no match",
+        "In the model, which should have noticed that the list came back too quickly",
+        "In the graph, which needs a longer time limit so the lookup can finish",
+        "In the prompt, which should tell the agent to try again on an empty list"
+      ],
+      "answer": 0,
+      "explain": "The model can only report what the tool tells it. Give a failed lookup its own status."
+    },
+    {
+      "type": "scq",
+      "stem": "A model writes a query. EXPLAIN says it only reads, and it returns nothing. Is the answer “no matches”?",
+      "options": [
+        "Yes. A query that passes EXPLAIN is valid, so its result can be trusted",
+        "Yes, as long as the model gives the same query twice",
+        "No. A read-only query returns at least one row",
+        "Not yet. Test it on a case whose answer you know"
+      ],
+      "answer": 3,
+      "explain": "Safe and correct are separate checks. A reversed direction is valid, harmless and wrong."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up blood bank's agent uses a tool to find which clinics share a delivery route. During an outage the tool returns an empty list and the agent tells staff that no clinics are affected. What's the best fix?",
+      "options": [
+        "Retry the lookup a few times before the agent answers, and log each failure",
+        "Return a separate 'could not check' status, and have the agent say so",
+        "Tell the model to be suspicious of empty lists and to ask staff to confirm them",
+        "Keep yesterday's list and return it when the lookup fails, with no note"
+      ],
+      "answer": 1,
+      "explain": "The agent can only repeat what the tool tells it. 'Nothing found' and 'could not check' need different results."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up city archive wants staff to ask free questions, with a model writing each database query. What should be in place before it goes live?",
+      "options": [
+        "A prompt with the full schema, ten example queries and a rule never to change data",
+        "A read-only account, a time limit, a check before each run, and known-answer tests",
+        "A second model that reviews each query and approves it before staff see the answer",
+        "A log of every query and answer, reviewed by the archive's own staff each month"
+      ],
+      "answer": 1,
+      "explain": "The account and the limits hold whatever the model writes. Tests with known answers catch queries that are safe and still wrong."
+    }
+  ]
+};
+</script>
+<script src="../../assets/js/roster.js?v=20260706"></script>
+<script src="../../assets/js/progress.js?v=20260630-2"></script>
+<script src="../../assets/js/day-summary.js?v=20260630-2"></script>
+<script src="../../assets/js/auth.js?v=20261203-e"></script>
+<script src="../../assets/js/diagram.js?v=20260630-3"></script>
+<script src="../../assets/js/scrolly.js"></script>
+<script src="../../assets/js/modals.js?v=20260924-w3"></script>
+<script src="../../assets/js/quiz.js?v=20260630-3"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
+<script src="../../assets/js/glossary.js?v=20260730-g4"></script>
+<script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
+<script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
+<script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
+</body>
+</html>

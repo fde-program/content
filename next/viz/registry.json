@@ -61,9 +61,19 @@
       "files": ["next/viz/w3/viz-motion.js", "next/viz/w3/viz-opt-core.js", "next/viz/w3/viz-opt-core.css", "next/viz/w3/viz-opt-a.js", "next/viz/w3/viz-opt-a.css", "next/viz/w3/viz-opt-b.js", "next/viz/w3/viz-opt-b.css", "next/viz/w3/viz-opt-detail.js", "next/viz/w3/w3-viz.js", "next/viz/w3/w03d1-viz.js", "next/viz/w3/w03d2-viz.js", "next/viz/w3/w03d3-viz.js", "next/viz/w3/w03d4-viz.js", "next/viz/w3/w03d5-viz.js"],
       "shows": "Week 3's right-hand visualizer: each chapter is one scene of the day's map, a request travelling part by part with what moves at each hop, in two views on one clock: Live trace (the map and its run log, the default) and Sequence lanes (one lane per part, time running down). A two-way toggle switches views without restarting the run; waits for a person are held in both views. Play, pause, step, scrubber, replay, reduced motion as a step mode.",
       "inputs": "The day's map next/viz/w3/<day>-viz.js (window.W3VIZ: nodes, edges, one scene per chapter) and the detail lines in viz-opt-detail.js, taken from that day's reading. Turned on per day with w3viz: true in next/tools/build-lessons.cjs; it replaces FDEViz.stepDiagram, so lesson.js drives it with set(part, step). The chosen view is kept in this browser only (localStorage fde_viz_view, trace or lanes; anything else means Live trace).",
-      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5"],
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "week5": "Week 5 plays the same files on next/viz/w5/<day>-viz.js, with its detail lines in next/viz/w5/w5-viz-detail.js (keys w5d1 to w5d5). Chapters that branch open one hop at a time in branch-hops. tests/w05-visualizer.test.cjs guards it.",
       "week4": "Week 4 plays the same files on its own day maps, next/viz/w4/<day>-viz.js, with its detail lines in next/viz/w4/w4-viz-detail.js (added to viz-opt-detail.js under the keys w4d1 to w4d5). tests/w04-visualizer.test.cjs guards it.",
-      "could_apply": ["Week 5 and later, with their own day maps and detail"]
+      "could_apply": ["later weeks, with their own day maps and detail"]
+    },
+    {
+      "id": "branch-hops",
+      "decision": "template",
+      "files": ["next/viz/w5/w5-hops.js", "next/viz/w5/w5-hops.css"],
+      "shows": "A branching map that opens one hop at a time, at most 8 parts a step: every part a symptom points to, where each branch leads and where it ends in plain words, with a check list beside it when the chapter builds one. It moves in step with a numbered list in the reading. Pick a part and the other branches fade.",
+      "inputs": "Scenes with hops in the day's map (next/viz/w5/<day>-viz.js), exported from the lesson's own query results, and an ol.w5-hops list in the lesson. It stands over week3-visualizer for those scenes and hands every other scene to it. Plays with the browser's own animations; reduced motion shows the end state.",
+      "used_in": ["w05d1", "w05d2", "w05d3", "w05d4"],
+      "could_apply": ["any lesson where one start leads to several outcomes"]
     },
     {
       "id": "cloud-switch",
@@ -88,7 +98,7 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 3 the single agent, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 3 the single agent, while Weeks 4 and 5 give each day its own).",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["Week 6 onward", "the public demo"]
     },
@@ -116,7 +126,7 @@
       "files": ["next/demos.js", "next/demos.css"],
       "shows": "A single-choice practice question with a reason for every option, checked as you pick.",
       "inputs": "A div.ix-cloud with p.ix-cloud-q and an ol.ix-cloud-options whose items carry data-why (and data-correct on the right one); an optional p.ix-cloud-k names the kind of practice. Week 5's decision labs are built into it from the week's script.",
-      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w03d2", "w03d3", "w03d4", "w03d5", "w04d3", "w04d4", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "used_in": ["w01d2", "w01d4", "w02d2", "w02d3", "w03d2", "w03d3", "w03d4", "w03d5", "w04d3", "w04d4"],
       "could_apply": ["any provider decision or error-reading practice"]
     },
     {
@@ -193,12 +203,21 @@
       "could_apply": ["later weeks with a practice client of their own"]
     },
     {
+      "id": "week5-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w05d1-flow.js", "next/board/specs/w05d2-flow.js", "next/board/specs/w05d3-flow.js", "next/board/specs/w05d4-flow.js", "next/board/specs/w05d5-flow.js"],
+      "shows": "Each Week 5 day's idea on the made-up practice client, Harrowmere Valley Rail, as a short working system: a simple run of four to six points and an optional advanced run.",
+      "inputs": "Played by the flow board (flow-board); each Week 5 page opens its own spec on the happy run (SHOP_FLOW in next/tools/build-lessons.cjs).",
+      "used_in": ["w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "could_apply": ["later weeks with a practice client of their own"]
+    },
+    {
       "id": "static-practice",
       "decision": "template",
       "files": ["next/tools/lesson-lib.cjs", "next/lesson.css"],
       "shows": "A lesson's practice as reading: the choices of a pick-then-reveal check as a list with its reveal, and each required practice's static path in a collapsible section that points to the interactive version on the current lesson.",
       "inputs": "div.core-practice and div.lesson-activity-host (its details.activity-fallback) in the current lesson, cleaned by lesson-lib.cjs into known tags only.",
-      "used_in": ["w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "used_in": [],
       "could_apply": ["every later lesson with lesson-activities practice, until the interactive activities move to the new design"]
     },
     {
@@ -206,8 +225,9 @@
       "decision": "template",
       "files": ["next/board/specs/w05-graphrag-service.js"],
       "shows": "The governed GraphRAG service as one working system for the whole of Week 5, one run per day: a MERGE on a changing field and a filter after the count, an index mistaken for a constraint, an invented extraction label and the retriever choice, an unbounded traversal in the context path, and a confident answer with no trace blocked at the readout.",
-      "inputs": "Played by the flow board; each Week 5 page names the run it opens on. Facts come only from the Week 5 lessons and assets/js/curriculum-week5.js.",
-      "used_in": ["w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "inputs": "Played by the flow board; each Week 5 page names the run it opens on. Its facts came from the Week 5 lessons before Dec 22.",
+      "used_in": [],
+      "note": "Since Dec 22 no lesson opens it: each Week 5 day has its own flow (week5-day-flows). The spec stays, so the flow can return to a page.",
       "could_apply": ["Week 6, where Chroma and Neo4j sit behind streaming consumers", "Week 8, layered grounding evals", "the public demo"]
     },
     {

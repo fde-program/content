@@ -252,7 +252,7 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
   assert.match(read("w03d5.html"), /class="next" href="w04d1\.html"/, "Week 3 Day 5 leads to Week 4 Day 1 in the new design");
 });
 
-test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 start run exists", async () => {
+test("every flow spec builds without errors, and each Week 2 to Week 5 start run exists", async () => {
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   for (const f of fs.readdirSync(path.join(dir, "board", "specs")).filter((f) => /\.js$/.test(f))) {
     const spec = (await import(path.join(dir, "board", "specs", f))).default;
@@ -261,38 +261,47 @@ test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 
     if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (/^w04d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 4 day opens on");
+    if (/^w05d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 5 day opens on");
     if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
 });
 
-test("Week 5 uses the shared templates, its decision labs and the week's one flow", async () => {
-  const W5 = [["w05d1", "model"], ["w05d2", "import"], ["w05d3", "extract"], ["w05d4", "context"], ["w05d5", "review"]];
+test("Week 5 uses the shared templates, a flow per day and the Week 5 visualizer, with no placeholder notes", async () => {
+  // Dec 22: Week 5 moved to the approved draft (practice client Harrowmere Valley Rail), as Weeks 3 and 4 did. Each day
+  // opens its own flow (board/specs/w05dN-flow.js) on its "happy" run. The old GraphRAG service flow and the decision
+  // labs left the pages; the flow's spec stays in the library and still has to build.
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   const m = core.buildModel((await import(path.join(dir, "board", "specs", "w05-graphrag-service.js"))).default);
   assert.deepEqual(m.errors, [], "w05-graphrag-service.js");
-  for (const [id, start] of W5) {
-    const s = read(id + ".html");
+  const openWeeks = JSON.parse(read("open-weeks.js").match(/FDE_OPEN_WEEKS = (\[[\d, ]*\])/)[1]);
+  for (const d of [1, 2, 3, 4, 5]) {
+    const id = "w05d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
-    assert.doesNotMatch(s, /curriculum-week5\.js|lesson-activities\.js|data-w5-lab|<svg[^>]*fde-archify/, id + ": no current-site scripts or hand-drawn figures");
-    assert.match(s, /<div class="ix-cloud"><p class="ix-cloud-k">[^<]+<\/p><p class="ix-cloud-q">/, id + " keeps its decision lab as a single-choice practice");
-    assert.equal((s.match(/<li data-correct /g) || []).length, 1, id + ": the lab has one right answer");
-    assert.match(s, /<summary>Required practice: /, id + " keeps its practices' static path");
+    assert.match(s, new RegExp('src="viz/w5/' + id + '-viz\\.js"'), id + " loads its visualizer map");
+    assert.doesNotMatch(s, /curriculum-week5\.js|lesson-activities\.js|lesson-activity-host|data-w5-lab|<svg[^>]*fde-archify/, id + ": no current-site scripts or hand-drawn figures");
+    assert.doesNotMatch(s, /2463/, id + ": the program is the FDE program");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
-    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
+    assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
+    assert.ok(fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md")), id + " has its rewrite note");
     const data = read(id + "-data.js");
-    assert.match(data, /"spec":"\.\/board\/specs\/w05-graphrag-service\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
-    assert.ok(m.scenarios.some((x) => x.id === start), start + " is a run in the flow");
-    assert.match(data, /window\.QUIZ = \{"id":"w05d\d-check","title":"Check your understanding","questions":\[\{"type":"scq"/, id + ": the check comes from the week's script");
+    assert.match(data, /"viz":"diagram"/, id + " has its step diagram");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
+    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length === 6, id + " keeps its six checks");
+    assert.match(s, /<details class="deep-dive"/, id + " keeps its optional depth outside Core 30");
     // every link and file the page names exists
     for (const r of s.matchAll(/(?:href|src)="([^"#]+)/g)) {
       if (/^[a-z]+:/i.test(r[1])) continue;
+      // the claims pack is added when it is final: missing is fine only while Week 5 is locked
+      if (r[1] === "packs/juniper-week-5-v0.3.zip" && !openWeeks.includes(5)) continue;
       assert.ok(fs.existsSync(path.join(dir, r[1].split("?")[0])), id + ": " + r[1] + " exists");
     }
   }
+  assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
   assert.match(read("w05d5.html"), /class="next" href="index\.html#week-6"[\s\S]*?Opens soon/, "Week 5 Day 5 leads to Week 6 on the curriculum page, not the old site");
   const pagesSrc = read("pages.js");
-  for (const [id] of W5) assert.match(pagesSrc, new RegExp('file: "' + id + '\\.html"'), id + " is in pages.js");
+  for (const d of [1, 2, 3, 4, 5]) assert.match(pagesSrc, new RegExp('file: "w05d' + d + '\\.html"'), "w05d" + d + " is in pages.js");
 });
 
 test("every visual is in the template registry with a decision", () => {

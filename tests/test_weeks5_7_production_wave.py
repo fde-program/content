@@ -191,9 +191,9 @@ load(Object.entries(pages),0);
         self.assertTrue(set(pages.values()).issubset(captured_urls))
 
         for key in ("w5start", "w5close"):
-            self.assertIn("solo", rendered[key]["project"])
-            self.assertIn("insurance brownfield", rendered[key]["project"])
-            self.assertNotIn("team of 2–3", rendered[key]["project"])
+            # Dec 22: Week 5 names its project in the "Serves your project" note, as Weeks 1 to 4 do
+            self.assertIn("solo insurance brownfield project", rendered[key]["text"])
+            self.assertNotIn("team of 2–3", rendered[key]["text"])
         for key in ("w6start", "w6close", "w7start", "w7close"):
             self.assertIn("team of 2–3", rendered[key]["project"])
             self.assertIn("Morrowfield Payment Control", rendered[key]["project"])

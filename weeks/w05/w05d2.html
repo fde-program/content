@@ -4,53 +4,442 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w05d2">
-<meta name="fde-concepts" content="cypher-traversal,indexes-constraints,load-csv,business-rules,graph-governance,adr-lock-defer,ai-native-story">
-<title>W5·D2 — Design a Governed Graph Schema and Import | FDE program</title>
+<meta name="fde-concepts" content="domain-model,indexes-constraints,business-rules,graph-governance,adr-lock-defer">
+<title>W5·D2 · Model it, then load it twice | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <script src="../../assets/js/theme.js"></script>
 </head>
-<body data-lesson="w05d2">
-<div class="topbar"><div class="topbar-left"><span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span><a class="topnav" href="../../index.html">Home</a></div><nav class="topbar-center" aria-label="Program"><a class="topnav" href="../../atlas/">FDE Mindset Atlas</a><a class="topnav" href="../../client-delivery.html">Client Delivery</a><a class="topnav" href="../../gauntlet.html">AI Interview</a></nav><div class="topbar-right"><span class="progressbar" aria-hidden="true"><i></i></span></div></div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="22 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 2 · Governed graph schema</span></div><div class="crumb-meta"><span class="crumb-pos">Day 22 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d1.html">◂ Day 1</a><a class="crumb-step crumb-next" rel="next" href="w05d3.html">Day 3 ▸</a></span></div></nav>
-<main class="lesson2"><div class="reading2col"><nav class="toc" aria-label="On this page"></nav><article class="reading-col">
-<div class="lede"><div class="capstone-kicker">Agentic Systems → Context Engineering · Week 5 · Day 2</div><h1>Design a Governed Graph Schema and Import</h1><div class="meta"><span><b>Week 5</b> · Day 2</span><span>Neo4j Knowledge Graphs & Context Engineering</span><span class="core30-meta" title="Reading time is calculated from required words at 150 words per minute; diagram, the required practices, and the six-question check are included in the total."><b>Core 30</b> · ~6 min read · 3 min diagram · 3 interactions · 6-Q check · ~28 min required</span></div><p class="summary">Move from a promising diagram to a governed graph: bound traversals, separate indexes from constraints, design an idempotent import, encode rules with provenance, and reuse ADR lock/defer plus AI-native acceptance criteria where the source curriculum assigns them.</p><p class="project-context"><strong>Project 1 · solo · insurance brownfield.</strong> Continue the fictional property-and-casualty insurer as one learner. Govern the insurance graph and preserve its decision history; do not start the team banking/payments project early.</p><div class="ix-legend"></div></div>
-<section class="step" data-diagram="0" data-step="0"><div class="tag">1 · Required</div><h2>Traverse only what the question needs</h2><p>Variable-length paths can express “zero to several hops” without writing each length separately. That power can also explore far more of the graph than the client question needs. State minimum and maximum length, use relationship types, anchor on selective identity, and push eligible predicates into the query. Return a bounded projection, not every path. A query that asks for “all connections at any depth” is usually an unresolved problem statement. Write a representative question and expected path shape first; then choose the traversal.</p></section><section class="step" data-diagram="0" data-step="1"><div class="tag">2 · Required</div><h2>Indexes find; constraints protect</h2><p>Search-performance indexes help eligible predicates find data efficiently. Constraints enforce declared integrity such as required uniqueness. The two may interact internally, but their contracts differ. “We added an index” does not mean duplicates are impossible. Start from stable business keys and define what their scope is: global, tenant-specific, or version-specific. Add synthetic negative tests that attempt a duplicate or missing key. A schema review should be able to say what is made impossible, what is merely faster, and what still depends on application validation.</p></section><section class="step" data-diagram="0" data-step="2"><div class="tag">3 · Required</div><h2>Build an idempotent import pipeline</h2><p>A reviewable import has stages: read a synthetic source, normalize types and required fields, resolve stable identities, merge nodes, connect relationships, and validate counts plus orphan/duplicate conditions. <code>LOAD CSV</code> is one documented path; driver-based pipelines may be more suitable for application control. Keep mutable attributes out of identity patterns. Batch size, retry, and error handling are NFR decisions, not afterthoughts. Re-run the same fixture and prove the graph does not multiply. Preserve a source identifier so every imported assertion can be traced and corrected.</p><button class="code-cta" type="button" data-modal="code-modal" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> Inspect the inert example <span class="cc-meta">optional</span></button></section>
-<div class="lesson-activity-host" data-activity="order" data-activity-id="w05d2-order">
-<script type="application/json">{"type":"order","title":"Order the governed import","intro":"Arrange the Juniper Vale synthetic CSV import so identity is protected before any write.","why":"The uniqueness constraint exists before any MERGE touches identity, validation precedes writes, provenance lands with the rule, and the pipeline ends in checks that can fail.","items":[{"id":"constraint","label":"Declare the uniqueness constraint on the stable key","why":"MERGE is not a substitute for a constraint, especially under concurrency"},{"id":"normalize","label":"Normalize rows and validate required fields","why":"a malformed row caught before the write never becomes a phantom entity"},{"id":"merge","label":"Idempotent MERGE around stable identity","why":"identity first: re-running the import must not duplicate business entities"},{"id":"rule","label":"Attach rule and provenance (owner · version · source)","why":"governed evidence means the rule's origin is itself queryable"},{"id":"validate","label":"Validate: duplicate keys, bounded paths, stale rule, denial case","why":"an import is governed when its failure cases are tested, not assumed"}],"correct":["constraint","normalize","merge","rule","validate"]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="order"><summary>Required practice · Order the governed import · static path</summary><p>Arrange the Juniper Vale synthetic CSV import so identity is protected before any write.</p><ol><li><b>Declare the uniqueness constraint on the stable key</b> — MERGE is not a substitute for a constraint, especially under concurrency</li><li><b>Normalize rows and validate required fields</b> — a malformed row caught before the write never becomes a phantom entity</li><li><b>Idempotent MERGE around stable identity</b> — identity first: re-running the import must not duplicate business entities</li><li><b>Attach rule and provenance (owner · version · source)</b> — governed evidence means the rule&#39;s origin is itself queryable</li><li><b>Validate: duplicate keys, bounded paths, stale rule, denial case</b> — an import is governed when its failure cases are tested, not assumed</li></ol><p>The uniqueness constraint exists before any MERGE touches identity, validation precedes writes, provenance lands with the rule, and the pipeline ends in checks that can fail.</p></details>
-</div><section class="step" data-diagram="0" data-step="3"><div class="tag">4 · Required</div><h2>Represent rules without pretending to enforce them</h2><p>A business rule can be a node or relationship when the system needs to traverse its owner, version, effective dates, exceptions, standards, or evidence. That makes the rule inspectable institutional knowledge. It does not make Neo4j a policy engine by default. Runtime authorization, approval, and legal interpretation stay in their owned enforcement layers. Model provenance and lifecycle explicitly: who supplied the rule, when it became effective, what supersedes it, and what evidence supports applicability. A rule without this context becomes a confident but stale edge.</p><div class="w5-lab" data-w5-lab><div class="ix-k">Required interaction · Decision register</div><fieldset><legend>The team proposes the direction <code>(Policy)-[:GOVERNS]-&gt;(Case)</code>, but the handover contains no representative queries and both directions read plausibly. What is the defensible status today?</legend><div class="w5-options" data-w5-options><label><input type="radio" name="w5-decision" value="lock"> <span>Lock it because every relationship needs a direction</span></label><label><input type="radio" name="w5-decision" value="defer"> <span>Defer with a query owner and a flip condition</span></label><label><input type="radio" name="w5-decision" value="outside"> <span>Keep all relationship direction outside Neo4j</span></label><label><input type="radio" name="w5-decision" value="accept"> <span>Accept it as harmless because traversal can be undirected</span></label></div></fieldset><div class="w5-actions"><button class="ix-btn" type="button" data-w5-check>Check decision</button><button class="ix-btn secondary" type="button" data-w5-reset hidden>Try again</button></div><p class="w5-status" data-w5-status role="status" aria-live="polite"></p><noscript><p class="w5-noscript">JavaScript is off. Record your choice and reasoning; the trainer can run the feedback check. The lesson and diagram key remain available.</p></noscript></div></section><section class="step" data-diagram="0" data-step="4"><div class="tag">5 · Required</div><h2>Treat compliance as governed evidence</h2><p>Compliance labels are not verdicts. Use the graph to connect a policy or control to its source, scope, owner, evidence, and review date. Keep unknown applicability visible. A relationship such as <code>SUPPORTS_CONTROL</code> should mean exactly what the team can prove, not “certifies compliance.” This week makes no certification claim. The graph can help a reviewer reconstruct why a control was considered and which artifact supports it; accountable stakeholders still determine applicability and acceptance.</p></section><section class="step" data-diagram="0" data-step="5"><div class="tag">6 · Required</div><h2>Lock or defer graph decisions explicitly</h2><p>Reuse ADR discipline here because the source curriculum assigns it to graph design. <strong>Lock</strong> stable identity, relationship meaning, time semantics, or a public interface when evidence is sufficient and downstream work depends on it. <strong>Defer</strong> when the necessary query, data profile, or owner decision is missing. A deferral needs the evidence gap, owner, review date, and flip condition. “We can change it later” is not a decision. The lab asks you to resist locking relationship direction before representative query evidence exists.</p></section>
-<div class="lesson-activity-host" data-activity="tradeoff" data-activity-id="w05d2-tradeoff">
-<script type="application/json">{"type":"tradeoff","title":"Lock or defer the relationship direction","intro":"The packet lacks the representative queries that would justify a direction. Choose the ADR disposition.","prompt":"What does the ADR record for the GOVERNS direction?","dims":["Evidence basis","Query-contract stability","Review cost"],"options":[{"label":"Lock it now by team taste","outcome":{"Evidence basis":"none — a guess wearing an ADR","Query-contract stability":"stable until the real queries arrive, then a breaking flip","Review cost":"low today, high at the forced migration"},"defensible":false,"why":"a locked decision without representative queries disguises a guess as governance"},{"label":"Defer with an owner and a flip condition","outcome":{"Evidence basis":"honest — the missing evidence is named","Query-contract stability":"consumers know the seam is provisional","Review cost":"one scheduled decision when queries exist"},"defensible":true,"why":"direction affects query readability and downstream contracts; defer with an owner and flip condition until the representative queries exist"},{"label":"Let each import choose per file","outcome":{"Evidence basis":"irrelevant — there is no decision","Query-contract stability":"every consumer handles both directions forever","Review cost":"permanent, paid by every query author"},"defensible":false,"why":"non-decisions are the most expensive kind: the inconsistency compounds in every traversal"}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="tradeoff"><summary>Required practice · Lock or defer the relationship direction · static path</summary><p>The packet lacks the representative queries that would justify a direction. Choose the ADR disposition.</p><p>What does the ADR record for the GOVERNS direction?</p><ul><li><b>Lock it now by team taste</b> — Evidence basis: none — a guess wearing an ADR; Query-contract stability: stable until the real queries arrive, then a breaking flip; Review cost: low today, high at the forced migration. a locked decision without representative queries disguises a guess as governance</li><li><b>Defer with an owner and a flip condition</b> — Evidence basis: honest — the missing evidence is named; Query-contract stability: consumers know the seam is provisional; Review cost: one scheduled decision when queries exist. direction affects query readability and downstream contracts; defer with an owner and flip condition until the representative queries exist</li><li><b>Let each import choose per file</b> — Evidence basis: irrelevant — there is no decision; Query-contract stability: every consumer handles both directions forever; Review cost: permanent, paid by every query author. non-decisions are the most expensive kind: the inconsistency compounds in every traversal</li></ul><p><b>Defensible choice:</b> Defer with an owner and a flip condition</p></details>
-</div><section class="step" data-diagram="0" data-step="6"><div class="tag">7 · Required</div><h2>Write an AI-native story for graph-backed behavior</h2><p>An AI-native story names the human outcome, the machine action, the evidence the machine may use, and the human control. Example: “As a case reviewer, I want the assistant to show the active exception path and source passage so I can approve or escalate with traceable evidence.” Acceptance criteria cover grounded success, no-match, conflicting versions, stale sources, denial, and latency/context limits. This preserves useful old Week 5 material in its source-assigned role: a behavior contract for GraphRAG, not a replacement arc about specification tooling.</p></section><section class="step" data-diagram="0" data-step="7"><div class="tag">8 · Required</div><h2>Workshop: prove the schema against questions</h2><p>Review the model with three artifacts side by side: the graph diagram, representative questions/Cypher, and the decision register. For each node and relationship, ask which question needs it. For each question, identify the integrity rule and expected result fixture. Remove entities that exist only because a source table had a column. Mark rules stored as evidence versus rules enforced elsewhere. Finish with one locked decision, one honest deferral, and acceptance cases another engineer can run against synthetic data.</p></section>
-<details class="deep" data-core="optional"><summary>Import hardening · optional depth</summary><p>Quarantine malformed rows; report counts by reason; use explicit transaction boundaries; preserve source IDs; re-run the fixture; assert identity and orphan checks. Performance tuning follows a correct import contract.</p><p>One way to set batch boundaries in Cypher (illustrative and inert; it must run as an auto-commit query, and Neo4j Browser needs the <code>:auto</code> prefix):</p><pre><code>LOAD CSV WITH HEADERS FROM 'file:///synthetic_cases.csv' AS row
-CALL (row) {
-  MERGE (c:Case {case_id: row.case_id})
-  MERGE (p:Policy {policy_id: row.policy_id})
-  MERGE (c)-[:CITES]-&gt;(p)
-} IN TRANSACTIONS OF 500 ROWS</code></pre><p>If a batch fails, only that batch rolls back: batches already committed stay in the graph, and by default (<code>ON ERROR FAIL</code>) the rest of the import stops. That is why the re-run must be safe on a half-loaded graph (<code>MERGE</code> on source IDs) and why the counts are checked after every run.</p></details>
-<details class="deep" data-core="optional"><summary>ADR fields for a graph decision · optional depth</summary><p>Decision, context, evidence, chosen semantics, rejected alternatives, consequences, owner, date, status, and flip condition. Supersede rather than erase history.</p></details>
-<details class="deep" data-core="optional"><summary>Acceptance pack · optional depth</summary><p>Include a normal path, no match, duplicate source row, stale version, conflicting rule, unauthorized operation, latency threshold, and maximum evidence/context size.</p></details>
-<section class="reading-sources" data-core="optional" aria-label="Sources and evidence"><h2>Sources &amp; evidence trail</h2><p>Optional first-party references; claims were checked 2026-10-14.</p><ul><li><a href="https://neo4j.com/docs/cypher-manual/current/patterns/variable-length-patterns/" target="_blank" rel="noopener">Neo4j — variable-length patterns</a></li><li><a href="https://neo4j.com/docs/cypher-manual/current/indexes/search-performance-indexes/overview/" target="_blank" rel="noopener">Neo4j — search-performance indexes</a></li><li><a href="https://neo4j.com/docs/cypher-manual/current/constraints/" target="_blank" rel="noopener">Neo4j — constraints</a></li><li><a href="https://neo4j.com/docs/cypher-manual/current/clauses/load-csv/" target="_blank" rel="noopener">Neo4j — LOAD CSV</a></li><li><a href="https://neo4j.com/docs/getting-started/data-modeling/tutorial-data-modeling/" target="_blank" rel="noopener">Neo4j — data modeling tutorial</a></li><li><a href="../../docs/research/w05/w05d2.md" target="_blank" rel="noopener">Research record — checked 2026-10-14</a></li></ul></section>
-</article><aside class="side"><div class="side-diagram"><div class="stage-title">Essential diagram · allow ~3 min</div><svg id="diagram" role="img" aria-label="Design a Governed Graph Schema and Import decision diagram"><title>Design a Governed Graph Schema and Import</title></svg><div class="stage-caption"></div><noscript><div class="diagram-fallback"><b>Diagram key:</b> Traverse only what the question needs → Indexes find; constraints protect → Build an idempotent import pipeline → Represent rules without pretending to enforce them → Treat compliance as governed evidence → Lock or defer graph decisions explicitly → Write an AI-native story for graph-backed behavior → Workshop: prove the schema against questions</div></noscript></div><div class="side-cards"><button class="activity-card" type="button" data-modal="deep-modal"><div class="ac-k">Evidence note</div><div class="ac-t">Evidence notes · schema, imports, and governance</div><div class="ac-meta">optional · dated sources</div></button><button class="activity-card accent" type="button" data-modal="quiz-modal"><div class="ac-k">Comprehension check</div><div class="ac-t">6 questions on today’s decisions</div><div class="ac-meta">~5 min · practice</div></button></div><div class="side-nav"><a class="snav-btn" href="../../index.html#curriculum">◂ Curriculum hub</a><button class="snav-btn goals" type="button" data-modal="goals-modal">Daily goals</button><a class="snav-btn snav-next"></a></div></aside></div></main>
-<footer class="foot">FDE program · Forward Deployed Engineer Program · Week 5 Day 2</footer>
-<div id="deep-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Evidence notes · schema, imports, and governance</h2><p>Open the optional depth blocks and dated research record from the reading. Product behavior is sourced to current first-party documentation. Experimental behavior, assumptions, and missing evidence stay labeled; this page makes no certification or deployment claim.</p></div></div>
-<div id="quiz-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><section id="quiz"></section><div class="modal-next"></div></div></div>
-<div id="goals-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Week 5 · Day 2 goals</h2><div class="ma-k">By the end of today you can</div><ul class="goals-list"><li>Bound variable-length traversal from a representative client question</li><li>Distinguish index performance from constraint integrity</li><li>Design an idempotent, provenance-preserving import</li><li>Use ADR lock/defer and AI-native acceptance criteria for graph behavior</li></ul><div class="ma-k">Repository-local deliverable</div><ul class="deliv-list check"><li>Create <code>graph/day2-schema-review.md</code> with questions, model, keys, and constraints</li><li>Add a synthetic import fixture and rerun validation plan</li><li>Record one locked ADR and one deferred decision with owner and flip condition</li><li>Write one graph-backed AI-native story with success, ambiguity, stale-evidence, and denial cases</li></ul><p class="goals-foot">Use synthetic data. No provisioning, cloud/account change, deployment, publication, external messaging, paid call, backend change, or real learner data is authorized.</p></div></div>
-<div id="code-modal" class="modal-overlay" hidden><div class="modal-card code-modal"><button class="modal-close" type="button" aria-label="Close code example">✕</button><h2>Governed import — inert Cypher</h2><p class="cv-cap">Synthetic LOAD CSV shape with constrained identity and post-load validation. The URL is illustrative and performs no request.</p><div class="cv" data-file="import.cypher" data-lang="sql"><pre class="cv-raw">// Synthetic path; use only an approved local fixture
-LOAD CSV WITH HEADERS FROM &#x27;file:///synthetic_cases.csv&#x27; AS row
-WITH row WHERE row.case_id IS NOT NULL AND row.policy_id IS NOT NULL
-MERGE (c:Case {case_id: row.case_id})
-MERGE (p:Policy {policy_id: row.policy_id})
-MERGE (c)-[r:CITES]-&gt;(p)
-SET r.source_id = row.source_id,
-    r.observed_at = datetime(row.observed_at);
+<body>
 
-MATCH (c:Case)
-WITH c.case_id AS key, count(*) AS n
-WHERE n &gt; 1
-RETURN key, n; // expected: zero rows</pre></div><p class="cv-foot">Read-only curriculum example · synthetic identifiers · no execution control</p></div></div>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/curriculum-week5.js?v=20261202-fix"></script>
-<script src="../../assets/js/roster.js?v=20260706"></script><script src="../../assets/js/progress.js?v=20260630-2"></script><script src="../../assets/js/day-summary.js?v=20260630-2"></script><script src="../../assets/js/auth.js?v=20261203-e"></script><script src="../../assets/js/diagram.js?v=20261014"></script><script src="../../assets/js/scrolly.js"></script><script src="../../assets/js/modals.js?v=20261014"></script><script src="../../assets/js/quiz.js?v=20261014"></script><script src="../../assets/js/codeviewer.js?v=20261014"></script><script src="../../assets/js/learning-chrome.js?v=20261014"></script><script src="../../assets/js/reading-coach.js?v=20261014"></script>
-</body></html>
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span>
+    <a class="topnav" href="../../index.html">Home</a>
+  </div>
+  <nav class="topbar-center">
+    <a class="topnav" href="../../atlas/">FDE Mindset Atlas</a>
+    <a class="topnav" href="../../client-delivery.html">Client Delivery</a>
+    <a class="topnav" href="../../gauntlet.html">AI Interview</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="progressbar"><i></i></span></div>
+</div>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="22 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 2 · Model it, then load it twice</span></div><div class="crumb-meta"><span class="crumb-pos">Day 22 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d1.html">◂ Day 1</a><a class="crumb-step crumb-next" rel="next" href="w05d3.html">Day 3 ▸</a></span></div></nav>
+
+<main class="lesson2">
+  <div class="reading2col">
+
+    <nav class="toc" aria-label="On this page"></nav>
+
+    <article class="reading-col">
+      <div class="lede">
+        <h1>Model it, then load it twice</h1>
+        <div class="meta">
+          <span><b>Week 5</b> · Day 2</span>
+          <span>Graphs that show their route</span>
+          <span class="core30-meta"><b>Core 30</b> · ~9 min read · 1 interaction · 5-Q check</span>
+        </div>
+        <p class="summary">Get your tickets signed, say your model out loud in the client’s words, give every node an id that can’t be copied, keep gaps and placeholders honest, and decide who may add a link.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: the case agent, due today, your tickets, signed today, and a small graph that loads the same way twice. About 3.5 hours of building, a build day.</p></aside>
+        <div class="ix-legend"></div>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Three rows in Harrowmere&rsquo;s parts list say TBD where a part&rsquo;s place should be. What goes wrong if you load TBD as a place?</p><details><summary>Check your answer</summary><p>TBD becomes one node, and the three parts look like neighbors. Draw no link for it, and mark the place as not on record.</p></details></section></noscript>
+      </div>
+
+      <section class="w1-core-brief step" aria-labelledby="w05d2-start"><h2 id="w05d2-start">Start here</h2><p>Fold your client lead’s answers into your tickets and send them to the week’s approver, whose sign-off by email is due today. Attach a drawing of your model to the graph ticket. If a criterion still waits on an answer, say so and keep the safe choice in it.</p><p>Then you design the smallest graph that answers your signed question and load it so that running the load again changes nothing. The examples stay in Ingrid’s repair shop, where a graph can go wrong in two quiet ways: copies, and links that aren’t real.</p><div class="sub-ref" data-core="optional"><p>The examples use these made-up Harrowmere records. The short name under each id is how the text reminds you which one it is. In an id, P is a part, T a train, F a fault, J a check, D a past repair and DOC a manual.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>HV-P-330</strong><br>the door control board</td><td>It holds the switch. None left.</td><td>Loaded twice with a different stock count. One version makes a copy.</td></tr><tr><td><strong>HV-DOC-7C-41</strong><br>page 41, revision C</td><td>The door light fault, in the manual for the first build of the Model 40.</td><td>Page 41 of the older manual. It must not overwrite the other page 41.</td></tr><tr><td><strong>HV-DOC-7D-41</strong><br>page 41, revision D</td><td>The same fault, in the manual for the second build. It names a different switch.</td><td>Page 41 of the newer manual, for a different switch.</td></tr><tr><td><strong>HV-P-601</strong><br>the cab heater</td><td>On the parts list, but the list doesn’t say where it sits.</td><td>Its place says TBD. A careless load gives it two neighbors it doesn’t have.</td></tr><tr><td><strong>HV-P-335</strong><br>the older control board</td><td>Three on the shelf. It has a loud buzzer inside its sound module.</td><td>A bulletin says it may stand in for the control board. Is that a link yet?</td></tr></tbody></table></div></div></section>
+      <section class="step" data-diagram="0" data-step="0">
+        <div class="tag">A model in words</div>
+        <h2>A model you can say out loud</h2>
+<p>The model comes from the question, not from the data. Ingrid’s parts list has 31 columns, and most of them don’t help a mechanic with a stuck door light. Say the answer in the shop’s words, and the model falls out of the sentences.</p><p>“This <strong>fault</strong> <em>points to</em> a <strong>part</strong>. The part <em>is behind</em> another part, so that one comes off first. A <strong>check</strong> <em>tests</em> it, <em>on this</em> <strong>page</strong>. The page is <em>in</em> a <strong>manual</strong> that <em>covers</em> this <strong>build</strong>.”</p><ul><li><strong>Things you pass through or arrive at become nodes:</strong> faults, parts, checks, pages, builds.</li><li><strong>Verbs become links with a direction:</strong> <code>POINTS_TO</code>, <code>BEHIND</code>, <code>TESTS</code>, <code>ON_PAGE</code>. Point them the way the sentence reads.</li><li><strong>Facts about one thing become properties:</strong> a stock count, the minutes a check takes.</li><li><strong>Facts about a connection go on the link:</strong> the figure where a page shows a part, or the builds a stand-in is approved for.</li></ul><p>Look for the word that hides two links. “The board goes with the operator” could mean it sits inside it, it’s behind it or it can replace it. Those are three links, and mixing them up sends someone to take off the wrong cover.</p><p>Test each node: does a question pass through it? If not, it’s a property, or it stays out. Paint color stays out. So does the name of whoever did each repair. Linking parts through a mechanic would make that person look like the cause of every fault they fixed, so Ingrid said no, and that went in the design as a rule.</p>
+      </section>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">One id, one node</div>
+        <h2>One id, one node</h2>
+<p>A graph is only as good as its ids. If the same board is in there twice, half its links hang off each copy and every path is quietly short.</p><p>Two rules and one index. Run these before the first load.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">CREATE CONSTRAINT part_id IF NOT EXISTS
+FOR (p:Part) REQUIRE p.id IS UNIQUE;
+CREATE CONSTRAINT page_id IF NOT EXISTS
+FOR (p:Page) REQUIRE p.id IS UNIQUE;
+CREATE INDEX part_name IF NOT EXISTS
+FOR (p:Part) ON (p.name);</pre><p>A constraint and an index do different jobs. An <strong>index</strong> helps find things fast and allows duplicates. A <strong>uniqueness constraint</strong> refuses a second node with the same id and brings its own index, so an id never needs both. Add a plain index for a property you search by that isn’t unique, such as a part’s name.</p><p>Copies are one mistake. The opposite is two things squeezed into one node. Both revisions of the door manual have a page 41. Merged on the page number, the second load overwrote the first, and one of the two switches vanished from the instructions. Build the id from everything that makes a page itself.</p><p>Manual and page number together make the id. The figure number goes on the link, since it belongs to this part on this page.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">UNWIND $pages AS row
+MATCH (manual:Manual {id: row.manual})
+MERGE (page:Page {id: row.manual + "-" + toString(row.number)})
+SET page.number = row.number, page.text = row.text
+MERGE (page)-[:IN]-&gt;(manual)
+WITH page, row
+UNWIND row.shows AS shown
+MATCH (part:Part {id: shown.part})
+MERGE (page)-[s:SHOWS]-&gt;(part)
+SET s.figure = shown.figure;</pre><p>Loaded twice, it leaves two pages, not one and not four. Use ids your client already uses, and settle any clash between two lists before you load. Neo4j can’t know that “door ctrl bd” and HV-P-330 are both the door control board.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+        <summary>Deeper: Worked example: MERGE on something that changes makes a second copy · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: MERGE on something that changes makes a second copy</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="MERGE (p:Part {id: $id, in_stock: $in_stock});" data-q="The parts list is loaded every night. Yesterday HV-P-330, the door control board, had one in stock. Tonight it has none. There’s no uniqueness rule yet. Nightly load: &amp;ldquo;Load HV-P-330, the door control board, again with its new stock count.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;Creates a second HV-P-330 beside the control board that’s there. Two nodes. The links hang off the old one, so a path from the new one finds nothing.&lt;/b&gt;&lt;br&gt;&lt;code&gt;MERGE&lt;/code&gt; matches the whole pattern you give it. Put only the id in the pattern and &lt;code&gt;SET&lt;/code&gt; the rest. Both were run. With the uniqueness rule in place, the first version stops with a &lt;code&gt;ConstraintError&lt;/code&gt; instead of making a copy, so create the rule before the first load."></div><p>The parts list is loaded every night. Yesterday HV-P-330, the door control board, had one in stock. Tonight it has none. There’s no uniqueness rule yet. <strong>Nightly load asks</strong> &ldquo;Load HV-P-330, the door control board, again with its new stock count.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MERGE (p:Part {id: $id, in_stock: $in_stock});</pre><ol><li><strong>Neo4j:</strong> Looks for a node with this id and zero in stock. There isn’t one.</li><li><strong>Neo4j:</strong> Creates a second HV-P-330 beside the control board that’s there. <em>(wrong)</em></li><li><strong>Result:</strong> Two nodes. The links hang off the old one, so a path from the new one finds nothing. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MERGE (p:Part {id: $id})
+SET p.in_stock = $in_stock;</pre><ol><li><strong>Neo4j:</strong> Finds the node by its id alone.</li><li><strong>Neo4j:</strong> Updates the stock count on it.</li><li><strong>Result:</strong> One node, none in stock, all its links still there.</li></ol><p><code>MERGE</code> matches the whole pattern you give it. Put only the id in the pattern and <code>SET</code> the rest. Both were run. With the uniqueness rule in place, the first version stops with a <code>ConstraintError</code> instead of making a copy, so create the rule before the first load.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">Honest gaps</div>
+        <h2>Keep the gaps honest</h2>
+<p>Client data has holes, and in a graph a hole can turn into a false link. In Ingrid’s list, three parts say TBD where their place should be. The side door’s place is blank for a different reason: it isn’t inside anything. One word means “we don’t know”, the other means “there isn’t one”.</p><ol class="w5-hops" data-scene="2"><li><button type="button" data-h="0"><b>TBD loaded as if it were a part</b><span>Now “TBD” contains three things, so the cab heater, the ramp motor and the luggage latch look like neighbors. Nobody ever recorded that.</span></button></li><li><button type="button" data-h="1"><b>The gap kept as a gap</b><span>The three parts exist, each one says its place isn’t on record, and no link joins them. The side door’s place is blank for another reason: it’s a top unit.</span></button></li></ol><p>The careful load. TBD and blank both draw no link, but only TBD marks the place as unknown.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">UNWIND $rows AS row
+MERGE (p:Part {id: row.id})
+SET p.name = row.name,
+    p.place_known = row.sits_in &lt;&gt; "TBD",
+    p.source = "maker's parts list", p.as_of = date($as_of)
+WITH p, row WHERE NOT row.sits_in IN ["TBD", ""]
+MATCH (unit:Part {id: row.sits_in})
+MERGE (unit)-[:CONTAINS]-&gt;(p);</pre><p>Every old system has a TBD: UNKNOWN, N/A, 0000, 1900-01-01. In a table it’s one odd cell. In a graph it becomes a hub, and everything with a gap looks related. Find the placeholders first and ask what each one means.</p><p>Now load twice and compare. In the check, both runs left 7 parts and 3 links.</p><p>The load reports what it left behind. <code>LOAD</code> is the query above.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def load(driver, rows: list[dict], as_of: str) -&gt; dict:
+    driver.execute_query(LOAD, rows=rows, as_of=as_of)
+    counted = driver.execute_query(
+        "MATCH (p:Part) OPTIONAL MATCH (p)-[c:CONTAINS]-&gt;() "
+        "RETURN count(DISTINCT p) AS parts, count(c) AS links", routing_="r")
+    return dict(counted.records[0])</pre><p>One hole is left. This load adds and updates, but it never removes. When the maker took the switch off the board in a later list, the graph kept the old link. Compare the two after each load, and let a person decide what a missing row means.</p><p>Links the graph still holds that the list no longer has.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def gone_links(driver, rows: list[dict]) -&gt; list[tuple[str, str]]:
+    listed = {(row["sits_in"], row["id"]) for row in rows}
+    found = driver.execute_query(
+        "MATCH (unit:Part)-[:CONTAINS]-&gt;(p:Part) RETURN unit.id AS unit, p.id AS part",
+        routing_="r").records
+    return sorted({(r["unit"], r["part"]) for r in found} - listed)</pre>
+      </section>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">What gets in</div>
+        <h2>What gets in, and who says so</h2>
+<p>The graph is a second copy of part of the truth, so decide what may enter it and from where.</p><ul><li><strong>The main database stays the source.</strong> Parts and stock are edited there, never in the graph. You can wipe the graph and load it again on any day.</li><li><strong>Each node says where it came from:</strong> <code>source</code> and <code>as_of</code>. A stale answer can then say how old it is.</li><li><strong>The app runs without it.</strong> If the graph is off, everything else works and its one question says it couldn’t be checked.</li></ul><p>Some links exist only in prose. A maker’s bulletin says the older control board, HV-P-335, may stand in for the current one, HV-P-330. A model can read bulletins and propose links. It also invents them, so what comes back is a suggestion.</p><p>The model proposes, code checks what can be checked, and a person decides.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from pydantic import BaseModel
+
+class ProposedSwap(BaseModel):
+    option: str
+    replaces: str
+    quote: str        # the words in the bulletin that say so
+
+class ProposedSwaps(BaseModel):
+    swaps: list[ProposedSwap]
+
+proposed = model.with_structured_output(ProposedSwaps).invoke(bulletin)
+to_review = [swap for swap in proposed.swaps
+             if {swap.option, swap.replaces} &lt;= known_ids and swap.quote in bulletin]</pre><p>In the scripted run the model proposed three. One named a part that doesn’t exist. One quoted words that weren’t in the bulletin. One passed both checks and went to the shop lead. Passing means the link is worth reading, not that it’s true. And where the data already has a column for each end, load it with plain Cypher and leave the model out.</p><p>Keep a short decision log, and mark what’s settled and what waits for proof.</p><p>Two lines of Harrowmere’s log.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">BEHIND points from a part to what must come off first.
+  Settled. The shop says it that way, and 3 test queries use it.
+Tools as nodes.
+  Waiting. No question passes through a tool yet. Add when one does.</pre><p>Don’t lock a direction no query has tested. Changing it is a one-line edit today and a full reload next month.</p>
+        <button class="code-cta" type="button" data-modal="code-w05d2" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· load_and_check.py</span></button>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: Hosted or on your own machine · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Hosted or on your own machine</h2>
+<p>You’re running the free Community edition in a container. A client going to production chooses between running Neo4j themselves and Aura, Neo4j’s hosted service, which runs on AWS, Azure and Google Cloud. Three questions decide it: who patches and backs it up, may this data leave the client’s own servers, and who needs separate permissions. You don’t need to set either up to write the paragraph that compares them. If your code reads its address and password from the environment, the choice can change later without a rewrite.</p>
+        </div>
+      </details>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 1.3: implement data validation and processing pipelines for FM consumption</h3><p>Task 1.3 asks you to check data before a model relies on it. Today's version: find placeholders, refuse duplicate ids, and prove a second load changes nothing. Today also touches task 1.4.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> AWS Glue Data Quality and the other services the exam names for checking data. Read task 1.3 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 3.2: integrating enterprise domain knowledge</h3><p>Section 3.2 covers bringing company data in. Today's version: the main system stays the source, and the copy says where each record came from and when.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> managed connectors for Gemini Enterprise and how they keep data in sync. Read section 3.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which noun did you want as a node that no question passes through?</li><li>What does your client’s data say when it means “we don’t know”?</li><li>If the graph were deleted tonight, what would you lose?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w05d2-project"><div class="tag">Your project, last step</div><h2 id="w05d2-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Say the answer to your graph question out loud, in your client’s words. Which nouns do you walk through, and which connection would your client refuse to have drawn?" data-a="Questions others have asked:&lt;br&gt;&amp;bull; Which id do your staff read out on the phone?&lt;br&gt;&amp;bull; What does your system put in a field when nobody knows the answer?&lt;br&gt;&amp;bull; Which two records might look related and aren’t?&lt;br&gt;&amp;bull; Is there a kind of connection we must never store?&lt;br&gt;&amp;bull; Should the graph be the main copy now? (Likely answer: “No.” Keep the source where it is.)"></div><p>Reading’s done. On your fork:</p><ol><li>Send last week’s case agent today, Tuesday, January 5. If it isn’t finished, say what works and what doesn’t.</li><li>Email your tickets to Mira Kowalski, the claims architect, today, with your model on one page: nodes, links with directions, ids, and what stays out and why.</li><li>Search your client’s data for placeholders and empty fields. Write down what each one means.</li><li>Create the constraints, then the load. Run it twice and compare the counts.</li><li>List what the graph still holds that the source no longer does.</li><li>Switch Neo4j off and run your whole test suite.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my graph model and load code. For every MERGE, tell me what happens if one property changes between runs, and whether two different things could share the id. List every value in the source data that could be a placeholder and show me what my load does with it. Name any node no question passes through, and any link that connects or implies something about people. Don't change my code.</pre>
+      </section>
+
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
+        <ul>
+          <li><a href="https://neo4j.com/docs/getting-started/data-modeling/tutorial-data-modeling/" target="_blank" rel="noopener">Neo4j docs, Data modeling</a>: from a question to nodes and links.</li>
+          <li><a href="https://neo4j.com/docs/cypher-manual/current/constraints/" target="_blank" rel="noopener">Neo4j docs, Constraints</a>: one id, one node.</li>
+          <li><a href="https://neo4j.com/docs/cypher-manual/current/indexes/search-performance-indexes/overview/" target="_blank" rel="noopener">Neo4j docs, Search-performance indexes</a>: what an index does that a constraint doesn&rsquo;t.</li>
+          <li><a href="https://neo4j.com/docs/cypher-manual/current/clauses/load-csv/" target="_blank" rel="noopener">Neo4j docs, LOAD CSV</a>: another way to load a file.</li>
+          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html" target="_blank" rel="noopener">neo4j-graphrag docs, Knowledge graph builder</a>: having a model propose links from text.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
+        </ul>
+      </section>
+
+    </article>
+
+    <aside class="side">
+      <div class="side-diagram">
+        <div class="stage-title">Live diagram</div>
+        <svg id="diagram"></svg>
+        <div class="stage-caption"></div>
+      </div>
+
+      <div class="side-cards">
+        <button class="activity-card accent" type="button" data-modal="quiz-modal">
+          <div class="ac-k">✓ Comprehension check</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
+          <div class="ac-meta">~5 min · practice, not graded</div>
+        </button>
+      </div>
+
+      <div class="side-nav">
+        <a class="snav-btn" href="../../index.html">◂ Back to Program</a>
+        <button class="snav-btn goals" type="button" data-modal="goals-modal">◎ Daily goals</button>
+        <a class="snav-btn snav-next"></a>
+      </div>
+    </aside>
+
+  </div>
+</main>
+
+<footer class="foot">FDE program · Forward Deployed Engineer Program · Week 5 Day 2</footer>
+
+<!-- quiz modal -->
+<div id="quiz-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <section id="quiz"></section>
+    <div class="modal-next"></div>
+  </div>
+</div>
+
+<!-- daily goals + deliverable modal -->
+<div id="goals-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <h2>Day 2: goals and deliverable</h2>
+    <div class="ma-k">By the end of today you can</div>
+    <ul class="goals-list">
+      <li>Turn one question into the smallest set of nodes and links that answers it</li>
+      <li>Tell an index from a uniqueness constraint, and build an id that can't collide</li>
+      <li>Load the same data twice with no change, and list what should no longer be there</li>
+      <li>Keep placeholders and gaps from becoming false links</li>
+      <li>Say who may add a link, and what stays in the main database</li>
+    </ul>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
+    <ul class="deliv-list check">
+      <li>Signed tickets, with a one-page model: ids, directions and what stays out.</li>
+      <li>Constraints first, then a load that gives the same counts twice.</li>
+      <li>A list of placeholders and missing records, and what the load does with each.</li>
+      <li>The full test suite passing with Neo4j switched off.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- read-only code popup (w05d2) -->
+<div id="code-w05d2" class="modal-overlay" hidden>
+  <div class="modal-card code-modal">
+    <button class="modal-close" type="button" aria-label="Close code example">✕</button>
+    <h2>Load, compare, and check what a model proposes</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s load report, the check for links the source no longer has, and the check on proposed links, in one file.</p>
+    <div class="cv" data-file="load_and_check.py" data-lang="python"><pre class="cv-raw"># Synthetic Harrowmere Valley Rail: a made-up railroad, no real records.
+# session is an open Neo4j session, and LOAD is the careful load query from the lesson.
+def load(driver, rows: list[dict], as_of: str) -&gt; dict:
+    driver.execute_query(LOAD, rows=rows, as_of=as_of)
+    counted = driver.execute_query(
+        "MATCH (p:Part) OPTIONAL MATCH (p)-[c:CONTAINS]-&gt;() "
+        "RETURN count(DISTINCT p) AS parts, count(c) AS links", routing_="r")
+    return dict(counted.records[0])
+
+def gone_links(driver, rows: list[dict]) -&gt; list[tuple[str, str]]:
+    listed = {(row["sits_in"], row["id"]) for row in rows}
+    found = driver.execute_query(
+        "MATCH (unit:Part)-[:CONTAINS]-&gt;(p:Part) RETURN unit.id AS unit, p.id AS part",
+        routing_="r").records
+    return sorted({(r["unit"], r["part"]) for r in found} - listed)
+
+from pydantic import BaseModel
+
+class ProposedSwap(BaseModel):
+    option: str
+    replaces: str
+    quote: str        # the words in the bulletin that say so
+
+class ProposedSwaps(BaseModel):
+    swaps: list[ProposedSwap]
+
+proposed = model.with_structured_output(ProposedSwaps).invoke(bulletin)
+to_review = [swap for swap in proposed.swaps
+             if {swap.option, swap.replaces} &lt;= known_ids and swap.quote in bulletin]</pre></div>
+    <p class="cv-foot">Harrowmere Valley Rail and its records are made up. Every sample here ran against Neo4j 2026.11.0 on one machine.</p>
+  </div>
+</div>
+
+<script>
+window.FDE_NEXT = {"label":"Day 3 · Follow every branch, and know where each one ends →","href":"w05d3.html"};
+window.DIAGRAM = {
+  "title": "Week 5 · From a list to a graph you can trust",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "A model you can say out loud",
+      "detail": "Say the answer in the client's words. The nouns you pass through are nodes, the verbs are links."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "One id, one node",
+      "detail": "Match on the id alone and set the rest. The rule refuses a second copy."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "Keep the gaps honest",
+      "detail": "TBD is a gap, not a part. Load twice and the counts match."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "What gets in, and who says so",
+      "detail": "The main database stays the source. A link a model proposes waits for a person."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: find the placeholders, set the rule, load twice."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
+  ],
+  "captions": [
+    "Say the answer in the client's words. The nouns you pass through are nodes, the verbs are links.",
+    "Match on the id alone and set the rest. The rule refuses a second copy.",
+    "TBD is a gap, not a part. Load twice and the counts match.",
+    "The main database stays the source. A link a model proposes waits for a person.",
+    "Your turn: find the placeholders, set the rule, load twice."
+  ]
+};
+
+window.QUIZ = {
+  "id": "w05-d2",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "A library wants to answer “which branches could be hit by water damage from this pipe?” Which of these belongs in the graph as a node?",
+      "options": [
+        "The number of books on each branch’s shelves",
+        "Each valve the water passes through",
+        "The date each valve was last inspected",
+        "The pipe’s material and width"
+      ],
+      "answer": 1,
+      "explain": "The path passes through valves, so they’re nodes. The others are facts nobody walks through, so they’re properties or stay out."
+    },
+    {
+      "type": "scq",
+      "stem": "What does a uniqueness constraint do that an index alone doesn’t?",
+      "options": [
+        "It makes a lookup by id fast on a large graph",
+        "It merges duplicates that are already in the graph",
+        "It stops a load that leaves out a property",
+        "It refuses a second node with the same id"
+      ],
+      "answer": 3,
+      "explain": "Both speed up lookups, since the constraint brings an index. Only the constraint refuses a duplicate. It won’t clean up ones that already exist."
+    },
+    {
+      "type": "scq",
+      "stem": "A farm co-op’s animal records use “0000” when the parent animal isn’t known. You load parents as nodes. What goes wrong?",
+      "options": [
+        "Every animal with an unknown parent looks like a sibling",
+        "The load stops, because 0000 breaks the uniqueness rule",
+        "Those animals are left out, so herd counts come up short",
+        "Nothing, since no real animal has the id 0000"
+      ],
+      "answer": 0,
+      "explain": "The placeholder becomes one shared parent. Keep “parent not on record” as a property and draw no link."
+    },
+    {
+      "type": "scq",
+      "stem": "A model reads delivery emails and proposes 200 supplier links. All 200 name real suppliers. What’s the right next step?",
+      "options": [
+        "Load them, since every supplier was matched to a real record",
+        "Drop them, since links a model proposed can’t be checked",
+        "Check each quote against its email, then have a person approve",
+        "Ask a second model to confirm each one, then load those it agrees with"
+      ],
+      "answer": 2,
+      "explain": "Real names at both ends don’t make the link true. The quote gives a person something to check quickly."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up seed library loads its catalog every night. Some rows list the supplier as 'N/A'. Staff notice that unrelated seeds are reported as coming from the same supplier. What should the pipeline do?",
+      "options": [
+        "Treat 'N/A' as missing before loading, and keep that on the record",
+        "Tell the model to ignore any supplier whose name looks like a placeholder",
+        "Load 'N/A' as a supplier and hide it from the screens staff use",
+        "Leave out every seed that has no supplier, so the links stay clean"
+      ],
+      "answer": 0,
+      "explain": "The placeholder is a gap in the data. Catch it in validation and say the supplier isn't on record. Hiding it on screen leaves the false link in place."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up theater copies its props list into a store its agent reads. The agent says a sword is on a shelf it left last week. What helps most?",
+      "options": [
+        "Store a load date on each record, refresh on a schedule, and show the date in answers",
+        "Tell the agent to warn staff that any answer about a prop could be out of date",
+        "Let the agent correct the props list whenever someone says a prop has moved",
+        "Refresh the copy once more now and check where the sword is now"
+      ],
+      "answer": 0,
+      "explain": "A copy is always a little behind. A date on each record and a regular refresh make the gap small and visible."
+    }
+  ]
+};
+</script>
+<script src="../../assets/js/roster.js?v=20260706"></script>
+<script src="../../assets/js/progress.js?v=20260630-2"></script>
+<script src="../../assets/js/day-summary.js?v=20260630-2"></script>
+<script src="../../assets/js/auth.js?v=20261203-e"></script>
+<script src="../../assets/js/diagram.js?v=20260630-3"></script>
+<script src="../../assets/js/scrolly.js"></script>
+<script src="../../assets/js/modals.js?v=20260924-w3"></script>
+<script src="../../assets/js/quiz.js?v=20260630-3"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
+<script src="../../assets/js/glossary.js?v=20260730-g4"></script>
+<script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
+<script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
+<script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
+</body>
+</html>

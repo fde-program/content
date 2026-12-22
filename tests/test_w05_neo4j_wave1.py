@@ -1,8 +1,13 @@
-"""Priority 1 Wave 1 contract for the source-authoritative Neo4j Week 5."""
+"""Contract for the Neo4j Week 5 pages.
+
+Dec 22: Week 5 moved to the approved draft (practice client Harrowmere Valley Rail), as Weeks 3 and 4 did. The page
+contracts below read the new days: Core 30 is measured with tests/core30.py, the one the live weeks use. The old
+decision labs and their script (assets/js/curriculum-week5.js) keep their own checks, though no page mounts them now.
+The two Archify figures left with the old Days 3 and 4; their provenance record stays in docs/research/w05.
+"""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import html
 import re
@@ -10,37 +15,28 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 try:
-    from test_curriculum_currency import Element, ParsedPage
+    from test_curriculum_currency import ParsedPage
 except ModuleNotFoundError:  # direct module execution from the repository root
-    from tests.test_curriculum_currency import Element, ParsedPage
+    from tests.test_curriculum_currency import ParsedPage
+try:
+    import core30
+except ModuleNotFoundError:
+    from tests import core30
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = sorted((ROOT / "weeks" / "w05").glob("w05d*.html"))
-WORD_BUDGET = 1800
-WPM = 150
-EXCLUDED_TAGS = {"pre", "script", "button", "svg", "noscript"}
-EXCLUDED_CLASSES = {"reading-sources", "w5-lab"}
-EXPECTED_SECTIONS = {"w05d1": 8, "w05d2": 8, "w05d3": 7, "w05d4": 8, "w05d5": 5}
+EXPECTED_SECTIONS = {"w05d1": 10, "w05d2": 8, "w05d3": 9, "w05d4": 8, "w05d5": 8}
 EXPECTED_TITLES = {
-    "w05d1": "Model the Client Domain as a Property Graph",
-    "w05d2": "Design a Governed Graph Schema and Import",
-    "w05d3": "Construct a Knowledge Graph and Choose a Retriever",
-    "w05d4": "Engineer Production Context with Graph and Vector Retrieval",
-    "w05d5": "Review the Graph Model and Defend the GraphRAG Service",
+    "w05d1": "What hangs together, and who needs to know",
+    "w05d2": "Model it, then load it twice",
+    "w05d3": "Follow every branch, and know where each one ends",
+    "w05d4": "What\u2019s allowed, what we did before, and an agent that asks",
+    "w05d5": "Prove it, defend it, close it out",
 }
-ARCHIFY_ROUTES = {"w05d3", "w05d4"}
-ARCHIFY_MANIFEST = ROOT / "docs" / "research" / "w05" / "archify-provenance.json"
-ARCHIFY_FORBIDDEN = re.compile(
-    r"<script|foreignObject|<image|<(?:iframe|object|embed)|"
-    r"\s+on[a-z0-9_-]+\s*=|@import|@font-face|JetBrains|"
-    r"(?:href|src)\s*=|url\s*\(\s*[\"']?(?:https?:|//|data:)",
-    re.I,
-)
 
 
 def node_json(source: str) -> dict:
@@ -50,37 +46,8 @@ def node_json(source: str) -> dict:
     return json.loads(result.stdout)
 
 
-def classes(element: Element) -> set[str]:
-    return set((element.attrs.get("class") or "").split())
-
-
-def optional(element: Element) -> bool:
-    return (
-        element.tag in EXCLUDED_TAGS
-        or bool(classes(element) & EXCLUDED_CLASSES)
-        or element.attrs.get("data-core") == "optional"
-        # Required practices (and their static fallbacks) are budgeted as
-        # interaction minutes, not reading words.
-        or "data-core-interaction" in element.attrs
-    )
-
-
-def required_words(article: Element) -> int:
-    text: list[str] = []
-
-    def walk(node: Element) -> None:
-        for child in node.children:
-            if isinstance(child, str):
-                text.append(child)
-            elif not optional(child):
-                walk(child)
-
-    walk(article)
-    return len(re.findall(r"[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*", " ".join(text)))
-
-
-def text_of(element: Element) -> str:
-    return " ".join(element.text().split())
+def text_of_label(article) -> str:
+    return core30.label_for(article, "aws")
 
 
 def find_chrome() -> str | None:
@@ -116,11 +83,11 @@ class Week5Neo4jWave1Tests(unittest.TestCase):
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
         required_terms = {
-            "w05d1": ["property graph", "MATCH", "CREATE", "MERGE", "Docker", "Browser", "decision point"],
-            "w05d2": ["Variable-length", "Indexes", "constraints", "LOAD CSV", "Compliance", "Lock", "AI-native story"],
-            "w05d3": ["GraphRAG", "SimpleKGPipeline", "experimental", "VectorRetriever", "VectorCypherRetriever", "Text2CypherRetriever"],
-            "w05d4": ["institutional memory", "Chroma", "LangGraph", "Evaluate grounding", "performance", "MCP", "topology"],
-            "w05d5": ["Assessment", "executive", "technical-team", "MCP", "Text2Cypher", "feedback"],
+            "w05d1": ["Harrowmere Valley Rail", "Neo4j", "Docker", "MATCH", "SQL"],
+            "w05d2": ["MERGE", "constraint", "one node", "quote"],
+            "w05d3": ["VectorCypherRetriever", "branch", "ends"],
+            "w05d4": ["create_agent", "read-only", "not checked"],
+            "w05d5": ["exact", "pull request", "close-out"],
         }
         routes = {path.stem: path.as_uri() for path in PAGES}
         harness_script = r"""
@@ -173,43 +140,30 @@ load(Object.entries(routes), 0);
 
     def test_each_day_meets_core30_pacing_and_optional_depth_contract(self) -> None:
         for path in PAGES:
-            page = ParsedPage(path)
-            article = page.root.find_all("article", "reading-col")[0]
-            words = required_words(article)
-            metas = page.root.find_all("span", "core30-meta")
+            article = core30.reading_article(core30.parse(path))
+            words = core30.required_words(article, None)
             with self.subTest(route=path.stem, words=words):
                 self.assertGreater(words, 450)
-                self.assertLessEqual(words, WORD_BUDGET)
-                self.assertEqual(1, len(metas))
-                meta = text_of(metas[0])
-                advertised = re.search(r"~(\d+) min read", meta)
-                total = re.search(r"~(\d+) min required", meta)
-                self.assertIsNotNone(advertised)
-                self.assertIsNotNone(total)
-                self.assertEqual(round(words / WPM), int(advertised.group(1)))
-                # 2026-10-30 correction: the decision lab plus two shipped
-                # lesson activities (4 min each) are required practice.
-                self.assertEqual(round(words / WPM) + 3 + 6 + 5 + 8, int(total.group(1)))
-                self.assertLessEqual(int(total.group(1)), 30)
-                self.assertIn("3 min diagram", meta)
-                self.assertIn("3 interactions", meta)
-                self.assertIn("6-Q check", meta)
-                self.assertLessEqual(int(total.group(1)), 30)
+                self.assertLessEqual(words, core30.WORD_BUDGET)
+                self.assertEqual(1, len(core30.labels(article)))
+                self.assertEqual(
+                    f"Core 30 \u00b7 ~{round(words / core30.WPM)} min read \u00b7 1 interaction \u00b7 5-Q check",
+                    text_of_label(article),
+                )
+                required = [n for n in core30.required_nodes(article, None) if "data-core-interaction" in n.attrs]
+                self.assertEqual(1, len(required), "one required interaction a day")
 
-                labs = article.find_all("div", "w5-lab")
-                self.assertEqual(1, len(labs))
-                self.assertIsNone(labs[0].attrs.get("data-core"), "interaction must remain required")
-                deep = article.find_all("details", "deep")
-                self.assertGreaterEqual(len(deep), 3)
+                page = ParsedPage(path).root.find_all("article", "reading-col")[0]
+                deep = page.find_all("details", "deep")
+                self.assertGreaterEqual(len(deep), 2)
                 self.assertTrue(all(d.attrs.get("data-core") == "optional" for d in deep))
-                sources = article.find_all("section", "reading-sources")
+                sources = page.find_all("section", "reading-sources")
                 self.assertEqual(1, len(sources))
                 self.assertEqual("optional", sources[0].attrs.get("data-core"))
 
-    def test_diagrams_and_checks_match_each_static_route(self) -> None:
+    def test_the_old_script_keeps_its_checks_well_formed(self) -> None:
         for lesson_id, cfg in self.config.items():
             with self.subTest(route=lesson_id):
-                self.assertEqual(EXPECTED_SECTIONS[lesson_id], cfg["captionCount"])
                 self.assertGreaterEqual(cfg["nodeCount"], 7)
                 self.assertEqual(6, len(cfg["checks"]))
                 for question in cfg["checks"]:
@@ -222,34 +176,23 @@ load(Object.entries(routes), 0);
         }
         self.assertEqual({0, 1, 2, 3}, answer_positions)
 
-    def test_decision_labs_keep_stable_nonleaking_answer_mapping(self) -> None:
+    def test_the_old_decision_labs_keep_their_answers_and_no_page_mounts_them(self) -> None:
         expected_answers = {
             "w05d1": "relationship", "w05d2": "defer", "w05d3": "vector-cypher",
             "w05d4": "hybrid", "w05d5": "block",
         }
         for path in PAGES:
-            page = ParsedPage(path)
-            lab = page.root.find_all("div", "w5-lab")[0]
-            radios = lab.find_all("input")
-            values = [radio.attrs.get("value") for radio in radios]
+            source = path.read_text(encoding="utf-8")
             with self.subTest(route=path.stem):
-                self.assertEqual(4, len(values))
-                self.assertEqual(4, len(set(values)))
-                self.assertFalse(
-                    any("data-correct" in node.attrs for node in lab.find_all())
-                )
-                correct = expected_answers[path.stem]
-                self.assertIn(correct, values)
-                for value in values:
+                self.assertNotIn("data-w5-lab", source)
+                self.assertNotIn("curriculum-week5.js", source)
+                for value in expected_answers.values():
                     result = node_json(
                         "const w=require('./assets/js/curriculum-week5.js');"
                         f"console.log(JSON.stringify(w.assess({json.dumps(path.stem)},{json.dumps(value)})));"
                     )
-                    self.assertEqual(value == correct, result["correct"])
+                    self.assertEqual(value == expected_answers[path.stem], result["correct"])
                     self.assertTrue(result["message"])
-                status = lab.find_all("p", "w5-status")[0]
-                self.assertEqual("status", status.attrs.get("role"))
-                self.assertEqual("polite", status.attrs.get("aria-live"))
 
     def test_code_examples_are_inert_synthetic_and_accessible(self) -> None:
         forbidden = re.compile(r"boto3|requests\.|urllib|os\.environ|AWS_(?:SECRET|ACCESS)|neo4j\+s?://", re.I)
@@ -264,83 +207,16 @@ load(Object.entries(routes), 0);
                 code = raws[0].text()
                 self.assertIn("Synthetic", code)
                 self.assertIsNone(forbidden.search(code))
+                compile(code, path.stem, "exec")
                 self.assertEqual(1, sum("codeviewer.js" in (s.attrs.get("src") or "") for s in page.root.find_all("script")))
 
-    def test_archify_svgs_match_provenance_and_safe_import_contract(self) -> None:
-        manifest = json.loads(ARCHIFY_MANIFEST.read_text(encoding="utf-8"))
-        self.assertEqual("v3.0.1", manifest["source"]["version"])
-        self.assertEqual(
-            "2ab3cae7ac2c2a55d7386ca789d03c4fcd31816c",
-            manifest["source"]["commit"],
-        )
-        self.assertEqual(
-            "266e2da15149921f0a95aa52e4a1837240ca9d171be8bd041553642fb1ba925c",
-            manifest["tooling"]["sanitizerSha256"],
-        )
-        self.assertEqual(ARCHIFY_ROUTES, set(manifest["diagrams"]))
-
-        for lesson_id in ARCHIFY_ROUTES:
-            path = ROOT / "weeks" / "w05" / f"{lesson_id}.html"
-            source = path.read_text(encoding="utf-8")
-            matches = re.findall(
-                r'(<svg\b(?=[^>]*class="fde-archify")[\s\S]*?</svg>\n)', source
-            )
-            with self.subTest(route=lesson_id):
-                self.assertEqual(1, len(matches))
-                svg_bytes = matches[0].encode("utf-8")
-                evidence = manifest["diagrams"][lesson_id]
-                self.assertEqual(evidence["sanitizedBytes"], len(svg_bytes))
-                self.assertEqual(
-                    evidence["sanitizedSha256"], hashlib.sha256(svg_bytes).hexdigest()
-                )
-                self.assertIsNone(ARCHIFY_FORBIDDEN.search(matches[0]))
-
-                root = ET.fromstring(matches[0])
-                ids = [node.get("id") for node in root.iter() if node.get("id")]
+    def test_pages_ship_no_hand_drawn_figures_and_no_duplicate_ids(self) -> None:
+        for path in PAGES:
+            root = ParsedPage(path).root
+            ids = [node.attrs["id"] for node in root.find_all() if node.attrs.get("id")]
+            with self.subTest(route=path.stem):
+                self.assertEqual([], root.find_all("svg", "fde-archify"))
                 self.assertEqual(len(ids), len(set(ids)))
-                self.assertEqual("img", root.get("role"))
-                self.assertEqual("0", root.get("tabindex"))
-                labels = (root.get("aria-labelledby") or "").split()
-                self.assertEqual(2, len(labels))
-                self.assertTrue(all(label in ids for label in labels))
-                title = next(
-                    node for node in root if node.tag.rsplit("}", 1)[-1] == "title"
-                )
-                desc = next(
-                    node for node in root if node.tag.rsplit("}", 1)[-1] == "desc"
-                )
-                self.assertEqual(evidence["title"], (title.text or "").strip())
-                self.assertTrue((desc.text or "").strip())
-                focus_order = [
-                    (node.get("aria-label") or "").split(",", 1)[0]
-                    for node in root.iter()
-                    if node.get("role") == "group" and node.get("tabindex") == "0"
-                ]
-                expected_order = {
-                    "w05d3": ["Documents", "LLM Extract", "Schema Gate", "Neo4j Graph", "Retriever"],
-                    "w05d4": ["Question", "Chroma", "Neo4j", "Context Pack", "Grounding Gate", "Agent"],
-                }
-                self.assertEqual(expected_order[lesson_id], focus_order)
-
-                page = ParsedPage(path)
-                all_ids = [
-                    node.attrs["id"] for node in page.root.find_all() if node.attrs.get("id")
-                ]
-                self.assertEqual(len(all_ids), len(set(all_ids)))
-                figures = page.root.find_all("figure", "fde-diagram")
-                self.assertEqual(1, len(figures))
-                self.assertTrue(text_of(figures[0].find_all("figcaption")[0]))
-                self.assertFalse(
-                    any(
-                        "archify" in (script.attrs.get("src") or "").casefold()
-                        for script in page.root.find_all("script")
-                    )
-                )
-
-        non_archify = set(EXPECTED_TITLES) - ARCHIFY_ROUTES
-        for lesson_id in non_archify:
-            page = ParsedPage(ROOT / "weeks" / "w05" / f"{lesson_id}.html")
-            self.assertEqual([], page.root.find_all("svg", "fde-archify"))
 
     def test_browser_renders_week5_across_hub_trainer_and_delivery_surfaces(self) -> None:
         chrome = find_chrome()
@@ -410,11 +286,11 @@ load(Object.keys(pages), 0);
         self.assertEqual(title, rendered["hub"]["title"])
         self.assertEqual(
             [
-                "Property-graph domain model",
-                "Governed graph schema",
-                "GraphRAG construction",
-                "Production context engineering",
-                "GraphRAG model review",
+                "What hangs together, and who needs to know",
+                "Model it, then load it twice",
+                "Follow every branch, and know where each one ends",
+                "What's allowed, what we did before, and an agent that asks",
+                "Prove it, defend it, close it out",
             ],
             [day["title"] for day in rendered["hub"]["days"]],
         )
@@ -501,7 +377,6 @@ load(Object.entries(pages), 0);
         self.assertEqual(0, result.returncode, result.stderr[-1000:])
         self.assertIn(EXPECTED_TITLES["w05d3"], result.stdout)
         self.assertRegex(result.stdout, r'class="[^"]*d-node')
-        self.assertIn('data-w5-lab=""', result.stdout)
 
         with tempfile.TemporaryDirectory() as profile:
             nojs = subprocess.run(
@@ -510,10 +385,6 @@ load(Object.entries(pages), 0);
             )
         self.assertEqual(0, nojs.returncode, nojs.stderr[-1000:])
         self.assertIn(EXPECTED_TITLES["w05d3"], nojs.stdout)
-        self.assertIn("Diagram key:", nojs.stdout)
-        self.assertIn("GraphRAG construction from reviewed sources", nojs.stdout)
-        self.assertIn('class="fde-archify"', nojs.stdout)
-        self.assertIn("JavaScript is off. Record your choice", nojs.stdout)
         self.assertNotIn("JavaScript is required for this lesson", nojs.stdout)
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -559,24 +430,16 @@ function run(i) {
     d.documentElement.setAttribute('data-theme','dark');
     const dark = getComputedStyle(d.documentElement).getPropertyValue('--bg').trim();
     const article = d.querySelector('.reading-col'), side = d.querySelector('.side');
-    const input = d.querySelector('[data-w5-lab] input'), check = d.querySelector('[data-w5-check]');
-    const diagram = d.querySelector('.fde-archify'), viewport = d.querySelector('.fde-diagram-viewport');
-    diagram.focus();
-    const diagramFocusWorks = d.activeElement === diagram;
+    const input = d.querySelector('.code-cta');
     input.focus();
     const ar = article.getBoundingClientRect(), sr = side.getBoundingClientRect();
-    const vr = viewport.getBoundingClientRect();
     const motionProbe = d.querySelector('.step');
     out[widths[i]] = {
       overflow: d.documentElement.scrollWidth > d.documentElement.clientWidth + 1,
       articleVisible: ar.width >= 250 && ar.left >= -1 && ar.right <= widths[i] + 1,
       overlaps: overlap(ar,sr),
       focusWorks: d.activeElement === input,
-      diagramFocusWorks,
-      diagramContained: vr.left >= ar.left - 10 && vr.right <= ar.right + 10,
-      narrowDiagramScrolls: widths[i] > 560 || viewport.scrollWidth > viewport.clientWidth,
-      gridHasNoFill: getComputedStyle(diagram.querySelector('.c-grid')).fill === 'none',
-      semanticControls: input.tagName === 'INPUT' && check.tagName === 'BUTTON' && input.tabIndex === 0 && check.tabIndex === 0,
+      semanticControls: input.tagName === 'BUTTON' && input.tabIndex === 0,
       themeDiffers: light && dark && light !== dark,
       reduced: w.matchMedia('(prefers-reduced-motion: reduce)').matches,
       transitionMs: parseFloat(getComputedStyle(motionProbe).transitionDuration) * 1000
@@ -615,10 +478,6 @@ run(0);
                 self.assertTrue(row["articleVisible"])
                 self.assertFalse(row["overlaps"])
                 self.assertTrue(row["focusWorks"])
-                self.assertTrue(row["diagramFocusWorks"])
-                self.assertTrue(row["diagramContained"])
-                self.assertTrue(row["narrowDiagramScrolls"])
-                self.assertTrue(row["gridHasNoFill"])
                 self.assertTrue(row["semanticControls"])
                 self.assertTrue(row["themeDiffers"])
                 self.assertTrue(row["reduced"])

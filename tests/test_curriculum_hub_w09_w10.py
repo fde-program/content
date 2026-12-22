@@ -335,7 +335,7 @@ document.body.appendChild(frame);
         self.assertTrue(states["back"]["calendarHidden"])
 
         self.assertEqual(states["week5"]["model"], "ltm-2567")
-        self.assertEqual(states["week5"]["h1"], "Model the Client Domain as a Property Graph")
+        self.assertEqual(states["week5"]["h1"], "What hangs together, and who needs to know")
         self.assertIn("batch=2567", states["week5"]["hubBack"])
         self.assertEqual(states["week6"]["model"], "ltm-2567")
         self.assertEqual(states["week6"]["stored"], "2567", "deep link must beat stale storage")

@@ -4,54 +4,403 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w05d5">
-<meta name="fde-concepts" content="graph-model-review,graphrag-delivery,executive-readout,technical-session,mcp-retro,text2cypher-quality,weekly-feedback">
-<title>W5·D5 — Review the Graph Model and Defend the GraphRAG Service | FDE program</title>
+<meta name="fde-concepts" content="graph-model-review,executive-readout,technical-session,grounding-evaluation">
+<title>W5·D5 · Prove it, defend it, close it out | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <script src="../../assets/js/theme.js"></script>
 </head>
-<body data-lesson="w05d5">
-<div class="topbar"><div class="topbar-left"><span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span><a class="topnav" href="../../index.html">Home</a></div><nav class="topbar-center" aria-label="Program"><a class="topnav" href="../../atlas/">FDE Mindset Atlas</a><a class="topnav" href="../../client-delivery.html">Client Delivery</a><a class="topnav" href="../../gauntlet.html">AI Interview</a></nav><div class="topbar-right"><span class="progressbar" aria-hidden="true"><i></i></span></div></div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="25 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · GraphRAG model review</span></div><div class="crumb-meta"><span class="crumb-pos">Day 25 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w06/w06d1.html">Week 6 ▸</a></span></div></nav>
-<main class="lesson2"><div class="reading2col"><nav class="toc" aria-label="On this page"></nav><article class="reading-col">
-<div class="lede"><div class="capstone-kicker">Agentic Systems → Context Engineering · Week 5 · Day 5</div><h1>Review the Graph Model and Defend the GraphRAG Service</h1><div class="meta"><span><b>Week 5</b> · Day 5</span><span>Neo4j Knowledge Graphs & Context Engineering</span><span class="core30-meta" title="Reading time is calculated from required words at 150 words per minute; diagram, the required practices, and the six-question check are included in the total."><b>Core 30</b> · ~3 min read · 3 min diagram · 3 interactions · 6-Q check · ~25 min required</span></div><p class="summary">Close Week 5 with a graph-model assessment and simulated two-audience delivery. Trace each GraphRAG claim to a query, path, and source; review Text2Cypher behavior and MCP boundaries; preserve ADRs and open risks; then collect feedback without deploying or contacting a client.</p><p class="project-context"><strong>Project 1 closes here · solo · insurance brownfield.</strong> Package the fictional property-and-casualty insurer's graph, retrieval evidence, ADRs, and open risks for inheritance. Do not pre-choose the next team's cloud; Week 6 establishes that team decision separately.</p><div class="ix-legend"></div></div>
-<section class="step" data-diagram="0" data-step="0"><div class="tag">1 · Required</div><h2>Assessment: review question fit and graph integrity</h2><p>Review the model from the client decision backward. Which questions and action surfaces does it support? Are stable identities and constraints explicit? Do relationship type, direction, time, and provenance carry one defensible meaning? Run synthetic duplicate, orphan, stale-version, and bounded-path checks. Remove nodes that no representative question uses. A visually rich graph can still be a poor retrieval contract. Record findings as fixed, locked, or deferred with evidence—not as aesthetic preferences.</p></section><section class="step" data-diagram="0" data-step="1"><div class="tag">2 · Required</div><h2>Deliver to two rooms from one evidence set</h2><p>The executive readout leads with the client outcome, the decision enabled, one before/after signal or bounded demonstration, and remaining risk. The simulated technical-team session then shows the graph model, representative query, retrieval trace, source/path support, failure or abstention case, and NFR tradeoffs. Both rooms use the same repository evidence; only sequence and vocabulary change. Do not imply real deployment, cloud resources, client data, or external approval. The session is local and simulated.</p></section>
-<div class="lesson-activity-host" data-activity="order" data-activity-id="w05d5-order">
-<script type="application/json">{"type":"order","title":"Run the Friday delivery","intro":"Arrange the GraphRAG model review so both rooms hear one truth.","why":"The evidence pack is assembled before any room hears it; executives get outcome and risk first; the technical room defends structure; MCP lessons transfer without widening authority; feedback closes the loop.","items":[{"id":"pack","label":"Close the evidence pack: question fit, integrity checks, retriever review","why":"one evidence set serves both rooms — assembled before either presentation"},{"id":"exec","label":"Executive readout: outcome, principal risk, decision requested","why":"the business room decides from consequence, not Cypher"},{"id":"tech","label":"Technical defense: schema, retrievers, Text2Cypher review","why":"the technical room examines the same evidence at depth"},{"id":"mcp","label":"Share MCP configuration lessons without widening authority","why":"lessons transfer; scopes do not silently grow"},{"id":"close","label":"Record feedback and the next commitment","why":"the week closes on the loop, not on applause"}],"correct":["pack","exec","tech","mcp","close"]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="order"><summary>Required practice · Run the Friday delivery · static path</summary><p>Arrange the GraphRAG model review so both rooms hear one truth.</p><ol><li><b>Close the evidence pack: question fit, integrity checks, retriever review</b> — one evidence set serves both rooms — assembled before either presentation</li><li><b>Executive readout: outcome, principal risk, decision requested</b> — the business room decides from consequence, not Cypher</li><li><b>Technical defense: schema, retrievers, Text2Cypher review</b> — the technical room examines the same evidence at depth</li><li><b>Share MCP configuration lessons without widening authority</b> — lessons transfer; scopes do not silently grow</li><li><b>Record feedback and the next commitment</b> — the week closes on the loop, not on applause</li></ol><p>The evidence pack is assembled before any room hears it; executives get outcome and risk first; the technical room defends structure; MCP lessons transfer without widening authority; feedback closes the loop.</p></details>
-</div><section class="step" data-diagram="0" data-step="2"><div class="tag">3 · Required</div><h2>Share MCP configuration lessons without widening authority</h2><p>In the Claude Code retro, compare scoped Neo4j MCP configurations: tool names, allowed operations, result limits, read/write separation, credential boundary, and denial evidence. Explain what made graph evidence easier to inspect and what remained application-enforced. Never paste secrets, connection strings, or client records into the share-out. An MCP configuration is workflow evidence, not permission to connect to production, make an external change, or certify a control.</p><button class="code-cta" type="button" data-modal="code-modal" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> Inspect the inert example <span class="cc-meta">optional</span></button></section><section class="step" data-diagram="0" data-step="3"><div class="tag">4 · Required</div><h2>Review Text2Cypher for safety and result quality</h2><p>A Text2Cypher quality set contains representative questions, expected properties or paths, no-evidence cases, ambiguous language, and unsafe-operation prompts. Review schema use, read-only shape, query bounds, and result correctness. Do not require exact string equality: two queries may be semantically equivalent, while a syntactically polished query may answer the wrong business question. Link each answer claim to returned evidence and require abstention when support is missing. A confident unsupported answer blocks the readout.</p><div class="w5-lab" data-w5-lab><div class="ix-k">Required interaction · Readout gate</div><fieldset><legend>The service gives a confident answer, but the trace contains no source ID or supporting graph path. What is the correct readout decision?</legend><div class="w5-options" data-w5-options><label><input type="radio" name="w5-decision" value="accept"> <span>Accept it because the answer matches reviewer intuition</span></label><label><input type="radio" name="w5-decision" value="polish"> <span>Polish the explanation and keep the demo</span></label><label><input type="radio" name="w5-decision" value="block"> <span>Block the claim; repair retrieval or demonstrate abstention</span></label><label><input type="radio" name="w5-decision" value="defer"> <span>Move provenance to a post-readout backlog with no owner</span></label></div></fieldset><div class="w5-actions"><button class="ix-btn" type="button" data-w5-check>Check decision</button><button class="ix-btn secondary" type="button" data-w5-reset hidden>Try again</button></div><p class="w5-status" data-w5-status role="status" aria-live="polite"></p><noscript><p class="w5-noscript">JavaScript is off. Record your choice and reasoning; the trainer can run the feedback check. The lesson and diagram key remain available.</p></noscript></div></section>
-<div class="lesson-activity-host" data-activity="evidence" data-activity-id="w05d5-evidence">
-<script type="application/json">{"type":"evidence","title":"Which generated query passes review?","intro":"Two Text2Cypher outputs answer the same review question. Select the evidence that belongs in a safety and quality review.","claim":"This generated query surface is safe to run and its results are quality-checked.","why":"A bounded, parameterized, read-only query plus a result check against expected evidence is reviewable; the model's fluent explanation and one fast run are not evidence.","artifacts":[{"id":"query","label":"Generated query A","body":"MATCH (c:Case {case_id: $id})-[r:CITES]->(p:Policy)\nWHERE p.current = true RETURN p.policy_id, r.source LIMIT 25","probative":true,"why":"parameterized, bounded, read-only — the reviewable shape"},{"id":"check","label":"Result-quality check","body":"expected evidence for fixture case SYN-17: policy SYN-P4 · returned: SYN-P4 ✓ (12/12 fixtures pass)","probative":true,"why":"result quality is measured against expected evidence, not taken on fluency"},{"id":"explain","label":"Model explanation","body":"This query correctly finds the supporting policy.","probative":false,"why":"a fluent self-description is not a safety property"},{"id":"fast","label":"Single timing","body":"ran in 12ms","probative":false,"why":"one fast run on one input is neither safety nor quality"}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="evidence"><summary>Required practice · Which generated query passes review? · static path</summary><p>Two Text2Cypher outputs answer the same review question. Select the evidence that belongs in a safety and quality review.</p><p><b>Claim:</b> This generated query surface is safe to run and its results are quality-checked.</p><ul><li><b>Generated query A</b> — supports the claim: parameterized, bounded, read-only — the reviewable shape</li><li><b>Result-quality check</b> — supports the claim: result quality is measured against expected evidence, not taken on fluency</li><li><b>Model explanation</b> — does not support the claim: a fluent self-description is not a safety property</li><li><b>Single timing</b> — does not support the claim: one fast run on one input is neither safety nor quality</li></ul><p>A bounded, parameterized, read-only query plus a result check against expected evidence is reviewable; the model&#39;s fluent explanation and one fast run are not evidence.</p></details>
-</div><section class="step" data-diagram="0" data-step="4"><div class="tag">5 · Required</div><h2>Close the evidence pack and feedback loop</h2><p>Commit the reviewed graph model, retrieval decisions, synthetic evaluation evidence, ADR register, NFR/cost assumptions, two-audience readout, and MCP note to the approved project branch. Capture weekly feedback on what remained unclear, which diagram or interaction changed a decision, and which evidence gap should shape the next iteration. Keep unresolved placement and package-stability questions visible. This lesson authorizes no merge, deployment, publication, provisioning, paid call, backend change, real learner data, or external message.</p></section>
-<details class="deep" data-core="optional"><summary>Graph-model review rubric · optional depth</summary><p>Score question fit, identity/integrity, relationship semantics, time/provenance, import repeatability, retriever fit, query/result quality, grounding, abstention, NFRs, ownership, and correction. A weak critical row blocks; totals do not average away unsupported claims.</p></details>
-<details class="deep" data-core="optional"><summary>Text2Cypher test matrix · optional depth</summary><p>Include paraphrases, multi-hop questions, aggregation, current-versus-expired rules, no match, conflicting evidence, excessive traversal, and write/procedure attempts. Check safety and result semantics independently.</p></details>
-<details class="deep" data-core="optional"><summary>Readout rehearsal · optional depth</summary><p>Executive cut: outcome → evidence → decision → risk/ask. Technical cut: model → query/retrieval trace → source/path → failure/abstention → NFRs → locked/deferred decisions. Keep both under the trainer’s timebox.</p></details>
-<section class="reading-sources" data-core="optional" aria-label="Sources and evidence"><h2>Sources &amp; evidence trail</h2><p>Optional first-party references; claims were checked 2026-10-14.</p><ul><li><a href="https://neo4j.com/docs/getting-started/data-modeling/tutorial-data-modeling/" target="_blank" rel="noopener">Neo4j — data modeling tutorial</a></li><li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html" target="_blank" rel="noopener">Neo4j GraphRAG — retrievers</a></li><li><a href="https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/" target="_blank" rel="noopener">Neo4j Cypher — planning and tuning</a></li><li><a href="https://neo4j.com/docs/python-manual/current/result-summary/" target="_blank" rel="noopener">Neo4j Python driver — query execution summary</a> (EXPLAIN plans without running; read 2026-12-02)</li><li><a href="../../client-delivery.html?w=5" target="_blank" rel="noopener">Week 5 client-delivery packet</a></li><li><a href="../../docs/research/w05/w05d5.md" target="_blank" rel="noopener">Research record — checked 2026-10-14</a></li></ul></section>
-</article><aside class="side"><div class="side-diagram"><div class="stage-title">Essential diagram · allow ~3 min</div><svg id="diagram" role="img" aria-label="Review the Graph Model and Defend the GraphRAG Service decision diagram"><title>Review the Graph Model and Defend the GraphRAG Service</title></svg><div class="stage-caption"></div><noscript><div class="diagram-fallback"><b>Diagram key:</b> Assessment: review question fit and graph integrity → Deliver to two rooms from one evidence set → Share MCP configuration lessons without widening authority → Review Text2Cypher for safety and result quality → Close the evidence pack and feedback loop</div></noscript></div><div class="side-cards"><button class="activity-card" type="button" data-modal="deep-modal"><div class="ac-k">Evidence note</div><div class="ac-t">Evidence notes · model review and GraphRAG delivery</div><div class="ac-meta">optional · dated sources</div></button><button class="activity-card accent" type="button" data-modal="quiz-modal"><div class="ac-k">Comprehension check</div><div class="ac-t">6 questions on today’s decisions</div><div class="ac-meta">~5 min · practice</div></button></div><div class="side-nav"><a class="snav-btn" href="../../index.html#curriculum">◂ Curriculum hub</a><button class="snav-btn goals" type="button" data-modal="goals-modal">Daily goals</button><a class="snav-btn snav-next"></a></div></aside></div></main>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="brand"><a href="../../index.html"><b>FDE</b> program</a></span>
+    <a class="topnav" href="../../index.html">Home</a>
+  </div>
+  <nav class="topbar-center">
+    <a class="topnav" href="../../atlas/">FDE Mindset Atlas</a>
+    <a class="topnav" href="../../client-delivery.html">Client Delivery</a>
+    <a class="topnav" href="../../gauntlet.html">AI Interview</a>
+  </nav>
+  <div class="topbar-right">
+    <span class="progressbar"><i></i></span></div>
+</div>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="25 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 5 · Neo4j Knowledge Graphs &amp; Context Engineering</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 5 · Prove it, defend it, close it out</span></div><div class="crumb-meta"><span class="crumb-pos">Day 25 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w05d4.html">◂ Day 4</a><a class="crumb-step crumb-next" rel="next" href="../w06/w06d1.html">Week 6 ▸</a></span></div></nav>
+
+<main class="lesson2">
+  <div class="reading2col">
+
+    <nav class="toc" aria-label="On this page"></nav>
+
+    <article class="reading-col">
+      <div class="lede">
+        <h1>Prove it, defend it, close it out</h1>
+        <div class="meta">
+          <span><b>Week 5</b> · Day 5</span>
+          <span>Graphs that show their route</span>
+          <span class="core30-meta"><b>Core 30</b> · ~6 min read · 1 interaction · 5-Q check</span>
+        </div>
+        <p class="summary">Test the exact answer, confirm it a second way, explain the same evidence to an executive and an engineer, and leave a one-page close-out.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project closes today: exact tests, the pull request by noon and a one-page close-out. About 1.5 hours of building, a lighter day.</p></aside>
+        <div class="ix-legend"></div>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A Harrowmere test checks that the door operator is in the swap list. The query also returns a part Saltway bans, and the test passes. What should the test check?</p><details><summary>Check your answer</summary><p>The whole list, exactly. A test that only looks for what should be there can&rsquo;t see what shouldn&rsquo;t.</p></details></section></noscript>
+      </div>
+
+      <section class="w1-core-brief step" aria-labelledby="w05d5-start"><h2 id="w05d5-start">Start here</h2><p>This is the last build day with this client. Your pull request is due at noon, then you write a short close-out, and Monday you demo. A good ending lets someone who has never met you run it, trust it and know what it can’t do.</p><div class="sub-ref" data-core="optional"><p>The examples use these made-up Harrowmere records. The short name under each id is how the text reminds you which one it is. In an id, P is a part, T a train, F a fault, J a check, D a past repair and DOC a manual.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>HV-P-410</strong><br>the door-closed switch</td><td>A small switch that sits on the control board. None left.</td><td>The failed switch. The same part gives three different answers on three trains.</td></tr><tr><td><strong>HV-T-14</strong><br>Saltway 14</td><td>A Model 40 from the second build, running under the Saltway brand.</td><td>Only the door operator is allowed here.</td></tr><tr><td><strong>HV-T-07</strong><br>Local 7</td><td>The same build, running under the Valley Local brand.</td><td>Same build, other brand. Two options.</td></tr><tr><td><strong>HV-T-22</strong><br>Local 22</td><td>A Model 60 double-decker, running as Valley Local.</td><td>Another model. Two options, and one of them is different.</td></tr><tr><td><strong>HV-P-210</strong><br>the door operator</td><td>The whole unit that moves the door, with the board, the motor and a cover inside. One left.</td><td>It should be in all three answers.</td></tr><tr><td><strong>HV-P-335</strong><br>the older control board</td><td>Three on the shelf. It has a loud buzzer inside its sound module.</td><td>It should be in the answer for Local 7 only.</td></tr><tr><td><strong>HV-P-510</strong><br>the boarding step</td><td>A folding step on the double-decker, with the same switch in it. Two left.</td><td>It should be in the answer for Local 22 only.</td></tr><tr><td><strong>HV-P-130</strong><br>the door panel</td><td>The inside panel of the side door. None left, and nothing may stand in for it.</td><td>The case where the right answer is empty.</td></tr><tr><td><strong>HV-P-811</strong><br>a part number nobody listed</td><td>Someone typed it. It isn’t on the parts list.</td><td>The case that must say “not on record”.</td></tr></tbody></table></div></div></section>
+      <section class="step" data-diagram="0" data-step="0">
+        <div class="tag">Exact tests</div>
+        <h2>Test the whole answer</h2>
+<p>Work the right answers out by hand from the source records, then hold the graph to them exactly.</p><p>Five cases and one outage. The last value in each case says why it’s there.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">CASES = [  # failed part, train, status, the exact options, why this case is here
+    ("HV-P-410", "HV-T-14", "checked", {"HV-P-210"}, "the buzzer rules out the older board"),
+    ("HV-P-410", "HV-T-07", "checked", {"HV-P-335", "HV-P-210"}, "same part, other brand"),
+    ("HV-P-410", "HV-T-22", "checked", {"HV-P-210", "HV-P-510"}, "same part, other model"),
+    ("HV-P-130", "HV-T-14", "checked", set(), "nothing on the shelf fits"),
+    ("HV-P-811", "HV-T-14", "not on record", set(), "an unknown part isn't 'no options'"),
+]
+
+def test_exact_answers():
+    for part, train, status, options, why in CASES:
+        assert swaps(part, train) == (status, options), why
+
+def test_graph_switched_off():
+    assert swaps_with_graph_off("HV-P-410", "HV-T-14") == ("not checked", set())</pre><p>Then confirm the cases a second way. On the four with a known part, the graph and a recursive SQL query, written separately, both got 4 exactly right. SQL that looks one step away got 1.</p><p>Report that as it is. Two methods that agree are strong evidence that the graph is right. The one-step result shows why the shop asked for more than a join. If someone asks whether SQL could do it, say yes, for this question. Then show Wednesday’s other half: what the next kind of link would take in each.</p>
+        <button class="code-cta" type="button" data-modal="code-w05d5" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· exact_answers.py</span></button>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: Worked example: A test that only looks for the right part passes on a wrong answer · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: A test that only looks for the right part passes on a wrong answer</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="status, options = swaps(&quot;HV-P-410&quot;, &quot;HV-T-14&quot;)
+assert &quot;HV-P-210&quot; in options" data-q="Someone tidies the swap query and the brand rule goes back to checking only the option itself. HV-T-14 is Saltway 14, and HV-P-410 is the door-closed switch. Your test suite: &amp;ldquo;HV-P-410, the door-closed switch, failed on HV-T-14, Saltway 14. Is the answer right?&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;The door operator is in the answer, so it passes. A banned board is on the list, and the tests are green.&lt;/b&gt;&lt;br&gt;Graph mistakes often add things: a hub, a missing arrow, a rule that stops at the top. Some take things away, like one &lt;code&gt;MATCH&lt;/code&gt; that can’t reuse a link. A test that checks for one right part sees neither. Compare the whole answer, and keep cases where the right answer is empty."></div><p>Someone tidies the swap query and the brand rule goes back to checking only the option itself. HV-T-14 is Saltway 14, and HV-P-410 is the door-closed switch. <strong>Your test suite asks</strong> &ldquo;HV-P-410, the door-closed switch, failed on HV-T-14, Saltway 14. Is the answer right?&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">status, options = swaps("HV-P-410", "HV-T-14")
+assert "HV-P-210" in options</pre><ol><li><strong>Query:</strong> Returns HV-P-210, the door operator, and HV-P-335, the older control board.</li><li><strong>Test:</strong> The door operator is in the answer, so it passes. <em>(wrong)</em></li><li><strong>Result:</strong> A banned board is on the list, and the tests are green. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">status, options = swaps("HV-P-410", "HV-T-14")
+assert (status, options) == ("checked", {"HV-P-210"})</pre><ol><li><strong>Query:</strong> Returns the same two parts.</li><li><strong>Test:</strong> The answer isn’t exactly the one expected, so it fails.</li><li><strong>Result:</strong> You find the broken rule before Ingrid does.</li></ol><p>Graph mistakes often add things: a hub, a missing arrow, a rule that stops at the top. Some take things away, like one <code>MATCH</code> that can’t reuse a link. A test that checks for one right part sees neither. Compare the whole answer, and keep cases where the right answer is empty.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">Two audiences</div>
+        <h2>One set of evidence, two rooms</h2>
+<p>You’ll explain this twice. The facts stay the same and the order changes.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th></th><th>Ingrid’s director</th><th>The systems engineer</th></tr></thead><tbody><tr><td>First sentence</td><td>“When a door fault comes in, the shop sees what to check first, on which page, and what we may fit.”</td><td>“Three fixed, read-only queries, eight steps at most, behind three tools.”</td></tr><tr><td>Show</td><td>One real repair, from symptom to part, with the route.</td><td>The model, the plan, the tests and the outage case.</td></tr><tr><td>Be plain about</td><td>It’s only as good as the parts list and the brand rules. Someone has to own both.</td><td>A second method agrees on every case. A new kind of link needs a query change, and nothing warns you if it’s missed.</td></tr><tr><td>Ask for</td><td>A named owner for the rules.</td><td>Who loads the next kind of link, and who updates the tests.</td></tr></tbody></table></div><p>Say what it can’t do before someone asks. “It doesn’t know about a part nobody listed” earns more trust than another feature. And recommend a next step. “Add the brake manuals next, once someone owns the brand rules” is a strong answer when your numbers support it.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+        <summary>Deeper: The question behind “why a graph?” · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>The question behind “why a graph?”</h2>
+<p>People rarely mean the technology. An executive is asking what it costs to keep. An engineer is asking who gets called at 2 AM. A compliance officer is asking what it could reveal about someone. Before the meeting, write one line for each of those three. If you can’t answer one, put it under “Still open”, where they’ll see you already knew.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">The close-out</div>
+        <h2>A short close-out</h2>
+<p>One page, three parts, written after the pull request is in:</p><ul><li><strong>What was built:</strong> what someone can do now that they couldn’t before. Not a list of features.</li><li><strong>What was measured:</strong> the numbers, on which cases, compared with what, and what the numbers don’t cover.</li><li><strong>What’s still open:</strong> questions with no owner yet, and what each one blocks.</li></ul><p>How to start, load, test and switch it off belongs in your README. The close-out links to it. This page gets forwarded, so keep client records out. Let code check that.</p><p>The check lists every missing part and every record id that slipped in.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import re
+
+NEEDED = ["built", "measured", "still open"]
+RECORD_ID = re.compile(r"\bHV-[A-Z]+-\w+\b")       # Harrowmere's own record ids
+
+def problems(closeout: dict) -&gt; list[str]:
+    found = [f"missing: {part}" for part in NEEDED if not closeout.get(part)]
+    text = " ".join(line for lines in closeout.values() for line in lines)
+    return found + [f"record id left in: {i}" for i in sorted(set(RECORD_ID.findall(text)))]</pre><p>In the check, a full close-out came back clean. One with nothing under “still open” and two pasted ids came back with three problems. A script finds ids, not a customer’s story told in words, so read it through once yourself.</p><p>“Still open” is the part people skip and the part the client needs most. If it’s empty, look again.</p>
+      </section>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Five weeks</div>
+        <h2>Look back over five weeks</h2>
+<p>You started this client with one model call. Look at what each week added and what it let someone do:</p><ul><li><strong>Week 1:</strong> a first answer from a model, with its limits stated.</li><li><strong>Week 2:</strong> search that points to the exact passage.</li><li><strong>Week 3:</strong> one agent that uses tools and waits for a person.</li><li><strong>Week 4:</strong> several agents, each with a narrow job.</li><li><strong>Week 5:</strong> a way to see how things connect, and why past choices were made.</li></ul><p>None of it replaced the week before. Each part does one job and says when it can’t, and that habit is what you take to the next client.</p>
+      </section>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 5.1: implement evaluation systems for GenAI</h3><p>Task 5.1 asks for evaluation you can repeat. Today's version: exact-answer tests, the same cases through a simpler version, and the score reported as it came out. Today also touches task 5.2.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon Bedrock Evaluations and its built-in metrics. Read task 5.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.1: evaluating agents in development and in production</h3><p>Section 4.1 covers evaluation before and after launch. Today's version: keep the known-answer cases running after you leave, and name who looks at them.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Google Cloud tools the exam names for watching agents in production. Read section 4.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>What would you build first if you started this client again on Monday?</li><li>Which part of your system would you switch off if you had to pick one?</li><li>What did your client teach you that no lesson did?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w05d5-project"><div class="tag">Your project, last step</div><h2 id="w05d5-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="After Monday’s demo, someone at your client runs this without you. What will they ask first?" data-a="Questions others have asked:&lt;br&gt;&amp;bull; Who will own this after today, by role?&lt;br&gt;&amp;bull; Which list has to stay correct for the answers to stay right?&lt;br&gt;&amp;bull; What would make you switch it off?&lt;br&gt;&amp;bull; What did we promise that isn’t done?&lt;br&gt;&amp;bull; Can we leave the rough edges out of the document? (Likely answer: “It would look better.” Keep them in.)"></div><p>Reading’s done. On your fork:</p><ol><li>Turn your hand-checked cases into exact-answer tests, with the outage case beside them.</li><li>Write the score: exact on how many cases, confirmed how, and what you recommend next.</li><li>Open your pull request to main by noon. Say what isn’t done.</li><li>Write the one-page close-out: built, measured, still open. Check it for client records.</li><li>Get Monday’s demo ready: one real question, one case with no connection, one with the graph switched off.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Pretend you join this client next week and can read only my README and close-out. List every step you couldn't follow and every claim with no number or test behind it. Find any client record, name or address in it. Then name one kind of link this client might add next, and list every place in my load, queries and tests that would have to change.</pre>
+      </section>
+
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
+        <ul>
+          <li><a href="https://neo4j.com/docs/getting-started/data-modeling/tutorial-data-modeling/" target="_blank" rel="noopener">Neo4j docs, Data modeling</a>: a checklist to review your model against.</li>
+          <li><a href="https://neo4j.com/docs/python-manual/current/result-summary/" target="_blank" rel="noopener">Neo4j Python driver docs, Result summary</a>: what a query did, for your evidence.</li>
+          <li><a href="https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/" target="_blank" rel="noopener">Neo4j docs, Planning and tuning</a>: the plan to show an engineer.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
+        </ul>
+      </section>
+
+    </article>
+
+    <aside class="side">
+      <div class="side-diagram">
+        <div class="stage-title">Live diagram</div>
+        <svg id="diagram"></svg>
+        <div class="stage-caption"></div>
+      </div>
+
+      <div class="side-cards">
+        <button class="activity-card accent" type="button" data-modal="quiz-modal">
+          <div class="ac-k">✓ Comprehension check</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
+          <div class="ac-meta">~5 min · practice, not graded</div>
+        </button>
+      </div>
+
+      <div class="side-nav">
+        <a class="snav-btn" href="../../index.html">◂ Back to Program</a>
+        <button class="snav-btn goals" type="button" data-modal="goals-modal">◎ Daily goals</button>
+        <a class="snav-btn snav-next"></a>
+      </div>
+    </aside>
+
+  </div>
+</main>
+
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 5 Day 5</footer>
-<div id="deep-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Evidence notes · model review and GraphRAG delivery</h2><p>Open the optional depth blocks and dated research record from the reading. Product behavior is sourced to current first-party documentation. Experimental behavior, assumptions, and missing evidence stay labeled; this page makes no certification or deployment claim.</p></div></div>
-<div id="quiz-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><section id="quiz"></section><div class="modal-next"></div></div></div>
-<div id="goals-modal" class="modal-overlay" hidden><div class="modal-card"><button class="modal-close" type="button" aria-label="Close">✕</button><h2>Week 5 · Day 5 goals</h2><div class="ma-k">By the end of today you can</div><ul class="goals-list"><li>Review a graph model against client questions, integrity, provenance, and NFRs</li><li>Deliver executive and technical narratives from the same evidence</li><li>Review MCP scope and Text2Cypher behavior without overstating authority</li><li>Close Week 5 with traceable local artifacts and honest feedback</li></ul><div class="ma-k">Repository-local deliverable</div><ul class="deliv-list check"><li>Create <code>graph/day5-review-pack.md</code> with model findings and dispositions</li><li>Add representative retrieval traces, failure/abstention evidence, and Text2Cypher review results</li><li>Prepare executive and technical readout cuts plus the MCP configuration note</li><li>Commit to the approved branch only; do not merge, deploy, provision, publish, or message externally</li></ul><p class="goals-foot">Use synthetic data. No provisioning, cloud/account change, deployment, publication, external messaging, paid call, backend change, or real learner data is authorized.</p></div></div>
-<div id="code-modal" class="modal-overlay" hidden><div class="modal-card code-modal"><button class="modal-close" type="button" aria-label="Close code example">✕</button><h2>Friday review fixture — inert Python</h2><p class="cv-cap">Synthetic assertions for evidence traceability and safe query shape. The read-only check asks the local synthetic test database to plan the query with EXPLAIN, which never runs it.</p><div class="cv" data-file="test_graphrag_review.py" data-lang="python"><pre class="cv-raw"># Synthetic review fixture — repository-local only
-import re
 
-def test_supported_answer_carries_trace():
-    result = synthetic_retrieve(&quot;Which current exception applies?&quot;)
-    assert result[&quot;answer_status&quot;] in {&quot;supported&quot;, &quot;abstain&quot;}
-    if result[&quot;answer_status&quot;] == &quot;supported&quot;:
-        assert result[&quot;source_ids&quot;]
-        assert result[&quot;graph_paths&quot;]
+<!-- quiz modal -->
+<div id="quiz-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <section id="quiz"></section>
+    <div class="modal-next"></div>
+  </div>
+</div>
 
-def test_generated_query_is_read_only_and_bounded(synthetic_driver):
-    # synthetic_driver: pytest fixture for the local synthetic test database
-    query = synthetic_text2cypher(&quot;Who owns policy SYN-P4?&quot;)
-    # EXPLAIN returns the plan without running the query, so nothing is written
-    _, summary, _ = synthetic_driver.execute_query(&quot;EXPLAIN &quot; + query)
-    assert summary.query_type == &quot;r&quot;   # &quot;rw&quot;, &quot;w&quot; and &quot;s&quot; all write
-    # bounded: no comments (a LIMIT could hide in one), and the last clause caps rows
-    assert &quot;//&quot; not in query and &quot;/*&quot; not in query
-    assert re.search(r&quot;\bLIMIT\s+(\d+|\$\w+)\s*;?\s*$&quot;, query, re.IGNORECASE)</pre></div><p class="cv-foot">Read-only curriculum example · synthetic identifiers · no execution control</p></div></div>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
-<script src="../../assets/js/curriculum-week5.js?v=20261202-fix"></script>
-<script src="../../assets/js/roster.js?v=20260706"></script><script src="../../assets/js/progress.js?v=20260630-2"></script><script src="../../assets/js/day-summary.js?v=20260630-2"></script><script src="../../assets/js/auth.js?v=20261203-e"></script><script src="../../assets/js/diagram.js?v=20261014"></script><script src="../../assets/js/scrolly.js"></script><script src="../../assets/js/modals.js?v=20261014"></script><script src="../../assets/js/quiz.js?v=20261014"></script><script src="../../assets/js/codeviewer.js?v=20261014"></script><script src="../../assets/js/learning-chrome.js?v=20261014"></script><script src="../../assets/js/reading-coach.js?v=20261014"></script>
-</body></html>
+<!-- daily goals + deliverable modal -->
+<div id="goals-modal" class="modal-overlay" hidden>
+  <div class="modal-card">
+    <button class="modal-close" type="button" aria-label="Close">✕</button>
+    <h2>Day 5: goals and deliverable</h2>
+    <div class="ma-k">By the end of today you can</div>
+    <ul class="goals-list">
+      <li>Test the whole answer, including the empty ones and the outage</li>
+      <li>Confirm your answers a second way, and recommend a next step</li>
+      <li>Explain the same evidence to an executive and to an engineer</li>
+      <li>Write a one-page close-out that says what was built, measured and left open</li>
+    </ul>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
+    <ul class="deliv-list check">
+      <li>Exact-answer tests, all passing, with the outage case.</li>
+      <li>A score on your cases, how you confirmed it, and what you recommend next.</li>
+      <li>Your pull request to main by noon, with what isn't done.</li>
+      <li>A one-page close-out with no client records in it.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- read-only code popup (w05d5) -->
+<div id="code-w05d5" class="modal-overlay" hidden>
+  <div class="modal-card code-modal">
+    <button class="modal-close" type="button" aria-label="Close code example">✕</button>
+    <h2>Exact-answer tests, with the outage case</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s tests, in one file. The close-out check is in &ldquo;A short close-out&rdquo;.</p>
+    <div class="cv" data-file="exact_answers.py" data-lang="python"><pre class="cv-raw"># Synthetic Harrowmere Valley Rail: a made-up railroad, no real records.
+# No model runs here: these tests call the graph lookup directly.
+CASES = [  # failed part, train, status, the exact options, why this case is here
+    ("HV-P-410", "HV-T-14", "checked", {"HV-P-210"}, "the buzzer rules out the older board"),
+    ("HV-P-410", "HV-T-07", "checked", {"HV-P-335", "HV-P-210"}, "same part, other brand"),
+    ("HV-P-410", "HV-T-22", "checked", {"HV-P-210", "HV-P-510"}, "same part, other model"),
+    ("HV-P-130", "HV-T-14", "checked", set(), "nothing on the shelf fits"),
+    ("HV-P-811", "HV-T-14", "not on record", set(), "an unknown part isn't 'no options'"),
+]
+
+def test_exact_answers():
+    for part, train, status, options, why in CASES:
+        assert swaps(part, train) == (status, options), why
+
+def test_graph_switched_off():
+    assert swaps_with_graph_off("HV-P-410", "HV-T-14") == ("not checked", set())</pre></div>
+    <p class="cv-foot">Harrowmere Valley Rail and its records are made up. Every sample here ran against Neo4j 2026.11.0 on one machine.</p>
+  </div>
+</div>
+
+<script>
+window.FDE_NEXT = {"label":"Week 6, Day 1 →","href":"../w06/w06d1.html"};
+window.DIAGRAM = {
+  "title": "Week 5 · Prove it and close it out",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "Test the whole answer",
+      "detail": "Exact answers, including the empty one and the outage. A second method, recursive SQL, agrees on all 4."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "One set of evidence, two rooms",
+      "detail": "Same evidence, two rooms. Start with what changes for them."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "A short close-out",
+      "detail": "One page: built, measured, still open. No client records."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "Look back over five weeks",
+      "detail": "Five weeks, each part with one job and a way to say when it can't."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: pull request by noon, then the page, then Monday's demo."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
+  ],
+  "captions": [
+    "Exact answers, including the empty one and the outage. A second method, recursive SQL, agrees on all 4.",
+    "Same evidence, two rooms. Start with what changes for them.",
+    "One page: built, measured, still open. No client records.",
+    "Five weeks, each part with one job and a way to say when it can't.",
+    "Your turn: pull request by noon, then the page, then Monday's demo."
+  ]
+};
+
+window.QUIZ = {
+  "id": "w05-d5",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "A test checks that a recall list includes the bad batch’s three known stores. The query also returns 90 stores that never got the batch. What happens?",
+      "options": [
+        "It fails, because 93 stores isn’t the expected count",
+        "It fails, because the known stores aren’t listed first",
+        "It passes, because extra stores are harmless in a recall",
+        "It passes, because it never checks for extras"
+      ],
+      "answer": 3,
+      "explain": "Graph bugs tend to add results. Compare the full set, not just the part you hoped to see."
+    },
+    {
+      "type": "scq",
+      "stem": "You have ten minutes with a finance director. How do you open?",
+      "options": [
+        "With the test results, then the model and the query plan",
+        "With what changes for their staff, then cost and the main limit",
+        "With a live query, so they can see the graph on screen first",
+        "With the week in order: the model, the load, the queries, the tests"
+      ],
+      "answer": 1,
+      "explain": "Same evidence, different order. The model and the plan are for the engineers’ session."
+    },
+    {
+      "type": "scq",
+      "stem": "Which line belongs in a close-out’s “measured” part?",
+      "options": [
+        "“Accuracy is high across the parts we tried this week.”",
+        "“The lookup covers every part on the client’s equipment list.”",
+        "“Exact on 4 of 4 known parts, list checked December 20.”",
+        "“Tests pass, and staff said the answers looked right.”"
+      ],
+      "answer": 2,
+      "explain": "It gives a number, what it was measured on, and what the reader can’t rely on."
+    },
+    {
+      "type": "scq",
+      "stem": "Your close-out has nothing under “still open”. What’s the best next step?",
+      "options": [
+        "Look for what no one owns yet, like who keeps the source list right",
+        "Remove the heading, since a finished project has nothing open",
+        "Write “none”, so the client knows you looked and is reassured",
+        "List the stretch ideas you didn’t get to, so the section isn’t empty"
+      ],
+      "answer": 0,
+      "explain": "Every system has something it depends on that someone must look after. Naming it is what lets the client plan."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up library compares its new graph lookup with an older database query. Both get all twelve test questions right. What should the report say?",
+      "options": [
+        "That the graph won, since it gives the same answers and can grow with the library",
+        "That they tie on these twelve, and what each one costs to keep",
+        "That the test was too easy, so no result can be reported until there are more questions",
+        "That the old query should stay, since a tie means the new one added nothing"
+      ],
+      "answer": 1,
+      "explain": "A tie is a result. It moves the choice to upkeep and expected questions, which the client can judge."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up aquarium's agent passed every test at launch. Three months later its answers about tank connections are wrong, because tanks were moved and the list wasn't updated. What would have caught it?",
+      "options": [
+        "A larger model at launch, with a longer prompt about the tanks",
+        "Regular known-answer checks and an owner for the tank list",
+        "Twice as many tests on launch day, covering every tank",
+        "An alert when the agent's response time or cost goes up"
+      ],
+      "answer": 1,
+      "explain": "The software didn't change, the world did. Regular checks and an owner for the source list catch that drift."
+    }
+  ]
+};
+</script>
+<script src="../../assets/js/roster.js?v=20260706"></script>
+<script src="../../assets/js/progress.js?v=20260630-2"></script>
+<script src="../../assets/js/day-summary.js?v=20260630-2"></script>
+<script src="../../assets/js/auth.js?v=20261203-e"></script>
+<script src="../../assets/js/diagram.js?v=20260630-3"></script>
+<script src="../../assets/js/scrolly.js"></script>
+<script src="../../assets/js/modals.js?v=20260924-w3"></script>
+<script src="../../assets/js/quiz.js?v=20260630-3"></script>
+<script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
+<script src="../../assets/js/glossary.js?v=20260730-g4"></script>
+<script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
+<script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
+<script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
+</body>
+</html>
