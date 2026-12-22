@@ -74,7 +74,7 @@ export default {
     "Things",
     "Links"
    ],
-   "does": "Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
+   "does": "The graph database. Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
    "fails": "It answers from what was loaded. A part nobody listed isn't there.",
    "scenarios": [
     "happy"
@@ -155,7 +155,7 @@ export default {
       {
        "pass": "graph",
        "note": "up to 8 steps",
-       "log": "Switch, control board, door operator. And switch, boarding step",
+       "log": "Two ways up. Switch, control board, door operator. And switch, boarding step",
        "open": true,
        "parts": [
         "pass",
@@ -168,7 +168,7 @@ export default {
       {
        "pass": "trail",
        "note": "2 units",
-       "log": "HV-P-210, the door operator, and HV-P-510, the boarding step",
+       "log": "HV-P-210, the door operator, and HV-P-510, the boarding step. The control board is out of stock too",
        "open": true,
        "parts": [
         "pass",
@@ -204,7 +204,7 @@ export default {
       {
        "pass": "sort",
        "note": "SQL",
-       "log": "Sent to a query with one join",
+       "log": "Sent to a query with one join, so it looks one step up",
        "open": true,
        "parts": [
         "pass",

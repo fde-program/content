@@ -70,7 +70,9 @@ export default {
    "size": "s",
    "does": "One id, one node. A second copy is refused.",
    "fails": "Without it, a MERGE on a changing stock count quietly makes a copy.",
-   "scenarios": []
+   "scenarios": [
+    "happy"
+   ]
   },
   {
    "id": "load",
@@ -98,7 +100,7 @@ export default {
     "Things",
     "Links"
    ],
-   "does": "Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
+   "does": "The graph database. Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
    "fails": "It answers from what was loaded. A part nobody listed isn't there.",
    "scenarios": [
     "happy",
@@ -173,9 +175,17 @@ export default {
        "go": "gate>load"
       },
       {
+       "pass": "rule",
+       "note": "one id, one node",
+       "log": "Set before the load, so a second copy of a part is refused"
+      },
+      {
+       "go": "rule>load"
+      },
+      {
        "pass": "load",
        "note": "MERGE on id",
-       "log": "7 nodes and 3 real links",
+       "log": "MERGE updates what's there and adds what isn't: 7 nodes, 3 real links",
        "open": true,
        "parts": [
         "pass",
@@ -268,7 +278,7 @@ export default {
       {
        "recover": "graph",
        "note": "no false link",
-       "log": "The cab heater shares a unit with nothing on record",
+       "log": "Loaded fresh, there's no TBD part. HV-P-601, the cab heater, links to nothing",
        "open": true,
        "parts": [
         "pass",
