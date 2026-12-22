@@ -96,7 +96,7 @@ answer = reader.invoke([msg])</pre><p>The FDE gateway takes images as base64 onl
       <section class="step" data-diagram="0" data-step="1">
         <div class="tag">Limits</div>
         <h2>Limits you set, not the model</h2>
-<p>Three limits keep a rush night bounded. Each one sends the odd case to a person instead of pushing on.</p><p><strong>A cap on what one item can start.</strong> Bramblewick has three specialist reads, so a submission asking for more, like a picture book that also wants an art read, is unusual. Send it to Odette instead of starting more workers.</p><p>A cap on reads per submission.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MAX_REVIEWS = 3
+<p>Three limits keep a rush night bounded. The first two send the odd case to a person. The third makes the rest wait.</p><p><strong>A cap on what one item can start.</strong> Bramblewick has three specialist reads, so a submission asking for more, like a picture book that also wants an art read, is unusual. Send it to Odette instead of starting more workers.</p><p>A cap on reads per submission.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MAX_REVIEWS = 3
 
 def fan_out_capped(state: Rush):
     if len(state["readers"]) &gt; MAX_REVIEWS:
@@ -263,7 +263,7 @@ check = CoverCheck(**call["args"]) if call else None   # None: send it to Odette
     <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
       <li>Fan out the work your client said can run side by side.</li>
-      <li>Set a cap, a step limit and a concurrency limit, each with a person as the fallback.</li>
+      <li>Set a cap and a step limit, each with a person as the fallback, and a limit on how many run at once.</li>
       <li>Separate side effects from retried reads.</li>
       <li>Track cost per item in the state, with a budget check before the fan-out.</li>
     </ul>
