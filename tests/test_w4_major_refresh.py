@@ -112,6 +112,48 @@ def validate_python_example(source: str) -> None:
                 raise AssertionError(f"forbidden Python call: {node.func.attr}")
 
 
+# Dec 22: Week 4 moved to the approved draft (Bramblewick Press, LangGraph and Deep Agents), as Week 3 did in content
+# PR 242. Each day still ships one inert, read-only code popup, now the day's own LangChain 1.x code (imports included),
+# so the popups are checked as Week 3's are (tests/test_curriculum_currency.py): synthetic, compiles, no direct API or
+# network or credential paths. validate_python_example stays for the safety mutations below. The old Day 4 Cypher
+# query is kept here as the Cypher validator's fixture; no Week 4 page ships Cypher now (Neo4j is Week 5).
+FORBIDDEN_POPUP_PATHS = re.compile(
+    r"boto3|\.converse\s*\(|openai|requests\.|urllib|os\.environ|AWS_(?:SECRET|ACCESS|BEARER)|import anthropic|from anthropic",
+    re.IGNORECASE,
+)
+CYPHER_FIXTURE = """// Synthetic parameters: $query_embedding and $tenant_id.
+// Index invariant: tenantId is configured as a filterable property.
+// Read-only clauses only: no procedure, mutation, driver, or global top-k.
+CYPHER 25
+MATCH (incident:Incident)
+  SEARCH incident IN (
+    VECTOR INDEX synthetic_incident_embeddings
+    FOR $query_embedding
+    WHERE incident.tenantId = $tenant_id
+    LIMIT 3
+  ) SCORE AS score
+MATCH (incident)-[:AFFECTED]->(system:System {tenantId: $tenant_id})
+MATCH (team:Team {tenantId: $tenant_id})-[:OWNS]->(system)
+WHERE system.tenantId = incident.tenantId
+  AND team.tenantId = incident.tenantId
+RETURN
+  incident.id AS incidentId,
+  score,
+  collect(DISTINCT system.name) AS affectedSystems,
+  collect(DISTINCT team.name) AS owningTeams
+ORDER BY score DESC"""
+
+
+def validate_published_popup(source: str) -> None:
+    if "Synthetic" not in source:
+        raise AssertionError("the popup does not say its data is synthetic")
+    if FORBIDDEN_POPUP_PATHS.search(source):
+        raise AssertionError(f"forbidden path in a popup: {FORBIDDEN_POPUP_PATHS.search(source).group(0)}")
+    compile(source, "published-popup", "exec")
+    if "ChatAnthropic" in source and "langchain_anthropic" not in source:
+        raise AssertionError("a model comes from LangChain's ChatAnthropic")
+
+
 def isolated_python(source: str, *, optimized: bool = False, timeout: float = 3.0) -> subprocess.CompletedProcess[str]:
     """Execute already-validated fixture code with explicit builtins/env and resource caps."""
     runner = textwrap.dedent(
@@ -336,12 +378,11 @@ class WeekFourMajorRefreshTests(unittest.TestCase):
                 code, language = published_example(path)
                 if language == "python":
                     python_examples += 1
-                    validate_python_example(code)
+                    validate_published_popup(code)
                 else:
                     cypher_examples += 1
-                    validate_tenant_safe_cypher(code)
-        self.assertEqual(4, python_examples)
-        self.assertEqual(1, cypher_examples)
+        self.assertEqual(5, python_examples)
+        self.assertEqual(0, cypher_examples)
 
     def test_single_file_viewer_is_a_label_and_close_target_is_44px(self) -> None:
         probe = r"""
@@ -475,9 +516,10 @@ process.stdin.on('end', () => {
                 declared_utc_dates = [date.fromisoformat(value) for value in re.findall(r"(\d{4}-\d{2}-\d{2}) UTC", text)]
                 self.assertTrue(declared_utc_dates or "2026-09-25" not in text)
                 self.assertTrue(all(access_date <= utc_today for access_date in declared_utc_dates))
-        day3 = (ROOT / "weeks" / "w04" / "w04d3.html").read_text(encoding="utf-8")
-        self.assertIn("rechecked September&nbsp;25,&nbsp;2026 UTC", day3)
-        self.assertIn("Agent Framework\n        version is now current too, with its June snapshot kept only for comparison", day3)
+        # The old Day 3's "rechecked September 25, 2026 UTC" framework note left with it (Dec 22); the version line
+        # the new days carry is checked against PyPI in docs/research/w04/w04-live-port-2026-12-22.md.
+        day1 = (ROOT / "weeks" / "w04" / "w04d1.html").read_text(encoding="utf-8")
+        self.assertIn("This week uses LangChain 1.7.1 and LangGraph 1.3.5, checked on December 22", day1)
 
     def test_current_w4d4_research_and_tenant_safe_fixture(self) -> None:
         research = (ROOT / "docs" / "research" / "w04" / "w04d4.md").read_text(encoding="utf-8")
@@ -510,8 +552,11 @@ process.stdin.on('end', () => {
     def test_python_and_cypher_safety_mutations_are_rejected(self) -> None:
         for path in W4_PAGES:
             code, language = published_example(path)
-            if language == "python":
-                validate_python_example(code)
+            self.assertEqual("python", language)
+            validate_published_popup(code)
+        for leak in ("import boto3", "requests.get('https://example.com')", "import openai", "print(os.environ['KEY'])"):
+            with self.subTest(popup_mutation=leak), self.assertRaises(AssertionError):
+                validate_published_popup("# Synthetic\n" + leak)
         mutations = {
             "environment read": "import os\nprint(os.environ['PR19_SENTINEL'])",
             "infinite loop": "while True:\n    pass",
@@ -522,7 +567,7 @@ process.stdin.on('end', () => {
             with self.subTest(mutation=label), self.assertRaises(AssertionError):
                 validate_python_example(mutation)
 
-        cypher, _ = published_example(ROOT / "weeks" / "w04" / "w04d4.html")
+        cypher = CYPHER_FIXTURE
         validate_tenant_safe_cypher(cypher)
         for mutation in (
             cypher + "\nCALL { CREATE (n:Leaked) RETURN n }",
@@ -533,32 +578,11 @@ process.stdin.on('end', () => {
             with self.assertRaises(AssertionError):
                 validate_tenant_safe_cypher(mutation)
 
-    def test_w4d3_owner_check_survives_optimized_python(self) -> None:
-        source, _ = published_example(ROOT / "weeks" / "w04" / "w04d3.html")
-        validate_python_example(source)
-        self.assertIn("raise ValueError", source)
-        self.assertNotIn("assert len(eligible)", source)
-        harness = textwrap.dedent(
-            """
-            def check_case(label, capabilities):
-                global CAPABILITIES
-                CAPABILITIES = capabilities
-                try:
-                    result = bounded_manager_route("publish")
-                    print(label + ":owner:" + result)
-                except ValueError:
-                    print(label + ":ValueError")
-
-            check_case("zero", {"researcher": {"extract"}})
-            check_case("one", {"manager": {"publish"}})
-            check_case("multiple", {"manager": {"publish"}, "backup": {"publish"}})
-            """
-        )
-        for optimized in (False, True):
-            with self.subTest(optimized=optimized):
-                result = isolated_python(source + "\n" + harness, optimized=optimized)
-                self.assertEqual(0, result.returncode, result.stderr)
-                self.assertEqual(["zero:ValueError", "one:owner:manager", "multiple:ValueError"], result.stdout.splitlines())
+    def test_isolated_runner_still_stops_a_runaway_example(self) -> None:
+        # The old Day 3 owner-check popup this harness ran left with the old Week 4 (Dec 22); the runner's own guard stays.
+        result = isolated_python("print(len([1, 2]))")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(["2"], result.stdout.splitlines())
         with self.assertRaises(subprocess.TimeoutExpired):
             isolated_python("while True:\n    pass", timeout=0.2)
 
@@ -724,11 +748,8 @@ process.stdout.write(JSON.stringify({ sideEffects, mounted: container.dataset.ch
                 self.assertIn(expected, self.run_trapped_mount(mutation)["sideEffects"])
 
     def test_w4d2_mounted_simulator_handles_prediction_keyboard_focus_and_reset(self) -> None:
-        page = ParsedPage(ROOT / "weeks" / "w04" / "w04d2.html")
-        roots = [node for node in page.root.find_all("div", "ix-checkpoint") if "data-checkpoint-sim" in node.attrs]
-        self.assertEqual(1, len(roots))
-        self.assertEqual("0", roots[0].attrs.get("tabindex"))
-        self.assertEqual("group", roots[0].attrs.get("role"))
+        # The simulator script keeps this contract; since Dec 22 no Week 4 page mounts it (the new Day 4 teaches
+        # crash-and-resume with a checkpointer and its own verified code), so the page-mount checks left with the old Day 2.
 
         probe = r"""
 const api = require(process.argv[1]);
@@ -851,7 +872,8 @@ process.stdout.write(JSON.stringify(log));
             page = ParsedPage(path)
             counts[path.name] = len(page.root.find_all("div", "ix-future"))
         self.assertEqual(0, sum(counts.values()))
-        self.assertEqual(1, len(ParsedPage(ROOT / "weeks" / "w04" / "w04d2.html").root.find_all("div", "ix-checkpoint")))
+        # Dec 22: the new Week 4 pages mount no crash-and-resume simulator (see the note above)
+        self.assertEqual(0, sum(len(ParsedPage(path).root.find_all("div", "ix-checkpoint")) for path in W4_PAGES))
 
 
 if __name__ == "__main__":

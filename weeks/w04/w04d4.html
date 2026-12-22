@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w04d4">
-<meta name="fde-concepts" content="multi-agent-cost,parallel-agent-budget,approval-gates,cross-agent-tracing,provider-swap-seam,claude-code-subagents">
-<title>W4·D4 — Operating Multi-Agent Systems | FDE program</title>
+<meta name="fde-concepts" content="checkpointing,checkpointer-backends,human-in-loop,agent-observability,orchestrator-worker-parallelism">
+<title>W4·D4 · Deep Agents, a hold that holds, and resume | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
-<link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <link rel="stylesheet" href="../../assets/css/w4-major-refresh.css?v=20260925-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -26,7 +25,7 @@
   <div class="topbar-right">
     <span class="progressbar"><i></i></span></div>
 </div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="19 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 4 · Operating multi-agent systems</span></div><div class="crumb-meta"><span class="crumb-pos">Day 19 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d3.html">◂ Day 3</a><a class="crumb-step crumb-next" rel="next" href="w04d5.html">Day 5 ▸</a></span></div></nav>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="19 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 4 · Deep Agents, a hold that holds, and resume</span></div><div class="crumb-meta"><span class="crumb-pos">Day 19 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d3.html">◂ Day 3</a><a class="crumb-step crumb-next" rel="next" href="w04d5.html">Day 5 ▸</a></span></div></nav>
 
 <main class="lesson2">
   <div class="reading2col">
@@ -35,394 +34,155 @@
 
     <article class="reading-col">
       <div class="lede">
-        <h1>Operating Multi-Agent Systems: Cost, Control &amp; Traceability</h1>
-        <div class="meta">
-          <span><b>Week 4</b> · Day 4</span><span>Multi-Agent Orchestration</span>
-          <span class="core30-meta" data-cloud="aws"><b>Core 30</b> · AWS · ~4 min read · 4 interactions · 5-Q check</span>
-          <span class="core30-meta" data-cloud="gcp"><b>Core 30</b> · GCP · ~4 min read · 4 interactions · 5-Q check</span>
-        </div>
-        <p class="summary">A multi-agent diagram is easy; an operating envelope is the engineering. Today you bound parallel work, token and latency cost, approval authority, trace correlation, and the model-provider seam. The result is a reviewable operating sheet for the same solo insurance brownfield—no cloud call or deployment.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><span>Advance: add <code>docs/agent-operations.md</code> with budgets, write ownership, approval gates, trace fields, and labeled assumptions. Use only synthetic records.</span></aside>
-        <div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Calculate total calls/tokens and the critical path for one synthetic fan-out.</p><details><summary>Check your reasoning</summary><p>Total burn sums every call; latency follows the longest dependent path. Stop at the declared ceiling.</p></details></section></noscript>
-      </div>
-
-      <section class="step" data-diagram="0" data-step="0"><div class="tag">Operating envelope</div><h2>Start with a budget, not an agent count</h2><p>Every worker adds at least one model call, another context, another failure surface, and another trace to correlate. Write the service envelope before the graph: maximum wall-clock time, aggregate input/output tokens, model-call count, retry count, and the one outcome metric that justifies the work. These are scenario limits, not provider prices. If one agent meets the outcome inside the envelope, keep one agent.</p></section>
-
-      <section class="step" data-diagram="0" data-step="1"><div class="tag">Parallelism</div><h2>Fan out only independent work</h2><p>Parallel workers reduce elapsed time only when their inputs are ready and their writes do not collide. Give each worker a typed brief, read-only inputs, an output schema, and a deadline. The coordinator joins results in a deterministic order. Dependent work stays sequential; shared mutation stays with one named owner.</p><div class="core-practice" data-core-interaction><fieldset><legend>Predict before revealing: which work can run in parallel?</legend><label><input type="radio" name="w04d4-parallel"> Two analysts independently classify separate synthetic claim notes</label><label><input type="radio" name="w04d4-parallel"> Two agents both edit the same claim-decision record</label></fieldset><details><summary>Check the boundary</summary><p>The independent, read-only classifications may fan out. Two writers to one decision record create an ownership conflict; route proposals to one commit owner.</p></details></div></section>
-
-      <section class="step" data-diagram="0" data-step="2"><div class="tag">Cost and latency</div><h2>Track the critical path and the total burn</h2><p>For each span, record agent, model, input/output tokens, cache status, attempts, duration, and outcome. Total token use is the sum across every call; wall time follows the longest dependent path, not that sum. Caching may reduce repeated-prefix processing, but it is provider-specific and measurable—not an invariant you carry across a swap. A dashboard should show both totals and the slowest path.</p></section>
-<div class="lesson-activity-host" data-activity="params" data-activity-id="w04d4-params">
-<script type="application/json">{"type":"params","title":"Budget the fan-out before you build it","intro":"Choose a fan-out width and whether the work is truly independent; compare the critical path and the burn.","controls":[{"key":"width","label":"Parallel subagents","options":[{"label":"1 (sequential)","value":"1"},{"label":"4","value":"4"}]},{"key":"coupling","label":"Work shape","options":[{"label":"Independent reads","value":"indep"},{"label":"Coupled (shared doc edits)","value":"coupled"}]}],"cases":[{"when":{"width":"1","coupling":"indep"},"out":{"critical path":"sum of all four tasks","total burn":"baseline tokens","verdict":"slow but cheap and simple"},"note":"Sequential is the honest default when latency is acceptable."},{"when":{"width":"4","coupling":"indep"},"out":{"critical path":"longest single task","total burn":"~4× task tokens + orchestration overhead","verdict":"pay tokens to buy wall-clock — a real trade"},"note":"Fan out only independent work: this is the case that earns it."},{"when":{"width":"1","coupling":"coupled"},"out":{"critical path":"sum of tasks","total burn":"baseline","verdict":"correct by construction"},"note":"Single-threaded writes make coupled work boring — which is the point."},{"when":{"width":"4","coupling":"coupled"},"out":{"critical path":"longest task + conflict resolution","total burn":"4× tokens + rework from collisions","verdict":"worst of both — parallel writers on shared state"},"note":"The budget sheet catches this before the burn does."}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="params"><summary>Required practice · Budget the fan-out before you build it · static path</summary><p>Choose a fan-out width and whether the work is truly independent; compare the critical path and the burn.</p><ul><li><b>width: 1, coupling: indep</b> — critical path → sum of all four tasks; total burn → baseline tokens; verdict → slow but cheap and simple. Sequential is the honest default when latency is acceptable.</li><li><b>width: 4, coupling: indep</b> — critical path → longest single task; total burn → ~4× task tokens + orchestration overhead; verdict → pay tokens to buy wall-clock — a real trade. Fan out only independent work: this is the case that earns it.</li><li><b>width: 1, coupling: coupled</b> — critical path → sum of tasks; total burn → baseline; verdict → correct by construction. Single-threaded writes make coupled work boring — which is the point.</li><li><b>width: 4, coupling: coupled</b> — critical path → longest task + conflict resolution; total burn → 4× tokens + rework from collisions; verdict → worst of both — parallel writers on shared state. The budget sheet catches this before the burn does.</li></ul></details>
-</div>
-
-      <section class="step" data-diagram="0" data-step="3"><div class="tag">Human authority</div><h2>Put approval before the side effect</h2><p>Classify tools as read, propose, or commit. Reads can run inside their bounded scope. Proposals produce an artifact. A commit that changes a claim decision, sends a message, or writes a system of record requires the named human gate and one write owner. Persist the proposed action, evidence reference, approver decision, and reason before execution; retries must not duplicate the side effect.</p></section>
-<div class="lesson-activity-host" data-activity="order" data-activity-id="w04d4-order">
-<script type="application/json">{"type":"order","title":"Operate the fan-out safely","intro":"Arrange the multi-agent operation so cost, approval, and tracing hold.","why":"Budget precedes structure, fan-out covers only independent reads, results merge before any side effect, the approval gate sits before the write, and one trace ID crosses every handoff.","items":[{"id":"budget","label":"Set the token/latency budget and the agent-count ceiling","why":"start with a budget, not an agent count"},{"id":"fan","label":"Fan independent read-only work out to subagents","why":"parallelism is for independent work; writers stay single-threaded"},{"id":"merge","label":"Merge results and track the critical path","why":"the slowest branch owns your latency; the meter owns your spend"},{"id":"gate","label":"Hold the approval gate","why":"approval comes before the side effect — never after"},{"id":"write","label":"Apply the single-threaded write with one trace ID","why":"one trace ID crosses every handoff so the operation is reconstructable"}],"correct":["budget","fan","merge","gate","write"]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="order"><summary>Required practice · Operate the fan-out safely · static path</summary><p>Arrange the multi-agent operation so cost, approval, and tracing hold.</p><ol><li><b>Set the token/latency budget and the agent-count ceiling</b> — start with a budget, not an agent count</li><li><b>Fan independent read-only work out to subagents</b> — parallelism is for independent work; writers stay single-threaded</li><li><b>Merge results and track the critical path</b> — the slowest branch owns your latency; the meter owns your spend</li><li><b>Hold the approval gate</b> — approval comes before the side effect — never after</li><li><b>Apply the single-threaded write with one trace ID</b> — one trace ID crosses every handoff so the operation is reconstructable</li></ol><p>Budget precedes structure, fan-out covers only independent reads, results merge before any side effect, the approval gate sits before the write, and one trace ID crosses every handoff.</p></details>
-</div>
-
-      <section class="step" data-diagram="0" data-step="4"><div class="tag">Correlation</div><h2>One trace ID crosses every handoff</h2><p>Carry a trace ID through coordinator, worker, model, and tool spans. Add an agent name, handoff ID, parent span, attempt, and policy decision as attributes; put large prompts or sensitive content behind controlled references, not into ordinary logs. Structured logs answer what happened; the trace answers in what order and under whose decision. A failure must resolve to a specific span and owner.</p></section>
-
-      <section class="step" data-diagram="0" data-step="5"><div class="tag">Your tools</div><h2>Use Claude Code subagents as the boundary rehearsal</h2><p>A subagent has a separate context, prompt, and scoped tools. Rehearse the production rule locally: explorers inspect; reviewers challenge; one parent owns edits. In the retro, compare planned versus actual delegation, duplicated work, context returned, and evidence quality. “More agents” is not a success criterion.</p></section>
-
-      <section class="step" data-diagram="0" data-step="6"><div class="tag">Provider seam</div><h2>Keep the contract portable and test the differences</h2><p>The source names a <code>ChatBedrock</code> versus <code>ChatAnthropicVertex</code> seam. Treat that seam as an adapter boundary, not a drop-in-equivalence claim. Normalize messages, tool schemas, stop/error categories, and your trace envelope. Then acceptance-test model identity, tool-call shape, streaming, retries, usage fields, caching, and telemetry separately for the selected provider.</p>
-        <details class="cloud-block" data-cloud="aws" open><summary><span class="cloud-tag">AWS</span>Bedrock is your primary model plane<span class="cloud-role"></span></summary><p>Keep the shared adapter contract, then test Bedrock-specific model identifiers, response metadata, prompt-cache behavior, and trace export. Record observations from static fixtures only; do not invoke a model.</p><div class="ix-cloud" data-core-interaction data-cloud="aws"><p class="ix-cloud-q">A cached repeated prefix lowers one fixture's input processing. What belongs in the portability contract?</p><ol class="ix-cloud-options"><li data-correct data-why="The shared shape is portable; cache behavior is measured per provider.">The message/tool/trace shape; cache behavior stays a provider-specific acceptance test</li><li data-why="Cache controls and hit semantics differ by provider.">The exact cache controls and hit semantics</li><li data-why="Latency is observed per provider, never promised across a swap.">A promise of identical latency</li></ol><details class="ix-cloud-answer"><summary>Show the answer</summary><p><b>Contract the stable shape.</b> Measure the provider-specific optimization.</p></details></div></details>
-        <details class="cloud-block" data-cloud="gcp" open><summary><span class="cloud-tag">GCP</span>Vertex AI is your primary model plane<span class="cloud-role"></span></summary><p>Keep the shared adapter contract, then test Vertex-specific model identifiers, response metadata, context-cache behavior, and trace export. Record observations from static fixtures only; do not invoke a model.</p><div class="ix-cloud" data-core-interaction data-cloud="gcp"><p class="ix-cloud-q">A context cache changes one fixture's processing. What belongs in the portability contract?</p><ol class="ix-cloud-options"><li data-correct data-why="The shared shape is portable; cache behavior is measured per provider.">The message/tool/trace shape; cache behavior stays a provider-specific acceptance test</li><li data-why="Cache controls and hit semantics differ by provider.">The exact cache controls and hit semantics</li><li data-why="Latency is observed per provider, never promised across a swap.">A promise of identical latency</li></ol><details class="ix-cloud-answer"><summary>Show the answer</summary><p><b>Contract the stable shape.</b> Measure the provider-specific optimization.</p></details></div></details>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="7"><div class="tag">Evidence</div><h2>Exit with an operable decision sheet</h2><p>Your sheet names the topology, every agent's allowed inputs/tools/outputs, the write owner, human gate, per-run ceilings, trace fields, provider acceptance tests, and degrade/stop conditions. Add one synthetic trace calculation and one rejected over-budget design. This evidence advances the project without inventing an insurer's thresholds or touching a live system.</p></section>
-
-      <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive"><h2>Sources &amp; deeper dive</h2><ul><li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic — Building effective agents</a> — orchestrator-worker and parallelization boundaries.</li><li><a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/" target="_blank" rel="noopener">OpenTelemetry — GenAI semantic conventions</a> — portable model/agent spans.</li><li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html" target="_blank" rel="noopener">AWS — Bedrock prompt caching</a> — provider-specific AWS comparison.</li><li><a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/context-cache/context-cache-overview" target="_blank" rel="noopener">Google Cloud — Vertex AI context caching</a> — provider-specific GCP comparison.</li><li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Anthropic — Claude Code subagents</a> — isolated contexts and scoped tools.</li></ul></section>
-
-      <details class="deep legacy-bridge" data-core="optional"><summary>Optional Week 5 bridge: the former knowledge-graph lesson</summary><p>This route previously introduced Neo4j and GraphRAG early. The detailed research remains in <code>docs/research/w04/w04d4.md</code>, the inert Cypher popup remains available above, and Week 5 now teaches the authoritative graph sequence. The historical reading follows for continuity.</p>
-      <div class="lede legacy-lede">
-        <h2>Knowledge Graphs &amp; Cypher: When Retrieval Needs Relationships</h2>
+        <h1>Deep Agents, a hold that holds, and resume</h1>
         <div class="meta">
           <span><b>Week 4</b> · Day 4</span>
-          <span>Retrieval Beyond Vectors</span>
-          <span class="legacy-core30-meta"><b>Historical pacing label</b> · superseded by the source-restored route above</span>
+          <span>Teams of agents</span>
+          <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check</span>
         </div>
-        <p class="summary">Vector search finds text that <em>sounds like</em> the question. But some questions aren't
-        about similar text at all — they're about <strong>connections</strong>: who reports to whom, which contract covers
-        which system, what breaks if this component fails. Today you learn the retrieval backend built for those questions:
-        the <strong>knowledge graph</strong>. You'll pick up Neo4j's property-graph model, the schema-design workflow that
-        turns a messy domain into labeled nodes and directed relationships, enough <strong>Cypher</strong> to read and
-        write graph queries, and the two retrieval patterns — vector-then-traverse and text-to-Cypher — that make a graph
-        a first-class RAG citizen. The panel on the right grows one small graph from a single hard question into a full
-        GraphRAG retrieval architecture.</p>
+        <p class="summary">Give a long reading job to a Deep Agent with a helper that keeps the raw text out of the lead&rsquo;s context, choose between a graph and Deep Agents for each job, keep a hold that only its owner can lift, and pick up a fan-out where a crash left it.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: any ticket of yours about long jobs, holds a person controls, or picking up after a failure. About 5 hours of building, a build day.</p></aside>
+        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Wednesday&rsquo;s lesson. The holiday plan is on Day 1 of this week.</p></aside>
         <div class="ix-legend"></div>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Odette holds BW-S-3107, the band memoir, while the author revises chapters. The run is paused with a checkpointer. An editorial assistant resumes it. What should happen?</p><details><summary>Check your answer</summary><p>The run should pause again. The hold lives in Bramblewick&rsquo;s own table with who set it, the node checks it every time the run wakes, and only Odette can release it.</p></details></section></noscript>
       </div>
 
-      <section class="legacy-step" data-diagram="0" data-step="0">
-        <div class="tag">Why a graph</div>
-        <h2>The questions chunk retrieval can't answer</h2>
-        <p>Picture the client question that breaks a plain vector pipeline: <em>"What are the main themes across all of
-        our incident reports?"</em> There is no single chunk in the corpus that contains that answer. Similarity search
-        retrieves the top-k passages that resemble the question — but a "what are the main themes" question resembles
-        <em>everything</em> vaguely and <em>nothing</em> specifically. The answer lives in the connections between
-        hundreds of documents, not inside any one of them.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: what the GraphRAG paper did, and what a knowledge graph is</summary>
-        <p>This is exactly the gap the <strong>GraphRAG</strong> paper (Microsoft, arXiv:2404.16130) called out. Their
-        move: have an LLM read the source documents and extract an <strong>entity knowledge graph</strong> — the people,
-        systems, and events, and how they relate — then run community detection to group closely related entities and
-        <em>pre-generate</em> summaries for each community. At query time, a global question is answered by mapping over
-        those community summaries and reducing the partial answers into a final one. On corpora around a million tokens,
-        they reported substantial improvements over a conventional RAG baseline on both comprehensiveness and diversity
-        of answers.</p>
-        <p>A <strong>knowledge graph</strong>, for our purposes, is a database whose native shape is entities and the
-        typed relationships between them — not rows, not documents, not vectors. Once your facts live as a graph, a whole
-        family of questions that made vector RAG sweat become simple traversals. The rest of today is the practical
-        stack underneath that idea: the data model, the schema discipline, the query language, and how it plugs into the
-        RAG pipelines you built earlier this week. Keep last week's window math in your head throughout — a graph doesn't
-        replace retrieval, it changes <em>what</em> you retrieve into the window.</p>
-        </details>
+      <section class="w1-core-brief step" aria-labelledby="w04d4-start"><h2 id="w04d4-start">Start here</h2><p>Today has two halves. First, Deep Agents, LangChain&rsquo;s harness for long jobs that plan, keep files and hand parts to helpers. Then the parts that make a multi-agent system safe to leave running overnight: a hold that only the person who set it can lift, and a run that picks up after a crash without redoing finished work.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Reader notes so far: chapter 5 quotes lyrics with no permission on file, and legal flags the story about a real former manager in chapter 9.</td><td>Its open problems go in Odette&rsquo;s evening rush report. Odette holds it while the author revises chapters. Its id ties together every model call made for it.</td></tr></tbody></table></div></div></section>
+      <section class="step" data-diagram="0" data-step="0">
+        <div class="tag">Deep Agents</div>
+        <h2>Deep Agents: a lead that hands reading to a helper</h2>
+<p>Odette wants a rush report every evening: which submissions have open problems, in one file. That job reads a lot of reader notes and writes one short summary. Notes on a 200-page manuscript run long, and on the last night of the window there are hundreds of them. If one agent reads everything, every note sits in its context for the rest of the run, and the report gets worse as the night goes on.</p><p>This is where Bramblewick differs most from a client with short forms: keeping the reading out of the lead&rsquo;s context is the main reason to use Deep Agents here.</p><p><code>notes-reader</code> is a nested agent: it gets a job, decides which notes to read, reads them in its own context and returns a short result. Compare a tool that makes one model call, such as one that judges a single photo and returns a verdict. The model runs once and hands back an answer, with no plan, files or loop of its own. That is a model call inside a tool, not a nested agent, and it should be called that.</p><p><code>create_deep_agent</code> builds an agent with file tools, a <code>task</code> tool for handing work to subagents, and a general-purpose helper. You add your own subagents as small dictionaries.</p><p>A lead that writes the report, and a subagent that reads the notes. <code>model</code> is your <code>ChatAnthropic</code>.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from deepagents import create_deep_agent
+from langchain.tools import tool
+
+@tool
+def get_review_notes(sub_id: str) -&gt; str:
+    """Read the specialist readers' notes on one submission."""
+    return NOTES[sub_id]
+
+notes_reader = {
+    "name": "notes-reader",
+    "description": "Reads reviewer notes on a list of submissions. Returns open problems, one line per submission.",
+    "system_prompt": "Read each submission's notes with get_review_notes. Return only open problems.",
+    "tools": [get_review_notes],
+}
+
+lead = create_deep_agent(
+    model,
+    system_prompt="Write Bramblewick's daily rush report to /rush_report.md. "
+                  "Send all note reading to notes-reader.",
+    subagents=[notes_reader],
+)
+result = lead.invoke({"messages": [{"role": "user", "content": "Today's rush report, please."}]})</pre>
+        <button class="code-cta" type="button" data-modal="code-w04d4" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· deep_agent.py</span></button>
       </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="1">
-        <div class="tag">The data model</div>
-        <h2>Property graphs: nodes, relationships, properties</h2>
-        <p>Neo4j's model is called the <strong>property graph</strong>, and it has exactly three moving parts.
-        <strong>Nodes</strong> are your entities, and each carries one or more <strong>labels</strong> saying what kind
-        of thing it is — a person, a movie, an incident. <strong>Relationships</strong> connect exactly two nodes,
-        always with a <em>direction</em> and a single <em>type</em>. And <strong>properties</strong> are key-value
-        pairs that can sit on both nodes <em>and</em> relationships: a person has a name, and the relationship that
-        connects them to a film can itself carry the role they played. One line of Cypher shows all three at once:</p>
-        <p style="margin-top:6px"><code>(:Person {name:"Keanu"})-[:ACTED_IN {role:"Neo"}]-&gt;(:Movie {title:"The Matrix"})</code></p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: first-class relationships, and the schema-flexibility trap</summary>
-        <p>Two things make this model different from the tables you're used to. First, relationships are
-        <strong>first-class data</strong>, not something you reconstruct at query time with JOINs — the connection is
-        stored, typed, directed, and can hold its own attributes. Second, the model is <strong>schema-flexible</strong>:
-        unlike SQL, Neo4j does not mandate uniform properties across entities of the same label. One <code>Person</code>
-        node can have a <code>twitterHandle</code> and its neighbor can lack one, and nothing complains.</p>
-        <p>That flexibility is a gift and a loaded gun. It means you can grow a graph organically as a client's domain
-        reveals itself — no migration ceremony to add a property. It also means <em>nothing stops you</em> from building
-        an inconsistent mess where half your people have <code>name</code> and half have <code>fullName</code>. The
-        database won't impose discipline. The schema-design workflow in the next section is where the discipline comes
-        from — and as you'll see by the end of the day, that discipline is what decides whether your GraphRAG retrieval
-        works at all.</p>
-        </details>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="2">
-        <div class="tag">Schema design</div>
-        <h2>Nouns become labels, verbs become relationships</h2>
-        <p>Neo4j's own modeling tutorial gives you a workflow, and it starts somewhere beginners skip: <strong>define
-        the use-case questions first.</strong> Before you draw a single node, write down the questions the application
-        must answer — "which customers are affected by this outage?", "who approved this change?" Then model, then
-        <em>test the model against every one of those questions</em>, then refactor. A graph schema isn't right in the
-        abstract; it's right <em>for a set of questions</em>.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the naming conventions</summary>
-        <p>The translation rules are pleasingly mechanical. <strong>The dominant nouns in your use case become node
-        labels</strong>, written in CamelCase — customer, support ticket. The <strong>verbs become relationship
-        types</strong>, written in capitals with underscores, as in <code>REPORTED</code> or <code>DEPENDS_ON</code>.
-        The attributes become <strong>properties</strong>, in camelCase and not capitalized. Every relationship gets
-        an explicit direction, and relationship properties are where you record <em>how</em> two nodes relate — the
-        role in the film, the date of the approval.</p>
-        </details>
-        <p>The rule that will pay your salary later: make relationship types <strong>as specific as possible</strong>,
-        never generic. A graph full of edges that all say "related to" is a graph that can answer no precise question,
-        because every traversal drags in every kind of connection at once. Acted-in versus directed versus produced is
-        the difference between a query that returns the cast and a query that returns noise. And enforce
-        <strong>unique identifiers with uniqueness constraints</strong>, so the same real-world entity cannot sneak in
-        twice as two nodes — duplicates silently split your graph's connectivity, and every downstream traversal pays
-        for it.</p>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="3">
-        <div class="tag">The query language</div>
-        <h2>Cypher: patterns you can read out loud</h2>
-        <p>Cypher, created in 2011, is Neo4j's query language, and its core design choice is the same one SQL made:
-        it's <strong>declarative</strong>. You specify <em>what</em> to retrieve, not <em>how</em> to walk the graph to
-        get it. What's different is the syntax — Cypher patterns are essentially <strong>ASCII art</strong> of the graph
-        itself: rounded brackets for nodes, arrows for relationships.
-        <code>(nodes)-[:CONNECT_TO]-&gt;(otherNodes)</code> looks like the thing it matches, which is why the docs call
-        it highly intuitive to both read and write. One habit shift from SQL: the <code>RETURN</code> clause comes at the
-        <em>end</em> of the query, after you've described the shape you want.</p>
-        <p>The mental model that makes Cypher click is the distinction the manual draws between a pattern and a path. A
-        <strong>pattern</strong> is "a queryable specification of a graph structure" — the shape you describe. A
-        <strong>path</strong> is "an actual sequence of nodes and relationships in the graph that matches a pattern" —
-        one concrete answer. Write <code>MATCH (p:Person)-[:ACTED_IN]-&gt;(m:Movie) RETURN p.name, m.title</code> and
-        you've declared a shape; the engine finds every path in the graph that fits it.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: variable-length, shortest-path, and match modes</summary>
-        <p>Patterns scale up in expressive power. Fixed-length patterns chain hops explicitly. <strong>Variable-length
-        patterns</strong> say "follow this relationship one to five times," which is how you ask transitive questions
-        such as "everything downstream of this service" without knowing the depth in advance. Shortest-path patterns
-        find the minimal route between two nodes, and the newest language version adds match modes for finer control
-        over how a path may revisit the graph. You do not need to memorize the full grammar today. You need to be able
-        to read a traversal query and, crucially, to recognise that <em>the query is only writable because the schema
-        gave the relationships specific types and directions</em>. Vague schema, unwritable query.</p>
-        </details>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="4">
-        <div class="tag">Version trap</div>
-        <h2>Cypher 5 vs Cypher 25 — the stale-tutorial hazard</h2>
-        <p>A short section that will save you real debugging time. Two Cypher language versions currently coexist.
-        <strong>Cypher 25</strong> is the evolving one, where all new features land. <strong>Cypher 5</strong> is
-        frozen as of Neo4j 2025.06; per the documentation, no new features will be added to it. Which one you are
-        speaking is selected per database, through a default-language setting when the database is created, or per
-        query, by literally prepending <code>CYPHER 25</code> to the statement.</p>
-        <p>The trap: from Neo4j 2026.02, <strong>new deployments explicitly set
-        <code>db.query.default_language=CYPHER_25</code></strong> — but if the setting is absent, the default is still
-        Cypher 5. Meanwhile, most of the tutorials, blog posts, and Stack Overflow answers you'll find online were
-        written in the Cypher 5 era. So a student — or a client's engineer — on a fresh 2026 install is running Cypher 25
-        by default while pasting Cypher 5–era advice. Usually it works; occasionally it doesn't, and the failure looks
-        like mystery.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the version-check reflex</summary>
-        <p>You've seen this movie before in this program: the model-version churn of Week 1, the framework churn of
-        Week 3. The FDE reflex is always the same — <strong>check which version the environment is actually running
-        before you trust any advice, including your own memory.</strong> One <code>CYPHER 25</code> prefix on a query is
-        a cheap way to make the version explicit while you're diagnosing.</p>
-        </details>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="5">
-        <div class="tag">Vectors in the graph</div>
-        <h2>Neo4j's vector index: semantic search and traversal in one store</h2>
-        <p>Here's the feature that turns Neo4j from "interesting graph database" into a serious RAG backend: it ships a
-        <strong>built-in vector index</strong>. Under the hood it's a Lucene-backed <strong>HNSW</strong>
-        approximate-nearest-neighbor index — the same family of algorithm as the dedicated vector stores you met earlier
-        this week — and in the manual's words, it lets you "retrieve a neighborhood of nodes or relationships based on
-        the similarity between the embedding properties."</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: creating the vector index</summary>
-        <p>You attach it to a property. Store an embedding on each node —
-        <code>m.embedding</code> on your <code>Movie</code> nodes, say — then:</p>
-        <p><code>CREATE VECTOR INDEX moviePlots FOR (m:Movie) ON m.embedding<br>
-        OPTIONS { indexConfig: { 'vector.dimensions': 1536, 'vector.similarity_function': 'cosine' }}</code></p>
-        </details>
-        <p>Dimensions can range from 1 to 4096, and the similarity function is <strong>cosine or euclidean</strong> —
-        with the useful footnote that for l2-normalized vectors the two produce the same similarity ordering. On
-        Neo4j 2026.01+, current Cypher 25 uses <strong><code>MATCH … SEARCH</code></strong> to return nearest nodes and
-        scores. Put a tenant predicate <em>inside</em> the <code>SEARCH</code> subclause against a filterable index
-        property: the index keeps searching until it fills the requested limit with same-tenant results. An outer
-        <code>WHERE</code> runs after global top-k and can silently lose valid tenant results. The older
-        <code>db.index.vector.queryNodes()</code> procedure is deprecated as of Neo4j 2026.04.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: why a vector hit that is a node matters</summary>
-        <p>Pause on why this matters architecturally. The result of a vector query here isn't a text chunk — it's a
-        <strong>node in a graph</strong>, with typed relationships radiating out of it. One database now serves both
-        retrieval modes: semantic "find me things like this" <em>and</em> structural "now walk the connections." That
-        combination is the hinge the next section swings on.</p>
-        </details>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="6">
-        <div class="tag">GraphRAG pattern 1</div>
-        <h2>Vector in, traversal out</h2>
-        <p>Now assemble the retrieval pattern. Plain vector RAG stops at "here are the five most similar chunks."
-        <strong>Graph-enhanced retrieval</strong> uses the vector hit as an <em>entry point</em>, then follows
-        relationships to gather the context that similarity alone would never surface: find the incident report most
-        similar to the question, then traverse to the affected systems, the on-call engineer who resolved it, and the
-        three earlier incidents linked to the same root cause. The retrieved context arrives in the window already
-        <em>structured</em> — entities and their relations, not a bag of prose.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the neo4j-graphrag-python retrievers, and the two meanings of "GraphRAG"</summary>
-        <p>You do not have to hand-roll this. <strong>neo4j-graphrag-python</strong> is Neo4j's first-party GraphRAG
-        package — the long-term-support successor to an earlier GenAI package, wanting Python 3.10 to 3.14 and Neo4j
-        5.18.1 or newer. Its retriever taxonomy is a menu of exactly the patterns you would want. A plain
-        <strong>vector retriever</strong> does similarity search over a vector index. The
-        <strong>vector-plus-Cypher retriever</strong> is the star: after finding similar nodes it "executes a Cypher
-        query to traverse the graph based on these nodes," enriching the result with connected context <em>you</em>
-        specify. The <strong>hybrid</strong> variants add a full-text index alongside the vector index, optionally
-        with the same traversal step. And if the client's embeddings already live in Weaviate, Pinecone or Qdrant,
-        external retriever variants join those hits back to Neo4j nodes.</p>
-        <p>One naming caution for client conversations: "GraphRAG" covers <strong>two different mechanics</strong>. What
-        we just described — vector entry point plus Cypher traversal — is <em>local</em> and entity-anchored: great for
-        "tell me everything connected to X." The GraphRAG <em>paper's</em> flagship mode is <em>global</em>: community
-        summaries over an LLM-extracted entity graph, map-reduced to answer "what are the main themes" sensemaking
-        questions. Same name, different retrieval shapes, different questions they're good at. When a stakeholder says
-        "we want GraphRAG," your first job is finding out which of the two they actually read about.</p>
-        </details>
-        <button class="code-cta" type="button" data-modal="code-w04d4" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only worked example <span class="cc-meta">· incident_context.cypher</span></button>
-      </section>
-
-      <section class="legacy-step" data-diagram="0" data-step="7">
-        <div class="tag">GraphRAG pattern 2</div>
-        <h2>Text2Cypher: retrieval by writing the query</h2>
-        <p>The second pattern skips embeddings entirely. <strong>Text2Cypher</strong> hands the LLM your graph's schema
-        and the user's natural-language question, and — in the package's description of
-        <code>Text2CypherRetriever</code> — "first asks an LLM to generate a Cypher query to fetch the exact information
-        required to answer the question from the database," then executes that query and returns the results. The model
-        isn't answering from retrieved prose; it's writing a database query, and the <em>database</em> answers.</p>
-        <p>Think about which questions this wins. "How many open tickets does each region have?" is a terrible vector
-        query — no chunk contains the count — but a trivial aggregation once translated to Cypher. Multi-hop questions
-        with precise semantics ("which engineers worked on incidents affecting systems owned by this team?") compile
-        naturally to a traversal pattern. The results are <strong>exact and structured</strong>, straight from the
-        graph, not paraphrased from similar-sounding text.</p>
-        <p>And here is the day's throughline landing: <strong>text-to-Cypher is only as good as the schema it is prompted
-        with.</strong> The model can only write <code>-[:ACTED_IN]-&gt;</code> into a query if your schema has that
-        relationship to name — a graph of vague "related to" edges gives it nothing precise to compile the question
-        into. The same is true of the traversal retriever: its query is only <em>writable</em> because your
-        relationships are specific and directed. Every hour you spent on schema design in section three was retrieval
-        engineering in disguise. <strong>Schema quality determines retrieval quality.</strong> That is the sentence to
-        carry out of today.</p>
-      </section>
-
-      <section class="legacy-step extra" data-diagram="0" data-step="7">
-        <div class="tag">FDE lens</div>
-        <h2>Choosing the graph — and defending the choice</h2>
-        <p>You now hold both retrieval families from this week: vector similarity over chunks, and graph traversal over
-        entities. The client-facing skill is knowing which question calls for which. "Find passages about X" — vectors.
-        "What's connected to X, and how?" — graph. "What are the themes across everything?" — the paper's global,
-        community-summary shape. Most real engagements end up hybrid, which is precisely why Neo4j putting an HNSW index
-        <em>inside</em> the graph store, and shipping retrievers that chain the two, is architecturally interesting: one
-        backend, both questions.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the honest cost of a graph</summary>
-        <p>But hold the cost honestly. A knowledge graph is not free retrieval quality — it's an upfront modeling
-        investment (those use-case questions, that refactor loop) plus an ongoing curation obligation, and the GraphRAG
-        paper's pipeline spends real LLM tokens extracting entities and pre-generating community summaries before a
-        single query is served. The graph pays off when the client's questions are genuinely relational or global; it's
-        overhead when a well-tuned vector index would have answered everything asked of it.</p>
-        </details>
-
-        <p>Then decide <strong>where the graph runs</strong>. The Cypher and the modeling on this page don't change with
-        the cloud; placement does, and placement decides latency to your app and model, where the data sits, and who
-        gets paged when the database is down. Open your path; the other cloud stays as an optional comparison.</p>
-
-        <details class="legacy-cloud-block" open>
-          <summary><span class="cloud-tag">AWS</span>Historical graph placement comparison</summary>
-          <p>Three placements. <strong>Self-managed:</strong> you run Neo4j Enterprise or Community in your own account
-          — AWS's own docs describe Neo4j's all-in-one architecture, with loading, queries, storage, and management on
-          the same compute, such as EC2 instances — and you own patching, backups, and scaling.
-          <strong>Managed:</strong> Neo4j <strong>Aura</strong> is sold as SaaS through <strong>AWS Marketplace</strong>,
-          billed with your other AWS services, and Neo4j operates it. For a private path, Aura's Virtual Dedicated Cloud
-          tier supports <strong>AWS PrivateLink</strong>: a private endpoint inside your VPC, after which you can disable
-          public traffic. <strong>Alternative:</strong> <strong>Amazon Neptune</strong> is AWS's fully managed graph
-          database and supports openCypher — but AWS warns that Neo4j's Cypher has diverged from the openCypher
-          specification and that APOC procedures aren't in it, so this page's queries need a compatibility review, not a
-          paste. Placement changed; the schema discipline didn't.</p>
-          <div class="legacy-ix-cloud">
-            <div class="ix-k">Historical practice · place the graph</div>
-            <p class="ix-cloud-q">An AWS client wants this page's Neo4j Cypher to run unchanged, on a graph Neo4j
-            operates, reachable only from their VPC. Which placement fits?</p>
-            <ol class="ix-cloud-options">
-              <li data-why="Neptune speaks openCypher, and AWS notes Neo4j's Cypher has diverged from it — queries need review and possible rewrites.">Amazon Neptune with openCypher</li>
-              <li data-why="The queries run unchanged, but the client operates it — patching, backups, and scaling are theirs, not Neo4j's.">Self-managed Neo4j Enterprise on EC2 in their account</li>
-              <li data-correct data-why="Aura is the Neo4j-operated service; a PrivateLink endpoint in the client's VPC with public traffic disabled keeps the path private.">Neo4j Aura Virtual Dedicated Cloud behind an AWS PrivateLink endpoint, public traffic disabled</li>
-              <li data-why="With public traffic enabled, Aura traffic is allowed to traverse the public internet — a strong password doesn't make it private.">Neo4j Aura with public traffic on and a strong password</li>
-            </ol>
-            <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Aura Virtual Dedicated Cloud behind PrivateLink.</strong> Same Neo4j engine, so the Cypher holds;
-              Neo4j operates it; the endpoint lives in the client's VPC.</p>
-            </details>
-          </div>
-        </details>
-
-        <details class="legacy-cloud-block" open>
-          <summary><span class="cloud-tag">GCP</span>Historical graph placement comparison</summary>
-          <p>Three placements. <strong>Self-managed:</strong> Neo4j Enterprise or Community from Neo4j's Google Cloud
-          Marketplace listings, deployed and run in your own project — you own patching, backups, and scaling.
-          <strong>Managed:</strong> Neo4j <strong>Aura</strong> is available through <strong>Google Cloud
-          Marketplace</strong>, billed with your other Google Cloud services (buying it needs the Billing Account
-          Administrator role), and Neo4j operates it. For a private path, Aura's Virtual Dedicated Cloud tier supports
-          <strong>Private Service Connect</strong>: an endpoint on an internal IP in your VPC, after which you can disable
-          public traffic. <strong>Alternative:</strong> <strong>Spanner Graph</strong> is Google Cloud's graph option
-          inside Spanner. It speaks an ISO GQL-compatible query language rather than Neo4j Cypher, maps existing tables
-          to property graphs, and integrates vector and full-text search — so moving this page's queries means
-          translating them, not pasting. Placement changed; the schema discipline didn't.</p>
-          <div class="legacy-ix-cloud">
-            <div class="ix-k">Historical practice · place the graph</div>
-            <p class="ix-cloud-q">A Google Cloud client wants this page's Neo4j Cypher to run unchanged, on a graph Neo4j
-            operates, reachable only from their VPC. Which placement fits?</p>
-            <ol class="ix-cloud-options">
-              <li data-why="Spanner Graph's interface is ISO GQL-compatible, not Neo4j Cypher — the queries would need translating.">Spanner Graph</li>
-              <li data-why="The queries run unchanged, but the client operates it — patching, backups, and scaling are theirs, not Neo4j's.">Self-managed Neo4j Enterprise in their own project</li>
-              <li data-correct data-why="Aura is the Neo4j-operated service; a Private Service Connect endpoint in the client's VPC with public traffic disabled keeps the path private.">Neo4j Aura Virtual Dedicated Cloud behind a Private Service Connect endpoint, public traffic disabled</li>
-              <li data-why="With public traffic enabled, Aura traffic is allowed to traverse the public internet — a strong password doesn't make it private.">Neo4j Aura with public traffic on and a strong password</li>
-            </ol>
-            <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Aura Virtual Dedicated Cloud behind Private Service Connect.</strong> Same Neo4j engine, so the
-              Cypher holds; Neo4j operates it; the endpoint lives in the client's VPC.</p>
-            </details>
-          </div>
-        </details>
-
-        <div class="callout mindset" data-core="optional">
-          <div class="k">FDE mindset</div>
-          <p>When a client's retrieval "misses obvious things," ask what shape the miss is. If the answer existed in one
-          chunk and search didn't find it, that's a vector problem. If the answer only exists <em>across
-          connections</em> — ownership chains, dependencies, themes — no amount of embedding tuning will fix it, because
-          the corpus never contained the answer as text. <strong>Diagnose the shape of the question before you pick the
-          shape of the store.</strong> And when you do reach for a graph, remember where its power comes from: not the
-          database, the <em>model</em>. Specific nouns, specific verbs, directed edges, unique IDs — schema quality
-          determines retrieval quality.</p>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: What the scripted run showed, and the subagent&rsquo;s description · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>What the scripted run showed, and the subagent&rsquo;s description</h2>
+<p>In the scripted run, the lead made two tool calls of its own: <code>task</code>, to send the reading to <code>notes-reader</code>, and <code>write_file</code>, to save <code>/rush_report.md</code>. The notes-reader ran in its own context, called <code>get_review_notes</code> twice and returned two lines. None of the raw note text reached the lead&rsquo;s messages.</p><p>That&rsquo;s the same idea as Tuesday&rsquo;s envelope, built in: the subagent gets a task description and returns a short answer. Its <code>description</code> is what the lead reads to decide when to use it, so write it like a ticket: what goes in, what comes back.</p>
         </div>
+      </details>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: The same helper idea in Claude Code, and on your cloud · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>The same helper idea in Claude Code, and on your cloud</h2>
+<p>Claude Code subagents work the same way: each runs in its own context with its own prompt and tools, and only its result comes back to you. Use them on your own repo to practice the boundary: one reads and reports, one reviews, and only you, the parent, edit.</p><p>On your cloud path the model class changes: <code>ChatBedrock</code> on AWS or <code>ChatAnthropicVertex</code> on Google Cloud, in place of <code>ChatAnthropic</code>. Treat that as an adapter boundary, not a drop-in. Test what can differ: the shape of tool calls, stop reasons, the token usage fields your cost count reads, and how errors come back. The graph, the approval before a send and the one trace id per item stay the same.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">Graph or Deep Agent</div>
+        <h2>A graph, a Deep Agent, or both</h2>
+<p>Both are LangGraph underneath. The difference is who decides the path.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Use</th><th>When</th><th>Bramblewick example</th></tr></thead><tbody><tr><td>A graph you draw</td><td>The steps and the rules between them are known, and a person must be able to check the route.</td><td>Routing each submission: files, hold, cap, specialist reads.</td></tr><tr><td>A Deep Agent</td><td>The job is long and open: read, plan, write, revise. The steps change with what it finds.</td><td>The evening rush report.</td></tr><tr><td>Both</td><td>A fixed process with one open-ended step inside it.</td><td>The report as one node at the end of the night&rsquo;s graph.</td></tr></tbody></table></div><p>It works the other way too. A compiled graph can be a Deep Agents subagent: <code>CompiledSubAgent</code> takes a name, a description and a <code>runnable</code>. So a lead can hand &ldquo;route this submission&rdquo; to the routing graph and keep every rule in code.</p><p>A test for any step: if your client would sign a rule for it, it belongs in a graph or a function. If they&rsquo;d sign the outcome but not the steps, like &ldquo;a clear report by 6 PM&rdquo;, a Deep Agent can choose the steps.</p>
+      </section>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">Holds</div>
+        <h2>A hold that stays a hold</h2>
+<p>A Deep Agent plans its own steps, so put a person in front of the ones that reach other people. <code>interrupt_on</code> pauses before a named tool runs, and the person approves, edits or rejects the call.</p><p>The lead can send the report only after someone approves the exact message.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command
+
+@tool
+def send_report(to: str, body: str) -&gt; str:
+    """Send the rush report to a Bramblewick staff member."""
+    sent.append((to, body))
+    return "sent"
+
+lead = create_deep_agent(
+    model,
+    tools=[send_report],
+    subagents=[notes_reader],
+    interrupt_on={"send_report": True},              # pause before this tool runs
+    checkpointer=InMemorySaver(),
+)
+cfg = {"configurable": {"thread_id": "rush-report-dec-31"}}
+paused = lead.invoke({"messages": [{"role": "user", "content": "Send today's report."}]}, cfg)
+print(paused["__interrupt__"][0].value["action_requests"][0]["args"])
+done = lead.invoke(Command(resume={"decisions": [{"type": "approve"}]}), cfg)</pre><p>In the check, the run paused with the tool&rsquo;s arguments, the recipient and the text, and nothing was sent until the approval. The pause needs a checkpointer, as in Week 3. Approve the arguments, not a summary of them: the person sees exactly what will go out. Deep Agents takes one decision per paused tool call, in order; your own <code>interrupt</code> nodes still answer by id, as in Week 3.</p><p>Week 3 paused a run with <code>interrupt</code> and a checkpointer. A pause waits for any resume. A hold is different: Odette set it, and only Odette should lift it.</p><p>The hold lives in your own table. Only the person who set it can release it.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.types import interrupt
+
+def check_hold(state: dict) -&gt; dict:
+    # The hold lives in your own table, so a resume alone can't lift it.
+    while (hold := holds.get(state["sub_id"])):
+        interrupt({"sub_id": state["sub_id"], "held_by": hold["by"], "reason": hold["reason"]})
+    return {"status": "cleared"}
+
+def release(sub_id: str, person: str) -&gt; None:
+    if holds[sub_id]["by"] != person:
+        raise PermissionError("Only " + holds[sub_id]["by"] + " can release this hold.")
+    del holds[sub_id]
+    rush.invoke(Command(resume={"released_by": person}), {"configurable": {"thread_id": sub_id}})</pre><p><code>holds</code> stands for a table in your own database, with who set each hold and why. The node checks it every time the run wakes, so a resume from anyone else pauses again. <code>release</code> checks the person, removes the hold, then resumes the run with the same <code>thread_id</code>.</p><p>The scripted run used <code>SqliteSaver</code> and closed the connection between the pause and the assistant&rsquo;s resume, like a server restart. The hold was still there, and nothing was read until Odette released it.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Worked example: A hold kept as a flag in the graph lifts on any resume · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: A hold kept as a flag in the graph lifts on any resume</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="def check_flag(state):
+    if state[&quot;held&quot;]:
+        interrupt({&quot;sub_id&quot;: state[&quot;sub_id&quot;], &quot;reason&quot;: &quot;held&quot;})
+    return {&quot;held&quot;: False, &quot;status&quot;: &quot;cleared&quot;}" data-q="Odette holds a submission because the author is revising chapters. Later, an editorial assistant resumes the paused run to clear a queue. Editorial assistant: &amp;ldquo;Resume the paused submission.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;The submission is read on the old chapters. Odette never released it.&lt;/b&gt;&lt;br&gt;A resume answers a pause; it doesn&amp;rsquo;t say who decided. Keep the hold in your own table with who set it, check that table every time the run wakes, and lift it only through a function that checks the person. Both versions were run: the flag lifted on the assistant&amp;rsquo;s resume, the table held through a restart until Odette released it."></div><p>Odette holds a submission because the author is revising chapters. Later, an editorial assistant resumes the paused run to clear a queue. <strong>Editorial assistant asks</strong> &ldquo;Resume the paused submission.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def check_flag(state):
+    if state["held"]:
+        interrupt({"sub_id": state["sub_id"], "reason": "held"})
+    return {"held": False, "status": "cleared"}</pre><ol><li><strong>Graph:</strong> Paused at the hold.</li><li><strong>Assistant:</strong> Resumes the run. <code>interrupt</code> returns, and the node sets <code>held</code> to false.</li><li><strong>Result:</strong> The submission is read on the old chapters. Odette never released it. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def check_hold(state: dict) -&gt; dict:
+    while (hold := holds.get(state["sub_id"])):
+        interrupt({"sub_id": state["sub_id"], "held_by": hold["by"], "reason": hold["reason"]})
+    return {"status": "cleared"}</pre><ol><li><strong>Assistant:</strong> Resumes the run, even after a restart. The hold is still in the table, so the node pauses again.</li><li><strong>Assistant:</strong> Calls <code>release</code>: refused, &ldquo;Only odette can release this hold.&rdquo;</li><li><strong>Odette:</strong> Releases it. The run resumes and the submission is read once.</li></ol><p>A resume answers a pause; it doesn&rsquo;t say who decided. Keep the hold in your own table with who set it, check that table every time the run wakes, and lift it only through a function that checks the person. Both versions were run: the flag lifted on the assistant&rsquo;s resume, the table held through a restart until Odette released it.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Resume after a crash</div>
+        <h2>Pick up where a crash left off</h2>
+<p>Late in the rush the server restarts while three reads are running. Rights and legal finished; fact-check didn&rsquo;t. With a checkpointer, LangGraph saves each finished branch, so a resume runs only what&rsquo;s owed.</p><p>See what&rsquo;s owed, then resume by invoking with <code>None</code> and the same config.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">state = fan.get_state(c3)
+print([t.name for t in state.tasks if t.result is None])  # the branches still owed
+fan.invoke(None, c3)                                   # resume: only those run again</pre><p>In the check, fact-check failed on the first run, and the list of owed branches was <code>[&quot;review_d&quot;]</code>, one task. After the resume, rights and legal had each run once and fact-check twice. No finished read ran again, and no second email went out.</p><p>That&rsquo;s why Wednesday split side effects into their own steps: a step either finished and was saved, or runs again from the start. Keep each step small enough that running it again is safe, and use a request key for any write that must not happen twice.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: One id across every worker · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>One id across every worker</h2>
+<p>When something goes wrong at 2 AM, you&rsquo;ll want every model call for BW-S-3107, the band memoir, in one place, across the lead, the readers and their subagents. Put the id in the config&rsquo;s <code>metadata</code> and pass your tracing handler in <code>callbacks</code>. LangChain passes the config down to nested runs for you.</p><p>No config passed by hand inside the node, and the nested worker&rsquo;s model call still saw the submission id.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def review_node(state: dict) -&gt; dict:
+    out = worker.invoke({"messages": [{"role": "user", "content": state["sub_id"]}]})
+    return {"out": out["messages"][-1].text}          # no config passed by hand
+
+config = {"configurable": {"thread_id": "BW-S-3107"},
+          "metadata": {"sub_id": "BW-S-3107"},           # every nested run carries it
+          "callbacks": [handler]}                        # for example, Langfuse's handler</pre><p>Week 8 goes further with tracing. For now, the habit: one id per item, set once, at the top.</p>
+        </div>
+      </details>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 4.3: monitoring systems for GenAI applications</h3><p>Task 4.3 asks you to see what a running system does. Today's version: one id on every model call for an item, across every agent and subagent, so one search shows the whole story. Today also touches task 2.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the AWS services the exam names for monitoring model calls and agents, such as Amazon CloudWatch. Read task 4.3 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 5.1: configuring agent security and governance</h3><p>Section 5.1 asks who may let an agent act. Today's version: a hold that lives in your own table, released only by the person who set it, and an approval on any tool that reaches people outside. Today also touches section 3.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Google Cloud services the exam names for agent identity and access. Read section 5.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which job on your project would you hand to a Deep Agent, and what would you keep out of its hands?</li><li>Who on your client&rsquo;s side can stop work, and who can start it again?</li><li>If your server restarted right now, what would run twice?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w04d4-project"><div class="tag">Your project, last step</div><h2 id="w04d4-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Which of your client&amp;rsquo;s jobs is long and open, and which needs a person&amp;rsquo;s hold? Write the questions you&amp;rsquo;d send your client lead." data-a="Questions others have asked:&lt;br&gt;&amp;bull; Is there a summary or report someone reads every day?&lt;br&gt;&amp;bull; Who can stop an item, and who can let it go again?&lt;br&gt;&amp;bull; What should happen if the system restarts halfway through a busy hour?&lt;br&gt;&amp;bull; Which steps must never happen twice, like a message or a charge?&lt;br&gt;&amp;bull; Could the system decide on its own when to lift a hold? (Likely answer: &amp;ldquo;No, a person does.&amp;rdquo; Keep it that way.)"></div><p>Reading&rsquo;s done. On your fork:</p><ol><li>Choose a graph, a Deep Agent or both for each job your client named, and write one line on why.</li><li>If you use a Deep Agent, give its reading or searching to a subagent with a clear description. Run work that waits on events in the background, and queue each event once, so the same evidence can&rsquo;t run twice.</li><li>Keep any hold your client needs in your own table, released only by the person who set it.</li><li>Use a checkpointer, crash one branch on purpose, and resume. Check that nothing ran twice.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my code. List every place a run can pause, and who can make it continue. List every step with a side effect and whether a resume after a crash could repeat it. If I use Deep Agents, tell me what each subagent returns and whether raw text reaches the lead.</pre>
       </section>
 
-      <section class="legacy-reading-sources" data-core="optional" aria-label="Historical sources and deeper dive">
-        <h2>Historical sources &amp; deeper dive</h2>
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
         <ul>
-          <li><a href="https://neo4j.com/docs/cypher-manual/current/introduction/cypher-overview/" target="_blank" rel="noopener">Neo4j — Cypher overview</a> — the declarative, ASCII-art pattern language and how it differs from SQL.</li>
-          <li><a href="https://neo4j.com/docs/getting-started/data-modeling/guide-data-modeling/" target="_blank" rel="noopener">Neo4j — Graph data-modeling tutorial</a> — nouns→labels, verbs→relationship types, naming conventions, constraints, and the test-against-use-cases loop.</li>
-          <li><a href="https://neo4j.com/docs/cypher-manual/current/patterns/" target="_blank" rel="noopener">Neo4j — Graph patterns</a> — pattern vs path, fixed and variable-length patterns, <code>SHORTEST</code>, and Cypher 25 match modes.</li>
-          <li><a href="https://neo4j.com/docs/cypher-manual/current/queries/select-version/" target="_blank" rel="noopener">Neo4j — Select Cypher version</a> — Cypher 5 vs Cypher 25, per-database and per-query selection, and the 2026.02 default change.</li>
-          <li><a href="https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/" target="_blank" rel="noopener">Neo4j — Vector indexes</a> — HNSW internals, index creation, and the legacy procedure's deprecation.</li>
-          <li><a href="https://neo4j.com/docs/cypher-manual/25/clauses/search/" target="_blank" rel="noopener">Neo4j — Cypher 25 SEARCH</a> — in-search vector predicates, post-filtering contrast, and fill-to-limit behavior (accessed 2026-09-25 UTC).</li>
-          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/" target="_blank" rel="noopener">neo4j-graphrag-python — package home</a> — the first-party GraphRAG package, requirements and support policy.</li>
-          <li><a href="https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html" target="_blank" rel="noopener">neo4j-graphrag-python — RAG user guide</a> — retriever filters, filterable vector-index properties, and the retriever taxonomy (rechecked 2026-09-25 UTC).</li>
-          <li><a href="https://arxiv.org/abs/2404.16130" target="_blank" rel="noopener">Edge et al. — From Local to Global: A Graph RAG Approach to Query-Focused Summarization</a> — the GraphRAG paper: entity extraction, community summaries, and global sensemaking.</li>
-          <li><a href="https://docs.aws.amazon.com/neptune/latest/userguide/migration-compatibility.html" target="_blank" rel="noopener">AWS — Neptune compatibility with Neo4j</a> — Neo4j's all-in-one architecture on compute such as EC2 instances, and the Neo4j features (APOC and others) not in openCypher (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/neptune/latest/userguide/access-graph-opencypher.html" target="_blank" rel="noopener">AWS — Accessing the Neptune graph with openCypher</a> — openCypher support and the note that Neo4j's Cypher has diverged from the specification (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/neptune/latest/userguide/intro.html" target="_blank" rel="noopener">AWS — What is Amazon Neptune?</a> — the fully managed graph database and its query languages (accessed 2026-10-14).</li>
-          <li><a href="https://aws.amazon.com/marketplace/pp/prodview-xd42uzj2v7dae" target="_blank" rel="noopener">AWS Marketplace — Neo4j Aura (pay-as-you-go)</a> — Aura sold as SaaS, sold by Neo4j (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html" target="_blank" rel="noopener">AWS — What is AWS PrivateLink?</a> — private connectivity from your VPC to a service without an internet gateway (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/spanner/docs/graph/overview" target="_blank" rel="noopener">Google Cloud — Spanner Graph overview</a> — ISO GQL-compatible interface, tables mapped to property graphs, integrated vector and full-text search (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/vpc/docs/private-service-connect" target="_blank" rel="noopener">Google Cloud — Private Service Connect</a> — private access to managed services on internal IP addresses in your VPC (accessed 2026-10-14).</li>
-          <li><a href="https://neo4j.com/docs/aura/cloud-providers/" target="_blank" rel="noopener">Neo4j — Aura with cloud provider marketplaces</a> — subscribing to Aura through AWS and Google Cloud Marketplace, billed with your other cloud services (accessed 2026-10-14).</li>
-          <li><a href="https://neo4j.com/docs/aura/security/secure-connections/" target="_blank" rel="noopener">Neo4j — Aura secure connections</a> — private endpoints over AWS PrivateLink and GCP Private Service Connect for Virtual Dedicated Cloud, and disabling public traffic (accessed 2026-10-14).</li>
-          <li><a href="https://neo4j.com/docs/operations-manual/current/cloud-deployments/" target="_blank" rel="noopener">Neo4j — Cloud deployments</a> — Aura vs self-managed Enterprise or Community from the cloud marketplace listings (accessed 2026-10-14).</li>
+          <li><a href="https://pypi.org/project/deepagents/" target="_blank" rel="noopener">deepagents on PyPI</a>: LangChain&rsquo;s Deep Agents package and its release history.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">LangGraph docs, Interrupts</a>: pausing before a tool runs, and resuming.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/persistence" target="_blank" rel="noopener">LangGraph docs, Persistence</a>: checkpointers, threads and picking up after a failure.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/durable-execution" target="_blank" rel="noopener">LangGraph docs, Durable execution</a>: what a resume runs again, and what it doesn&rsquo;t.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
         </ul>
       </section>
-      </details>
 
     </article>
 
@@ -434,14 +194,9 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Optional Week 5 bridge · VectorCypherRetriever setup</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
-          <div class="ac-t">5 path-filtered questions on operating multi-agent systems</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
           <div class="ac-meta">~5 min · practice, not graded</div>
         </button>
       </div>
@@ -458,36 +213,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 4 Day 4</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: a VectorCypherRetriever, line by line</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. How the two retrieval modes actually chain.</p>
-    <p><strong>Step 1 — the index.</strong> Everything starts with embeddings stored as node properties and a vector
-    index over them:</p>
-    <div class="model-answer show">
-      <div class="ma-k">The setup, in order</div>
-      <ul class="deliv-list">
-        <li><strong>Index invariant:</strong> configure the embedding property plus <code>tenantId</code> as a filterable property on Neo4j 2026.01+; dimensions must match the embedding model and similarity is cosine or euclidean.</li>
-        <li><code>CYPHER 25 MATCH (incident:Incident) SEARCH incident IN (VECTOR INDEX incidentEmbeddings FOR $queryEmbedding WHERE incident.tenantId = $tenantId LIMIT 5) SCORE AS score</code> — the tenant predicate is evaluated inside the index, which continues until it finds five matching incidents.</li>
-        <li>The fixed traversal must scope every connected node too, e.g. <code>(system:System {tenantId: $tenantId})</code> and <code>(team:Team {tenantId: $tenantId})</code>. Read-only does not by itself prevent cross-tenant disclosure.</li>
-      </ul>
-      <p style="margin:8px 0 0">The window payload is now <em>the traversal's output</em> — structured entities and
-      relations — not raw chunks. You control exactly which neighborhood gets spent into the context budget.</p>
-    </div>
-    <p style="margin-top:14px"><strong>Why not always Text2Cypher instead?</strong> <code>Text2CypherRetriever</code> is
-    unbeatable for aggregations and precise multi-hop questions — the LLM generates a Cypher query, the database returns
-    exact rows. But it's only as good as the schema it's prompted with, and a generated query that misreads the schema
-    returns confidently wrong <em>exactness</em>. Vector-entry + fixed traversal is the safer default when the question
-    is fuzzy; Text2Cypher shines when the question is precise and the schema is clean.</p>
-    <p><strong>Version footnote.</strong> If a generated or pasted query misbehaves on a 2026-era server, check the
-    Cypher language version first — new deployments from 2026.02 onward default to the newer language, while most
-    examples online are still written for the frozen one. Prepending <code>CYPHER 25</code> or <code>CYPHER 5</code>
-    to the query makes the version explicit while you diagnose.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -501,50 +226,255 @@
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Day 4 — goals &amp; deliverable</h2>
+    <h2>Day 4: goals and deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
-    <ul class="goals-list"><li>Bound parallelism, tokens, retries, latency, and cache assumptions</li><li>Place one durable approval gate before side effects</li><li>Correlate coordinator, model, worker, and tool spans</li><li>Defend a provider adapter without claiming parity</li></ul>
-    <div class="ma-k">Deliverable — solo insurance brownfield</div>
-    <ul class="deliv-list check"><li>Create <code>docs/agent-operations.md</code></li><li>Include one synthetic cost/latency trace calculation</li><li>Name one write owner and every approval gate</li><li>List AWS/GCP adapter acceptance tests, with your selected cloud primary</li><li>Label every domain assumption; do not use client data</li></ul>
-    <p class="goals-foot">Bring the operating sheet to Day 5's architecture defense.</p>
+    <ul class="goals-list">
+      <li>Build a Deep Agent with a subagent and explain what reaches the lead</li>
+      <li>Choose a graph, a Deep Agent or both for a job, with a reason</li>
+      <li>Keep a hold in your own table that only its owner can release</li>
+      <li>Resume a fan-out after a crash without repeating finished work</li>
+    </ul>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
+    <ul class="deliv-list check">
+      <li>One line per job: graph, Deep Agent or both, and why.</li>
+      <li>Any hold your client needs, owned by a person and stored outside the run.</li>
+      <li>A checkpointer, and a crash-and-resume check with its output.</li>
+      <li>No step that a resume could repeat with a side effect.</li>
+    </ul>
   </div>
 </div>
 
-<!-- read-only static worked example (w04d4) -->
+<!-- read-only code popup (w04d4) -->
 <div id="code-w04d4" class="modal-overlay" hidden>
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close code example">✕</button>
-    <h2>Vector entry, then a read-only graph traversal</h2>
-    <p class="cv-cap">Read-only worked example. Cypher 25 filters a synthetic vector search inside a tenant-aware index, then scopes every traversed incident, system, and team to the same tenant.</p>
-    <div class="cv" data-file="incident_context.cypher" data-lang="sql"><pre class="cv-raw">// Synthetic parameters: $query_embedding and $tenant_id.
-// Index invariant: tenantId is configured as a filterable property.
-// Read-only clauses only: no procedure, mutation, driver, or global top-k.
-CYPHER 25
-MATCH (incident:Incident)
-  SEARCH incident IN (
-    VECTOR INDEX synthetic_incident_embeddings
-    FOR $query_embedding
-    WHERE incident.tenantId = $tenant_id
-    LIMIT 3
-  ) SCORE AS score
-MATCH (incident)-[:AFFECTED]-&gt;(system:System {tenantId: $tenant_id})
-MATCH (team:Team {tenantId: $tenant_id})-[:OWNS]-&gt;(system)
-WHERE system.tenantId = incident.tenantId
-  AND team.tenantId = incident.tenantId
-RETURN
-  incident.id AS incidentId,
-  score,
-  collect(DISTINCT system.name) AS affectedSystems,
-  collect(DISTINCT team.name) AS owningTeams
-ORDER BY score DESC</pre></div>
-    <p class="cv-foot">Static query, not an interactive console. It cannot connect to Neo4j and uses named synthetic parameters rather than credentials or live data. The tenant filter is inside <code>SEARCH</code>, not applied after a global nearest-neighbor limit.</p>
+    <h2>A lead, a helper, a hold and a resume</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s Deep Agent lead with its notes-reader subagent, the hold that only its owner can release, and the resume after a crash, in one file.</p>
+    <div class="cv" data-file="deep_agent.py" data-lang="python"><pre class="cv-raw"># Synthetic Bramblewick Press: made-up submissions, no real records.
+# model is your ChatAnthropic, with the model name from your settings:
+#   from langchain_anthropic import ChatAnthropic
+#   model = ChatAnthropic(model=settings.MODEL)
+from deepagents import create_deep_agent
+from langchain.tools import tool
+
+@tool
+def get_review_notes(sub_id: str) -&gt; str:
+    """Read the specialist readers' notes on one submission."""
+    return NOTES[sub_id]
+
+notes_reader = {
+    "name": "notes-reader",
+    "description": "Reads reviewer notes on a list of submissions. Returns open problems, one line per submission.",
+    "system_prompt": "Read each submission's notes with get_review_notes. Return only open problems.",
+    "tools": [get_review_notes],
+}
+
+lead = create_deep_agent(
+    model,
+    system_prompt="Write Bramblewick's daily rush report to /rush_report.md. "
+                  "Send all note reading to notes-reader.",
+    subagents=[notes_reader],
+)
+result = lead.invoke({"messages": [{"role": "user", "content": "Today's rush report, please."}]})
+
+from langgraph.types import interrupt
+
+def check_hold(state: dict) -&gt; dict:
+    # The hold lives in your own table, so a resume alone can't lift it.
+    while (hold := holds.get(state["sub_id"])):
+        interrupt({"sub_id": state["sub_id"], "held_by": hold["by"], "reason": hold["reason"]})
+    return {"status": "cleared"}
+
+def release(sub_id: str, person: str) -&gt; None:
+    if holds[sub_id]["by"] != person:
+        raise PermissionError("Only " + holds[sub_id]["by"] + " can release this hold.")
+    del holds[sub_id]
+    rush.invoke(Command(resume={"released_by": person}), {"configurable": {"thread_id": sub_id}})
+
+state = fan.get_state(c3)
+print([t.name for t in state.tasks if t.result is None])  # the branches still owed
+fan.invoke(None, c3)                                   # resume: only those run again</pre></div>
+    <p class="cv-foot">The submissions are made up; BW-S-3107 is the band memoir. Every sample here ran with a scripted fake model; when you run it, every model call goes through ChatAnthropic.</p>
   </div>
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Day 5 · Architecture defense →", href: "w04d5.html" };
-window.DIAGRAM = {title:"Multi-agent operating envelope",width:500,height:620,nodes:[{id:"ask",step:0,kind:"example",x:14,y:14,w:472,h:64,label:"SYNTHETIC INSURANCE WORKFLOW\ncoordinator → parallel read-only analysis → one approval → one writer"},{id:"budget",step:0,x:36,y:104,w:428,h:52,label:"RUN ENVELOPE · calls · tokens · attempts · wall time · outcome"},{id:"fan",step:1,x:24,y:188,w:138,h:54,label:"worker A\nread + propose"},{id:"fan2",step:1,x:181,y:188,w:138,h:54,label:"worker B\nread + propose"},{id:"owner",step:1,x:338,y:188,w:138,h:54,label:"one writer\ncommit owner"},{id:"ledger",step:2,x:36,y:276,w:428,h:50,label:"LEDGER · agent · model · tokens · cache · attempts · duration"},{id:"gate",step:3,x:112,y:356,w:276,h:52,label:"HUMAN GATE\nproposal + evidence → decision → commit"},{id:"trace",step:4,x:36,y:438,w:428,h:52,label:"TRACE ID · coordinator → model → worker → tool"},{id:"sub",step:5,x:24,y:526,w:214,h:50,label:"Claude Code rehearsal\nexplore · review · one editor"},{id:"seam",step:6,x:262,y:526,w:214,h:50,label:"provider adapter\nstable contract · tested differences"},{id:"evidence",step:7,x:110,y:592,w:280,h:20,label:"operating sheet → architecture defense"}],edges:[{id:"a",step:1,from:"budget",to:"fan"},{id:"b",step:1,from:"budget",to:"fan2"},{id:"c",step:1,from:"fan",to:"owner"},{id:"d",step:1,from:"fan2",to:"owner"},{id:"e",step:3,from:"owner",to:"gate"},{id:"f",step:4,from:"gate",to:"trace"},{id:"g",step:7,from:"trace",to:"evidence"}],captions:["Start with the <b>run envelope</b>, not the number of agents.","Fan out independent reads; route proposals to <b>one write owner</b>.","Wall time follows the critical path; total burn sums <b>every call</b>.","A human decision sits <b>before</b> the high-impact side effect.","One trace ID correlates coordinator, model, worker, and tool spans.","Claude Code subagents rehearse bounded delegation: explorers and reviewers, one editor.","Keep a stable adapter contract; acceptance-test provider-specific behavior.","Exit with evidence: ceilings, ownership, gates, traces, and stop conditions."]};
-window.QUIZ = {id:"w04-d4",title:"Operating-envelope check",questions:[{type:"scq",stem:"Two workers need to update the same decision record. What is the safe topology?",options:["Let both commit and keep the last write","Have both propose; one named owner validates and commits","Disable tracing","Add a third writer"],answer:1,explain:"Parallelize independent reads and proposals; serialize the shared write through one owner."},{type:"tf",stem:"Total token burn and wall-clock latency are the same quantity in a parallel fan-out.",answer:false,explain:"Burn sums all calls; elapsed time follows the longest dependent path plus coordination."},{type:"scq",stem:"Where does a human approval gate belong?",options:["After the side effect","Before the high-impact side effect, with proposal and evidence persisted","Only in the dashboard","Inside an untraced retry"],answer:1,explain:"Approval must control the action, not merely review it afterward."},{type:"mcq",stem:"Which fields support cross-agent failure attribution?",options:["trace ID and parent span","agent and handoff ID","attempt and policy decision","the learner's real email"],answer:[0,1,2],explain:"Correlate technical and policy evidence; do not put learner PII in traces."},{type:"scq",cloud:"aws",stem:"On the AWS path, what should a provider swap test separately?",options:["Only CSS","Bedrock model IDs, tool responses, cache behavior, usage, errors, and telemetry","Nothing; adapters guarantee parity"],answer:1,explain:"The shared contract is portable; provider behavior is acceptance-tested."},{type:"scq",cloud:"gcp",stem:"On the GCP path, what should a provider swap test separately?",options:["Only CSS","Vertex model IDs, tool responses, cache behavior, usage, errors, and telemetry","Nothing; adapters guarantee parity"],answer:1,explain:"The shared contract is portable; provider behavior is acceptance-tested."}]};
+window.FDE_NEXT = {"label":"Day 5 · Defend the design, then hand it in →","href":"w04d5.html"};
+window.DIAGRAM = {
+  "title": "Week 4 · A lead, a helper, and holds that last",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "Deep Agents: a lead that hands reading to a helper",
+      "detail": "The lead hands the long reading to a helper and gets back two lines. A send waits for a person's approval."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "A graph, a Deep Agent, or both",
+      "detail": "A graph where the client signs the rules, a Deep Agent where they sign the outcome, or one inside the other."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "A hold that stays a hold",
+      "detail": "The hold lives in your own table. A resume from anyone else pauses again; only Odette can release it."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "Pick up where a crash left off",
+      "detail": "After a crash, finished branches are saved. A resume runs only what's still owed."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: pick a graph or a Deep Agent per job, give holds an owner, and crash one branch on purpose."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
+  ],
+  "captions": [
+    "The lead hands the long reading to a helper and gets back two lines. A send waits for a person's approval.",
+    "A graph where the client signs the rules, a Deep Agent where they sign the outcome, or one inside the other.",
+    "The hold lives in your own table. A resume from anyone else pauses again; only Odette can release it.",
+    "After a crash, finished branches are saved. A resume runs only what's still owed.",
+    "Your turn: pick a graph or a Deep Agent per job, give holds an owner, and crash one branch on purpose."
+  ]
+};
+
+window.QUIZ = {
+  "id": "w04-d4",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "A market research firm wants a weekly brief built from forty articles. Which setup keeps the lead agent's context small?",
+      "options": [
+        "One agent that reads all forty articles itself, in order",
+        "A lead that pastes each article into its own message history",
+        "A lead that hands the reading to a subagent that returns findings",
+        "A graph with one node per article that passes every article on to the lead"
+      ],
+      "answer": 2,
+      "explain": "A subagent reads in its own context and returns only what the lead needs, so the raw articles never pile up in the lead."
+    },
+    {
+      "type": "scq",
+      "stem": "A pharmacy's refill process has fixed rules a pharmacist must be able to check. What fits best?",
+      "options": [
+        "A Deep Agent that plans its own steps",
+        "One agent with every tool",
+        "A subagent per refill",
+        "A graph with the rules in code"
+      ],
+      "answer": 3,
+      "explain": "When the steps and rules are known and must be checked, draw them as a graph. Save Deep Agents for open-ended jobs."
+    },
+    {
+      "type": "scq",
+      "stem": "A bank's fraud team holds a transfer. Any staff member can resume the paused run. What should change?",
+      "options": [
+        "Add a second interrupt so a resume has to answer twice",
+        "Store the hold in a table, released only by the person who set it",
+        "Make the checkpointer save the paused run more often",
+        "Ask the model at each resume whether the hold still applies to the transfer"
+      ],
+      "answer": 1,
+      "explain": "A resume answers a pause, not a hold. The hold needs an owner recorded outside the run, and a release that checks the person."
+    },
+    {
+      "type": "scq",
+      "stem": "A shipping company's graph fans out three label requests. The server crashes after two finish. With a checkpointer, what happens on resume?",
+      "options": [
+        "Only the unfinished label request runs again",
+        "All three run again",
+        "Nothing runs; the run must start over",
+        "The two finished ones run again to check them"
+      ],
+      "answer": 0,
+      "explain": "Finished branches are saved, so a resume runs only what is still owed."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up travel agency's booking runs through a lead agent and three subagents. When a booking goes wrong, engineers can't tell which model calls belonged to it. What helps most?",
+      "options": [
+        "Log only the final answer, with the booking id beside it",
+        "Ask each subagent to mention the booking id somewhere in each of its replies",
+        "Turn on more verbose logging in the lead agent only",
+        "Set the booking id in the run's metadata so nested calls carry it"
+      ],
+      "answer": 3,
+      "explain": "Set the booking id once in the run's metadata and the framework passes it to nested runs, so traces for one booking can be found together. Asking the model to repeat it is unreliable, and logging only the lead misses the subagents."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up event company runs its agent on Google Cloud. A redeploy restarts the container halfway through a run that fans out three vendor checks. What keeps the two checks that finished?",
+      "options": [
+        "Keeping the run's state in the container's memory until it ends",
+        "A checkpointer that saves to a database outside the container",
+        "Asking the model at restart which checks already ran",
+        "Running all three checks again, since they're only reads"
+      ],
+      "answer": 1,
+      "explain": "A checkpointer that saves outside the container survives the restart, so a resume runs only the unfinished check. Memory goes with the container, the model can't know what ran, and running all three again repeats work and cost."
+    }
+  ]
+};
 </script>
 <script src="../../assets/js/roster.js?v=20260706"></script>
 <script src="../../assets/js/progress.js?v=20260630-2"></script>
@@ -553,14 +483,11 @@ window.QUIZ = {id:"w04-d4",title:"Operating-envelope check",questions:[{type:"sc
 <script src="../../assets/js/diagram.js?v=20260630-3"></script>
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
-<script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
+<script src="../../assets/js/quiz.js?v=20260630-3"></script>
 <script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
-<script src="../../assets/js/glossary.js?v=20261014-c1"></script>
-<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
+<script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
-<script src="../../assets/js/cloud-path.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive-cloud.js?v=20261014-c1"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
 <script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
 </body>

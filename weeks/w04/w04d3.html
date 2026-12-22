@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w04d3">
-<meta name="fde-concepts" content="langgraph-command-handoffs,crewai-hierarchical-process,crewai-delegation-tools,magentic-orchestration,agent-framework-selection-tradeoffs">
-<title>W4·D3 — Alt Research: CrewAI &amp; AutoGen vs LangGraph | FDE program</title>
+<meta name="fde-concepts" content="orchestrator-worker-parallelism,idempotency,token-optimization,agent-complexity">
+<title>W4·D3 · Parallel reads with limits you set | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
-<link rel="stylesheet" href="../../assets/css/cloud-path.css?v=20261014-c2">
 <link rel="stylesheet" href="../../assets/css/w4-major-refresh.css?v=20260925-2">
 <script src="../../assets/js/theme.js"></script>
 </head>
@@ -26,7 +25,7 @@
   <div class="topbar-right">
     <span class="progressbar"><i></i></span></div>
 </div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="18 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 3 · Multi-agent framework landscape</span></div><div class="crumb-meta"><span class="crumb-pos">Day 18 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d2.html">◂ Day 2</a><a class="crumb-step crumb-next" rel="next" href="w04d4.html">Day 4 ▸</a></span></div></nav>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="18 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 3 · Parallel reads with limits you set</span></div><div class="crumb-meta"><span class="crumb-pos">Day 18 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="w04d2.html">◂ Day 2</a><a class="crumb-step crumb-next" rel="next" href="w04d4.html">Day 4 ▸</a></span></div></nav>
 
 <main class="lesson2">
   <div class="reading2col">
@@ -35,372 +34,179 @@
 
     <article class="reading-col">
       <div class="lede">
-        <h1>Alt Research: CrewAI &amp; AutoGen vs LangGraph</h1>
+        <h1>Parallel reads with limits you set</h1>
         <div class="meta">
           <span><b>Week 4</b> · Day 3</span>
-          <span>Multi-Agent Systems with LangGraph</span>
-          <span class="core30-meta" data-cloud="aws" title="Core 30 on the AWS path: the required path — reading, diagram, the required practices, and the check — fits a 30-minute day. Marked details blocks and the GCP comparison are optional depth outside the cap."><b>Core 30</b> · AWS · ~12 min read · 3 interactions · 6-Q check</span>
-          <span class="core30-meta" data-cloud="gcp" title="Core 30 on the GCP path: the required path — reading, diagram, the required practices, and the check — fits a 30-minute day. Marked details blocks and the AWS comparison are optional depth outside the cap."><b>Core 30</b> · GCP · ~12 min read · 3 interactions · 6-Q check</span>
+          <span>Teams of agents</span>
+          <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check</span>
         </div>
-        <p class="summary">This week you're building multi-agent systems on <strong>LangGraph</strong> — but a client
-        will absolutely ask "why not CrewAI?" or "isn't Microsoft's thing the enterprise answer?", and an FDE who can
-        only defend the tool they happen to know is not defending anything. Today is the alt-research day: how
-        <strong>CrewAI</strong> and <strong>AutoGen's successor, Microsoft Agent Framework</strong>, each do
-        multi-agent orchestration, mechanism by mechanism, against the LangGraph machinery you met on Day 2. The panel
-        on the right assembles all three stacks side by side and ends where every framework debate should end — on a
-        single tradeoff axis you can draw for a client. Scope check: Day 1 gave you the orchestration patterns
-        generically, Day 2 gave you LangGraph state and checkpointers; today is strictly the <em>multi-agent layer</em>
-        of the competing frameworks; evidence was rechecked September&nbsp;25,&nbsp;2026 UTC (package versions and migration-guide dates December&nbsp;2,&nbsp;2026 UTC); the Agent Framework
-        version is now current too, with its June snapshot kept only for comparison.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: defend LangGraph, CrewAI Crews/Flows, or the simpler alternative against control, state, recursion, audit, and cloud-placement constraints.</p></aside>
+        <p class="summary">Run one read per specialist side by side and gather the results, cap what one item can start, stop a runaway route, retry reads without repeating emails, and know what one item costs with a budget that sends odd cases to a person.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: any ticket of yours about busy periods, limits, retries or cost. About 5 hours of building, a build day.</p></aside>
+        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Tuesday&rsquo;s lesson. The holiday plan is on Day 1 of this week.</p></aside>
         <div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Score LangGraph, CrewAI Crews/Flows, and the simpler alternative for one synthetic workflow.</p><details><summary>Check your reasoning</summary><p>Use control, state, recursion, audit, and placement constraints; defend the choice with evidence.</p></details></section></noscript>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>A Bramblewick step sends the &ldquo;we received your submission&rdquo; email and then reads the rights clearinghouse, which sometimes times out. The step has a retry policy. What goes wrong, and what fixes it?</p><details><summary>Check your answer</summary><p>A retry reruns the whole step, so each timeout sends the email again. Give the email its own step that runs once, and retry only the read.</p></details></section></noscript>
       </div>
 
+      <section class="w1-core-brief step" aria-labelledby="w04d3-start"><h2 id="w04d3-start">Start here</h2><p>Today Bramblewick&rsquo;s specialist reads run side by side, and you put limits on them that come from the client, not from the framework&rsquo;s defaults: how many reads one submission may start, how many steps a run may take, what a retry may repeat, and what one submission may cost.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Sample chapters and a signed form. Permission for quote log entry Q-118, the chapter 5 lyrics, hasn&rsquo;t been checked yet.</td><td>The rights, fact-check and legal reads run side by side. Its permission check calls the rights clearinghouse, which is slow tonight. Its three reads are the example for cost.</td></tr><tr><td><strong>BW-S-3130</strong><br>the lighthouse picture book</td><td>An illustrated children&rsquo;s book about a real lighthouse keeper, with a cover the designer sent as a photo.</td><td>Sample chapters, a signed form and the cover.</td><td>Its art read looks at the cover, the example for sending a picture to a model.</td></tr></tbody></table></div></div></section>
       <section class="step" data-diagram="0" data-step="0">
-        <div class="tag">Why re-litigate</div>
-        <h2>Same job, three philosophies — and a stale-advice minefield</h2>
-        <p>All three frameworks are trying to solve the identical problem you sketched on Day 1: several specialized
-        agents, one coherent outcome, and some mechanism deciding <em>who acts next</em>. Where they differ — and where
-        your recommendation to a client lives — is <strong>how much of that routing decision is explicit code you
-        wrote versus judgment delegated to an LLM versus a prebuilt pattern you configure</strong>. Hold that axis in
-        your head; every mechanism today lands somewhere on it.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: version pins and the AutoGen succession</summary>
-        <p>First, pin the versions, because this landscape moved hard and most of what the internet (and, frankly,
-        most models' training data) will tell you is stale. As of December 2, 2026 UTC: <strong>LangGraph 1.2.25</strong>
-        and <strong>CrewAI 1.15.48</strong> are the current patches on the same 1.2 and 1.15 teaching lines. That is
-        maintenance movement, not an architecture rewrite, so the lesson does not force patch churn. CrewAI remains
-        independent of LangChain. And <strong>AutoGen is now a legacy migration source</strong>: its GroupChat and
-        event-driven runtime ideas live on inside <strong>Microsoft Agent Framework</strong>. The
-        Python <code>agent-framework</code> package is at <strong>1.26.0</strong> (November 12, 2026) and now needs
-        <strong>Python 3.11 or newer</strong> — the floor rose from 3.10 at 1.25.0, so a 3.10 environment that installed the
-        June snapshot (1.10.0) cannot take current releases. Microsoft's current first-party documentation still
-        positions Agent Framework as the forward-looking foundation built by the core AutoGen and Semantic Kernel teams.</p>
-        <p>That last one matters for client conversations. A stakeholder who read a 2024 blog post will present
-        "AutoGen GroupChat" as Microsoft's live answer. It isn't — Microsoft's own migration guide (dated 2026-04-01,
-        last updated 2026-10-23) maps AutoGen's teams onto Agent Framework Workflows. Part of today's value is simply being
-        the person in the room whose facts are current.</p>
-        </details>
-      </section>
+        <div class="tag">Side by side</div>
+        <h2>Reads side by side, gathered</h2>
+<p>A submission that needs three specialist reads shouldn&rsquo;t wait for them one by one. LangGraph&rsquo;s <code>Send</code> starts one copy of a node per item, each with its own small input, and the reducer on the state gathers what they return. This is often called map-reduce, or fan-out and fan-in.</p><p>One read per specialist, then a merge. The imports and <code>TypedDict</code> are Tuesday&rsquo;s.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.graph import StateGraph, START, END
+from langgraph.types import Send
 
+class Rush(TypedDict):
+    sub_id: str
+    readers: list[str]
+    findings: Annotated[list[dict], operator.add]
+
+def review(task: dict) -&gt; dict:          # one reviewer, one reader
+    return {"findings": [{"reader": task["reader"], "ok": task["reader"] != "legal"}]}
+
+def fan_out(state: Rush) -&gt; list[Send]:
+    return [Send("review", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]
+
+def merge(state: Rush) -&gt; dict:
+    return {}                            # the reducer already gathered every finding
+
+g = StateGraph(Rush)
+g.add_node(review)
+g.add_node(merge)
+g.add_conditional_edges(START, fan_out, ["review"])
+g.add_edge("review", "merge")
+g.add_edge("merge", END)
+rush = g.compile()</pre><p><code>fan_out</code> returns a list of <code>Send</code> objects instead of a node name. Each read gets only the submission id and its reader, never the whole manuscript: an envelope, as on Tuesday. In the scripted run, the three reads ran in the same step, the findings came back in the order they were sent, and <code>merge</code> ran once after all three.</p><p>Fan out only work that doesn&rsquo;t depend on each other. If legal needs rights&rsquo;s answer first, they&rsquo;re two steps in a row, not two branches. And every branch is a model call once the reads use a model, so the next chapters put limits on them.</p><p>A read can look at a picture too. The art read for BW-S-3130, the lighthouse picture book, checks the cover against its brief, so its envelope carries the image beside the question:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">import base64, os
+from langchain_anthropic import ChatAnthropic
+from langchain_core.messages import HumanMessage
+
+reader = ChatAnthropic(model="claude-haiku-5-5", base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=300,
+                       thinking={"type": "disabled"})   # Haiku thinks by default; off, the 300 tokens are all answer
+
+with open("covers/BW-S-3130.jpg", "rb") as f:
+    cover = base64.b64encode(f.read()).decode()
+
+msg = HumanMessage(content=[
+    {"type": "text", "text": "Does this cover match the brief: a lighthouse at night, title readable?"},
+    {"type": "image", "base64": cover, "mime_type": "image/jpeg"},
+])
+answer = reader.invoke([msg])</pre><p>The FDE gateway takes images as base64 only, at most five in one request, under 4.5 MB in all. A 1000 by 1000 picture costs about 1,300 input tokens, and a much bigger one is shrunk first, so resize to about 1000 pixels on the long side before you send it.</p>
+        <button class="code-cta" type="button" data-modal="code-w04d3" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· side_by_side.py</span></button>
+      </section>
       <section class="step" data-diagram="0" data-step="1">
-        <div class="tag">Our pick, restated</div>
-        <h2>LangGraph's frame: five patterns, one design concern</h2>
-        <p>Before comparing, restate the home team precisely — because the current LangGraph story is <em>not</em> the
-        "just draw a graph" folklore either. The docs now frame multi-agent design as <strong>five named
-        patterns</strong>: <strong>subagents</strong> (a main agent calls subagents as tools), <strong>handoffs</strong>
-        (agents transfer control to each other via tool calls), <strong>skills</strong> (one agent loads specialized
-        prompts on demand), <strong>router</strong> (classify the request, then dispatch), and fully
-        <strong>custom LangGraph workflows</strong> when none of the above fits.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: context engineering, and what LangGraph is really selling</summary>
-        <p>And the docs name the design concern that governs all five: <em>"at the center of multi-agent design is
-        context engineering — deciding what information each agent sees."</em> Read that twice, because it's Week 1
-        wearing Week 4 clothes. Splitting one agent into five doesn't add intelligence; it partitions the context
-        window. The whole reason to go multi-agent is that each specialist gets a small, curated view instead of one
-        agent drowning in everything — which means the architecture question is really a window-budgeting question,
-        the same accounting you've been doing since Day 1.</p>
-        <p>Notice also what LangGraph is <em>selling</em> underneath the patterns: durable execution, streaming,
-        human-in-the-loop, and persistence — the substrate that Day 2's checkpointers gave you. The patterns are the
-        vocabulary; the durable, stateful runtime is the product. Keep that in view when the competitors show up,
-        because it's the part they each had to answer for.</p>
-        </details>
+        <div class="tag">Limits</div>
+        <h2>Limits you set, not the model</h2>
+<p>Three limits keep a rush night bounded. The first two send the odd case to a person. The third makes the rest wait.</p><p><strong>A cap on what one item can start.</strong> Bramblewick has three specialist reads, so a submission asking for more, like a picture book that also wants an art read, is unusual. Send it to Odette instead of starting more workers.</p><p>A cap on reads per submission.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">MAX_REVIEWS = 3
+
+def fan_out_capped(state: Rush):
+    if len(state["readers"]) &gt; MAX_REVIEWS:
+        return "odette"                  # unusual work goes to a person, not to more workers
+    return [Send("review", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]</pre><p><strong>A step limit on the run.</strong> Pass <code>recursion_limit</code> in the config, and catch <code>GraphRecursionError</code>.</p><p>Stop a runaway route after 25 steps.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">try:
+    bounce.invoke({"sub_id": "BW-S-3107"}, {"recursion_limit": 25})
+except GraphRecursionError:
+    print("stopped after 25 steps; sent to a person")</pre><p><strong>A limit on how much runs at once.</strong> <code>max_concurrency</code> in the config caps how many branches run at the same time, so 300 submissions don&rsquo;t open 900 model calls at once and hit the provider&rsquo;s rate limit.</p><p>At most four reads at a time. In the check, twelve reads never ran more than four at once.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">rush_many.invoke(batch, {"max_concurrency": 4})      # at most 4 reviews at once</pre><p>Each number is a client decision. Put it in a ticket with the reason: &ldquo;more than three specialist reads goes to Odette&rdquo; is something Bramblewick can sign.</p>
       </section>
-
-      <section class="step" data-diagram="0" data-step="2">
-        <div class="tag">LangGraph mechanism</div>
-        <h2>Handoffs are tools that return a <code>Command</code></h2>
-        <p>Here's the LangGraph handoff mechanism at the metal, because this is the thing you'll contrast all day. A
-        handoff is implemented as a <strong>tool</strong> — the agent decides to transfer by <em>calling</em> it, like
-        any other tool call — but instead of returning data, the tool returns a <strong><code>Command</code>
-        object that combines a state update with control flow</strong>. When your agents are built as subgraphs,
-        <code>Command(goto=..., graph=Command.PARENT)</code> jumps execution to a <em>sibling agent node in the parent
-        graph</em>. The routing decision was the LLM's (it chose to call the tool); the routing <em>destination and
-        semantics</em> are yours, in code.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the ToolMessage receipt and the middleware-first advice</summary>
-        <p>There's a sharp edge the docs are explicit about: when a tool call triggers a handoff, you must still return
-        a <strong><code>ToolMessage</code> with the matching <code>tool_call_id</code></strong> — otherwise the
-        conversation history becomes malformed. Every tool call needs its receipt, even when the "result" of the call
-        is that control went somewhere else. Forget the receipt and you've corrupted the transcript every downstream
-        agent reads. That's exactly the class of bug that produces "the second agent acts confused" symptoms with no
-        stack trace.</p>
-        <p>Now the twist most people miss: the docs' own recommendation is to <strong>"use single agent with middleware
-        for most handoffs use cases — it's simpler,"</strong> reserving multiple agent subgraphs for when you need
-        <em>bespoke agent implementations</em> — say, a node that is itself a complex graph with its own reflection or
-        retrieval loop. The most graph-native framework on the market telling you <em>not</em> to reach for
-        multi-subgraph builds by default is a data point worth carrying into every architecture review this week.</p>
-        </details>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="3">
-        <div class="tag">LangGraph, packaged</div>
-        <h2>Supervisor and swarm — the two archetypes as libraries</h2>
-        <p>LangChain shipped the two Day-1 archetypes as official prebuilt libraries. The <strong>supervisor</strong> package
-        (archived on September 20, 2026; its maintainers now recommend building the pattern directly via tools)
-        wraps the hierarchical pattern: hand it a list of agents and a model and it builds a central supervisor that
-        delegates to workers through tool-based handoffs — the same command machinery you just met, pre-wired into a
-        coordinator shape. The <strong>swarm</strong> package, at release 0.1.0 from December 2025, packages the
-        peer-to-peer shape: "agents dynamically hand off control to one another based on their specializations," with
-        no boss node at all.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: swarm's checkpointed active agent, and the supervisor fine print</summary>
-        <p>Swarm has one genuinely clever detail: an <strong><code>active_agent</code> state variable persisted via the
-        checkpointer</strong>, so "on subsequent interactions, the conversation resumes with that agent." If the user
-        was mid-conversation with the refund specialist yesterday, they land back with the refund specialist today —
-        conversational continuity as a one-variable consequence of Day 2's persistence layer. That's the LangGraph
-        aesthetic in miniature: multi-agent behavior expressed as state you can point at.</p>
-        <p>But note the fine print, because it's the honest version of "our pick": the supervisor library's own
-        maintainers now recommend <strong>"using the supervisor pattern directly via tools rather than this library
-        for most use cases,"</strong> and they archived it on September 20, 2026. LangChain's migration path is a
-        <code>create_agent</code> supervisor whose tools wrap each worker. The pattern outlived its packaging. Add that to the middleware-first advice from
-        the last section and LangGraph's current posture is clear — a low-level substrate plus named patterns you
-        mostly assemble yourself, not a menu of turnkey team shapes. Whether that's a feature or a cost is precisely
-        what the next two frameworks disagree about.</p>
-        </details>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="4">
-        <div class="tag">CrewAI</div>
-        <h2>CrewAI: orchestration is an enum and a manager</h2>
-        <p>CrewAI comes at the same problem from the opposite end — as its own framework, not a LangChain wrapper: the
-        1.15 line stays independent of LangChain. Its multi-agent unit is the <strong>Crew</strong> — a
-        role-based team of agents — with <strong>Flows</strong> alongside for deterministic, event-driven control. And
-        where LangGraph hands you nodes and edges, CrewAI hides orchestration behind a <strong>process setting with
-        exactly two implementations</strong>. The <em>sequential</em> process means "task execution follows the
-        predefined order in the task list, with the output of one task serving as context for the next" — a pipeline,
-        with no routing decisions at all. The <em>hierarchical</em> process puts a <strong>manager</strong> in charge:
-        "the manager allocates tasks to agents based on their capabilities, reviews outputs, and assesses task
-        completion." Tasks are not pre-assigned; they are delegated dynamically at runtime.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: manager_llm vs manager_agent — prompt-driven routing</summary>
-        <p>Standing up hierarchical mode requires one of two things: set <strong><code>manager_llm</code></strong> and
-        CrewAI auto-creates the manager agent for you, or supply a custom <strong><code>manager_agent</code></strong>
-        when you want to shape its behavior. Either way, the manager "coordinates the workflow, delegates tasks, and
-        validates outcomes." Read what that is mechanically: <strong>prompt-driven manager routing</strong>. There is
-        no graph to inspect — the routing logic lives inside an LLM's judgment about who's capable of what. That is
-        the sharpest single contrast with LangGraph's explicit node/edge control, and it cuts both ways: dramatically
-        less code to get a working team, dramatically less to point at when the manager delegates somewhere strange.</p>
-        </details>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="5">
-        <div class="tag">CrewAI, sideways</div>
-        <h2>Peer collaboration is a flag, not a graph</h2>
-        <p>What about the swarm shape — peers handing work sideways without a boss? In CrewAI that is not an architecture,
-        it is a <strong>flag</strong>. Set <code>allow_delegation=True</code> on an agent and CrewAI automatically
-        injects <strong>two tools</strong> into it: one that delegates work to a named coworker, and one that asks a
-        coworker a question. Any agent so equipped can hand a subtask to any teammate, or query one for information,
-        mid-task — no edges drawn, no command objects, no parent graph.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: who should hold the delegation tools</summary>
-        <p>The docs carry a piece of role-design advice worth stealing regardless of framework: enable delegation for
-        <strong>coordinators and generalists</strong>, disable it for <strong>focused specialists</strong>. A
-        specialist that can delegate is a specialist that can wander — you gave it an escape hatch from its own job.
-        That's a context-engineering insight in CrewAI clothing: the tools an agent holds define its behavioral
-        surface, and trimming that surface is how you keep a role a role.</p>
-        </details>
-        <p>Step back and compare mechanisms directly, because this is the exam-grade contrast. A LangGraph handoff is
-        a tool returning a <code>Command</code> whose destination you wrote into the parent graph. A CrewAI delegation
-        is a tool whose destination is <em>whatever coworker the LLM names in the tool arguments</em>. Both are
-        tool-call handoffs — the frameworks converge on the mechanism — but LangGraph makes the route a compile-time
-        fact and CrewAI makes it a runtime judgment. Same verb, opposite ends of the explicitness axis.</p>
-        <button class="code-cta" type="button" data-modal="code-w04d3" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only worked example <span class="cc-meta">· orchestration_policy.py</span></button>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="6">
-        <div class="tag">AutoGen → MAF</div>
-        <h2>AutoGen is legacy; Agent Framework ships five orchestrations</h2>
-        <p>Now Microsoft — and start with the succession, because it reframes everything. By Microsoft's own account,
-        AutoGen "started as a research project at Microsoft Research and pioneered several concepts in multi-agent
-        orchestration, such as GroupChat and event-driven agent runtime." <strong>Agent Framework</strong>, built by
-        the core AutoGen and Semantic Kernel teams, is the designated new foundation. The migration guide maps
-        AutoGen's round-robin group chat and graph flow onto Agent Framework <strong>Workflows</strong>, and lists the
-        swarm and selector-based group chats as roadmap items still in development — so the mapping is not even
-        complete yet. If a client is on AutoGen today, they are on a framework whose own vendor has published its
-        exit path.</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: the pause-for-a-human gap Microsoft rebuilt to close</summary>
-        <p>The migration guide also concedes a gap LangGraph had first — and this should sound familiar from Day 2.
-        "AutoGen's <code>Team</code> abstraction runs continuously once started and doesn't provide built-in
-        mechanisms to pause execution for human input." Agent Framework closes it with a workflow-level
-        request-and-response API: the workflow asks for information, and a registered handler supplies it. Durable
-        pause-for-a-human — the thing LangGraph's checkpointer gave you natively — was important enough that Microsoft
-        rebuilt its stack partly to get it. When you argue for LangGraph's persistence layer in a design review, that
-        is your corroborating witness.</p>
-        </details>
-        <p>What does the new stack actually ship? <strong>Five built-in multi-agent orchestrations</strong>:
-        <strong>Sequential</strong>, <strong>Concurrent</strong>, <strong>Handoff</strong> ("agents transfer control
-        to each other based on context"), <strong>Group Chat</strong> ("agents collaborate in a shared conversation"),
-        and <strong>Magentic</strong> ("a manager agent dynamically coordinates specialized agents") — all supporting
-        human-in-the-loop via tool approval and request info. That's a third philosophy on the axis: not LangGraph's
-        build-it-from-substrate, not CrewAI's two-value enum, but a <strong>catalog of named, prebuilt patterns</strong>
-        you select and configure.</p>
-      </section>
-<div class="lesson-activity-host" data-activity="evidence" data-activity-id="w04d3-evidence">
-<script type="application/json">{"type":"evidence","title":"Is this framework advice current?","intro":"A teammate pastes four sources into the channel. Select the ones that establish current framework truth.","claim":"The team's framework comparison is grounded in current, dated sources.","why":"A dated first-party migration notice and current orchestration docs are evidence; an undated 2023 tutorial and star counts are the stale-advice minefield the day warns about.","artifacts":[{"id":"notice","label":"First-party status note","body":"AutoGen docs: maintenance mode — new work targets Agent Framework (retrieved 2026-10)","probative":true,"why":"a dated first-party statement of the legacy boundary"},{"id":"orch","label":"Current orchestration docs","body":"Agent Framework: five orchestrations incl. Magentic (manager + ledger + stall detector), retrieved 2026-10","probative":true,"why":"the shipped orchestration list, dated — comparable against LangGraph and CrewAI claims"},{"id":"tut","label":"Blog tutorial","body":"How we built a GroupChat with AutoGen (no date, screenshots from 0.2)","probative":false,"why":"undated AutoGen-era advice is exactly the minefield"},{"id":"stars","label":"Stars screenshot","body":"repo A: 41k ★ vs repo B: 18k ★","probative":false,"why":"popularity is not an orchestration contract"}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="evidence"><summary>Required practice · Is this framework advice current? · static path</summary><p>A teammate pastes four sources into the channel. Select the ones that establish current framework truth.</p><p><b>Claim:</b> The team&#39;s framework comparison is grounded in current, dated sources.</p><ul><li><b>First-party status note</b> — supports the claim: a dated first-party statement of the legacy boundary</li><li><b>Current orchestration docs</b> — supports the claim: the shipped orchestration list, dated — comparable against LangGraph and CrewAI claims</li><li><b>Blog tutorial</b> — does not support the claim: undated AutoGen-era advice is exactly the minefield</li><li><b>Stars screenshot</b> — does not support the claim: popularity is not an orchestration contract</li></ul><p>A dated first-party migration notice and current orchestration docs are evidence; an undated 2023 tutorial and star counts are the stale-advice minefield the day warns about.</p></details>
-</div>
-
-      <section class="step" data-diagram="0" data-step="7">
-        <div class="tag">The interesting one</div>
-        <h2>Magentic: a manager with a ledger and a stall detector</h2>
-        <p>Four of those five orchestrations map onto shapes you've already seen this week. The fifth is the one worth
-        your attention. <strong>Magentic orchestration</strong> "is designed based on the Magentic-One system invented
-        by AutoGen" — the research lineage that survived the migration. The pattern: a <strong>Magentic manager</strong>
-        plans the task, selects the next agent to act each round, and — here's the novelty — maintains a
-        <strong>progress ledger</strong>, explicitly tracking four questions: is the request satisfied? are we in a
-        loop? is progress being made? who should speak next?</p>
-        <details class="deep" data-core="optional">
-          <summary>Deeper: stall detection, limits, and why it matters for any LLM coordinator</summary>
-        <p>That ledger is what separates Magentic from CrewAI's hierarchical manager. Both are LLM coordinators — but
-        Magentic's is instrumented against its own failure modes. When the ledger detects a stall, the manager
-        <strong>auto-replans</strong>, and the whole loop runs under configurable limits on rounds, stalls and
-        resets, with optional <strong>human review of the plan</strong> before execution. Every Day-1 fear about
-        agent loops — what if they just talk in circles, burning tokens? — has a named knob here. The pedigree is
-        real, too: the underlying Magentic-One paper from Microsoft in November 2024 describes an Orchestrator that
-        "plans, tracks progress, and re-plans to recover from errors" using task and progress ledgers, hitting
-        statistically competitive results with state-of-the-art systems on the GAIA, AssistantBench and WebArena
-        benchmarks.</p>
-        <p>The FDE takeaway isn't "use Magentic." It's that <strong>an LLM coordinator is trustworthy roughly in
-        proportion to how observable and bounded it is</strong>. Magentic is what CrewAI-style manager routing looks
-        like after someone added instrumentation, budgets, and a recovery policy. If you ever build a supervisor by
-        hand in LangGraph — which the maintainers told you to do — the ledger-and-limits design is the checklist for
-        doing it like an adult.</p>
-        </details>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="8">
-        <div class="tag">The decision</div>
-        <h2>One axis, three positions — making the call like an FDE</h2>
-        <p>Put the whole day on one axis: <strong>how much of the orchestration is explicit, inspectable structure
-        versus LLM judgment versus vendor-packaged pattern?</strong> LangGraph exposes the graph itself — nodes, edges,
-        <code>Command</code> handoffs, subgraphs — so orchestration is code you wrote and can debug, checkpoint, and
-        replay. CrewAI hides orchestration behind a two-value <code>Process</code> enum, an LLM manager, and
-        delegation tools — fastest path to a working role-based team, thinnest surface when routing misbehaves.
-        Agent Framework packages five named orchestrations as prebuilt workflows — pattern selection over pattern
-        construction, with enterprise HITL wired through. None of these is "best"; they're three prices for the same
-        groceries.</p>
-        <p>And notice what all three agree on, because convergence is evidence: every stack lands on the same two
-        archetypes from Day 1. A central coordinator — LangGraph supervisor, CrewAI hierarchical manager, MAF group
-        chat and Magentic — or peer handoffs — LangGraph swarm, CrewAI delegation tools, MAF handoff orchestration.
-        The market has converged on the <em>shapes</em>; the frameworks compete on <em>how much of the routing you can
-        see</em>. So the client conversation writes itself: pick the archetype first (that's a workflow question), then
-        pick the framework by how much explicitness the engagement needs. Regulated domain, long-running state,
-        audit trail, replay? That's the explicit-graph end — our LangGraph pick, and now you can say why in the
-        competitors' own vocabulary. Weekend-speed prototype with clean role separation? CrewAI's enum gets a team
-        standing in an afternoon. Microsoft-committed enterprise wanting supported, named patterns with HITL gates?
-        Agent Framework is purpose-built — just make sure nobody's greenfielding on AutoGen.</p>
-
-        <p>One more question before you defend a framework: <strong>what does the client's cloud already offer?</strong>
-        Both clouds ship their own multi-agent layer and a managed runtime that hosts open-source frameworks, so "LangGraph
-        or CrewAI?" is often really "our framework or the cloud-native one?" The decision framework above doesn't change —
-        place the cloud's option on the same explicitness axis. Open your path; the other cloud stays as an optional
-        comparison.</p>
-
-        <details class="cloud-block" data-cloud="aws" open>
-          <summary><span class="cloud-tag">AWS</span>Strands Agents, AgentCore Runtime, and a closed door<span class="cloud-role"></span></summary>
-          <p>Two layers matter. To <em>build</em>, AWS's open-source <strong>Strands Agents</strong> SDK ships built-in
-          multi-agent coordination patterns named <strong>Swarm</strong>, <strong>Graph</strong>, and
-          <strong>Workflow</strong> — the same archetype vocabulary you just used. To <em>run</em>, <strong>Amazon Bedrock
-          AgentCore Runtime</strong> is a serverless host that is framework agnostic: AWS documents it working with
-          LangGraph, CrewAI, and Strands, runs each user session in its own isolated microVM, and lets agents talk to
-          other agents and tools over MCP or <strong>Agent2Agent (A2A)</strong>. So a client can keep the LangGraph graph
-          you'd recommend and still run it AWS-managed. Now the stale-advice trap: <strong>multi-agent collaboration in
-          Amazon Bedrock Agents</strong> — a supervisor agent that plans and routes work to collaborator agents — is
-          real, but Bedrock Agents (now Agents Classic) is <strong>no longer open to new customers</strong>, and AWS
-          points to AgentCore instead. It's the AutoGen lesson again: read the vendor's own status note before you
-          greenfield on a product name.</p>
-          <div class="ix-cloud" data-core-interaction data-cloud="aws">
-            <div class="ix-k">✓ Practice · pick the AWS home</div>
-            <p class="ix-cloud-q">A new AWS client wants a supervisor that delegates to specialist agents. Their team
-            already has a working LangGraph supervisor build. What do you recommend?</p>
-            <ol class="ix-cloud-options">
-              <li data-why="Bedrock Agents (now Agents Classic) is no longer open to new customers, so a new client can't start there.">Rebuild it as multi-agent collaboration in Amazon Bedrock Agents</li>
-              <li data-correct data-why="AgentCore Runtime is documented as framework agnostic, including LangGraph — the inspectable graph stays, the hosting becomes managed.">Keep the LangGraph build and host it on AgentCore Runtime</li>
-              <li data-why="AgentCore Runtime is documented for LangGraph and CrewAI as well as Strands; nothing forces a rewrite.">Rewrite it in Strands, because AgentCore only runs Strands agents</li>
-              <li data-why="A2A is a protocol for agents to talk to each other; it doesn't decide who acts next, so it can't replace the supervisor.">Replace the supervisor with A2A calls between the agents</li>
-            </ol>
-            <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Keep the LangGraph build and host it on AgentCore Runtime.</strong> The framework call is still
-              made on the explicitness axis; the cloud decides where it runs, not how the routing works.</p>
-            </details>
-          </div>
-        </details>
-
-        <details class="cloud-block" data-cloud="gcp" open>
-          <summary><span class="cloud-tag">GCP</span>ADK workflows, Agent2Agent, and Agent Runtime<span class="cloud-role"></span></summary>
-          <p>Google's <strong>Agent Development Kit (ADK)</strong> covers the whole explicitness axis in one framework.
-          <strong>Template workflow agents</strong> — Sequential, Parallel, and Loop — run their sub-agents in a fixed
-          pattern <em>without consulting a model</em> to orchestrate, and ADK 2.0 adds <strong>graph-based
-          workflows</strong> of nodes and edges with explicit routing: LangGraph's end of the axis. At the other end, a
-          <strong>collaborative team</strong> gives a coordinator agent a list of <code>sub_agents</code>, and ADK
-          auto-injects a delegation tool named after each one — the same tool-call handoff the other frameworks converge
-          on. Across frameworks or teams, the <strong>Agent2Agent (A2A)</strong> protocol connects agents without
-          favoring any framework: a client reads the remote agent's <strong>Agent Card</strong>, then sends it messages.
-          ADK's guidance: local sub-agents inside one app, A2A for separate services, other teams, or other frameworks.
-          And <strong>Agent Runtime (formerly Agent Engine)</strong> on Gemini Enterprise Agent Platform hosts ADK,
-          LangGraph, LangChain, AG2, LlamaIndex, and A2A agents — so the LangGraph pick can still run Google-managed.</p>
-          <div class="ix-cloud" data-core-interaction data-cloud="gcp">
-            <div class="ix-k">✓ Practice · local or remote?</div>
-            <p class="ix-cloud-q">Your LangGraph billing agent must consult a fraud-scoring agent that another team built
-            in ADK and runs as its own service. What connects them?</p>
-            <ol class="ix-cloud-options">
-              <li data-why="Sub-agents run inside the same application process; a separately deployed agent owned by another team is the case ADK sends to A2A.">Add the fraud agent as an ADK sub-agent of the billing agent</li>
-              <li data-why="A SequentialAgent orchestrates sub-agents inside one ADK app in a fixed order; it doesn't cross a service or framework boundary.">Wrap both agents in an ADK SequentialAgent workflow</li>
-              <li data-correct data-why="A2A is the documented choice for separate services, other teams, and different frameworks: the fraud agent is exposed as an A2A server and discovered through its Agent Card.">Expose the fraud agent over A2A and call it through its Agent Card</li>
-              <li data-why="A2A doesn't depend on or favor any framework, so a LangGraph agent can call an ADK agent without a rewrite.">Rewrite the billing agent in ADK so the two can share sub-agents</li>
-            </ol>
-            <details class="ix-cloud-answer"><summary>Show the answer</summary>
-              <p><strong>Expose the fraud agent over A2A.</strong> Inside one app, orchestration stays a framework
-              choice; across teams and frameworks, the contract is a protocol.</p>
-            </details>
-          </div>
-        </details>
-
-        <div class="callout mindset" data-core="optional">
-          <div class="k">FDE mindset</div>
-          <p>Alt-research days exist because "we use LangGraph" is a fact, but <strong>"we chose LangGraph over CrewAI's
-          manager routing and MAF's prebuilt orchestrations because this engagement needs inspectable control flow and
-          durable state"</strong> is a defensible position. Clients don't pay for tool loyalty; they pay for someone
-          who has genuinely priced the alternatives. Tomorrow we operate this multi-agent machinery
-          in production.</p>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+        <summary>Deeper: Worked example: Two workers that keep handing back to each other run for a very long time · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: Two workers that keep handing back to each other run for a very long time</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="bounce.invoke({&quot;sub_id&quot;: &quot;BW-S-3107&quot;})" data-q="A bug in Bramblewick&amp;rsquo;s routing: rights sends BW-S-3107, the band memoir, to legal, and legal sends it back to rights. Rush run: &amp;ldquo;Read BW-S-3107.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;LangGraph 1.3.5&amp;rsquo;s default limit is 10,007 steps. If each step called a model, that&amp;rsquo;s thousands of calls for one submission. One bad route costs the night&amp;rsquo;s budget before anyone notices.&lt;/b&gt;&lt;br&gt;The default limit is there so a graph never runs forever, not to fit your work. Count the steps your longest honest route takes, add a little room, and set that. Hitting it is a bug report, not a retry."></div><p>A bug in Bramblewick&rsquo;s routing: rights sends BW-S-3107, the band memoir, to legal, and legal sends it back to rights. <strong>Rush run asks</strong> &ldquo;Read BW-S-3107.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">bounce.invoke({"sub_id": "BW-S-3107"})</pre><ol><li><strong>Graph:</strong> Rights, legal, rights, legal, and on.</li><li><strong>Graph:</strong> LangGraph 1.3.5&rsquo;s default limit is 10,007 steps. If each step called a model, that&rsquo;s thousands of calls for one submission. <em>(wrong)</em></li><li><strong>Result:</strong> One bad route costs the night&rsquo;s budget before anyone notices. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">try:
+    bounce.invoke({"sub_id": "BW-S-3107"}, {"recursion_limit": 25})
+except GraphRecursionError:
+    send_to_person("BW-S-3107")</pre><ol><li><strong>Graph:</strong> Stops after 25 steps with <code>GraphRecursionError</code>.</li><li><strong>Result:</strong> BW-S-3107, the band memoir, goes to Odette, and the bug shows up in the logs the same night.</li></ol><p>The default limit is there so a graph never runs forever, not to fit your work. Count the steps your longest honest route takes, add a little room, and set that. Hitting it is a bug report, not a retry.</p>
         </div>
-      </section>
-<div class="lesson-activity-host" data-activity="params" data-activity-id="w04d3-params">
-<script type="application/json">{"type":"params","title":"One workflow, three frameworks","intro":"Pick the framework; compare how the same two-specialist claims workflow is expressed and where the stale-advice risk hides.","controls":[{"key":"fw","label":"Framework","options":[{"label":"LangGraph","value":"lg"},{"label":"CrewAI","value":"crew"},{"label":"Agent Framework","value":"maf"}]}],"cases":[{"when":{"fw":"lg"},"out":{"orchestration expressed as":"an explicit StateGraph; handoffs are tools returning Command(goto=…)","where control lives":"your graph — every edge is visible","stale-advice risk":"older supervisor/swarm snippets predate the Command handoff idiom"},"note":"Five patterns, one design concern: explicitness is the product."},{"when":{"fw":"crew"},"out":{"orchestration expressed as":"a Process enum (sequential or hierarchical) plus a manager model","where control lives":"the crew config; peer collaboration is a flag, not a graph","stale-advice risk":"tutorials written before the manager-model behavior settled"},"note":"Orchestration is an enum and a manager — less surface, less control."},{"when":{"fw":"maf"},"out":{"orchestration expressed as":"five shipped orchestrations, including Magentic's ledger-and-stall-detector manager","where control lives":"the chosen orchestration's contract","stale-advice risk":"highest: AutoGen-era advice describes a legacy stack"},"note":"AutoGen is legacy; Agent Framework ships the orchestrations — check the date on everything."}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="params"><summary>Required practice · One workflow, three frameworks · static path</summary><p>Pick the framework; compare how the same two-specialist claims workflow is expressed and where the stale-advice risk hides.</p><ul><li><b>fw: lg</b> — orchestration expressed as → an explicit StateGraph; handoffs are tools returning Command(goto=…); where control lives → your graph — every edge is visible; stale-advice risk → older supervisor/swarm snippets predate the Command handoff idiom. Five patterns, one design concern: explicitness is the product.</li><li><b>fw: crew</b> — orchestration expressed as → a Process enum (sequential or hierarchical) plus a manager model; where control lives → the crew config; peer collaboration is a flag, not a graph; stale-advice risk → tutorials written before the manager-model behavior settled. Orchestration is an enum and a manager — less surface, less control.</li><li><b>fw: maf</b> — orchestration expressed as → five shipped orchestrations, including Magentic&#39;s ledger-and-stall-detector manager; where control lives → the chosen orchestration&#39;s contract; stale-advice risk → highest: AutoGen-era advice describes a legacy stack. AutoGen is legacy; Agent Framework ships the orchestrations — check the date on everything.</li></ul></details>
-</div>
+      </details>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">Safe retries</div>
+        <h2>Retries that don&rsquo;t repeat what already happened</h2>
+<p>Outside systems fail on busy nights. LangGraph can retry a node on its own: <code>RetryPolicy</code> sets which errors to retry, how many attempts, and how long to wait between them, growing each time. The trap is that a retry reruns the whole node.</p><p>The version that went wrong: a read and an email in one node.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def check_and_notify(state: dict) -&gt; dict:
+    send_email(state["sub_id"], "We received your submission.")
+    return {"permission": fetch_permission(state["quote"])}   # times out now and then
 
-      <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
-        <h2>Sources &amp; deeper dive</h2>
+builder.add_node(check_and_notify, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))</pre><p>The fix: the read retries, and the email is its own node after it.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def check_permission(state: dict) -&gt; dict:                 # a read: safe to retry
+    return {"permission": fetch_permission(state["quote"])}
+
+def notify(state: dict) -&gt; dict:                        # a side effect: runs once, after the read
+    send_email(state["sub_id"], "We received your submission.")
+    return {}
+
+builder.add_node(check_permission, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))
+builder.add_node(notify)
+builder.add_edge("check_permission", "notify")</pre><p>Retry only errors that a second try can fix, like a timeout. A refusal or a bad input will fail the same way three times, so let it through to a person. And when a write itself must be retried, give it a request key, as in Week 3, so a second try returns the first result.</p><p>Your own key has a limit too: 1,000 requests or $1 a day, whichever comes first, and it starts again at midnight Eastern. Run one item before you run twelve, save each answer so a rerun doesn&rsquo;t pay twice, and run your tests on the no-model path.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Worked example: A retry repeats everything in the step, including what already happened · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: A retry repeats everything in the step, including what already happened</h2>
+<p>For BW-S-3107, the band memoir, Bramblewick checks quote log entry Q-118, the chapter 5 lyrics, with the rights clearinghouse, which times out twice before it answers. The step also emails the author. <strong>Rush run asks</strong> &ldquo;Take in BW-S-3107.&rdquo;</p><p><strong>As first written</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def check_and_notify(state):
+    send_email(state["sub_id"], "We received your submission.")
+    return {"permission": fetch_permission(state["quote"])}
+
+builder.add_node(check_and_notify, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))</pre><ol><li><strong>Step:</strong> Emails the author, then the permission check times out.</li><li><strong>Step:</strong> Retried: emails again, times out again. Retried: emails again, gets &ldquo;granted&rdquo;.</li><li><strong>Result:</strong> The permission is checked, and the author has three identical emails. <em>(wrong)</em></li></ol><p><strong>With the change</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">builder.add_node(check_permission, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))
+builder.add_node(notify)
+builder.add_edge("check_permission", "notify")</pre><ol><li><strong>Step:</strong> <code>check_permission</code> times out twice and succeeds on the third try. It only reads.</li><li><strong>Step:</strong> <code>notify</code> runs once, after the read.</li><li><strong>Result:</strong> One email, three tries at the clearinghouse.</li></ol><p>A retry policy reruns the whole node. Put retries on steps that only read, and give anything with a side effect, an email, a queue entry, a record, its own node, so a retry can&rsquo;t repeat it. Both runs were scripted and checked: three emails, then one.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Cost</div>
+        <h2>What one submission costs, and a budget</h2>
+<p>Every model response carries <code>usage_metadata</code>: input and output tokens. Add them up per submission with a reducer you write, and the state knows what the submission has cost so far.</p><p>Count tokens per submission, and send it to Odette if it goes over budget.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def add_usage(total: dict, new: dict) -&gt; dict:
+    return {k: total.get(k, 0) + new.get(k, 0) for k in ("input_tokens", "output_tokens")}
+
+class Costed(TypedDict):
+    sub_id: str
+    readers: list[str]
+    findings: Annotated[list[dict], operator.add]
+    usage: Annotated[dict, add_usage]
+
+BUDGET_TOKENS = 6000                     # per submission, set with the client
+
+def review_with_model(task: dict) -&gt; dict:
+    msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
+            "usage": msg.usage_metadata}
+
+def within_budget(state: Costed):
+    spent = state["usage"].get("input_tokens", 0) + state["usage"].get("output_tokens", 0)
+    if spent &gt; BUDGET_TOKENS:
+        return "odette"
+    return [Send("review_with_model", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]</pre><p>In the scripted run, three reads of BW-S-3107, the band memoir, used 4,330 input and 155 output tokens. At example rates of $1 per million input tokens and $5 per million output, that&rsquo;s about half a cent, so about $1.50 for 300 submissions. Use your provider&rsquo;s real price list for your client&rsquo;s numbers.</p><p>The budget check sits before the fan-out, so a submission that has already spent its share goes to Odette instead of starting more reads. A long manuscript is the usual reason. Put the cost per item and per busy day in your readout on Friday, with the assumptions: how many items, how many model calls each, and the rate you used.</p><p>Two cheaper levers come before a budget. Use a smaller model for narrow workers, since a worker answering one typed question rarely needs the largest one. And skip the model for any step code can do, as on Monday.</p><p>Your key reaches Claude Haiku 5.5 and Claude Sonnet 5.6. Build and test on Haiku, and keep Sonnet for the few photos Haiku gets wrong: twelve items on Sonnet can use your whole $1 a day. Sonnet won&rsquo;t be forced to call a tool, so <code>with_structured_output</code> fails on it. Let it choose the tool, then check that it did:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from pydantic import BaseModel
+
+class CoverCheck(BaseModel):
+    fits_brief: bool
+    reason: str
+
+sonnet = ChatAnthropic(model="claude-sonnet-5-6", base_url=os.environ["FDE_GATEWAY_BASE_URL"],
+                       api_key=os.environ["FDE_GATEWAY_KEY"], max_tokens=1024)
+judge = sonnet.bind_tools([CoverCheck], tool_choice="auto")
+reply = judge.invoke([msg, HumanMessage("Answer by calling CoverCheck.")])
+call = next((c for c in reply.tool_calls if c["name"] == "CoverCheck"), None)
+check = CoverCheck(**call["args"]) if call else None   # None: send it to Odette</pre>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+        <summary>Deeper: Cost per agent, not just per item · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Cost per agent, not just per item</h2>
+<p>When something costs more than expected, you&rsquo;ll want to know which agent spent it. Add the reader to each usage entry, or keep one total per worker in the state, and the readout can say &ldquo;legal used half the tokens.&rdquo; Week 8&rsquo;s tracing shows the same per call; the state gives you the number inside the run, where the budget check needs it.</p>
+        </div>
+      </details>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 4.1: cost optimization and resource efficiency strategies</h3><p>Task 4.1 asks you to keep cost in check. Today's version: count tokens per item from usage metadata, set a budget that sends expensive items to a person, use smaller models for narrow workers, and skip the model where code will do.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> AWS pricing options such as batch inference and prompt caching. Read task 4.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.2: deploying and scaling production workloads</h3><p>Section 4.2 asks how agent work scales. Today's version: run independent work side by side, cap how much runs at once so you stay under the provider's limits, and set a step limit so one bad route can't run all night. Today also touches section 4.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Google Cloud services the exam names for deploying and scaling agents. Read section 4.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which of your limits would your client lead set differently from you, and why?</li><li>Which step in your graph has a side effect hiding next to a read?</li><li>What would your client&rsquo;s busiest day cost, and which assumption is the shakiest?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w04d3-project"><div class="tag">Your project, last step</div><h2 id="w04d3-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Which limits does your client&amp;rsquo;s work need: how much one item may start, what one item may cost, what may run at once? Write the questions you&amp;rsquo;d send your client lead to set each number." data-a="Questions others have asked:&lt;br&gt;&amp;bull; How many items arrive on the busiest day, and how fast?&lt;br&gt;&amp;bull; What should happen to an item that needs far more work than usual?&lt;br&gt;&amp;bull; Is there a cost per item, or per day, that would worry you?&lt;br&gt;&amp;bull; Which outside systems slow down or fail at busy times?&lt;br&gt;&amp;bull; Could the system speed up by running everything at once? (Likely answer: &amp;ldquo;Good, but let&amp;rsquo;s backlog it.&amp;rdquo; Keep the cap.)"></div><p>Reading&rsquo;s done. On your fork:</p><ol><li>Fan out the work your client said can run side by side, with a reducer to gather it.</li><li>Set a cap per item, a step limit and a concurrency limit, each sending odd cases to a person.</li><li>Retry only reads, and move every side effect to its own step.</li><li>Count tokens per item in the state, and send an item that goes over budget to a person. If a step only sorts into fixed categories, make it one structured-output call and set its cutoff by testing on known answers, not on the model&rsquo;s own confidence.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my graph. List every node with a retry policy and anything in it that changes the outside world. List any fan-out with no cap and any invoke with no recursion_limit. Then tell me where tokens are counted, and whether an item over budget can still start more model calls.</pre>
+      </section>
+
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
         <ul>
-          <li><a href="https://pypi.org/project/langgraph/" target="_blank" rel="noopener">langgraph — PyPI</a> — 1.2.25 (2026-12-01, accessed 2026-12-02 UTC); current patch on the same 1.2 durable-execution line.</li>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent" target="_blank" rel="noopener">Multi-agent — Docs by LangChain</a> — the five patterns (subagents, handoffs, skills, router, custom workflows) and "context engineering" as the central design concern.</li>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent/handoffs" target="_blank" rel="noopener">Handoffs — Docs by LangChain</a> — <code>Command</code> handoffs, <code>Command.PARENT</code>, the <code>ToolMessage</code> pairing rule, and the middleware-first recommendation.</li>
-          <li><a href="https://github.com/langchain-ai/langgraph-supervisor-py" target="_blank" rel="noopener">langgraph-supervisor-py — GitHub</a> — <code>create_supervisor</code>, tool-based handoffs, and the maintainers' "use the pattern directly" note; archived 2026-09-20 (read 2026-12-02).</li>
-          <li><a href="https://github.com/langchain-ai/langgraph-swarm-py" target="_blank" rel="noopener">langgraph-swarm-py — GitHub</a> — peer handoffs by specialization; checkpointed <code>active_agent</code> resume behavior (0.1.0, 2025-12-04).</li>
-          <li><a href="https://docs.langchain.com/oss/python/migrate/langgraph-supervisor" target="_blank" rel="noopener">Migrate from langgraph-supervisor — Docs by LangChain</a> — the archived supervisor library's replacement: a <code>create_agent</code> supervisor with each worker wrapped as a tool (accessed 2026-12-02 UTC).</li>
-          <li><a href="https://pypi.org/project/crewai/" target="_blank" rel="noopener">crewai — PyPI</a> — 1.15.48 (2026-12-02, accessed 2026-12-02 UTC); current stable patch on the same standalone 1.15 line.</li>
-          <li><a href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noopener">Processes — CrewAI Docs</a> — the <code>Process</code> enum: sequential vs hierarchical.</li>
-          <li><a href="https://docs.crewai.com/en/learn/hierarchical-process" target="_blank" rel="noopener">Hierarchical Process — CrewAI Docs</a> — <code>manager_llm</code> vs <code>manager_agent</code>; delegate, review, validate.</li>
-          <li><a href="https://docs.crewai.com/en/concepts/collaboration" target="_blank" rel="noopener">Collaboration — CrewAI Docs</a> — <code>allow_delegation=True</code> and the two auto-injected coworker tools.</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/migration-guide/from-autogen/" target="_blank" rel="noopener">AutoGen → Agent Framework Migration Guide — Microsoft Learn</a> — AutoGen's legacy status, GroupChat→Workflows mapping, the HITL gap and <code>ctx.request_info()</code> (last updated 2026-10-23, accessed 2026-12-02 UTC).</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/" target="_blank" rel="noopener">Workflow orchestrations — Microsoft Learn</a> — the five built-in orchestrations and their HITL support.</li>
-          <li><a href="https://learn.microsoft.com/en-us/agent-framework/workflows/orchestrations/magentic" target="_blank" rel="noopener">Magentic orchestration — Microsoft Learn</a> — progress ledger, stall detection, round/stall/reset limits, human plan review.</li>
-          <li><a href="https://pypi.org/project/agent-framework/" target="_blank" rel="noopener">agent-framework — PyPI</a> — 1.26.0 (2026-11-12, accessed 2026-12-02 UTC), production/stable, Python ≥3.11; the June snapshot was 1.10.0 (2026-06-30).</li>
-          <li><a href="https://arxiv.org/abs/2411.04468" target="_blank" rel="noopener">Magentic-One (arXiv 2411.04468)</a> — the Orchestrator with task/progress ledgers; GAIA, AssistantBench, WebArena results.</li>
-          <li><a href="https://docs.aws.amazon.com/prescriptive-guidance/latest/agentic-ai-frameworks/strands-agents.html" target="_blank" rel="noopener">AWS — Strands Agents (AWS Prescriptive Guidance)</a> — the open-source SDK's built-in Swarm, Graph, and Workflow multi-agent patterns (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html" target="_blank" rel="noopener">AWS — Host agent or tools with Amazon Bedrock AgentCore Runtime</a> — framework-agnostic hosting (LangGraph, Strands, CrewAI), per-session microVM isolation, MCP and A2A support (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html" target="_blank" rel="noopener">AWS — What is Amazon Bedrock AgentCore?</a> — AgentCore services working with any open-source framework and model (accessed 2026-10-14).</li>
-          <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/agents-multi-agent-collaboration.html" target="_blank" rel="noopener">AWS — Use multi-agent collaboration with Amazon Bedrock Agents</a> — supervisor and collaborator agents, and the Agents Classic note that the service is no longer open to new customers (accessed 2026-10-14).</li>
-          <li><a href="https://adk.dev/agents/workflow-agents/" target="_blank" rel="noopener">ADK — Template agent workflows</a> — Sequential, Parallel, and Loop workflow agents that orchestrate without a model (accessed 2026-10-14).</li>
-          <li><a href="https://adk.dev/graphs/" target="_blank" rel="noopener">ADK — Graph-based agent workflows</a> — ADK 2.0 nodes and edges with explicit routing (accessed 2026-10-14).</li>
-          <li><a href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noopener">ADK — Build collaborative agent teams</a> — a coordinator with <code>sub_agents</code> and auto-injected delegation tools (accessed 2026-10-14).</li>
-          <li><a href="https://adk.dev/a2a/intro/" target="_blank" rel="noopener">ADK — Introduction to A2A</a> — when to use local sub-agents vs remote A2A agents (accessed 2026-10-14).</li>
-          <li><a href="https://a2a-protocol.org/latest/topics/what-is-a2a/" target="_blank" rel="noopener">A2A Protocol — What is A2A?</a> — framework-neutral agent-to-agent communication and Agent Card discovery (accessed 2026-10-14).</li>
-          <li><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale" target="_blank" rel="noopener">Google Cloud — Scale your agents (Agent Runtime)</a> — Agent Runtime guides for ADK, LangGraph, LangChain, AG2, LlamaIndex, Agent2Agent, and custom agents (accessed 2026-10-14).</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph docs, Graph API</a>: <code>Send</code>, reducers, retry policies and the step limit.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/durable-execution" target="_blank" rel="noopener">LangGraph docs, Durable execution</a>: why a step with a side effect should run once.</li>
+          <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">Anthropic, How we built our multi-agent research system</a>: parallel subagents, and how many more tokens they use than one chat.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
         </ul>
       </section>
 
@@ -414,14 +220,9 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">Inside the Magentic progress ledger</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
-          <div class="ac-t">6 quick questions on the three stacks</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
           <div class="ac-meta">~5 min · practice, not graded</div>
         </button>
       </div>
@@ -438,40 +239,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 4 Day 3</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: inside the Magentic progress ledger</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. What an instrumented LLM coordinator actually tracks.</p>
-    <p><strong>The lineage.</strong> Magentic orchestration in Microsoft Agent Framework is "designed based on the
-    Magentic-One system invented by AutoGen." The Magentic-One paper (Microsoft, Nov 2024, arXiv 2411.04468) describes
-    a generalist multi-agent system whose Orchestrator "plans, tracks progress, and re-plans to recover from errors"
-    using two artifacts: a <em>task ledger</em> (the plan) and a <em>progress ledger</em> (how it's going). On GAIA,
-    AssistantBench, and WebArena it achieved "statistically competitive performance to the state-of-the-art."</p>
-    <p><strong>The loop, per round.</strong> The Magentic manager plans the task, then each round consults the progress
-    ledger before selecting the next agent:</p>
-    <div class="model-answer show">
-      <div class="ma-k">The four ledger questions, every round</div>
-      <ul class="deliv-list">
-        <li>Is the request <strong>satisfied</strong>? → if yes, stop and answer.</li>
-        <li>Are we <strong>in a loop</strong>? → repeated states are a stall signal.</li>
-        <li>Is <strong>progress being made</strong>? → no progress also counts toward stall.</li>
-        <li>Who should <strong>speak next</strong>, and what should they do?</li>
-      </ul>
-      <p style="margin:8px 0 0">On stall detection the manager <strong>auto-replans</strong> — it does not just retry
-      harder. The whole thing runs under explicit budgets: a maximum round count, a maximum stall count and a maximum
-      reset count, plus optional <strong>human plan review</strong> before execution begins.</p>
-    </div>
-    <p style="margin-top:14px"><strong>Why this matters beyond Microsoft's stack.</strong> Compare it to CrewAI's
-    hierarchical manager, which delegates, reviews, and validates — but whose docs describe no self-monitoring ledger
-    or stall budget. Magentic is the existence proof that "LLM as coordinator" can be engineered rather than merely
-    hoped for. If you hand-build a supervisor in LangGraph (as its maintainers recommend over the prebuilt library),
-    the ledger questions and the three limits are your design checklist: every autonomous coordinator you ship should
-    be able to answer "are we looping?" and should have a hard ceiling on rounds before a human sees it.</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -485,172 +252,274 @@
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Day 3 — goals &amp; deliverable</h2>
+    <h2>Day 3: goals and deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
-      <li>Explain LangGraph's <code>Command</code>-based handoffs (including the <code>ToolMessage</code> pairing rule) and when the docs say <em>not</em> to use multi-subgraph builds</li>
-      <li>Contrast CrewAI's <code>Process.hierarchical</code> manager routing and <code>allow_delegation</code> tools with explicit graph control</li>
-      <li>Describe Magentic orchestration — progress ledger, stall detection, round/stall/reset limits — and its Magentic-One lineage</li>
-      <li>Correct the stale takes (AutoGen is legacy; CrewAI is not a LangChain wrapper) and defend the LangGraph pick on the explicitness axis</li>
+      <li>Fan out independent work with Send and gather it with a reducer</li>
+      <li>Set a cap per item, a step limit and a concurrency limit from client decisions</li>
+      <li>Retry only steps that read, and give side effects their own step</li>
+      <li>Count tokens per item from usage metadata and send items over budget to a person</li>
     </ul>
-    <div class="ma-k">Deliverable — this week's alt research runs as a collective</div>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
-      <li>No individual assignments this week — the group builds <b>one shared comparison matrix</b> together (see the <a href="../../alt-research.html?w=4">Alt Research brief</a>)</li>
-      <li><b>①</b> rows for every option — LangGraph, CrewAI, Agent Framework / AG2, plus the KG stores from Day 4</li>
-      <li><b>②</b> columns: where it provides the most benefit · honest tradeoffs · roll-on cost · roll-off / exit path</li>
-      <li><b>③</b> a group recommendation per client that <em>any one of you</em> can defend alone — Friday, anyone can be asked to defend any cell</li>
+      <li>Fan out the work your client said can run side by side.</li>
+      <li>Set a cap and a step limit, each with a person as the fallback, and a limit on how many run at once.</li>
+      <li>Separate side effects from retried reads.</li>
+      <li>Track cost per item in the state, with a budget check before the fan-out.</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 4, where you operate the multi-agent system you're defending: cost, control and
-    traceability.</p>
   </div>
 </div>
 
-<!-- read-only static worked example (w04d3) -->
+<!-- read-only code popup (w04d3) -->
 <div id="code-w04d3" class="modal-overlay" hidden>
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close code example">✕</button>
-    <h2>Make the routing policy explicit before choosing a framework</h2>
-    <p class="cv-cap">Read-only worked example. The same synthetic task is expressed as a deterministic sequence or as a bounded manager choice, making the control tradeoff visible.</p>
-    <div class="cv" data-file="orchestration_policy.py" data-lang="python"><pre class="cv-raw"># Synthetic orchestration policy: local data only, no framework or model.
-TASKS = {
-    &quot;extract&quot;: {&quot;owner&quot;: &quot;researcher&quot;, &quot;next&quot;: &quot;verify&quot;},
-    &quot;verify&quot;: {&quot;owner&quot;: &quot;reviewer&quot;, &quot;next&quot;: &quot;publish&quot;},
-    &quot;publish&quot;: {&quot;owner&quot;: &quot;manager&quot;, &quot;next&quot;: None},
-}
-CAPABILITIES = {
-    &quot;researcher&quot;: {&quot;extract&quot;},
-    &quot;reviewer&quot;: {&quot;verify&quot;},
-    &quot;manager&quot;: {&quot;publish&quot;},
-}
+    <h2>Reads side by side, with limits and a budget</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s fan-out, the cap per submission, the step limit and the budget check, in one file.</p>
+    <div class="cv" data-file="side_by_side.py" data-lang="python"><pre class="cv-raw"># Synthetic Bramblewick Press: made-up submissions, no real records.
+# The reads here call no model; a reader that does uses your ChatAnthropic:
+#   from langchain_anthropic import ChatAnthropic
+#   reader_model = ChatAnthropic(model=settings.SMALL_MODEL)
+from langgraph.graph import StateGraph, START, END
+from langgraph.types import Send
 
+class Rush(TypedDict):
+    sub_id: str
+    readers: list[str]
+    findings: Annotated[list[dict], operator.add]
 
-def sequential_route(task_name):
-    return TASKS[task_name][&quot;next&quot;]
+def review(task: dict) -&gt; dict:          # one reviewer, one reader
+    return {"findings": [{"reader": task["reader"], "ok": task["reader"] != "legal"}]}
 
+def fan_out(state: Rush) -&gt; list[Send]:
+    return [Send("review", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]
 
-def bounded_manager_route(task_name):
-    eligible = [name for name, skills in CAPABILITIES.items() if task_name in skills]
-    if len(eligible) != 1:
-        raise ValueError(&quot;policy requires exactly one accountable owner&quot;)
-    return eligible[0]
+def merge(state: Rush) -&gt; dict:
+    return {}                            # the reducer already gathered every finding
 
+g = StateGraph(Rush)
+g.add_node(review)
+g.add_node(merge)
+g.add_conditional_edges(START, fan_out, ["review"])
+g.add_edge("review", "merge")
+g.add_edge("merge", END)
+rush = g.compile()
 
-assert sequential_route(&quot;extract&quot;) == &quot;verify&quot;
-assert bounded_manager_route(&quot;publish&quot;) == &quot;manager&quot;</pre></div>
-    <p class="cv-foot">Static example, not a live crew. It compares inspectable policies without importing CrewAI, LangGraph, Agent Framework, or any provider client.</p>
+MAX_REVIEWS = 3
+
+def fan_out_capped(state: Rush):
+    if len(state["readers"]) &gt; MAX_REVIEWS:
+        return "odette"                  # unusual work goes to a person, not to more workers
+    return [Send("review", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]
+
+try:
+    bounce.invoke({"sub_id": "BW-S-3107"}, {"recursion_limit": 25})
+except GraphRecursionError:
+    print("stopped after 25 steps; sent to a person")
+
+def add_usage(total: dict, new: dict) -&gt; dict:
+    return {k: total.get(k, 0) + new.get(k, 0) for k in ("input_tokens", "output_tokens")}
+
+class Costed(TypedDict):
+    sub_id: str
+    readers: list[str]
+    findings: Annotated[list[dict], operator.add]
+    usage: Annotated[dict, add_usage]
+
+BUDGET_TOKENS = 6000                     # per submission, set with the client
+
+def review_with_model(task: dict) -&gt; dict:
+    msg = reviewer.invoke(f"{task['reader']} review of {task['sub_id']}")
+    return {"findings": [{"reader": task["reader"], "text": msg.text}],
+            "usage": msg.usage_metadata}
+
+def within_budget(state: Costed):
+    spent = state["usage"].get("input_tokens", 0) + state["usage"].get("output_tokens", 0)
+    if spent &gt; BUDGET_TOKENS:
+        return "odette"
+    return [Send("review_with_model", {"sub_id": state["sub_id"], "reader": d})
+            for d in state["readers"]]</pre></div>
+    <p class="cv-foot">The submissions are made up; BW-S-3107 is the band memoir. Every sample here ran with a scripted fake model.</p>
   </div>
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Day 4 · Operate the agent system →", href: "w04d4.html" };
+window.FDE_NEXT = {"label":"Day 4 · Deep Agents, a hold that holds, and resume →","href":"w04d4.html"};
 window.DIAGRAM = {
-  title: "Multi-agent · three stacks, one axis",
-  width: 500, height: 690,
-  nodes: [
-    // the shared problem (dark payload card)
-    { id:"task", step:0, kind:"example", x:14, y:14, w:472, h:64,
-      label:"THE SAME JOB  · several specialists, one outcome, someone decides who acts next\n  LangGraph 1.2.25 · CrewAI 1.15.48 · agent-framework 1.26.0\n  versions verified 2026-12-02 UTC · AutoGen = legacy" },
-
-    // ── column 1: LangGraph ──
-    { id:"lg",   step:1, x:14, y:92, w:150, h:414, label:"LANGGRAPH — our pick (explicit graph)" },
-    { id:"pats", step:1, x:22, y:126, w:134, h:74, label:"5 patterns\nsubagents · handoffs\nskills · router · custom",
-      detail:"Current docs frame multi-agent as five named patterns — subagents (called as tools), handoffs (control transfer via tool calls), skills (load specialized prompts), router (classify → dispatch), custom workflows — and put context engineering ('deciding what information each agent sees') at the center of the design." },
-    { id:"cmd",  step:2, x:22, y:208, w:134, h:88, label:"handoff = tool →\nCommand(goto,\ngraph=PARENT)",
-      detail:"A handoff tool returns a Command combining a state update with control flow; Command(goto=..., graph=Command.PARENT) jumps to a sibling agent subgraph. You must return a ToolMessage with the matching tool_call_id or the history becomes malformed. Docs: use a single agent with middleware for most handoff cases — reserve subgraphs for bespoke agents." },
-    { id:"sup",  step:3, x:22, y:304, w:134, h:56, label:"supervisor lib\ncreate_supervisor()",
-      detail:"langgraph-supervisor-py (archived 2026-09-20, read-only) packages the hierarchical archetype — a central supervisor delegating via tool-based handoffs. But its own maintainers now recommend building the supervisor pattern directly via tools rather than using the library, for most cases." },
-    { id:"swm",  step:3, x:22, y:368, w:134, h:64, label:"swarm lib\npeers + active_agent",
-      detail:"langgraph-swarm-py (0.1.0, 2025-12-04): agents dynamically hand off by specialization. An active_agent state variable persisted via the checkpointer means later conversations resume with the last-active agent — continuity as a consequence of Day 2's persistence." },
-
-    // ── column 2: CrewAI ──
-    { id:"cw",   step:4, x:175, y:92, w:150, h:414, label:"CREWAI — standalone (LLM-manager routing)" },
-    { id:"seq",  step:4, x:183, y:126, w:134, h:56, label:"Process.sequential\ntask chain",
-      detail:"Tasks run in the predefined list order; each task's output becomes context for the next. A pipeline — no routing decisions at all. CrewAI 1.15.48 remains on the standalone 1.15 line, independent of LangChain." },
-    { id:"hier", step:4, x:183, y:190, w:134, h:88, label:"Process.hierarchical\nmanager_llm /\nmanager_agent",
-      detail:"A manager agent — auto-created from manager_llm or supplied as a custom manager_agent — allocates tasks by capability, reviews outputs, and validates completion. Tasks are dynamically delegated, not pre-assigned. Prompt-driven routing: no graph to inspect." },
-    { id:"del",  step:5, x:183, y:286, w:134, h:96, label:"allow_delegation=True\n→ Delegate work /\nAsk question tools",
-      detail:"Peer collaboration is a flag: it auto-injects two tools — 'Delegate work to coworker(task, context, coworker)' and 'Ask question to coworker(question, context, coworker)'. Docs: enable for coordinators/generalists, disable for focused specialists — a delegating specialist is a specialist with an escape hatch." },
-
-    // ── column 3: Microsoft Agent Framework ──
-    { id:"maf",  step:6, x:336, y:92, w:150, h:414, label:"AGENT FRAMEWORK (prebuilt patterns)" },
-    { id:"ag",   step:6, x:344, y:126, w:134, h:56, label:"AutoGen — LEGACY\nGroupChat pioneer",
-      detail:"AutoGen began as a Microsoft Research project and pioneered GroupChat and the event-driven agent runtime. The migration guide (2026-04-01, last updated 2026-10-23) maps RoundRobinGroupChat and GraphFlow onto Agent Framework Workflows; Swarm and SelectorGroupChat are still roadmap items. Don't greenfield on AutoGen." },
-    { id:"orch", step:6, x:344, y:206, w:134, h:96, label:"5 orchestrations\nsequential · concurrent\nhandoff · group chat\n· magentic  + HITL",
-      detail:"Five built-in multi-agent orchestrations, all with human-in-the-loop via tool approval and request info. The HITL machinery (ctx.request_info() + @response_handler) closes a gap Microsoft concedes AutoGen had: Teams ran continuously with no built-in pause for human input — a gap LangGraph's persistence answered first." },
-    { id:"mag",  step:7, x:344, y:310, w:134, h:96, label:"MAGENTIC manager\nprogress ledger +\nstall detection",
-      detail:"Based on Magentic-One (arXiv 2411.04468). The manager plans, picks the next agent each round, and keeps a progress ledger: satisfied? in a loop? progressing? next speaker? On stall it auto-replans, under max_round_count / max_stall_count / max_reset_count, with optional human plan review. An LLM coordinator instrumented against its own failure modes." },
-
-    // ── the axis ──
-    { id:"axis", step:8, x:14, y:556, w:472, h:70, label:"THE AXIS · explicit graph ←——— LLM judgment ———→ prebuilt patterns\nall three converge on the same 2 archetypes: central coordinator vs peer handoffs",
-      detail:"LangGraph exposes the graph (nodes, edges, Command) — orchestration is inspectable code. CrewAI hides it behind a two-value Process enum + LLM manager + delegation tools. Agent Framework packages five named workflows. Pick the archetype first (workflow question), then pick the framework by how much explicitness the engagement needs." }
+  "title": "Week 4 · Reads side by side, with limits",
+  "width": 500,
+  "height": 456,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "Reads side by side, gathered",
+      "detail": "One read per specialist, all at once, each without the whole manuscript, gathered by a reducer before the merge."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "Limits you set, not the model",
+      "detail": "A cap per item, a step limit and a limit on what runs at once. Each one sends odd cases to Odette."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "Retries that don’t repeat what already happened",
+      "detail": "A retry reruns the whole step. Retry the read; give the email its own step so it goes once."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "What one submission costs, and a budget",
+      "detail": "Tokens per submission add up in the state. Over budget, the item goes to Odette before more reads start."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: fan out what can run side by side, with your client's limits."
+    }
   ],
-  edges: [
-    { id:"e_mig",  step:6, from:"ag",   to:"orch", label:"concepts migrate", lx:6 },
-    { id:"e_lin",  step:7, from:"ag",   to:"mag",  label:"Magentic-One lineage", bend:34, lx:10 },
-    { id:"e_ax1",  step:8, from:"swm",  to:"axis", label:"explicit code", lx:-4 },
-    { id:"e_ax2",  step:8, from:"del",  to:"axis", label:"LLM routing" },
-    { id:"e_ax3",  step:8, from:"mag",  to:"axis", label:"prebuilt", lx:6 }
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    }
   ],
-  captions: [
-    "One job, three stacks — and a stale-advice minefield. Checked 2026-12-02 UTC: LangGraph 1.2.25, CrewAI 1.15.48, and agent-framework 1.26.0 (now Python 3.11+). <b>AutoGen is legacy.</b>",
-    "Our pick's current frame: <b>five named patterns</b>, governed by one concern — <b>context engineering</b>, deciding what each agent sees. <span style='opacity:.7'>(tap)</span>",
-    "The LangGraph mechanism: a handoff is a <b>tool returning a Command</b> — state update + control flow. Docs' own advice: <b>single agent + middleware</b> for most cases. <span style='opacity:.7'>(tap)</span>",
-    "The two archetypes, packaged: <b>supervisor</b> (archived; maintainers say build it directly) and <b>swarm</b>, whose checkpointed <code>active_agent</code> resumes conversations with the right peer. <span style='opacity:.7'>(tap)</span>",
-    "CrewAI collapses orchestration into a <b>Process enum</b>: sequential task chain, or a <b>hierarchical LLM manager</b> that delegates, reviews, validates — no graph to inspect. <span style='opacity:.7'>(tap)</span>",
-    "CrewAI's peer handoffs are a <b>flag</b>: <code>allow_delegation=True</code> injects two coworker tools. On for coordinators, <b>off for specialists</b>. <span style='opacity:.7'>(tap)</span>",
-    "Microsoft's answer: AutoGen's ideas migrate into <b>Agent Framework's five prebuilt orchestrations</b> — all with the HITL pause AutoGen lacked. <span style='opacity:.7'>(tap)</span>",
-    "The standout: <b>Magentic</b> — a manager with a <b>progress ledger</b> (satisfied? looping? progressing? next?) and <b>stall-triggered replanning</b> under hard limits. <span style='opacity:.7'>(tap)</span>",
-    "Same two archetypes everywhere; the frameworks differ on <b>how much routing you can see</b>. Pick archetype first, then framework by needed explicitness. <span style='opacity:.7'>(tap)</span>"
+  "captions": [
+    "One read per specialist, all at once, each without the whole manuscript, gathered by a reducer before the merge.",
+    "A cap per item, a step limit and a limit on what runs at once. Each one sends odd cases to Odette.",
+    "A retry reruns the whole step. Retry the read; give the email its own step so it goes once.",
+    "Tokens per submission add up in the state. Over budget, the item goes to Odette before more reads start.",
+    "Your turn: fan out what can run side by side, with your client's limits."
   ]
 };
+
 window.QUIZ = {
-  id: "w04-d3",
-  title: "Check your understanding",
-  questions: [
-    { type: "scq",
-      stem: "In LangGraph, what does a handoff tool actually return?",
-      options: [
-        "A plain string naming the next agent, which the runtime pattern-matches",
-        "A Command object combining a state update with control flow (e.g. goto a sibling agent via graph=Command.PARENT)",
-        "A new StateGraph that replaces the parent graph",
-        "Nothing — handoffs are configured in edges only, never in tools" ],
-      answer: 1,
-      explain: "Handoffs are tools that return a Command: state update + control flow in one object. With agents as subgraphs, Command(goto=..., graph=Command.PARENT) navigates to a sibling agent node — and you must still return a ToolMessage with the matching tool_call_id or the history becomes malformed." },
-    { type: "scq",
-      stem: "A client's team is starting a NEW multi-agent build on AutoGen GroupChat because 'that's Microsoft's multi-agent framework.' Your correction?",
-      options: [
-        "Agreed — GroupChat is Microsoft's current flagship pattern",
-        "AutoGen is fine but only supports two agents",
-        "AutoGen is now a legacy migration source; Microsoft Agent Framework (built by the AutoGen + Semantic Kernel teams) is the new foundation, and the migration guide maps GroupChat onto its Workflows",
-        "AutoGen was deprecated because multi-agent systems are out of fashion" ],
-      answer: 2,
-      explain: "Microsoft's own migration guide (2026) frames AutoGen as the research pioneer whose GroupChat/GraphFlow concepts map onto Agent Framework Workflows — with Swarm and SelectorGroupChat still on the roadmap. Greenfielding on AutoGen means building on a stack whose vendor has published the exit path." },
-    { type: "tf",
-      stem: "CrewAI is a wrapper around LangChain, so its multi-agent features inherit LangGraph's graph machinery.",
-      answer: false,
-      explain: "Stale take. CrewAI 1.15.48 remains on the standalone 1.15 line, independent of LangChain. Its multi-agent coordination is a Process enum (sequential / hierarchical) plus an LLM manager and delegation tools — deliberately not a graph." },
-    { type: "mcq",
-      stem: "Which of these are real, documented mechanisms in the framework named? (select all that apply)",
-      options: [
-        "CrewAI: allow_delegation=True auto-injects 'Delegate work to coworker' and 'Ask question to coworker' tools",
-        "Magentic: a progress ledger tracking satisfied / in-a-loop / progressing / next speaker, with auto-replan on stall",
-        "langgraph-swarm: a checkpointed active_agent so later conversations resume with the last-active agent",
-        "LangGraph: handoffs require deleting the ToolMessage so the transfer doesn't pollute history",
-        "CrewAI: Process.magentic, a third built-in process type" ],
-      answer: [0, 1, 2],
-      explain: "The first three are exactly as documented. The fourth is backwards — omitting the paired ToolMessage is what MALFORMS the history. And CrewAI's Process enum has exactly two implementations: sequential and hierarchical; Magentic belongs to Microsoft Agent Framework." },
-    { type: "match",
-      stem: "Match each framework to how it expresses the 'central coordinator' archetype.",
-      pairs: [
-        { l: "LangGraph", r: "supervisor via tool-based handoffs — maintainers say build the pattern directly" },
-        { l: "CrewAI", r: "Process.hierarchical with a manager_llm / manager_agent delegating by capability" },
-        { l: "Agent Framework (Magentic)", r: "manager with task + progress ledgers, stall detection, round/stall/reset limits" },
-        { l: "AutoGen", r: "pioneered GroupChat — now a legacy migration source into Workflows" } ],
-      explain: "All four converge on 'someone coordinates specialists' — the differentiator is instrumentation and explicitness: LangGraph makes the routing code, CrewAI makes it LLM judgment, Magentic makes it LLM judgment with a ledger and budgets, and AutoGen's version lives on only via migration." },
-    { type: "open",
-      stem: "A fintech client needs a multi-agent workflow with a full audit trail, replayable runs, and human sign-off mid-flow — but their CTO likes that CrewAI 'just works' with a manager_llm. In 2-3 sentences, make the framework call and justify it on today's axis.",
-      hint: "Explicit graph vs LLM-judgment routing — and where does the audit trail live in each?",
-      model: "Recommend LangGraph: its orchestration is explicit nodes, edges, and Command handoffs, so every routing decision is inspectable code backed by durable execution and checkpointed state — exactly what audit and replay require. CrewAI's hierarchical mode puts routing inside an LLM manager's judgment with no graph to inspect, so when a regulator asks 'why did this task go to that agent?', the honest answer is 'the manager model decided.' If the CTO wants managed-coordinator convenience, the instrumented version of that idea is Magentic's ledger-and-limits design — which is also the checklist for any supervisor we'd hand-build in LangGraph." }
+  "id": "w04-d3",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "An online furniture store checks each order with three services: stock, fraud and delivery slots. None needs another's answer. What's the best way to run them?",
+      "options": [
+        "One after another, so the order of results is always clear",
+        "As one agent that decides when to call each of the three services",
+        "Whichever service finishes first decides the order of the rest",
+        "Side by side, one branch each, with a reducer to gather results"
+      ],
+      "answer": 3,
+      "explain": "Work that doesn't depend on each other can run at once. The reducer gathers the results before the next step."
+    },
+    {
+      "type": "scq",
+      "stem": "A recruiting firm's graph can loop between a screener and a scheduler. What's the right step limit?",
+      "options": [
+        "LangGraph's default limit, since someone already chose it carefully for you",
+        "Just over the longest honest route, with overruns sent to a person",
+        "No limit at all, so that no candidate is ever dropped midway",
+        "One step, so the graph can never loop back on itself"
+      ],
+      "answer": 1,
+      "explain": "The default only stops a graph from running forever. Your limit should fit your work, and hitting it should reach a person."
+    },
+    {
+      "type": "scq",
+      "stem": "A dental chain's step sends a reminder text, then reads the patient's insurance, which sometimes times out. It has a retry policy. What goes wrong?",
+      "options": [
+        "The insurance read is skipped after the first timeout",
+        "The retry policy ignores timeouts, so nothing reruns",
+        "Each retry sends the reminder text again",
+        "Nothing, because retries are safe by default"
+      ],
+      "answer": 2,
+      "explain": "A retry reruns the whole node. Put the text in its own node after the read, and retry only the read."
+    },
+    {
+      "type": "scq",
+      "stem": "A legal-aid clinic's intake graph uses a model in three steps. The director asks what a busy day will cost. What do you need?",
+      "options": [
+        "Tokens per item from usage data, items per busy day, and rates",
+        "The model's context window size and the length of each step's prompt",
+        "The number of agents in the graph and how often they talk",
+        "How long each step takes on an ordinary weekday"
+      ],
+      "answer": 0,
+      "explain": "Cost per item times items per day, at the provider's rates. Usage metadata gives the token counts per call."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up food bank runs a three-agent pipeline on every donation note. A busy weekend costs four times more than planned. Which step should come first?",
+      "options": [
+        "Switch every agent to the largest model so it needs fewer retries per note",
+        "Turn off logging on weekends to save on storage costs",
+        "Record tokens per note and per agent, then find the heaviest step",
+        "Run the pipeline only on weekdays when volume is lower"
+      ],
+      "answer": 2,
+      "explain": "You can't cut what you haven't measured. Usage per item and per agent shows where the cost is, and then a smaller model, a budget or a code step can fix that one place."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up ticket reseller fans out one fraud check per order during a big on-sale. The model provider starts rejecting requests for exceeding its rate limit. What's the best first fix?",
+      "options": [
+        "Cap how many run at once and retry with growing waits",
+        "Remove the fan-out and check every order one at a time",
+        "Raise the graph's step limit so the checks can finish",
+        "Ask the provider to lift the limit during the on-sale"
+      ],
+      "answer": 0,
+      "explain": "A concurrency cap keeps the work side by side while staying under the limit, and retries with growing waits recover from the occasional rejection. Going fully one at a time throws away the speed. The step limit is about loops, not rate."
+    }
   ]
 };
 </script>
@@ -661,14 +530,11 @@ window.QUIZ = {
 <script src="../../assets/js/diagram.js?v=20260630-3"></script>
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
-<script src="../../assets/js/quiz.js?v=20261014-c1"></script>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
+<script src="../../assets/js/quiz.js?v=20260630-3"></script>
 <script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
-<script src="../../assets/js/glossary.js?v=20261014-c1"></script>
-<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
+<script src="../../assets/js/glossary.js?v=20260730-g4"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
-<script src="../../assets/js/cloud-path.js?v=20261014-c1"></script>
-<script src="../../assets/js/interactive-cloud.js?v=20261014-c1"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
 <script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
 </body>
