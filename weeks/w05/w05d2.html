@@ -112,9 +112,12 @@ class ProposedSwap(BaseModel):
 class ProposedSwaps(BaseModel):
     swaps: list[ProposedSwap]
 
-proposed = model.with_structured_output(ProposedSwaps).invoke(bulletin)
-to_review = [swap for swap in proposed.swaps
-             if {swap.option, swap.replaces} &lt;= known_ids and swap.quote in bulletin]</pre><p>In the scripted run the model proposed three. One named a part that doesn’t exist. One quoted words that weren’t in the bulletin. One passed both checks and went to the shop lead. Passing means the link is worth reading, not that it’s true. And where the data already has a column for each end, load it with plain Cypher and leave the model out.</p><p>Keep a short decision log, and mark what’s settled and what waits for proof.</p><p>Two lines of Harrowmere’s log.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">BEHIND points from a part to what must come off first.
+reader = model.bind_tools([ProposedSwaps], tool_choice="auto")   # works on Haiku and Sonnet
+reply = reader.invoke("Call ProposedSwaps with every swap this bulletin allows.\n\n" + bulletin)
+call = next((c for c in reply.tool_calls if c["name"] == "ProposedSwaps"), None)
+proposed = ProposedSwaps(**call["args"]) if call else None   # None: a person reads the bulletin
+to_review = [swap for swap in (proposed.swaps if proposed else [])
+             if {swap.option, swap.replaces} &lt;= known_ids and swap.quote in bulletin]</pre><p>In the scripted run the model proposed three. One named a part that doesn’t exist. One quoted words that weren’t in the bulletin. One passed both checks and went to the shop lead. Passing means the link is worth reading, not that it’s true. If it never calls the tool, a person reads the bulletin. Where the data already has a column for each end, load it with plain Cypher and leave the model out.</p><p>Keep a short decision log, and mark what’s settled and what waits for proof.</p><p>Two lines of Harrowmere’s log.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">BEHIND points from a part to what must come off first.
   Settled. The shop says it that way, and 3 test queries use it.
 Tools as nodes.
   Waiting. No question passes through a tool yet. Add when one does.</pre><p>Don’t lock a direction no query has tested. Changing it is a one-line edit today and a full reload next month.</p>
@@ -242,8 +245,11 @@ class ProposedSwap(BaseModel):
 class ProposedSwaps(BaseModel):
     swaps: list[ProposedSwap]
 
-proposed = model.with_structured_output(ProposedSwaps).invoke(bulletin)
-to_review = [swap for swap in proposed.swaps
+reader = model.bind_tools([ProposedSwaps], tool_choice="auto")   # works on Haiku and Sonnet
+reply = reader.invoke("Call ProposedSwaps with every swap this bulletin allows.\n\n" + bulletin)
+call = next((c for c in reply.tool_calls if c["name"] == "ProposedSwaps"), None)
+proposed = ProposedSwaps(**call["args"]) if call else None   # None: a person reads the bulletin
+to_review = [swap for swap in (proposed.swaps if proposed else [])
              if {swap.option, swap.replaces} &lt;= known_ids and swap.quote in bulletin]</pre></div>
     <p class="cv-foot">Harrowmere Valley Rail and its records are made up. Every sample here ran against Neo4j 2026.11.0 on one machine.</p>
   </div>
