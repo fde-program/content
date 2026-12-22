@@ -95,7 +95,7 @@ result = lead.invoke({"messages": [{"role": "user", "content": "Today's rush rep
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Holds</div>
         <h2>A hold that stays a hold</h2>
-<p>A Deep Agent plans its own steps, so put a person in front of the ones that reach other people. <code>interrupt_on</code> pauses before a named tool runs, and the person approves, edits or rejects the call.</p><p>The lead can send the report only after someone approves the exact message.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
+<p>A Deep Agent plans its own steps, so put a person in front of the ones that reach other people. <code>interrupt_on</code> pauses before a named tool runs, and the person approves, edits or rejects the call.</p><p>The lead can send the report to Odette only after the editorial assistant on duty approves the exact message.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 @tool
