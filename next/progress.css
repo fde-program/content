@@ -1,108 +1,75 @@
-/* progress.css: the Your progress page (next/progress.html), in the direction D shell.
-   Laid out as the approved learner page draft (site-redesign-d/d/learner-progress-draft.html, the framed
-   "Your progress" area): header, four tiles, then a two-column grid of blocks. The block, bar, table and chip rules
-   below are the D mockup's trainer.css ones (.tr-head, .ld-grid, .ld-blk, .ld-sp, .sp-bar, .wl-top, .wst, .rt,
-   .tbl-wrap, .row-acts), copied here under .pg so a learner page never loads trainer.css. The tile, kv and meter rules
-   are the draft's own <style> rules. Every colour comes from shell.css tokens; the six section colours are set on
-   each row by progress.js. */
-.pg main { padding-block: 0 48px; }
-.pg-wrap {
-  width: 100%;
-  max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r));
-  margin-inline: auto;
-  padding-inline: var(--gutter-l) var(--gutter-r);
-}
-.pg .site-foot { margin-top: 32px; }
+/* progress.css: the Your progress page (next/progress.html). The title, the note and the buttons are the shared parts in
+   shell.css. This file places the page's blocks as the approved learner page draft does (four totals, then two
+   columns) and styles their rows, bars and table. Every block sits on the page itself, with no box around it. The six
+   section colours are set on each row by progress.js. */
+.pg main { padding-bottom: 64px; }
 .pg .muted { color: var(--text-muted); }
-.pg .btn-sm { min-height: 36px; padding: 0 14px; font-size: var(--t-small); }
+.pg .btn-sm { font-size: var(--t-small); }
+.pg main [hidden] { display: none; }
+.pg-note { max-width: 48rem; margin: 20px 0 0; font-size: var(--t-small); }
 
-/* ---------- header (draft: kicker, title, Show the tour) ---------- */
-.pg .tr-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; padding-block: 28px 18px; }
-.pg .tr-head h1 { font-size: var(--t-page); line-height: 1.05; letter-spacing: -0.025em; margin: 4px 0 0; text-wrap: balance; }
-.pg .tr-kicker { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
-.pg .tr-head-act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+/* "Example" beside anything that is still sample work: words in the note's own colour, not a badge */
+.pg-ex { margin-left: 8px; color: var(--accent-ink); font-size: var(--t-label); font-weight: 600; }
 
-.pg-note {
-  margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-ctl);
-  background: var(--accent-wash); color: var(--text); font-size: var(--t-small); line-height: 1.45;
-}
-.pg-note[hidden], .pg-wrap [hidden] { display: none; }
-
-/* "Example" label on anything that is still sample work */
-.pg-ex {
-  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; vertical-align: 1px;
-  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline);
-  color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.02em; line-height: 1.5;
-}
-
-/* ---------- tiles (draft .tiles / .tile) ---------- */
-.pg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 12px; margin: 0 0 16px; }
-.pg-tile { min-width: 0; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; }
-.pg-tile dt { font-size: var(--t-label); color: var(--text-muted); }
-.pg-tile dd { margin: 4px 0 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* ---------- totals ---------- */
+.pg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 20px 32px; margin: 28px 0 48px; }
+.pg-tile { min-width: 0; }
+.pg-tile dt { font-size: var(--t-small); color: var(--text-muted); }
+.pg-tile dd { margin: 4px 0 0; font-size: var(--t-title); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .pg-tile dd small { font-size: var(--t-small); font-weight: 500; color: var(--text-muted); }
 .pg-tile.is-ex dd { color: var(--text-muted); }
 
-/* ---------- blocks (trainer.css .ld-grid / .ld-blk / .ld-sp / .sp-bar / .wl-top / .row-acts) ---------- */
-.pg .ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
-.pg .ld-blk { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
-.pg .ld-blk h2 { font-size: var(--t-small); margin: 0 0 8px; }
+/* ---------- blocks ---------- */
+.pg .ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 0 64px; align-items: start; }
+.pg .ld-blk { min-width: 0; margin-bottom: 48px; }
+.pg .ld-blk h2 { margin: 0 0 12px; font-size: var(--t-prose); font-weight: 650; }
 .pg .ld-blk p { font-size: var(--t-small); }
-.pg .ld-sp { display: grid; grid-template-columns: 9rem 1fr 3rem; gap: 10px; align-items: center; font-size: var(--t-small); padding: 4px 0; }
+.pg .ld-sp { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; padding: 8px 0; font-size: var(--t-small); }
 .pg .ld-sp .num { text-align: right; }
 .pg .sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.pg .ld-sp .sp-bar { grid-column: 1 / -1; grid-row: 2; }
 .pg .sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }
-.pg .wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.pg .wl-top h2 { margin: 0; }
-.pg .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.pg-pace { margin: 10px 0 0; }
+.pg .wl-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.pg .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
-/* ---------- weekly report (draft .rep) ---------- */
-.pg-rep .wl-top { margin-bottom: 4px; }
+/* ---------- weekly report ---------- */
 .pg-rep-date { font-size: var(--t-label); }
-.pg-rep h3 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
-.pg-rep p, .pg-rep ul { margin: 0; font-size: var(--t-small); }
-.pg-rep ul { padding-left: 18px; }
+.pg-rep h3 { margin: 12px 0 4px; font-size: var(--t-small); font-weight: 650; }
+.pg-rep ul { display: grid; gap: 4px; margin: 0; padding-left: 1.4em; font-size: var(--t-small); line-height: 1.55; }
 
-/* ---------- week by week (trainer.css .tbl-wrap / .rt / .wst, draft .num-r) ---------- */
-.pg .tbl-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); }
+/* ---------- week by week ---------- */
+.pg .tbl-wrap { overflow-x: auto; margin-bottom: 12px; }
 .pg .tbl-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pg .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-.pg .rt th, .pg .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }
-.pg .rt thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
-.pg .rt tbody th { font-weight: 600; }
-.pg .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg .rt th, .pg .rt td { padding: 12px 8px; border-top: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+.pg .rt thead th { padding-top: 0; border-top: 0; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.pg .rt thead .pg-ex { display: block; margin: 0; }
+.pg .rt tbody th { font-weight: 600; white-space: nowrap; }
+.pg .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; }
 .pg .rt tr.is-now { background: var(--accent-wash); }
-.pg .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
-.pg .wst[data-s="merged"] { color: var(--healthy); }
-.pg .wst[data-s="open"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }
-.pg .wst[data-s="missing"] { color: var(--fault); }
-.pg .wst[data-on="on"] { color: var(--healthy); }
-.pg .wst[data-on="watch"] { color: var(--degraded); }
-.pg .wst[data-on="off"] { color: var(--fault); }
 
-/* ---------- AI use today and certification (draft .meter / .kv) ---------- */
-.pg-meter { display: grid; gap: 6px; margin: 8px 0 12px; }
-.pg-meter b { font-size: 22px; }
+/* a state in words: a merged PR, reviews left, AI on or paused */
+.pg .wst { font-size: var(--t-small); font-weight: 600; color: var(--text-muted); }
+.pg .wst[data-s="open"] { color: var(--text); }
+.pg .wst[data-s="merged"], .pg .wst[data-on="on"] { color: var(--healthy-ink); }
+.pg .wst[data-on="watch"] { color: var(--degraded); }
+.pg .wst[data-s="missing"], .pg .wst[data-on="off"] { color: var(--fault); }
+
+/* ---------- AI use today and certification ---------- */
+.pg-meter { display: grid; gap: 8px; margin: 0 0 16px; }
+.pg-meter b { font-size: var(--t-title); }
 #pg-ai { --pc: var(--accent); }
 #pg-ai[data-tone="watch"] { --pc: var(--degraded); }
 #pg-ai[data-tone="off"] { --pc: var(--fault); }
-.pg-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
-.pg-kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
-.pg-kv dt { font-size: var(--t-label); color: var(--text-muted); }
+.pg-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 12px 32px; margin: 0 0 12px; }
+.pg-kv dt { font-size: var(--t-small); color: var(--text-muted); }
 .pg-kv dd { margin: 2px 0 0; font-weight: 650; }
 
-@media (max-width: 599px) {
-  .pg .tr-head { padding-block: 20px 14px; }
-  .pg .ld-sp { grid-template-columns: minmax(0, 1fr) 3rem; }
-  .pg .ld-sp .sp-bar { grid-column: 1 / -1; grid-row: 2; }
-}
-/* ---------- code review (draft "Code review" block: one row per open PR, the button at the row's end) ---------- */
-.pg .cx-l { list-style: none; margin: 0; padding: 0; }
-.pg .cx-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
-.pg .cx-row:first-child { border-top: 0; }
-.pg .cx-t { min-width: 0; display: flex; flex-direction: column; }
-.pg .cx-t a, .pg .cx-t > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ---------- Codex review: one row per open PR, the button at the row's end ---------- */
+.pg .cx-l { display: grid; gap: 12px; list-style: none; margin: 0 0 12px; padding: 0; }
+.pg .cx-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--t-small); }
+.pg .cx-t { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.pg .cx-t a { display: flex; align-items: center; min-height: 44px; }
 .pg .cx-b { font-size: var(--t-label); }
-.pg .cx-row .btn { flex: none; min-height: 32px; }
-@media print { .pg #pg-tour, .pg .row-acts { display: none; } .pg .ld-blk, .pg-tile { box-shadow: none; border: 1px solid #ccc; } }
+.pg .cx-row .btn { flex: none; }
+@media print { .pg #pg-tour, .pg .row-acts { display: none; } }

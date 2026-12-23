@@ -34,7 +34,7 @@
 /* a wait for a person: the part holds in amber, current or not, for as long as the hold lasts */
 .oa-n[data-hold] .oa-box::after { box-shadow: inset 0 0 0 2px var(--degraded); opacity: 1; }
 .oa-n[data-hold] .oa-st { color: var(--degraded); }
-.oa-hr { position: absolute; inset: -4px; border-radius: calc(var(--r-ctl) + 4px); box-shadow: 0 0 0 2px var(--degraded); opacity: 0; pointer-events: none; }
+.oa-hr { position: absolute; inset: -4px; border-radius: var(--r-panel); box-shadow: 0 0 0 2px var(--degraded); opacity: 0; pointer-events: none; }
 /* the kind of step, under the label of the part the packet is on */
 .oa-st { display: none; font-size: 0.82em; font-weight: 600; color: var(--accent-ink); }
 .oa-n[data-k] .oa-st { display: block; }

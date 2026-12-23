@@ -14,7 +14,7 @@
 .kp-key code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 15px; }
 .kp-meter { display: grid; gap: 6px; margin: 8px 0 14px; }
 .kp-meter b { font-size: 22px; }
-.kp-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.kp-bar { height: 6px; border-radius: var(--r-ctl); background: var(--surface-2); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
 .kp-env { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kp-env code { padding: 0; background: none; font-size: inherit; white-space: inherit; }
@@ -39,7 +39,7 @@
 .kp-kname { display: grid; gap: 2px; }
 .kp-kname code { font-size: var(--t-small); }
 .kp-kname .kp-fine { margin: 0; }
-.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
+.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
 .kp .wst[data-on="on"] { color: var(--healthy); }
 /* Dec 15: the roomier window and its example view, from the approved draft (fde-program/week2-gateway/design/dec15/
    key-dialog-draft.html; his words: "more responsive and fill up more of the page with the modal", "example page should use
