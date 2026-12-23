@@ -7,8 +7,6 @@
 window.PAGES = [
   { file: "index.html", group: "Curriculum", title: "Curriculum", need: "",
     when: "", purpose: "The ten weeks: where you are, what is open now and what comes next." },
-  { file: "client-delivery.html", group: "Delivery", title: "Client delivery", need: "",
-    when: "Each week", purpose: "The client's weekly ask and artifacts: find the problem under the ask, then ship one small increment." },
   { file: "progress.html", group: "Weekly work", title: "Your progress", need: "",
     when: "Any time", purpose: "Your work week by week: days finished, your weekly PR to main, Codex reviews, tickets and AI use." },
   { file: "model-key.html", group: "Weekly work", title: "Your model key", need: "",
