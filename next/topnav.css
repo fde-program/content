@@ -108,4 +108,13 @@
   background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; border-radius: 0;
 }
 @media (prefers-reduced-motion: reduce) { .nav-trigger svg.chev, .nm-sheet summary svg.chev { transition: none; } }
+/* Signed in on a phone the bar holds up to seven things. The words beside the logo give way so every button keeps its
+   full 44px. The link still reads "FDE program, curriculum" to a screen reader. */
+@media (max-width: 479px) {
+  .is-signed-in .topbar-in { gap: clamp(0px, 5vw - 16px, 8px); }
+  .is-signed-in .topbar-in > .brand { min-width: 24px; }
+  .is-signed-in .topbar-in .brand-text { display: none; }
+  .is-signed-in .topbar-in > .id-badge { margin-left: 0; }
+  .topbar-in > .icon-btn, .topbar-in > .search-btn { flex: none; }
+}
 @media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }
