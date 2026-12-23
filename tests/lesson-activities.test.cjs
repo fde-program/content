@@ -183,7 +183,9 @@ function renderedOrder(markup) {
 
 test("order activities never start in the defensible order", () => {
   const defs = [["fixture", orderDef], ...authoredOrderDefs()];
-  assert.ok(defs.length >= 19, `expected the authored order activities, found ${defs.length}`);
+  // Dec 22: 16, not 19. Week 4's three order activities left with the old Week 4 lessons (the new days, from the
+  // approved draft, practise with spot-the-problem and predict questions instead); Weeks 5 to 10 keep theirs.
+  assert.ok(defs.length >= 16, `expected the authored order activities, found ${defs.length}`);
   for (const [where, def] of defs) {
     const start = renderedOrder(activities.html(def, "t-order"));
     assert.deepEqual([...start].sort(), def.items.map((item) => item.id).sort(), `${where}: every item rendered once`);

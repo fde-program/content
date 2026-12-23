@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="w04d1">
-<meta name="fde-concepts" content="supervisor-orchestration,swarm-handoff-architecture,openai-agents-sdk-handoffs,llm-vs-code-orchestration,orchestrator-worker-parallelism,agent-complexity">
-<title>W4·D1 — Multi-Agent Orchestration Patterns | FDE program</title>
+<meta name="fde-concepts" content="agent-complexity,llm-vs-code-orchestration,orchestrator-worker-parallelism,supervisor-orchestration">
+<title>W4·D1 · Teams of agents, and when one is enough | FDE program</title>
 <link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
 <link rel="stylesheet" href="../../assets/css/w4-major-refresh.css?v=20260925-2">
 <script src="../../assets/js/theme.js"></script>
@@ -25,7 +25,7 @@
   <div class="topbar-right">
     <span class="progressbar"><i></i></span></div>
 </div>
-<nav class="lesson-crumbs" aria-label="You are here" data-day-position="16 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 1 · Multi-agent orchestration patterns</span></div><div class="crumb-meta"><span class="crumb-pos">Day 16 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="../w03/w03d5.html">◂ Week 3</a><a class="crumb-step crumb-next" rel="next" href="w04d2.html">Day 2 ▸</a></span></div></nav>
+<nav class="lesson-crumbs" aria-label="You are here" data-day-position="16 of 50"><div class="crumb-path"><a class="crumb-hub" href="../../index.html#curriculum">Curriculum hub</a><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-week">Week 4 · Multi-Agent Systems &amp; Architecture Defense</span><span class="crumb-sep" aria-hidden="true">▸</span><span class="crumb-day" aria-current="page">Day 1 · Teams of agents, and when one is enough</span></div><div class="crumb-meta"><span class="crumb-pos">Day 16 of 50</span><span class="crumb-project">Juniper Vale Mutual · Loss Desk · solo · Weeks 1–5</span><span class="crumb-steps"><a class="crumb-step" rel="prev" href="../w03/w03d5.html">◂ Week 3</a><a class="crumb-step crumb-next" rel="next" href="w04d2.html">Day 2 ▸</a></span></div></nav>
 
 <main class="lesson2">
   <div class="reading2col">
@@ -34,273 +34,149 @@
 
     <article class="reading-col">
       <div class="lede">
-        <h1>Multi-Agent Orchestration Patterns</h1>
+        <h1>Teams of agents, and when one is enough</h1>
         <div class="meta">
           <span><b>Week 4</b> · Day 1</span>
-          <span>Multi-Agent Systems</span>
-          <span class="core30-meta"><b>Core 30</b> · ~9 min read · 3 interactions · 6-Q check</span>
+          <span>Teams of agents</span>
+          <span class="core30-meta"><b>Core 30</b> · ~12 min read · 1 interaction · 5-Q check</span>
         </div>
-        <p class="summary">Last week you built a single production agent. This week the question changes: when is one
-        agent <em>not enough</em> — and when you split the work, <strong>who decides who works next?</strong> Today you
-        learn the two canonical answers — the <strong>supervisor</strong> (a central coordinator that routes everything)
-        and the <strong>swarm</strong> (peers that hand control directly to each other) — plus the mechanism underneath
-        both: the <strong>handoff</strong>, which turns out to be nothing more exotic than a tool call. Scroll the
-        reading; the panel on the right builds both architectures side by side, then shows why naive multi-agent
-        systems fail and the one rule that makes them work.</p>
-        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: add an orchestration ADR that names the split driver, handoff boundary, one write owner, and the simpler single-agent alternative.</p></aside>
+        <p class="summary">See the week's tech at a high level on a practice client, see how that client's needs change the design, write tickets a client can sign and tell what can wait, then build a first graph and put a model in the one step that needs it. Finding what your own client needs is yours to do.</p>
+        <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: your tickets for the week, and which of your client&rsquo;s steps need a model at all. About 3 hours of building, a lighter day.</p></aside>
+        <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group, Weeks 3 and 4</strong></p><p>Your group finishes each of these weeks on the Eve, Christmas Eve and New Year&rsquo;s Eve. The lessons are written as normal five-day weeks. On Monday, do Monday&rsquo;s and Tuesday&rsquo;s lessons. Then Tuesday is Wednesday&rsquo;s lesson, Wednesday is Thursday&rsquo;s, and Thursday is Friday&rsquo;s. Send your tickets for sign-off by Monday each week, December 21 and then December 28, in place of Tuesday. Your pull request is due Thursday at noon, December 24 and then December 31. Friday, December 25, and Friday, January 1, are days off. One piece of this week&rsquo;s project, something an adjuster can question about a flagged claim, is due Tuesday, January 5. I&rsquo;ll be a bit looser on expectations for these two weeks.</p><p><strong>On Monday, December 28, in this order:</strong> this lesson, then its last section, Now on your project (get the storm files, ask Frank your questions, send Bea your tickets), then Tuesday&rsquo;s lesson. Where a page says Tuesday for tickets, yours is due that Monday.</p><p>If you&rsquo;re here before December 28, read ahead and get the storm files. Frank, Bea and the Week 4 emails start on Monday, December 28; until then your client lead is still on Week 3.</p></aside>
         <div class="ix-legend"></div>
-        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Choose one agent, supervisor, swarm, or parallel workers for the synthetic workflow.</p><details><summary>Check your reasoning</summary><p>A split needs context, ownership, or parallelism evidence; shared writes retain one owner.</p></details></section></noscript>
+        <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Bramblewick&rsquo;s intake lists the files, checks permission for quoted material, picks the specialist readers, and queues the reads. Which step needs a model?</p><details><summary>Check your answer</summary><p>Only picking the readers takes judgment. The other three follow known rules, so plain code does them.</p></details></section></noscript>
       </div>
 
+      <section class="w1-core-brief step" aria-labelledby="w04d1-start"><h2 id="w04d1-start">Start here</h2><p>Last week you built one agent and made it safe. This week a job is too big or too varied for one loop, so you split it into steps, some of them agents, and decide who does what. Today is the map, on a made-up practice client, Bramblewick Press, a small book publisher: the week&rsquo;s tech, how its needs shape it, tickets, and a first graph.</p><p>The theme: more agents is not a better design. Each agent adds model calls, places to lose context and ways to fail. Start with the fewest that do the job, and let plain code own the order wherever the order is known.</p><ul><li><strong>Monday and Tuesday:</strong> find your client&rsquo;s needs and write tickets. Your client lead reviews them first in the lead discussion, and the week&rsquo;s approver signs them off by email by Tuesday.</li><li><strong>Tuesday to Thursday:</strong> build the parts, in the order the first chapter lists them.</li><li><strong>Friday:</strong> the pull request to your fork&rsquo;s main branch. Codex tries to break each acceptance criterion and Charles, your trainer, reviews it too. Monday you demo it.</li></ul><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Two copies, to show both routes. One has the sample chapters but no signed submission form. The other has both.</td><td>Intake sends the first copy back to the author for the signed form. The second goes on to rights and legal reads.</td></tr><tr><td><strong>BW-S-3120</strong><br>the family cookbook</td><td>A family cookbook with 80 recipes and photos. It needs a rights read for the photos.</td><td>Sample chapters and a signed form. Odette is holding it: the author&rsquo;s agent called to say revised recipes are coming.</td><td>The sample ticket in &ldquo;Tickets&rdquo; is about it.</td></tr></tbody></table></div></div></section>
       <section class="step" data-diagram="0" data-step="0">
-        <div class="tag">The threshold</div>
-        <h2>One agent is the default — multi-agent has to earn it</h2>
-        <p>Start with the least glamorous fact in this whole topic, straight from the people who sell multi-agent
-        frameworks. LangChain's own multi-agent documentation opens with a warning: <em>"Not every complex task requires
-        this approach — a single agent with the right (sometimes dynamic) tools and prompt can often achieve similar
-        results."</em> That's the vendor telling you not to buy the second agent. Take the hint. The single agent you
-        built last week — one loop, curated tools, a tight system prompt — remains the default architecture, and
-        everything today is about knowing exactly when it stops being enough.</p>
-        <p>So when does it stop? The same docs name three legitimate drivers. <strong>Context management:</strong> a
-        support agent that handles research, billing, <em>and</em> refunds needs three domains of instructions, schemas,
-        and tools crammed into one window — you learned in Week 1 what happens to a window treated like a junk drawer.
-        Splitting into specialists gives each its own focused context. <strong>Distributed development:</strong> separate
-        teams can own separate agents with clear boundaries, the same reason you split a monolith into services.
-        <strong>Parallelization:</strong> some tasks genuinely decompose into independent pieces that can run at the same
-        time.</p>
-        <p>And there's an equally important <em>anti</em>-signal. Anthropic, who run one of the most successful
-        multi-agent systems in production, are blunt that the approach falls short for domains that require all agents
-        to share the same context, or that involve many dependencies between agents — which is why, in their words, most
-        coding tasks don't have enough truly parallelizable components to benefit. Tightly coupled work wants one agent
-        with one window. Hold that line: <strong>agent count is a cost you pay, not a feature you ship.</strong> If a
-        client's first instinct is "let's have twelve agents," your first instinct is to ask which of the three drivers
-        is actually present.</p>
+        <div class="tag">The week's tech</div>
+        <h2>The week&rsquo;s tech, on one practice client</h2>
+<p>Bramblewick&rsquo;s open submission window closes on December 31, so about 300 manuscripts arrive in the last two days of December. Each one needs its files checked, then a read by every specialist whose area it touches: rights (quoted lyrics, photos, permissions), fact-check or legal. A manuscript often runs 200 pages or more. Odette, the managing editor, can hold any submission. Only an acquiring editor makes an offer on a book.</p><p>That one ask needs every part you build this week. Each part answers a question the client cares about:</p><ul><li><strong>A graph of steps (today):</strong> LangGraph&rsquo;s <code>StateGraph</code>, where each step is a node and plain code decides the order. Which steps need a model at all?</li><li><strong>Shared state and handoffs (Tuesday):</strong> one typed record every step reads and adds to, and small, typed messages between agents instead of whole conversations. Can a reviewer&rsquo;s note get lost?</li><li><strong>Work side by side, with limits (Wednesday):</strong> one read per specialist at the same time, capped, retried safely, with a cost per submission. What does the rush cost, and what stops a runaway?</li><li><strong>Open-ended work, holds and restarts (Thursday):</strong> Deep Agents for a job with no fixed steps, like reading a whole manuscript, a hold only Odette can lift, and a run that picks up after a crash. What if the server restarts mid-read?</li><li><strong>Proof and defense (Friday):</strong> tests of which steps ran, and a short case for why each agent exists. Why not one agent, or none?</li></ul>
       </section>
-<div class="lesson-activity-host" data-activity="tradeoff" data-activity-id="w04d1-tradeoff">
-<script type="application/json">{"type":"tradeoff","title":"Does this ask earn multi-agent?","intro":"Juniper Vale wants claims intake triage plus a policy-lookup answer in one flow. Choose the orchestration.","prompt":"Which design do you defend for this ask?","dims":["Coordination overhead","Debuggability","Token cost"],"options":[{"label":"One well-tooled single agent","outcome":{"Coordination overhead":"none — one context, one loop","Debuggability":"one trajectory to read","Token cost":"baseline"},"defensible":true,"why":"one agent is the default — multi-agent has to earn it, and this ask has no independent parallel work or specialist boundary yet"},{"label":"Supervisor with three specialists","outcome":{"Coordination overhead":"every result round-trips through the hub","Debuggability":"handoff traffic to reconstruct","Token cost":"multiplied by routing turns"},"defensible":false,"why":"a supervisor buys parallelism and specialist isolation this ask does not need — the price arrives immediately, the benefit never does"},{"label":"Swarm of peer agents","outcome":{"Coordination overhead":"direct handoffs, sticky active agent","Debuggability":"control flow lives in conversation state","Token cost":"lower than hub routing, above single agent"},"defensible":false,"why":"peer handoffs shine when stages genuinely differ; here they add moving parts to a one-lane task"}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="tradeoff"><summary>Required practice · Does this ask earn multi-agent? · static path</summary><p>Juniper Vale wants claims intake triage plus a policy-lookup answer in one flow. Choose the orchestration.</p><p>Which design do you defend for this ask?</p><ul><li><b>One well-tooled single agent</b> — Coordination overhead: none — one context, one loop; Debuggability: one trajectory to read; Token cost: baseline. one agent is the default — multi-agent has to earn it, and this ask has no independent parallel work or specialist boundary yet</li><li><b>Supervisor with three specialists</b> — Coordination overhead: every result round-trips through the hub; Debuggability: handoff traffic to reconstruct; Token cost: multiplied by routing turns. a supervisor buys parallelism and specialist isolation this ask does not need — the price arrives immediately, the benefit never does</li><li><b>Swarm of peer agents</b> — Coordination overhead: direct handoffs, sticky active agent; Debuggability: control flow lives in conversation state; Token cost: lower than hub routing, above single agent. peer handoffs shine when stages genuinely differ; here they add moving parts to a one-lane task</li></ul><p><b>Defensible choice:</b> One well-tooled single agent</p></details>
-</div>
-
-      <section class="step" data-diagram="0" data-step="1">
-        <div class="tag">Pattern 1</div>
-        <h2>Supervisor: one hub, all decisions</h2>
-        <p>Once you've decided to split, the first architecture to reach for is the <strong>supervisor</strong>. One
-        central agent — the supervisor — owns the conversation with the user and coordinates a set of specialized
-        workers. Every routing decision flows through the hub: the supervisor reads the current state and, in the words
-        of the LangGraph reference, "makes decisions about which agent to invoke based on the current context and task
-        requirements." A worker does its slice, hands its result back up, and the supervisor decides what happens
-        next — another worker, a follow-up, or a final answer to the user.</p>
-        <p>This is such a common shape that LangGraph shipped it prebuilt, but the <code>langgraph-supervisor</code>
-        package was archived on 2026-09-20 and its maintainers now recommend building the hub directly from handoff
-        tools. LangChain 1.0's documentation describes the same shape under the name <strong>subagents</strong> — "a
-        main agent coordinates specialized agents as tools, with all routing flowing through the primary
-        coordinator." Notice that phrasing: workers <em>as tools</em>. To the supervisor, delegating to the billing
-        agent looks exactly like calling any other tool. That is a preview of today's biggest punchline.</p>
-        <p>The supervisor's virtues are control and observability. There is exactly one place where routing happens, so
-        there's one prompt to debug, one trace to read, one throat to choke. The cost is that the hub becomes a
-        bottleneck — every worker result round-trips through the supervisor, burning latency and tokens — and the
-        supervisor's own context fills with routing traffic. It's the org chart with a manager: clear accountability,
-        extra meetings.</p>
-        <button class="code-cta" type="button" data-modal="code-w04d1" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only worked example <span class="cc-meta">· supervisor_handoff.py</span></button>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="2">
-        <div class="tag">Pattern 2</div>
-        <h2>Swarm: peers hand off directly, no manager</h2>
-        <p>The second architecture deletes the manager. A <strong>swarm</strong> is — verbatim from the
-        <code>langgraph-swarm</code> project — "a type of multi-agent architecture where agents dynamically hand off
-        control to one another based on their specializations." No central coordinator. A triage agent talking to a
-        traveler realizes this is a flight question and transfers control <em>directly</em> to the flights agent; if
-        hotel questions come up mid-conversation, the flights agent transfers to the hotels agent. Whoever holds the
-        conversation, holds it fully — until they hand it off.</p>
-        <p>The detail that makes swarms feel natural in chat products is the <strong>sticky active agent</strong>: "the
-        system remembers which agent was last active, ensuring that on subsequent interactions, the conversation resumes
-        with that agent." If the hotels agent was helping you when you went to lunch, the hotels agent picks up when you
-        come back — no re-triage, no "please hold while I transfer you" on every turn. In code it's compact:
-        <code>create_swarm(agents, default_active_agent="Alice")</code> assembles the team, and each agent gets handoff
-        tools like <code>create_handoff_tool(agent_name="Bob", description="Transfer to Bob")</code> naming the peers it
-        may transfer to.</p>
-        <p>The trade against the supervisor is exactly what you'd guess. Swarms cut out the hub round-trip — transfers
-        are one hop, so latency and token overhead drop, and the conversation flows like being walked between desks
-        rather than filtered through a receptionist. But routing logic is now smeared across every agent's prompt
-        instead of concentrated in one place, so answering "why did the wrong agent take this?" means auditing N prompts
-        instead of one. Supervisor when you want central control and auditable routing; swarm when the conversation
-        should follow specialization fluidly and you can tolerate distributed routing logic.</p>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="3">
-        <div class="tag">The mechanism</div>
-        <h2>A handoff is just a tool call</h2>
-        <p>Both patterns run on the same primitive, and the OpenAI Agents SDK — the canonical implementation — defines
-        it with no mystery at all: <em>"handoffs allow an agent to delegate tasks to another agent,"</em> and they are
-        <em>"represented as tools to the LLM."</em> Read that twice. There is no telepathy between agents, no shared
-        consciousness. When the triage agent decides a refund specialist should take over, what actually happens is that
-        the model emits a tool call — named, by default, <code>transfer_to_&lt;agent_name&gt;</code>, so handing off to
-        the refund agent is literally a call to <code>transfer_to_refund_agent</code>. Everything you learned in Week 3
-        about tool calling — schemas, the loop, failure handling — applies unchanged. Multi-agent is tool calling with
-        agents on the other end.</p>
-        <p>Because it is a tool, you can customize it like one. The SDK's handoff constructor takes the target agent, plus
-        overrides for the tool's name and description — which is what the routing model actually reads — a callback
-        that fires when the transfer happens so you can log it or prefetch data, an input type that validates a
-        model-chosen <em>reason</em> for that callback, not for the receiving agent, and a switch to enable or disable the route.</p>
-        <p>The consequential one is the <strong>input filter</strong>: it controls <strong>what conversation history
-        the receiving agent sees</strong>. By default the new agent sees the entire prior conversation, and a filter
-        can prune it — the SDK ships prebuilt filters, including one that strips old tool calls. That single parameter
-        is context engineering applied to agent boundaries, and it foreshadows today's failure section: what the next
-        agent <em>cannot see</em>, it cannot respect.</p>
-        <p>Two more production details. Agents route better when they are told handoffs exist, so the SDK ships a
-        recommended prompt prefix and a helper that appends handoff instructions for you — no hand-rolled
-        boilerplate needed. And there is an opt-in beta that collapses the prior transcript into a summary block on
-        transfer instead of forwarding it raw: the framework authors converging on the same window discipline you
-        learned in Week 1.</p>
-        <div class="core-practice" data-core-interaction><fieldset><legend>Choose the boundary for the synthetic insurance workflow</legend><label><input type="radio" name="w04d1-pattern"> Supervisor: one coordinator owns routing and writes</label><label><input type="radio" name="w04d1-pattern"> Swarm: peers transfer control directly</label><label><input type="radio" name="w04d1-pattern"> Keep one agent: no split driver is present</label></fieldset><details><summary>Check your decision rule</summary><p>Keep one agent unless context isolation, separate ownership, or genuine parallel work earns a split. If a shared record changes, name one write owner regardless of topology.</p></details></div>
-      </section>
-<div class="lesson-activity-host" data-activity="trace" data-activity-id="w04d1-trace">
-<script type="application/json">{"type":"trace","title":"Watch one handoff happen","intro":"Step through a refund handoff and see that the 'magic' is a tool call plus code-owned routing and a single-threaded write.","steps":[{"label":"The triage agent decides to hand off","state":[["decision","transfer_to_refund_agent"],["mechanism","tool call emitted by the LLM"],["state write","none yet"]],"note":"A handoff is just a tool call: the model proposes, it does not teleport."},{"label":"Your code routes the transfer","state":[["router","application code receives the tool call"],["target","refund agent"],["history passed","filtered envelope, not the whole chat dump"]],"note":"Who routes — the LLM or your code? The tool call is a request; the routing decision is yours."},{"label":"The refund agent works in its own context","state":[["context","envelope: claim id, policy ref, task"],["parallel writes","none — single-threaded writes"],["result","refund recommendation"]],"note":"2026's rule: single-threaded writes, extra intelligence — parallel readers are cheap, parallel writers are chaos."},{"label":"The result lands once","state":[["write","one owner applies the outcome"],["trace","handoff visible as an ordinary tool span"],["failure mode avoided","no double-apply, no divergent state"]],"note":"Naive multi-agent systems fail at exactly this seam; the discipline is the design."}]}</script>
-<details class="activity-fallback" data-core-interaction data-activity-fallback="trace"><summary>Required practice · Watch one handoff happen · static path</summary><p>Step through a refund handoff and see that the &#39;magic&#39; is a tool call plus code-owned routing and a single-threaded write.</p><ol><li><b>The triage agent decides to hand off</b> — decision = transfer_to_refund_agent · mechanism = tool call emitted by the LLM · state write = none yet<br>A handoff is just a tool call: the model proposes, it does not teleport.</li><li><b>Your code routes the transfer</b> — router = application code receives the tool call · target = refund agent · history passed = filtered envelope, not the whole chat dump<br>Who routes — the LLM or your code? The tool call is a request; the routing decision is yours.</li><li><b>The refund agent works in its own context</b> — context = envelope: claim id, policy ref, task · parallel writes = none — single-threaded writes · result = refund recommendation<br>2026&#39;s rule: single-threaded writes, extra intelligence — parallel readers are cheap, parallel writers are chaos.</li><li><b>The result lands once</b> — write = one owner applies the outcome · trace = handoff visible as an ordinary tool span · failure mode avoided = no double-apply, no divergent state<br>Naive multi-agent systems fail at exactly this seam; the discipline is the design.</li></ol></details>
-</div>
-
-      <details class="deep" data-core="optional"><summary>Optional depth: routing axis, economics, failure research &amp; tool mapping</summary>
-      <section class="step" data-diagram="0" data-step="4">
-        <div class="tag">The axis</div>
-        <h2>Who routes: the LLM or your code?</h2>
-        <p>Underneath supervisor-vs-swarm sits a deeper axis that the OpenAI SDK docs name explicitly: <strong>who makes
-        the routing decision?</strong> Everything so far has been <strong>LLM-driven orchestration</strong> — a model
-        reads the situation and chooses, via handoff tools, which agent acts next. The docs' verdict: that "is great
-        when the task is open-ended." When you can't enumerate the paths a conversation might take, an intelligent
-        router earns its tokens.</p>
-        <p>But there's a second option that beginners skip because it doesn't feel AI enough:
-        <strong>code-driven orchestration</strong>. Have a model classify the request into a structured output, then let
-        ordinary Python route on it. Chain agent A's output into agent B as plain function composition. Fan out
-        independent subtasks with <code>asyncio.gather</code>. The SDK docs are unambiguous about the payoff:
-        orchestrating via code "makes tasks more deterministic and predictable, in terms of speed, cost and
-        performance." No routing model to prompt, no routing model to pay, no routing model to <em>misroute</em>. If
-        every refund request should go to the refund pipeline, an <code>if</code> statement is a better router than an
-        LLM — cheaper, faster, and it has never once hallucinated.</p>
-        <p>The FDE reflex: <strong>use exactly as much LLM in the control flow as the task's open-endedness demands, and
-        not one call more.</strong> Known, enumerable paths → route in code. Genuinely open-ended conversation → let the
-        model route via handoffs. Most real systems are hybrids — code-orchestrated pipelines whose individual stages
-        are agents, with LLM routing reserved for the one junction where intent is truly ambiguous. When a client shows
-        you an "agentic workflow" where an LLM decides something a lookup table could decide, you've found latency,
-        cost, and a failure mode to delete in your first week.</p>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="5">
-        <div class="tag">At scale</div>
-        <h2>Orchestrator-worker: parallelism with a price tag</h2>
-        <p>Now the pattern working hardest in production, with real numbers attached. Anthropic's research feature is an
-        <strong>orchestrator-worker</strong> system: "a lead agent coordinates the process while delegating to
-        specialized subagents that operate in parallel." It's the supervisor shape tuned for the third driver —
-        parallelization — with one crucial property: <strong>each subagent gets its own context window</strong>. The lead
-        agent plans; workers explore different facets of a question simultaneously, each burning its own window instead
-        of crowding into one; results compress back to the lead. Separation of concerns, and no single window has to
-        hold the whole investigation.</p>
-        <p>Does it work? On Anthropic's internal research eval, the multi-agent system — an Opus 4 lead with Sonnet 4
-        subagents — beat single-agent Opus 4 by <strong>90.2%</strong>, and parallel tool calling cut research time by
-        up to 90% for complex queries. But read the fine print like an engineer, because it's a token story: they found
-        token usage explains about <strong>80% of the variance</strong> in performance. Multi-agent wins substantially
-        <em>because</em> it spends more — an agent uses roughly <strong>4×</strong> the tokens of a chat, and a
-        multi-agent system around <strong>15×</strong>. The architecture is a machine for converting money into
-        coverage. Anthropic's own conclusion: the economics only make sense for high-value tasks where the answer is
-        worth the burn. "15× tokens for 90% better research" is a great trade on due diligence and a terrible one on
-        password resets.</p>
-        <p>Their orchestration-prompt lessons generalize to any supervisor you'll build. Early lead agents gave workers
-        vague briefs, and workers duplicated each other's effort or wandered — so the fix was <strong>explicit
-        delegation</strong>: every subagent brief states an objective, an output format, the tools to use, and task
-        boundaries. And the lead is taught <strong>scaling rules</strong> so effort matches complexity: a simple query
-        gets one agent; a complex investigation fans out to ten-plus subagents with divided responsibilities. Delegation
-        quality, not agent count, is what separates a research team from an expensive mob.</p>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="6">
-        <div class="tag">The counter-argument</div>
-        <h2>Why naive multi-agent systems fail</h2>
-        <p>Time for the cold water, because a client will quote it at you. In June 2025, Cognition — the Devin team —
-        published a post titled, bluntly, <em>"Don't Build Multi-Agents."</em> Their argument rests on two principles.
-        One: <em>"Share context, and share full agent traces, not just individual messages."</em> An agent that sees
-        only a summary of what happened is reasoning about a redacted case file. Two: <em>"Actions carry implicit
-        decisions, and conflicting decisions carry bad results."</em> Their running example: parallel subagents building
-        a Flappy Bird clone, where one picked a visual style for the background and another, unable to see that choice,
-        drew a bird that matched nothing. Neither agent was wrong; the <em>system</em> was, because every action smuggles
-        in decisions the other agents never learn about. Note what both principles actually are: context-window
-        arguments. Week 1 again, wearing an org chart.</p>
-        <p>The empirical record backs the skepticism. The Berkeley MAST study — <em>Why Do Multi-Agent LLM Systems
-        Fail?</em> — analyzed 150+ expert-annotated execution traces across seven frameworks (annotator agreement
-        κ&nbsp;=&nbsp;0.88; the dataset has since grown past 1,600 traces) and found that multi-agent gains over strong
-        single agents are often minimal, while the failures are <em>systematic</em> enough to taxonomize:
-        <strong>14 recurring failure modes in 3 categories</strong> — system design issues, inter-agent misalignment, and
-        task verification failures. Read that list against today's mechanics and it stops being surprising. Fragmented
-        context and conflicting implicit decisions <em>are</em> inter-agent misalignment; a supervisor accepting a
-        worker's confident garbage is a verification failure; wrong topology for a coupled task is a design issue. The
-        failure taxonomy is the mirror image of the patterns — which means architecture choices, not model quality, are
-        usually what's broken when a client's agent team embarrasses itself.</p>
-      </section>
-
-      <section class="step" data-diagram="0" data-step="7">
-        <div class="tag">The resolution</div>
-        <h2>2026's rule: single-threaded writes, extra intelligence</h2>
-        <p>So who's right — Anthropic's 90.2% or Cognition's "don't"? As of this spring, they've converged. In April
-        2026 Cognition published a follow-up, <em>"Multi-Agents: What's Actually Working,"</em> naming three patterns
-        that survived contact with production. The <strong>code-review loop</strong>: a second agent with fresh context
-        reviews the first agent's diff, catching around two bugs per PR precisely <em>because</em> it doesn't share the
-        author's context and assumptions. The <strong>smart-friend</strong> pattern: a stronger model consulted for a
-        hard sub-decision, returning advice, not code. And <strong>manager-child delegation</strong>: a lead handing
-        scoped work down — Anthropic's orchestrator-worker by another name.</p>
-        <p>One throughline unites all three, and it's the sentence to carry out of today: <em>"multi-agent systems work
-        best today when writes stay single-threaded and the additional agents contribute intelligence rather than
-        actions."</em> Look at what the extra agents do in every working pattern — review, advise, research. They add
-        <strong>reads and judgment</strong>. Exactly one thread holds the pen. The moment two agents both take actions on
-        shared state — both writing code, both mutating the same ticket — you're back in Flappy Bird territory, with
-        implicit decisions colliding where no one can see them. Notice this also explains the research system: subagents
-        <em>read</em> the web in parallel, but one lead agent writes the report.</p>
-        <p>That gives you the whole decision procedure on one napkin. First: does a single agent with better tools and a
-        tighter prompt solve it? Ship that. If not, which driver — context, ownership, parallelism — justifies the
-        split? Then: enumerable routing → code; open-ended → LLM handoffs. Central control → supervisor; fluid
-        specialization → swarm; parallel research → orchestrator-worker. And across all of it, one invariant: writes
-        stay single-threaded, and every extra agent must justify its tokens by adding intelligence the main thread
-        lacks.</p>
-      </section>
-
-      <section class="step extra" data-diagram="0" data-step="7">
-        <div class="tag">Your tools · AI coding</div>
-        <h2>You already operate a supervisor</h2>
-        <p>Here's the part that makes this concrete before lunch: <strong>Claude Code's subagents are a supervisor
-        architecture, and you've been the beneficiary all program.</strong> When it fans a big search across parallel
-        subagents, that's orchestrator-worker — each explorer burns its own context window and reports a compressed
-        summary back, so the lead's window stays clean. When you ask for a review of code the main thread just wrote,
-        you're running Cognition's code-review loop: the value comes precisely from the reviewer's <em>fresh</em>
-        context. And notice what the subagents return — findings, never direct edits to your files. Writes stay
-        single-threaded in the main thread. The 2026 rule is implemented in the tool on your laptop.</p>
-        <p>So today's deliverable practice is free: next time you use it, narrate the architecture. Who routed — model
-        or harness code? What did the delegation brief contain? What came back, intelligence or actions? An FDE who can
-        read the orchestration pattern out of a tool they use daily can read it out of a client's system in the first
-        hour on site.</p>
-
-        <div class="callout mindset">
-          <div class="k">FDE mindset</div>
-          <p>When a client says "we want a multi-agent system," they're proposing an org chart for software. Your job is
-          the same as any good consultant staring at an org chart: <strong>ask what the communication cost is, who owns
-          each decision, and whether the work actually decomposes.</strong> Agent count is a cost you pay, not a feature
-          you ship — and the winning architectures are the ones where exactly one thread holds the pen. Tomorrow we make
-          a LangGraph run survivable with state, persistence, and checkpointers.</p>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+        <summary>Deeper: Worked example: One agent for every step pays the model for steps that never change · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Worked example: One agent for every step pays the model for steps that never change</h2>
+<p>Try it before you read on: spot the problem in the first version.</p><div class="ix-spot" data-snippet="intake = create_agent(
+    model,
+    [get_documents, check_permission, route_to],
+    system_prompt=&quot;Take in manuscript submissions.&quot;,
+)" data-q="Bramblewick&amp;rsquo;s intake has four steps: list the files, check that permission is on file for quoted material, decide which specialist readers need it, and queue it. Only the third needs judgment. The example is BW-S-3107, the band memoir: chapter 5 quotes song lyrics and chapter 9 tells a story about a real former manager. Editorial assistant: &amp;ldquo;Take in BW-S-3107.&amp;rdquo; Here is the first version. What goes wrong?" data-a="&lt;b&gt;Answers. Five model calls in all, each resending the whole conversation so far. The order of the steps is the model&amp;rsquo;s choice, and can differ on the next submission.&lt;/b&gt;&lt;br&gt;In a scripted run the agent made five model calls for one submission and the graph made one. At 300 submissions that difference is the rush&amp;rsquo;s bill. The agent isn&amp;rsquo;t wrong; it&amp;rsquo;s paying for judgment on steps that have none. Put the model where the step needs it."></div><p>Bramblewick&rsquo;s intake has four steps: list the files, check that permission is on file for quoted material, decide which specialist readers need it, and queue it. Only the third needs judgment. The example is BW-S-3107, the band memoir: chapter 5 quotes song lyrics and chapter 9 tells a story about a real former manager. <strong>Editorial assistant asks</strong> &ldquo;Take in BW-S-3107.&rdquo;</p><p><strong>One agent with three tools</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">intake = create_agent(
+    model,
+    [get_documents, check_permission, route_to],
+    system_prompt="Take in manuscript submissions.",
+)</pre><ol><li><strong>Model:</strong> Asks for <code>get_documents</code>.</li><li><strong>Model:</strong> Asks for <code>check_permission</code>, then <code>route_to</code> twice.</li><li><strong>Model:</strong> Answers. Five model calls in all, each resending the whole conversation so far. <em>(wrong)</em></li><li><strong>Result:</strong> The order of the steps is the model&rsquo;s choice, and can differ on the next submission. <em>(wrong)</em></li></ol><p><strong>A graph with one model step</strong></p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">graph.add_node(check_documents)    # plain code
+graph.add_node(check_permission)   # plain code
+graph.add_node(pick_reviewers)     # the one model call
+graph.add_node(queue_reviews)      # plain code</pre><ol><li><strong>Graph:</strong> Runs <code>check_documents</code> and <code>check_permission</code> as plain code.</li><li><strong>Model:</strong> One call, to read the pitch and pick the readers.</li><li><strong>Result:</strong> Same steps, same order, every time. One model call per submission.</li></ol><p>In a scripted run the agent made five model calls for one submission and the graph made one. At 300 submissions that difference is the rush&rsquo;s bill. The agent pays for judgment on steps that have none.</p>
         </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="1">
+        <div class="tag">What a client changes</div>
+        <h2>Same tech, different client: what changes</h2>
+<p>The parts stay the same from client to client. What each part has to do changes, and you only find out by asking about the client&rsquo;s work. Here is what Bramblewick&rsquo;s work adds:</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>What Bramblewick told us</th><th>What it changes in the build</th></tr></thead><tbody><tr><td data-th="What Bramblewick told us">A submission can need one specialist read or all three.</td><td data-th="What it changes in the build">Reads run side by side, one per specialist, and the results are gathered before anything moves on.</td></tr><tr><td data-th="What Bramblewick told us">A manuscript runs 200 pages or more, and a reader&rsquo;s notes can run long.</td><td data-th="What it changes in the build">Each read happens in a helper with its own context, and only a short finding comes back. The lead never holds a whole manuscript.</td></tr><tr><td data-th="What Bramblewick told us">Odette holds a submission when the author&rsquo;s agent says revised chapters are coming.</td><td data-th="What it changes in the build">A hold is a record Odette owns. A run that reaches a held submission waits, and only Odette can lift it.</td></tr><tr><td data-th="What Bramblewick told us">The window closes December 31, so the last two days bring most of the year&rsquo;s submissions.</td><td data-th="What it changes in the build">A cap on reads per submission and a token budget per submission, so one long manuscript can&rsquo;t eat the night.</td></tr><tr><td data-th="What Bramblewick told us">The rights clearinghouse times out at busy times.</td><td data-th="What it changes in the build">The permission check retries on its own. The &ldquo;we received your submission&rdquo; email is a separate step that runs once.</td></tr><tr><td data-th="What Bramblewick told us">Only an acquiring editor makes an offer, and an offer commits the press to a contract.</td><td data-th="What it changes in the build">No agent makes an offer. Each finding is marked for a person, and who released each hold is kept.</td></tr></tbody></table></div>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+        <summary>Deeper: The same parts at a permit office and a hospital referral desk · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>The same parts at a permit office and a hospital referral desk</h2>
+<p>Compare last week&rsquo;s practice client, a county permit office: short forms and written rules, so plain steps did most of the work. Bramblewick&rsquo;s manuscripts are long and the judgment open-ended, so helpers that read in their own context carry more weight. At a hospital&rsquo;s referral desk the weight moves again: a referral stalled between two agents could delay care, so the handoff and the restart matter most.</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="2">
+        <div class="tag">When to split</div>
+        <h2>When a second agent earns its place</h2>
+<p>A second agent earns its place for one of four reasons. Its work would crowd or muddle the first agent&rsquo;s context, like a 200-page manuscript. It needs tools or permissions the others must not have. Its work is independent and can run side by side. Or it is an independent check that shouldn&rsquo;t share the first agent&rsquo;s reasoning.</p><p>If none applies, the second agent only adds cost: Anthropic reports that several agents usually use 3 to 10 times the tokens of one. For Bramblewick, the specialist readers pass on three of the four reasons. The file check and the route pass on none, so they stay plain code.</p><p>Four shapes cover most designs. Pick the least that works:</p><ul><li><strong>A graph of plain steps</strong>, with a model in a step or two: known order, known cost.</li><li><strong>One agent with tools:</strong> the next step depends on the last result. Week 3.</li><li><strong>A supervisor with workers:</strong> one agent routes, each worker has a narrow job and its own tools.</li><li><strong>Handoffs:</strong> agents pass control to each other directly, with no one in charge. Hardest to bound.</li></ul>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+        <summary>Deeper: Deep Agents, and the questions that pick a shape · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Deep Agents, and the questions that pick a shape</h2>
+<p>Deep Agents, on Thursday, is the one-agent shape with a plan, files and helpers, for open-ended work. The questions that decide the shape are about the client&rsquo;s work: Which steps always happen, in what order? Which need judgment? What may run at the same time? Who can stop the work, and who approves its result? What does one item cost, and what does the busiest day cost?</p>
+        </div>
+      </details>
+      <section class="step" data-diagram="0" data-step="3">
+        <div class="tag">Tickets</div>
+        <h2>Tickets: what to sign, backlog, and keep</h2>
+<p>Tickets work as in Week 3: a user story, given/when/then acceptance criteria, an hours estimate and the questions it depends on. This week&rsquo;s criteria are about how the steps behave together, so write them so a test can see which steps ran. A Bramblewick ticket, to show the shape.</p><p>A Bramblewick ticket about holds, using BW-S-3120, the family cookbook, which Odette is holding while the author revises the recipes.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Story: As the managing editor, I hold a submission so no read starts
+while the author revises it.
+
+1. Given BW-S-3120 is held by Odette, when the rush run reaches it,
+   then no read runs and the run waits.
+2. Given BW-S-3120 is held, when an editorial assistant resumes the run,
+   then it still waits: only Odette can lift the hold.
+3. Given the server restarts while BW-S-3120 waits,
+   then after the restart it is still held and no read has run.
+
+Hours: 5. Depends on: may anyone besides Odette lift a hold?</pre><p>Criterion 2 is a no case and criterion 3 is a failure. If a criterion needs a client answer, put the question on the ticket and write the criterion for the safe choice.</p><p>Raise ideas the client didn&rsquo;t ask for, and expect &ldquo;Good, but let&rsquo;s backlog this until we&rsquo;ve got the PoC working first.&rdquo; Record each as a backlog ticket with the reason and what brings it back. The backlog test holds: if the PoC ran a month without it, could anything happen you couldn&rsquo;t undo? For Bramblewick, these failed it:</p><ul><li><strong>Holds that stay held:</strong> a read that runs on a held submission can&rsquo;t be taken back.</li><li><strong>A record of who lifted each hold:</strong> it can&rsquo;t be rebuilt afterward.</li><li><strong>A limit on spend per submission:</strong> the bill for a runaway night arrives after the night.</li><li><strong>No agent makes an offer on a book:</strong> an offer commits the press to a contract.</li></ul><p>Your client&rsquo;s list will look different. You find it with the questions from the last chapter.</p>
+      </section>
+      <section class="step" data-diagram="0" data-step="4">
+        <div class="tag">Your first graph</div>
+        <h2>Your first graph, and where the model goes</h2>
+<p>A <code>StateGraph</code> is a set of steps, called nodes, that share one state. Each node is a plain function: it reads the state and returns only the keys it changes. Edges say what runs next. This week uses LangChain 1.7.1 and LangGraph 1.3.5, checked on December 22, on Python 3.11 or newer.</p><p>Bramblewick&rsquo;s first two intake steps. No model yet.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
+
+class Intake(TypedDict):
+    sub_id: str
+    documents: list[str]
+    missing: list[str]
+    route: str
+
+REQUIRED = {"sample_chapters", "signed_form"}
+
+def check_documents(state: Intake) -&gt; dict:
+    return {"missing": sorted(REQUIRED - set(state["documents"]))}
+
+def choose_route(state: Intake) -&gt; dict:
+    return {"route": "return_to_author" if state["missing"] else "editorial_review"}
+
+graph = StateGraph(Intake)
+graph.add_node(check_documents)
+graph.add_node(choose_route)
+graph.add_edge(START, "check_documents")
+graph.add_edge("check_documents", "choose_route")
+graph.add_edge("choose_route", END)
+intake = graph.compile()
+
+intake.invoke({"sub_id": "BW-S-3107", "documents": ["sample_chapters"]})
+# {'sub_id': 'BW-S-3107', 'documents': ['sample_chapters'],
+#  'missing': ['signed_form'], 'route': 'return_to_author'}</pre><p>Run it and the missing signed form sends BW-S-3107, the band memoir, back to the author. Nothing here needs a model: the rule is known, so code is cheaper, faster and testable. Now the step that does need judgment. Authors pitch their book in their own words, and someone has to read the pitch and decide which specialist reads it needs.</p><p>The one model step: read the pitch and pick the readers. <code>model</code> is your <code>ChatAnthropic</code>.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from typing import Literal
+from pydantic import BaseModel, Field
+
+class Readers(BaseModel):
+    """Which specialist readers must see this submission."""
+    readers: list[Literal["rights", "fact_check", "legal"]] = Field(
+        description="Every specialist read the manuscript needs")
+
+classify = model.with_structured_output(Readers)
+
+def pick_reviewers(state: dict) -&gt; dict:
+    answer = classify.invoke("Scope of work: " + state["scope"])
+    return {"readers": answer.readers}</pre><p><code>with_structured_output</code> makes the model answer in the shape you set, and the <code>Literal</code> keeps it to the three specialist reads Bramblewick has. The node is still an ordinary function, so the graph around it doesn&rsquo;t change. For the band memoir, with lyrics in chapter 5 and a real former manager in chapter 9, a model should pick rights and legal; a fake-model test checks the node passes them on.</p><p>When a request&rsquo;s steps can be drawn as a fixed flowchart, they belong in the graph. Keep the model for the boxes in that chart that need judgment.</p>
+        <button class="code-cta" type="button" data-modal="code-w04d1" aria-haspopup="dialog"><span class="cc-ico">&lt;/&gt;</span> See the read-only code <span class="cc-meta">· first_graph.py</span></button>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: Draw the graph you built · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Draw the graph you built</h2>
+<p>Learn LangGraph the way you learned LangChain: run the smallest graph, print the state after each step, and read the installed code when docs disagree.</p><p>A compiled graph can print itself as a Mermaid diagram, which many editors and GitHub render as a picture.</p><p>Print the intake graph as a diagram.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">print(intake.get_graph().draw_mermaid())</pre><p>If the drawing has a step you didn&rsquo;t expect, or is missing one, the graph is wrong before any test runs. Paste it into your tickets or pull request so reviewers see the shape.</p>
+        </div>
+      </details>
+      <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
+        <h2>Your cloud cert, about 5 minutes</h2><p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+        <div class="cert-cloud" data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 1.1: analyze requirements and design GenAI solutions</h3><p>Task 1.1 asks you to turn a client's needs into a design. Today's version: split the work into steps, keep fixed rules in code, and spend a model call only where judgment is needed. Today also touches task 2.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the AWS services the exam names for orchestrating multi-step workflows, such as AWS Step Functions. Read task 1.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+        <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 3.3: orchestrating and coordinating agentic workflows</h3><p>Section 3.3 asks how several agents and steps fit together. Today you drew the first graph: code routes, the model reads. The exam uses Google's Agent Development Kit (ADK); the lessons use LangGraph, so the ideas carry over and the names don't. Today also touches section 3.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> ADK's workflow agents for running steps in order, side by side or in a loop. Read section 3.3 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+      </section>
+      <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which step in your client&rsquo;s work did you first mark as a model step, then realize code could do?</li><li>Which client answer, if it differed from your guess, would change how many agents you need?</li><li>Which idea you wanted to build today belongs in the backlog, and what would bring it back?</li></ul></section>
+      <section class="step project-last" data-diagram="0" data-step="5" aria-labelledby="w04d1-project"><div class="tag">Your project, last step</div><h2 id="w04d1-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Read your client&amp;rsquo;s ask for this week. Which part of their work decides how many agents you need, if any? Write one question for your client lead that would settle it." data-a="Questions others have asked:&lt;br&gt;&amp;bull; Which steps always happen for every item, and in what order?&lt;br&gt;&amp;bull; What may run at the same time, and what has to wait for something else?&lt;br&gt;&amp;bull; Who can stop the work on one item, and who can start it again?&lt;br&gt;&amp;bull; What would a busy night cost if every step used a model?&lt;br&gt;&amp;bull; Could the system send a daily summary to managers? (Likely answer: &amp;ldquo;Good, but let&amp;rsquo;s backlog it.&amp;rdquo; Record a backlog ticket.)"></div><!-- PACK: next/packs/juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506. A new pack gets a new name; change the link and both commands together. --><p>Juniper&rsquo;s storm files come as a pack. <a href="../../next/packs/juniper-week-4-v0.4.zip" data-pack="juniper-week-4">Download it</a>, leave it zipped, and run this in your project&rsquo;s folder (Mac, then Windows). It only adds files. The photos are stand-ins from other seasons, so a photo&rsquo;s season isn&rsquo;t evidence of anything.</p><pre><code>uv run python ~/Downloads/juniper-week-4-v0.4*</code></pre><pre><code>uv run python "$HOME\Downloads\juniper-week-4-v0.4.zip"</code></pre><p>Frank Delaney, who runs Juniper&rsquo;s storm response, is your client lead. Bea Lindqvist, who runs claims intake, signs your tickets. Read the full ask in the lead&rsquo;s requirements tab. On your fork, in this order:</p><ol><li>Start from your Week 3 assistant and Week 2 policy search. If either isn&rsquo;t working, say so in your first ticket.</li><li>List the steps the work needs. Mark each one plain code, a model call (a classifier is one) or an agent, with one sentence on why.</li><li>Write a ticket per need you found: given/when/then criteria, hours, a no case and a failure case.</li><li>Post tickets and questions for your client lead&rsquo;s first pass, and record anything backlogged.</li><li>Fix what comes back and email the tickets to Bea for sign-off by Tuesday.</li><li>Build your first graph with the steps you marked as plain code, and print it as a diagram.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my tickets under docs/tickets/ and my step list. For each step marked "model", tell me whether plain code could do it. For each step marked "agent", tell me the simpler version I ruled out and why it fails. For each acceptance criterion, tell me whether a test can see which steps ran. Then list any backlog ticket that touches who can stop the work, a record of who did what, spend limits, or personal data in logs.</pre>
       </section>
 
-      </details>
-
-      <section class="reading-sources" data-core="optional" aria-label="Sources and deeper dive">
-        <h2>Sources &amp; deeper dive</h2>
+      <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
+        <h2>Sources and further reading</h2>
         <ul>
-          <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent" target="_blank" rel="noopener">LangChain — Multi-agent</a> — the five-pattern taxonomy (subagents, handoffs, skills, router, custom workflow), the single-agent-first caveat, and the three drivers.</li>
-          <li><a href="https://reference.langchain.com/python/langgraph-supervisor" target="_blank" rel="noopener">LangGraph — langgraph-supervisor reference</a> — <code>create_supervisor()</code> and the handoff/forward-message utilities behind the hub pattern (repository archived 2026-09-20; read-only).</li>
-          <li><a href="https://github.com/langchain-ai/langgraph-swarm-py" target="_blank" rel="noopener">langgraph-swarm-py — GitHub</a> — the swarm definition, sticky active agent, and <code>create_swarm</code> / <code>create_handoff_tool</code> usage.</li>
-          <li><a href="https://reference.langchain.com/python/langgraph-swarm" target="_blank" rel="noopener">LangGraph — langgraph-swarm reference</a> — <code>default_active_agent</code> and the swarm API surface.</li>
-          <li><a href="https://openai.github.io/openai-agents-python/handoffs/" target="_blank" rel="noopener">OpenAI Agents SDK — Handoffs</a> — handoffs as tools, <code>transfer_to_&lt;agent_name&gt;</code>, the full <code>handoff()</code> parameter list, input filters, and the nested-history beta.</li>
-          <li><a href="https://openai.github.io/openai-agents-python/multi_agent/" target="_blank" rel="noopener">OpenAI Agents SDK — Orchestrating multiple agents</a> — the LLM-orchestration vs code-orchestration tradeoff.</li>
-          <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">Anthropic — How we built our multi-agent research system</a> — orchestrator-worker, the 90.2% / 4× / 15× numbers, delegation and scaling-rule lessons, and when not to go multi-agent.</li>
-          <li><a href="https://arxiv.org/abs/2503.13657" target="_blank" rel="noopener">Why Do Multi-Agent LLM Systems Fail? — arXiv 2503.13657</a> — the MAST taxonomy: 14 failure modes in 3 categories from expert-annotated traces across 7 frameworks.</li>
-          <li><a href="https://cognition.com/blog/dont-build-multi-agents" target="_blank" rel="noopener">Cognition — Don't Build Multi-Agents</a> — the two context-engineering principles and the Flappy Bird cautionary tale.</li>
-          <li><a href="https://cognition.com/blog/multi-agents-working" target="_blank" rel="noopener">Cognition — Multi-Agents: What's Actually Working</a> — the 2026 refinement: code-review loop, smart-friend, manager-child, and the single-threaded-writes rule.</li>
+          <li><a href="https://claude.com/blog/building-multi-agent-systems-when-and-how-to-use-them" target="_blank" rel="noopener">Anthropic, Building multi-agent systems: when and how to use them</a>: when a second agent earns its place, and what it costs in tokens.</li>
+          <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">Anthropic, Building effective agents</a>: workflows with fixed steps versus agents that choose their next step.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langchain/multi-agent" target="_blank" rel="noopener">LangChain docs, Multi-agent</a>: the shapes covered today, and the note that not every complex task needs them.</li>
+          <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noopener">LangGraph docs, Graph API</a>: <code>StateGraph</code>, nodes, edges and state.</li>
+          <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
+          <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
         </ul>
       </section>
 
@@ -314,14 +190,9 @@
       </div>
 
       <div class="side-cards">
-        <button class="activity-card" type="button" data-modal="deep-modal">
-          <div class="ac-k">⌖ Deep dive</div>
-          <div class="ac-t">The handoff() API surface &amp; version reality-check</div>
-          <div class="ac-meta">optional · +10 min</div>
-        </button>
         <button class="activity-card accent" type="button" data-modal="quiz-modal">
           <div class="ac-k">✓ Comprehension check</div>
-          <div class="ac-t">6 quick questions on orchestration patterns</div>
+          <div class="ac-t">Four quick checks and one exam-style check for your cloud</div>
           <div class="ac-meta">~5 min · practice, not graded</div>
         </button>
       </div>
@@ -338,46 +209,6 @@
 
 <footer class="foot">FDE program · Forward Deployed Engineer Program · Week 4 Day 1</footer>
 
-<!-- deep-dive modal -->
-<div id="deep-modal" class="modal-overlay" hidden>
-  <div class="modal-card">
-    <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Deep dive: the handoff() API surface &amp; version reality-check</h2>
-    <p class="quiz-sub">Optional. ~10 minutes. The parameters you'll actually touch, and how fresh this ecosystem is.</p>
-    <p><strong>The full <code>handoff()</code> customization surface</strong> (OpenAI Agents SDK). Every one of these is
-    a lever on a tool call, because that's all a handoff is:</p>
-    <div class="model-answer show">
-      <div class="ma-k">handoff(...) parameters — what each one is for</div>
-      <ul class="deliv-list">
-        <li><code>agent</code> — the target agent to transfer to</li>
-        <li><code>tool_name_override</code> / <code>tool_description_override</code> — rename what the routing model sees (default name: <code>transfer_to_&lt;agent_name&gt;</code>)</li>
-        <li><code>on_handoff</code> — callback fired at transfer time (audit-log it, prefetch data)</li>
-        <li><code>input_type</code> — a schema for the handoff tool call's arguments (for example a typed escalation reason); the parsed value goes to <code>on_handoff</code>, not to the next agent's input; keep application state in the run context (<code>RunContextWrapper.context</code>)</li>
-        <li><code>input_filter</code> — controls what conversation history the receiving agent sees; prebuilt filters live in <code>agents.extensions.handoff_filters</code> (e.g. strip old tool calls)</li>
-        <li><code>is_enabled</code> — turn a route on/off without rewiring the graph</li>
-        <li><code>nest_handoff_history</code> — with <code>RunConfig</code>, the opt-in beta that collapses prior transcript into a summary block on transfer</li>
-      </ul>
-      <p style="margin:8px 0 0">The one to remember under pressure is the <strong>input filter</strong>: it is the
-      context-window lever at the agent boundary. Cognition's principle — share full traces, not fragments — is a
-      policy you implement, or violate, with exactly this parameter. And do not hand-roll routing prompts; use the
-      handoff-instruction helpers the SDK ships.</p>
-    </div>
-    <p style="margin-top:14px"><strong>How young is this stack? Check the version numbers.</strong> As of mid-2026:
-    <code>langgraph-supervisor</code> is at <strong>0.0.31</strong> (2025-11-19) and <code>langgraph-swarm</code> at
-    <strong>0.1.0</strong> (2025-12-04) — pre-1.0 packages wrapping patterns the industry settled on within the last
-    eighteen months. LangChain 1.0's docs now frame multi-agent as <em>five</em> patterns — subagents, handoffs, skills,
-    router, custom workflow — with "swarm" living on as a prebuilt library and the supervisor library archived on 2026-09-20. The vocabulary is still
-    moving. For a client, that means two things: pin your versions, and sell them the <em>pattern</em> (hub vs peer
-    handoffs vs orchestrator-worker), not the package name — the pattern will outlive this quarter's API.</p>
-    <p style="margin-top:14px"><strong>The MAST taxonomy, one level deeper.</strong> The Berkeley team's 14 failure
-    modes group into three categories worth memorizing as a diagnostic checklist: <em>system design issues</em> (wrong
-    topology or roles for the task), <em>inter-agent misalignment</em> (agents working from fragmented context or
-    undoing each other's implicit decisions), and <em>task verification</em> (nobody competent checks the work before
-    it ships). When a client's agent team misbehaves, walk the categories in that order — it's the multi-agent version
-    of Week 1's "walk the window."</p>
-  </div>
-</div>
-
 <!-- quiz modal -->
 <div id="quiz-modal" class="modal-overlay" hidden>
   <div class="modal-card">
@@ -391,176 +222,277 @@
 <div id="goals-modal" class="modal-overlay" hidden>
   <div class="modal-card">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
-    <h2>Week 4 · Day 1 — goals &amp; deliverable</h2>
+    <h2>Day 1: goals and deliverable</h2>
     <div class="ma-k">By the end of today you can</div>
     <ul class="goals-list">
-      <li>Argue when a single agent is still the right architecture — and name the three drivers that justify going multi-agent</li>
-      <li>Choose between supervisor, swarm, and orchestrator-worker topologies and defend the trade-offs of each</li>
-      <li>Explain a handoff as a tool call (<code>transfer_to_&lt;agent&gt;</code>) and use <code>input_filter</code> to control what the receiving agent sees</li>
-      <li>Decide, per junction, whether the LLM or plain code should make the routing decision</li>
-      <li>Apply the 2026 rule — writes single-threaded, extra agents contribute intelligence — to critique a proposed multi-agent design</li>
+      <li>Explain each part of the week's tech and the client question it answers</li>
+      <li>Say how one client's work changes what the same parts must do</li>
+      <li>Pick the least shape that does the job: plain steps, one agent, a supervisor, or handoffs</li>
+      <li>Write given/when/then criteria a test can check, including steps that must not run</li>
+      <li>Tell an idea that can be backlogged from a governance item that can't</li>
+      <li>Build a StateGraph with plain steps, and put a model in the one step that needs it</li>
     </ul>
-    <div class="ma-k">Deliverable — commit to your project repo</div>
+    <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
-      <li>Add a <b>W4D1</b> entry to <code>NOTES.md</code></li>
-      <li><b>①</b> one feature in your project you'd keep single-agent, and which of the three drivers is absent</li>
-      <li><b>②</b> one place a supervisor or swarm genuinely fits — name the topology and who holds the pen (the single write-thread)</li>
-      <li><b>③</b> one routing decision currently imagined as LLM-driven that plain code should make instead, and what that saves</li>
+      <li>Read your client's ask and list the steps the work needs, each marked plain code or model.</li>
+      <li>Write a ticket per need you found, with given/when/then criteria and hours.</li>
+      <li>Get your client lead's first pass, record anything backlogged, and email the tickets to the week's approver for sign-off by Tuesday.</li>
+      <li>Build a first StateGraph with your plain-code steps and print it as a diagram.</li>
     </ul>
-    <p class="goals-foot">Bring it to Day 2, where we make a LangGraph run survivable with state, persistence, and checkpointers. Today's napkin
-    decision procedure is the thing to have internalized.</p>
   </div>
 </div>
 
-<!-- read-only static worked example (w04d1) -->
+<!-- read-only code popup (w04d1) -->
 <div id="code-w04d1" class="modal-overlay" hidden>
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close code example">✕</button>
-    <h2>Supervisor handoff with one write owner</h2>
-    <p class="cv-cap">Read-only worked example. A synthetic supervisor emits a typed handoff while the refund worker can propose, but not commit, the shared-state change.</p>
-    <div class="cv" data-file="supervisor_handoff.py" data-lang="python"><pre class="cv-raw"># Synthetic routing fixture: no SDK, model, credentials, or network.
-TICKET = {
-    &quot;id&quot;: &quot;SYN-104&quot;,
-    &quot;intent&quot;: &quot;refund&quot;,
-    &quot;summary&quot;: &quot;Duplicate charge on a training order&quot;,
-}
-ROUTES = {
-    &quot;billing&quot;: &quot;billing_agent&quot;,
-    &quot;refund&quot;: &quot;refund_agent&quot;,
-}
+    <h2>Your first graph, and the one model step</h2>
+    <p class="cv-cap">Read-only. Today&rsquo;s intake graph and the step that picks the specialist readers, in one file.</p>
+    <div class="cv" data-file="first_graph.py" data-lang="python"><pre class="cv-raw"># Synthetic Bramblewick Press: made-up submissions, no real records.
+# model is your ChatAnthropic, with the model name from your settings:
+#   from langchain_anthropic import ChatAnthropic
+#   model = ChatAnthropic(model=settings.MODEL)
+from typing import TypedDict
+from langgraph.graph import StateGraph, START, END
 
+class Intake(TypedDict):
+    sub_id: str
+    documents: list[str]
+    missing: list[str]
+    route: str
 
-def supervisor_handoff(ticket):
-    target = ROUTES[ticket[&quot;intent&quot;]]
-    return {
-        &quot;tool&quot;: f&quot;transfer_to_{target}&quot;,
-        &quot;input&quot;: {
-            &quot;ticket_id&quot;: ticket[&quot;id&quot;],
-            &quot;task&quot;: &quot;Propose a refund; do not write shared state&quot;,
-            &quot;context&quot;: ticket[&quot;summary&quot;],
-        },
-        &quot;write_owner&quot;: &quot;supervisor&quot;,
-    }
+REQUIRED = {"sample_chapters", "signed_form"}
 
+def check_documents(state: Intake) -&gt; dict:
+    return {"missing": sorted(REQUIRED - set(state["documents"]))}
 
-handoff = supervisor_handoff(TICKET)
-assert handoff[&quot;tool&quot;] == &quot;transfer_to_refund_agent&quot;
-assert handoff[&quot;write_owner&quot;] == &quot;supervisor&quot;</pre></div>
-    <p class="cv-foot">Static example, not interactive practice. The fixture demonstrates routing and single-threaded writes without executing a handoff or contacting a provider.</p>
+def choose_route(state: Intake) -&gt; dict:
+    return {"route": "return_to_author" if state["missing"] else "editorial_review"}
+
+graph = StateGraph(Intake)
+graph.add_node(check_documents)
+graph.add_node(choose_route)
+graph.add_edge(START, "check_documents")
+graph.add_edge("check_documents", "choose_route")
+graph.add_edge("choose_route", END)
+intake = graph.compile()
+
+intake.invoke({"sub_id": "BW-S-3107", "documents": ["sample_chapters"]})
+# {'sub_id': 'BW-S-3107', 'documents': ['sample_chapters'],
+#  'missing': ['signed_form'], 'route': 'return_to_author'}
+
+from typing import Literal
+from pydantic import BaseModel, Field
+
+class Readers(BaseModel):
+    """Which specialist readers must see this submission."""
+    readers: list[Literal["rights", "fact_check", "legal"]] = Field(
+        description="Every specialist read the manuscript needs")
+
+classify = model.with_structured_output(Readers)
+
+def pick_reviewers(state: dict) -&gt; dict:
+    answer = classify.invoke("Scope of work: " + state["scope"])
+    return {"readers": answer.readers}
+
+print(intake.get_graph().draw_mermaid())</pre></div>
+    <p class="cv-foot">The submissions are made up; BW-S-3107 is the band memoir. Every sample here ran with a scripted fake model; when you run it, every model call goes through ChatAnthropic.</p>
   </div>
 </div>
 
 <script>
-window.FDE_NEXT = { label: "Day 2 →", href: "w04d2.html" };
+window.FDE_NEXT = {"label":"Day 2 · Typed state and handoffs you can read →","href":"w04d2.html"};
 window.DIAGRAM = {
-  title: "Orchestration · who decides who works next",
-  width: 500, height: 690,
-  nodes: [
-    // the client ask
-    { id:"task", step:0, kind:"example", x:14, y:14, w:472, h:78,
-      label:"CLIENT ASK  \"one AI assistant: research + billing + refunds\"\n  one agent · ~40 tools · one window → prompt becomes a junk drawer\n  drivers to split: context · team ownership · parallelism" },
-
-    // supervisor (left column)
-    { id:"sup", step:1, x:30, y:112, w:180, h:44, label:"SUPERVISOR\nall routing via hub",
-      detail:"Central coordinator: 'makes decisions about which agent to invoke based on the current context and task requirements.' langgraph-supervisor's create_supervisor() is archived (2026-09-20); LangChain's replacement is a create_agent hub that wraps each worker as a tool, which LangChain 1.0 calls 'subagents'. One place to debug routing; every result round-trips through the hub." },
-    { id:"wA", step:1, x:22, y:192, w:92, h:44, label:"billing\nworker" },
-    { id:"wB", step:1, x:126, y:192, w:92, h:44, label:"refunds\nworker" },
-
-    // swarm (right column)
-    { id:"sA", step:2, x:268, y:112, w:96, h:44, label:"triage\nagent",
-      detail:"Swarm: 'agents dynamically hand off control to one another based on their specializations' — no central coordinator. create_swarm(agents, default_active_agent=\"Alice\") + create_handoff_tool(agent_name=\"Bob\"). Sticky active agent: the conversation resumes with whoever was last active." },
-    { id:"sB", step:2, x:384, y:112, w:96, h:44, label:"flights\nagent" },
-    { id:"sC", step:2, x:326, y:192, w:96, h:44, label:"hotels\nagent" },
-
-    // the shared mechanism
-    { id:"hand", step:3, x:30, y:270, w:456, h:54, label:"HANDOFF = a tool call\ntransfer_to_refund_agent · on_handoff · input_type · input_filter",
-      detail:"OpenAI Agents SDK: handoffs 'are represented as tools to the LLM', default name transfer_to_<agent_name>. input_filter controls what history the receiving agent sees (prebuilt filters strip tool calls); prompt_with_handoff_instructions() teaches agents to route; nest_handoff_history (beta) collapses the transcript into a summary on transfer." },
-
-    // the routing axis
-    { id:"llm", step:4, x:36, y:352, w:196, h:52, label:"LLM routes\nopen-ended tasks",
-      detail:"LLM-driven orchestration (handoff tools) 'is great when the task is open-ended' — when you can't enumerate the paths. Cost: a routing model to prompt, pay, and debug on every junction." },
-    { id:"code", step:4, x:268, y:352, w:196, h:52, label:"CODE routes\ndeterministic paths",
-      detail:"Code-driven orchestration — structured-output classification + if/else, chaining, asyncio.gather fan-out — 'makes tasks more deterministic and predictable, in terms of speed, cost and performance.' An if statement never hallucinates a route." },
-
-    // orchestrator-worker at scale
-    { id:"orch", step:5, x:30, y:432, w:456, h:62, label:"ORCHESTRATOR-WORKER  lead + parallel subagents (own windows)\n+90.2% vs single-agent · ~15× tokens · explicit delegation briefs",
-      detail:"Anthropic's research system: lead agent plans, subagents search in parallel, each with its own context window. Beat single-agent Opus 4 by 90.2%; token use explains ~80% of performance variance; agents ≈4× chat tokens, multi-agent ≈15× — economics only work for high-value tasks. Briefs carry objective, output format, tools, boundaries; scaling rules match agent count to complexity." },
-
-    // failure + resolution
-    { id:"fail", step:6, x:30, y:522, w:212, h:74, label:"⚠ WHY THEY FAIL\nfragmented context\nconflicting implicit decisions",
-      detail:"Cognition: 'Share context, and share full agent traces, not just individual messages' and 'Actions carry implicit decisions, and conflicting decisions carry bad results' (the Flappy Bird mismatch). MAST (arXiv 2503.13657): 14 failure modes in 3 categories — system design, inter-agent misalignment, task verification — from 150+ expert-annotated traces across 7 frameworks (κ=0.88)." },
-    { id:"rule", step:7, x:274, y:522, w:212, h:74, label:"2026 RULE\nwrites single-threaded\nagents add intelligence",
-      detail:"Cognition's refinement: three patterns work in production — code-review loop (fresh-context reviewer, ~2 bugs/PR), smart-friend (stronger model as consultant), manager-child delegation. Throughline: 'multi-agent systems work best today when writes stay single-threaded and the additional agents contribute intelligence rather than actions.'" }
+  "title": "Week 4 · Bramblewick year-end rush, the whole map",
+  "width": 500,
+  "height": 544,
+  "nodes": [
+    {
+      "id": "s0",
+      "step": 0,
+      "x": 40,
+      "y": 16,
+      "w": 420,
+      "h": 64,
+      "label": "The week’s tech, on one practice client",
+      "detail": "About 300 manuscripts before the window closes. Code checks and routes; the model reads the pitch; Odette holds; only an editor makes an offer."
+    },
+    {
+      "id": "s1",
+      "step": 1,
+      "x": 40,
+      "y": 104,
+      "w": 420,
+      "h": 64,
+      "label": "Same tech, different client: what changes",
+      "detail": "Another client keeps the same parts and changes the rules inside them: what's required, who decides, what can wait."
+    },
+    {
+      "id": "s2",
+      "step": 2,
+      "x": 40,
+      "y": 192,
+      "w": 420,
+      "h": 64,
+      "label": "When a second agent earns its place",
+      "detail": "A second agent earns its place for one of four reasons. The specialist readers pass three of them; the file check and the route pass none, so they stay plain code."
+    },
+    {
+      "id": "s3",
+      "step": 3,
+      "x": 40,
+      "y": 280,
+      "w": 420,
+      "h": 64,
+      "label": "Tickets: what to sign, backlog, and keep",
+      "detail": "Tickets name who sees an item and who decides. Holds and returns are in the first build; extras go to the backlog."
+    },
+    {
+      "id": "s4",
+      "step": 4,
+      "x": 40,
+      "y": 368,
+      "w": 420,
+      "h": 64,
+      "label": "Your first graph, and where the model goes",
+      "detail": "Your first graph: a missing form goes back with no model call. The model only picks the specialist reads."
+    },
+    {
+      "id": "s5",
+      "step": 5,
+      "x": 40,
+      "y": 456,
+      "w": 420,
+      "h": 64,
+      "label": "Now on your project",
+      "detail": "Your turn: draw your client's map and decide which steps need a model at all."
+    }
   ],
-  edges: [
-    { id:"e_supA", step:1, from:"sup", to:"wA", label:"delegate", lx:-8 },
-    { id:"e_supB", step:1, from:"sup", to:"wB", label:"report ↑", lx:8 },
-    { id:"e_sAB",  step:2, from:"sA", to:"sB", label:"handoff", ly:-6 },
-    { id:"e_sBC",  step:2, from:"sB", to:"sC", label:"handoff", lx:8 },
-    { id:"e_hand", step:3, from:"hand", to:"sup", label:"same primitive", lx:-6 },
-    { id:"e_orch", step:5, from:"llm", to:"orch", label:"lead plans", lx:-6 },
-    { id:"e_fail", step:6, from:"orch", to:"fail", label:"naive split", lx:-8 },
-    { id:"e_rule", step:7, from:"fail", to:"rule", label:"resolution →", ly:-4 }
+  "edges": [
+    {
+      "id": "e1",
+      "step": 1,
+      "from": "s0",
+      "to": "s1",
+      "label": ""
+    },
+    {
+      "id": "e2",
+      "step": 2,
+      "from": "s1",
+      "to": "s2",
+      "label": ""
+    },
+    {
+      "id": "e3",
+      "step": 3,
+      "from": "s2",
+      "to": "s3",
+      "label": ""
+    },
+    {
+      "id": "e4",
+      "step": 4,
+      "from": "s3",
+      "to": "s4",
+      "label": ""
+    },
+    {
+      "id": "e5",
+      "step": 5,
+      "from": "s4",
+      "to": "s5",
+      "label": ""
+    }
   ],
-  captions: [
-    "One assistant, three domains, forty tools — the window becomes a junk drawer. Splitting is justified by <b>three drivers</b>: context, team ownership, parallelism. Single agent stays the default. <span style='opacity:.7'>(tap nodes for detail)</span>",
-    "<b>Supervisor:</b> a central hub owns every routing decision; workers report back up. One prompt to debug — and one bottleneck every message round-trips through. <span style='opacity:.7'>(tap)</span>",
-    "<b>Swarm:</b> no manager — peers transfer control directly, and the <b>last-active agent</b> resumes the conversation next turn. Fluid, but routing logic lives in N prompts. <span style='opacity:.7'>(tap)</span>",
-    "Both run on one primitive: a <b>handoff is just a tool call</b> — <code>transfer_to_refund_agent</code> — and <code>input_filter</code> decides what history the next agent sees. <span style='opacity:.7'>(tap)</span>",
-    "The deeper axis: <b>who routes?</b> An LLM for open-ended tasks; plain code — cheaper, faster, deterministic — for every path you can enumerate. <span style='opacity:.7'>(tap)</span>",
-    "At scale: <b>orchestrator-worker</b>. Parallel subagents, each with its own window — +90.2% on research, at ~<b>15× tokens</b>. Coverage bought with money. <span style='opacity:.7'>(tap)</span>",
-    "The failure mode: split agents can't see each other's <b>implicit decisions</b>. MAST catalogued 14 systematic ways this goes wrong. <span style='opacity:.7'>(tap)</span>",
-    "The 2026 resolution: <b>writes stay single-threaded</b> — extra agents contribute <b>intelligence, not actions</b>. One thread holds the pen. <span style='opacity:.7'>(tap)</span>"
+  "captions": [
+    "About 300 manuscripts before the window closes. Code checks and routes; the model reads the pitch; Odette holds; only an editor makes an offer.",
+    "Another client keeps the same parts and changes the rules inside them: what's required, who decides, what can wait.",
+    "A second agent earns its place for one of four reasons. The specialist readers pass three of them; the file check and the route pass none, so they stay plain code.",
+    "Tickets name who sees an item and who decides. Holds and returns are in the first build; extras go to the backlog.",
+    "Your first graph: a missing form goes back with no model call. The model only picks the specialist reads.",
+    "Your turn: draw your client's map and decide which steps need a model at all."
   ]
 };
+
 window.QUIZ = {
-  id: "w04-d1",
-  title: "Check your understanding",
-  questions: [
-    { type: "scq",
-      stem: "A client wants to split their working single support agent into five agents 'because multi-agent is the state of the art.' Your first move?",
-      options: [
-        "Agree — more agents means more intelligence",
-        "Ask which driver is present: context overload, team ownership boundaries, or genuine parallelism — and keep the single agent if none is",
-        "Propose a swarm, since it has the least overhead",
-        "Propose an orchestrator-worker with ten subagents for headroom" ],
-      answer: 1,
-      explain: "Single agent is the default — even LangChain's multi-agent docs open by saying a single agent with the right tools and prompt often achieves similar results. Multi-agent must be justified by one of the three drivers: context management, distributed development, or parallelization. Agent count is a cost, not a feature." },
-    { type: "scq",
-      stem: "In the OpenAI Agents SDK, what IS a handoff, mechanically?",
-      options: [
-        "A shared memory space both agents read and write",
-        "A special API endpoint that merges two agents into one",
-        "A tool call — e.g. transfer_to_refund_agent — that the routing model emits like any other tool",
-        "A background process that copies the model weights to the target agent" ],
-      answer: 2,
-      explain: "Handoffs are 'represented as tools to the LLM' with the default name transfer_to_<agent_name>. There's no telepathy — multi-agent is tool calling with agents on the other end, which is why everything from Week 3 still applies." },
-    { type: "tf",
-      stem: "In a swarm architecture, every new user message goes back to a central triage agent that re-routes it.",
-      answer: false,
-      explain: "False on both counts: a swarm has no central coordinator — peers hand off directly — and the system is sticky: it 'remembers which agent was last active' and resumes the conversation with that agent (default_active_agent sets the starting one)." },
-    { type: "mcq",
-      stem: "Which of these routing decisions should be made by CODE rather than an LLM? (select all that apply)",
-      options: [
-        "Every request whose subject line contains 'refund' goes to the refund pipeline",
-        "Fan out five independent research subtasks and gather the results",
-        "An ambiguous, open-ended user message that could belong to any of the specialists",
-        "Chain the extractor agent's structured output into the writer agent",
-        "Route based on which of three known document types a classifier already identified" ],
-      answer: [0, 1, 3, 4],
-      explain: "Enumerable paths, fan-out, chaining, and routing on an already-computed classification are all deterministic — code makes them 'more deterministic and predictable, in terms of speed, cost and performance.' Only the genuinely open-ended message earns an LLM router via handoffs." },
-    { type: "match",
-      stem: "Match each situation to the orchestration pattern that fits it.",
-      pairs: [
-        { l: "Compliance demands one auditable place where all routing happens", r: "supervisor (hub routes everything)" },
-        { l: "Conversation should flow between specialists and resume with the last one", r: "swarm (peer handoffs, sticky active agent)" },
-        { l: "High-value research that decomposes into independent parallel searches", r: "orchestrator-worker (lead + parallel subagents)" },
-        { l: "Tightly coupled coding task where every step depends on the last", r: "single agent (don't split it)" } ],
-      explain: "Central control and auditability → supervisor. Fluid specialization in conversation → swarm. Parallelizable, high-value work that justifies ~15× tokens → orchestrator-worker. And when agents would all need the same context with many dependencies — Anthropic's own anti-signal — stay single-agent." },
-    { type: "open",
-      stem: "A prospect's engineers quote Cognition's 'Don't Build Multi-Agents' at you. In two or three sentences, give the 2026 answer: what actually failed in naive multi-agent systems, and what rule makes the working patterns work?",
-      hint: "Think fragmented context, implicit decisions in actions — and who holds the pen.",
-      model: "What failed was context engineering: parallel agents that couldn't see each other's full traces made conflicting implicit decisions (Cognition's Flappy Bird example), and MAST catalogued 14 systematic failure modes around exactly that misalignment. The patterns that work in production — code-review loop, smart-friend consultation, manager-child delegation — all follow one rule: writes stay single-threaded and the extra agents contribute intelligence (reads, review, advice) rather than actions. So the answer isn't 'never multi-agent'; it's one thread holds the pen, and every additional agent must add judgment, not competing changes." }
+  "id": "w04-d1",
+  "title": "Check your understanding",
+  "questions": [
+    {
+      "type": "scq",
+      "stem": "An airline's baggage desk wants help with delayed bags. Every claim goes through the same three steps: find the bag's last scan, check the passenger's fare rules, and draft a message. What's the best first design?",
+      "options": [
+        "A supervisor agent that hands each step to its own worker agent",
+        "Three agents that pass each claim along to one another",
+        "Three plain steps in code, with a model only for the message",
+        "One agent with all three tools and no step limit"
+      ],
+      "answer": 2,
+      "explain": "The steps and their order are known, so code can own them. A model earns its cost only where judgment is needed, here the wording of the message."
+    },
+    {
+      "type": "scq",
+      "stem": "A print shop and a hospital referral desk both want work split across agents. What most changes the design between them?",
+      "options": [
+        "What each one's work needs, like volume or the cost of a stall",
+        "Which model each client already pays for and trusts",
+        "How many agents each client's budget can carry",
+        "Which agent framework each client has read the most about lately"
+      ],
+      "answer": 0,
+      "explain": "The parts are the same. What each must do comes from the client's work, so you find it by asking about the work, not the tech."
+    },
+    {
+      "type": "scq",
+      "stem": "A tax-prep firm's lead hears four PoC ideas: dark mode for the review screen, a weekly summary email, an export to spreadsheets, and a record of which preparer released each held return. The lead says: \"Good, but let's backlog all four.\" Which do you push back on?",
+      "options": [
+        "Dark mode for the review screen, since staff work late in tax season",
+        "The weekly summary email, since partners like a number every Monday",
+        "The spreadsheet export, since staff are sure to ask for it soon",
+        "The release record for held returns, which can't be rebuilt later"
+      ],
+      "answer": 3,
+      "explain": "Dark mode, summaries and exports can wait. A record of who released a hold is governance: the harm happens during the PoC and can't be undone afterward."
+    },
+    {
+      "type": "scq",
+      "stem": "In a LangGraph StateGraph, a node returns {\"route\": \"editorial_review\"}. The state also has sub_id and documents. What happens to those two?",
+      "options": [
+        "They are cleared, because the node didn't return them",
+        "They keep their values; a node returns only what it changes",
+        "The graph stops with an error that names the missing keys",
+        "They are folded into route as extra fields on the next step"
+      ],
+      "answer": 1,
+      "explain": "A node's return is an update to the shared state, not a replacement. Keys it doesn't return stay as they were."
+    },
+    {
+      "type": "scq",
+      "cloud": "aws",
+      "stem": "A made-up moving company wants an assistant for quote requests. Each request must include a pickup date and two addresses, and a model should estimate the load from the customer's free-text list of items. What design fits best?",
+      "options": [
+        "One agent with every tool that decides each step on its own",
+        "A model call checks the fields, then a second one estimates the load",
+        "Code checks the required fields; one model call estimates the load",
+        "A model fine-tuned on past quotes that handles every request"
+      ],
+      "answer": 2,
+      "explain": "Required fields are a fixed rule, so code checks them for free and the same way every time. The model is used where judgment is needed: reading a free-text list. Asking a model to check fields costs a call and can still be wrong."
+    },
+    {
+      "type": "scq",
+      "cloud": "gcp",
+      "stem": "A made-up dental chain's intake has three steps that always run in the same order: check insurance, find a slot, send a confirmation. Only finding a slot needs judgment. How should it be orchestrated?",
+      "options": [
+        "An agent that decides the order of the three steps fresh each time",
+        "Three agents that negotiate the order between themselves",
+        "One long prompt that asks the model to do all three steps",
+        "A fixed sequence in code, with a model only in the slot step"
+      ],
+      "answer": 3,
+      "explain": "When the order never changes, a fixed sequence is cheaper, faster and easier to test than letting a model choose it. Put the model only where judgment is needed."
+    }
   ]
 };
 </script>
@@ -572,11 +504,10 @@ window.QUIZ = {
 <script src="../../assets/js/scrolly.js"></script>
 <script src="../../assets/js/modals.js?v=20260924-w3"></script>
 <script src="../../assets/js/quiz.js?v=20260630-3"></script>
-<script src="../../assets/js/lesson-activities.js?v=20261030-lx2"></script>
 <script src="../../assets/js/interactive.js?v=20261202-retry-temp"></script>
 <script src="../../assets/js/glossary.js?v=20260730-g4"></script>
-<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/codeviewer.js?v=20260925-w4"></script>
+<script src="../../assets/js/usage-notice.js?v=20260805-u1"></script>
 <script src="../../assets/js/learning-chrome.js?v=20260925-s5"></script>
 <script src="../../assets/js/reading-coach.js?v=20260805-r4"></script>
 </body>

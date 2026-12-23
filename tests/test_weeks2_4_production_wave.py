@@ -85,7 +85,9 @@ class WeeksTwoToFourProductionWave(unittest.TestCase):
                 self.assertTrue(any(word in text for word in ("advance", "submit", "complete")))
         d5 = core30.text_of(core30.reading_article(core30.parse(ROOT / "weeks" / "w04" / "w04d5.html")))
         self.assertIn("still solo this week", d5)
-        self.assertIn("do not create a Project 2 team cloud yet", d5)
+        # Dec 22 second pass: the team-cloud warning meant nothing to a learner and was cut;
+        # the page still says teams start in Week 6.
+        self.assertIn("teams start in week 6", d5.lower())
 
     def test_source_gaps_are_restored_on_the_owned_routes(self) -> None:
         expected = {

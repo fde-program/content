@@ -57,9 +57,9 @@
         defense: {
           label: "Agent-architecture defense",
           source: "client-delivery.html · Juniper Vale Week 4",
-          text: "The board saw a nine-agent vendor demo with no budget or failure story, while incident JV-203 shows parallel writers already left 61 claims in conflicting states once.",
-          businessOutcome: "give the board a defensible agent decision priced against the ten-cents-per-claim ceiling",
-          safeStep: "map reads versus writes, keep claim-state writes single-threaded with one owner, and record the flip condition"
+          text: "After the October wind event, adjusters lose half a storm morning chasing customer photos that don't show the damage, and now and then a claim that doesn't add up slips through.",
+          businessOutcome: "get each storm file complete and anything odd flagged before an adjuster opens it, with only an adjuster deciding the claim",
+          safeStep: "keep every rule in plain code, mask each photo before any model sees it, and defend each agent against the simplest version that would fail"
         },
         disputes: {
           label: "Dispute evidence chain",

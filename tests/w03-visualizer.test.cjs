@@ -137,7 +137,8 @@ test("W3VIZ-1: each Week 3 page loads the v18 visualizer through the build, in t
   }
   const build = fs.readFileSync(path.join(NEXT, "tools", "build-lessons.cjs"), "utf8");
   for (const d of DAYS) assert.match(build, new RegExp(`w03d${d}: Object\\.assign\\(\\{[^\\n]*\\n\\s*w3viz: true,`), `w03d${d} turns it on in DAYS`);
-  for (const d of [1, 2]) assert.doesNotMatch(read(`w0${d === 1 ? 2 : 4}d1.html`), /viz\/w3\//, "other weeks don't load it");
+  // Week 4 plays the same visualizer on its own maps (tests/w04-visualizer.test.cjs); Weeks 2 and 5 don't load it
+  for (const f of ["w02d1.html", "w05d1.html"]) assert.doesNotMatch(read(f), /viz\/w3\//, "other weeks don't load it");
 });
 
 test("W3VIZ-2: stage order: every chapter plays its stages in order, each at least 1.2 s, in both views, full and reduced motion", () => {
