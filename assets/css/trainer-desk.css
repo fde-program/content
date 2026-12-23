@@ -317,8 +317,10 @@
 .fp8 .topost { font-size: var(--t-small); font-weight: 600; margin: 10px 0; }
 .fp8 .topost[hidden] { display: none; }
 .fp8 .mg { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.fp8 .mg .out:empty { min-height: 0; margin: 0; }
 .fp8 .mg .btn[hidden] { display: none; }
 .fp8 .conf .warn { margin-top: 6px; color: var(--degraded); }
+.fp8 .mg[data-top] { margin: 0 0 16px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--hairline); }
 .fp8 .mg p { font-size: var(--t-small); margin: 4px 0 10px; }
 .fp8 .rv textarea { width: 100%; box-sizing: border-box; min-height: 5.5rem; font: inherit; font-size: var(--t-small); padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-1); color: var(--text); resize: vertical; }
 .fp8 .rv textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }

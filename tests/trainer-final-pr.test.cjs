@@ -304,6 +304,8 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.match(all[2], /^<p class="need"><b>Approval needed\.<\/b> Ada pushed their update on [^<]+\. This is the final round\.<\/p><p class="round">Round 2 of 2: final PR\. Codex findings are from round 1\.<\/p>/);
   assert.match(all[2], /<p class="hint3" data-hint3 hidden>Requesting changes now would add a third round\.<\/p>/);
   assert.match(all[3], /^<p class="need"><b data-ok>Approved [^<]+, not merged yet\.<\/b><\/p>/);
+  assert.ok(all[3].indexOf('Merge into main') < all[3].indexOf('Send as'), 'approved: merging is what’s left, so it comes first');
+  assert.ok(all[0].indexOf('Merge into main') > all[0].indexOf('Send as'), 'before that, under the form');
   assert.match(gh({ approvedAt: asked, headAt: '2026-12-11T19:30:00Z' }), /not merged yet\.<\/b> Ada pushed again on [^<]+, after you approved\.<\/p>/);
   assert.match(gh({}, { approvedAt: asked }), /^<p class="need"><b data-ok>Approved /, 'an approval just posted here shows before GitHub is read again');
   assert.match(gh({ approvedAt: asked }, { asked: true }), /^<p class="need"><b>Waiting on Ada’s update\./, 'changes just asked for beat an older approval');
@@ -338,6 +340,21 @@ test('AC-FPR-TABS: GitHub approval and Questions are two tabs while it’s open;
   assert.match(left, /value="APPROVE" disabled/);
   assert.doesNotMatch(left, /Merge #/);
   assert.match(html(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) }), st()), /Closed, not merged/);
+});
+
+test('AC-FPR-MERGE: Merge shows once the backend has its merge key, asks first, says what’s still open, and names the commit (Charles, Dec 23)', () => {
+  const d = panel({ merge: { ready: true }, codex: cx() }), stg = T.stageOf(d), st = { comments: [], body: '', event: 'COMMENT' };
+  assert.match(T.mergeHTML(d, stg), /<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #7<\/button><div class="conf" data-mg-confirm hidden>/);
+  assert.match(T.mergeHTML(panel({ merge: { ready: false } }), stg), /Merge #7 on GitHub<\/a>/);
+  assert.equal(T.mergeHTML(panel({ merge: { ready: true }, pr: Object.assign(panel().pr, { state: 'merged' }) }), { done: true }), '');
+  const c = T.mergeConfirm(d, Object.assign({}, st, { comments: [{}] }), stg);
+  assert.match(c, /^<p>Merge #7 into main in fde-program\/ada-fork\? The desk can’t undo it\.<\/p><p class="warn">You haven’t approved it\. Codex has 1 major finding not marked addressed\. 1 comment isn’t posted yet\.<\/p>/);
+  assert.match(c, /data-mg-post>Merge into main<\/button><button type="button" class="btn btn-quiet btn-sm" data-mg-back>Back</);
+  const ok = panel({ merge: { ready: true }, codex: cx({ approvedAt: '2026-12-12T10:00:00Z' }), codexChecks: [{ path: 'src/intake/form.py', line: 40, severity: 'major', status: 'addressed' }] });
+  assert.doesNotMatch(T.mergeConfirm(ok, st, T.stageOf(ok)), /class="warn"/, 'nothing open, no warning');
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /"\/trainer\/learner\/final-pr\/merge" \+ q \+ d\.week, \{ method: "POST", body: JSON\.stringify\(\{ pr: d\.pr\.number, sha: d\.sha \}\) \}/);
+  ['merge_not_configured', 'merge_token_refused', 'merge_not_allowed', 'not_open', 'pr_moved', 'merge_unknown'].forEach((k) => assert.ok(T.MG_FAIL[k], k));
 });
 
 test('AC-FPR-KEEP: a review being written survives a refresh, and is cleared once posted (Charles, Dec 23)', () => {
