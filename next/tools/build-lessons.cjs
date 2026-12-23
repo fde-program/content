@@ -37,11 +37,7 @@ const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mut
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
 const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
-/* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
-const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
-  script: "assets/js/curriculum-week5.js", depthSteps: true });
-/* Week 5 shares one flow, the governed GraphRAG service the week builds; each day opens on its own run. */
-const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
+const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems" });
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
 /* Week 3 gives each day its own short flow on the practice client, Lakeside County Permit Office (made up), from the
@@ -51,15 +47,19 @@ const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit 
 const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
 const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
+/* Week 5 does the same on its practice client, Harrowmere Valley Rail (made up). */
+const SHOP_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Harrowmere repair shop, Day " + n, start: "happy" }];
 /* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
    its two views and the mount. Its stylesheets go before the step diagram's, as in the draft. */
 const W3VIZ_CSS = ["viz-opt-core.css", "viz-opt-a.css", "viz-opt-b.css"];
 const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js"];
 /* Week 4 plays the same visualizer on its own day maps (next/viz/w4/<day>-viz.js) and adds its detail lines
-   (next/viz/w4/w4-viz-detail.js) to Week 3's, before the player reads them. tests/w04-visualizer.test.cjs guards it. */
-const vizScripts = (D, id) => D.week === 4
-  ? ["w4/" + id + "-viz.js"].concat(W3VIZ_JS.map((f) => "w3/" + f)).flatMap((f) => f === "w3/viz-opt-detail.js" ? [f, "w4/w4-viz-detail.js"] : [f])
-  : [id + "-viz.js"].concat(W3VIZ_JS).map((f) => "w3/" + f);
+   (next/viz/w4/w4-viz-detail.js) to Week 3's, before the player reads them. tests/w04-visualizer.test.cjs guards it.
+   Week 5 does the same from next/viz/w5/, and adds its branching view (w5-hops.js) over the player for the chapters
+   that open one hop at a time. tests/w05-visualizer.test.cjs guards it. */
+const vizScripts = (D, id) => D.week === 3 ? [id + "-viz.js"].concat(W3VIZ_JS).map((f) => "w3/" + f)
+  : ["w" + D.week + "/" + id + "-viz.js"].concat(W3VIZ_JS.map((f) => "w3/" + f)).flatMap((f) => f === "w3/viz-opt-detail.js" ? [f, "w" + D.week + "/w" + D.week + "-viz-detail.js"] : [f])
+    .concat(D.week === 5 ? ["w5/w5-hops.js"] : []);
 /* One entry per day. boards: the flow specs for the Flow tab (start: the run a flow opens on; save: the name its last run is saved under, when not "board").
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
@@ -68,7 +68,7 @@ const vizScripts = (D, id) => D.week === 4
    w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
    Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
    (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
-   Week 4 days use it too, with their maps and detail in next/viz/w4/ (vizScripts above).
+   Weeks 4 and 5 use it too, with their maps and detail in next/viz/w4/ and next/viz/w5/ (vizScripts above).
    inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
    the rest stay at the end. Cloud-path questions stay at the end, side by side. */
 const DAYS = {
@@ -151,21 +151,26 @@ const DAYS = {
   w04d5: Object.assign({ week: 4, day: 5, weekday: "Friday", short: "Defend the design, then hand it in",
     w3viz: true, inline: { "test-the-route-not": [0], "a-run-with-no": [1], "defend-the-design": [2], "hand-it-in-and": [3] },
     video: "Multi-Agent Architecture Defense", boards: DAY_FLOW("w04d5", 5),
-    next: { label: "Week 5, Day 1: Property-graph domain model", href: "w05d1.html", note: "Week 5, Monday." } }, WEEK4),
-  w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "Property-graph domain model",
-    video: "Model the Client Domain as a Property Graph", boards: GRAPH_BOARD("model"),
-    next: { label: "Day 2: Governed graph schema", href: "w05d2.html", note: "Week 5, Tuesday." } }, WEEK5),
-  w05d2: Object.assign({ week: 5, day: 2, weekday: "Tuesday", short: "Governed graph schema",
-    video: "Design a Governed Graph Schema and Import", boards: GRAPH_BOARD("import"),
-    next: { label: "Day 3: GraphRAG construction", href: "w05d3.html", note: "Week 5, Wednesday." } }, WEEK5),
-  w05d3: Object.assign({ week: 5, day: 3, weekday: "Wednesday", short: "GraphRAG construction",
-    video: "Construct a Knowledge Graph and Choose a Retriever", boards: GRAPH_BOARD("extract"),
-    next: { label: "Day 4: Production context engineering", href: "w05d4.html", note: "Week 5, Thursday." } }, WEEK5),
-  w05d4: Object.assign({ week: 5, day: 4, weekday: "Thursday", short: "Production context engineering",
-    video: "Engineer Production Context with Graph and Vector Retrieval", boards: GRAPH_BOARD("context"),
-    next: { label: "Day 5: GraphRAG model review", href: "w05d5.html", note: "Week 5, Friday." } }, WEEK5),
-  w05d5: Object.assign({ week: 5, day: 5, weekday: "Friday", short: "GraphRAG model review",
-    video: "Review the Graph Model and Defend the GraphRAG Service", boards: GRAPH_BOARD("review"),
+    next: { label: "Week 5, Day 1: What hangs together, and who needs to know", href: "w05d1.html", note: "Week 5, Monday." } }, WEEK4),
+  w05d1: Object.assign({ week: 5, day: 1, weekday: "Monday", short: "What hangs together, and who needs to know",
+    w3viz: true, inline: { "which-questions-need-a": [0, 1], "tickets-what-to-sign": [2], "your-first-graph": [3] },
+    video: "What hangs together, and who needs to know", boards: SHOP_FLOW("w05d1", 1),
+    next: { label: "Day 2: Model it, then load it twice", href: "w05d2.html", note: "Week 5, Tuesday." } }, WEEK5),
+  w05d2: Object.assign({ week: 5, day: 2, weekday: "Tuesday", short: "Model it, then load it twice",
+    w3viz: true, inline: { "a-model-you-can": [0], "one-id-one-node": [1], "keep-the-gaps-honest": [2], "what-gets-in-and": [3] },
+    video: "Model it, then load it twice", boards: SHOP_FLOW("w05d2", 2),
+    next: { label: "Day 3: Follow every branch, and know where each one ends", href: "w05d3.html", note: "Week 5, Wednesday." } }, WEEK5),
+  w05d3: Object.assign({ week: 5, day: 3, weekday: "Wednesday", short: "Follow every branch, and know where each one ends",
+    w3viz: true, inline: { "search-finds-the-start": [0], "every-branch-and-where": [1], "the-order-comes-from": [2], "what-a-query-costs": [3] },
+    video: "Follow every branch, and know where each one ends", boards: SHOP_FLOW("w05d3", 3),
+    next: { label: "Day 4: What’s allowed, what we did before, and an agent that asks", href: "w05d4.html", note: "Week 5, Thursday." } }, WEEK5),
+  w05d4: Object.assign({ week: 5, day: 4, weekday: "Thursday", short: "What’s allowed, what we did before, and an agent that asks",
+    w3viz: true, inline: { "what-fits-instead-and": [0], "past-repairs-with-the": [1], "the-graph-as-tools": [2], "when-a-model-writes": [3] },
+    video: "What’s allowed, what we did before, and an agent that asks", boards: SHOP_FLOW("w05d4", 4),
+    next: { label: "Day 5: Prove it, defend it, close it out", href: "w05d5.html", note: "Week 5, Friday." } }, WEEK5),
+  w05d5: Object.assign({ week: 5, day: 5, weekday: "Friday", short: "Prove it, defend it, close it out",
+    w3viz: true, inline: { "test-the-whole-answer": [0], "one-set-of-evidence": [1], "a-short-close-out": [2], "look-back-over-five": [3] },
+    video: "Prove it, defend it, close it out", boards: SHOP_FLOW("w05d5", 5),
     next: { label: "Week 6, Day 1: Kafka foundations and event-driven judgement", href: "index.html#week-6", note: "Week 6, Monday. Opens soon on the curriculum page." } }, WEEK5),
 };
 /* The day's concept ids (the source lesson's fde-concepts meta): the end-of-day summary is graded against them. */
@@ -465,6 +470,7 @@ function build(id) {
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
     .replace("@EXTRA_CSS@", (D.w3viz ? W3VIZ_CSS.map((f) => '<link rel="stylesheet" href="viz/w3/' + f + '">\n').join("") : "") +
+      (D.w3viz && D.week === 5 ? '<link rel="stylesheet" href="viz/w5/w5-hops.css">\n' : "") +
       '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
       (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
     .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n' +

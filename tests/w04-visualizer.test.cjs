@@ -134,7 +134,7 @@ test("W4VIZ-1: each Week 4 page loads the Week 3 visualizer with its own map and
   assert.ok(fs.existsSync(path.join(NEXT, "viz", "w4", "w4-viz-detail.js")));
   const build = fs.readFileSync(path.join(NEXT, "tools", "build-lessons.cjs"), "utf8");
   for (const d of DAYS) assert.match(build, new RegExp(`w04d${d}: Object\\.assign\\(\\{[^\\n]*\\n\\s*w3viz: true,`), `w04d${d} turns it on in DAYS`);
-  assert.doesNotMatch(read("w05d1.html"), /viz\/w[34]\//, "Week 5 doesn't load it");
+  assert.doesNotMatch(read("w05d1.html"), /viz\/w4\//, "Week 5 loads its own maps, not Week 4's");
 });
 
 test("W4VIZ-2: stage order: every chapter plays its stages in order, each at least 1.2 s, in both views, full and reduced motion", () => {

@@ -1,0 +1,52 @@
+/* w5-hops.css: the branching view (w5-hops.js) and its list in the lesson text. Live shell tokens only, both themes. */
+.hv { container-type: inline-size; margin: 0 auto; max-width: 58rem; }
+.hv-title { margin: 0 0 10px; font-size: var(--t-small); font-weight: 600; color: var(--text); }
+.hv-stage { position: relative; height: calc(var(--rows, 5) * 82px); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
+.hv-edges { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hv-edges marker path { fill: var(--control-line); }
+.hv-e { fill: none; stroke: var(--control-line); stroke-width: 1.5; transition: opacity var(--dur-ui, 220ms) var(--ease-out); }
+.hv-e[data-fade] { opacity: 0.16; }
+.hv-n { all: unset; box-sizing: border-box; position: absolute; width: 20%; transform: translate(-50%, -50%); cursor: pointer; border-radius: var(--r-ctl); transition: opacity var(--dur-ui, 220ms) var(--ease-out); }
+.hv-n[hidden] { display: none; }
+.hv-n[data-fade] { opacity: 0.32; }
+.hv-n:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hv-box { display: block; min-height: 44px; box-sizing: border-box; padding: 7px 4px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--hairline); font-size: 12.5px; line-height: 1.25; text-align: center; overflow-wrap: break-word; }
+.hv-box b { display: block; font-weight: 600; }
+.hv-sub, .hv-end { display: block; font-size: 11.5px; line-height: 1.3; color: var(--text-muted); }
+.hv-sub:empty, .hv-end:empty { display: none; }
+.hv-n[data-lit] .hv-box { background: var(--accent-wash); }
+.hv-n[data-lit] .hv-box b { color: var(--accent-ink); }
+.hv-n[aria-pressed="true"] .hv-box { box-shadow: inset 0 0 0 2px var(--accent); }
+.hv-n[data-end] .hv-box { background: none; box-shadow: none; outline: 1.5px dashed var(--control-line); outline-offset: -1.5px; }
+.hv-n[data-end] .hv-end { color: var(--fault); font-weight: 600; }
+.hv-dot { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); opacity: 0; pointer-events: none; }
+.hv-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; }
+.hv-bar .btn { min-height: 44px; }
+.hv-bar .btn:disabled { opacity: 0.45; cursor: default; }
+.hv-count { font-size: var(--t-small); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.hv-cap { margin: 12px 0 0; min-height: 3.2em; font-size: var(--t-small); line-height: 1.5; color: var(--text); }
+.hv-hint { color: var(--text-muted); }
+.hv-list { margin: 16px 0 0; }
+.hv-list-h { margin: 0 0 6px; font-size: var(--t-small); font-weight: 600; color: var(--text); }
+.hv-list ol { margin: 0; padding: 0 0 0 1.6em; font-size: var(--t-small); line-height: 1.4; color: var(--text); }
+.hv-list li { padding: 5px 0; }
+.hv-list li b { font-weight: 600; }
+.hv-list li span { display: block; color: var(--text-muted); font-size: var(--t-label); }
+.hv-list li[data-s="off"] b { text-decoration: line-through; font-weight: 400; color: var(--text-muted); }
+.hv-list li[data-s="now"] b { color: var(--accent-ink); }
+@container (min-width: 700px) { .hv[data-list] .hv-body, .hv-body:has(.hv-list:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 20px; } .hv-list { margin: 0; } }
+@container (max-width: 430px) { .hv-stage { height: calc(var(--rows, 5) * 92px); } .hv-n { width: 22%; } .hv-box { padding: 6px 2px; font-size: 11.5px; } .hv-sub, .hv-end { font-size: 11px; } }
+@media (min-width: 1024px) { .hv-long { display: none; } }
+
+/* the same hops as a list in the lesson text. It reads as plain steps with no script at all */
+.w5-hops { list-style: none; margin: 0 0 1.1em; padding: 0; counter-reset: hop; }
+.w5-hops li { counter-increment: hop; margin: 0 0 8px; }
+.w5-hops button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 10px 12px 10px 44px; position: relative; cursor: pointer; border-radius: var(--r-ctl); background: var(--surface-1); }
+.w5-hops button::before { content: counter(hop); position: absolute; left: 12px; top: 10px; width: 22px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.w5-hops button b { display: block; }
+.w5-hops button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.w5-hops button[aria-current] { background: var(--accent-wash); }
+.w5-hops button[aria-current] b, .w5-hops button[aria-current]::before { color: var(--accent-ink); }
+@media (hover: hover) { .w5-hops button:hover { box-shadow: inset 0 0 0 1px var(--hairline); } }
+@media print { .hv-bar { display: none; } .hv-n[data-fade], .hv-e[data-fade] { opacity: 1; } }
