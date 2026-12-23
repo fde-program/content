@@ -91,6 +91,7 @@
     a.className = "topnav lead-nav";
     a.href = href;
     a.textContent = "Client Lead";
+    if (idt.role === "qc") { a.href = href + "#requirements"; a.textContent = "Client brief"; }   // QC reads briefs only
     if (/(^|\/)client-lead\.html$/.test(location.pathname)) a.setAttribute("aria-current", "page");
     center.appendChild(a);
   }
@@ -106,6 +107,9 @@
     const logout = document.createElement("a"); logout.href = "#"; logout.className = "logout"; logout.textContent = "log out";
     b.replaceChildren(dot, name);
     if (idt.role === "trainer") { const role = document.createElement("span"); role.className = "role"; role.textContent = "trainer"; b.appendChild(role); }
+    // A QC auditor's login is view-only, so the badge says so (owner, Dec 18: a QC role that "can see all the
+    // information" without performing actions).
+    if (idt.role === "qc") { const role = document.createElement("span"); role.className = "role"; role.textContent = "QC, view only"; b.appendChild(role); }
     b.append(" ", logout);
     logout.addEventListener("click", e => { e.preventDefault(); clear(); location.reload(); });
   }
@@ -260,7 +264,7 @@
   // Shared AI look + pause notice (every page), then the bell for signed-in people.
   async function initAiAndBell(idt) {
     try { if (!window.FDEAI) await loadScriptOnce(AUTH_BASE + "ai-kit.js", () => !!window.FDEAI); } catch (e) { /* AI notice is optional */ }
-    if (!idt) return;
+    if (!idt || idt.role === "qc") return;   // a QC login has no alerts to show
     try {
       if (!window.FDENotifications) await loadScriptOnce(AUTH_BASE + "notifications.js", () => !!window.FDENotifications);
       window.FDENotifications.init(document);
@@ -282,7 +286,7 @@
       return;
     }
     const idt = get();
-    if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); trainerNav(idt); leadNav(idt); badge(idt); }
+    if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); if (idt.role === "qc") document.body.classList.add("is-qc"); trainerNav(idt); leadNav(idt); badge(idt); }
     if (idt && idt.role === "learner") {
       loadScriptOnce(AUTH_BASE + "privacy-notice.js", () => !!window.FDEPrivacyNotice)
         .then(() => window.FDEPrivacyNotice.check())

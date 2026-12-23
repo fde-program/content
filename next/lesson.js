@@ -481,7 +481,7 @@
   function runUrl() { return String(window.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function sendPart(leaving) {
     clearTimeout(partTimer); partTimer = 0;
-    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function") return;
+    if (!DP || !cores.length || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
     var body = JSON.stringify(dayPart());
     if (body === partSent) return;
     var tok = "";
@@ -499,8 +499,10 @@
      so a practice login, a failure or a sign-out leaves it to try on the next lesson open. The server adds
      positions to what it keeps and never lowers a day, so a repeat send changes nothing. */
   var copyBusy = false;
+  // A QC auditor's login is view-only and never counted as a learner, so its reading isn't sent.
+  function qcLogin() { try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   function copyEarlierDays() {
-    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function") return;
+    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function" || qcLogin()) return;
     var tok = "";
     try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
     if (!tok || !DP.copyPending(F.readStore(), DAY)) return;
@@ -1053,6 +1055,8 @@
   // A day can carry more than one flow (Week 1 Day 2 has two). The reader switches between them above the steps.
   var BOARDS = L.boards || [{ spec: "./board/specs/w01d1-agent-session.js" }];
   var boardIdx = Math.max(0, Math.min(BOARDS.length - 1, +(ls().boardIdx || 0)));
+  // Where the last run is saved: st.board, or the flow's own name (save), so a day given a new flow keeps the old flow's run.
+  function runKey() { return BOARDS[boardIdx].save || "board"; }
   var boardPick = document.getElementById("board-pick");
   function markBoardPick() {
     if (!boardPick) return;
@@ -1088,7 +1092,7 @@
     Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
         SPEC = m[1].default;
-        var saved = ls().board;                          // read before mount: mounting reports its first run, which is saved
+        var saved = ls()[runKey()];                      // read before mount: mounting reports its first run, which is saved
         // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
         if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
@@ -1132,7 +1136,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st.board = { s: info.scenario, v: info.variant, p: 1 }; });
+    setLs(function (st) { st[runKey()] = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +

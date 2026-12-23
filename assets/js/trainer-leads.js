@@ -7,6 +7,11 @@
    desk. fde-backend PR 53 sends messageCounts and flags instead of messages; with an
    older backend that still sends messages, only their week, channel, sender, status
    and flag are read here, never a subject or body.
+   One exception, trainer-only (Charles, Dec 15: "I can't see the actual question or what
+   happened"; his yes to bending Counts only like the Dec 9 interview review sheet): an open
+   escalation has a "Show the message" button. Nothing is fetched or shown until it is pressed;
+   then fde-backend GET /trainer/leads/escalation?id= sends the flagged message, a few before it
+   and the lead's reply after it, for trainers of that cohort only.
    Everything the lead or a learner wrote that is shown (scope change and sign-off
    summaries, the lead's words) is set with textContent, never as markup. */
 (function (root) {
@@ -160,13 +165,69 @@
     var n = d && typeof d.ticketReviews === "number" ? d.ticketReviews : 0;
     var v = n === 1 ? "1 verdict" : n + " verdicts";
     if (d && d.held) return lead + "'s reply was held for review, so the learner gets no message. " + v + " saved.";
-    return v + " saved. " + lead + "'s reply lands like an email, in 30 to 60 minutes.";
+    return v + " saved. " + lead + "'s reply lands like an email, within about 30 minutes.";
   }
 
   async function call(api, path, body) {
     try {
       return await api(path, body ? { method: "POST", body: JSON.stringify(body) } : undefined);
     } catch (e) { return { ok: false, status: 0, data: null }; }
+  }
+
+  /* ---- the messages behind one escalation, trainer-only, on press ----
+     fde-backend GET /trainer/leads/escalation?id= (src/leads/index.js trainerMessage): context
+     {flagged, before[], after[]}, each {at, channel, from: learner|lead|system, who, flag, held,
+     subject, body, cut}. Shown oldest first, the flagged one marked. Text is set with textContent.
+     The first press loads; later presses hide and show what was loaded. */
+  function escMessageRow(doc, m, learnerName, flagged) {
+    var li = el(doc, "li", flagged ? "tl-esc-flagged" : "");
+    var who = m.from === "learner" ? learnerName : (m.from === "system" ? "System" : str(m.who || "The lead", 80));
+    var meta = el(doc, "p", "tl-esc-meta");
+    if (flagged) meta.appendChild(el(doc, "b", "", "Flagged "));
+    meta.appendChild(doc.createTextNode(who + (m.channel === "email" ? " by email" : " in chat") + (when(m.at) ? ", " + when(m.at) : "") + (m.held ? " (held, not sent)" : "")));
+    li.appendChild(meta);
+    if (m.subject) li.appendChild(el(doc, "p", "tl-esc-subject", str(m.subject, 300)));
+    li.appendChild(el(doc, "p", "tl-esc-body", str(m.body, 4000) + (m.cut ? " …" : "")));
+    return li;
+  }
+  function renderEscalation(doc, box, ctx, learnerName) {
+    box.textContent = "";
+    box.appendChild(el(doc, "p", "dk-privacy", "Only trainers see this. " + learnerName + " isn't told you opened it."));
+    if (!ctx || !ctx.flagged && !(ctx.before && ctx.before.length)) {
+      box.appendChild(el(doc, "p", "muted", "No message is saved with this alert. The learner pressed the button without one, or the message is gone."));
+      return;
+    }
+    var ul = el(doc, "ul", "tl-esc-list");
+    var ok = function (m) { return m && typeof m === "object"; };
+    (Array.isArray(ctx.before) ? ctx.before : []).filter(ok).forEach(function (m) { ul.appendChild(escMessageRow(doc, m, learnerName, false)); });
+    if (ok(ctx.flagged)) ul.appendChild(escMessageRow(doc, ctx.flagged, learnerName, true));
+    (Array.isArray(ctx.after) ? ctx.after : []).filter(ok).forEach(function (m) { ul.appendChild(escMessageRow(doc, m, learnerName, false)); });
+    box.appendChild(ul);
+  }
+  async function escalationMessages(doc, api, escId, learnerName, button, box) {
+    if (box.getAttribute("data-loaded") === "1") {
+      var open = box.hasAttribute("hidden");
+      if (open) box.removeAttribute("hidden"); else box.setAttribute("hidden", "");
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      button.textContent = open ? "Hide the message" : "Show the message";
+      return;
+    }
+    button.disabled = true;
+    box.textContent = "";
+    box.appendChild(el(doc, "p", "muted", "Loading the message…"));
+    box.removeAttribute("hidden");
+    var res = await call(api, "/trainer/leads/escalation?id=" + encodeURIComponent(escId));
+    button.disabled = false;
+    if (!res.ok) {
+      box.textContent = "";
+      box.appendChild(el(doc, "p", "ei-bad", res.status === 404 ? "This alert isn't in a cohort you train, or it's gone." : failWord(res, "Couldn't load the message. Try again.")));
+      button.setAttribute("aria-expanded", "true");
+      return;
+    }
+    renderEscalation(doc, box, res.data && res.data.context, learnerName);
+    box.setAttribute("data-loaded", "1");
+    button.setAttribute("aria-expanded", "true");
+    button.textContent = "Hide the message";
   }
 
   /* ---- desk summary: open scope changes, open escalations, unread markers ---- */
@@ -272,7 +333,7 @@
 
       /* head: Client lead · Dana, and the week the counts are for */
       var top = el(doc, "div", "wl-top");
-      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? " · " + leadName(c.week) : "")));
+      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? ", " + leadName(c.week) : "")));
       if (c.week) top.appendChild(pill("Week " + c.week, "data-s", "submitted"));
       blk.appendChild(top);
 
@@ -323,7 +384,8 @@
       blk.appendChild(rr);
       }
 
-      /* open escalations: the reason and the system's own line, never a message */
+      /* open escalations: the reason and the system's own line; the messages behind it only
+         after the trainer presses "Show the message" (escalationMessages below) */
       var openEsc = escs.filter(function (e) { return e && e.status === "open"; });
       if (openEsc.length) {
         h4(blk, "Asked for a trainer (" + openEsc.length + ")");
@@ -337,9 +399,22 @@
           p.appendChild(doc.createTextNode(" Week " + str(e.week, 4) + "."));
           a.appendChild(p);
           if (e.detail) a.appendChild(el(doc, "p", "muted", str(e.detail, 800)));
+          var acts = el(doc, "div", "row-acts");
+          var showBtn = btn(null, "Show the message");
+          var shown = el(doc, "div", "tl-esc");
+          shown.setAttribute("hidden", "");
+          if (HEX.test(String(e.esc_id || ""))) {
+            var escId = "tl-esc-" + e.esc_id;
+            shown.id = escId;
+            showBtn.setAttribute("aria-controls", escId);
+            showBtn.setAttribute("aria-expanded", "false");
+            showBtn.addEventListener("click", function () { return escalationMessages(doc, api, e.esc_id, name, showBtn, shown); });
+            acts.appendChild(showBtn);
+          }
           var b = btn(null, "Mark handled");
           b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", b); });
-          a.appendChild(b);
+          acts.appendChild(b);
+          a.append(acts, shown);
         });
         blk.appendChild(ue);
       }
@@ -561,7 +636,7 @@
         var ban = res.data.banner || {}, closed = Array.isArray(res.data.closed) ? res.data.closed.length : 0;
         var total = closed + (Array.isArray(res.data.open) ? res.data.open.length : 0);
         var ended = ban.expiresAt && Number(ban.expiresAt) <= Date.now();
-        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + " · closed by " + closed + " of " + total;
+        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + ". Closed by " + closed + " of " + total;
         if (!ended) endButton(li, b.id);
       }
     }

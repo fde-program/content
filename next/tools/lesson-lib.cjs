@@ -12,11 +12,32 @@ const vm = require("vm");
 /* ---------- a small HTML parser: enough for our own lesson pages ---------- */
 const VOID = new Set(["area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const RAW = new Set(["script", "style"]);
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+// Named entities the lesson sources use. A name missing here stays as text, gets escaped again where it is
+// written, and the reader sees "&rsquo;" (Dec 17, Week 3 Day 1 title). entityLeaks below fails the build on that.
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0",
+  rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", mdash: "\u2014", ndash: "\u2013",
+  hellip: "\u2026", middot: "\u00b7", times: "\u00d7", rarr: "\u2192", larr: "\u2190", deg: "\u00b0" };
 const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) =>
   e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e.toLowerCase()] ?? m));
 const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const escAttr = (s) => escText(s).replace(/"/g, "&quot;");
+
+// Entity text a reader would see literally: "&amp;rsquo;" in text or in an attribute shown as text, or
+// "&amp;amp;rsquo;" in data-q / data-a, which demos.js inserts as HTML. Scripts, styles and code samples
+// (pre, code) are skipped, since a code sample may show an entity on purpose.
+const ESCAPED_ENTITY = /&amp;(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi;
+function entityLeaks(html) {
+  const out = [];
+  const body = String(html).replace(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>|<pre\b[\s\S]*?<\/pre\b[^>]*>|<code\b[\s\S]*?<\/code\b[^>]*>/gi, (m) => m.replace(/[^\n]/g, " "));
+  const lines = body.split("\n");
+  lines.forEach((line, i) => {
+    const asHtml = [];
+    const rest = line.replace(/\sdata-[qa]="[^"]*"/g, (m) => { asHtml.push(m); return ""; });
+    for (const a of asHtml) for (const m of a.matchAll(/&amp;amp;(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi)) out.push({ line: i + 1, text: m[0] });
+    for (const m of rest.matchAll(ESCAPED_ENTITY)) out.push({ line: i + 1, text: m[0] });
+  });
+  return out;
+}
 
 function parse(html) {
   const root = { tag: "#root", attrs: {}, children: [] };
@@ -318,6 +339,7 @@ function readLesson(html, from, current, opts) {
 
   // reading order: part briefs and steps, as they come
   const seq = [];
+  let last = null;
   (function walk(n, inOpt) {
     for (const c of n.children || []) {
       if (!c.tag) continue;
@@ -327,6 +349,13 @@ function readLesson(html, from, current, opts) {
         continue;
       }
       // Week 3 on: a section.source-bridge is a short required brief between steps (a comparison, a lab, a milestone)
+      // Week 3 on: the learner's own-project step (section.project-last) comes after the day's checks, as the last step
+      if (c.tag === "section" && has(c, "project-last")) {
+        const h = first(c, (x) => x.tag === "h2");
+        last = { h: h ? clean(h.children, ctx) : "Now on your project", fig: (+(c.attrs["data-diagram"] || 0)) + "." + (+(c.attrs["data-step"] || 0)),
+          html: clean(c.children.filter((x) => x !== h && !(x.tag && has(x, "tag"))), ctx) };
+        continue;
+      }
       if (c.tag === "section" && has(c, "source-bridge")) {
         const h = first(c, (x) => x.tag === "h2");
         const tagEl = first(c, (x) => has(x, "tag"));
@@ -384,11 +413,36 @@ function readLesson(html, from, current, opts) {
     progress = { label: lead ? textOf(lead).replace(/\s+/g, " ").replace(/\.\s*$/, "").trim() : "Project",
       html: "<p>" + clean(pctx.children.filter((x) => x !== lead), ctx) + "</p>" };
   }
+  // A one-day note from the trainer (aside.day-note in the lede, led by a <b> label), shown on the start card above the project line
+  const dn = first(main, (x) => has(x, "day-note"));
+  const dnB = dn && first(dn, (x) => x.tag === "b");
+  const dayNote = dn ? { label: dnB ? textOf(dnB).replace(/\s+/g, " ").trim() : "Today", html: clean(dn.children.filter((x) => x !== dnB), ctx) } : null;
   const closures = all(main, (x) => has(x, "project-closure")).map((c) => {
     const h = first(c, (x) => x.tag === "h2");
     return { h: h ? clean(h.children, ctx) : "Milestone", html: clean(c.children.filter((x) => x !== h), ctx) };
   });
 
+  // Week 3 on: a note for one cohort only (aside.cohort-note[data-cohort-note], hidden until next/cohort-note.js shows it)
+  const cn = first(main, (x) => x.tag === "aside" && has(x, "cohort-note") && /^[0-9A-Za-z-]{1,20}$/.test(x.attrs["data-cohort-note"] || ""));
+  const cohortNote = cn ? '<aside class="cohort-note" data-cohort-note="' + escAttr(cn.attrs["data-cohort-note"]) + '" hidden>' + clean(cn.children, ctx) + "</aside>" : "";
+  // Week 3 on: the day's cloud cert step (section.cert-step): a short intro, then one block per cloud
+  // (div[data-cert-cloud]) naming the exam task, today's link to it, the exam-style check (data-q, a cloud question of
+  // window.QUIZ) and what today didn't teach (p.cert-gap)
+  const cs = first(main, (x) => x.tag === "section" && has(x, "cert-step"));
+  let cert = null;
+  if (cs) {
+    const h = first(cs, (x) => x.tag === "h2");
+    const panes = all(cs, (x) => /^(aws|gcp)$/.test(x.attrs["data-cert-cloud"] || ""));
+    cert = { h: h ? clean(h.children, ctx) : "Your cloud cert",
+      intro: clean(cs.children.filter((x) => x.tag === "p"), ctx),
+      panes: panes.map((p) => {
+        const ph = first(p, (x) => x.tag === "h3"), tg = ph && first(ph, (x) => has(x, "cloud-tag"));
+        const gap = first(p, (x) => has(x, "cert-gap"));
+        return { cloud: p.attrs["data-cert-cloud"], q: +p.attrs["data-q"], tag: tg ? textOf(tg).trim() : p.attrs["data-cert-cloud"].toUpperCase(),
+          h: ph ? clean(ph.children.filter((x) => x !== tg), ctx) : "", intro: clean(p.children.filter((x) => x.tag === "p" && x !== gap), ctx),
+          gap: gap ? "<p>" + clean(gap.children, ctx) + "</p>" : "" };
+      }) };
+  }
   let diagrams = runData(html, "DIAGRAMS", html);
   if (!diagrams) { const one = runData(html, "DIAGRAM", html); diagrams = one ? [one] : (opts.diagrams || []); }
   return {
@@ -399,7 +453,7 @@ function readLesson(html, from, current, opts) {
     seq,
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
-    deepDives, progress, closures,
+    deepDives, progress, dayNote, closures, last, cohortNote, cert,
     quiz: runData(html, "QUIZ", html) || opts.quiz || null,
     sources: sources(html, from),
     diagrams: diagrams.filter((d) => !/check your understanding/i.test(d.title || "")),
@@ -584,4 +638,4 @@ function oneClick(html) {
   return serialize(root);
 }
 
-module.exports = { isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+module.exports = { entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

@@ -3,7 +3,7 @@
    (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
    This file adds what those scripts leave to the page:
    - the avatar menu in the new top bar: who is signed in, today's AI use for learners (ai-ring.js: a ring around the
-     avatar and the exact share in the menu), Your progress, Your fork, Your cloud, Send feedback, Log out
+     avatar and the exact share in the menu), Your progress, Your fork, Your cloud, Model key, Send feedback, Log out
      (the notifications bell beside it comes from assets/js/notifications.js) (auth.js skips its own badge on pages marked fde-shell=next),
    - a Trainer desk link for trainers,
    - the server's day progress mirrored into the shell's day states, so the hub and search show it.
@@ -77,7 +77,7 @@
     s.onload = function () { paintAvatars(seed); };
     document.head.appendChild(s);
   }
-  // "Your fork" (fork-link.js) and "Your cloud" (cloud-pick.js) load on first use; the client lead page loads fork-link.js itself.
+  // "Your fork" (fork-link.js), "Your cloud" (cloud-pick.js) and "Model key" (model-key.js) load on first use; the client lead page loads fork-link.js itself.
   function lazyOpen(file, attr, ready, api) {
     if (window[api]) { window[api].open(); return; }
     if (!SELF) return;
@@ -95,6 +95,7 @@
   }
   function openFork() { lazyOpen("fork-link.js", "data-fork-link", "fde-fork-ready", "FDE_FORK"); }
   function openCloud() { lazyOpen("cloud-pick.js", "data-cloud-pick", "fde-cloud-ready", "FDE_CLOUD"); }
+  function openModelKey() { lazyOpen("model-key.js", "data-model-key-js", "fde-model-key-ready", "FDE_MODEL_KEY"); }
   // The AI ring (ai-ring.js) loads once, from next to this script, for learners only.
   function loadAiRing(btn, row) {
     if (window.FDE_AI_RING) { window.FDE_AI_RING.mount(btn, row); return; }
@@ -168,6 +169,14 @@
       cloud.appendChild(el("span", "d", "AWS or Google Cloud"));
       cloud.addEventListener("click", function () { setOpen(false); openCloud(); });
       menu.appendChild(cloud);
+      // "Model key" (model-key.js): the short-lived key a learner's own code uses for the gateway (Week 2 on), in a dialog
+      // on any page; model-key.html shows the same cards as a page.
+      var mkey = el("button", "nm-item av-key");
+      mkey.type = "button";
+      mkey.appendChild(el("b", null, "Model key"));
+      mkey.appendChild(el("span", "d", "For your own apps' AI calls"));
+      mkey.addEventListener("click", function () { setOpen(false); openModelKey(); });
+      menu.appendChild(mkey);
     }
     var fb = el("button", "nm-item av-fb");
     fb.type = "button";

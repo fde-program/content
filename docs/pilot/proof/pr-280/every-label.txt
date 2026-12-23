@@ -1,0 +1,22 @@
+45 pages
+NOT RENDERED .dk-wl
+.ask-ctx-k (4): Delivers | When | Sample context file: context/w01d1.md | Later this week, titles only
+.demo-k (21): Try it Temperature, and how the next token is picked | Spot the problem | Predict Make your call before you read on | Try it Cost per call, per day and per month | Try it Retry with backoff and jitter | Practice Read the provider’s answer
+.mindset-k (6): FDE mindset | Today, Monday, Dec 14 | Project 1 · solo insurance brownfield | Serves your project | Project 1 · solo · insurance brownfield | Project 1 closes here · solo · insurance brownfield
+.part-k (1): Part 2
+.nw-sh (2): Ask the brief | Coming up
+.nw-kick (1): AI news brief · Nov 23 to 29
+.nw-lk (1): Top story
+.nw-dm (2): Jan | Feb
+.nw-team summary span (1): For the course team
+NOT RENDERED .tr-field label
+NOT RENDERED .tr-result .lbl
+NOT RENDERED .rep-sec h3
+.rag-chunk-h (2): Chunk 1 · ~40 tok | Chunk 2 · ~35 tok
+.rag-col-h (5): Dense only | BM25 only | Hybrid (½+½) | Fused top 6 (before) | After cross-encoder
+NOT RENDERED .ragas-col-h
+.faith-h (2): Answer | Retrieved context
+.rag-keep (2): In top-5 | Cut
+.rag-tag (2): Right match | Gold
+.sd-title (11): Two-project arc with the Week 6 handover boundary | Orchestration · who decides who works next | One agent run · schema → checkpoint → resume | Multi-agent · three stacks, one axis | Multi-agent operating envelope | Architecture defense · boundary to readout
+.wt-count (2): Tour, 1 of 5 | Tour, 1 of 7

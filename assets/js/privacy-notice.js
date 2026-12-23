@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 
-  var NOTICE_VERSION = "2026-12-09";
+  var NOTICE_VERSION = "2026-12-15";
   var OK_KEY = "fde_privacy_ok";
   var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
   var BASE = document.currentScript && document.currentScript.src
@@ -26,7 +26,9 @@
     ["How long", "the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time."],
     ["After deletion", "the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
-    ["AI providers", "your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    ["AI providers", "your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your trainers and the program owner may also read your chats and these logs to improve the lessons, prompts and the site. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
+    ["Your app's AI calls", "when your own app calls a model with your gateway key, the FDE program's gateway sends it to Amazon Bedrock after the same text removal, and logs the text your app sent and the reply in Langfuse under your coded id."],
+    ["Flags", "the site flags messages that look like prompt injection or an attempt to break the site or a client lead, and your trainers can see those flags and read the flagged message."],
     ["Other services", "Cloudflare runs the site's backend and stores your data. Resend sends your sign-in emails. GitHub hosts your fork. In the Week 2 retrieval demos, Cloudflare turns your question into numbers and Chroma Cloud searches the course index with them."],
     // PENDING: once Codex's "improve the model" setting is off for platform-triggered
     // reviews, add that here (and in next/privacy.html).

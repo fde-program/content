@@ -10,6 +10,19 @@
    shared with Day 1. What a day adds is listed in DAYS below; the shared visual templates it uses are listed in
    next/viz/registry.json. Day 1 keeps its own builder (build-w01d1.cjs) because its window figure is hand-made. */
 "use strict";
+
+// Plain text of a heading for the stepper label: drops everything between < and >, and any stray bracket.
+// Callers decode it (lib.decode), because it is escaped again where it is written (lib.escText): an entity left
+// in it would show as text, such as "The week&rsquo;s tech" (Dec 17).
+function tagFree(s) {
+  let out = "", inTag = false;
+  for (const ch of String(s)) {
+    if (ch === "<") inTag = true;
+    else if (ch === ">") inTag = false;
+    else if (!inTag) out += ch;
+  }
+  return out;
+}
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -31,16 +44,25 @@ const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & 
 const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
 const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
-/* Week 3 shares one flow too: the Loss Desk's single agent, built up over the week; each day opens on its own run. */
-const AGENT_BOARD = (start) => [{ spec: "w03-single-agent.js", name: "The single agent", start }];
+/* Week 3 gives each day its own short flow on the practice client, Lakeside County Permit Office (made up), from the
+   approved draft v18. save: these pages opened the week's one flow until Dec 22, and learners' last run on it is in their
+   browser as st.board. The day flows keep their run under st.dayFlow, so that saved run is never overwritten. */
+const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit desk, Day " + n, start: "happy", save: "dayFlow" }];
 const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
 /* Week 4 shares one flow, the claims triage flow split into agents; each day opens on its own run. */
 const TEAM_BOARD = (start) => [{ spec: "w04-multi-agent-triage.js", name: "The multi-agent triage flow", start }];
-/* One entry per day. boards: the flow specs for the Flow tab (start: the run a shared flow opens on).
+/* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
+   its two views and the mount. Its stylesheets go before the step diagram's, as in the draft. */
+const W3VIZ_CSS = ["viz-opt-core.css", "viz-opt-a.css", "viz-opt-b.css"];
+const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js"];
+/* One entry per day. boards: the flow specs for the Flow tab (start: the run a flow opens on; save: the name its last run is saved under, when not "board").
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
    fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
+   w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
+   Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
+   (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
    inline: check questions (by index) that sit right after the chapter they test (by the chapter's id), as Day 1 does;
    the rest stay at the end. Cloud-path questions stay at the end, side by side. */
 const DAYS = {
@@ -83,27 +105,26 @@ const DAYS = {
   w02d5: Object.assign({ week: 2, day: 5, weekday: "Friday", short: "The RAG eval harness, end to end",
     fig: true, inline: { "embeddings-go-into-an": [3], "the-cross-encoder-pays": [0], "four-metrics-score-what": [2] },
     video: "RAG Eval Harness + End-to-End", boards: RAG_BOARD("harness"),
-    next: { label: "Week 3, Day 1: Agent architectures & the ReAct loop", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
-  w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "Agent architectures & the ReAct loop",
-    fig: true, inline: { "the-thought-action-observation": [1], "workflows-vs-agents-and": [2], "tool-use-is-a": [0] },
-    video: "Agent Architectures & the ReAct Loop", boards: AGENT_BOARD("loop"),
-    next: { label: "Day 2: Tools & MCP", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
-  w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Tools & MCP",
-    fig: true, inline: { "host-client-server-and": [0], "two-kinds-of-error": [1], "a-tool-is-arbitrary": [2] },
-    video: "Tools & MCP", boards: AGENT_BOARD("tools"),
-    // the policy lab is read whole: its Python sample comes over as the lab chapter's code sample (rewritten day)
-    next: { label: "Day 3: The agent framework landscape", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
-  w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "The agent framework landscape",
-    fig: true, inline: { "openai-agents-sdk-five": [2], "handoffs-are-just-tool": [1], "microsoft-agent-framework-autogen": [0] },
-    video: "The Agent Framework Landscape", boards: AGENT_BOARD("framework"),
-    next: { label: "Day 4: Agent memory", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
-  w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Agent memory",
-    fig: true, inline: { "working-memory-is-bounded": [0], "long-term-memory-lives": [1], "the-memory-store-namespaces": [2] },
-    video: "Agent Memory", boards: AGENT_BOARD("memory"),
-    next: { label: "Day 5: Building a production single agent", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
-  w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Building a production single agent",
-    fig: true, inline: { "an-agent-is-a": [0], "built-in-middleware-for": [1], "response-format-folds-structure": [2] },
-    video: "Building a Production Single Agent", boards: AGENT_BOARD("prod"),
+    next: { label: "Week 3, Day 1: The week's tech, and what a client changes", href: "w03d1.html", note: "Week 3, Monday." } }, WEEK2),
+  w03d1: Object.assign({ week: 3, day: 1, weekday: "Monday", short: "The week's tech, and what a client changes",
+    w3viz: true, inline: { "the-weeks-tech-on": [0], "tickets-what-to-sign": [2], "your-first-agent-and": [1, 3] },
+    video: "Agent Architectures & the ReAct Loop", boards: W3_DAY_FLOW("w03d1", 1),
+    next: { label: "Day 2: Read tools you can trust", href: "w03d2.html", note: "Week 3, Tuesday." } }, WEEK3),
+  w03d2: Object.assign({ week: 3, day: 2, weekday: "Tuesday", short: "Read tools you can trust",
+    w3viz: true, inline: { "what-the-business-needs": [0], "check-the-input-and": [1], "when-a-check-says": [2], "instructions-hidden-in-data": [3] },
+    video: "Tools & MCP", boards: W3_DAY_FLOW("w03d2", 2),
+    next: { label: "Day 3: Nothing is written without a person", href: "w03d3.html", note: "Week 3, Wednesday." } }, WEEK3),
+  w03d3: Object.assign({ week: 3, day: 3, weekday: "Wednesday", short: "Nothing is written without a person",
+    w3viz: true, inline: { "what-the-approval-has": [0], "the-pause-approve-edit": [1], "a-pause-that-survives": [2], "one-booking-permission-first": [3] },
+    video: "The Agent Framework Landscape", boards: W3_DAY_FLOW("w03d3", 3),
+    next: { label: "Day 4: Remember the conversation, admit the gaps", href: "w03d4.html", note: "Week 3, Thursday." } }, WEEK3),
+  w03d4: Object.assign({ week: 3, day: 4, weekday: "Thursday", short: "Remember the conversation, admit the gaps",
+    w3viz: true, inline: { "two-kinds-of-memory": [0], "what-memory-may-keep": [1], "testing-memory-the-store": [3], "gaps-in-the-data": [2] },
+    video: "Agent Memory", boards: W3_DAY_FLOW("w03d4", 4),
+    next: { label: "Day 5: Show it works, then hand it in", href: "w03d5.html", note: "Week 3, Friday." } }, WEEK3),
+  w03d5: Object.assign({ week: 3, day: 5, weekday: "Friday", short: "Show it works, then hand it in",
+    w3viz: true, inline: { "your-tickets-as-tests": [0], "testing-the-approval-the": [1], "a-small-evaluation-and": [2], "review-readout-and-where": [3] },
+    video: "Building a Production Single Agent", boards: W3_DAY_FLOW("w03d5", 5),
     next: { label: "Week 4, Day 1: Multi-agent orchestration patterns", href: "w04d1.html", note: "Week 4, Monday." } }, WEEK3),
   w04d1: Object.assign({ week: 4, day: 1, weekday: "Monday", short: "Multi-agent orchestration patterns",
     video: "Multi-Agent Orchestration Patterns", boards: TEAM_BOARD("handoff"),
@@ -177,10 +198,17 @@ function loadSpec(file) {
   return ctx.module.exports;
 }
 
+/* how to use the flow, above its steps. A day flow has two levels, named in its runs ("Simple: ", "Advanced, optional: "),
+   and the board shows one card per run, so the sentence names both levels and says which one to start with. */
+const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && spec.scenarios.some((s) => /^Advanced, optional: /.test(s.name));
+const flowHow = (specs) => specs.every((b) => hasLevels(b.data))
+  ? "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows what happens when something goes wrong. Pick one on the flow, then step through it."
+  : "Pick a run in the flow, then step through it:";
+
 /* a check question, as Day 1 writes them; the matching wording is general here */
-function questionHtml(q, i) {
+function questionHtml(q, i, label) {
   const qid = "q" + i;
-  const num = '<span class="q-n">Quick check, not graded</span>';
+  const num = '<span class="q-n">' + (label || "Quick check, not graded") + "</span>";
   const fb = '<div class="fb" aria-live="polite"></div>';
   const t = lib.escText;
   if (q.type === "scq" || q.type === "tf" || q.type === "mcq") {
@@ -267,6 +295,7 @@ function build(id) {
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
     '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
     '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+    (R.dayNote ? '<aside class="mindset day-note" role="note"><p class="mindset-k">' + lib.escText(R.dayNote.label) + "</p>" + R.dayNote.html + "</aside>" : "") +
     (R.progress ? '<aside class="mindset"><p class="mindset-k">' + lib.escText(R.progress.label) + "</p>" + R.progress.html + "</aside>" : "") +
     "</div>" + introFigure + "</div>" +
     '<div class="launch"><h2 id="start-h" class="step-h">' + launch.h + '</h2>' + (launch.none ? "" : '<p class="step-sub">Start here, before the Core 30 path.</p>') +
@@ -316,7 +345,7 @@ function build(id) {
       html += '<section class="step core bridge" id="' + bid + '" data-zone="window" data-fig="' + (prev ? prev.part + "." + prev.step : "0.0") + '" data-core="' + pathN + '" data-path aria-labelledby="' + bid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>' + lib.escText(s.tag || "Brief") + ', <span class="num">about ' + mins + " min</span></p>" +
         '<h2 id="' + bid + '-h" class="step-h">' + s.h + '</h2><div class="prose">' + body + "</div></section>";
-      items.push({ href: "#" + bid, t: s.h.replace(/<[^>]+>/g, ""), m: mins + " min" });
+      items.push({ href: "#" + bid, t: lib.decode(tagFree(s.h)), m: mins + " min" });
       continue;
     }
     const sid = uid(slug(s.h));
@@ -329,7 +358,7 @@ function build(id) {
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
         '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + checksAfter(sid) + "</section>";
-      items.push({ href: "#" + sid, t: s.h.replace(/<[^>]+>/g, ""), m: total + " min" });
+      items.push({ href: "#" + sid, t: lib.decode(tagFree(s.h)), m: total + " min" });
       partBrief = ""; partWords = 0;
     } else {
       html = lib.addDeepDive(html, { id: sid, fig: fig, title: s.h, mins: mins, body: s.html, kind: s.extra ? "Reference" : "Go deeper" });
@@ -352,7 +381,7 @@ function build(id) {
   const boardN = pathN + 1;
   html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
     '<h2 id="board-h" class="step-h">' + lib.escText(specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system") + "</h2>" +
-    '<p class="step-sub">The day&rsquo;s idea as a workflow. Pick a run in the flow, then step through it: each step below lights up its block.</p>' + picker +
+    '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => hasLevels(b.data)) ? " Each" : " each") + ' step below lights up its block.</p>' + picker +
     '<div class="board-slot" id="board-slot"></div>' +
     '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' + legend + "</section>";
   items.push({ href: "#board", t: specs.length > 1 ? "Two working systems" : "As a working system", m: "Play it", n: boardN });
@@ -362,16 +391,37 @@ function build(id) {
   // The last chapter is checks, notes and sources. Goals, the deliverable and Finish (the day summary) live in the
   // Notes panel beside it (Charles, Dec 3, 5:36 PM); the grid below shows only without JavaScript and in print.
   const finishT = R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
+  // Week 3 on: the cloud cert step takes its cloud's exam-style check; the rest of the checks keep their place
+  const placed = new Set(inlineQs);
+  let certHtml = "";
+  if (R.cert) {
+    for (const p of R.cert.panes) {
+      const q = R.quiz.questions[p.q];
+      if (!q || q.cloud !== p.cloud) throw new Error(id + ": the " + p.cloud + " cert step names check " + p.q + ", which is not a " + p.cloud + " question");
+      placed.add(p.q);
+    }
+    certHtml = '<h3 class="sub-h">' + R.cert.h + "</h3>" + R.cert.intro + '<div class="cloudpath">' + R.cert.panes.map((p) =>
+      '<section class="cloud-pane" data-cloud="' + p.cloud + '"><h3 class="cloud-h"><span class="cloud-tag">' + lib.escText(p.tag) + "</span>" + p.h + "</h3>" +
+      p.intro + questionHtml(R.quiz.questions[p.q], p.q, "Exam-style check, not graded") + p.gap + "</section>").join("") + "</div>";
+  }
+  const rest = R.quiz.questions.some((q, k) => !placed.has(k));
+  const nextLink = '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a>";
   html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
     '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
-    '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, inlineQs) +
+    (rest || !R.cert ? '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, placed) : "") + certHtml +
     '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
     '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
     R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
     (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
     (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-    '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a></section>";
+    (R.last ? "" : nextLink) + "</section>";
   items.push({ href: "#finish", t: finishT, m: "Wrap up", n: boardN + 1 });
+  // Week 3 on: the learner's own project comes last, and the Next link moves into it
+  if (R.last) {
+    html += '<section class="step core" id="project" data-zone="window" data-fig="' + R.last.fig + '" data-core="' + (boardN + 2) + '" data-path aria-labelledby="project-h">' +
+      '<p class="step-kicker"><i aria-hidden="true"></i>Your project, last step</p><h2 id="project-h" class="step-h">' + R.last.h + '</h2><div class="prose">' + R.last.html + "</div>" + nextLink + "</section>";
+    items.push({ href: "#project", t: lib.decode(tagFree(R.last.h)), m: "Your client", n: boardN + 2 });
+  }
 
   const stepper = "<ol>" + items.map((it) =>
     '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '"><span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
@@ -381,7 +431,7 @@ function build(id) {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
     phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
     viz: "diagram", diagrams, links: {}, atlas: {}, fig: D.fig ? id : undefined,
-    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {})),
+    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {}, b.save ? { save: b.save } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
     goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
@@ -403,9 +453,12 @@ function build(id) {
     .replace("@DESCRIPTION@", () => lib.escAttr(R.title + ": Week " + D.week + ", Day " + D.day + " of the FDE program."))
     .split("@DAY_ID@").join(id)
     .replace("@FOOTER_DAY@", "Week " + D.week + " Day " + D.day)
-    .replace("@EXTRA_CSS@", '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
+    .replace("@EXTRA_CSS@", (D.w3viz ? W3VIZ_CSS.map((f) => '<link rel="stylesheet" href="viz/w3/' + f + '">\n').join("") : "") +
+      '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="viz/cloudpath.css">' + (D.rag ? '\n<link rel="stylesheet" href="viz/rag.css">' : "") +
       (D.fig ? '\n<link rel="stylesheet" href="viz/figkit.css">' : ""))
-    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
+    .replace("@EXTRA_JS@", '<script src="viz/stepdiagram.js"></script>\n' +
+      (D.w3viz ? [id + "-viz.js"].concat(W3VIZ_JS).map((f) => '<script src="viz/w3/' + f + '"></script>\n').join("") : "") +
+      '<script src="viz/cloudpath.js"></script>' + (D.rag ? '\n<script src="viz/rag.js"></script>' : "") +
       (D.fig ? '\n<script src="viz/figkit.js"></script>\n<script src="viz/figs/' + id + '.js"></script>' : ""))
     .split("@HUB@#week-1").join(LINKS.hub + "#week-" + D.week)
     .split("@HUB@").join(LINKS.hub)
@@ -419,10 +472,15 @@ function build(id) {
     .replace("@CLIENT_ASK@", () => clientAsk(D.week))
     .replace("@VIDEO_DIALOG@\n", () => video)
     .replace("@VIDEO_KEY@", () => BASE ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
-    .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "");
+    .replace("@VIDEO_SCRIPT@", () => BASE ? '<script src="dayvideo.js"></script>\n' : "")
+    // Week 3 on: a note for one cohort sits under the lede, and cohort-note.js shows it to that cohort only
+    .replace("    </header>\n\n    <nav class=\"stepper\"", () => "    </header>\n" + (R.cohortNote ? "    " + R.cohortNote + "\n" : "") + "\n    <nav class=\"stepper\"")
+    .replace('<script src="open-weeks.js"></script>\n', () => '<script src="open-weeks.js"></script>\n' + (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : ""));
   const data = "/* Generated by next/tools/build-lessons.cjs from " + src + ". Do not edit by hand. */\n" +
     "window.LESSON = " + JSON.stringify(LESSON).replace(/</g, "\\u003c") + ";\n" +
     "window.QUIZ = " + JSON.stringify(R.quiz).replace(/</g, "\\u003c") + ";\n";
+  const leaks = lib.entityLeaks(page);
+  if (leaks.length) throw new Error(id + ": entity text would show on the page, line " + leaks.map((l) => l.line + " " + l.text).join(", "));
   return { ["next/" + id + ".html"]: page, ["next/" + id + "-data.js"]: data };
 }
 

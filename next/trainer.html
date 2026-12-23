@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="../assets/css/trainer-desk.css">
 <link rel="stylesheet" href="trainer.css">
+<link rel="stylesheet" href="trainer-facts.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -38,7 +39,7 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap">
-    <div id="tr-app" tabindex="-1"><div class="dk-head"><div><h1 class="dk-h">Trainer desk</h1></div></div></div>
+    <div id="tr-app" tabindex="-1"><div class="page-head is-work"><div><h1>Trainer desk</h1></div></div></div>
     <noscript>
       <section class="tr-denied" role="status" aria-labelledby="trainer-js-title">
         <h2 id="trainer-js-title">JavaScript is required for the private trainer dashboard</h2>
@@ -61,6 +62,9 @@
 <script src="../assets/js/trainer-ui.js"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
+<script src="../assets/js/trainer-facts.js"></script>
+<script src="model-key.js"></script>
+<script src="code-colors.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
 <script src="day-part-core.js"></script>
 <script src="day-parts.js"></script>
@@ -105,7 +109,7 @@
     opts = opts || {};
     let h = "";
     if (opts.all) h += '<option value="__all"' + (selected === "__all" ? " selected" : "") + ">All cohorts</option>";
-    if (opts.none) h += '<option value=""' + (!selected ? " selected" : "") + ">— none (UAT) —</option>";
+    if (opts.none) h += '<option value=""' + (!selected ? " selected" : "") + ">None (UAT)</option>";
     h += COHORTS.map(c => '<option value="' + esc(c.slug) + '"' + (c.slug === selected ? " selected" : "") + ">" + esc(c.label || c.slug) + "</option>").join("");
     if (opts.uat) h += '<option value="UAT"' + (selected === "UAT" ? " selected" : "") + ">UAT (unassigned)</option>";
     return h;
@@ -124,10 +128,12 @@
   function renderApp() {
     app.innerHTML =
       '<div class="tr-app">' +
-        '<section class="tr-desk" id="tr-desk" aria-labelledby="dk-title"><div class="dk-head"><div><h1 class="dk-h" id="dk-title">Trainer desk</h1></div></div><p class="tr-msg">Loading the pace map…</p></section>' +
-        '<div class="tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
+        '<section class="tr-desk" id="tr-desk" aria-labelledby="dk-title"><div class="page-head is-work"><div><h1 id="dk-title">Trainer desk</h1></div></div><p class="tr-msg">Loading the pace map…</p></section>' +
+        '<div class="tabrow tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
           '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
           '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
+          '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">AI</button>' +
+          '<button class="tr-tab" id="tab-facts" role="tab" aria-selected="false" aria-controls="panel-facts" data-tab="facts" tabindex="-1" type="button">Working assumptions <span class="num tab-n" id="tab-facts-n"></span></button>' +
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
         '</div>' +
         // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
@@ -152,12 +158,23 @@
             '<p id="ov-msg" class="empty">Loading…</p>' +
           '</div>' +
           '<p class="privacy">Hidden learners keep their login and all their work. Only the desk stops listing them.</p>' +
-          // AI use today (trainer-additions.html section 1), drawn by assets/js/trainer-ai-use.js. The weekly
-          // report moved into the learner panel's Overview tab (section 5), so the learner picker is gone.
-          '<div class="card" id="ai-card"><h2 class="sub-h">AI use today</h2><p class="muted">Loading…</p></div>' +
+          // AI use today moved to the AI tab (desk-ai-tab draft, approved Dec 15). The weekly report is in the learner
+          // panel's Overview tab (trainer-additions.html section 5).
           // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
+        '</div>' +
+        // ----- AI panel (fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on
+        // the training desk to represent each of the learners on a graph plus their other information for AI usage.
+        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The chart and
+        // Today are drawn by assets/js/trainer-ai-use.js; Your model key is next/model-key.js, the same cards learners use,
+        // where a key shows once and is then hidden for good. Counts, dollars, flags and key dates only. -----
+        '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
+          '<div class="card ai-viz" id="ai-chart"><h2 class="sub-h">AI use, last 7 days</h2><p class="muted">Loading…</p></div>' +
+          '<div class="card" id="ai-card"><h2 class="sub-h">Today</h2><p class="muted">Loading…</p></div>' +
+          '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
+            '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
+          '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
         '</div>' +
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
@@ -166,7 +183,7 @@
           // The table follows the header's cohort; trainer logins always show.
           '<div class="rtools">' +
           '<div class="filt" role="search" aria-label="Filter logins">' +
-            '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="trainer">Trainer</option></select></label>' +
+            '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC, view only</option><option value="trainer">Trainer</option></select></label>' +
             '<label class="fl">Last active<select id="lgf-act"><option value="any">Any time</option><option value="quiet">Not in the last 60 days</option></select></label>' +
             '<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden</label>' +
             '<span class="filt-n" id="lg-count" role="status"></span>' +
@@ -185,7 +202,7 @@
             '<div class="dk-dlg-top"><h2 id="lg-add-h">Add a login</h2></div>' +
               '<div class="form">' +
                 '<label class="fl">Name<input id="f-name" type="text" autocomplete="off" spellcheck="false"></label>' +
-                '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
+                '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="qc">QC auditor (view only, not counted as a learner)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
                 '<div class="addco"><label class="fl">Cohort<select id="f-cohort"></select></label>' +
                   '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="f" aria-expanded="false" aria-label="Add a new cohort">+</button></div>' +
                 '<div class="addco" id="f-newco" hidden><label class="fl">New cohort number<input id="f-newco-num" type="text" placeholder="Like 2491" autocomplete="off" spellcheck="false"></label>' +
@@ -234,6 +251,11 @@
               '<p class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></p>' +
             '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
           '</div></dialog>' +
+        '</div>' +
+        // ----- Working assumptions (cohort fact log; draft approved Dec 15, fde-program/cohort-fact-log/draft/working-assumptions.html).
+        // assets/js/trainer-facts.js draws it from GET /trainer/leads/facts; tier 3 shows as the count on the tab. -----
+        '<div class="tr-tabpanel" id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden>' +
+          '<div id="facts-root"></div>' +
         '</div>' +
         // ----- Admin panel (mockup sec-owner, owners only) -----
         '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
@@ -306,6 +328,7 @@
 
   // ---- trainer desk (assets/js/trainer-desk.js): board with Needs you marks, learner dialog ----
   let OV_TODAY = "";
+  let OV_LOAD = "loading"; // the roster read: loading, ready or error
   function showTab(name, target) {
     const tab = document.getElementById("tab-" + name);
     if (tab) window.FDETrainerUI.activateTab(app, tab, false);
@@ -351,7 +374,7 @@
     });
   }
   function deskUpdate() {
-    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY });
+    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY, load: OV_LOAD });
     if (window.FDETrainerDayUse) window.FDETrainerDayUse.render();
   }
 
@@ -396,12 +419,12 @@
     const rows = COHORTS.map(c => {
       const n = people(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "";
       const when = start ? (start <= today ? "started " : "starts ") + shortDate(start) : "no start date yet";
-      return '<li><span><b>' + esc(c.label || c.slug) + '</b> <span class="muted">· ' + n + (n === 1 ? " learner" : " learners") + " · " + esc(when) + '</span></span>' +
+      return '<li><span><b>' + esc(c.label || c.slug) + '</b> <span class="muted">' + n + (n === 1 ? " learner" : " learners") + ", " + esc(when) + '</span></span>' +
         '<span class="row-acts" style="margin:0">' + (c.zoom ? '<span class="wst" data-on="on">Zoom set</span>' : '<span class="wst" data-on="watch">No Zoom link</span>') +
         (YOU.owner ? '<button type="button" class="btn btn-quiet btn-sm" data-cohort-rm="' + esc(c.slug) + '" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">Remove</button>' : "") + '</span></li>';
     });
     const uat = OV_COUNTS ? (OV_COUNTS.UAT || 0) : OV_LEARNERS.filter(l => l.cohort === "UAT").length;
-    if (uat) rows.push('<li><span><b>UAT</b> <span class="muted">· ' + uat + (uat === 1 ? " login" : " logins") + ' · not in a cohort</span></span><span></span></li>');
+    if (uat) rows.push('<li><span><b>UAT</b> <span class="muted">' + uat + (uat === 1 ? " login" : " logins") + ', not in a cohort</span></span><span></span></li>');
     el.innerHTML = rows.length ? rows.join("") : '<li><span class="muted">No cohorts yet.' + (YOU.owner ? " Add one below." : "") + "</span></li>";
     el.querySelectorAll("[data-cohort-rm]").forEach(b =>
       b.addEventListener("click", () => deleteCohort(b.getAttribute("data-cohort-rm"))));
@@ -456,13 +479,15 @@
     const msg = document.getElementById("ov-msg");
     const tbl = document.getElementById("ov-tbl");
     msg.style.display = ""; msg.textContent = "Loading…"; tbl.style.display = "none";
+    OV_LOAD = "loading";
     // The desk's cohort (newest started one by default): the Worker reads only those learners.
     const want = deskCohort(), seq = ++OV_SEQ;
     try {
       const r = await fetch(RUN + "/trainer/overview" + (want && want !== "__all" ? "?cohort=" + encodeURIComponent(want) : ""), { headers: authHeaders() });
       const data = await r.json();
       if (seq !== OV_SEQ) return;
-      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; reload the page to try again."; return; }
+      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; reload the page to try again."; ovFailed(); return; }
+      OV_LOAD = "ready";
       OV_LEARNERS = data.learners || [];
       OV_SCOPE = data.cohort || "__all"; // an older Worker ignores ?cohort= and sends everyone
       OV_COUNTS = data.counts && typeof data.counts === "object" ? data.counts : null;
@@ -474,10 +499,18 @@
       renderCohortList(); // learner counts per cohort
       mountAiCard();
       mountDayUseCard();
+      mountFacts();
     } catch (e) {
       if (seq !== OV_SEQ) return;
       msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
+      ovFailed();
     }
+  }
+  // The board and the day card say the read failed, not "no learners" or "Loading…".
+  function ovFailed() {
+    OV_LOAD = "error";
+    deskUpdate();
+    if (!DU_MOUNTED) { const p = document.querySelector("#du-card .muted"); if (p) p.textContent = "This couldn’t be loaded. Reload the page to try again."; }
   }
 
   // Client work column: each learner's dev-to-main PR for this week and last (GET /trainer/final-prs,
@@ -551,7 +584,7 @@
       // Weekly interview cadence (Feature 1). Practice identities are never nagged.
       const weekly = l.role === "practice" ? '<span class="muted">—</span>' : (l.weeklyInterviewDone ? '<b>Done</b>' : '<span class="muted">Not yet</span>');
       const na = '<span class="muted">—</span>';
-      const under = [many ? l.cohort : "", l.role === "learner" ? "" : l.role, HIDDEN.has(l.id) ? "hidden" : ""].filter(Boolean).join(" · ");
+      const under = [many ? l.cohort : "", l.role === "learner" ? "" : l.role, HIDDEN.has(l.id) ? "hidden" : ""].filter(Boolean).join(", ");
       return '<tr><th scope="row"><button type="button" class="linkish rname" data-open="' + esc(l.id) + '">' + esc(l.name) + '</button>' + (under ? '<span class="rco">' + esc(under) + '</span>' : "") + '</th>' +
         '<td>' + (i ? i.ticks : na) + '</td>' +
         '<td>' + (i ? '<span class="tr-pace" data-tone="' + esc(i.pace.tone) + '">' + esc(i.pace.w) + '</span>' : na) + '</td>' +
@@ -580,11 +613,32 @@
     const el = document.getElementById("ai-card");
     if (!el || !window.FDETrainerAI || AI_MOUNTED) return;
     AI_MOUNTED = true;
-    window.FDETrainerAI.mountRoster(el, {
+    const opts = {
       api: deskApi,
       cohort: deskCohort,
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "ai"); }
-    });
+    };
+    window.FDETrainerAI.mountRoster(el, opts);
+    const chart = document.getElementById("ai-chart");
+    if (chart && window.FDETrainerAI.mountChart) window.FDETrainerAI.mountChart(chart, opts);
+    // The chart needs its width, so it draws again when the AI tab opens.
+    const tab = document.getElementById("tab-ai");
+    if (tab) tab.addEventListener("click", () => { if (window.FDETrainerAI.drawChart) window.FDETrainerAI.drawChart(); });
+    // Your model key: the same cards learners see (next/model-key.js), for this trainer's own key.
+    const mk = document.getElementById("mk-root");
+    if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);
+  }
+  // Working assumptions (cohort fact log): mounted with the desk so tier 3's count shows on the tab before it is opened;
+  // a cohort change draws it again for that cohort, and opening the tab fetches the newest.
+  let FACTS_MOUNTED = false;
+  function mountFacts() {
+    const el = document.getElementById("facts-root");
+    if (!el || !window.FDETrainerFacts) return;
+    if (FACTS_MOUNTED) { window.FDETrainerFacts.rerender(); return; }
+    FACTS_MOUNTED = true;
+    window.FDETrainerFacts.mount(el, { api: deskApi, cohort: deskCohort });
+    const tab = document.getElementById("tab-facts");
+    if (tab) tab.addEventListener("click", () => window.FDETrainerFacts.refresh());
   }
   let DU_MOUNTED = false;
   function mountDayUseCard() {
@@ -745,7 +799,7 @@
       const isTrainer = l.role === "trainer";
       // Access opens the learner panel on its Access tab: new code, revoke, move cohort, hide, saved points.
       const mayOpen = l.id !== YOU.id && (!isTrainer || YOU.owner);
-      const roleWord = esc(l.role) + (l.owner ? " · owner" : "") + (HIDDEN.has(l.id) ? " · hidden" : "");
+      const roleWord = esc(l.role === "qc" ? "QC" : String(l.role || "").charAt(0).toUpperCase() + String(l.role || "").slice(1)) + (l.owner ? ", owner" : "") + (HIDDEN.has(l.id) ? ", hidden" : "");
       const under = isTrainer ? esc((l.cohorts || []).join(", ") || "no cohorts") : (want === "__all" ? esc(cohortName(l.cohort)) : "");
       const last = isTrainer ? '<span class="muted">—</span>' : esc(lastSeen(seen(l.id)));
       return '<tr><th scope="row">' + esc(l.name) + (under ? '<span class="rco">' + under + '</span>' : "") + '</th>' +
@@ -797,7 +851,7 @@
     if (!list.length) { msg.style.display = ""; msg.textContent = "Nothing revoked."; ul.innerHTML = ""; return; }
     msg.style.display = "none";
     ul.innerHTML = list.map(l =>
-      '<li><span><b>' + esc(l.name) + '</b> <span class="muted">' + esc(l.role) + (l.revokedAt ? ' · ' + esc(String(l.revokedAt).slice(0, 10)) : '') + '</span></span>' +
+      '<li><span><b>' + esc(l.name) + '</b> <span class="muted">' + esc(l.role) + (l.revokedAt ? ', ' + esc(String(l.revokedAt).slice(0, 10)) : '') + '</span></span>' +
       '<button type="button" class="btn btn-outline btn-sm" data-restore="' + esc(l.id) + '">Restore</button></li>').join("");
     ul.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => restore(b.getAttribute("data-restore"), b)));
   }
@@ -942,7 +996,7 @@
       if (!data.entries.length) { el.textContent = "No changes logged yet."; return; }
       el.innerHTML = data.entries.map(e =>
         '<li><span class="muted">' + esc((e.at || "").slice(0, 16).replace("T", " ")) + ' UTC</span><span><b>' + esc(e.actorName || e.actorId) + '</b> ' + esc(e.action) +
-        (e.targetName ? ' · ' + esc(e.targetName) : '') + (e.cohort ? ' · cohort ' + esc(e.cohort) : '') + '</span></li>').join("");
+        (e.targetName ? ', ' + esc(e.targetName) : '') + (e.cohort ? ', cohort ' + esc(e.cohort) : '') + '</span></li>').join("");
     } catch (e) { el.textContent = "Roster service is temporarily unavailable."; }
   }
 

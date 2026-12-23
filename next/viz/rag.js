@@ -77,7 +77,7 @@
         const chunks = strat === 0 ? splitFixed(doc, size, ov) : splitRecursive(doc, size, ov);
         box.innerHTML = chunks.map((c, i) =>
           `<div class="rag-chunk rag-c${i % 6}">` +
-          `<span class="rag-chunk-h">chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
+          `<span class="rag-chunk-h">Chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
           `<div>${esc(c)}</div></div>`).join("");
         // what overlap costs: characters stored more than once.
         const stored = chunks.reduce((s, c) => s + c.length, 0);
@@ -129,7 +129,7 @@
         const gap = ranked[pos].s - ranked.find(x => x.n !== match).s;
         out.innerHTML = ranked.map((x, i) =>
           `<div class="rag-row${x.n === match ? " gold" : ""}"><span class="rag-score">${x.s.toFixed(3)}</span>` +
-          `<span class="rag-doc">${i + 1}. ${esc(x.n)}${x.n === match ? ' <span class="rag-tag">right match</span>' : ""}</span></div>`).join("") +
+          `<span class="rag-doc">${i + 1}. ${esc(x.n)}${x.n === match ? ' <span class="rag-tag">Right match</span>' : ""}</span></div>`).join("") +
           `<p class="rag-foot">` + (pos === 0 && gap >= 0.2
             ? `<span class="ok">Clear margin.</span> The right match leads the best wrong phrase by <b>${gap.toFixed(3)}</b>.`
             : pos === 0 && gap > 0.02
@@ -207,7 +207,7 @@
       const chip = (d, score, extra) =>
         `<div class="rag-row${d.id === sc.gold ? " gold" : ""}">` +
         `<span class="rag-score">${score.toFixed(2)}</span>` +
-        `<span class="rag-doc">${esc(d.t)}${d.id === sc.gold ? ' <span class="rag-tag">gold</span>' : ""}</span>${extra || ""}</div>`;
+        `<span class="rag-doc">${esc(d.t)}${d.id === sc.gold ? ' <span class="rag-tag">Gold</span>' : ""}</span>${extra || ""}</div>`;
       const queryTabs = (label) => `<div class="rag-tabs" role="group" aria-label="${label}">` +
         [["exact", "Exact words"], ["para", "Reworded"]].map(([k, l], i) =>
           `<button type="button" class="chip rag-tab${i === 0 ? " on" : ""}" aria-pressed="${i === 0}" data-q="${k}">${l}</button>`).join("") + `</div>`;
@@ -302,8 +302,8 @@
         body.innerHTML = ranked.slice(0, 6).map((d, i) =>
           `<div class="rag-row${d.id === sc.gold ? " gold" : ""}${i < shortlist ? " kept" : " cut"}">` +
           `<span class="rag-score">${d.dense.toFixed(2)}</span>` +
-          `<span class="rag-doc">${esc(d.t)}${d.id === sc.gold ? ' <span class="rag-tag">gold</span>' : ""}</span>` +
-          `<span class="rag-keep">${i < shortlist ? "in top-" + shortlist : "cut"}</span></div>`).join("") +
+          `<span class="rag-doc">${esc(d.t)}${d.id === sc.gold ? ' <span class="rag-tag">Gold</span>' : ""}</span>` +
+          `<span class="rag-keep">${i < shortlist ? "In top-" + shortlist : "Cut"}</span></div>`).join("") +
           `<p class="rag-foot">${goldPos < shortlist
             ? `✓ The <b>gold</b> chunk ranked #${goldPos + 1} — it survived the wide net, so the re-ranker still has a shot at it. The bi-encoder's only job is <b>recall</b>: get the answer into the shortlist cheaply.`
             : `⚠ The <b>gold</b> chunk ranked #${goldPos + 1}, below the top-${shortlist} cutoff. If it doesn't make the shortlist, no re-ranker downstream can save it — a recall failure that caps the whole pipeline.`}</p>`;

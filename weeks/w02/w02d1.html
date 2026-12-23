@@ -46,6 +46,7 @@
         <strong>chunking</strong>, the craft of cutting documents into pieces small enough to retrieve and large enough
         to mean something. The live diagram builds a real RAG pipeline stage by stage, from raw corpus to a grounded
         answer.</p>
+        <aside class="callout mindset day-note" aria-label="Today's plan"><b>Today, Monday, Dec 14</b><p>Spend this afternoon learning the week: read today's lesson, get to know what the client needs, and plan your tickets and how you'll build them. The model gateway goes live Tuesday, Dec 15. That's when you start building and running code through it, with a key from Model key in your account menu.</p></aside>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Project 1 · solo insurance brownfield</b><p>Advance: inventory the synthetic policy documents, label every assumption, and commit a retrieval-vs-fine-tuning decision plus chunking baseline.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Choose retrieval, fine-tuning, both, or neither for the synthetic corpus; then name the load, split, embed, and index evidence.</p><details><summary>Check your reasoning</summary><p>Changing facts favor retrieval; behavior/style may favor fine-tuning; a corpus that fits the window may need neither. Label assumptions.</p></details></section></noscript>
@@ -249,12 +250,12 @@
           <li><a href="https://arxiv.org/abs/2005.11401" target="_blank" rel="noopener">Lewis et al.: Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks</a>: the original RAG paper: parametric + non-parametric memory, "more specific, diverse and factual" output.</li>
           <li><a href="https://www.glean.com/blog/retrieval-augemented-generation-vs-fine-tuning" target="_blank" rel="noopener">Glean: RAG vs fine-tuning: complete guide</a>: when to retrieve, when to fine-tune, and why mature systems layer both.</li>
           <li><a href="https://www.anthropic.com/news/contextual-retrieval" target="_blank" rel="noopener">Anthropic: Contextual Retrieval</a>: the &lt;200K-token skip-RAG rule, and the 35% / 49% / 67% failure-reduction numbers.</li>
-          <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain: Splitting recursively</a>: <code>RecursiveCharacterTextSplitter</code> separator order and chunk-overlap guidance.</li>
+          <li><a href="https://docs.langchain.com/oss/python/integrations/splitters/recursive_text_splitter" target="_blank" rel="noopener">LangChain: Splitting recursively</a>: <code>RecursiveCharacterTextSplitter</code> separator order and the <code>chunk_overlap</code> setting. The 10 to 20% starting range is common practice, not a figure from this page.</li>
           <li><a href="https://www.ibm.com/think/tutorials/chunking-strategies-for-rag-with-langchain-watsonx-ai" target="_blank" rel="noopener">IBM: Chunking strategies for RAG</a>: fixed-size vs recursive vs semantic, and how to choose.</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2</a>: the 1024/512/256 dimension options.</li>
           <li><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-titan-embed-text.html" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2 request parameters</a>: the <code>normalize</code> flag, which defaults to true.</li>
           <li><a href="https://aws.amazon.com/about-aws/whats-new/2024/04/amazon-titan-text-embeddings-v2-amazon-bedrock" target="_blank" rel="noopener">AWS: Titan Text Embeddings V2 launch announcement</a>: the Matryoshka accuracy retention (512 ≈ 99%, 256 ≈ 97% of 1,024-dim accuracy).</li>
-          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: README (v0.8.7)</a>: HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
+          <li><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">pgvector: README (v1.0.0)</a>: HNSW vs IVFFlat, the index DDL, and the distance operators.</li>
           <li><a href="https://docs.trychroma.com/docs/embeddings/embedding-functions" target="_blank" rel="noopener">Chroma: Embedding Functions</a>: collection-attached embedders and the all-MiniLM-L6-v2 default.</li>
         </ul>
       </section>
@@ -441,13 +442,17 @@ window.QUIZ = {
   <div class="modal-card code-modal">
     <button class="modal-close" type="button" aria-label="Close">✕</button>
     <h2>Production code: the ingestion pipeline</h2>
-    <p class="cv-cap">How W2&#x27;s load -&gt; chunk -&gt; Titan embed -&gt; index pipeline lands in real code. Build-time, run once per corpus, separate from query time. Auth is a Bedrock API key (bearer token) -- no IAM roles.</p>
+    <p class="cv-cap">How W2&#x27;s load -&gt; chunk -&gt; Titan embed -&gt; index pipeline lands in real code. Build-time, run once per corpus, separate from query time. Auth is your FDE gateway key, sent as a bearer token to the program&#x27;s gateway -- no AWS keys of your own.</p>
     <div class="cv" data-file="ingest.py" data-lang="python"><pre class="cv-raw"># Build-time ingestion: load -&gt; chunk -&gt; Titan embed -&gt; index into pgvector.
-# Auth: Bedrock API key in AWS_BEARER_TOKEN_BEDROCK (boto3 reads it; no IAM role).
-import json, boto3
+# Auth: your FDE gateway key (fdeg_...) in AWS_BEARER_TOKEN_BEDROCK; boto3 sends it
+# as a bearer token. The gateway passes the call to Titan V2 on the program&#x27;s account.
+import json, os, boto3
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-bedrock = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;)
+bedrock = boto3.client(
+    &quot;bedrock-runtime&quot;, region_name=&quot;us-east-1&quot;,
+    endpoint_url=os.environ[&quot;FDE_GATEWAY_BASE_URL&quot;] + &quot;/bedrock&quot;,  # the FDE gateway
+)
 splitter = RecursiveCharacterTextSplitter(
     chunk_size=500,      # upper bound per chunk, in characters (len)
     chunk_overlap=75,    # 15% -- rescues facts split across a boundary

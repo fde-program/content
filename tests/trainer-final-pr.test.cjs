@@ -30,8 +30,10 @@ const cx = (over) => Object.assign({ status: 'reviewed', counts: { major: 1, min
 
 test('AC-FPR-1: draft 8 top line and left column: files to read open in place, with tickets, line counts and GitHub', () => {
   const h = T.blockHTML(panel(), 2);
-  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'one line on top, no week picker or PR title row');
-  assert.doesNotMatch(h, /<select|fp-wk|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
+  // The week switch sits above the top line since Charles asked for it on Dec 21 ("a previous and current week
+  // type ordeal"); draft 8's one top line and no select menu stay as they were (AC-FPR-WEEKS).
+  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-weeks switcher" role="group" aria-label="Week to review">[^]*?<\/div><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'the week switch, then one line on top, no PR title row');
+  assert.doesNotMatch(h, /<select|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
   assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Files to review<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><p class="dk-muted fr-pick">Sonnet picked 1 of the 3 changed files\. The other 2 are under Also changed\.<\/p><ul class="files">/, 'Sonnet picked 1 of 3: the heading and one line say so (Charles, Dec 9)');
   assert.match(h, /<li class="fr" data-i="0"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py" title="src\/intake\/form\.py">src\/intake\/form\.py<\/button><span class="fr-done" hidden>Reviewed<\/span><span class="fr-tk">Ticket 1, 2<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py" target="_blank" rel="noopener" aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg/);
   assert.match(h, /aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg[^]*?<\/a><\/div><p class="fr-why">Week 1: intake form<\/p><div class="fv"/, "Sonnet's reason sits under the file name");
@@ -67,10 +69,10 @@ test('AC-FPR-3: the roster cell reads the dev-to-main PR and opens Client work',
   assert.equal(await FP.load(api, 'c1', 2), true);
   assert.deepEqual(calls.sort(), ['/trainer/final-prs?cohort=c1&week=1', '/trainer/final-prs?cohort=c1&week=2']);
   const a = FP.cellHTML({ id: 'a' }, 2);
-  assert.match(a, /data-open="a" data-tab="work"><span class="wst" data-s="merged">W1 · Merged<\/span><\/button><span class="was">#7, 2 PRs into dev<\/span>/, 'last week until this week is in');
+  assert.match(a, /data-open="a" data-tab="work"><span class="wst" data-s="merged">W1: Merged<\/span><\/button><span class="was">#7, 2 PRs into dev<\/span>/, 'last week until this week is in');
   const b = FP.cellHTML({ id: 'b' }, 2);
-  assert.match(b, /data-s="open">W2 · Open<.*#9, 1 other PR into main not counted, 3 PRs into dev/);
-  assert.match(FP.cellHTML({ id: 'zz' }, 2), /data-s="missing">W1 · No dev to main PR</);
+  assert.match(b, /data-s="open">W2: Open<.*#9, 1 other PR into main not counted, 3 PRs into dev/);
+  assert.match(FP.cellHTML({ id: 'zz' }, 2), /data-s="missing">W1: No dev to main PR</);
   const bad = () => Promise.reject(new Error('offline'));
   assert.equal(await FP.load(bad, 'c2', 2), false, 'a dropped connection is not a crash');
 });
@@ -146,7 +148,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
     '.fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }',
     '.fp8 .cmt { justify-self: start; position: relative; font-family: var(--font-body); font-size: var(--t-label); line-height: 1.4; white-space: normal; margin: 2px 12px 4px 5em; padding: 5px 60px 5px 10px; background: var(--surface-2); border-radius: 8px; max-width: 44rem; }',
     '.fp8 .addc { visibility: hidden;', 'background: #0969da;', '.fp8 .addc { background: #4493f8; }',
-    '.fp8 .tks[data-focus] > li:not([data-on]) { opacity: 0.38; }',
+    '.fp8 .tks[data-focus] > li[data-on] { background: var(--accent-wash); border-radius: var(--r-ctl); }',
     '.fp8 .pop { display: none; position: absolute; top: 100%; left: -8px; z-index: 5; width: 22rem;',
     '.fp8 .fnd li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; }', // draft 8 has 8px; 16px fits the Codex check marks (Charles, Dec 10 8:04 PM)
     '.fp8 .need b { color: var(--degraded); }', '.fp8 .gauge .gd[data-down] { color: var(--fault); }',
@@ -182,7 +184,7 @@ test('AC-FPR-7: draft 8 right column: tickets signed off, scores, Codex beside y
   assert.match(h, /<span class="dk-muted">2 tickets<\/span><\/div><ul class="tks"><li data-tone="healthy" data-n="1"><div class="tk-s"><span class="tkn" aria-label="Ticket 1">1<\/span><span class="tkt">Validate &lt;policy&gt; number<\/span><span class="pace" data-tone="healthy">Signed off<\/span><\/div><\/li>/);
   assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
   const js = read('assets/js/trainer-final-pr.js');
-  assert.match(js, /tks\.setAttribute\("data-focus", ""\)/, 'the open file lights its tickets and dims the rest');
+  assert.match(js, /tks\.setAttribute\("data-focus", ""\)/, 'the open file lights its tickets, and the rest stay readable');
 });
 
 test('AC-FPR-8: your review: line comments in the code, the list, checks before posting, and errors in plain words', () => {
@@ -286,7 +288,7 @@ test('AC-FPR-RUN: the review moves through draft 8’s three views: form, waitin
   assert.deepEqual(T.stageOf(d2), { view: 'form', final: true, pushedAt: '2026-12-11T19:30:00Z' });
   const st = T.draftFor('ada', 2, 'b'.repeat(40));
   const wait = T.reviewHTML(d, Object.assign({}, st, { view: 'wait' }), 'Ada', T.stageOf(d));
-  assert.match(wait, /^<div class="wait"><div class="hrow"><h3>Waiting on Ada’s update<\/h3><span class="dk-muted">Round 1 of 2<\/span><\/div><p>You requested changes\. Ada has one round of updates; when they push, this comes back here for your approval\.<\/p><\/div>$/);
+  assert.match(wait, /^<div class="wait"><div class="hrow"><h3>Waiting on Ada’s update<\/h3><span class="dk-muted">Round 1 of 2<\/span><\/div><p>You requested changes\. Ada has one round of updates; when they push, this comes back here for your approval\.<\/p><details class="mq-fold"><summary>Questions for Monday, 1<\/summary>[^]*<\/details><\/div>$/, 'saved Monday questions stay reachable, folded, while waiting (Dec 21)');
   const fin = T.reviewHTML(d2, st, 'Ada', T.stageOf(d2));
   assert.match(fin, /^<p class="need"><b>Approval needed\.<\/b> Ada pushed their update on [^<]+\. This is the final round\.<\/p><p class="round">Round 2 of 2: final PR\. Codex findings are from round 1\.<\/p>/);
   assert.match(fin, /<p class="hint3" data-hint3 hidden>Requesting changes now would add a third round\.<\/p>/);
@@ -403,7 +405,7 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
   assert.match(desk, /if \(!finalLoaded\) loadFinal\(\);/, 'mounted when the learner opens');
   assert.match(desk, /root\.FDETrainerFinalPR\.shown\(d\.querySelector\("#dk-final"\)\)/, 'a waiting write runs when Client work shows');
   const src = read('assets/js/trainer-final-pr.js');
-  assert.match(src, /box\.innerHTML = loadingHTML\(\);\n\s*box\._fpAsk = null;/);
+  assert.match(src, /box\.innerHTML = loadingHTML\(weeksHTML\(wk, cur\)\);\n\s*box\._fpAsk = null;/, 'the loading frame keeps the week switch on top');
   const css = read('assets/css/trainer-desk.css');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8.fp-load .sk { animation: none; } }'));
 });
@@ -436,4 +438,309 @@ test('AC-FPR-SCROLL: the code viewer has no scroll box of its own and opens long
   assert.match(js, /"Only the changed parts can be shown for this file\." : "";\n      draw\(\); showEdits\(\);/, 'opening a file brings its first edit into view');
   assert.match(js, /code\.querySelector\('\.ln\[data-k="add"\], \.ln\[data-k="del"\]'\)/, 'the first added or removed line');
   assert.match(js, /if \(h && r\.height && \(r\.top < 0 \|\| r\.bottom > h - 40\)\) el\.scrollIntoView\(\{ block: "center" \}\);/, 'only when it is off screen, and never while the tab is hidden');
+});
+
+test('AC-FPR-CXS: the trainer can start the final Codex review, with "Also score right away" off by default (Charles, Dec 18)', () => {
+  const d = panel();
+  const ok = { ok: true, configured: true, week: 1, reason: null, finalUsed: false, final: null, pulls: [{ number: 7 }] };
+  assert.deepEqual(T.startState(ok, d, 'Ada'), { canStart: true });
+  const h = T.startHTML({ canStart: true });
+  assert.match(h, /^<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away<\/label><button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review<\/button>/, 'switch above the button, unchecked');
+  assert.doesNotMatch(h, /checked/);
+  // Nothing to press: another week, no token, fork not readable, or the PR isn't the open one into main.
+  assert.equal(T.startState(Object.assign({}, ok, { week: 2 }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { configured: false }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { reason: 'not_read' }), d, 'Ada'), null);
+  assert.equal(T.startState(Object.assign({}, ok, { pulls: [] }), d, 'Ada'), null);
+  assert.equal(T.startState(ok, panel({ pr: Object.assign({}, d.pr, { state: 'merged' }) }), 'Ada'), null);
+  // Used: who asked, no button.
+  const used = (byTrainer) => T.startState(Object.assign({}, ok, { finalUsed: true, final: { pr: 7, at: '2026-12-18T15:30:00Z', byTrainer } }), d, 'Ada');
+  assert.match(used(true).used, /^Asked from the desk on .+, on #7\.$/);
+  assert.match(used(false).used, /^Ada asked on .+, on #7\.$/);
+  assert.match(T.startHTML(used(true)), /^<p class="dk-muted">Codex final review: Asked from the desk/);
+  assert.equal(T.CX_FAIL.final_used('Ada'), 'Ada already used this week’s final review.');
+  assert.match(T.HELD.early_not_allowed(), /already ran this week/);
+  // The early-score mark shows under the scores.
+  assert.match(T.qualityHTML({ early: true, scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /Scored early, before any Codex fixes\./);
+  assert.doesNotMatch(T.qualityHTML({ scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /Scored early/);
+  // The slot sits under Codex in the round-1 form.
+  const src = read('assets/js/trainer-final-pr.js');
+  assert.match(src, /codexHTML\(d\.codex, d\.codexChecks\) \+ '<div class="cxs" data-cxs hidden><\/div><\/div>/);
+  assert.match(src, /This uses up " \+ esc\(name\) \+ "’s one final review this week\./);
+  assert.match(src, /Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes\./);
+  assert.match(src, /"&now=1"/);
+});
+
+test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on 2 PM or a fix, after a confirm (Charles, Dec 18)', async () => {
+  const wait = (waitingOn, over) => panel(Object.assign({ questions: null, quality: null, run: { round: 1, roundsUsed: 0, open: false, waitingOn } }, over || {}));
+  // Shown only where the backend allows ?now=1: waiting on the cutoff or a fix, nothing scored yet.
+  assert.equal(T.canScoreNow(wait('cutoff')), true);
+  assert.equal(T.canScoreNow(wait('fix')), true);
+  assert.equal(T.canScoreNow(panel()), false, 'run already open: the normal run writes it');
+  assert.equal(T.canScoreNow(wait('changes_requested')), false);
+  assert.equal(T.canScoreNow(wait('rounds_used')), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { run: { open: false, waitingOn: 'cutoff', roundsUsed: 1 } })), false, 'a round already ran');
+  assert.equal(T.canScoreNow(wait('cutoff', { quality: { scores: [{ metric: 'Tests', score: 6 }] } })), false, 'already scored');
+  assert.equal(T.canScoreNow(wait('cutoff', { sha: null })), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { pr: { state: 'missing' } })), false);
+  assert.equal(T.canScoreNow(wait('cutoff', { view: 'dev', devPr: { number: 3, state: 'open' } })), false, 'never on a PR into dev');
+  // Where it sits: under the code quality note, inside the scores section that a scoring run redraws.
+  const h = T.blockHTML(wait('cutoff'), 1);
+  assert.match(h, /<section class="fp-sec fp-qa"><div class="hrow"><h3>Code quality<\/h3>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn btn-outline btn-sm" data-fp-now-go>Score this PR<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
+  assert.doesNotMatch(T.blockHTML(panel(), 1), /data-fp-now/);
+  // The confirm says what it does and what it uses.
+  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked.</p>');
+  assert.match(T.scoreNowConfirm(wait('fix')), /before their fix for Codex’s findings,/);
+  // Pressing: Score this PR -> confirm -> Back puts the button back with no call; Score this PR -> confirm -> Score this PR posts once with now=1.
+  const el = () => ({ hidden: false, disabled: false, innerHTML: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
+  const go = el(), post = el(), back = el(), conf = Object.assign(el(), { hidden: true }), qa = el();
+  conf.querySelector = (s) => (s === '[data-fp-now-post]' ? post : s === '[data-fp-now-back]' ? back : null);
+  const wrap = { querySelector: (s) => (s === '[data-fp-now-go]' ? go : s === '[data-fp-now-confirm]' ? conf : null) };
+  const d = wait('cutoff');
+  const box = { querySelector: (s) => (s === '[data-fp-now]' ? wrap : s === '.fp-qa' ? qa : null), _fp: null };
+  box._fp = { d };
+  const calls = [];
+  const api = (p, o) => { calls.push([p, o && o.method]); return Promise.resolve({ ok: true, status: 200, data: { questions: { items: [] }, quality: { early: true, scores: [{ metric: 'Tests', score: 7, why: 'ok' }] }, run: { open: true } } }); };
+  T.wireScoreNow(box, { id: 'abc' }, api, d, '?id=abc&week=');
+  go.click();
+  assert.equal(go.hidden, true); assert.equal(conf.hidden, false);
+  assert.match(conf.innerHTML, /data-fp-now-post>Score this PR<\/button><button type="button" class="btn btn-quiet btn-sm" data-fp-now-back>Back<\/button>/);
+  back.click();
+  assert.equal(go.hidden, false); assert.equal(conf.hidden, true); assert.equal(calls.length, 0, 'Back sends nothing');
+  go.click(); post.click();
+  assert.equal(post.disabled, true);
+  assert.match(qa.innerHTML, /Scoring the code now…/);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&now=1', 'POST']], 'one POST, now=1, no fresh, no Codex call');
+  assert.match(qa.innerHTML, /Scored early, before any Codex fixes\./);
+  assert.equal(d.run.open, true);
+  // A 409 from the backend reads in plain words.
+  assert.match(T.HELD.early_not_allowed(), /already ran this week/);
+  // Wired only for a PR into main.
+  assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
+});
+
+// ---- Suggested review comments (Charles, Dec 18 2:08 PM ET; draft 4zW4wjoQUYNkrapJ7skVgp, his "approved" 2:16 PM) ----
+// Sonnet's up-to-5 major-issue comments sit under their lines with Approve, Edit and Dismiss and a "?" for the proof.
+// Nothing posts until the trainer approves one and presses Post. Files with comments come first, most first (2:17 PM).
+const sug = (over) => Object.assign({ id: 'c1', path: 'src/intake/form.py', line: 64, side: 'RIGHT', body: 'This reads every <upload> first. I’d check the size first.',
+  why: 'Ticket 1 caps <b>uploads</b>.', over: 'Over naming nits.', quote: [{ n: 64, t: '    data = [f.read() for f in <files>]' }], ties: { ticket: 1, codex: 1, metric: 'Input and errors' } }, over || {});
+
+test('AC-FPR-SC-1: a file row says how many suggestions it has, and files with suggestions come first, most first', () => {
+  const a = file('a.py'), b = file('b.py'), c = file('c.py');
+  const d = panel({ files: { review: [a, b, c], lookFirst: [a, b, c], also: [], skipped: [], total: 3 },
+    suggested: { items: [sug({ id: 'c1', path: 'c.py' }), sug({ id: 'c2', path: 'b.py' }), sug({ id: 'c3', path: 'c.py', line: 70 })] } });
+  assert.deepEqual(T.byComments([a, b, c], d).map((f) => f.path), ['c.py', 'b.py', 'a.py']);
+  const h = T.blockHTML(d, 2);
+  assert.ok(h.indexOf('data-path="c.py"') < h.indexOf('data-path="b.py"') && h.indexOf('data-path="b.py"') < h.indexOf('data-path="a.py"'), 'drawn in that order');
+  assert.match(h, /<p class="fr-why">Week 1: intake form, <span class="fr-sg">2 suggested comments<\/span><\/p>/);
+  assert.match(h, /data-path="a\.py"[^]*?<p class="fr-why">Week 1: intake form<\/p>/, 'no count on a file without one');
+  assert.deepEqual(T.sugItems({ suggested: { items: [{ id: 'x' }, sug()] } }).map((s) => s.id), ['c1'], 'a suggestion missing its line or text is not shown');
+  assert.deepEqual(T.sugItems({}), []);
+});
+
+test('AC-FPR-SC-2: the "?" shows the lines read, why it matters and why this one, as text, with what it ties to', () => {
+  const d = panel({ codex: cx(), codexChecks: [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', status: 'mitigated', why: 'x' }],
+    quality: { scores: [{ metric: 'Input and errors', score: 4, why: 'w' }] } });
+  const h = T.sugWhyHTML(sug(), d);
+  assert.match(h, /^<p class="sw-h">The lines it read<\/p><pre class="sw-code"><span class="sw-n">64<\/span>    data = \[f\.read\(\) for f in &lt;files&gt;\]<\/pre>/);
+  assert.match(h, /<p class="sw-h">Why it matters<\/p><p>Ticket 1 caps &lt;b&gt;uploads&lt;\/b&gt;\.<\/p><p class="sw-h">Why this one<\/p><p>Over naming nits\.<\/p>/);
+  assert.match(h, /<p class="sw-t">Errors score, 4 of 10\. Ticket 1, Validate &lt;policy&gt; number\. Codex major finding, mitigated\.<\/p>$/);
+  assert.equal(T.sugWhyHTML(sug({ quote: [], why: '', over: '', ties: {} }), d), '', 'nothing to show, nothing drawn');
+});
+
+test('AC-FPR-SC-3: Your review lists suggestions to check apart from approved comments, and dismissed ones can come back', () => {
+  const st = { comments: [], sg: {} };
+  const h = T.reviewListHTML(st, [sug()]);
+  assert.match(h, /<button type="button" class="hv" aria-expanded="false" aria-controls="fp-sgs">1 suggestion to check<\/button>/);
+  assert.match(h, /data-fp-jump="src\/intake\/form\.py" data-line="64">form\.py 64<\/button><span>This reads every &lt;upload&gt; first\./);
+  assert.match(h, />None approved yet<\/button>/);
+  assert.match(T.reviewListHTML({ comments: [], sg: { c1: 'no' } }, []), /data-sg-back>1 dismissed suggestion, show again<\/button>/);
+  assert.match(T.reviewListHTML({ comments: [], sg: { c1: 'done' } }, []), />No line comments yet<\/button><\/div><\/div>$/, 'after posting, the rest are closed, not dismissed');
+});
+
+test('AC-FPR-SC-4: approve, edit and dismiss change only the draft in this page; only approved ones are sent', () => {
+  const st = T.draftFor('sc-learner', 2, 'abc1234');
+  const box = { querySelectorAll: () => [] };
+  const rv = T.makeReview({ createElement: () => ({}) }, st, box, panel({ suggested: { items: [sug(), sug({ id: 'c2', line: 70, body: 'Second one is long enough to show.' })] } }));
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2']);
+  rv.approve('c1');
+  assert.deepEqual(st.comments.map((c) => [c.path, c.line, c.side, c.from, c.body]), [['src/intake/form.py', 64, 'RIGHT', 'c1', 'This reads every <upload> first. I’d check the size first.']], 'approved word for word');
+  rv.dismiss('c2');
+  assert.deepEqual(rv.pending(), []);
+  rv.restore('c2');
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c2']);
+  rv.remove(0);
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2'], 'removing an approved suggestion puts it back to check');
+  const plan = T.reviewPlan(st, 'COMMENT');
+  assert.equal(plan.error, 'empty_review', 'a pending suggestion alone is never sent');
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /suggestions you haven’t approved aren’t" \) \+ " included\."|suggestions you haven’t approved aren’t"\) \+ " included\."/);
+  assert.match(js, /s\.suggestedKept = st\.comments\.filter/, 'counts only go with the review, for the staff audit');
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest/, 'the panel calls nothing new: approvals live in the page');
+});
+
+test('AC-FPR-SC-5: suggestion styles live under .fp8, the proof floats above the code, motion-free', () => {
+  const css = read('assets/css/trainer-desk.css');
+  assert.match(css, /\.fp8 \.cmt\.sug \{[^}]*background: var\(--accent-wash\)/, 'a suggestion sits on the accent wash, with no side stripe');
+  assert.match(css, /\.fp8 \.sw \{ display: none; position: fixed;/, 'fixed, so the sideways-scrolling code box does not clip it');
+  assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.fp8 \.sgq:hover \.sw \{ display: block; \} \}/, 'hover only on a mouse; tap and focus open it elsewhere');
+  assert.match(css, /\.fp8 \.qm \{[^}]*width: 24px; height: 24px;/);
+});
+
+// ---- Score again (Charles, Dec 18 4:28 PM: "a little refresh button, and it will rerun that score if need be") ----
+test('AC-FPR-RE-1: Score again shows only once this commit has its scores, and asks first', () => {
+  const scored = (over) => panel(Object.assign({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true } }, over || {}));
+  assert.equal(T.canRescore(scored()), true);
+  assert.equal(T.canRescore(scored({ quality: null })), false, 'nothing scored yet: the first run writes it');
+  assert.equal(T.canRescore(scored({ questions: null })), false);
+  assert.equal(T.canRescore(scored({ run: { open: false, waitingOn: 'changes_requested' } })), false);
+  assert.equal(T.canRescore(scored({ run: { open: true, briefOnEarlierCommit: true } })), false, 'scores from an earlier commit: this commit gets its own first run');
+  assert.equal(T.canRescore(scored({ view: 'dev', devPr: { number: 3, state: 'open' } })), false);
+  assert.equal(T.canRescore(scored({ pr: { state: 'missing' } })), false);
+  const h = T.blockHTML(scored(), 1);
+  assert.match(h, /<\/ul>(<p class="dk-muted">[^<]*<\/p>)?<p class="why1" aria-live="polite"><\/p><div class="fp-re" data-fp-re><button type="button" class="btn btn-quiet btn-sm" data-fp-re-go><svg[^]*?<\/svg>Score again<\/button><div class="conf" data-fp-re-confirm hidden><\/div><p class="dk-muted" data-fp-re-msg role="status" hidden><\/p><\/div><\/section>/, 'under the gauges, inside the scores section');
+  assert.doesNotMatch(T.blockHTML(scored({ quality: null }), 1), /data-fp-re/);
+  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Score #7 again? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>');
+  assert.match(T.rescoreConfirm(scored({ suggested: { writtenAt: 't1', items: [sug()] } })), /new scores, Monday questions and suggested comments\. If it doesn’t work, what you see now stays\.[^<]* Comments you already approved stay in your review\.<\/p>/);
+});
+
+function reBox(d) {
+  const el = () => ({ hidden: false, disabled: false, innerHTML: '', textContent: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
+  const go = el(), post = el(), back = el(), conf = Object.assign(el(), { hidden: true }), msg = Object.assign(el(), { hidden: true }), qa = el(), qb = el();
+  conf.querySelector = (s) => (s === '[data-fp-re-post]' ? post : s === '[data-fp-re-back]' ? back : null);
+  const wrap = { querySelector: (s) => (s === '[data-fp-re-go]' ? go : s === '[data-fp-re-confirm]' ? conf : s === '[data-fp-re-msg]' ? msg : null) };
+  const box = { querySelector: (s) => (s === '[data-fp-re]' ? wrap : s === '.fp-qa' ? qa : s === '#fp-q' ? qb : null), _fp: { d }, mounts: 0 };
+  box._fpMount = () => { box.mounts++; };
+  return { go, post, back, conf, msg, qa, qb, box };
+}
+
+test('AC-FPR-RE-2: Score again posts fresh=1 once; a failed run leaves the scores, questions and suggestions as they were', async () => {
+  const d = panel({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true }, suggested: { writtenAt: 't1', items: [sug()] } });
+  const before = JSON.stringify(d);
+  const x = reBox(d);
+  const calls = [];
+  let reply = { ok: false, status: 502, data: { ok: false, error: 'questions_failed' } };
+  const api = (p, o) => { calls.push([p, o && o.method]); return Promise.resolve(reply); };
+  T.wireRescore(x.box, { id: 'abc' }, api, d, '?id=abc&week=');
+  x.go.click();
+  assert.equal(x.go.hidden, true); assert.equal(x.conf.hidden, false);
+  x.back.click();
+  assert.equal(x.go.hidden, false); assert.equal(calls.length, 0, 'Back sends nothing');
+  x.qb.innerHTML = 'QUESTIONS'; x.qa.innerHTML = 'GAUGES';
+  x.go.click(); x.post.click();
+  assert.match(x.msg.textContent, /Scoring again… the current scores stay until it’s done\./);
+  assert.equal(x.qa.innerHTML, 'GAUGES', 'the scores stay on screen while it runs');
+  assert.equal(x.qb.innerHTML, 'QUESTIONS', 'so do the questions');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&fresh=1', 'POST']]);
+  assert.equal(JSON.stringify(d), before, 'nothing in the page data changed');
+  assert.equal(x.qa.innerHTML, 'GAUGES'); assert.equal(x.box.mounts, 0);
+  assert.equal(x.msg.textContent, 'Couldn’t score it this time. The scores below are from the last run.');
+  assert.equal(x.go.hidden, false, 'the button is back to try again');
+  // The AI limit reads plainly too.
+  reply = { ok: false, status: 429, data: { error: 'ai_paused' } };
+  x.go.click(); x.post.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(x.msg.textContent, 'The AI limit is reached for now. Try again later. The scores below are from the last run.');
+  // A run that works redraws the whole block from the panel, so new files, scores and suggestions all show.
+  reply = { ok: true, status: 200, data: { questions: { items: [] }, quality: { scores: [{ metric: 'Tests', score: 8, why: 'w' }] }, suggested: null, run: { open: true } } };
+  x.go.click(); x.post.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(x.box.mounts, 1, 'redrawn once, even with no suggestions this time');
+  assert.equal(d.suggested, null);
+});
+
+test('AC-FPR-RE-3: after a rerun, new suggestions start fresh and comments already approved stay', () => {
+  const st = T.draftFor('re-learner', 2, 'abc1234');
+  const box = { querySelectorAll: () => [] };
+  const first = panel({ suggested: { writtenAt: '2026-12-18T20:00:00Z', items: [sug(), sug({ id: 'c2', line: 70, body: 'Second one is long enough to show.' })] } });
+  const rv1 = T.makeReview({ createElement: () => ({}) }, st, box, first);
+  rv1.approve(rv1.sugs[0].id); rv1.dismiss(rv1.sugs[1].id);
+  assert.deepEqual(rv1.pending(), []);
+  const again = panel({ suggested: { writtenAt: '2026-12-18T21:00:00Z', items: [sug({ body: 'A new first one.' }), sug({ id: 'c2', line: 80, body: 'A new second one, long enough.' })] } });
+  const rv2 = T.makeReview({ createElement: () => ({}) }, st, box, again);
+  assert.deepEqual(rv2.pending().map((s) => s.body), ['A new first one.', 'A new second one, long enough.'], 'the last run’s approve and dismiss do not carry over to new c1 and c2');
+  assert.deepEqual(st.comments.map((c) => c.body), ['This reads every <upload> first. I’d check the size first.'], 'the approved comment stays in the review');
+  assert.deepEqual(T.sugItems(again).map((s) => s.id), ['2026-12-18T21:00:00Z|c1', '2026-12-18T21:00:00Z|c2']);
+  // A new suggestion that says exactly what an approved comment on that line says is that comment, not a second offer.
+  const same = panel({ suggested: { writtenAt: '2026-12-18T22:00:00Z', items: [sug(), sug({ id: 'c2', line: 90, body: 'Another one, long enough to show.' })] } });
+  const rv3 = T.makeReview({ createElement: () => ({}) }, st, box, same);
+  assert.deepEqual(rv3.pending().map((s) => s.line), [90]);
+  assert.equal(st.comments[0].from, '2026-12-18T22:00:00Z|c1', 'counted as kept from this run when posted');
+});
+
+test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Charles, Dec 21)', async () => {
+  // Week 1 to this week, the picked one pressed, this week named; nothing to switch in Week 1.
+  const w = T.weeksHTML(2, 3);
+  assert.equal(w, '<div class="fp-weeks switcher" role="group" aria-label="Week to review"><button type="button" data-fp-wk="1" aria-pressed="false">Week 1</button><button type="button" data-fp-wk="2" aria-pressed="true">Week 2</button><button type="button" data-fp-wk="3" aria-pressed="false">Week 3, this week</button></div>');
+  assert.equal(T.weeksHTML(1, 1), '', 'Week 1 has no earlier week');
+  assert.equal(T.weeksHTML(1, 0), '', 'no start date set: no switch');
+  assert.equal((T.weeksHTML(10, 12).match(/data-fp-wk=/g) || []).length, 10, 'the program has ten weeks');
+  // A past week with no PR into main says so in the past tense, with the switch still there to go back.
+  const none = T.blockHTML(panel({ week: 1, pr: { state: 'missing', otherMain: 0 } }), 3);
+  assert.match(none, /^<div class="ld-blk fp fp8"><div class="fp-weeks switcher"[^]*data-fp-wk="1" aria-pressed="true"[^]*Week 3, this week<\/button><\/div><p class="dk-muted fp-sub">Week 1 pull request into main\.<\/p>/);
+  assert.match(none, /No pull request into main for this week\./);
+  // A press loads that week's review in place: the GET asks for that week, and the loading frame keeps the switch.
+  const calls = [], listeners = {};
+  let html = '';
+  const box = {
+    ownerDocument: null,
+    set innerHTML(v) { html = v; }, get innerHTML() { return html; },
+    querySelector: () => null, querySelectorAll: () => [],
+    addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); }
+  };
+  const api = (p) => { calls.push(p); return Promise.resolve({ ok: false, status: 500, data: { error: 'test' } }); };
+  const tick = () => new Promise((res) => setImmediate(res));
+  FP.mount(box, { id: 'ada' }, api, 3);
+  await tick();
+  assert.match(calls[0], /^\/trainer\/learner\/final-pr\?id=ada&week=3$/, 'opens on this week, as before');
+  assert.match(html, /data-fp-wk="3" aria-pressed="true"/, 'an error still shows the switch');
+  const btn = (n, on) => ({ getAttribute: (a) => (a === 'data-fp-wk' ? String(n) : a === 'aria-pressed' ? String(on) : null) });
+  const press = (b) => listeners.click.forEach((fn) => fn({ target: { closest: (s) => (s === '[data-fp-wk]' ? b : null) } }));
+  press(btn(3, true));
+  await tick();
+  assert.equal(calls.length, 1, 'pressing the week already shown loads nothing');
+  press(btn(2, false));
+  assert.match(html, /fp-load[^]*data-fp-wk="2" aria-pressed="true"[^]*Week 3, this week/, 'the loading frame shows Week 2 picked');
+  await tick();
+  assert.match(calls[1], /^\/trainer\/learner\/final-pr\?id=ada&week=2$/, 'Week 2 asks for Week 2');
+  assert.match(html, /data-fp-wk="2" aria-pressed="true"/, 'Week 2 stays picked after it answers');
+  // The desk still opens Client work on this week; Overview's Review the PR still opens a given week.
+  const desk = read('assets/js/trainer-desk.js');
+  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
+  const css = read('assets/css/trainer-desk.css');
+  assert.doesNotMatch(css, /\.fp-weeks (button|\[aria-pressed)/, 'the shared switch draws it (next/shell.css .switcher)');
+  assert.match(T.weeksHTML(6, 6), /^<div class="fp-weeks tabrow"/, 'past Week 4 it is the shared row of tabs, so a phone lists every week');
+});
+
+test('AC-FPR-MON: Monday questions show on any week, whatever the review state, split client and technical (Charles, Dec 21)', () => {
+  const asked = '2026-12-11T18:00:00Z';
+  // Approved anywhere (desk or GitHub, backend codex.approvedAt), merged or closed, or an earlier week: Questions for Monday.
+  assert.deepEqual(T.stageOf(panel({ codex: cx({ approvedAt: '2026-12-12T10:00:00Z' }) })), { view: 'mon', final: false, approvedAt: '2026-12-12T10:00:00Z' });
+  assert.deepEqual(T.stageOf(panel({ codex: cx({ changesRequestedAt: asked, approvedAt: '2026-12-11T17:00:00Z' }) })), { view: 'wait', final: false }, 'an approval older than the latest change request doesn\u2019t count');
+  assert.equal(T.stageOf(panel({ codex: cx({ changesRequestedAt: asked, approvedAt: '2026-12-12T09:00:00Z' }) })).view, 'mon', 'approved after the changes');
+  assert.equal(T.stageOf(panel({ pr: Object.assign(panel().pr, { state: 'merged' }) })).view, 'mon');
+  assert.equal(T.stageOf(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) })).view, 'mon');
+  assert.equal(T.stageOf(Object.assign(panel({ week: 2 }), { cur: 3 })).view, 'mon', 'Week 2 seen in Week 3');
+  assert.equal(T.stageOf(Object.assign(panel({ week: 3 }), { cur: 3 })).view, 'form', 'this week keeps the form');
+  // The header says when it was approved, from GitHub when the desk didn't post it.
+  const stg = T.stageOf(panel({ codex: cx({ approvedAt: '2026-12-12T15:00:00Z' }) }));
+  const st = T.draftFor('ada', 7, 'b'.repeat(40));
+  assert.match(T.reviewHTML(panel(), st, 'Ada', stg), /^<div class="mon"><div class="hrow"><h3 tabindex="-1" id="fp-mon-h">Questions for Monday<\/h3><span class="dk-muted">Approved [^<]+<\/span><\/div><div id="fp-q"><ul class="mq">/);
+  // Kinds: a heading each, client first; older questions with no kind stay one list.
+  const mixed = panel({ questions: { items: [
+    { kind: 'technical', text: 'How did you decide which ticket to build first?', source: { kind: 'ticket', ref: '1' }, why: 'Two tickets.' },
+    { kind: 'client', text: 'What happens to a claim with no policy number?', source: { kind: 'score', ref: 'Input and errors' }, why: 'Low score.' },
+  ] } });
+  const h = T.mondayHTML(mixed, false, '');
+  assert.match(h, /^<h4 class="mq-h">Client questions<\/h4><ul class="mq"><li><p class="q">What happens to a claim with no policy number\?<\/p>[^]*<\/ul><h4 class="mq-h">Technical questions<\/h4><ul class="mq"><li><p class="q">How did you decide which ticket to build first\?<\/p>/);
+  assert.match(T.mondayHTML(panel(), false, ''), /^<ul class="mq"><li>/, 'no kind: one list, as before');
+  // Folded under the form whatever the state; nothing when there are no saved questions.
+  assert.match(T.reviewHTML(panel(), st, 'Ada', { view: 'form', final: false }), /<details class="mq-fold"><summary>Questions for Monday, 1<\/summary><ul class="mq">[^]*<\/details>$/);
+  assert.equal(T.monFold(panel({ questions: null })), '');
+  // The panel learns the cohort's week, so an earlier week opens on its questions.
+  assert.match(read('assets/js/trainer-final-pr.js'), /d\.cur = cur \|\| d\.week;/);
+  const css = read('assets/css/trainer-desk.css');
+  assert.ok(css.includes('.fp8 .mq-fold summary { cursor: pointer; min-height: 44px;'), '44px target');
 });

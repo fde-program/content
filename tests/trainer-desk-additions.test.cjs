@@ -22,7 +22,7 @@ function load(files, extra) {
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 const page = read('next/trainer.html');
 
-// ---- section 1: AI use today on the Roster tab
+// ---- section 1: AI use today, now the AI tab's Today table (desk-ai-tab draft, approved Dec 15)
 function burn() {
   return {
     metered: true,
@@ -42,9 +42,10 @@ function burn() {
 test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
-  assert.match(h, /<h2 class="sub-h">AI use today<\/h2>/);
-  assert.match(h, /Whole site: <b class="num">\$4\.20<\/b> of the \$20\.00 daily ceiling/, 'owners see the whole-site meter');
-  assert.doesNotMatch(T.rosterHTML({ ...burn(), site: null }, 'C12'), /Whole site/, 'trainers do not');
+  assert.match(h, /<h2 class="sub-h">Today<\/h2>/);
+  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
+  assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
+  assert.equal(T.siteHTML(null), '', 'trainers do not');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
   assert.doesNotMatch(h, /Synthetic Gamma/, 'another cohort is not shown');
@@ -60,7 +61,7 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   assert.equal(T.parseLimit('-1').ok, false);
   T.state.data = burn();
   assert.equal(T.lastAlert().what, 'An injection try');
-  assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the Roster tab');
+  assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the AI tab');
 });
 
 test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column and no text from any chat', () => {
@@ -73,6 +74,8 @@ test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column
   assert.match(h, /<dt>Ask requests<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
   assert.equal(T.ASK_FEATURE, 'reading');
   assert.match(h, /<dt>Lead messages this week<\/dt><dd class="num">7<\/dd>/);
+  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.00<\/dd>/, 'no app calls yet: zeros');
+  assert.match(h, /<dt>App requests<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>Flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
   assert.match(h, /<b>Distress<\/b> In a message to the client lead by email\./);
@@ -80,6 +83,16 @@ test('AC-DADD-2: AI use tab: Today, Flags and Last 7 days, with no Paused column
   assert.match(h, /<h3>Last 7 days<\/h3>/);
   assert.match(h, /<th scope="col">Day<\/th><th scope="col" class="num-r">Spent<\/th><th scope="col" class="num-r">Requests<\/th><\/tr>/);
   assert.doesNotMatch(h, />Paused<\/th>/, 'no per-day Paused column: the meter does not store it per day');
+});
+
+test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today and busiest minute, numbers only', () => {
+  const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
+  T.state.data = burn();
+  const ai = { metered: true, today: { usd: 0.2, n: 5, byFeature: { 'learner-gateway': { usd: 0.4567, n: 60, req: 63, peak: 14 } } }, limit: 1, paused: null, trend: [] };
+  const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' }, 0, []);
+  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.46<\/dd>/);
+  assert.match(h, /<dt>App requests<\/dt><dd class="num">63<\/dd>/);
+  assert.match(h, /<dt>App busiest minute<\/dt><dd class="num">14<\/dd>/);
 });
 
 // ---- learner panel: tabs, weekly report on Overview, empty Mock interviews and Designs, Delete on Access
@@ -100,7 +113,7 @@ test('AC-DADD-3: learner panel: AI use tab present, weekly report in Overview, D
   assert.equal(D.eraseBlockHTML({ id: B, name: 'Synthetic Trainer', role: 'trainer' }), '', 'never for a trainer login');
   const rep = D.reportHTML({ summary: 'Synthetic <summary>', weakPoints: ['a', 'b'], actionItems: ['Do x'], generatedAt: '2026-12-07T12:00:00Z' }, l);
   assert.match(rep, /Synthetic &lt;summary&gt;/);
-  assert.match(rep, /<h4>Weak points<\/h4><p>a · b<\/p>/);
+  assert.match(rep, /<h4>Weak points<\/h4><p>a, b<\/p>/);
   assert.match(rep, /<li>Do x<\/li>/);
   assert.match(rep, /data-rep-gen>Make a new report<\/button>/);
   assert.doesNotMatch(rep, /Earlier reports/, 'no route for earlier reports yet');
@@ -123,9 +136,9 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   D.render();
   assert.match(el.innerHTML, /<select id="dk-cohort"><option value="__all" selected>All cohorts<\/option><option value="C12">Cohort 12<\/option><option value="C13">Cohort 13<\/option><\/select>/);
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
-  assert.match(el.innerHTML, /Where everyone is · Cohort 12/, 'one board per cohort with dates (draft 4 title)');
+  assert.match(el.innerHTML, /Where everyone is: Cohort 12/, 'one board per cohort with dates (draft 4 title)');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /Where everyone is · Cohort 12 · [^<]*<span class="dk-need-n" data-need="(urgent|soon)">· 1 needs you<\/span>/, 'each board counts who needs you (Charles, Dec 10)');
+  assert.match(el.innerHTML, /Where everyone is: Cohort 12, [^<]*<span class="dk-need-n" data-need="(urgent|soon)">1 needs you<\/span>/, 'each board counts who needs you (Charles, Dec 10)');
   assert.doesNotMatch(el.innerHTML, /dk-alerts-h/, 'no Needs you section across cohorts');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');

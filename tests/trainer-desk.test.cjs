@@ -27,6 +27,38 @@ test('pace marks inactive, behind, on pace and ahead from furthest day and last 
   assert.equal(desk.pace({ furthestDay: 0, lastActive: null }, sch, t).w, 'Not started');
 });
 
+test('inactivity warns only learners who are behind (Dec 18: ahead learners were marked inactive)', () => {
+  // A 2480-shaped cohort: starts Mon Dec 7, today Fri Dec 18 is class day 10 (Week 2, Day 5).
+  const sch = desk.schedule('2026-12-07', ['2026-12-25', '2027-01-01', '2027-01-18']);
+  desk.state.today = '2026-12-18';
+  const t = desk.todayDay(sch);
+  assert.equal(t, 10);
+  // Finished through Friday's day on Tuesday, then only ticket work: on pace, not inactive.
+  const done = desk.pace({ furthestDay: 10, lastActive: '2026-12-15' }, sch, t);
+  assert.equal(done.k, 'on');
+  assert.equal(done.tone, 'healthy');
+  // Read into Week 3 early, then went quiet: ahead, not inactive.
+  assert.equal(desk.pace({ furthestDay: 11, lastActive: '2026-12-15' }, sch, t).k, 'ahead');
+  // Today's day not finished yet (one short) and quiet two class days: still on pace.
+  assert.equal(desk.pace({ furthestDay: 9, lastActive: '2026-12-16' }, sch, t).k, 'on');
+  // A day at 80% or more counts for pace, so it counts here too (w02d5 at 94%).
+  assert.equal(desk.pace({ furthestDay: 9, lastActive: '2026-12-15', dayPct: { w02d5: 94 } }, sch, t).k, 'on');
+  // Two days short and quiet two class days: the warning stays.
+  const gone = desk.pace({ furthestDay: 8, lastActive: '2026-12-16' }, sch, t);
+  assert.equal(gone.k, 'stuck');
+  assert.equal(gone.gone, 2);
+  assert.equal(gone.w, 'Inactive 2 class days');
+  // Behind but active: plain behind, no inactivity warning.
+  assert.equal(desk.pace({ furthestDay: 7, lastActive: '2026-12-18' }, sch, t).k, 'behind');
+  // Needs you follows pace: nothing for the on-pace quiet learner, the behind-and-gone reason for the other.
+  const L = (o) => Object.assign({ id: 'a'.repeat(32), name: 'Synthetic Learner', role: 'learner', cohort: '2480', weeklyInterviewDone: true }, o);
+  assert.equal(desk.reasons(L({ furthestDay: 10, lastActive: '2026-12-15' }), sch, t).filter((r) => r.k === 'stuck' || r.k === 'behind').length, 0);
+  const r = desk.reasons(L({ furthestDay: 8, lastActive: '2026-12-16' }), sch, t)[0];
+  assert.equal(r.k, 'stuck');
+  assert.equal(r.t, 'Gone 2 class days');
+  assert.equal(r.d, 'Last finished W2 D3');
+});
+
 test('weeks map to the six program sections', () => {
   assert.equal(desk.sectionOf(1).name, 'Foundation AI Engineering');
   assert.equal(desk.sectionOf(5).name, 'Agentic Systems');

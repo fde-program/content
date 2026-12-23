@@ -46,7 +46,7 @@ window.CLIENT = {
         ask: "Our adjusters search the same policy twice, because callers and policies use different words. Could you make finding the right part of a claim's policy less painful, and show me how we'd know it's actually finding the right thing? The last contractor left some test questions and they all pass, so I think we're most of the way there. And since January every policy lives in Polaris, so it should all be searchable now.",
         handover: [
           "Your fork of the starter repository, as you left it on Friday. Our policy documents are in <code>fixtures/policy_documents/</code>. Finding how adjusters look things up in a policy today is part of the job.",
-          "Evidence operations lead's message: \"Citations must open the exact policy document and passage, not a generic policy page.\"",
+          "Coverage review lead's message: \"Citations must open the exact policy document and passage, not a generic policy page.\"",
           "Claims adjuster's message: \"Callers and repair shops don't use the policy's words. Exact keyword matches are why the current search fails.\"",
           "The contractor's test questions, <code>training/evaluation/rag_cases.json</code>. His handoff note: \"All three pass.\"",
           "Data architect's message: \"Show me the misses. A single average score will hide the cases I care about.\""
@@ -62,7 +62,7 @@ window.CLIENT = {
           "The contractor's test questions all pass, and since January every policy is in Polaris."
         ],
         tickets: "Write each ticket as its own markdown file under <code>docs/tickets/</code> in your fork. By Tuesday, email a link to them to the stakeholder marked “approves tickets” in the email To list. They approve or send back each ticket. From this week your lead is on chat and your stakeholders are on email.",
-        quota: "Model access stays as in Week 1: your Claude Team seat, plus the short-lived Amazon Bedrock key your trainer hands you Tuesday to Friday. Keep the key in an environment variable on your laptop, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
+        quota: "From Week 2 your code reaches Claude and Titan embeddings with one FDE gateway key, which you make under Model key in your account menu. Keep it in your .env, never in the repository, a log or a chat. If you embed with a hosted model, embed the corpus once and cache it.",
         deliverable: "A demo on real claims where every answer cites the exact policy document and passage + your own test cases with the misses shown, not one average score + the spec, user stories and tickets you wrote for it + anything in our data you think I should know about."
       },
       3: {
@@ -267,8 +267,8 @@ window.CLIENT_ARC = (function () {
     "Project 1, Weeks 1–5, solo: legacy modernization. Each learner works the Juniper Vale Mutual Loss Desk brownfield alone, a fictional US property &amp; casualty insurer.",
     "Week 6 is the handover boundary. Project 2, a team of 2–3, inherits the Project 1 system: same codebase, new client, the Morrowfield Payment Control platform engagement through Week 10.",
     "One environment band spans both projects: you choose AWS or GCP at the start (both allowed), and a one-cloud focus is expected.",
-    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 30 to 60 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
-    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 30 to 60 minutes later."
+    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 5 to 30 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
+    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 5 to 30 minutes later."
   ];
   var wide = {
     title: title, width: 960, height: 392, captions: captions,
@@ -277,7 +277,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · handover boundary\nsame codebase,\nnew client" },
       { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment · spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 30 to 60 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
+      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 5 to 30 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },
@@ -291,7 +291,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · handover boundary\nsame codebase, new client" },
       { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment · spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n30 to 60 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
+      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n5 to 30 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },

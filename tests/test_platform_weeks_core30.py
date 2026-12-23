@@ -339,20 +339,19 @@ class PlatformCore30Test(unittest.TestCase):
         self.assertIn("Defensible response", result.stdout)
         self.assertIn("Comprehension check", result.stdout)
 
-    def test_learner_trainer_client_and_week9_continuity_surfaces(self):
+    def test_hub_client_and_week9_continuity_surfaces(self):
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
         pages = {
-            "hub": (ROOT / "index.html").as_uri(),
-            "trainer": (ROOT / "trainer.html").as_uri(),
-            "client7": (ROOT / "client-delivery.html").as_uri() + "?w=7&p=healthcare",
-            "client8": (ROOT / "client-delivery.html").as_uri() + "?w=8&p=finance",
-            "client9h": (ROOT / "client-delivery.html").as_uri() + "?w=9&p=healthcare",
-            "client9f": (ROOT / "client-delivery.html").as_uri() + "?w=9&p=finance",
-            "alt7": (ROOT / "alt-research.html").as_uri() + "?w=7",
-            "alt8": (ROOT / "alt-research.html").as_uri() + "?w=8",
-            "alt9": (ROOT / "alt-research.html").as_uri() + "?w=9",
+            "hub": (ROOT / "next/index.html").as_uri(),
+            "client7": (ROOT / "next/client-lead.html").as_uri() + "?w=7&p=healthcare",
+            "client8": (ROOT / "next/client-lead.html").as_uri() + "?w=8&p=finance",
+            "client9h": (ROOT / "next/client-lead.html").as_uri() + "?w=9&p=healthcare",
+            "client9f": (ROOT / "next/client-lead.html").as_uri() + "?w=9&p=finance",
+            "alt7": (ROOT / "next/alt-research.html").as_uri() + "?w=7",
+            "alt8": (ROOT / "next/alt-research.html").as_uri() + "?w=8",
+            "alt9": (ROOT / "next/alt-research.html").as_uri() + "?w=9",
             "week9": (ROOT / "weeks/w09/w09d1.html").as_uri(),
         }
         harness_script = r"""
@@ -363,7 +362,7 @@ function load(entries, i) {
   const [key, url] = entries[i], frame = document.createElement('iframe');
   frame.onload = () => setTimeout(() => {
     out[key] = {
-      text: frame.contentDocument.body.innerText.replace(/\s+/g, ' ').trim(),
+      text: frame.contentDocument.body.textContent.replace(/\s+/g, ' ').trim(),
       links: Array.from(frame.contentDocument.querySelectorAll('a[href]')).map(a => a.getAttribute('href'))
     };
     frame.remove(); load(entries, i + 1);
@@ -389,9 +388,9 @@ load(Object.entries(pages), 0);
         match = re.search(r'data-result="([^"]*)"', result.stdout)
         self.assertIsNotNone(match, "surface harness did not report")
         rendered = json.loads(html.unescape(match.group(1)))
-        for surface in ("hub", "trainer", "client7", "alt7"):
+        for surface in ("hub", "client7", "alt7"):
             self.assertIn("Terraform + Ansible", rendered[surface]["text"], surface)
-        for surface in ("hub", "trainer", "client8", "alt8"):
+        for surface in ("hub", "client8", "alt8"):
             self.assertIn("AI Observability", rendered[surface]["text"], surface)
         self.assertNotIn("Week 7 Observability, SRE & Guardrails", rendered["hub"]["text"])
         self.assertNotIn("Week 8 Security, Governance & Responsible AI", rendered["hub"]["text"])

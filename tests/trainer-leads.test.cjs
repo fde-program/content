@@ -159,7 +159,7 @@ test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, ol
     const text = allText(box);
     for (const secret of [BODY, SUBJECT, LEARNER_SAID, 'adjuster', 'gateway', 'Synthetic ticket title']) assert.ok(!text.includes(secret), 'never shown: ' + secret);
     assert.ok(box.all((n) => /\btl-lead\b/.test(n.className)).length === 1, 'one client lead block');
-    assert.match(text, /Client lead · Dana/);
+    assert.match(text, /Client lead, Dana/);
     assert.match(text, /Messages this week\s*2/);
     assert.match(text, /Emails this week\s*1/);
     assert.match(text, /Tickets sent\s*2/);
@@ -246,7 +246,7 @@ test('review tickets again: the server refusal is shown as written, and the resu
   assert.match(t.reviewAgainWord({ status: 0, data: null }), /unavailable/);
   assert.equal(t.reviewAgainWord({ status: 500, data: null }), "That didn't run. Nothing changed.");
   assert.equal(t.reviewAgainDone({ ticketReviews: 6, held: 'brief' }, 'Dana'), "Dana's reply was held for review, so the learner gets no message. 6 verdicts saved.");
-  assert.equal(t.reviewAgainDone({ ticketReviews: 1, held: null }, 'Dana'), '1 verdict saved. Dana\'s reply lands like an email, in 30 to 60 minutes.');
+  assert.equal(t.reviewAgainDone({ ticketReviews: 1, held: null }, 'Dana'), '1 verdict saved. Dana\'s reply lands like an email, within about 30 minutes.');
 });
 
 test('review tickets again: a Week 1 button beside Pause, behind a confirm, calling the trainer route with the learner id', () => {
@@ -287,4 +287,93 @@ test('AC-TL-VERDICTS: Signed off counts the ticket verdicts the roster counts, n
   assert.equal(t.verdictRow({ ok: false }, A), null);
   assert.equal(JSON.stringify(t.ticketTiles(leadData().items, 2, null)), JSON.stringify([['Tickets sent', '2'], ['Signed off', '1 of 2']]));
   assert.equal(JSON.stringify(t.ticketTiles([], 2, { reviewed: 6, approved: 5, sentBack: 1 })), JSON.stringify([['Tickets reviewed', '6'], ['Signed off', '5 of 6']]));
+});
+
+// Dec 15 (Charles: "I can't see the actual question or what happened"), his yes to bending Counts
+// only for this, trainer-only like the Dec 9 interview review sheet: an open escalation gets a
+// "Show the message" button. Nothing is fetched or shown until it is pressed.
+const ESC_ASKED = 'Synthetic: could I have two more days on the tickets?';
+const ESC_SUBJECT = 'Synthetic subject: week two tickets';
+const ESC_BEFORE = 'Synthetic earlier line from the lead';
+const ESC_AFTER = 'Synthetic reply: I have passed this to your trainer';
+function escContext() {
+  return {
+    flagged: { at: 1765100100000, channel: 'email', from: 'learner', who: null, flag: 'needs_trainer', held: false, subject: ESC_SUBJECT, body: ESC_ASKED, cut: false },
+    before: [{ at: 1765100000000, channel: 'email', from: 'lead', who: 'Tomás Reyes', subject: '', body: ESC_BEFORE }],
+    after: [{ at: 1765100200000, channel: 'email', from: 'lead', who: 'Dana Whitfield', subject: 'Re: tickets', body: ESC_AFTER }],
+  };
+}
+async function escBox(escRes) {
+  const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
+  const doc = fakeDoc(), box = doc.createElement('div');
+  const calls = [];
+  const api = async (p) => {
+    calls.push(p);
+    if (p.startsWith('/trainer/leads/escalation?')) return typeof escRes === 'function' ? escRes(calls) : escRes;
+    return ok(leadData({ escalations: [{ esc_id: C, status: 'open', reason: 'needs_trainer', week: 2, created_at: 1765100100000, detail: 'The learner asked for something only program staff can give.' }] }));
+  };
+  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
+  const show = box.all((n) => n.tagName === 'BUTTON' && n.textContent === 'Show the message')[0];
+  const region = box.all((n) => /\btl-esc\b/.test(n.className))[0];
+  return { box, calls, show, region, press: () => show.listeners.click[0]() };
+}
+
+test('AC-TL-ESCMSG: nothing from the conversation is fetched or shown until the trainer presses Show the message', async () => {
+  const { box, calls, show, region } = await escBox(ok({ context: escContext() }));
+  assert.ok(show, 'each open escalation has the button');
+  assert.equal(show.getAttribute('aria-expanded'), 'false');
+  assert.equal(show.getAttribute('aria-controls'), region.id);
+  assert.ok(region.hasAttribute('hidden'));
+  assert.equal(calls.filter((p) => p.startsWith('/trainer/leads/escalation?')).length, 0, 'no fetch before the press');
+  const text = allText(box);
+  for (const secret of [ESC_ASKED, ESC_SUBJECT, ESC_BEFORE, ESC_AFTER]) assert.ok(!text.includes(secret), 'not shown before the press: ' + secret);
+  assert.ok(box.all((n) => n.tagName === 'BUTTON' && n.textContent === 'Mark handled').length === 1, 'Mark handled stays beside it');
+});
+
+test('AC-TL-ESCMSG: the press loads the flagged message with what came before and after, then hides and shows without a second fetch', async () => {
+  const { calls, show, region, press } = await escBox(ok({ context: escContext() }));
+  await press();
+  assert.deepEqual(calls.filter((p) => p.startsWith('/trainer/leads/escalation?')), ['/trainer/leads/escalation?id=' + C]);
+  const text = allText(region);
+  for (const said of [ESC_ASKED, ESC_SUBJECT, ESC_BEFORE, ESC_AFTER]) assert.ok(text.includes(said), 'shown after the press: ' + said);
+  assert.ok(text.indexOf(ESC_BEFORE) < text.indexOf(ESC_ASKED) && text.indexOf(ESC_ASKED) < text.indexOf(ESC_AFTER), 'oldest first');
+  assert.match(text, /Flagged Synthetic by email/);
+  assert.match(text, /Tomás Reyes by email/);
+  assert.match(text, /Only trainers see this\./);
+  assert.ok(!region.hasAttribute('hidden'));
+  assert.equal(show.getAttribute('aria-expanded'), 'true');
+  assert.equal(show.textContent, 'Hide the message');
+  assert.equal(region.all((n) => /\btl-esc-flagged\b/.test(n.className)).length, 1, 'one message is marked flagged');
+  await press();
+  assert.ok(region.hasAttribute('hidden'));
+  assert.equal(show.textContent, 'Show the message');
+  await press();
+  assert.ok(!region.hasAttribute('hidden'));
+  assert.equal(calls.filter((p) => p.startsWith('/trainer/leads/escalation?')).length, 1, 'loaded once');
+});
+
+test('AC-TL-ESCMSG: a refusal or an empty alert is worded, and a second press tries again', async () => {
+  const notMine = await escBox({ ok: false, status: 404, data: { ok: false, error: 'not_found' } });
+  await notMine.press();
+  assert.match(allText(notMine.region), /isn't in a cohort you train, or it's gone/);
+  assert.equal(notMine.show.disabled, false);
+  await notMine.press();
+  assert.equal(notMine.calls.filter((p) => p.startsWith('/trainer/leads/escalation?')).length, 2, 'retries after a failure');
+
+  const off = await escBox({ ok: false, status: 503, data: { ok: false, error: 'leads_disabled' } });
+  await off.press();
+  assert.match(allText(off.region), /aren't switched on/);
+
+  const empty = await escBox(ok({ context: null }));
+  await empty.press();
+  assert.match(allText(empty.region), /No message is saved with this alert/);
+});
+
+test('AC-TL-ESCMSG: message text is set as text, so markup in a message stays words', async () => {
+  const ctx = escContext();
+  ctx.flagged.body = '<img src=x onerror=alert(1)> Synthetic';
+  const { region, press } = await escBox(ok({ context: ctx }));
+  await press();
+  assert.ok(allText(region).includes('<img src=x onerror=alert(1)> Synthetic'));
+  assert.equal(region.all((n) => n.tagName === 'IMG').length, 0);
 });

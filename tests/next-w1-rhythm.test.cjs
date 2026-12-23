@@ -2,7 +2,7 @@
 // Monday plan and break the ask down, tickets to Dana by email by Tuesday (Week 1 is light: her read is a
 // first pass, approval optional; stakeholders start in Week 2), Wednesday and Thursday build, Friday the
 // pull request to the fork's main by noon, Codex fixes by about 2 PM, demoed on Monday at 10:30 AM (Charles, Dec 10). Dana answers in chat right away; her
-// emails arrive 30 to 60 minutes later (fde-backend src/leads/graph.js:131-133).
+// emails arrive 5 to 30 minutes later, the first of the day slowest (fde-backend src/leads/email-wait.js, Dec 22).
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
@@ -45,20 +45,20 @@ test("AC-W1RHY-2: the Project lines land on the right days of the rhythm", () =>
   for (const l of [l3, l4, l5]) assert.doesNotMatch(l, /email your tickets/);
 });
 
-test("AC-W1RHY-3: reply-time lines name their channel: chat right away, email 30 to 60 minutes", () => {
+test("AC-W1RHY-3: reply-time lines name their channel: chat right away, email 5 to 30 minutes", () => {
   assert.match(projectLine(1), /chat replies come right away/);
-  assert.match(projectLine(2), /Email replies take 30 to 60 minutes/);
-  for (const p of ["next/client-delivery-data.js", "next/client-delivery.html"]) {
+  assert.match(projectLine(2), /first email reply of the day takes 20 to 30 minutes and later ones come faster/);
+  for (const p of ["next/client-delivery-data.js"]) {
     const s = read(p);
     assert.doesNotMatch(s, /15 to 30|15–30|15-30/, `${p} has no old 15 to 30 minute line`);
     assert.doesNotMatch(s, /deterministic/i, `${p} no longer calls the personas deterministic`);
     assert.match(s, /answers in chat right away/, p);
-    assert.match(s, /email replies arrive 30 to 60 minutes later/i, p);
+    assert.match(s, /email replies arrive 5 to 30 minutes later/i, p);
   }
 });
 
 test("AC-W1RHY-4: Week 1 names Dana as the only contact; stakeholders review tickets from Week 2", () => {
-  for (const p of ["next/client-delivery-data.js", "next/client-delivery.html"]) {
+  for (const p of ["next/client-delivery-data.js"]) {
     const s = read(p);
     assert.match(s, /In Week 1 the lead is your only contact/, p);
     assert.match(s, /stakeholders review tickets from Week 2/, p);

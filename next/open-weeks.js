@@ -5,7 +5,7 @@
    - links to a locked week's pages become plain text marked "opens soon",
    - a locked week's own page shows a notice in place of the lesson for learners;
      trainers see the page with a preview note. */
-window.FDE_OPEN_WEEKS = [1, 2];
+window.FDE_OPEN_WEEKS = [1, 2, 3];
 // The client lead chat and email page (client-lead.html) is live: the top bar shows its links and unread counts.
 window.FDE_LEAD_PAGE = true;
 
@@ -72,7 +72,16 @@ window.FDE_LEAD_PAGE = true;
   window.FDE_softenLockedLinks = softenLinks;
   // The gate runs now, while the page is still loading: this file sits after the lesson markup and before dayvideo.js.
   gateThisPage();
-  function boot() { softenLinks(document); }
+  // A QC auditor's login (role "qc") gets the "Export this week" button on an open week's lesson page
+  // (qc-export.js, built on qc-export-core.js). Nobody else loads either file.
+  function qcExport() {
+    if (role() !== "qc" || !/(?:^|\/)w\d{2}d[1-5]\.html$/.test(location.pathname || "")) return;
+    var core = document.createElement("script");
+    core.src = "qc-export-core.js";
+    core.onload = function () { var s = document.createElement("script"); s.src = "qc-export.js"; document.body.appendChild(s); };
+    document.body.appendChild(core);
+  }
+  function boot() { softenLinks(document); qcExport(); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();

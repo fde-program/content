@@ -43,7 +43,7 @@
       "files": ["next/viz/stepdiagram.js", "next/viz/stepdiagram.css"],
       "shows": "A diagram that builds one step at a time as you read: new parts fade in, the current step is highlighted, and parts with more detail open on press.",
       "inputs": "The lesson's diagram data (title, width, height, nodes, edges, captions per step) and the current part and step.",
-      "used_in": ["client-delivery", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
+      "used_in": ["w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["every later lesson that has a step diagram today", "the system blueprint page", "trainer walkthroughs of a design"]
     },
     {
@@ -52,8 +52,17 @@
       "files": ["next/viz/figkit.js", "next/viz/figkit.css", "next/viz/figs/"],
       "shows": "A Day 1-quality lesson figure that follows the reading: a scorecard (candidates scored axis by axis, the losers drop out), a ladder (one thing moving down a path rung by rung, with side branches, an optional code card and two ends) or a budget (the same window row by row, input shrinking).",
       "inputs": "The day's diagram captions plus a short spec in next/viz/figs/<day>.js written from that day's diagram data and lesson text. Turned on per day with fig: true in next/tools/build-lessons.cjs; same set(part, step) interface as the step diagram.",
-      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "used_in": ["w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["Week 4 and Week 5 lessons, replacing the generic step diagram day by day"]
+    },
+    {
+      "id": "week3-visualizer",
+      "decision": "template",
+      "files": ["next/viz/w3/viz-motion.js", "next/viz/w3/viz-opt-core.js", "next/viz/w3/viz-opt-core.css", "next/viz/w3/viz-opt-a.js", "next/viz/w3/viz-opt-a.css", "next/viz/w3/viz-opt-b.js", "next/viz/w3/viz-opt-b.css", "next/viz/w3/viz-opt-detail.js", "next/viz/w3/w3-viz.js", "next/viz/w3/w03d1-viz.js", "next/viz/w3/w03d2-viz.js", "next/viz/w3/w03d3-viz.js", "next/viz/w3/w03d4-viz.js", "next/viz/w3/w03d5-viz.js"],
+      "shows": "Week 3's right-hand visualizer: each chapter is one scene of the day's map, a request travelling part by part with what moves at each hop, in two views on one clock: Live trace (the map and its run log, the default) and Sequence lanes (one lane per part, time running down). A two-way toggle switches views without restarting the run; waits for a person are held in both views. Play, pause, step, scrubber, replay, reduced motion as a step mode.",
+      "inputs": "The day's map next/viz/w3/<day>-viz.js (window.W3VIZ: nodes, edges, one scene per chapter) and the detail lines in viz-opt-detail.js, taken from that day's reading. Turned on per day with w3viz: true in next/tools/build-lessons.cjs; it replaces FDEViz.stepDiagram, so lesson.js drives it with set(part, step). The chosen view is kept in this browser only (localStorage fde_viz_view, trace or lanes; anything else means Live trace).",
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "could_apply": ["Week 4's multi-agent flow, with its own day maps and detail"]
     },
     {
       "id": "cloud-switch",
@@ -78,7 +87,7 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 3 the single agent, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["Week 6 onward", "the public demo"]
     },
@@ -99,6 +108,15 @@
       "inputs": "data-snippet, data-q and data-a on a div.ix-spot.",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d2"],
       "could_apply": ["code review practice in any week"]
+    },
+    {
+      "id": "code-block",
+      "decision": "template",
+      "files": ["next/code-colors.js", "next/lesson.css", "next/shell.css"],
+      "shows": "Code as VS Code shows it: Light+ and Dark+ colors, bracket pairs by depth and line numbers. Text that isn't code stays plain.",
+      "inputs": "Any pre in a lesson, and demo-spot's snippet. The language is read from the code; a data-lang label on its code element wins.",
+      "used_in": ["every lesson page", "the trainer desk's file viewer (scanner only)"],
+      "could_apply": ["reading guides", "coding practice"]
     },
     {
       "id": "demo-cloud-choice",
@@ -159,9 +177,19 @@
       "decision": "template",
       "files": ["next/board/specs/w03-single-agent.js"],
       "shows": "One agent as a working system for the whole of Week 3: the loop on stop_reason, tools over MCP with a human approver, working memory and the long-term store, the middleware stack, a typed answer and its trace. One run per day: an early loop exit, an isError the model fixes, a checkpointed pause for approval, a fact written to the wrong memory tier, and a refund governed end to end.",
-      "inputs": "Played by the flow board; each Week 3 page names the run it opens on. Facts and fixtures come from the Week 3 lessons only.",
-      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "inputs": "Played by the flow board; each Week 3 page named the run it opened on.",
+      "used_in": [],
+      "note": "Since Dec 22 no lesson opens it: each Week 3 day has its own flow (week3-day-flows). The spec stays, so the flow can return to a page.",
       "could_apply": ["Week 4, where several of these agents hand work to each other", "the public demo"]
+    },
+    {
+      "id": "week3-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w03d1-flow.js", "next/board/specs/w03d2-flow.js", "next/board/specs/w03d3-flow.js", "next/board/specs/w03d4-flow.js", "next/board/specs/w03d5-flow.js"],
+      "shows": "Each Week 3 day's idea on the made-up practice client, Lakeside County Permit Office, as a short working system: a simple run first and an optional advanced run.",
+      "inputs": "Played by the flow board (flow-board); each Week 3 page opens its own spec on the happy run (W3_DAY_FLOW in next/tools/build-lessons.cjs). Permits, clerks and wording come from that day's lesson.",
+      "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
+      "could_apply": ["later weeks with a practice client of their own"]
     },
     {
       "id": "multi-agent-triage-flow",
@@ -205,7 +233,7 @@
       "files": ["next/client-delivery.js", "next/client-delivery.css", "next/client-delivery-data.js"],
       "shows": "A client's weekly packet: the projects as tabs, the selected project's weeks as the shell's chips, then the week's client message, what they handed over, questions to dig into, the stated problems, the deliverable and any quota risk. Built from the curriculum page's cards and the shell's chips and buttons.",
       "inputs": "window.CLIENT in next/client-delivery-data.js (per project: label, short, persona, starter, weeks by number with title, tie, ask, handover, dig, stated, deliverable, quota). Text only, with <code> as the one tag drawn.",
-      "used_in": ["client-delivery"],
+      "used_in": [],
       "could_apply": ["the client lead page's week brief", "the system design weekly challenge", "the trainer desk's view of a learner's week"]
     },
     {
@@ -301,7 +329,7 @@
       "shows": "Ten week tabs grouped under phase labels, each with five progress ticks (done, in progress, not started) or Opens soon, as a real tablist with arrow keys; scrolls sideways inside itself under 1024px.",
       "inputs": "WEEKS and PHASES from data.js, day states from the shell, FDE_weekOpen for locked weeks.",
       "used_in": ["index"],
-      "could_apply": ["client-delivery week picker", "trainer desk week picker"]
+      "could_apply": ["trainer desk week picker"]
     },
     {
       "id": "client-week-card",

@@ -1,0 +1,125 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:53067/next/ai-interview.html?batch=2567",
+  "rev": "ae2e56f",
+  "path": "next/coding-prep.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/coding-prep.html\"",
+      "url": "http://127.0.0.1:53067/next/coding-prep.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Tier 2\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Heaps\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Module 6\"",
+      "seen": "Module 6: Heaps",
+      "ok": true
+    },
+    {
+      "step": "shot name=\"coding\"",
+      "file": "docs/pilot/proof/pr-288/01-coding.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/survey.html\"",
+      "url": "http://127.0.0.1:53067/next/survey.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Tue\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Model selection + API integration patterns\"",
+      "seen": "Model selection + API integration patterns",
+      "ok": true
+    },
+    {
+      "step": "shot name=\"survey\"",
+      "file": "docs/pilot/proof/pr-288/02-survey.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/persona-communications.html\"",
+      "url": "http://127.0.0.1:53067/next/persona-communications.html",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Morrowfield\"",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Stakeholder inbox\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Compose a local message\"",
+      "seen": "Compose a local message",
+      "ok": true
+    },
+    {
+      "step": "shot name=\"persona\"",
+      "file": "docs/pilot/proof/pr-288/03-persona.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/ai-interview.html\"",
+      "url": "http://127.0.0.1:53067/next/ai-interview.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"System design playbook\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"How to spend your time\"",
+      "seen": "How to spend your time",
+      "ok": true
+    },
+    {
+      "step": "shot name=\"interview\"",
+      "file": "docs/pilot/proof/pr-288/04-interview.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-288"
+}

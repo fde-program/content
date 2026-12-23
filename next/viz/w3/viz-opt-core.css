@@ -1,0 +1,61 @@
+/* viz-opt-core.css: the Week 3 visualizer's player and its view toggle (viz-opt-core.js), shared by Live trace and
+   Sequence lanes. Live shell tokens only, so light and dark follow; nothing here sets its own colour. Same parts and
+   sizes as v15's visualizer, renamed vo-. */
+.vo { margin: 0 auto; max-width: 52rem; container-type: inline-size; }
+.vo-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; }
+.vo-title { margin: 0; font-size: var(--t-small); font-weight: 600; color: var(--text); text-wrap: balance; }
+.vo-body { position: relative; }
+.vo-v[hidden] { display: none !important; }
+
+/* the view toggle: a labelled radio pair drawn as one segmented control (native radios, so arrow keys move between them) */
+.vo-view { display: inline-flex; align-items: center; gap: 8px; }
+.vo-view-l { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.vo-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.vo-opt { position: relative; display: grid; cursor: pointer; touch-action: manipulation; }
+.vo-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vo-opt span { display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-ctl); font-size: var(--t-label); font-weight: 600;
+  line-height: 1.2; text-align: center; color: var(--text-muted); white-space: nowrap; transition: transform var(--dur-press) var(--ease-out); }
+.vo-opt input:checked + span { background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-thumb); }
+.vo-opt input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vo-opt:active span { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .vo-opt input:not(:checked):hover + span { color: var(--text); } }
+@container (max-width: 359px) { .vo-view { width: 100%; } .vo-seg { flex: 1; } .vo-opt span { padding: 0 8px; } }
+
+.vo-now { margin: 10px 0 0; min-height: 1.5em; font-size: var(--t-small); font-weight: 600; line-height: 1.5; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.vo-bar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.vo-ib { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text);
+  touch-action: manipulation; transition: transform var(--dur-press) var(--ease-out); }
+.vo-ib svg { width: 18px; height: 18px; }
+.vo-ib:active { transform: scale(0.94); }
+.vo-play { flex: none; min-height: 44px; min-width: 88px; padding: 0 16px; border: 0; border-radius: var(--r-ctl); background: var(--text); color: var(--on-accent);
+  font-size: var(--t-small); font-weight: 600; touch-action: manipulation; transition: transform var(--dur-press) var(--ease-out); }
+.vo-play:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .vo-ib:hover { background: var(--surface-2); } }
+.vo-track { position: relative; flex: 1 1 120px; min-width: 96px; height: 44px; margin: 0 6px; }
+.vo-track input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.vo-rail, .vo-fill { position: absolute; left: 0; right: 0; top: 21px; height: 2px; border-radius: 1px; pointer-events: none; }
+.vo-rail { background: var(--hairline); }
+.vo-fill { background: var(--text); transform-origin: left; transform: scaleX(0); }
+.vo-ticks { position: absolute; inset: 0; pointer-events: none; }
+.vo-ticks i { position: absolute; top: 18px; width: 2px; height: 8px; margin-left: -1px; border-radius: 1px; background: var(--control-line); }
+.vo-knobw { position: absolute; inset: 0; pointer-events: none; }
+.vo-knob { position: absolute; left: 0; top: 15px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--surface-1); }
+.vo-track:focus-within .vo-knob { outline: 3px solid var(--accent); outline-offset: 2px; }
+.vo-count { flex: none; min-width: 4.6em; text-align: right; font-size: var(--t-label); color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vo-cap { margin: 8px 0 0; min-height: 3.2em; font-size: var(--t-small); line-height: 1.55; color: var(--text); text-wrap: pretty; }
+
+/* the detail strip under the lanes: the current step's line and what its ids are */
+.vo-detail { margin: 10px 0 0; min-height: 4.6em; font-size: var(--t-small); line-height: 1.5; color: var(--text); }
+.vo-detail p { margin: 0; }
+.vo-detail .vo-dk { font-weight: 600; }
+.vo-detail .vo-dk[data-tone="ok"] { color: var(--healthy); }
+.vo-detail .vo-dk[data-tone="bad"] { color: var(--fault); }
+.vo-detail .vo-dk[data-tone="wait"] { color: var(--degraded); }
+.vo-detail code { font-family: var(--font-mono); font-size: 0.86em; overflow-wrap: anywhere; }
+.vo-detail .vo-dg { color: var(--text-muted); font-size: var(--t-label); margin-top: 2px; }
+.vo-detail ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .vo-ib, .vo-play, .vo-opt span { transition: none; } .vo-opt:active span { transform: none; } }
+@media print { .vo-bar, .vo-now, .vo-view { display: none; } }

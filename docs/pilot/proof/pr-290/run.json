@@ -1,0 +1,134 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:53327/next/alt-research.html#step-w3",
+  "rev": "c63c213",
+  "path": "next/system-design.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/system-design.html\"",
+      "url": "http://127.0.0.1:53327/next/system-design.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "click css=\"[data-step-link=step-week]\"",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Week 5\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Week 5\"",
+      "seen": "Week 5: Neo4j Knowledge Graphs & Context Engineering",
+      "ok": true
+    },
+    {
+      "step": "shot name=design-week-5",
+      "file": "01-design-week-5.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/delivery-track.html#blocker\"",
+      "url": "http://127.0.0.1:53327/next/delivery-track.html#blocker",
+      "ok": true
+    },
+    {
+      "step": "wait ms=500",
+      "ok": true
+    },
+    {
+      "step": "fill css=\"#blocker .rd-form [data-f] >> nth=0\" value=\"Synthetic item\"",
+      "ok": true
+    },
+    {
+      "step": "wait ms=600",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"1 of\"",
+      "seen": "1 of 9 filled",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde-d:v1",
+      "value": "{\"rd:tab:system-design:sdweek\":\"sd-w5\",\"rd:tab:system-design:reps\":\"rep-1\",\"rd:design:seen\":{\"step-how\":1,\"step-week\":1},\"rd:design:step\":\"step-week\",\"rd:delivery:seen\":{\"step-blocker\":1},\"rd:delivery:step\":\"step-blocker\",\"rd:dt:bc:7\":{\"bc.item\":\"Synthetic item\"}}",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/certifications.html\"",
+      "url": "http://127.0.0.1:53327/next/certifications.html",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/delivery-track.html#blocker\"",
+      "url": "http://127.0.0.1:53327/next/delivery-track.html#blocker",
+      "ok": true
+    },
+    {
+      "step": "wait ms=500",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"1 of\"",
+      "seen": "1 of 9 filled",
+      "ok": true
+    },
+    {
+      "step": "shot name=blocker-card-kept",
+      "file": "02-blocker-card-kept.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/alt-research.html#step-w3\"",
+      "url": "http://127.0.0.1:53327/next/alt-research.html#step-w3",
+      "ok": true
+    },
+    {
+      "step": "wait ms=400",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Tracing/eval\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Week 3: Single-Agent\"",
+      "seen": "Week 3: Single-Agent Design & Memory",
+      "ok": true
+    },
+    {
+      "step": "shot name=research-week-3",
+      "file": "03-research-week-3.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "POST /design/assignment",
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /design/assignment",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /design/assignment"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": ""
+}

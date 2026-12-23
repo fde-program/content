@@ -12,7 +12,7 @@
      GET  /leads/state          week, client, lead, ask, tasks, messages, signoffs, limits
      GET  /leads/unread         new lead chat and email counts
      POST /leads/chat           { message }           -> { reply, scopeChange, newItems }
-     POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 30-60 min later.
+     POST /leads/email          { subject, body, to } -> { reply: { due, visibleAt } }; the reply comes 5-30 min later.
                                                          to: left out in Week 1 (the lead); from Week 2 required, "main" or a key
                                                          from state.stakeholders (fde-backend src/leads/index.js emailRoster)
      POST /leads/tasks/tick     { id, done }
@@ -59,7 +59,11 @@
     pen: '<path d="M4 16l1-4 8.5-8.5 3 3L8 15z" /><path d="M11.5 5.5l3 3" />',
     x: '<path d="M5 5l10 10M15 5L5 15" />',
     inbox: '<path d="M3 11h4l1.5 2h3L13 11h4" /><path d="M5 5h10l2 6v5H3v-5z" />',
-    sent: '<path d="M3 10l14-6-5 13-2.5-5.5z" /><path d="M9.5 11.5L17 4" />'
+    sent: '<path d="M3 10l14-6-5 13-2.5-5.5z" /><path d="M9.5 11.5L17 4" />',
+    // the workspace layout (client-layout.js): fold, move, hide and show a column
+    chev: '<path d="M5 7.5l5 5 5-5" />',
+    grip: '<circle cx="7.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="15" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="15" r="1.2" fill="currentColor" stroke="none" />',
+    fwd: '<path d="M7.5 4l6 6-6 6" />'
   };
   var NOTE = { stop: ["Refused, now on record", I.stop], cited: ["Decision on record", I.rec], agreed: ["Agreed, on record", I.check], backlog: ["Backlogged, on record", I.box], email: ["Email", I.mail] };
   var IC = {
@@ -204,7 +208,7 @@
   var D = null;          // the document
   var S = {
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
-    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0
+    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0
   };
   var typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
@@ -284,7 +288,21 @@
     var l = S.data && S.data.lead ? S.data.lead : {};
     return { name: l.name || "Client lead", title: l.title || "Client lead", initials: initials(l.name || "Client lead") };
   }
-  function leadFor(w) { return projOf(w) === projOf(curWeek()) ? lead() : { name: "Client lead", title: "Client lead", initials: "CL" }; }
+  /* The lead who spoke in week w. Each week of a client can have its own chat lead, so a
+     past week takes the name the server sends on that week's lead messages (fde-backend src/leads/index.js:130, :153,
+     leadForWeek(x.week)), not this week's lead. Dec 15: Week 1's chat showed the Week 2 lead once Week 2 began.
+     Names come from /leads/state only. */
+  function pastLeadName(w) {
+    var n = "";
+    msgs().forEach(function (m) { if (m.channel === "chat" && m.sender === "lead" && m.from && weekOf(m) === w) n = String(m.from); });
+    return n;
+  }
+  function leadFor(w) {
+    if (projOf(w) !== projOf(curWeek())) return { name: "Client lead", title: "Client lead", initials: "CL" };
+    if (isCur(w)) return lead();
+    var n = pastLeadName(w);
+    return n ? { name: n, title: "Client lead", initials: initials(n) } : { name: "Client lead", title: "Client lead", initials: "CL" };
+  }
   function msgs() { return S.data && Array.isArray(S.data.messages) ? S.data.messages : []; }
   function chatOf(w) {
     var out = msgs().filter(function (m) { return (m.channel === "chat" || m.sender === "system") && weekOf(m) === w; });
@@ -316,7 +334,7 @@
   /* ======================================================================== the rail (sim.js 387-457) */
   function focusKey(el) {
     if (!el || !el.getAttribute) return null;
-    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-pin", "data-notes", "data-go"];
+    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-pin", "data-notes", "data-go", "data-fold", "data-grip", "data-side-hide", "data-side-show", "data-layout-reset"];
     for (var i = 0; i < attrs.length; i++) if (el.hasAttribute(attrs[i])) return "[" + attrs[i] + (el.getAttribute(attrs[i]) ? '="' + String(el.getAttribute(attrs[i])).replace(/"/g, "") + '"' : "") + "]";
     var m = el.closest && el.closest(".sim-msg");
     if (m) {
@@ -593,7 +611,7 @@
   function drawMail(focusHead) {
     main.removeAttribute("aria-labelledby"); main.setAttribute("aria-label", "Email");
     main.replaceChildren(h("div", { class: "sim-mail", id: "sim-mail", "data-mpane": S.compose || thread(S.mailSel) ? "read" : "list" }, [
-      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here they arrive in 30 to 60 minutes, so ask early: a slow answer can still block you."])]),
+      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here your first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10. Ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
       h("section", { class: "sim-mlist", id: "sim-mlist", "aria-labelledby": "sim-mlist-h" }),
       h("section", { class: "sim-read", id: "sim-read", "aria-label": "Reading pane" })
     ]));
@@ -731,7 +749,7 @@
   }
 
   /* ======================================================================== the notes column (sim.js 963-1010) */
-  function drawSideSafe() { keep(side, drawSide); }
+  function drawSideSafe() { if (LAY() && LAY().hold()) return; keep(side, drawSide); }
   // Who approves this week\u2019s tickets: /leads/state ticketsBy (fde-backend), else the lead (Week 1, Dana).
   function ticketsByName(l) { return (S.data && typeof S.data.ticketsBy === "string" && S.data.ticketsBy) || l.name; }
   function signoffsOf(w) { return (S.data && Array.isArray(S.data.signoffs) ? S.data.signoffs : []).filter(function (s) { return isCur(w) && (s.week == null || Number(s.week) === w); }); }
@@ -760,18 +778,39 @@
       return { key: x[0], label: x[1], at: x[2], s: s };
     });
   }
+  /* The learner's own layout (client-layout.js, Charles, Dec 18: "allow the chat sections to be draggable &
+     collapsible"): each notes card has a fold button on its title and a grip that moves it; the order and folds live
+     in this browser only. Without client-layout.js the cards keep their usual order and open state. */
+  function LAY() { return root.FDE_CLIENT_LAYOUT || null; }
+  function folded(id) { return LAY() ? LAY().folded(id) : id === "people"; }
+  function arranged(items) { return LAY() ? LAY().arrange(items) : items.map(function (x) { return x.node; }); }
+  function foldBtn(id, label, sum) {
+    var f = folded(id);
+    return h("button", { type: "button", class: "nc-fold", "data-fold": id, "aria-expanded": String(!f), "aria-controls": "nc-b-" + id },
+      [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: label }), sum ? h("span", { class: "nc-sum num", text: sum }) : null]);
+  }
+  function grip(key, label) {
+    return h("button", { type: "button", class: "nc-grip", "data-grip": key, "aria-label": "Move " + label + ". Up and down arrow keys move it; you can also drag it.", title: "Drag to move" }, ico(I.grip, "sim-ico"));
+  }
   // Code review: codex-review.js fills #pg-codex (open pull requests in the learner's fork, Ask Codex once a day, the
   // week's final review). The node is built once and moved into each redraw, so what the script drew stays. Until a
   // pull request is open (or reviews aren't switched on), only the one line shows (client-lead.css .sim-cx).
   var cxBox = null, cxBooted = false;
   function codexBox() {
     if (cxBox) return cxBox;
-    cxBox = h("div", { class: "sim-cx" }, [
-      h("p", { class: "sim-cx-line" }, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]),
+    var f = folded("codex");
+    cxBox = h("div", { class: "sim-cx nc", "data-card": "codex", "data-name": "Codex review" }, [
+      h("p", { class: "sim-cx-line" }, [h("span", null, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]), grip("codex-line", "Codex review")]),
       h("section", { class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true }, [
-        h("div", { class: "wl-top" }, [h("h4", { id: "pg-codex-h", text: "Codex review" }), h("span", { class: "wst", id: "pg-codex-state" })]),
-        h("ul", { class: "cx-l", id: "pg-codex-list" }),
-        h("p", { class: "sim-small", id: "pg-codex-note" })
+        h("div", { class: "wl-top nc-head" }, [
+          h("h4", { id: "pg-codex-h" }, h("button", { type: "button", class: "nc-fold", "data-fold": "codex", "aria-expanded": String(!f), "aria-controls": "nc-b-codex" }, [
+            ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "Codex review" }), h("span", { class: "wst nc-sum", id: "pg-codex-state" })])),
+          grip("codex", "Codex review")
+        ]),
+        h("div", { class: "nc-body", id: "nc-b-codex", hidden: f }, [
+          h("ul", { class: "cx-l", id: "pg-codex-list" }),
+          h("p", { class: "sim-small", id: "pg-codex-note" })
+        ])
       ])
     ]);
     return cxBox;
@@ -787,11 +826,14 @@
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     var tix = cur ? ticketRows(S.data) : [], okN = tix.filter(function (x) { return x.verdict === "approved"; }).length;
-    fill(side, [
-      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" })]),
-      cur ? codexBox() : null,
-      cur ? h("section", { class: "sim-card", "aria-labelledby": "sim-tix-h" }, [
-        h("h4", { id: "sim-tix-h" }, ["Tickets ", tix.length ? h("span", { class: "num", text: okN + " of " + tix.length + " approved" }) : null]),
+    var fT = folded("tickets"), fD = folded("decisions");
+    // The usual order (Charles, Dec 9): Codex review, Tickets, Decisions and questions, People; a learner's own order
+    // from client-layout.js comes first.
+    var cards = [
+      { id: "codex", node: cur ? codexBox() : null },
+      { id: "tickets", node: cur ? h("section", { class: "sim-card nc", "data-card": "tickets", "data-name": "Tickets", "aria-labelledby": "sim-tix-h" }, [
+        h("div", { class: "nc-head" }, [h("h4", { id: "sim-tix-h" }, foldBtn("tickets", "Tickets", tix.length ? okN + " of " + tix.length + " approved" : "")), grip("tickets", "Tickets")]),
+        h("div", { class: "nc-body", id: "nc-b-tickets", hidden: fT }, [
         h("ol", { class: "sim-steps sim-dl", "aria-label": "Deadlines" }, deadlines(r, who, Date.now()).map(function (x) {
           return h("li", { "data-s": x.s }, [h("b", { text: x.label }), h("span", { class: "num", text: shortDay(x.at) }), x.s === "now" ? vh(", now") : null]);
         })),
@@ -805,20 +847,26 @@
         })) : h("p", { class: "sim-empty", text: "No tickets yet. Put one markdown file per ticket under docs/tickets/ in your fork." }),
         h("p", { class: "sim-small", text: "Email " + who + " the link to docs/tickets/ in your fork, or a fixed ticket. The reply updates this list." }),
         h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email " + who }))
-      ]) : null,
-      h("section", { class: "sim-card", "aria-labelledby": "sim-dq-h" }, [
-        h("h4", { id: "sim-dq-h" }, ["Decisions and questions ", h("span", { class: "num", text: decs.length + Math.min(qs.length, 3) })]),
+      ])]) : null },
+      { id: "decisions", node: h("section", { class: "sim-card nc", "data-card": "decisions", "data-name": "Decisions and questions", "aria-labelledby": "sim-dq-h" }, [
+        h("div", { class: "nc-head" }, [h("h4", { id: "sim-dq-h" }, foldBtn("decisions", "Decisions and questions", String(decs.length + Math.min(qs.length, 3)))), grip("decisions", "Decisions and questions")]),
+        h("div", { class: "nc-body", id: "nc-b-decisions", hidden: fD }, [
         decs.length ? h("ol", { class: "sim-decs" }, decs.map(function (d) {
           var dc = decisionOf(d.decision);
           return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: fmtWhen(d.at) })]);
         })) : null,
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
           : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by Monday?" })
-      ]),
-      h("details", { class: "sim-card sim-people", id: "sim-people" }, [
-        h("summary", null, ["People on this project ", h("span", { class: "num", text: "1" })]),
+      ])]) },
+      { id: "people", node: h("details", { class: "sim-card sim-people nc", id: "sim-people", "data-card": "people", "data-name": "People on this project", open: !folded("people") }, [
+        h("summary", null, [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "People on this project" }), h("span", { class: "num", text: "1" }), grip("people", "People on this project")]),
         h("ul", null, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: l.title + ". Scope and questions by chat or email. Tickets are approved by email." })])]))
-      ]),
+      ]) }
+    ];
+    fill(side, [
+      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" }),
+        h("button", { type: "button", class: "icon-btn ws-hide", "data-side-hide": true, "aria-label": "Hide notes", title: "Hide notes" }, ico(I.fwd))]),
+      arranged(cards),
       h("div", { class: "sim-foot" }, [
         cur ? h("details", { class: "sim-flag" }, [
           h("summary", { text: "Show this conversation to your trainer" }),
@@ -828,8 +876,10 @@
           h("p", { class: "sim-status", id: "sim-flag-status", role: "status" })
         ]) : null,
         h("a", { class: "linkish", href: "atlas.html#at-mindset", text: "The FDE mindset, in the Atlas" }),
-        h("p", { class: "sim-small", text: "The client lead is played by AI. Your trainer can read these conversations." })
-      ])
+        h("p", { class: "sim-small", text: "The client lead is played by AI. Your trainer can read these conversations." }),
+        LAY() ? h("button", { type: "button", class: "linkish nc-reset", "data-layout-reset": true, text: "Reset the layout" }) : null
+      ]),
+      h("div", { class: "ws-strip" }, [h("button", { type: "button", class: "icon-btn", "data-side-show": true, "aria-label": "Show notes", title: "Show notes" }, ico(I.back)), h("span", { "aria-hidden": "true", text: "Notes" })])
     ]);
     if (cur) bootCodex();
   }
@@ -861,13 +911,18 @@
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   /* -> { ok, status, body } and never throws. */
+  /* The newest open week, sent with every call. The server reads it only for trainers and practice testers
+     (fde-backend src/leads/index.js:82) and ignores it for learners, whose week comes from their cohort's first
+     class day. Without it a trainer's page opens on the newest open week, then the server's answer (week 1, since a
+     trainer login has no cohort date) shrinks the switcher back to Week 1 (Dec 14). */
+  function weekParam(path) { return S.ask ? (path.indexOf("?") < 0 ? "?" : "&") + "week=" + S.ask : ""; }
   async function call(path, payload, retried) {
     if (!run()) return { ok: false, status: 0, body: null };
     var t = await token(retried);
     if (!t) return { ok: false, status: 401, body: null };
     var res;
     try {
-      res = await root.fetch(run() + path, {
+      res = await root.fetch(run() + path + weekParam(path), {
         method: payload ? "POST" : "GET",
         headers: Object.assign({ authorization: "Bearer " + t }, payload ? { "content-type": "application/json" } : {}),
         body: payload ? JSON.stringify(payload) : undefined
@@ -1284,6 +1339,7 @@
     function nameOf(id) { return Object.keys(NAMES).filter(function (k) { return NAMES[k] === id; })[0]; }
     function show(name, focus) {
       if (!NAMES[name]) name = "workspace";
+      if (S.qc && name === "workspace") name = "requirements";   // a QC login reads the briefs only
       tabs.forEach(function (t) {
         var on = t.id === NAMES[name], panel = D.getElementById(t.getAttribute("aria-controls"));
         t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; panel.hidden = !on;
@@ -1373,6 +1429,7 @@
         var i = li.getAttribute("data-i"), st = check(w, i), lab = STATUS.filter(function (s) { return s[0] === st; })[0][1], t = $(".cl-check-t", li);
         li.setAttribute("data-st", st);
         var b = $(".cl-st", li);
+        if (S.qc) { if (b) b.hidden = true; return; }   // nothing to tick for a QC login
         if (!b) { b = h("button", { type: "button", class: "cl-st", "data-i": i }); li.insertBefore(b, li.firstChild); }
         b.replaceChildren(st === "done" ? ico(IC.check, "cl-ico") : h("span", { class: "cl-st-dot", "aria-hidden": "true" }), h("span", { text: lab }));
         b.setAttribute("aria-label", "Status " + lab + ": " + (t ? t.textContent : "") + ". Change status");
@@ -1501,24 +1558,41 @@
     if (!ws || !$(".cl-tabs")) return false;
     REACT = store(KEYS.reacts) || {}; DRAFTS = store(KEYS.drafts) || {}; CHECK = store(KEYS.check) || {};
     var ow = Array.isArray(root.FDE_OPEN_WEEKS) && root.FDE_OPEN_WEEKS.length ? root.FDE_OPEN_WEEKS.map(Number) : [1];
-    S.open = ow; S.want = wantedWeek(root.location && root.location.search);
+    S.open = ow; S.ask = Math.max.apply(null, ow); S.want = wantedWeek(root.location && root.location.search);
     S.sel = ow.indexOf(S.want) >= 0 ? S.want : Math.max.apply(null, ow);
     ws.replaceChildren(
       h("nav", { class: "sim-rail", "aria-labelledby": "sim-rail-h" }, [h("h3", { class: "vh", id: "sim-rail-h", text: "Conversations and email" }),
-        h("div", { class: "sim-switch", role: "group", "aria-label": "Workspace view" }), h("div", { class: "sim-list", id: "sim-list" })]),
+        h("div", { class: "sim-rail-top" }, [h("div", { class: "sim-switch", role: "group", "aria-label": "Workspace view" }),
+          h("button", { type: "button", class: "icon-btn ws-hide", "data-rail-hide": true, "aria-label": "Hide conversations", title: "Hide conversations" }, ico(I.back))]),
+        h("div", { class: "sim-list", id: "sim-list" }),
+        h("div", { class: "ws-strip" }, [h("button", { type: "button", class: "icon-btn", "data-rail-show": true, "aria-label": "Show conversations", title: "Show conversations" }, ico(I.fwd)), h("span", { "aria-hidden": "true", text: "Conversations" })])]),
       h("section", { class: "sim-main", id: "sim-main", "aria-labelledby": "sim-main-h" }),
       h("aside", { class: "sim-side", id: "sim-side", "aria-labelledby": "sim-side-h" })
     );
     rail = $(".sim-rail", ws); sw = $(".sim-switch", ws); list = $("#sim-list"); main = $("#sim-main"); side = $("#sim-side"); live = $("#sim-live");
     wire();
+    if (LAY()) LAY().mount(ws, { say: say, redraw: drawSideSafe });
     Notify.init();
     Bar.init();
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
     if (!idt) { showGate("signin"); return true; }
+    if (idt.role === "qc") { qcMode(); return true; }
     load(false);
-    // Emails land 30 to 60 minutes after sending; pick them up while the page is open.
+    // Emails land 5 to 30 minutes after sending; pick them up while the page is open.
     S.timer = root.setInterval(function () { if (!D.hidden && S.data && !S.busy) load(true); }, REFRESH_MS);
     return true;
+  }
+
+  /* A QC auditor's login (role "qc") sees the client briefs and nothing else here (owner, Dec 18: "Lessons and
+     briefs only"): the Requirements and Architecture tabs stay; the workspace (chat and email), the starter
+     prompt, the bell, the status ticks and the "ask the lead" questions are hidden. Nothing is loaded from the
+     server, which refuses a QC login on every lead route anyway. */
+  function qcMode() {
+    S.qc = true;
+    D.documentElement.classList.add("cl-qc");
+    ["#cl-t-work", "#cl-starter-open", "#cl-bell", "#cl-p-work"].forEach(function (sel) { var n = $(sel); if (n) n.hidden = true; });
+    $$(".cl-digq, .cl-st").forEach(function (n) { n.hidden = true; });
+    Bar.show("requirements");
   }
 
   root.FDELeadWorkspace = {
@@ -1526,7 +1600,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords, shortDay: shortDay, ticketRows: ticketRows, deadlines: deadlines,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, state: S
+      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, leadFor: leadFor, state: S
     }
   };
   if (root.document) {

@@ -10,8 +10,9 @@ const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
 const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
-// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads
-const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep));
+// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
+// client-delivery.html is retired and only forwards (tests/next-client-delivery.test.cjs checks it).
+const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && f !== "client-delivery.html");
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
 
@@ -228,8 +229,10 @@ test("Week 4 uses the shared templates and the week's one flow, and keeps only t
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
 });
 
-test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
-  for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
+test("Week 3 uses the shared templates and a flow per day, and leaves placeholder notes for its practice widgets", () => {
+  // Dec 22: this test used to require the week's one shared flow on all five days, so the approved draft's daily flows
+  // could go missing with every test green. tests/w03-day-flows.test.cjs checks the daily flows themselves.
+  for (const d of [1, 2, 3, 4, 5]) {
     const id = "w03d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
@@ -239,8 +242,8 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     if (fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md"))) assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
     else assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
-    assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
   }
   assert.match(read("w03d1.html"), /<details class="deep-dive" id="[^"]+" data-fig="[^"]+"><summary><span class="dd-t">/, "steps inside the lesson's optional-depth block stay optional");
   assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
@@ -359,19 +362,21 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
-  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  assert.match(js, /first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10/, "the email view says when replies land");
   for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   // Sign-off is ticket verdicts by email (Charles, Dec 9), so the page no longer asks for a PR sign-off.
   assert.ok(!js.includes('"/leads/signoff"'), "no PR sign-off request");
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
-    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift"].includes(tok)) continue; // set by the page itself
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js)
     assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
   }
   // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
   assert.match(lcss, /@media \(min-width: 768px\) \{\s*\.sim-ws \{ grid-template-columns: 280px minmax\(0, 1fr\); \}/);
-  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: 288px minmax\(0, 1fr\) 300px; \}/);
+  // Dec 18 (Charles approved the movable workspace): the learner can resize the two side columns; 288px and 300px stay the
+  // usual widths when nothing is set (tests/next-client-layout.test.cjs pins the rest).
+  assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: var\(--ws-rail, 288px\) minmax\(0, 1fr\) var\(--ws-side, 300px\); \}/);
   assert.match(lcss, /@container \(min-width: 640px\)/, "mail list and reading pane side by side when there is room");
   assert.match(lcss, /prefers-reduced-motion/);
   assert.match(lcss, /forced-colors/);
@@ -504,10 +509,10 @@ test("a step diagram whose boxes start at step 1 opens on step 1, and only days 
 
 test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
   const js = read("lesson.js");
-  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  const saved = js.indexOf("var saved = ls()[runKey()];"), mount = js.indexOf("board = m[0].mount(");
   assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
   assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
-  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /st\[runKey\(\)\] = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
   assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
 });
 
@@ -530,7 +535,7 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
 });
 
 test("the hub and client pages send News to the new news page", () => {
-  for (const f of ["index.html", "client-delivery.html", "client-lead.html"]) {
+  for (const f of ["index.html", "client-lead.html"]) {
     const s = read(f);
     assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
     assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");

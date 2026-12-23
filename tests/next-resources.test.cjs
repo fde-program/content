@@ -110,7 +110,10 @@ test("the Collaborator chat runs on the program through live.js: the code only i
 test("the System design simulator runs on the program through live.js, with the drawing canvas served from this site", () => {
   const html = read("ai-interview.html"), js = read("practice.js");
   const posts = (js.match(/\.post\("[^"]+", [^)]*\)/g) || []).filter((p) => /"\/design\/(?!assignment)/.test(p));
-  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+  assert.deepEqual(posts.map((p) => p.slice(0, p.indexOf(","))).sort(), ['.post("/design/clarify"', '.post("/design/followup"', '.post("/design/resume"', '.post("/design/resume"', '.post("/design/resume"',
+    '.post("/design/scenarios"', '.post("/design/snapshot"', '.post("/design/snapshot"', '.post("/design/start"', '.post("/design/submit"'].sort());
+  // save and resume: the code travels only in the body of /design/resume, never in a URL
+  for (const p of posts.filter((p) => /resume/.test(p))) assert.match(p, /\{ passcode: (code|L\.code\(\)|L0\.code\(\))(?:[,\s}]|$)/, p + " carries the code in its body");
   assert.match(js, /L\.post\("\/design\/scenarios", \{ passcode: code, track: sd\.track \}\)/);
   assert.match(js, /L\.post\("\/design\/start", \{ passcode: L\.code\(\), scenarioId: /);
   for (const p of posts.filter((p) => /clarify|snapshot|submit|followup/.test(p))) {
@@ -118,6 +121,8 @@ test("the System design simulator runs on the program through live.js, with the 
     assert.doesNotMatch(p, /passcode|code\(\)/, p + " carries no code");
   }
   assert.match(html, /data-screen="scen"/);
+  // the waits between system design steps each have their screen (a missing one throws on show)
+  for (const n of ["reviewing", "dscoring"]) assert.match(html, new RegExp('data-screen="' + n + '"'));
   assert.doesNotMatch(js, /This draft does not load it|the client answers on the live site|This draft has no critics/, "the simulator preview notes are gone");
   // the canvas comes only from this site's own copy, loaded when a session opens
   assert.match(js, /var base = new URL\("\.\.\/assets\/vendor\/", document\.baseURI\)\.href;/);
@@ -148,6 +153,25 @@ test("the System design simulator runs on the program through live.js, with the 
   assert.match(js, /var ok = u && u\.protocol === "https:" && !u\.username && !u\.password;/);
   assert.match(js, /target="_blank" rel="noopener">/);
   assert.match(js, /\/\^\[a-z0-9-\]\{1,80\}\$\/\.test\(want\)/, "the ?sd= id is checked before use");
+});
+
+test("the interview's Save as PDF draws the report in the browser with this site's copy of jsPDF, loaded on the press", () => {
+  const html = read("ai-interview.html"), js = read("practice.js");
+  const vendor = (f) => path.join(__dirname, "..", "assets", "vendor", "jspdf", "4.2.1", f);
+  const crypto = require("node:crypto");
+  const file = fs.readFileSync(vendor("jspdf.umd.min.js"));
+  assert.equal(crypto.createHash("sha256").update(file).digest("hex"), "e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54", "the npm package's file, unchanged");
+  assert.ok(js.includes('PDF_SRI = "sha256-' + crypto.createHash("sha256").update(file).digest("base64") + '"'), "the script tag checks the same file");
+  assert.match(js, /new URL\("\.\.\/assets\/vendor\/jspdf\/4\.2\.1\/jspdf\.umd\.min\.js", document\.baseURI\)/);
+  for (const f of ["LICENSE", "SOURCE.md", "SHA256SUMS"]) assert.ok(fs.existsSync(vendor(f)), "assets/vendor/jspdf/4.2.1/" + f);
+  for (const line of fs.readFileSync(vendor("SHA256SUMS"), "utf8").trim().split("\n")) {
+    const [h, f] = line.split(/\s+/);
+    assert.equal(crypto.createHash("sha256").update(fs.readFileSync(vendor(f))).digest("hex"), h, f);
+  }
+  assert.doesNotMatch(html, /<script[^>]+jspdf/i, "the PDF maker is not loaded on every visit");
+  assert.match(js, /loadPdf\(\)\.then\(function \(J\) \{ pdfReport\(J, R\)\.save\(R\.file\);/, "it downloads under a set name, no print window");
+  assert.doesNotMatch(js, /window\.print\(/, "no print dialog");
+  assert.match(js, /"mock-interview-" \+/, "file name: mock-interview-W1-W2-<initials>.pdf");
 });
 
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
