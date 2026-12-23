@@ -2,11 +2,11 @@
    Layout: a compact opener (title, glance line, week switch), a lead row (top story + Ask), a strip of dates,
    then the feed: one course filter, topic chips and a grid of picture cards. */
 .nw { padding-bottom: 72px; }
-.nw-sh { font-size: var(--t-label); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin: 0; }
+.nw-sh { font-size: var(--t-label); font-weight: 650; color: var(--text-muted); margin: 0; }
 
 /* opener: no tall hero; the title and the week switch share one row */
 .nw-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; padding-top: clamp(20px, 3vw, 36px); }
-.nw-kick { margin: 0 0 8px; font-size: var(--t-label); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-ink); }
+.nw-kick { margin: 0 0 8px; font-size: var(--t-label); font-weight: 650; color: var(--accent-ink); }
 .nw-title { min-width: 0; }
 .nw-title h1 { font-size: clamp(1.9rem, 1.2rem + 2.2vw, 2.75rem); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
 .nw-glance { margin: 10px 0 0; color: var(--text-muted); font-size: var(--t-small); }
@@ -36,7 +36,7 @@
 @media (min-width: 720px) { .nw-leadc .nw-th { aspect-ratio: auto; min-height: 260px; } }
 .nw-leadc .nw-th-org { font-size: clamp(1.8rem, 1rem + 2.4vw, 3rem); }
 .nw-leadc .nw-body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
-.nw-lk { margin: 0; font-size: var(--t-label); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent-ink); }
+.nw-lk { margin: 0; font-size: var(--t-label); font-weight: 650; color: var(--accent-ink); }
 .nw-leadc .nw-h { font-size: clamp(1.25rem, 1rem + 0.6vw, 1.45rem); line-height: 1.2; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
 .nw-leadc .nw-sum { -webkit-line-clamp: 4; font-size: var(--t-body); }
 .nw-leadc .nw-acts { margin-top: auto; padding-top: 6px; }
@@ -68,7 +68,7 @@
 .nw-dt[data-sec="practice"] { --c: var(--healthy); }
 .nw-dt[data-sec="compliance"] { --c: var(--advisor); }
 .nw-dt time { grid-row: 1; display: grid; justify-items: center; align-content: start; min-width: 40px; padding: 4px 0 6px; border-radius: 10px; background: color-mix(in srgb, var(--c) 12%, var(--surface-1)); }
-.nw-dm { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 75%, var(--text)); }
+.nw-dm { font-size: 10px; font-weight: 700; color: color-mix(in srgb, var(--c) 75%, var(--text)); }
 .nw-dd { font-size: 1.35rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .nw-dn { font-size: var(--t-label); font-weight: 650; color: var(--text); }
 .nw-dl { grid-column: 1 / -1; margin-top: 8px; font-size: var(--t-small); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
@@ -165,7 +165,7 @@
 /* course team: tucked away at the foot */
 .nw-team { margin-top: 28px; padding: 4px 18px; border-radius: var(--r-panel); background: var(--surface-1); border: 1px solid var(--hairline); font-size: var(--t-small); }
 .nw-team summary { cursor: pointer; min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--text-muted); }
-.nw-team summary span { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); }
+.nw-team summary span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); }
 .nw-upd { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
 .nw-upd li { display: grid; gap: 3px; padding: 10px 0; border-top: 1px solid var(--hairline); }
 .nw-upd span { color: var(--text-muted); }
