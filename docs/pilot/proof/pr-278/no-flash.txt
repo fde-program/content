@@ -1,0 +1,13 @@
+What the old page drew before the new one arrived, with next/ answering 1.5 s late. The ?classic row is the control.
+
+Chromium
+market-brief.html        text shown: 0 | paints: 0 | reports: 25 | saved keys: none | landed next/news.html
+weeks/w02/w02d1.html     text shown: 0 | paints: 0 | reports: 26 | saved keys: none | landed next/w02d1.html?batch=2567
+weeks/w02/w02d1.html?classic text shown: 12565 | paints: 2 | reports: 58 | saved keys: fde_batch_context,fde_progress | landed weeks/w02/w02d1.html?classic=&batch=2567
+weeks/w06/w06d1.html     text shown: 0 | paints: 0 | reports: 25 | saved keys: none | landed next/index.html?batch=2567#week-6
+
+WebKit
+market-brief.html        text shown: 0 | paints: 0 | reports: 26 | saved keys: none | landed next/news.html
+weeks/w02/w02d1.html     text shown: 0 | paints: 0 | reports: 26 | saved keys: none | landed next/w02d1.html?batch=2567
+weeks/w02/w02d1.html?classic text shown: 12566 | paints: 1 | reports: 54 | saved keys: fde_batch_context,fde_progress | landed weeks/w02/w02d1.html?classic=&batch=2567
+weeks/w06/w06d1.html     text shown: 0 | paints: 0 | reports: 26 | saved keys: none | landed next/index.html?batch=2567#week-6
