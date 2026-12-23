@@ -12,14 +12,11 @@ NOT RENDERED .dk-wl
 NOT RENDERED .tr-field label
 NOT RENDERED .tr-result .lbl
 NOT RENDERED .rep-sec h3
-.rag-chunk-h (2): chunk 1 · ~40 tok | chunk 2 · ~35 tok
-   LOWERCASE: chunk 1 · ~40 tok [w02d1.html,w02d5.html] ; chunk 2 · ~35 tok [w02d1.html,w02d5.html]
+.rag-chunk-h (2): Chunk 1 · ~40 tok | Chunk 2 · ~35 tok
 .rag-col-h (5): Dense only | BM25 only | Hybrid (½+½) | Fused top 6 (before) | After cross-encoder
 NOT RENDERED .ragas-col-h
 .faith-h (2): Answer | Retrieved context
-.rag-keep (2): in top-5 | cut
-   LOWERCASE: in top-5 [w02d5.html] ; cut [w02d5.html]
-.rag-tag (2): right match | gold
-   LOWERCASE: right match [w02d1.html] ; gold [w02d1.html,w02d2.html,w02d3.html,w02d5.html]
+.rag-keep (2): In top-5 | Cut
+.rag-tag (2): Right match | Gold
 .sd-title (11): Two-project arc with the Week 6 handover boundary | Orchestration · who decides who works next | One agent run · schema → checkpoint → resume | Multi-agent · three stacks, one axis | Multi-agent operating envelope | Architecture defense · boundary to readout
 .wt-count (2): Tour, 1 of 5 | Tour, 1 of 7
