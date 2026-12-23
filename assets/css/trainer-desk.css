@@ -217,6 +217,7 @@
 /* A line comment sits under its line, inside the code: one compact line, actions top right. */
 .fp8 .cmt { justify-self: start; position: relative; font-family: var(--font-body); font-size: var(--t-label); line-height: 1.4; white-space: normal; margin: 2px 12px 4px 5em; padding: 5px 60px 5px 10px; background: var(--surface-2); border-radius: 8px; max-width: 44rem; }
 .fp8 .cmt p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fp8 .cmt-w { display: block; margin-top: 2px; color: var(--text-muted); }
 .fp8 .cmt-acts { position: absolute; top: 2px; right: 4px; display: flex; gap: 2px; }
 .fp8 .ib { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer; }
 .fp8 .ib:hover { background: var(--surface-3); color: var(--text); }
@@ -310,7 +311,14 @@
 .fp8 .lcs { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 0; font-size: var(--t-label); }
 .fp8 .lcs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; min-height: 28px; }
 .fp8 .lcs li span { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Your review: the form, then waiting on their update, then Questions for Monday */
+/* The review: GitHub (the form, then the merge) and Questions, on the shared switch */
+.fp8 .rv-tabs { margin: 0 0 16px; }
+.fp8 .rv [role="tabpanel"][hidden] { display: none; }
+.fp8 .topost { font-size: var(--t-small); font-weight: 600; margin: 10px 0; }
+.fp8 .topost[hidden] { display: none; }
+.fp8 .mg { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.fp8 .mg[data-top] { margin: 0 0 16px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--hairline); }
+.fp8 .mg p { font-size: var(--t-small); margin: 4px 0 10px; }
 .fp8 .rv textarea { width: 100%; box-sizing: border-box; min-height: 5.5rem; font: inherit; font-size: var(--t-small); padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-1); color: var(--text); resize: vertical; }
 .fp8 .rv textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .fp8 .rv fieldset { border: 0; margin: 10px 0; padding: 0; display: grid; gap: 2px; }
@@ -342,17 +350,16 @@
 .fp8 .round { font-size: var(--t-label); color: var(--text-muted); margin: 0 0 10px; }
 .fp8 .need { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 14px; margin: 0 0 12px; font-size: var(--t-small); }
 .fp8 .need b { color: var(--degraded); }
-.fp8 .wait p, .fp8 .mon p { font-size: var(--t-small); margin: 0 0 10px; }
+.fp8 .need b[data-ok] { color: var(--healthy); }
+.fp8 .mon p { font-size: var(--t-small); margin: 0 0 10px; }
 .fp8 .mq { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .fp8 .mq li { font-size: var(--t-small); }
 .fp8 .mq .q { margin: 0 0 2px; }
 .fp8 .mq .src { font-size: var(--t-label); color: var(--text-muted); margin: 0; }
 .fp8 .mq .src .linkish { font-size: inherit; }
-/* Client and technical Monday questions (Dec 21), and the folded copy under the form or the wait. */
+/* Client and technical Monday questions (Dec 21). */
 .fp8 .mq-h { font-size: var(--t-label); font-weight: 650; color: var(--text-muted); margin: 14px 0 8px; }
 .fp8 .mq-h:first-child { margin-top: 0; }
-.fp8 .mq-fold { margin-top: 18px; border-top: 1px solid var(--hairline); padding-top: 10px; font-size: var(--t-small); }
-.fp8 .mq-fold summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .fp8 .hint3 { font-size: var(--t-label); color: var(--text-muted); margin: 4px 0 0; }
 .fp8 .hint3[hidden] { display: none; }
 .fp8 .fp-privacy { font-size: var(--t-label); color: var(--text-muted); margin: 24px 0 0; }
