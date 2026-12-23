@@ -49,7 +49,7 @@ export default {
     "Things",
     "Links"
    ],
-   "does": "Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
+   "does": "The graph database. Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
    "fails": "It answers from what was loaded. A part nobody listed isn't there.",
    "scenarios": [
     "happy",
@@ -135,7 +135,7 @@ export default {
       {
        "run": "cases",
        "note": "5 cases, 1 outage",
-       "log": "Answers worked out by hand from the parts list and the rules",
+       "log": "Five answers worked out by hand, and one run with the graph switched off",
        "open": true,
        "parts": [
         "pass",
@@ -150,7 +150,7 @@ export default {
       {
        "pass": "graph",
        "note": "all exact",
-       "log": "",
+       "log": "Every answer matches, with nothing missing and nothing extra",
        "open": true,
        "parts": [
         "pass",
@@ -162,8 +162,8 @@ export default {
       },
       {
        "pass": "compare",
-       "note": "1, 4 and 4 of 4",
-       "log": "One-step SQL got 1. Recursive SQL and the graph agree on 4",
+       "note": "same as SQL",
+       "log": "On the 4 cases with a known part, one-step SQL gets 1. Recursive SQL, which keeps climbing, and the graph get all 4",
        "open": true,
        "parts": [
         "fail",
@@ -229,7 +229,7 @@ export default {
       {
        "fail": "graph",
        "note": "2 parts",
-       "log": "The brand rule now stops at the top, so HV-P-335, the older control board, is in there too",
+       "log": "After an edit, the buzzer rule no longer looks inside parts, so HV-P-335, the older control board, gets in too",
        "open": true,
        "parts": [
         "pass",

@@ -94,9 +94,12 @@ export default {
     "Things",
     "Links"
    ],
-   "does": "Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
+   "does": "The graph database. Parts, pages, builds, rules and repairs, with links that have a type and a direction. A second copy, loaded from the source.",
    "fails": "It answers from what was loaded. A part nobody listed isn't there.",
-   "scenarios": []
+   "scenarios": [
+    "happy",
+    "down"
+   ]
   },
   {
    "id": "person",
@@ -168,8 +171,8 @@ export default {
       },
       {
        "pass": "agent",
-       "note": "two tools",
-       "log": "",
+       "note": "two lookups",
+       "log": "Picks two lookups: what fits, and past repairs",
        "open": true,
        "parts": [
         "pass",
@@ -180,9 +183,17 @@ export default {
        "go": "agent>tool"
       },
       {
+       "go": "tool>graph"
+      },
+      {
+       "pass": "graph",
+       "note": "both lookups",
+       "log": ""
+      },
+      {
        "pass": "tool",
        "note": "checked",
-       "log": "HV-P-210, the door operator. HV-P-335, the older control board, is ruled out by the buzzer inside it",
+       "log": "HV-P-210, the door operator, fits. HV-P-335, the older control board, has a buzzer inside, and this train's brand bans buzzers",
        "open": true,
        "parts": [
         "pass",
@@ -198,7 +209,7 @@ export default {
       {
        "pass": "past",
        "note": "2 found",
-       "log": "HV-D-0316, the October repair, is under the rule in force. HV-D-0192, the August repair, used a rule since replaced",
+       "log": "HV-D-0316, the October repair, follows today's rule. HV-D-0192, the August repair, used a rule since replaced",
        "open": true,
        "parts": [
         "pass",
@@ -229,7 +240,7 @@ export default {
       {
        "end": "ok",
        "title": "The agent looked, a person chose",
-       "text": "The model picked the tools. It never wrote a query."
+       "text": "The model picked the tools and never wrote a query. The boarding step isn't on this train."
       }
      ]
     }
@@ -256,14 +267,12 @@ export default {
        "go": "agent>tool"
       },
       {
-       "fail": "tool",
-       "note": "no connection",
-       "log": "The query can't run",
-       "open": true,
-       "parts": [
-        "fail",
-        "idle"
-       ]
+       "go": "tool>graph"
+      },
+      {
+       "fail": "graph",
+       "note": "switched off",
+       "log": "swap_options asks Neo4j, the graph database, and gets no answer back"
       },
       {
        "decide": "tool",

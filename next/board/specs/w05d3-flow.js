@@ -152,7 +152,7 @@ export default {
       },
       {
        "pass": "search",
-       "note": "2 page 41s",
+       "note": "2 pages",
        "log": "Two revisions say nearly the same thing. The wrong one scores higher"
       },
       {
@@ -161,7 +161,7 @@ export default {
       {
        "pass": "build",
        "note": "revision D",
-       "log": "Revision C covers another build, so that branch ends"
+       "log": "Revision C is for another build, so its page is dropped"
       },
       {
        "go": "build>branch"
@@ -183,7 +183,7 @@ export default {
       {
        "pass": "order",
        "note": "43 minutes",
-       "log": "Plug, then the covers once, control board, switch, motor. One job at a time would be 73",
+       "log": "Plug first. Covers off once, then control board, switch, motor. As separate jobs it's 73",
        "open": true,
        "parts": [
         "pass",
@@ -197,12 +197,12 @@ export default {
       {
        "pass": "steps",
        "note": "8 steps",
-       "log": ""
+       "log": "Each one with its page, its tools and its reason"
       },
       {
        "end": "ok",
        "title": "A list with a reason on every step",
-       "text": "The counts came from past repairs, the minutes and pages from the manuals."
+       "text": "How often each part failed came from past repairs. The minutes came from the manuals."
       }
      ]
     }
