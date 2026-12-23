@@ -333,7 +333,7 @@
 
       /* head: Client lead · Dana, and the week the counts are for */
       var top = el(doc, "div", "wl-top");
-      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? " · " + leadName(c.week) : "")));
+      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? ", " + leadName(c.week) : "")));
       if (c.week) top.appendChild(pill("Week " + c.week, "data-s", "submitted"));
       blk.appendChild(top);
 
@@ -636,7 +636,7 @@
         var ban = res.data.banner || {}, closed = Array.isArray(res.data.closed) ? res.data.closed.length : 0;
         var total = closed + (Array.isArray(res.data.open) ? res.data.open.length : 0);
         var ended = ban.expiresAt && Number(ban.expiresAt) <= Date.now();
-        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + " · closed by " + closed + " of " + total;
+        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + ". Closed by " + closed + " of " + total;
         if (!ended) endButton(li, b.id);
       }
     }

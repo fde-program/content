@@ -208,8 +208,8 @@
       "</section>" +
       '<section class="wa-sec" aria-labelledby="fa-set-h">' +
         '<div class="wa-tools"><h2 class="sec-h" id="fa-set-h">Settled</h2>' +
-          '<div class="chips" role="group" aria-label="Show">' + F.map(function (x) {
-            return '<button type="button" class="chip" data-fa-filter="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + ' <span class="num">' + counts[x[0]] + "</span></button>";
+          '<div class="switcher" role="group" aria-label="Show">' + F.map(function (x) {
+            return '<button type="button" data-fa-filter="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + ' <span class="num">' + counts[x[0]] + "</span></button>";
           }).join("") + "</div></div>" +
         '<p class="wa-intro">Research agreed (tier 1) or found a different reasonable figure and the stakeholder sent the follow-up (tier 2). What you decide lands here too.</p>' +
         '<ul class="wa-list">' + (shown.length ? shown.map(row).join("") : '<li class="wa-row"><p class="wa-empty">None yet.</p></li>') + "</ul>" +

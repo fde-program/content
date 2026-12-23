@@ -61,7 +61,7 @@
       res = { tone: "err", text: "Error: the backend could not be reached. Check your connection and try again." };
     }
     if (data && typeof data.recipients === "number" && isFinite(data.recipients)) who.textContent = whoText(Math.max(0, Math.floor(data.recipients)));
-    last.textContent = (res.tone === "ok" ? "Sent" : res.tone === "warn" ? "Not sent" : "Failed") + " · Today " + clock();
+    last.textContent = (res.tone === "ok" ? "Sent" : res.tone === "warn" ? "Not sent" : "Failed") + ", today " + clock();
     last.className = "wst";
     last.setAttribute("data-on", pillFor(res.tone));
     out.className = res.tone === "ok" ? "tr-msg" : "tr-err";
@@ -76,7 +76,7 @@
     var a = AI && AI.lastAlert ? AI.lastAlert() : null;
     if (!a) { el.textContent = AI ? "None in the recent log" : "—"; return; }
     var d = new Date(a.at);
-    el.textContent = a.what + (isNaN(d) ? "" : " · " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+    el.textContent = a.what + (isNaN(d) ? "" : ", " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
   }
 
   function mount() {

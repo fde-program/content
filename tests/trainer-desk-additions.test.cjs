@@ -113,7 +113,7 @@ test('AC-DADD-3: learner panel: AI use tab present, weekly report in Overview, D
   assert.equal(D.eraseBlockHTML({ id: B, name: 'Synthetic Trainer', role: 'trainer' }), '', 'never for a trainer login');
   const rep = D.reportHTML({ summary: 'Synthetic <summary>', weakPoints: ['a', 'b'], actionItems: ['Do x'], generatedAt: '2026-12-07T12:00:00Z' }, l);
   assert.match(rep, /Synthetic &lt;summary&gt;/);
-  assert.match(rep, /<h4>Weak points<\/h4><p>a · b<\/p>/);
+  assert.match(rep, /<h4>Weak points<\/h4><p>a, b<\/p>/);
   assert.match(rep, /<li>Do x<\/li>/);
   assert.match(rep, /data-rep-gen>Make a new report<\/button>/);
   assert.doesNotMatch(rep, /Earlier reports/, 'no route for earlier reports yet');
@@ -136,9 +136,9 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   D.render();
   assert.match(el.innerHTML, /<select id="dk-cohort"><option value="__all" selected>All cohorts<\/option><option value="C12">Cohort 12<\/option><option value="C13">Cohort 13<\/option><\/select>/);
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
-  assert.match(el.innerHTML, /Where everyone is · Cohort 12/, 'one board per cohort with dates (draft 4 title)');
+  assert.match(el.innerHTML, /Where everyone is: Cohort 12/, 'one board per cohort with dates (draft 4 title)');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /Where everyone is · Cohort 12 · [^<]*<span class="dk-need-n" data-need="(urgent|soon)">· 1 needs you<\/span>/, 'each board counts who needs you (Charles, Dec 10)');
+  assert.match(el.innerHTML, /Where everyone is: Cohort 12, [^<]*<span class="dk-need-n" data-need="(urgent|soon)">1 needs you<\/span>/, 'each board counts who needs you (Charles, Dec 10)');
   assert.doesNotMatch(el.innerHTML, /dk-alerts-h/, 'no Needs you section across cohorts');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');

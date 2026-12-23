@@ -159,7 +159,7 @@ test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, ol
     const text = allText(box);
     for (const secret of [BODY, SUBJECT, LEARNER_SAID, 'adjuster', 'gateway', 'Synthetic ticket title']) assert.ok(!text.includes(secret), 'never shown: ' + secret);
     assert.ok(box.all((n) => /\btl-lead\b/.test(n.className)).length === 1, 'one client lead block');
-    assert.match(text, /Client lead · Dana/);
+    assert.match(text, /Client lead, Dana/);
     assert.match(text, /Messages this week\s*2/);
     assert.match(text, /Emails this week\s*1/);
     assert.match(text, /Tickets sent\s*2/);
