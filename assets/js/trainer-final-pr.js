@@ -776,7 +776,7 @@
   function mergeHTML(d, stg, top) {
     if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
     var open = '<div class="mg"' + (top ? " data-top" : "") + "><h3>Merge into main</h3>";
-    if (d.merge && d.merge.ready && d.sha) return open + '<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #' + esc(d.pr.number) + '</button><div class="conf" data-mg-confirm hidden></div><p class="out" data-mg-out aria-live="polite"></p></div>';
+    if (d.merge && d.merge.ready && d.sha) return open + '<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #' + esc(d.pr.number) + '</button><a class="linkish mg-gh" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge on GitHub</a><div class="conf" data-mg-confirm hidden></div><p class="out" data-mg-out aria-live="polite"></p></div>';
     return open + '<p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
       '<a class="btn btn-outline btn-sm" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge #' + esc(d.pr.number) + " on GitHub</a></div>";
   }

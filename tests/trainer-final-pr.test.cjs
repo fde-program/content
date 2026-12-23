@@ -344,7 +344,7 @@ test('AC-FPR-TABS: GitHub and Questions are two tabs while it’s open; merged s
 
 test('AC-FPR-MERGE: Merge shows once the backend has its merge key, asks first, says what’s still open, and names the commit (Charles, Dec 23)', () => {
   const d = panel({ merge: { ready: true }, codex: cx() }), stg = T.stageOf(d), st = { comments: [], body: '', event: 'COMMENT' };
-  assert.match(T.mergeHTML(d, stg), /<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #7<\/button><div class="conf" data-mg-confirm hidden>/);
+  assert.match(T.mergeHTML(d, stg), /<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #7<\/button><a class="linkish mg-gh" href="https:\/\/github\.com\/[^"]+\/pull\/7" target="_blank" rel="noopener">Merge on GitHub<\/a><div class="conf" data-mg-confirm hidden>/);
   assert.match(T.mergeHTML(panel({ merge: { ready: false } }), stg), /Merge #7 on GitHub<\/a>/);
   assert.equal(T.mergeHTML(panel({ merge: { ready: true }, pr: Object.assign(panel().pr, { state: 'merged' }) }), { done: true }), '');
   const c = T.mergeConfirm(d, Object.assign({}, st, { comments: [{}] }), stg);

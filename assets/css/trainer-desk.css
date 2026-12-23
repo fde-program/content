@@ -319,6 +319,8 @@
 .fp8 .mg { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hairline); }
 .fp8 .mg .out:empty { min-height: 0; margin: 0; }
 .fp8 .mg .btn[hidden] { display: none; }
+.fp8 .mg .mg-gh { margin-left: 12px; }
+.fp8 .mg .btn[hidden] + .mg-gh { display: none; }
 .fp8 .conf .warn { margin-top: 6px; color: var(--degraded); }
 .fp8 .mg[data-top] { margin: 0 0 16px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--hairline); }
 .fp8 .mg p { font-size: var(--t-small); margin: 4px 0 10px; }
