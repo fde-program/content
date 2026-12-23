@@ -10,7 +10,7 @@ Verified: 2026-10-27
 - Week 1 anchor: PDF page 1, `Week 1 — Production LLM Engineering on Bedrock & Claude Code`, Monday through Friday columns
 - Extraction method: `pdftotext -f 1 -l 1 -layout`; column order was checked against the rendered day headings
 
-No batch number appears in the authoritative source. The supported batches are listed in `assets/js/curriculum-config.js`: `2567` (the first one, still the default), `2480` (the group that started Dec 7), and, by the program owner's word of Dec 23, `N123`, `N124` and up for groups whose number isn't known yet. Any other number stays unsupported.
+No batch number appears in the authoritative source. The supported batches are listed in `assets/js/curriculum-config.js`: `2567` (the first one, still the default), `2480` (the group that started Dec 7), and, by the program owner's word of Dec 23, the temporary numbers `1234`, `1235` and up (to `1299`) for groups whose real number isn't known yet. Any other number stays unsupported.
 
 ## Denominator and interpretation
 

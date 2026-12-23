@@ -10,8 +10,8 @@
   var partnerIdentity = "the partner cohort";
   // 2567: the first batch number this site had (Oct 14). It is still the default, so most browsers have it saved: keep it.
   // 2480: the group that started Dec 7.
-  // temporary: groups whose number isn't known yet (Charles, Dec 23) are N123, then N124, N125 and up, and read these
-  // same lessons. A group that needs other lessons gets its own entry in models, such as "N124", which wins.
+  // temporary: a group whose real number isn't known yet is 1234, then 1235, 1236 and up (Charles, Dec 23), and reads
+  // these same lessons. A group that needs other lessons gets its own entry in models, which wins.
   return Object.freeze({
     clientIdentity: partnerIdentity,
     batch: Object.freeze({
@@ -31,8 +31,7 @@
         })
       }),
       temporary: Object.freeze({
-        prefix: "N",
-        first: 123,
+        first: 1234, last: 1299,
         model: Object.freeze({ id: "fde-temporary", clientIdentity: partnerIdentity })
       })
     }),

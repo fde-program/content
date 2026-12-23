@@ -11,10 +11,8 @@
 
   var activeBatch = null;
 
-  // A batch is a number (2480) or a temporary one (N123), in the capitals the backend saves cohorts in.
   function normalize(value) {
-    var text = String(value == null ? "" : value).trim().toUpperCase();
-    if (/^N[1-9]\d*$/.test(text)) return text;
+    var text = String(value == null ? "" : value).trim();
     return /^\d+$/.test(text) && Number(text) > 0 ? text.replace(/^0+(?=\d)/, "") : null;
   }
 
@@ -29,7 +27,7 @@
     var value = normalize(batch);
     if (value && models && Object.prototype.hasOwnProperty.call(models, value)) return models[value];
     var temporary = config && config.batch && config.batch.temporary;
-    return value && temporary && value.charAt(0) === temporary.prefix && Number(value.slice(1)) >= temporary.first ? temporary.model : null;
+    return value && temporary && Number(value) >= temporary.first && Number(value) <= temporary.last ? temporary.model : null;
   }
 
   function create(config, storage, location) {
@@ -47,7 +45,7 @@
     }
     function write(value) {
       var next = normalize(value);
-      if (!next) return { ok: false, value: read(), error: "Enter a batch number, like 2480 or N123." };
+      if (!next) return { ok: false, value: read(), error: "Enter a positive batch number." };
       try { if (storage) storage.setItem(key, next); }
       catch (error) { return { ok: true, value: next, persisted: false }; }
       return { ok: true, value: next, persisted: true };
@@ -195,8 +193,8 @@
       var input = doc.createElement("input");
       input.id = id;
       input.type = "text";
-      input.inputMode = "text";
-      input.pattern = "[0-9]+|[Nn][1-9][0-9]*";
+      input.inputMode = "numeric";
+      input.pattern = "[0-9]+";
       input.autocomplete = "off";
       input.setAttribute("aria-describedby", id + "-status");
       input.value = context.read();
