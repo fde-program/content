@@ -304,7 +304,7 @@ test("AC-MKW-2 See example code swaps the same window to four examples and back,
   assert.deepEqual(code.querySelectorAll("h2").map((h) => h.textContent), ["By hand", "With LangChain", "Nova with LangChain", "Embeddings with LangChain"]);
   assert.equal(code.querySelectorAll("pre.w3-code").length, 4, "the Week 3 editor look");
   assert.deepEqual(p.calls.slice(before), [], "switching views calls nothing");
-  code.querySelectorAll("button").find((b) => b.textContent === "← Back to your key").click(); await settle();
+  code.querySelectorAll("button").find((b) => b.textContent === "Back to your key").click(); await settle();
   assert.equal(code.hidden, true);
   assert.equal(p.card().querySelector(".kp-keytext").textContent, KEY, "a key just made is still on screen");
   noLeak(p, KEY);
@@ -362,4 +362,10 @@ test("AC-MKW-5 on the Model key page, See example code opens the window on the e
   const dlg = p.doc.getElementById("kp-dialog");
   assert.ok(dlg);
   assert.equal(dlg.querySelector('[data-view="code"]').hidden, false);
+});
+
+test("AC-MK-1 the Model key page opens with the shared work-page title, and the Back button has no drawn arrow", () => {
+  assert.match(HTML, /<div class="page-head is-work"><div>\s*<h1>Your model key<\/h1>\s*<p class="page-sub"/);
+  assert.doesNotMatch(read("model-key.css"), /\.page-head/, "the title is styled by shell.css alone");
+  assert.doesNotMatch(SRC, /btn\("[^"]+", "[←→]/, "button names are words");
 });

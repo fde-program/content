@@ -3,7 +3,6 @@
    shadow is a shell.css token; the rules are the draft's own <style> rules, with its draft-only state buttons dropped. */
 .mk main { padding-block: 0 48px; }
 .mk-wrap { width: 100%; max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r)); margin-inline: auto; padding-inline: var(--gutter-l) var(--gutter-r); }
-.mk .page-head { padding-block: 28px 0; }
 .mk .muted { color: var(--text-muted); }
 .kp { max-width: 40rem; margin: 24px 0 56px; display: grid; gap: 16px; }
 .kp-card { background: var(--surface-1); border-radius: var(--r-panel); padding: 20px; box-shadow: var(--shadow-thumb); }
