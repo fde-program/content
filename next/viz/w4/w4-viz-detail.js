@@ -32,7 +32,7 @@
             { k: "File check", note: "Are the required files attached? Plain code, no model call." },
             { k: "Route", note: "Code decides the order; a model reads the pitch to pick the readers." },
             { k: "Specialist reads", note: "Rights, fact-check or legal, whichever the manuscript touches." },
-            { k: "Editors", note: "Only an acquiring editor makes an offer on a book.", tone: "ok" }
+            { k: "Acquiring editor", note: "Only an acquiring editor makes an offer on a book.", tone: "ok" }
           ]
         },
         { // Same tech, different client: what changes
@@ -115,7 +115,7 @@
           focus: [{ id: "fan", t: "Fan out only work that doesn't depend on each other." }],
           beats: [
             { k: "Submission", note: "It needs three specialist reads." },
-            { k: "Budget check", note: "Runs before the fan-out starts more reads." },
+            { k: "Budget and cap", note: "Runs before the fan-out starts more reads." },
             { k: "fan_out", code: "[Send(\"review\", {...}) for d in state[\"readers\"]]", note: "One copy of the read per specialist." },
             { k: "One read", code: "{\"sub_id\": ..., \"reader\": d}", note: "The id and its reader, never the whole manuscript." },
             { k: "merge", note: "Runs once after all three; the reducer already gathered every finding.", tone: "ok" }

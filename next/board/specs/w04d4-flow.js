@@ -82,6 +82,22 @@ export default {
    ]
   },
   {
+   "id": "trace",
+   "col": 2.5,
+   "kind": "chart",
+   "name": "LangSmith trace",
+   "lane": "run",
+   "parts": [
+    "Which agent failed",
+    "What each cost"
+   ],
+   "does": "LangSmith is LangChain's tracing tool. A trace records one run while it happens: every agent, model call and tool call, each inside the one that called it. Settings in .env turn it on, not code.",
+   "fails": "If you send real client text, it ends up on LangSmith's servers. Use made-up data only.",
+   "scenarios": [
+    "happy"
+   ]
+  },
+  {
    "id": "hold",
    "col": 3.2,
    "kind": "lock",
@@ -110,6 +126,7 @@ export default {
    "does": "SqliteSaver keeps the pause and every finished branch across a restart.",
    "fails": "In memory only, a restart forgets the pause and the finished work.",
    "scenarios": [
+    "happy",
     "hold"
    ]
   },
@@ -141,6 +158,10 @@ export default {
    "to": "approve"
   },
   {
+   "from": "lead",
+   "to": "trace"
+  },
+  {
    "from": "hold",
    "to": "odette"
   },
@@ -167,7 +188,7 @@ export default {
       {
        "run": "lead",
        "note": "rush report",
-       "log": "The lead plans the evening report",
+       "log": "The lead plans the evening rush report. LangSmith starts recording the run",
        "open": true,
        "parts": [
         "pass",
@@ -211,7 +232,7 @@ export default {
       {
        "wait": "approve",
        "note": "waiting",
-       "log": "send_report to odette pauses with the exact text",
+       "log": "send_report pauses, saved, and shows the exact text going to Odette",
        "open": true,
        "parts": [
         "idle",
@@ -220,9 +241,14 @@ export default {
        ]
       },
       {
+       "pass": "ckpt",
+       "note": "pause saved",
+       "log": ""
+      },
+      {
        "pass": "approve",
        "note": "approved",
-       "log": "Approved. The report is sent once",
+       "log": "The editorial assistant on duty approves, and Odette gets the report once",
        "open": true,
        "parts": [
         "pass",
@@ -231,9 +257,22 @@ export default {
        ]
       },
       {
+       "go": "lead>trace"
+      },
+      {
+       "pass": "trace",
+       "note": "opened later",
+       "log": "If a line in the report looks wrong at 2 AM, open the trace. LangSmith has recorded every agent, model call and tool call since the start, so it shows which agent got it wrong and what each one cost",
+       "open": true,
+       "parts": [
+        "pass",
+        "pass"
+       ]
+      },
+      {
        "end": "ok",
-       "title": "Helpers read, people approve",
-       "text": "The lead's own tool calls were task and write_file; send_report waited for a person."
+       "title": "A helper reads, a person approves",
+       "text": "The lead planned, delegated and wrote. Only the send had to wait for a person. The trace is how you find what went wrong afterward."
       }
      ]
     }
@@ -250,8 +289,8 @@ export default {
      "steps": [
       {
        "run": "hold",
-       "note": "BW-S-3107",
-       "log": "Odette holds BW-S-3107, the band memoir, while the author revises chapters",
+       "note": "the band memoir",
+       "log": "A new run reaches BW-S-3107, the band memoir. Odette has it on hold while the author revises",
        "open": true,
        "parts": [
         "pass",
@@ -287,12 +326,12 @@ export default {
       {
        "pass": "odette",
        "note": "released",
-       "log": "Only odette can release it. She does, and it's read once"
+       "log": "Only Odette can release it. She does, and the memoir goes on to be read, once"
       },
       {
        "end": "ok",
-       "title": "A pause answers anyone; a hold answers its owner",
-       "text": "As a flag in graph state, the assistant's resume lifted it."
+       "title": "A restart isn't a release",
+       "text": "The hold sits in your own table. Kept inside the run, it would have been lifted when the assistant resumed."
       }
      ]
     }
