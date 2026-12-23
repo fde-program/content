@@ -1,0 +1,23 @@
+alt-research | hooks 193 kept 193 | words 5493 | left: wednesday wednesday wednesday wednesday wednesday wednesday wednesday wednesday wednesday | new: none
+alt-research-example | hooks 23 kept 23 | words 822 | left: 5 | new: 6
+certifications | hooks 221 kept 221 | words 3570 | left: none | new: none
+delivery-track | hooks 137 kept 137 | words 9878 | left: 01 04 carousel swipe 02 03 through | new: examples set read of
+estimating-delivery | hooks 92 kept 92 | words 2959 | left: division labour commonest omission core idea here big conversation how alternative fails making receipts client it habit why start and of a the the the the it | new: none
+system-design | hooks 49 kept 49 | words 769 | left: none | new: none
+saved keys on the old pages: fde-d:v1
+restored on the new pages: {"step":["step-w3"],"seen":2,"tabs":["ar1-0-tab","ar2-0-tab","ar3-2-tab","ar4-0-tab","ar5-0-tab","ar6-0-tab","ar7-0-tab","ar8-0-tab","ar9-0-tab"],"done":1,"mine":["3:2"],"checks":[]} {"step":["step-handover"],"seen":2,"tabs":[],"done":0,"mine":[],"checks":["h6-1"],"cloud":"gcp"}
+old blocker card after a reload: "" 
+new blocker card after a reload: "Synthetic item" 
+alt-research addresses the same: 44 of 44 | shown on arrival: 19
+alt-research-example addresses the same: 7 of 7 | shown on arrival: 7
+certifications addresses the same: 22 of 22 | shown on arrival: 19
+delivery-track addresses the same: 15 of 15 | shown on arrival: 15
+estimating-delivery addresses the same: 31 of 31 | shown on arrival: 31
+system-design addresses the same: 16 of 16 | shown on arrival: 5
+section views: 430 | lowest text contrast: 5.00
+keyboard 390 Week 2 true solid sd-w2
+keyboard 1440 Week 2 true solid sd-w2
+PROBLEM atlas 390 dark pixels 6 markup same true
+PROBLEM atlas 768 dark pixels 4 markup same true
+atlas views the same: 8 of 10
+problems: 2

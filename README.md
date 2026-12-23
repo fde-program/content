@@ -19,7 +19,7 @@ brief-pipeline/          brief data, search index, query script, model prompt (s
 weeks/                   daily reading pages (scrollytelling + diagram + quiz)
 atlas/                   FDE Mindset Atlas
 assets/
-  css/style.css          design tokens + shared styles (contract: DESIGN.md)
+  css/style.css          styles for the older pages (contract: docs/archive/dispatch-board-design.md)
   js/diagram.js          declarative SVG diagram engine
   js/scrolly.js          scroll position -> diagram step
   js/quiz.js             comprehension checks + tracking seam

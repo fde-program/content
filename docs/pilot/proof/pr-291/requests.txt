@@ -1,0 +1,266 @@
+Requests sent by the desk, old page against new page. Learners and tokens are made up.
+
+paths pressed 246 | could not press on old 0 | on new 0 | same requests and confirm boxes 246 | different 0
+write addresses reached 29 /auth/add /auth/email/invite/cancel /auth/email/invite/resend /auth/reset /auth/restore /auth/revoke /auth/set-cohort /auth/set-email /owner/cohort/rollback /owner/confirm /owner/trainer-cohorts /trainer/alerts/test /trainer/attempts/grant /trainer/burn/unpause /trainer/cohort/add /trainer/gateway/revoke /trainer/hide /trainer/leads/comment /trainer/leads/escalation/close /trainer/leads/facts/action /trainer/leads/pause /trainer/leads/scope-change/review /trainer/leads/signoff/override /trainer/learner/erase /trainer/learner/final-pr/questions /trainer/learner/final-pr/review /trainer/learner/rollback /trainer/login/role /trainer/report/generate
+page or script errors 0 []
+
+Forms filled with exact answers (same on both pages):
+Save class dates, a holiday and the Zoom link: POST /trainer/cohort/schedule Bearer synthetic-token {"cohort":"C-A","holidays":["2026-12-25","2026-12-29"],"start":"2026-12-07","zoom":"https://example.zoom.us/j/1"}
+Post an announcement, then end it: POST /trainer/banner Bearer synthetic-token {"cohort":"C-A","title":"Made-up title","body":"Made-up words","expiresInDays":1}
+Post an announcement, then end it: POST /trainer/banner/end Bearer synthetic-token {"id":"47474747474747474747474747474747"}
+Send email invites: POST /auth/email/invite Bearer synthetic-token {"entries":[{"name":"Learner Z","email":"z@example.com"}]}
+Set a daily AI limit: POST /trainer/burn/limit Bearer synthetic-token {"id":"01010101010101010101010101010101","usd":1.5}
+Set a daily AI limit in a learner's panel: POST /trainer/burn/limit Bearer synthetic-token {"id":"01010101010101010101010101010101","usd":0}
+Add a practice try: POST /trainer/attempts/grant Bearer synthetic-token {"id":"01010101010101010101010101010101","kind":"iv"}
+Remove a cohort: POST /owner/confirm Bearer synthetic-token {"action":"cohort.delete","target":"C-A"}
+Remove a cohort: POST /trainer/cohort/delete Bearer synthetic-token {"cohort":"C-A","confirmId":"c1","typed":"roll back C-A"}
+Review tickets again: POST /trainer/leads/review-tickets Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+Review the rest: POST /trainer/leads/review-tickets Bearer synthetic-token {"id":"01010101010101010101010101010101","folder":true}
+
+Each path pressed on both pages, and what it wrote:
+logins -> no write
+reports -> no write
+ai -> no write
+facts -> no write
+admin -> no write
+learner:overview -> no write
+learner:access -> no write
+learner:work -> no write
+learner:lead -> no write
+learner:ai -> no write
+learner:interviews -> no write
+learner:designs -> no write
+logins > SELECT|lgf-role||#1 -> no write
+logins > SELECT|lgf-role||#2 -> no write
+logins > SELECT|lgf-role||#3 -> no write
+logins > SELECT|lgf-role||#4 -> no write
+logins > SELECT|lgf-act||#1 -> no write
+logins > INPUT|lgf-hid||show hidden -> no write
+logins > BUTTON||data-lg-open|add a login -> no write
+logins > BUTTON||data-lg-open|invite by email -> no write
+logins > BUTTON||data-lg-open|revoked -> no write
+logins > BUTTON||data-lg-open|cohorts -> no write
+logins > BUTTON||data-email-add|add email -> POST /auth/set-email Bearer synthetic-token {"id":"2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a","email":"z@example.com"}
+logins > BUTTON||data-access|access -> no write
+logins > BUTTON||data-email-remove|remove email -> POST /auth/set-email Bearer synthetic-token {"id":"02020202020202020202020202020202","email":""}
+reports > SELECT|dk-cohort||#0 -> no write
+reports > SELECT|dk-cohort||#2 -> no write
+reports > BUTTON|dk-sched||dates holidays and zoom -> no write
+reports > BUTTON|dk-banner||announce -> no write
+reports > BUTTON||data-k data-need data-open data-tip data-tone|learneri i -> no write
+reports > BUTTON||data-k data-need data-open data-tip data-tone|n learnerj i -> no write
+reports > BUTTON||data-k data-need data-open data-tip data-tone|learnerh i -> no write
+reports > BUTTON||data-focus data-k data-need data-open data-tip data-tone|learnerg i -> no write
+reports > BUTTON||data-k data-need data-open data-tip data-tone|n learnerf i -> no write
+reports > BUTTON||data-k data-need data-open data-tip data-tone|learnere i -> no write
+reports > BUTTON||data-focus data-k data-need data-open data-sc data-tip data-tone|n learnerb i -> no write
+reports > BUTTON||data-k data-open data-tone|learnerc i -> no write
+reports > BUTTON||data-k data-open data-tone|learnerl i -> no write
+reports > BUTTON||data-k data-open data-tone|learnera i -> no write
+reports > BUTTON||data-k data-open data-tone|learnerk i -> no write
+reports > BUTTON||data-k data-open data-tone|learnerd i -> no write
+reports > BUTTON||data-roster|n still owe this week s mock interview -> no write
+reports > SELECT|ovf-pace||#1 -> no write
+reports > SELECT|ovf-pace||#2 -> no write
+reports > SELECT|ovf-pace||#3 -> no write
+reports > SELECT|ovf-act||#1 -> no write
+reports > SELECT|ovf-iv||#1 -> no write
+reports > SELECT|ovf-work||#1 -> no write
+reports > SELECT|ovf-work||#2 -> no write
+reports > INPUT|ovf-hid||show hidden learners -> no write
+reports > BUTTON||data-open|learner -> no write
+reports > BUTTON||data-open data-tab|wn merged -> no write
+reports > BUTTON||data-open data-tab|wn no dev to main pr -> no write
+reports > BUTTON||data-open data-tab|wn open -> no write
+reports > SELECT|du-day||#0 -> no write
+reports > SELECT|du-day||#2 -> no write
+reports > SELECT|du-day||#3 -> no write
+reports > SELECT|du-day||#4 -> no write
+reports > SELECT|du-day||#5 -> no write
+reports > SELECT|du-day||#6 -> no write
+reports > SELECT|du-day||#7 -> no write
+reports > SELECT|du-day||#8 -> no write
+reports > SELECT|du-day||#10 -> no write
+reports > SELECT|du-day||#9 -> no write
+reports > SELECT|du-day||#11 -> no write
+reports > SELECT|du-day||#12 -> no write
+admin > INPUT||data-tc|c a -> POST /owner/trainer-cohorts Bearer synthetic-token {"id":"2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a","cohorts":[]}
+admin > INPUT||data-tc|c b -> POST /owner/trainer-cohorts Bearer synthetic-token {"id":"2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a","cohorts":["C-A","C-B"]}
+admin > INPUT||data-tc|uat -> POST /owner/trainer-cohorts Bearer synthetic-token {"id":"2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a","cohorts":["C-A","UAT"]}
+admin > BUTTON|au-load||show recent changes -> no write
+admin > SELECT|bk-action||#1 -> no write
+admin > SELECT|bk-cohort||#1 -> no write
+admin > BUTTON|bk-start||continue -> POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON||data-alert-test-go|send a test email -> POST /trainer/alerts/test Bearer synthetic-token {}
+facts > BUTTON||data-fa-act data-fa-id|use n n -> POST /trainer/leads/facts/action  {"id":"f1","action":"use_research"}
+facts > BUTTON||data-fa-act data-fa-id|keep n n -> POST /trainer/leads/facts/action  {"id":"f1","action":"keep"}
+facts > BUTTON||data-fa-act data-fa-id|edit -> no write
+facts > BUTTON||data-fa-act data-fa-id|remove -> POST /trainer/leads/facts/action  {"id":"f1","action":"remove"}
+facts > BUTTON||data-fa-drop|history n -> no write
+facts > BUTTON||data-fa-drop|show conversation -> no write
+facts > BUTTON||data-fa-filter|all n -> no write
+facts > BUTTON||data-fa-filter|confirmed n -> no write
+facts > BUTTON||data-fa-filter|official n -> no write
+facts > BUTTON||data-fa-filter|removed n -> no write
+facts > BUTTON||data-fa-act data-fa-id|make official -> POST /trainer/leads/facts/action  {"id":"f2","action":"official"}
+facts > BUTTON||data-fa-drop|sources n -> no write
+ai > BUTTON||data-m|spend -> no write
+ai > BUTTON||data-m|requests -> no write
+ai > BUTTON|aic-tbl-btn||see the numbers by day -> no write
+ai > BUTTON||data-open|learner -> no write
+ai > BUTTON||data-ai-limit|set limit -> no write
+ai > BUTTON||data-ai-endkey|end key -> POST /trainer/gateway/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+ai > BUTTON|||rotate key -> no write
+ai > BUTTON||data-ai-unpause|unpause -> POST /trainer/burn/unpause Bearer synthetic-token {"id":"08080808080808080808080808080808"}
+ai > BUTTON|||end key -> no write
+ai > BUTTON|||copy lines -> no write
+ai > BUTTON||data-go|see example code -> no write
+learner:overview > BUTTON||data-x|close -> no write
+learner:overview > BUTTON||data-rep-gen|make a new report -> POST /trainer/report/generate Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:overview > SUMMARY|||week ninterview donen n ticketsn aipr open -> no write
+learner:overview > BUTTON||data-go-pr|review the pr -> no write
+learner:overview > SUMMARY|||week n n ticketsn aimerged -> no write
+learner:access > BUTTON||data-x|close -> no write
+learner:access > BUTTON||data-snap|roll back -> POST /trainer/learner/rollback Bearer synthetic-token {"id":"01010101010101010101010101010101","snapshot":"2026-12-23"}
+learner:access > BUTTON||data-do|issue a new code -> POST /auth/reset Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > SELECT|dk-role|data-was|#1 -> no write
+learner:access > SELECT|dk-role|data-was|#2 -> no write
+learner:access > SELECT|dk-role|data-was|#3 -> no write
+learner:access > SELECT|dk-mv||#0 -> POST /auth/set-cohort Bearer synthetic-token {"id":"01010101010101010101010101010101","cohort":""}
+learner:access > SELECT|dk-mv||#2 -> POST /auth/set-cohort Bearer synthetic-token {"id":"01010101010101010101010101010101","cohort":"C-B"}
+learner:access > BUTTON||data-do data-hidden|hide learner -> POST /trainer/hide Bearer synthetic-token {"id":"01010101010101010101010101010101","hidden":true}
+learner:work > BUTTON||data-x|close -> no write
+learner:access > BUTTON||data-erase|delete learner s data -> POST /trainer/learner/erase Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:work > BUTTON||data-fp-wk|week n -> no write
+learner:work > BUTTON||data-fp-wk|week n this week -> no write
+learner:work > BUTTON||data-path|src intake form py -> no write
+learner:work > BUTTON||data-v|changes -> no write
+learner:work > BUTTON||data-v|whole file -> no write
+learner:work > BUTTON|||d reviewed -> no write
+learner:work > BUTTON||data-ck|n -> no write
+learner:work > BUTTON||data-ck| -> no write
+learner:work > BUTTON||data-path|src intake validate py -> no write
+learner:work > BUTTON||data-path|tests test form py -> no write
+learner:work > SUMMARY|||also changed n files -> no write
+learner:work > BUTTON||data-b data-metric data-why|ntickets -> no write
+learner:work > BUTTON||data-b data-metric data-why|nerrors -> no write
+learner:work > BUTTON||data-b data-metric data-why|ntests -> no write
+learner:work > BUTTON||data-b data-metric data-why|nreadable -> no write
+learner:work > BUTTON||data-b data-metric data-why|nsecurity -> no write
+learner:work > BUTTON||data-fp-re-go|score again -> no write
+learner:work > BUTTON|||n major -> no write
+learner:work > BUTTON|||n minor -> no write
+learner:work > BUTTON||data-rv-check|check and post -> no write
+learner:work > BUTTON|||no line comments yet -> no write
+learner:work > SUMMARY|||questions for d n -> no write
+learner:ai > BUTTON||data-x|close -> no write
+learner:ai > BUTTON||data-ai-limit|set limit -> no write
+learner:ai > BUTTON||data-try-add|add a try -> POST /trainer/attempts/grant Bearer synthetic-token {"id":"01010101010101010101010101010101","kind":"iv"}
+learner:lead > BUTTON||data-x|close -> no write
+learner:lead > BUTTON|||show the message -> no write
+learner:lead > BUTTON|||pause the lead -> POST /trainer/leads/pause Bearer synthetic-token {"id":"01010101010101010101010101010101","paused":true}
+learner:lead > BUTTON|||d handled -> POST /trainer/leads/escalation/close Bearer synthetic-token {"id":"3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"}
+learner:lead > BUTTON|||keep the change -> POST /trainer/leads/scope-change/review Bearer synthetic-token {"id":"3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e","action":"ack","note":"Made-up note"}
+learner:lead > BUTTON|||overrule -> POST /trainer/leads/scope-change/review Bearer synthetic-token {"id":"3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e","action":"overrule","note":"Made-up note"}
+learner:lead > SUMMARY|||notes to the lead n -> no write
+learner:lead > SUMMARY|||change this d -> no write
+learner:designs > BUTTON||data-x|close -> no write
+logins > BUTTON||data-lg-open|add a login > SELECT|f-role||#1 -> no write
+learner:interviews > BUTTON||data-x|close -> no write
+logins > BUTTON||data-lg-open|add a login > SELECT|f-cohort||#1 -> no write
+logins > BUTTON||data-lg-open|add a login > BUTTON||data-newco data-owner-only| -> no write
+logins > BUTTON||data-lg-open|add a login > BUTTON|f-go||create code -> POST /auth/add Bearer synthetic-token {"name":"Made-up note","role":"learner","cohort":""}
+logins > BUTTON||data-lg-open|invite by email > SELECT|ei-cohort||#1 -> no write
+logins > BUTTON||data-lg-open|add a login > BUTTON||data-lg-close|close -> no write
+logins > BUTTON||data-lg-open|invite by email > BUTTON|ei-go||send invites -> no write
+logins > BUTTON||data-lg-open|invite by email > BUTTON||data-resend|resend -> POST /auth/email/invite/resend Bearer synthetic-token {"ref":"r1"}
+logins > BUTTON||data-lg-open|invite by email > BUTTON||data-cancel|cancel -> POST /auth/email/invite/cancel Bearer synthetic-token {"ref":"r1"}
+logins > BUTTON||data-lg-open|revoked > BUTTON||data-restore|restore -> POST /auth/restore Bearer synthetic-token {"id":"33333333333333333333333333333333"}
+logins > BUTTON||data-lg-open|invite by email > BUTTON||data-lg-close|done -> no write
+logins > BUTTON||data-lg-open|cohorts > BUTTON||data-cohort-rm|remove -> no write
+logins > BUTTON||data-lg-open|cohorts > BUTTON|c-go||add cohort -> POST /trainer/cohort/add Bearer synthetic-token {"cohort":"2"}
+reports > BUTTON|dk-sched||dates holidays and zoom > BUTTON||data-d|d n -> no write
+reports > BUTTON|dk-sched||dates holidays and zoom > BUTTON|||save -> no write
+reports > BUTTON|dk-banner||announce > SELECT|dk-bn-exp||#1 -> no write
+reports > BUTTON|dk-banner||announce > BUTTON|||close -> no write
+reports > BUTTON|dk-banner||announce > BUTTON|||post to cohort a -> no write
+admin > BUTTON|bk-start||continue > BUTTON|bk-cancel||cancel -> POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+facts > BUTTON||data-fa-act data-fa-id|use n n > BUTTON||data-fa-cancel|cancel -> POST /trainer/leads/facts/action  {"id":"f1","action":"use_research"}
+facts > BUTTON||data-fa-act data-fa-id|use n n > BUTTON||data-fa-send|send correction -> POST /trainer/leads/facts/action  {"id":"f1","action":"use_research","confirm":true}; POST /trainer/leads/facts/action  {"id":"f1","action":"use_research"}
+facts > BUTTON||data-fa-act data-fa-id|remove > BUTTON||data-fa-send|send and remove -> POST /trainer/leads/facts/action  {"id":"f1","action":"remove","confirm":true}; POST /trainer/leads/facts/action  {"id":"f1","action":"remove"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+ai > BUTTON|||rotate key > BUTTON|||keep it -> no write
+ai > BUTTON|||end key > BUTTON|||keep it -> no write
+ai > BUTTON||data-go|see example code > BUTTON|||close -> no write
+ai > BUTTON||data-go|see example code > BUTTON||data-go|back to your key -> no write
+learner:access > BUTTON||data-do|revoke learner > SELECT|dk-cohort||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-sched||dates holidays and zoom -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-banner||announce -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-need data-open data-tip data-tone|learneri i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-need data-open data-tip data-tone|n learnerj i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-need data-open data-tip data-tone|learnerh i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-focus data-k data-need data-open data-tip data-tone|learnerg i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-need data-open data-tip data-tone|n learnerf i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-need data-open data-tip data-tone|learnere i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-focus data-k data-need data-open data-sc data-tip data-tone|n learnerb i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-open data-tone|learnerc i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-open data-tone|learnerl i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-open data-tone|learnera i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-open data-tone|learnerk i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-k data-open data-tone|learnerd i -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-roster|n still owe this week s mock interview -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > SELECT|ovf-pace||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > SELECT|ovf-act||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > SELECT|ovf-iv||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > SELECT|ovf-work||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > INPUT|ovf-hid||show hidden learners -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-open|learner -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-open data-tab|wn merged -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-open data-tab|wn no dev to main pr -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON||data-open data-tab|wn open -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > SELECT|du-day||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > SELECT|dk-role|data-was|#1 > BUTTON||data-do|change role -> POST /trainer/login/role Bearer synthetic-token {"id":"01010101010101010101010101010101","role":"qc"}
+learner:access > SELECT|dk-role|data-was|#2 > BUTTON||data-do|change role -> POST /trainer/login/role Bearer synthetic-token {"id":"01010101010101010101010101010101","role":"practice"}
+learner:access > SELECT|dk-role|data-was|#3 > BUTTON||data-do|change role -> POST /trainer/login/role Bearer synthetic-token {"id":"01010101010101010101010101010101","role":"trainer"}
+learner:access > BUTTON||data-erase|delete learner s data > BUTTON|||delete -> POST /trainer/learner/erase Bearer synthetic-token {"id":"01010101010101010101010101010101","confirmId":"c2","typed":"delete learner a"}; POST /trainer/learner/erase Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:work > BUTTON||data-fp-wk|week n > BUTTON||data-fp-jump data-line|form py n -> no write
+learner:work > BUTTON||data-ck|n > BUTTON||data-lc-save|save -> no write
+learner:work > BUTTON||data-ck|n > BUTTON||data-lc-cancel|cancel -> no write
+learner:work > BUTTON||data-ck| > BUTTON||data-lc-save|save -> no write
+learner:work > BUTTON||data-fp-re-go|score again > BUTTON||data-fp-re-post|score again -> POST /trainer/learner/final-pr/questions?id=01010101010101010101010101010101&week=3&fresh=1 Bearer synthetic-token 
+learner:work > BUTTON||data-fp-re-go|score again > BUTTON||data-fp-re-back|back -> no write
+learner:work > BUTTON||data-rv-check|check and post > BUTTON||data-rv-post|post to github -> POST /trainer/learner/final-pr/review?id=01010101010101010101010101010101&week=3 Bearer synthetic-token {"event":"COMMENT","body":"Made-up note","comments":[],"suggestedOffered":0,"suggestedKept":0,"suggestedEdited":0}
+learner:work > BUTTON||data-rv-check|check and post > BUTTON||data-rv-back|back -> no write
+learner:lead > SUMMARY|||change this d > SELECT|tl-so-3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d-d||#1 -> no write
+learner:lead > SUMMARY|||change this d > BUTTON|||save the new d -> POST /trainer/leads/signoff/override Bearer synthetic-token {"id":"3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d","decision":"approved","note":"Made-up note"}
+learner:lead > SUMMARY|||notes to the lead n > INPUT|||make it an overrule the lead must follow -> no write
+learner:lead > SUMMARY|||notes to the lead n > BUTTON|||send to the lead -> POST /trainer/leads/comment Bearer synthetic-token {"id":"01010101010101010101010101010101","body":"Made-up note","kind":"comment"}
+logins > BUTTON||data-lg-open|add a login > BUTTON||data-newco data-owner-only| > BUTTON||data-newco-go|add cohort -> POST /trainer/cohort/add Bearer synthetic-token {"cohort":"2"}
+logins > BUTTON||data-lg-open|add a login > BUTTON|f-go||create code > BUTTON|r-copy||copy -> POST /auth/add Bearer synthetic-token {"name":"Made-up note","role":"learner","cohort":""}
+reports > BUTTON|dk-sched||dates holidays and zoom > BUTTON||data-d|d n > BUTTON|||save -> no write
+reports > BUTTON|dk-sched||dates holidays and zoom > BUTTON|||save > BUTTON|||save -> no write
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > SELECT|dk-cohort||#1 -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON|dk-sched||dates holidays and zoom -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON|dk-banner||announce -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-need data-open data-tip data-tone|learneri i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-need data-open data-tip data-tone|n learnerj i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-need data-open data-tip data-tone|learnerh i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-focus data-k data-need data-open data-tip data-tone|learnerg i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-need data-open data-tip data-tone|n learnerf i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-need data-open data-tip data-tone|learnere i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-focus data-k data-need data-open data-sc data-tip data-tone|n learnerb i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-open data-tone|learnerc i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-open data-tone|learnerl i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-open data-tone|learnera i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-open data-tone|learnerk i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-k data-open data-tone|learnerd i -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-sched||dates holidays and zoom > BUTTON||data-d|d n -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-sched||dates holidays and zoom > BUTTON|||save -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-banner||announce > SELECT|dk-bn-exp||#1 -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-banner||announce > BUTTON|||close -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+admin > BUTTON|bk-start||continue > BUTTON|bk-hold||hold for n seconds > BUTTON||data-roster|n still owe this week s mock interview -> POST /owner/cohort/rollback Bearer synthetic-token {"cohort":"C-A","date":"2026-12-21","confirmId":"c1","typed":"roll back C-A"}; POST /owner/confirm Bearer synthetic-token {"action":"cohort.rollback","target":"C-A"}
+learner:access > BUTTON||data-do|revoke learner > BUTTON|dk-banner||announce > BUTTON|||post to cohort a -> POST /auth/revoke Bearer synthetic-token {"id":"01010101010101010101010101010101"}
+learner:work > BUTTON||data-ck|n > BUTTON||data-lc-save|save > BUTTON||data-lc-edit|edit comment on line n -> no write
+learner:work > BUTTON||data-ck|n > BUTTON||data-lc-save|save > BUTTON||data-lc-del|remove comment on line n -> no write
+learner:work > BUTTON||data-ck|n > BUTTON||data-lc-save|save > BUTTON|||n line comment -> no write

@@ -39,7 +39,7 @@
       <h1>Alternative research, worked example</h1>
       <p class="page-sub">A worked example. This isn't one of your assigned weeks — it's here so you can see the shape and the
     depth we expect before you write your own. Read it as a template, not as content to memorize.</p>
-      <p class="rd-callout"><b>The job:</b> given a real client constraint, name the option you'd recommend, compare it
+      <p class="callout"><b>The job:</b> given a real client constraint, name the option you'd recommend, compare it
     honestly against 2–3 alternatives with a <b>maturity read</b>, own the <b>anti-patterns</b> you'd have to
     defend, and <b>cite every current-state claim</b>. Then defend it live for ~10 minutes — your group will
     probe it. Picking the trendiest tool isn't the win; defending a recommendation against the constraint is.</p>
@@ -51,7 +51,7 @@
       </div>
       <div class="rd-stage">
 <section class="rd-step" id="step-1" data-title="Step 1, The constraint (in the client&#x27;s words)" tabindex="-1">
-<h2>Step 1, The constraint (in the client&#x27;s words)</h2><div class="rx-scenario">"Our customer-facing loan portal is a six-year-old server-rendered app nobody
+<h2>Step 1, The constraint (in the client&#x27;s words)</h2><div class="callout is-plain">"Our customer-facing loan portal is a six-year-old server-rendered app nobody
     wants to touch. Leadership wants a modern front end — something we can actually hire for, that renders fast
     and ranks on Google for our public loan-product pages, and that won't take the team a year to learn. Pick a
     framework and tell me why."  — Dana, VP of Lending Ops</div>
@@ -61,13 +61,13 @@
     explicitly — the client didn't.</p>
 </section>
 <section class="rd-step" id="step-2" data-title="Step 2, The candidates" tabindex="-1">
-<h2>Step 2, The candidates</h2><p>
-<span class="rx-pill rx-mature">mature</span> <b>Next.js</b> (React) — the programme default for this client.<br/>
-<span class="rx-pill rx-solid">solid</span> <b>Nuxt</b> (Vue) — progressive, gentle learning curve.<br/>
-<span class="rx-pill rx-solid">solid</span> <b>Angular</b> — batteries-included, opinionated, enterprise-leaning.
-    </p>
+<h2>Step 2, The candidates</h2><ul>
+<li><b>Next.js</b> (React), mature: the programme default for this client.</li>
+<li><b>Nuxt</b> (Vue), solid: progressive, gentle learning curve.</li>
+<li><b>Angular</b>, solid: batteries-included, opinionated, enterprise-leaning.</li>
+</ul>
 <p class="rx-srcs">Maturity reads are claims you must back. Cite the framework's own release/LTS page + a
-    current ecosystem/usage source, dated, in Step 5 — don't assert "most popular" from memory.</p>
+    current ecosystem/usage source, dated, in Step 6 — don't assert "most popular" from memory.</p>
 </section>
 <section class="rd-step" id="step-3" data-title="Step 3, Honest comparison against the constraint" tabindex="-1">
 <h2>Step 3, Honest comparison against the constraint</h2><div class="rd-table-wrap"><table class="rx-cmp">
@@ -82,7 +82,7 @@
     weight the criteria <em>for this client</em> and defend the weighting.</p>
 </section>
 <section class="rd-step" id="step-4" data-title="Step 4, Recommendation + one-paragraph rationale" tabindex="-1">
-<h2>Step 4, Recommendation + one-paragraph rationale</h2><div class="rx-verdict">
+<h2>Step 4, Recommendation + one-paragraph rationale</h2><div class="callout">
 <p><span class="rx-pick">Recommend: Next.js.</span> The two non-negotiables in Dana's ask
       are SSR/SEO for public loan pages and a hiring pool she can staff from — Next.js wins both decisively, and
       it's mature enough to inherit safely. Angular's enforced structure is tempting for a regulated lender, but

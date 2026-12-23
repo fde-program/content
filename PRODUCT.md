@@ -28,7 +28,7 @@ Cohort-as-curriculum: a supported batch resolves to an explicit content model (`
 
 ## Capabilities and Constraints
 
-- Shared design system is `assets/css/style.css` (plus `cloud-path.css`, `w4-major-refresh.css`); light + dark themes via `html[data-theme]`, print stylesheet, global reduced-motion collapse.
+- The design system is Direction D: `DESIGN.md`, with tokens in `next/shell.css`. Older pages still use `assets/css/style.css` (plus `cloud-path.css`, `w4-major-refresh.css`); light + dark themes via `html[data-theme]`, print stylesheet, global reduced-motion collapse.
 - Shared chrome: `theme.js` (head, pre-paint theme + favicon + toggle), `auth.js` (identity, trainer nav, batch context mount), `learning-chrome.js` (skip link, learning objectives), `batch-context.js` (URL/storage batch restore).
 - Constraints (binding, from launch program): no new packages, no new network assets/remote fonts/images without approval; preserve every current workflow, route, truth contract, trainer/learner separation, static fallback; motion = transform/opacity only, honor `prefers-reduced-motion`; WCAG AA, 200% zoom, 320/390/768 widths, no horizontal overflow.
 - PR branches 7, 8, 9, 12, 15 are held; do not touch.

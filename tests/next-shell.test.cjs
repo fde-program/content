@@ -10,8 +10,9 @@ const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
 const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
-// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads
-const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep));
+// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
+// client-delivery.html is retired and only forwards (tests/next-client-delivery.test.cjs checks it).
+const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && f !== "client-delivery.html");
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
 
@@ -202,34 +203,39 @@ test("Week 2 uses the shared templates, the retrieval demos and the week's one f
   assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
 });
 
-test("Week 4 uses the shared templates and the week's one flow, and keeps only the static practice", () => {
-  for (const [id, start] of [["w04d1", "handoff"], ["w04d2", "resume"], ["w04d3", "port"], ["w04d4", "fanout"], ["w04d5", "defend"]]) {
-    const s = read(id + ".html");
+test("Week 4 uses the shared templates, a flow per day and the Week 4 visualizer, with no placeholder notes", () => {
+  // Dec 22: Week 4 moved to the approved draft (practice client Bramblewick Press), as Week 3 did in content PR 242.
+  // Each day opens its own flow (board/specs/w04dN-flow.js) on its "happy" run; the old shared triage flow and the
+  // current site's activities and crash-and-resume simulator stay on the old pages' history, not here.
+  for (const d of [1, 2, 3, 4, 5]) {
+    const id = "w04d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
+    assert.match(s, new RegExp('src="viz/w4/' + id + '-viz\\.js"'), id + " loads its visualizer map");
     assert.doesNotMatch(s, /lesson-activities\.js|interactive-w4-checkpoint\.js|lesson-activity-host|activity-fallback|core-practice/, id + ": the current site's activities stay there");
-    const reading = s.slice(s.indexOf('<div class="steps"'), s.indexOf('id="board"'));
-    assert.doesNotMatch(reading, /<fieldset|<input|<label/, id + ": the reading's practice is static text, not a form");
-    assert.match(s, /<summary>Required practice: [^<]+<\/summary>/, id + " keeps its required practice as a static path");
     assert.doesNotMatch(s, /2463/, id + ": the program is the FDE program");
     const steps = s.slice(s.indexOf('<div class="steps"'), s.indexOf("</main>"));
-    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
-    assert.doesNotMatch(steps, /Historical pacing label|GraphRAG End-to-End|former knowledge-graph lesson/, id + ": the old Week 5 bridge stays on the current lesson");
+    assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:|<noscript/i, id + ": lesson content is cleaned");
+    assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
+    assert.ok(fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md")), id + " has its rewrite note");
     const data = read(id + "-data.js");
     assert.match(data, /"viz":"diagram"/, id + " has its step diagram");
-    assert.match(data, /"spec":"\.\/board\/specs\/w04-multi-agent-triage\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
     assert.match(data, /"phase":"Agentic Systems"/, id);
     assert.match(data, /"project":"Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5"/, id);
-    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length >= 5, id + " keeps its check");
+    assert.ok(/window\.QUIZ = \{/.test(data) && JSON.parse(data.match(/window\.QUIZ = (\{.*\});/)[1]).questions.length === 6, id + " keeps its six checks");
+    assert.match(s, /<details class="deep-dive"/, id + " keeps its optional depth outside Core 30");
+    assert.match(s, /<aside class="cohort-note" data-cohort-note="2480" hidden>/, id + " carries the cohort 2480 note, hidden");
   }
-  // Days 1 and 2 keep their optional depth outside Core 30
-  for (const id of ["w04d1", "w04d2"]) assert.match(read(id + ".html"), /<details class="deep-dive"/, id);
-  assert.match(read("w04d2.html"), /crash-and-resume simulator is coming to this page/, "the Day 2 simulator leaves a placeholder note");
+  assert.match(read("w04d1.html"), /Your pull request is due Thursday at noon, December 24 and then December 31\./, "the 2480 plan names the noon deadline");
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
+  assert.match(read("w03d5.html"), /Week 4, Day 1, Teams of agents, and when one is enough/, "Week 3 Day 5 names the new Week 4 Day 1");
 });
 
-test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
-  for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
+test("Week 3 uses the shared templates and a flow per day, and leaves placeholder notes for its practice widgets", () => {
+  // Dec 22: this test used to require the week's one shared flow on all five days, so the approved draft's daily flows
+  // could go missing with every test green. tests/w03-day-flows.test.cjs checks the daily flows themselves.
+  for (const d of [1, 2, 3, 4, 5]) {
     const id = "w03d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
@@ -239,8 +245,8 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     if (fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md"))) assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
     else assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
-    assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
   }
   assert.match(read("w03d1.html"), /<details class="deep-dive" id="[^"]+" data-fig="[^"]+"><summary><span class="dd-t">/, "steps inside the lesson's optional-depth block stay optional");
   assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
@@ -249,7 +255,7 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
   assert.match(read("w03d5.html"), /class="next" href="w04d1\.html"/, "Week 3 Day 5 leads to Week 4 Day 1 in the new design");
 });
 
-test("every flow spec builds without errors, and each Week 2 and Week 3 start run exists", async () => {
+test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 start run exists", async () => {
   const core = await import(path.join(dir, "board", "flow3d-core.js"));
   for (const f of fs.readdirSync(path.join(dir, "board", "specs")).filter((f) => /\.js$/.test(f))) {
     const spec = (await import(path.join(dir, "board", "specs", f))).default;
@@ -257,6 +263,7 @@ test("every flow spec builds without errors, and each Week 2 and Week 3 start ru
     assert.deepEqual(m.errors, [], f);
     if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+    if (/^w04d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 4 day opens on");
     if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
 });
@@ -359,7 +366,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
-  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  assert.match(js, /first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10/, "the email view says when replies land");
   for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   // Sign-off is ticket verdicts by email (Charles, Dec 9), so the page no longer asks for a PR sign-off.
   assert.ok(!js.includes('"/leads/signoff"'), "no PR sign-off request");
@@ -506,10 +513,10 @@ test("a step diagram whose boxes start at step 1 opens on step 1, and only days 
 
 test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
   const js = read("lesson.js");
-  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  const saved = js.indexOf("var saved = ls()[runKey()];"), mount = js.indexOf("board = m[0].mount(");
   assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
   assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
-  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /st\[runKey\(\)\] = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
   assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
 });
 
@@ -532,7 +539,7 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
 });
 
 test("the hub and client pages send News to the new news page", () => {
-  for (const f of ["index.html", "client-delivery.html", "client-lead.html"]) {
+  for (const f of ["index.html", "client-lead.html"]) {
     const s = read(f);
     assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
     assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");

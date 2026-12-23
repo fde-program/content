@@ -61,11 +61,11 @@
       { t: "Remember the conversation, admit the gaps", s: "Memory across conversations, limited and clearable; drafts that name missing data", href: "weeks/w03/w03d4.html" },
       { t: "Show it works, then hand it in", s: "Tests from your signed tickets, a small evaluation, the pull request and readout", star: true, href: "weeks/w03/w03d5.html" } ] },
     { w: 4, phase: "agent", title: "Multi-Agent Systems & Architecture Defense", days: [
-      { t: "Multi-agent orchestration patterns", s: "supervisor · swarm · handoffs", href: "weeks/w04/w04d1.html" },
-      { t: "LangGraph state & persistence", s: "checkpointers · interrupts · time travel", href: "weeks/w04/w04d2.html" },
-      { t: "Multi-agent framework landscape", s: "alt: CrewAI · Agent Framework vs LangGraph", href: "weeks/w04/w04d3.html" },
-      { t: "Operating multi-agent systems", s: "cost · approval · traces · provider seam", href: "weeks/w04/w04d4.html" },
-      { t: "Multi-agent architecture defense", s: "handoffs · mock MCP · brownfield readout", star: true, href: "weeks/w04/w04d5.html" } ] },
+      { t: "Teams of agents, and when one is enough", s: "The week's tech on a practice client; you gather your client's needs; one model in a first graph", href: "weeks/w04/w04d1.html" },
+      { t: "Typed state and handoffs you can read", s: "Tickets signed; one typed record; small typed handoffs a supervisor routes", href: "weeks/w04/w04d2.html" },
+      { t: "Parallel reads with limits you set", s: "Reviews side by side; limits you set; retries that don't resend; a cost budget", href: "weeks/w04/w04d3.html" },
+      { t: "Deep Agents, a hold that holds, and resume", s: "A Deep Agents lead and helper; a hold a person controls; resume after a crash", href: "weeks/w04/w04d4.html" },
+      { t: "Defend the design, then hand it in", s: "Route tests, a run with no model, the design defense and the pull request", star: true, href: "weeks/w04/w04d5.html" } ] },
     { w: 5, phase: "agent", title: "Neo4j Knowledge Graphs & Context Engineering", days: [
       { t: "Property-graph domain model", s: "Cypher · Docker · entities · decision surfaces", href: "weeks/w05/w05d1.html" },
       { t: "Governed graph schema", s: "traversal · integrity · import · ADR lock/defer", href: "weeks/w05/w05d2.html" },

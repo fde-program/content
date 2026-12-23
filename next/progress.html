@@ -35,31 +35,33 @@
 </header>
 
 <main id="main" tabindex="-1">
-  <div class="pg-wrap">
-    <!-- Draft "Your progress" header: kicker, title, Show the tour -->
-    <div class="tr-head pg-head" id="pg-head">
-      <div><p class="tr-kicker num" id="pg-kicker">Week 1, Day 1</p><h1>Your progress</h1></div>
-      <div class="tr-head-act"><button type="button" class="btn btn-quiet btn-sm" id="pg-tour" hidden>Show the tour</button></div>
+  <div class="wrap">
+    <!-- Title, the plain pace fact, Show the tour -->
+    <div class="page-head is-work" id="pg-head">
+      <div>
+        <h1>Your progress</h1>
+        <p class="page-sub" id="pg-pace">You're on <span class="num" id="pg-kicker">Week 1, Day 1</span>.</p>
+      </div>
+      <button type="button" class="btn btn-quiet btn-sm" id="pg-tour" hidden>Show the tour</button>
     </div>
 
-    <p class="pg-note" id="pg-note" role="note" hidden></p>
+    <p class="callout pg-note" id="pg-note" role="note" hidden></p>
 
     <!-- Draft tiles: Days finished, PRs merged to main, Tickets, AI used today -->
     <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
 
     <div class="ld-grid">
       <div>
-        <!-- Draft "Sections" block with the plain pace fact -->
+        <!-- Draft "Sections" block -->
         <section class="ld-blk" id="pg-sections" aria-labelledby="pg-sections-h">
           <h2 id="pg-sections-h">Sections</h2>
           <div id="pg-sp"></div>
-          <p class="muted pg-pace" id="pg-pace"></p>
         </section>
         <!-- Draft "Your weekly report": Focus next week and Action items; hidden until GET /me/report has one -->
         <section class="ld-blk pg-rep" id="pg-report" aria-labelledby="pg-report-h" hidden>
           <div class="wl-top"><h2 id="pg-report-h">Your weekly report</h2><span class="muted pg-rep-date" id="pg-report-date"></span></div>
           <h3 id="pg-focus-h">Focus next week</h3>
-          <p id="pg-focus"></p>
+          <ul id="pg-focus"></ul>
           <h3 id="pg-actions-h">Action items</h3>
           <ul id="pg-actions"></ul>
         </section>
@@ -105,7 +107,7 @@
 <p class="sr-only" role="status" aria-live="polite" id="live"></p>
 
 <footer class="site-foot">
-  <div class="pg-wrap"><p>FDE program. Each section fills in from your own work as it is recorded.</p></div>
+  <div class="wrap"><p>FDE program. Each section fills in from your own work as it is recorded.</p></div>
 </footer>
 
 <script src="data.js"></script>

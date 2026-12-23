@@ -1,0 +1,42 @@
+old scroll 5 ["320 logins +336","320 ai +504","390 logins +266","390 ai +434","768 ai +56"]
+old small 77 ["36 button.dk-link 8 still owe this week’s ","24 button.linkish W3 · Merged","24 button.linkish W2 · No dev to main PR","24 button.linkish W3 · Open","36 button.btn Add a login","36 button.btn Invite by email","36 button.btn Revoked","36 button.btn Cohorts","34 button.tr-reset Add email","20 button.linkish Access","34 button.tr-revoke Remove email","36 button. Spend","36 button. Requests","23 button.linkish Learner A","36 button.btn Set limit","36 button.btn End key","23 button.linkish Learner B","23 button.linkish Learner C","23 button.linkish Learner D","23 button.linkish Learner E","23 button.linkish Learner F","23 button.linkish Learner G","23 button.linkish Learner H","36 button.btn Unpause","23 button.linkish Learner I","23 button.linkish Learner J","23 button.linkish Learner K","23 button.linkish Learner L","23 a. Industry report","34 button.btn Use 4,000","34 button.btn Keep 1,200","34 button.btn Edit","34 button.btn Remove","36 button.chip All 3","36 button.chip Confirmed 2","36 button.chip Official 0","36 button.chip Removed 1","34 button.btn Make official","36 button.btn Show recent changes","36 button.btn Send a test email"]
+old tiny 47 ["11 span.dk-lc-nd !","11.5 span.dk-lc-n Learner","11 span.dk-lc-i I.","8.5 b. I","10.5 span.dk-lc-x +2","11 span.dk-lc-i J.","8.5 b.on I","11 span.dk-lc-i H.","11 span.dk-lc-i G.","11 span.dk-lc-i F.","11 span.dk-lc-i E.","11 span.dk-lc-i B.","11 span.dk-lc-i C.","11 span.dk-lc-i L.","11 span.dk-lc-i A.","11 span.dk-lc-i K.","11 span.dk-lc-i D.","8.5 b.dk-pip I","10.5 b.dk-lg-x +2","12 text.ax $0","12 text.ax $1","12 text.ax $3","12 text.ax $4","12 text.ax $5","12 text.ax Thu","12 text.ax Fri","12 text.ax Sat","12 text.ax Sun","12 text.ax Mon","12 text.ax Tue","12 text.ax Wed","12 text.lbl Everyone","12 text.lbl Learner","12 dt. Days finished","12 dt. This week’s mock intervi","12 dt. Mock interview best","12 dt. Pair work best","12 dt. System design best","12 dt. Privacy notice","12 text.lbl Everyone else"]
+old low 18 ["2.59 b. Day 4","2.59 span. Thu, Dec 24","2.59 b. Day 5","2.59 span. Mon, Dec 28","1.73 span.tkn 3","2.34 span.tkt Show a clear message whe","1.82 span.pace Signed off","2.59 span.dk-lc-nd !","2.04 span.dk-lc-nd !","3.27 b. Day 4","3.27 span. Thu, Dec 24","3.27 b. Day 5","3.27 span. Mon, Dec 28","3.10 button.addc +","4.29 span.sx-kw not","2.14 span.tkn 3","3.27 span.tkt Show a clear message whe","2.33 span.pace Signed off"]
+old dots 16 ["Wednesday, Dec 23 · Cohort A is on Week 3, Day 3","Where everyone is · 7 need you","Week 2 · last week","Week 3 · this week","W3 · Merged","trainer · owner","Trainer Two moved a login · Learner C · cohort C-A","Cohort A · On pace · last active today","Weekly report · Week 2","Retries · Token budgets","1 of 3 done · 1 task, 1 requirement, 1 user story","36 requests · about $0.09","End of 2026-12-23 · 13 days done","End of 2026-12-22 · 12 days done","End of 2026-12-21 · 11 days done","Client lead · Dana"]
+old errors 0 saved keys fde_batch_context fde_identity fde_session
+new scroll 0 []
+new small 7 ["21 button.lnb 1","20 button.addc +","21 button.lnb 2","21 button.lnb 3","21 button.lnb 4","21 button.lnb 5","13 input. "]
+new tiny 0 []
+new low 2 ["3.10 button.addc +","4.29 span.sx-kw not"]
+new dots 0 []
+new errors 0 saved keys fde_batch_context fde_identity fde_session
+words 390 reports 731 730 gone: none | added: none
+words 390 logins 386 385 gone: none | added: none
+words 390 ai 813 812 gone: none | added: none
+words 390 facts 450 449 gone: none | added: none
+words 390 admin 360 359 gone: none | added: none
+words 390 l:overview 318 318 gone: none | added: none
+words 390 l:work 245 245 gone: none | added: none
+words 390 l:access 259 259 gone: none | added: none
+words 390 l:lead 168 168 gone: none | added: none
+words 390 l:ai 213 213 gone: none | added: none
+words 390 l:interviews 63 63 gone: none | added: none
+words 390 l:designs 62 62 gone: none | added: none
+words 1440 reports 730 730 gone: none | added: none
+words 1440 logins 385 385 gone: none | added: none
+words 1440 ai 820 820 gone: none | added: none
+words 1440 facts 449 449 gone: none | added: none
+words 1440 admin 359 359 gone: none | added: none
+words 1440 l:overview 318 318 gone: none | added: none
+words 1440 l:work 253 253 gone: none | added: none
+words 1440 l:access 259 259 gone: none | added: none
+words 1440 l:lead 168 168 gone: none | added: none
+words 1440 l:ai 213 213 gone: none | added: none
+words 1440 l:interviews 63 63 gone: none | added: none
+words 1440 l:designs 62 62 gone: none | added: none
+arrow right on the main tabs: Logins / solid 3px
+tab to Requests: Requests / solid 3px
+Enter picks it: true
+arrow right in the learner panel: Client work / solid 3px
+learner panel size on every tab: 1392x852 opened at 1392x852
+after Escape, focus on: Learner A, On pace, 

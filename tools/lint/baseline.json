@@ -1,0 +1,129 @@
+{
+  "eslint": {
+    "next/ai-ring.js": {
+      "no-useless-assignment": 1
+    },
+    "next/brownfield-setup.js": {
+      "no-useless-assignment": 1
+    },
+    "next/class-link.js": {
+      "no-useless-assignment": 1
+    },
+    "next/client-delivery.js": {
+      "no-useless-assignment": 1
+    },
+    "next/client-lead.js": {
+      "no-unused-vars": 1,
+      "no-useless-assignment": 1
+    },
+    "next/codex-review.js": {
+      "no-useless-assignment": 1
+    },
+    "next/cohort-note.js": {
+      "no-useless-assignment": 1
+    },
+    "next/dayvideo.js": {
+      "no-useless-assignment": 1
+    },
+    "next/hub.js": {
+      "no-useless-assignment": 1
+    },
+    "next/lesson.js": {
+      "no-unused-vars": 1,
+      "no-useless-assignment": 2
+    },
+    "next/model-key.js": {
+      "no-useless-assignment": 1
+    },
+    "next/practice.js": {
+      "no-useless-assignment": 6,
+      "no-unused-vars": 2
+    },
+    "next/progress-data.js": {
+      "no-useless-assignment": 1
+    },
+    "next/qc-export-core.js": {
+      "no-useless-escape": 2
+    },
+    "next/reading.js": {
+      "no-useless-assignment": 2
+    },
+    "next/tools/build-lessons.cjs": {
+      "no-unused-vars": 2
+    },
+    "next/tools/build-w01d1.cjs": {
+      "no-unused-vars": 2
+    },
+    "next/tools/lesson-lib.cjs": {
+      "no-useless-escape": 2
+    },
+    "next/viz/figkit.js": {
+      "no-unused-vars": 1
+    },
+    "next/viz/rag.js": {
+      "no-unused-vars": 1
+    },
+    "next/viz/w3/viz-opt-b.js": {
+      "no-unused-vars": 2
+    },
+    "next/viz/w3/viz-opt-core.js": {
+      "no-useless-assignment": 1
+    },
+    "next/window3d.js": {
+      "no-useless-assignment": 1,
+      "no-unused-vars": 1
+    }
+  },
+  "stylelint": {
+    "next/ask.css": {
+      "property-no-deprecated": 1
+    },
+    "next/board/flow3d.css": {
+      "no-duplicate-selectors": 4,
+      "property-no-deprecated": 1
+    },
+    "next/client-lead.css": {
+      "no-duplicate-selectors": 7,
+      "property-no-deprecated": 2
+    },
+    "next/feedback.css": {
+      "property-no-deprecated": 1
+    },
+    "next/hub.css": {
+      "no-duplicate-selectors": 1
+    },
+    "next/interview.css": {
+      "no-duplicate-selectors": 1
+    },
+    "next/learner.css": {
+      "no-duplicate-selectors": 1
+    },
+    "next/lesson.css": {
+      "no-duplicate-selectors": 16,
+      "property-no-deprecated": 1
+    },
+    "next/reading.css": {
+      "no-duplicate-selectors": 3
+    },
+    "next/shell.css": {
+      "no-duplicate-selectors": 1,
+      "property-no-deprecated": 1
+    },
+    "next/trainer.css": {
+      "no-duplicate-selectors": 13,
+      "property-no-deprecated": 1
+    },
+    "next/viz/figkit.css": {
+      "declaration-property-value-keyword-no-deprecated": 1,
+      "no-duplicate-selectors": 1
+    }
+  },
+  "html-validate": {
+    "next/delivery-track.html": {
+      "aria-label-misuse": 13
+    },
+    "next/persona-communications.html": {
+      "aria-label-misuse": 2
+    }
+  }
+}

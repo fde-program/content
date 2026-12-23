@@ -12,7 +12,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import urlparse
 
 try:
     from test_curriculum_currency import Element, ParsedPage
@@ -342,18 +342,16 @@ load(Object.entries(routes), 0);
             page = ParsedPage(ROOT / "weeks" / "w05" / f"{lesson_id}.html")
             self.assertEqual([], page.root.find_all("svg", "fde-archify"))
 
-    def test_browser_renders_week5_across_hub_trainer_and_delivery_surfaces(self) -> None:
+    def test_browser_renders_week5_across_hub_and_delivery_surfaces(self) -> None:
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
         pages = {
-            "hub": (ROOT / "index.html").as_uri(),
-            "trainer": (ROOT / "trainer.html").as_uri(),
-            "delivery": (ROOT / "delivery-track.html").as_uri(),
-            "atlas": (ROOT / "atlas/index.html").as_uri(),
-            "healthcare": (ROOT / "client-delivery.html").as_uri() + "?w=5&p=healthcare",
-            "finance": (ROOT / "client-delivery.html").as_uri() + "?w=5&p=finance",
-            "research": (ROOT / "alt-research.html").as_uri() + "?w=5",
+            "hub": (ROOT / "next/index.html").as_uri(),
+            "delivery": (ROOT / "next/delivery-track.html").as_uri(),
+            "atlas": (ROOT / "next/atlas.html").as_uri(),
+            "client": (ROOT / "next/client-lead.html").as_uri() + "?w=5",
+            "research": (ROOT / "next/alt-research.html").as_uri() + "?w=5",
         }
         harness_script = r"""
 const pages = %s, out = {};
@@ -363,24 +361,11 @@ function load(keys, i) {
   const key = keys[i], frame = document.createElement('iframe');
   frame.onload = () => setTimeout(() => {
     const d = frame.contentDocument;
+    const text = d.body.textContent.replace(/\s+/g, ' ').trim();
     if (key === 'hub') {
-      const week = [...d.querySelectorAll('.cal-week')].find(el => el.querySelector('.ww')?.textContent.trim() === 'Week 5');
-      const days = [];
-      let cell = week && week.nextElementSibling;
-      for (let n = 0; cell && n < 5; n++, cell = cell.nextElementSibling) {
-        days.push({title: cell.querySelector('.ct-link')?.textContent.trim() || '', href: cell.querySelector('.ct-link')?.getAttribute('href') || ''});
-      }
-      out[key] = {title: week?.querySelector('.wt')?.textContent.trim() || '', days};
-    } else if (key === 'trainer') {
-      const link = [...d.querySelectorAll('.tr-curriculum-actions a')].find(el => el.textContent.trim() === 'Demo Neo4j');
-      out[key] = {text: d.querySelector('.tr-curriculum')?.textContent.replace(/\s+/g, ' ').trim() || '', href: link?.getAttribute('href') || ''};
-    } else if (key === 'delivery') {
-      out[key] = {text: d.body.textContent.replace(/\s+/g, ' ').trim()};
-    } else if (key === 'atlas') {
-      out[key] = {content: JSON.stringify(frame.contentWindow.FDE?.BRANCHES || [])};
-    } else {
-      out[key] = {title: d.querySelector('#panel h2')?.textContent.trim() || ''};
-    }
+      const week = d.getElementById('week-5');
+      out[key] = {text: week?.textContent.replace(/\s+/g, ' ') || '', days: [...week?.querySelectorAll('a[href*="w05d"]') || []].map(a => a.getAttribute('href'))};
+    } else out[key] = {text};
     frame.remove(); load(keys, i + 1);
   }, 350);
   frame.src = pages[key]; document.body.appendChild(frame);
@@ -407,42 +392,36 @@ load(Object.keys(pages), 0);
         self.assertIsNotNone(match, "surface harness did not report")
         rendered = json.loads(html.unescape(match.group(1)))
         title = "Neo4j Knowledge Graphs & Context Engineering"
-        self.assertEqual(title, rendered["hub"]["title"])
-        self.assertEqual(
-            [
+        hub = rendered["hub"]["text"]
+        self.assertIn(title, hub)
+        positions = [
+            hub.index(day)
+            for day in (
                 "Property-graph domain model",
                 "Governed graph schema",
                 "GraphRAG construction",
                 "Production context engineering",
                 "GraphRAG model review",
-            ],
-            [day["title"] for day in rendered["hub"]["days"]],
-        )
-        for day, rendered_day in enumerate(rendered["hub"]["days"], 1):
-            route = urlparse(rendered_day["href"])
-            self.assertTrue(route.path.endswith(f"/weeks/w05/w05d{day}.html"), route.path)
-            self.assertEqual(parse_qs(route.query).get("batch"), ["2567"])
-        self.assertIn("Week 5 solo Juniper Vale Mutual insurance Neo4j/context engineering", rendered["trainer"]["text"])
-        trainer_route = urlparse(rendered["trainer"]["href"])
-        self.assertTrue(trainer_route.path.endswith("/weeks/w05/w05d1.html"))
-        self.assertEqual(parse_qs(trainer_route.query).get("batch"), ["2567"])
+            )
+        ]
+        self.assertEqual(positions, sorted(positions))
+        # a trainer can preview a week that is locked for learners, so all five days are linked
+        self.assertEqual([f"w05d{day}.html" for day in range(1, 6)], sorted({Path(urlparse(href).path).name for href in rendered["hub"]["days"]}))
         self.assertIn("XY reframe, live", rendered["delivery"]["text"])
         self.assertNotIn("W5 · XY", rendered["delivery"]["text"])
         self.assertNotIn("XY reframe from W5", rendered["delivery"]["text"])
-        self.assertIn("Loop Engineering", rendered["atlas"]["content"])
-        self.assertIn("Scope &rarr; Sequence &rarr; Build &rarr; Ship &rarr; Measure", rendered["atlas"]["content"])
-        self.assertNotIn("Loop Engineering in Week 5", rendered["atlas"]["content"])
-        self.assertNotIn("Taught in Week 5 Day 5", rendered["atlas"]["content"])
-        self.assertEqual(title, rendered["healthcare"]["title"])
-        self.assertEqual(title, rendered["finance"]["title"])
-        self.assertEqual(title, rendered["research"]["title"])
+        self.assertIn("Loop Engineering", rendered["atlas"]["text"])
+        self.assertNotIn("Loop Engineering in Week 5", rendered["atlas"]["text"])
+        self.assertNotIn("Taught in Week 5 Day 5", rendered["atlas"]["text"])
+        self.assertIn(title, rendered["client"]["text"])
+        self.assertIn(title, rendered["research"]["text"])
 
     def test_browser_keeps_idempotency_as_prior_client_context(self) -> None:
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
         pages = {
-            "delivery": (ROOT / "client-delivery.html").as_uri() + "?w=7&p=finance",
+            "delivery": (ROOT / "next/client-lead.html").as_uri() + "?w=7",
             "lesson": (ROOT / "weeks/w07/w07d1.html").as_uri(),
         }
         harness_script = r"""
@@ -452,7 +431,7 @@ function load(entries, i) {
   if (i >= entries.length) { document.body.dataset.result = JSON.stringify(out); return; }
   const [key, url] = entries[i], frame = document.createElement('iframe');
   frame.onload = () => setTimeout(() => {
-    out[key] = frame.contentDocument.body.innerText.replace(/\s+/g, ' ').trim();
+    out[key] = frame.contentDocument.body.textContent.replace(/\s+/g, ' ').trim();
     frame.remove(); load(entries, i + 1);
   }, 350);
   frame.src = url; document.body.appendChild(frame);

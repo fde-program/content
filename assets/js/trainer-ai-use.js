@@ -392,7 +392,7 @@
 
   function chartShell() {
     return '<div class="ai-head"><h2 class="sub-h" id="aic-h">AI use, last 7 days</h2>' +
-      '<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-m="usd">Spend</button><button type="button" aria-pressed="false" data-m="n">Requests</button></div></div>' +
+      '<div class="switcher seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-m="usd">Spend</button><button type="button" aria-pressed="false" data-m="n">Requests</button></div></div>' +
       '<p class="chart-sub" id="aic-sub">Each learner’s lessons and their own apps together, per day.</p>' +
       '<p class="muted" id="aic-note" hidden></p>' +
       '<div class="ai-chart" id="aic-box" tabindex="0" role="img" aria-labelledby="aic-h aic-sub" aria-describedby="aic-hint"><svg id="aic-svg" aria-hidden="true"></svg><div class="ai-tip" id="aic-tip" aria-hidden="true"></div></div>' +
@@ -443,7 +443,9 @@
       ends.push({ l: l, y: y(val(l.pts[n - 1])) });
     });
     ends.sort(function (a, b) { return a.y - b.y; });
-    ends.forEach(function (e, k) { e.ly = k === 0 ? e.y : Math.max(e.y, ends[k - 1].ly + 15); });
+    ends.forEach(function (e, k) { e.ly = k === 0 ? e.y : Math.max(e.y, ends[k - 1].ly + 16); });
+    // Names stay above the day row: when many lines end low, the stack moves up instead of off the chart.
+    ends.forEach(function (e, k) { e.ly = Math.min(e.ly, H - padB - 6 - (ends.length - 1 - k) * 16); });
     ends.forEach(function (e) {
       h += '<circle class="dot" cx="' + x(n - 1) + '" cy="' + e.y + '" r="4" fill="' + stroke(e.l) + '"/>';
       h += '<text class="lbl" x="' + (x(n - 1) + 10) + '" y="' + (e.ly + 4) + '">' + esc(narrow ? e.l.name.split(" ")[0] : e.l.name) + "</text>";

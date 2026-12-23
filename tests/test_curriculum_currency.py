@@ -180,18 +180,32 @@ process.stdin.on('end', () => {
                 self.assertGreater(contract["captions"], 0)
                 self.assertEqual(6, contract["questions"])
 
-    def test_week_four_ships_live_practice_instead_of_deferred_placeholders(self) -> None:
-        # 2026-10-30 learning-experience correction: the W4 .ix-future
-        # placeholders were replaced with shipped lesson activities
-        # (assets/js/lesson-activities.js); each page carries at least two.
+    def test_each_week_four_day_has_one_inert_accessible_code_popup_and_no_placeholders(self) -> None:
+        # Dec 22: Week 4 moved to the approved draft, as Week 3 did in content PR 242. The old Week 4's lesson
+        # activities and the Day 2 crash-and-resume simulator left with it; each new day practises with a predict
+        # question and a spot-the-problem example (tests/test_learning_experience.py) and keeps one code popup, checked
+        # here the way Week 3's are.
+        self.assertEqual(5, len(W4_PAGES))
+        forbidden_code_paths = re.compile(
+            r"boto3|\.converse\s*\(|openai|requests\.|urllib|os\.environ|AWS_(?:SECRET|ACCESS|BEARER)",
+            re.IGNORECASE,
+        )
         for path in W4_PAGES:
             with self.subTest(page=path.name):
                 page = ParsedPage(path)
                 self.assertEqual(0, len(page.root.find_all("div", "ix-future")))
-                hosts = page.root.find_all("div", "lesson-activity-host")
-                self.assertGreaterEqual(len(hosts), 2)
-                simulators = page.root.find_all("div", "ix-checkpoint")
-                self.assertEqual(1 if path.name == "w04d2.html" else 0, len(simulators))
+                self.assertEqual(0, len(page.root.find_all("div", "ix-checkpoint")))
+                buttons = page.root.find_all("button", "code-cta")
+                self.assertEqual(1, len(buttons))
+                self.assertEqual("dialog", buttons[0].attrs.get("aria-haspopup"))
+                overlays = [node for node in page.root.find_all("div", "modal-overlay") if node.attrs.get("id") == buttons[0].attrs.get("data-modal")]
+                self.assertEqual(1, len(overlays))
+                raw_blocks = page.root.find_all("pre", "cv-raw")
+                self.assertEqual(1, len(raw_blocks))
+                code = raw_blocks[0].text()
+                self.assertIn("Synthetic", code)
+                self.assertIsNone(forbidden_code_paths.search(code), code)
+                compile(code, f"{path.name}:popup", "exec")
 
 
 if __name__ == "__main__":

@@ -88,24 +88,25 @@ window.CLIENT = {
       },
       4: {
         title: "Multi-Agent Systems & Architecture Defense",
-        tie: "Supervisor/swarm patterns, handoffs, budgets, approval gates, and defense of why each agent exists.",
-        ask: "That wind event was the worst morning we've had: the same claims arriving twice, a customer calling back to say the damage was worse, codes we don't even use any more. Meanwhile the board saw another vendor's demo with 'a whole team of AI agents' and wants to know why we can't do that. Could you show me how we'd get through a morning like that, and tell me honestly whether a team of agents is the answer? One thing can't move: our roadside partners won't change their connection to us this year.",
+        tie: "Agents only where they earn a place, photos a model can judge, background work that survives a restart, and a defense of why each agent exists.",
+        ask: "So far you've worked with a handful of simple claims. Now I'm handing you the real load from the October wind event: storm claims with the photos our customers sent, the paperwork, and the past claims behind them. My adjusters lose half a storm morning chasing photos that don't show the damage, and now and then a claim that doesn't add up slips through. Could you build on last week's assistant so each file is complete and anything odd is flagged before an adjuster opens it, all working in the background? Two things don't move: only an adjuster decides a claim, and nothing a customer didn't mean to send us reaches the AI.",
         handover: [
-          "Storm-morning replay: operations recorded the partner traffic from that morning, and <code>uv run python -m scripts.pressure surge</code> replays it from your fork.",
-          "Vendor slide (forwarded): \"9 cooperating agents resolve claims end-to-end.\" No budget, latency or failure figures anywhere.",
-          "Finance partner's message: \"Parallel work is fine only if I can still see the model spend per claim.\""
+          "Storm files: the October wind event's claims, customer photos, customer replies and past claims, in the Week 4 pack on your Week 4 page. The photos are stand-ins taken in other seasons, so a photo's season isn't evidence of anything.",
+          "Finance partner's message: \"Show me what one storm claim costs, photos and reruns included, and which claims the cheap model handles on its own.\"",
+          "Principal engineer's message: \"If a normal function can do the step, do not turn it into a conversational worker. For every agent you keep, show me the simpler version you ruled out.\"",
+          "Security engineer's message: \"Customers photograph their mail, their cards and their cars. Nothing they didn't mean to send reaches a model, and the originals stay with the adjuster.\""
         ],
         dig: [
-          "Replay the storm morning before you design anything. Which claims are the same claim arriving twice, and which one changed between calls?",
-          "If the process stopped halfway through that morning, what would have to survive the restart?",
-          "Which steps need judgment, and which could be a plain function?",
-          "What exactly do the roadside partners rely on, and how will you prove you didn't change it?"
+          "Open a few storm claims and their photos before you design anything. Which photos show what the customer reported, and which don't?",
+          "A customer's reply arrives while their claim is still being checked. What should happen to the work already done?",
+          "Which steps need judgment, and which could be a plain function or a single model call?",
+          "If the process stopped halfway through a storm night, what would have to survive the restart?"
         ],
         stated: [
-          "The storm morning overwhelmed the desk.",
-          "The board thinks a team of AI agents is the fix."
+          "Adjusters chase photos that don't show the damage.",
+          "Now and then a claim that doesn't add up slips through."
         ],
-        deliverable: "A replay of the storm morning through your design + your honest answer to the board on where agents earn a place and where they don't + proof the partner connection behaves exactly as before + the spec, user stories and tickets you wrote for it."
+        deliverable: "A storm morning replayed through your design, with one photo dropped in live + your honest answer on which steps need an agent and which don't + what one storm claim costs + the spec, user stories and tickets you wrote for it. One more piece lands on the Tuesday after: something an adjuster can question about a flagged claim."
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
@@ -267,8 +268,8 @@ window.CLIENT_ARC = (function () {
     "Project 1, Weeks 1–5, solo: legacy modernization. Each learner works the Juniper Vale Mutual Loss Desk brownfield alone, a fictional US property &amp; casualty insurer.",
     "Week 6 is the handover boundary. Project 2, a team of 2–3, inherits the Project 1 system: same codebase, new client, the Morrowfield Payment Control platform engagement through Week 10.",
     "One environment band spans both projects: you choose AWS or GCP at the start (both allowed), and a one-cloud focus is expected.",
-    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 30 to 60 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
-    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 30 to 60 minutes later."
+    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 5 to 30 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
+    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 5 to 30 minutes later."
   ];
   var wide = {
     title: title, width: 960, height: 392, captions: captions,
@@ -277,7 +278,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · handover boundary\nsame codebase,\nnew client" },
       { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment · spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 30 to 60 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
+      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 5 to 30 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },
@@ -291,7 +292,7 @@ window.CLIENT_ARC = (function () {
       { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · handover boundary\nsame codebase, new client" },
       { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
       { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment · spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n30 to 60 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
+      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n5 to 30 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },

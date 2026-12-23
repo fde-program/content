@@ -1,6 +1,6 @@
 /* viz/stepdiagram.css: the step diagram (viz/stepdiagram.js). Shell tokens only, so both themes follow. */
 .sd { margin: 0 auto; max-width: 46rem; }
-.sd-title { margin: 0 0 10px; font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-ink); }
+.sd-title { margin: 0 0 10px; font-size: var(--t-label); font-weight: 600; color: var(--accent-ink); }
 .sd-stage { border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); padding: 10px; }
 .sd-svg { display: block; width: 100%; height: auto; max-height: 62vh; font-family: var(--font-body); font-size: 13px; }
 .sd-el { opacity: 0; transition: opacity var(--dur-ui, 220ms) var(--ease-out, ease-out); }
@@ -23,6 +23,6 @@
 @keyframes sd-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .sd-cap { margin: 12px 0 0; font-size: var(--t-small); line-height: 1.55; color: var(--text); min-height: 3em; }
 .sd-cap .sd-hint { color: var(--text-muted); }
-.sd-detail { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-size: var(--t-small); }
+.sd-detail { margin-top: 10px; padding: 10px 12px; background: var(--accent-wash); border-radius: var(--r-panel); font-size: var(--t-small); }
 @media (prefers-reduced-motion: reduce) { .sd-el { transition: none; } .sd-el[data-enter] { animation: none; } }
 @media print { .sd-el { opacity: 1; } }
