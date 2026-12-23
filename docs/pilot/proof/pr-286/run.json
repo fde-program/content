@@ -1,0 +1,95 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:56906/next/progress.html?batch=2567",
+  "rev": "c63c213",
+  "path": "next/progress.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/progress.html\"",
+      "url": "http://127.0.0.1:56906/next/progress.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1200",
+      "ok": true
+    },
+    {
+      "step": "press key=Escape",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"on Week 1, Day 1\"",
+      "seen": "You're on Week 1, Day 1.",
+      "ok": true
+    },
+    {
+      "step": "shot name=signed-in",
+      "file": "docs/pilot/proof/pr-286/01-signed-in.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Show the tour\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"This page shows your own work\"",
+      "seen": "This page shows your own work in the program, and the day you're on.",
+      "ok": true
+    },
+    {
+      "step": "shot name=tour",
+      "file": "docs/pilot/proof/pr-286/02-tour.png",
+      "ok": true
+    },
+    {
+      "step": "press key=Escape",
+      "ok": true
+    },
+    {
+      "step": "click css=\"#pg-cloud-btn\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"#cp-dialog[open]\"",
+      "seen": "Your profile\n\nYour cloud\n\nPick the cloud you'll build and study for. Your trainer shares what each path involves, and your cohort agrees a fairly even split between you.\n\nYour cloud\nAWS\nGoogle Cloud\n\n",
+      "ok": true
+    },
+    {
+      "step": "shot name=cloud",
+      "file": "docs/pilot/proof/pr-286/03-cloud.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /me/progress",
+      "GET /me/codex-review",
+      "GET /me/report",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /auth/profile"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-286"
+}
