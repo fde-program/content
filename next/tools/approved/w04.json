@@ -112,7 +112,14 @@
    "last section: project"
   ]
  },
- "renamed": [],
+ "renamed": [
+  {
+   "day": "w04d4",
+   "piece": "go deeper: One id across every worker",
+   "to": "chapter: See the whole run in LangSmith",
+   "why": "On December 22 the owner asked for LangSmith by name on this day. The new required chapter keeps the habit: one id per item, set once, at the top."
+  }
+ ],
  "leftOut": [
   {
    "piece": "practice: Change one thing",
