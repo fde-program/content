@@ -802,7 +802,7 @@
     return '<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday</h3>' + (end ? '<span class="dk-muted">' + esc(end) + "</span>" : "") + '</div><div id="fp-q">' + mondayHTML(d, false, "") + "</div></div>";
   }
   function reviewHTML(d, st, name, stg, pend) {
-    var tabs = tabsOf(d, st, stg), n = st.comments.length;
+    var tabs = tabsOf(d, st, stg);
     if (tabs.length < 2) return questionsHTML(d, stg);
     var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "GitHub", q: "Questions" };
     return '<div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
