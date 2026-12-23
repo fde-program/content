@@ -161,7 +161,7 @@ async function main(){
     };
     listeners.push(listener);
     await session('Runtime.enable');await session('Network.enable');await session('Page.enable');await session('Log.enable');
-    const navigation=await session('Page.navigate',{url:`${base}/${route}`});
+    const navigation=await session('Page.navigate',{url:`${base}/${route}?classic`});
     const dialogReady=await waitFor(session,"document.readyState==='complete' && !!document.querySelector('.login-overlay')");
     if(!dialogReady){
       let documentState;

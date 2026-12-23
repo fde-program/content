@@ -328,7 +328,7 @@ class SystemBlueprintArchifyTest(unittest.TestCase):
         self.assertEqual(len(self.parser.ids), len(set(self.parser.ids)))
 
     def test_no_archify_runtime_or_extra_scripts(self) -> None:
-        allowed = {"assets/js/theme.js", "assets/js/system-blueprint.js"}
+        allowed = {"assets/js/to-next.js", "assets/js/theme.js", "assets/js/system-blueprint.js"}
         for src in self.parser.scripts:
             self.assertIn(src.split("?")[0], allowed)
 
