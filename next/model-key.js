@@ -334,7 +334,7 @@
     head.appendChild(x); dlg.appendChild(head);
     var body = el("div", "bf-body kp"), keyView = el("div"), codeView = el("div");
     keyView.setAttribute("data-view", "key"); codeView.setAttribute("data-view", "code"); codeView.hidden = true;
-    var back = el("p", "kp-back"), backBtn = btn("btn-quiet", "← Back to your key");
+    var back = el("p", "kp-back"), backBtn = btn("btn-quiet", "Back to your key");
     backBtn.setAttribute("data-go", "key");
     backBtn.addEventListener("click", function () { show("key", true); });
     back.appendChild(backBtn); codeView.appendChild(back);
