@@ -710,7 +710,7 @@ test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Cha
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
   const css = read('assets/css/trainer-desk.css');
-  assert.ok(css.includes('.fp8 .fp-weeks [aria-pressed="true"] { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }'), 'the news page segmented control');
+  assert.ok(css.includes('.fp8 .fp-weeks [aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-thumb); }'), 'the news page segmented control');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8 .fp-weeks button { transition: none; } }'));
 });
 

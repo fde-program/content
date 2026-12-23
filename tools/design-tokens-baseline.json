@@ -1,0 +1,294 @@
+{
+  "styles": {
+    "assets/css/trainer-desk.css": {
+      "font-size": 44,
+      "radius": 9,
+      "color": 63,
+      "motion": 2
+    },
+    "next/ai-interview.html": {
+      "color": 1
+    },
+    "next/alt-research-example.html": {
+      "color": 1
+    },
+    "next/alt-research.html": {
+      "color": 1
+    },
+    "next/ask.css": {
+      "font-size": 1
+    },
+    "next/atlas.html": {
+      "color": 8
+    },
+    "next/board/flow3d-scene.js": {
+      "color": 23
+    },
+    "next/board/flow3d-vendors.js": {
+      "color": 3
+    },
+    "next/board/flow3d.css": {
+      "color": 12,
+      "font-size": 34,
+      "radius": 11,
+      "motion": 4
+    },
+    "next/certifications.html": {
+      "color": 1
+    },
+    "next/client-delivery.css": {
+      "font-size": 2
+    },
+    "next/client-delivery.html": {
+      "color": 1
+    },
+    "next/client-lead.css": {
+      "font-size": 39,
+      "radius": 9
+    },
+    "next/client-lead.html": {
+      "color": 1
+    },
+    "next/coding-prep.html": {
+      "color": 1
+    },
+    "next/data.js": {
+      "color": 7
+    },
+    "next/delivery-track.html": {
+      "color": 1
+    },
+    "next/demos.css": {
+      "motion": 2,
+      "font-size": 2
+    },
+    "next/demos.js": {
+      "inline-style": 1
+    },
+    "next/estimating-delivery.html": {
+      "color": 1
+    },
+    "next/hub.css": {
+      "font-size": 12,
+      "radius": 1,
+      "motion": 1
+    },
+    "next/index.html": {
+      "color": 1
+    },
+    "next/interview.css": {
+      "color": 39,
+      "font-size": 3,
+      "radius": 3,
+      "motion": 2
+    },
+    "next/learner.css": {
+      "radius": 2,
+      "uppercase": 1
+    },
+    "next/lesson.css": {
+      "motion": 8,
+      "radius": 9,
+      "font-size": 42,
+      "color": 3
+    },
+    "next/lesson.js": {
+      "inline-style": 3
+    },
+    "next/model-key.css": {
+      "font-size": 7,
+      "color": 9,
+      "font-family": 1
+    },
+    "next/model-key.html": {
+      "color": 1
+    },
+    "next/news.css": {
+      "font-size": 10
+    },
+    "next/news.html": {
+      "color": 1
+    },
+    "next/news.js": {
+      "inline-style": 1
+    },
+    "next/persona-communications.html": {
+      "color": 1
+    },
+    "next/persona.css": {
+      "radius": 2,
+      "font-size": 1
+    },
+    "next/practice.css": {
+      "font-size": 8,
+      "radius": 10,
+      "motion": 2,
+      "color": 1
+    },
+    "next/practice.js": {
+      "color": 2
+    },
+    "next/privacy.html": {
+      "color": 1
+    },
+    "next/progress.css": {
+      "radius": 2
+    },
+    "next/progress.html": {
+      "color": 1
+    },
+    "next/progress.js": {
+      "color": 6
+    },
+    "next/reading.css": {
+      "color": 32,
+      "radius": 4,
+      "font-size": 14
+    },
+    "next/shell.css": {
+      "radius": 4,
+      "font-size": 13,
+      "color": 2
+    },
+    "next/shell.html": {
+      "color": 1,
+      "inline-style": 7
+    },
+    "next/shell.js": {
+      "color": 2
+    },
+    "next/survey.html": {
+      "color": 1
+    },
+    "next/system-design.html": {
+      "color": 1
+    },
+    "next/tools/lesson.tpl.html": {
+      "color": 1
+    },
+    "next/topnav.css": {
+      "color": 4,
+      "font-size": 1,
+      "uppercase": 1
+    },
+    "next/trainer-facts.css": {
+      "font-size": 1
+    },
+    "next/trainer.css": {
+      "font-size": 31,
+      "motion": 3,
+      "radius": 9,
+      "color": 2
+    },
+    "next/trainer.html": {
+      "color": 1,
+      "inline-style": 7
+    },
+    "next/viz/cloudpath.css": {
+      "font-size": 1
+    },
+    "next/viz/figkit.css": {
+      "font-size": 30,
+      "radius": 7,
+      "motion": 8
+    },
+    "next/viz/rag.css": {
+      "motion": 2
+    },
+    "next/viz/rag.js": {
+      "inline-style": 4
+    },
+    "next/viz/stepdiagram.css": {
+      "font-size": 3,
+      "motion": 2
+    },
+    "next/viz/w3/viz-opt-a.css": {
+      "font-size": 1,
+      "radius": 1
+    },
+    "next/viz/w3/viz-opt-a.js": {
+      "inline-style": 1
+    },
+    "next/viz/w3/viz-opt-b.css": {
+      "font-size": 1,
+      "radius": 2
+    },
+    "next/viz/w3/viz-opt-b.js": {
+      "inline-style": 6
+    },
+    "next/viz/w3/viz-opt-core.css": {
+      "radius": 2
+    },
+    "next/viz/w3/viz-opt-core.js": {
+      "inline-style": 1
+    },
+    "next/viz/walkthrough.css": {
+      "motion": 5,
+      "font-size": 1
+    },
+    "next/window3d.js": {
+      "color": 13
+    }
+  },
+  "oldStylesheetPages": [
+    "market-brief.html",
+    "system-blueprint.html",
+    "weeks/w01/d1.html",
+    "weeks/w01/d2.html",
+    "weeks/w01/d2a.html",
+    "weeks/w01/d2b.html",
+    "weeks/w01/d3.html",
+    "weeks/w01/d3a.html",
+    "weeks/w01/d3b.html",
+    "weeks/w01/d4.html",
+    "weeks/w01/d4a.html",
+    "weeks/w01/d4b.html",
+    "weeks/w01/d5.html",
+    "weeks/w01/survey.html",
+    "weeks/w02/w02d1.html",
+    "weeks/w02/w02d2.html",
+    "weeks/w02/w02d3.html",
+    "weeks/w02/w02d4.html",
+    "weeks/w02/w02d5.html",
+    "weeks/w03/w03d1.html",
+    "weeks/w03/w03d2.html",
+    "weeks/w03/w03d3.html",
+    "weeks/w03/w03d4.html",
+    "weeks/w03/w03d5.html",
+    "weeks/w04/w04d1.html",
+    "weeks/w04/w04d2.html",
+    "weeks/w04/w04d3.html",
+    "weeks/w04/w04d4.html",
+    "weeks/w04/w04d5.html",
+    "weeks/w05/w05d1.html",
+    "weeks/w05/w05d2.html",
+    "weeks/w05/w05d3.html",
+    "weeks/w05/w05d4.html",
+    "weeks/w05/w05d5.html",
+    "weeks/w06/w06d1.html",
+    "weeks/w06/w06d2.html",
+    "weeks/w06/w06d3.html",
+    "weeks/w06/w06d4.html",
+    "weeks/w06/w06d5.html",
+    "weeks/w07/w07d1.html",
+    "weeks/w07/w07d2.html",
+    "weeks/w07/w07d3.html",
+    "weeks/w07/w07d4.html",
+    "weeks/w07/w07d5.html",
+    "weeks/w08/w08d1.html",
+    "weeks/w08/w08d2.html",
+    "weeks/w08/w08d3.html",
+    "weeks/w08/w08d4.html",
+    "weeks/w08/w08d5.html",
+    "weeks/w09/w09d1.html",
+    "weeks/w09/w09d2.html",
+    "weeks/w09/w09d3.html",
+    "weeks/w09/w09d4.html",
+    "weeks/w09/w09d5.html",
+    "weeks/w10/w10d1.html",
+    "weeks/w10/w10d2.html",
+    "weeks/w10/w10d3.html",
+    "weeks/w10/w10d4.html",
+    "weeks/w10/w10d5.html"
+  ]
+}
