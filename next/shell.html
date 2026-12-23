@@ -12,13 +12,14 @@
 <style>
   .sp { padding-bottom: 72px; }
   .sp section { margin-top: 48px; }
-  .sp h2 { font-size: var(--t-title); letter-spacing: -0.015em; }
+  .sp h2 { font-size: var(--t-title); }
   .sp-note { max-width: var(--measure); color: var(--text-muted); }
   .sp-sw { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); }
   .sp-sw li { border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden; background: var(--surface-1); font-size: var(--t-small); }
   .sp-sw i { display: block; height: 56px; border-bottom: 1px solid var(--hairline); }
   .sp-sw code { display: block; padding: 8px 10px; font-family: var(--font-mono); font-size: var(--t-label); }
   .sp-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+  .sp-notes { display: grid; gap: 12px; max-width: var(--measure); margin-top: 16px; }
   .sp-type > * { margin: 10px 0 0; }
   .sp-panel { margin-top: 16px; padding: 20px; border-radius: var(--r-panel); background: var(--surface-1); border: 1px solid var(--hairline); max-width: 40rem; }
 </style>
@@ -55,7 +56,7 @@
   <section aria-labelledby="h-type">
     <h2 id="h-type">Type</h2>
     <div class="sp-type">
-      <p style="font-size:var(--t-headline);font-weight:700;letter-spacing:-0.03em;line-height:1.05">Headline</p>
+      <p style="font-size:var(--t-headline);font-weight:700;line-height:1.05">Headline</p>
       <p style="font-size:var(--t-title);font-weight:650">Title</p>
       <p style="font-size:var(--t-body)">Body text sits near 65 characters wide so a lesson reads comfortably on a laptop and a phone.</p>
       <p style="font-size:var(--t-small);color:var(--text-muted)">Small, for meta lines and captions.</p>
@@ -77,9 +78,34 @@
       <button type="button" class="chip" aria-pressed="false">Practice</button>
     </div>
     <div class="sp-row">
+      <span class="tag is-on">This week</span> <span class="tag">Client email</span> <span class="tag">45 min</span>
+    </div>
+    <div class="sp-row">
       <span class="state" data-state="not-started">Not started</span>
       <span class="state" data-state="in-progress">In progress</span>
       <span class="state" data-state="done">Done</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-switch">
+    <h2 id="h-switch">Switching</h2>
+    <p class="sp-note">One switch for 2 to 4 short choices. One row of tabs when there are more, or when the names are longer.</p>
+    <div class="sp-row"><div class="switcher" role="group" aria-label="Example week">
+      <button type="button" aria-pressed="true">This week</button><button type="button" aria-pressed="false">Last week</button>
+    </div></div>
+    <div class="sp-row"><div class="switcher is-tall" role="group" aria-label="Example project">
+      <button type="button" aria-pressed="true"><b>Juniper Vale Mutual</b>Weeks 1 to 5</button><button type="button" aria-pressed="false"><b>Morrowfield Payment</b>Weeks 6 to 10</button>
+    </div></div>
+    <div class="sp-row"><div class="tabrow" role="group" aria-label="Example views">
+      <button type="button" aria-pressed="true">What changed</button><button type="button" aria-pressed="false">What to say to a client</button><button type="button" aria-pressed="false">Sources</button>
+    </div></div>
+  </section>
+
+  <section aria-labelledby="h-note">
+    <h2 id="h-note">Notes</h2>
+    <div class="sp-notes">
+      <p class="callout">A note the reader must see, on the pale orange.</p>
+      <p class="callout is-plain">A quieter note, on the grey fill.</p>
     </div>
   </section>
 
@@ -103,11 +129,17 @@
 <script src="shell.js"></script>
 <script>
 (function () {
-  var names = ["--bg", "--surface-1", "--surface-2", "--surface-3", "--hairline", "--control-line", "--text", "--text-muted",
+  var names = ["--bg", "--surface-1", "--surface-2", "--surface-3", "--seg-on", "--hairline", "--control-line", "--text", "--text-muted",
     "--accent", "--accent-fill", "--accent-ink", "--accent-wash", "--healthy", "--degraded", "--fault", "--advisor"];
   document.getElementById("sp-sw").innerHTML = names.map(function (n) {
     return '<li><i style="background:var(' + n + ')"></i><code>' + n + "</code></li>";
   }).join("");
+  document.querySelectorAll(".switcher, .tabrow").forEach(function (group) {
+    group.addEventListener("click", function (e) {
+      var picked = e.target.closest("button");
+      if (picked) group.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === picked)); });
+    });
+  });
 })();
 </script>
 </body>

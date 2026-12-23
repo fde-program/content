@@ -1,0 +1,88 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52709/next/client-delivery.html?batch=2567&w=2",
+  "rev": "f58d8a9",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:52709/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "shot name=home",
+      "file": "docs/pilot/proof/pr-283/01-home.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/shell.html\"",
+      "url": "http://127.0.0.1:52709/next/shell.html",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Last week\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sources\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "shot name=shared-parts",
+      "file": "docs/pilot/proof/pr-283/02-shared-parts.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/client-delivery.html\"",
+      "url": "http://127.0.0.1:52709/next/client-delivery.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Week 2\" nth=0",
+      "ok": true
+    },
+    {
+      "step": "shot name=client-delivery",
+      "file": "docs/pilot/proof/pr-283/03-client-delivery.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-283"
+}

@@ -7,7 +7,7 @@
     width var(--dur-swap, 320ms) var(--ease-in-out, ease), height var(--dur-swap, 320ms) var(--ease-in-out, ease);
 }
 .wt-card {
-  position: fixed; width: min(24rem, calc(100vw - 24px)); padding: 16px 18px 14px; border-radius: var(--r-panel, 16px);
+  position: fixed; width: min(24rem, calc(100vw - 24px)); padding: 16px 18px 14px; border-radius: var(--r-panel);
   background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); border: 1px solid var(--hairline);
 }
 .wt[data-sheet] .wt-card { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; }

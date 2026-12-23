@@ -23,6 +23,6 @@
 @keyframes sd-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .sd-cap { margin: 12px 0 0; font-size: var(--t-small); line-height: 1.55; color: var(--text); min-height: 3em; }
 .sd-cap .sd-hint { color: var(--text-muted); }
-.sd-detail { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; font-size: var(--t-small); }
+.sd-detail { margin-top: 10px; padding: 10px 12px; background: var(--accent-wash); border-radius: var(--r-panel); font-size: var(--t-small); }
 @media (prefers-reduced-motion: reduce) { .sd-el { transition: none; } .sd-el[data-enter] { animation: none; } }
 @media print { .sd-el { opacity: 1; } }

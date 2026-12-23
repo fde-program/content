@@ -7,6 +7,7 @@ colors:
   surface-1: "#ffffff"
   surface-2: "#eef0f3"
   surface-3: "#e3e6eb"
+  seg-on: "#ffffff"
   hairline: "#dadee4"
   control-line: "#858c97"
   text: "#1c1e22"
@@ -32,10 +33,10 @@ typography:
   small: "0.9375rem"
   label: "0.8125rem"
 rounded:
-  ctl: "12px"
-  panel: "18px"
-  card: "22px"
-  media: "28px"
+  ctl: "8px"
+  panel: "12px"
+  card: "12px"
+  media: "12px"
   pill: "999px"
 breakpoints:
   phone-small: "479px"
@@ -57,7 +58,7 @@ The older pages use a retired system, archived in [`docs/archive/dispatch-board-
 Near-white and graphite with a slight cool bias, one orange signal, and type from the platform's own faces. Pages read as chapters: a large page title, short plain prose at a readable measure, and work surfaces (boards, tables, tools) that sit flat on the page. Hierarchy comes from size and weight, not from labels stacked over headings.
 
 ### Colors
-- **Neutrals:** `--bg` is the page; `--surface-1` cards and panels; `--surface-2` quiet fills; `--surface-3` pressed or deeper fills. `--hairline` draws dividers; `--control-line` is the 3:1 boundary for inputs and outline buttons. Text is `--text`, secondary text `--text-muted`.
+- **Neutrals:** `--bg` is the page; `--surface-1` cards and panels; `--surface-2` quiet fills; `--surface-3` pressed or deeper fills; `--seg-on` the chosen part of a switch. `--hairline` draws dividers; `--control-line` is the 3:1 boundary for inputs and outline buttons. Text is `--text`, secondary text `--text-muted`.
 - **Orange, split by role:** `--accent` draws lines, marks and the focus ring only; `--accent-fill` is the only orange under text, with `--on-fill`; `--accent-ink` is orange used as text; `--accent-wash` is a pale note background. Spend orange on one thing per screen.
 - **State:** `--healthy`, `--degraded`, `--fault`, `--advisor`. State is always worded or iconed, never carried by hue alone (`.state[data-state]`).
 - Every token is defined for light and twice for dark (system preference and the explicit toggle). A new token gets all three.
@@ -65,7 +66,7 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 ### Type
 - One family (`--font-body`), mono (`--font-mono`) only for code, data and measured values.
 - Sizes come from the `--t-*` tokens: `--t-headline` for a chapter opener, `--t-page` for a page's own title, `--t-title` for section heads, `--t-prose` for reading text, `--t-small` and `--t-label` for secondary text.
-- Large type tracks tight (about -0.03em on headlines), body sits near zero. Sentence case throughout. The one uppercase label is the column head inside the top bar menus (`topnav.css`); nothing else adds one.
+- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout. The one uppercase label is the column head inside the top bar menus (`topnav.css`); nothing else adds one.
 - Prose keeps to `--measure` (40rem).
 
 ### Layout
@@ -75,17 +76,24 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 - Touch targets are at least 44px.
 
 ### Shapes
-- `--r-ctl` (12px) inputs, tabs and rows; `--r-panel` (18px) panels and dialogs; `--r-card` (22px) cards; `--r-media` (28px) video.
-- Pills (999px) are for single-line buttons (`.btn`), chips (`.chip`) and the search button. A control whose text can wrap to two lines uses `--r-ctl` instead.
+- Two corner sizes. `--r-panel`, `--r-card` and `--r-media` (12px) for panels, cards, video, dialogs and sheets. `--r-ctl` (8px) for anything inside them: inputs, tabs, rows, chips, tags and counts. Nothing is rounder than 12px.
+- Only buttons are pill-shaped (`--r-pill`): a control that does something when pressed (`.btn`, the search button, the floating Ask and video buttons). A control that shows a choice (`aria-pressed`, `aria-selected`, `aria-current`), a tag, a status or a count uses `--r-ctl`. On/off tracks keep the pill because the shape shows that they slide. `tests/next-design-tokens.test.cjs` lists every use with its reason.
+- Circles (50%) are for dots, avatars, step numbers and round icon buttons.
+- No colored bar down one side of a box. Use `.callout`.
 
 ### Elevation
 Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are for things that float: menus, sheets, the Ask panel, dialogs.
 
 ### Components (shared, in `next/shell.css`)
 - **Buttons:** `.btn` with `.btn-primary` (the one orange action), `.btn-quiet`, `.btn-outline`; `.icon-btn`; respond on pointer-down (`scale(0.97)`).
-- **Chips:** `.chip[aria-pressed]`.
+- **Chips:** `.chip[aria-pressed]`, for filters.
+- **Switch:** `.switcher > button`, for 2 to 4 short choices. `.is-tall` gives each choice a title and a line.
+- **Tabs:** `.tabrow > button`, for more choices or longer names. On phones it becomes a list.
+- **Callout:** `.callout`, or `.callout.is-plain` for a quieter note.
+- **Tag:** `.tag`, or `.tag.is-on` for the current one.
 - **State:** `.state[data-state=not-started|in-progress|done]`, worded, glyph second.
-- **Page opener:** `.page-head > h1 + .page-sub`.
+- **Page opener:** `.page-head > h1 + .page-sub` on reading pages and lessons. Work pages (news, progress, client delivery, model key, trainer desk) use `.page-head.is-work > div > (h1 + .page-sub)`, a smaller title with the page's control beside it.
+- Don't write a new switch, tab row, callout or tag. Pages that still have their own move to these as each page is redesigned.
 - **Templates:** reading guides (`reading.css`/`reading.js`), practice pages (`practice.css`/`practice.js`). Before adding a visual, check `viz/registry.json`: reuse a template or record a one-off.
 
 ### Rules
@@ -99,6 +107,7 @@ Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are
 
 ### Checks
 - `tests/next-design-tokens.test.cjs` counts what bypasses the tokens in each file: colors, font sizes, font families, radii, motion timings, uppercase labels and inline styles. A new file starts at zero. A count in `tools/design-tokens-baseline.json` can only go down.
+- The same file fails on any negative letter-spacing, any corner above 12px, and any pill that isn't on its list. These three have no baseline.
 - Existing code breaks some rules above, and the baseline records how often. Don't copy it. `node tools/design-tokens.cjs` prints every place.
 - When a value has no token, use the nearest one. If none fits, add a token to `next/shell.css` for light and both dark blocks, and say why in the pull request.
 
