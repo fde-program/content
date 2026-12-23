@@ -38,16 +38,16 @@
         <div class="meta">
           <span><b>Week 4</b> · Day 4</span>
           <span>Teams of agents</span>
-          <span class="core30-meta"><b>Core 30</b> · ~8 min read · 1 interaction · 5-Q check</span>
+          <span class="core30-meta"><b>Core 30</b> · ~11 min read · 1 interaction · 5-Q check</span>
         </div>
-        <p class="summary">Give a long reading job to a Deep Agent with a helper that keeps the raw text out of the lead&rsquo;s context, choose between a graph and Deep Agents for each job, keep a hold that only its owner can lift, and pick up a fan-out where a crash left it.</p>
+        <p class="summary">Give a long reading job to a Deep Agent with a helper that keeps the raw text out of the lead&rsquo;s context, choose between a graph and Deep Agents for each job, keep a hold that only its owner can lift, and pick up a fan-out where a crash left it. Then trace the whole run in LangSmith.</p>
         <aside class="callout mindset project-progress" aria-label="Solo insurance project progress"><b>Serves your project</b><p>Your solo insurance brownfield project advances today: any ticket of yours about long jobs, holds a person controls, or picking up after a failure. About 5 hours of building, a build day.</p></aside>
         <aside class="cohort-note" data-core="optional" data-cohort-note="2480" hidden><p><strong>Your group this week:</strong> this is Wednesday&rsquo;s lesson. The holiday plan is on Day 1 of this week.</p></aside>
         <div class="ix-legend"></div>
         <noscript><section class="core30-fallback" aria-label="No-JavaScript practice and check"><h2>Offline practice</h2><p>Odette holds BW-S-3107, the band memoir, while the author revises chapters. The run is paused with a checkpointer. An editorial assistant resumes it. What should happen?</p><details><summary>Check your answer</summary><p>The run should pause again. The hold lives in Bramblewick&rsquo;s own table with who set it, the node checks it every time the run wakes, and only Odette can release it.</p></details></section></noscript>
       </div>
 
-      <section class="w1-core-brief step" aria-labelledby="w04d4-start"><h2 id="w04d4-start">Start here</h2><p>Today has two halves. First, Deep Agents, LangChain&rsquo;s harness for long jobs that plan, keep files and hand parts to helpers. Then the parts that make a multi-agent system safe to leave running overnight: a hold that only the person who set it can lift, and a run that picks up after a crash without redoing finished work.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Reader notes so far: chapter 5 quotes lyrics with no permission on file, and legal flags the story about a real former manager in chapter 9.</td><td>Its open problems go in Odette&rsquo;s evening rush report. Odette holds it while the author revises chapters. Its id ties together every model call made for it.</td></tr></tbody></table></div></div></section>
+      <section class="w1-core-brief step" aria-labelledby="w04d4-start"><h2 id="w04d4-start">Start here</h2><p>Today has two halves. First, Deep Agents, LangChain&rsquo;s harness for long jobs that plan, keep files and hand parts to helpers. Then the parts that make a multi-agent system safe to leave running overnight: a hold that only the person who set it can lift, and a run that picks up after a crash without redoing finished work. Last, a LangSmith trace shows every agent&rsquo;s part in one run.</p><div class="sub-ref" data-core="optional"><p>The lesson&rsquo;s examples use these made-up Bramblewick submissions. Each id is what the code and examples call it, and the short name under it is how the text reminds you which one it is.</p><div class="w1-table-wrap" aria-label="Table; scroll sideways if needed"><table><thead><tr><th>Submission</th><th>The work</th><th>What&rsquo;s on file</th><th>What happens to it today</th></tr></thead><tbody><tr><td><strong>BW-S-3107</strong><br>the band memoir</td><td>A memoir by a retired rock bassist, 22 chapters. Chapter 5 quotes lyrics from three songs, and chapter 9 tells a story about a real former manager. Quote log entry Q-118 covers the lyrics.</td><td>Reader notes so far: chapter 5 quotes lyrics with no permission on file, and legal flags the story about a real former manager in chapter 9.</td><td>Its open problems go in Odette&rsquo;s evening rush report. Odette holds it while the author revises chapters. Its id ties together every model call made for it in one LangSmith trace.</td></tr></tbody></table></div></div></section>
       <section class="step" data-diagram="0" data-step="0">
         <div class="tag">Deep Agents</div>
         <h2>Deep Agents: a lead that hands reading to a helper</h2>
@@ -95,7 +95,7 @@ result = lead.invoke({"messages": [{"role": "user", "content": "Today's rush rep
       <section class="step" data-diagram="0" data-step="2">
         <div class="tag">Holds</div>
         <h2>A hold that stays a hold</h2>
-<p>A Deep Agent plans its own steps, so put a person in front of the ones that reach other people. <code>interrupt_on</code> pauses before a named tool runs, and the person approves, edits or rejects the call.</p><p>The lead can send the report only after someone approves the exact message.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
+<p>A Deep Agent plans its own steps, so put a person in front of the ones that reach other people. <code>interrupt_on</code> pauses before a named tool runs, and the person approves, edits or rejects the call.</p><p>The lead can send the report to Odette only after the editorial assistant on duty approves the exact message.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 @tool
@@ -150,16 +150,49 @@ def release(sub_id: str, person: str) -&gt; None:
 print([t.name for t in state.tasks if t.result is None])  # the branches still owed
 fan.invoke(None, c3)                                   # resume: only those run again</pre><p>In the check, fact-check failed on the first run, and the list of owed branches was <code>[&quot;review_d&quot;]</code>, one task. After the resume, rights and legal had each run once and fact-check twice. No finished read ran again, and no second email went out.</p><p>That&rsquo;s why Wednesday split side effects into their own steps: a step either finished and was saved, or runs again from the start. Keep each step small enough that running it again is safe, and use a request key for any write that must not happen twice.</p>
       </section>
-      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
-        <summary>Deeper: One id across every worker · outside Core 30</summary>
-        <div class="w1-optional-body"><h2>One id across every worker</h2>
-<p>When something goes wrong at 2 AM, you&rsquo;ll want every model call for BW-S-3107, the band memoir, in one place, across the lead, the readers and their subagents. Put the id in the config&rsquo;s <code>metadata</code> and pass your tracing handler in <code>callbacks</code>. LangChain passes the config down to nested runs for you.</p><p>No config passed by hand inside the node, and the nested worker&rsquo;s model call still saw the submission id.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">def review_node(state: dict) -&gt; dict:
-    out = worker.invoke({"messages": [{"role": "user", "content": state["sub_id"]}]})
-    return {"out": out["messages"][-1].text}          # no config passed by hand
+      <section class="step" data-diagram="0" data-step="4">
+        <div class="tag">Tracing</div>
+        <h2>See the whole run in LangSmith</h2>
+<p>It&rsquo;s 2 AM and the note for BW-S-3107, the band memoir, looks wrong. Three readers and a summary worked on it. Which one got it wrong, and what did it read?</p><p>Use LangSmith, LangChain&rsquo;s tracing tool, to find out. A trace records one run: every agent, model call and tool call, nested in order. Settings turn it on, not code.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;"># .env, never committed
+FDE_GATEWAY_BASE_URL=...        # you have these two already
+FDE_GATEWAY_KEY=...
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=...           # your own, from LangSmith
+LANGSMITH_PROJECT=bramblewick-rush</pre><p>The two keys do different jobs. The gateway key pays for model calls. The LangSmith key only sends the record, so make it a Tracing Only key.</p><p>Give each agent a name, and give each submission one id.</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">    return create_agent(
+        model, [get_review_notes],
+        system_prompt="Read the notes, then report open " + area + " problems in one line.",
+        name=area + "-reader",                   # the name you'll look for in the trace
+    )
 
-config = {"configurable": {"thread_id": "BW-S-3107"},
-          "metadata": {"sub_id": "BW-S-3107"},           # every nested run carries it
-          "callbacks": [handler]}                        # for example, Langfuse's handler</pre><p>Week 8 goes further with tracing. For now, the habit: one id per item, set once, at the top.</p>
+config = {
+    "configurable": {"thread_id": "BW-S-3107"},   # one thread per submission
+    "metadata": {"sub_id": "BW-S-3107"},          # every nested run carries it
+}
+paused = rush.invoke({"sub_id": "BW-S-3107", "findings": []}, config)
+print(paused["__interrupt__"][0].value)           # what Odette is asked to approve
+done = rush.invoke(Command(resume="approve"), config)   # later, same thread_id</pre><p>The first call recorded this:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">rush-review
+├─ review → rights-reader       model → get_review_notes → model
+├─ review → fact-check-reader   model → get_review_notes → model
+├─ review → legal-reader        model → get_review_notes → model
+├─ summarize                    model
+└─ approve                      paused for Odette</pre><p>Her approval makes a second, short trace. Both carry the same <code>thread_id</code>, so the <strong>Threads</strong> tab shows them as one submission.</p><ul><li><strong>Which agent failed?</strong> Follow the errors down to the lowest one. When the fact-check notes were missing, it read <code>rush-review &gt; review &gt; fact-check-reader &gt; tools &gt; get_review_notes</code>. A pause also shows as an error, <code>GraphInterrupt</code>. That&rsquo;s Odette&rsquo;s turn, not a failure.</li><li><strong>Which agent cost most?</strong> Each agent&rsquo;s row adds up the tokens and cost of the calls under it. Compare the three readers. The dollar figure is LangSmith&rsquo;s estimate; your gateway&rsquo;s count is the real one.</li></ul><p><strong>What leaves your machine.</strong> Prompts, notes and answers go to LangSmith&rsquo;s servers, so use made-up data only. <code>LANGSMITH_HIDE_INPUTS=true</code> and <code>LANGSMITH_HIDE_OUTPUTS=true</code> blank them and keep the tokens. They don&rsquo;t blank errors, and a pause&rsquo;s text counts as one, so put an id in <code>interrupt</code>, not the whole note.</p>
+      </section>
+      <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="4">
+        <summary>Deeper: Langfuse and Phoenix, and when a team picks them · outside Core 30</summary>
+        <div class="w1-optional-body"><h2>Langfuse and Phoenix, and when a team picks them</h2>
+<p>All three record the same tree. What differs is where the record lives and how much you set up.</p><ul><li><strong>LangSmith:</strong> the least setup if you build on LangChain or LangGraph. It&rsquo;s a paid product with a free plan, and the record sits on its servers unless your company buys the self-hosted version.</li><li><strong>Langfuse:</strong> open source, so a client can run it on their own servers. Pick it when prompts can&rsquo;t leave the client&rsquo;s network, or when some apps don&rsquo;t use LangChain. You pass a handler in <code>callbacks</code>, and set the session id yourself.</li><li><strong>Phoenix:</strong> runs on your laptop with one command and no account. Pick it for a quick look at private data. Check that each model call appears once: in our run the Anthropic library sent its own record too, and Phoenix counted the cost twice.</li></ul><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;"># Langfuse: its keys in .env, then a handler in the same config
+from langfuse import propagate_attributes
+from langfuse.langchain import CallbackHandler
+
+with propagate_attributes(session_id="BW-S-3107"):
+    rush.invoke(task, {**config, "callbacks": [CallbackHandler()]})
+
+# Phoenix: run `uvx --python 3.11 arize-phoenix serve` first
+# needs arize-phoenix-otel and openinference-instrumentation-langchain
+from phoenix.otel import register
+
+register(project_name="bramblewick-rush", auto_instrument=True)
+rush.invoke(task, config)</pre><p>Ask your client first: where may prompts be stored, and who may read them?</p>
         </div>
       </details>
       <section class="step cert-step" data-core="optional" aria-label="Your cloud cert">
@@ -168,8 +201,8 @@ config = {"configurable": {"thread_id": "BW-S-3107"},
         <div class="cert-cloud" data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 5.1: configuring agent security and governance</h3><p>Section 5.1 asks who may let an agent act. Today's version: a hold that lives in your own table, released only by the person who set it, and an approval on any tool that reaches people outside. Today also touches section 3.1.</p><p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Google Cloud services the exam names for agent identity and access. Read section 5.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
       </section>
       <section class="step project-closure" aria-label="Worth weighing"><h2>Worth weighing</h2><ul><li>Which job on your project would you hand to a Deep Agent, and what would you keep out of its hands?</li><li>Who on your client&rsquo;s side can stop work, and who can start it again?</li><li>If your server restarted right now, what would run twice?</li></ul></section>
-      <section class="step project-last" data-diagram="0" data-step="4" aria-labelledby="w04d4-project"><div class="tag">Your project, last step</div><h2 id="w04d4-project">Now on your project</h2>
-<div class="ix-predict" data-core-interaction data-q="Which of your client&amp;rsquo;s jobs is long and open, and which needs a person&amp;rsquo;s hold? Write the questions you&amp;rsquo;d send your client lead." data-a="Questions others have asked:&lt;br&gt;&amp;bull; Is there a summary or report someone reads every day?&lt;br&gt;&amp;bull; Who can stop an item, and who can let it go again?&lt;br&gt;&amp;bull; What should happen if the system restarts halfway through a busy hour?&lt;br&gt;&amp;bull; Which steps must never happen twice, like a message or a charge?&lt;br&gt;&amp;bull; Could the system decide on its own when to lift a hold? (Likely answer: &amp;ldquo;No, a person does.&amp;rdquo; Keep it that way.)"></div><p>Reading&rsquo;s done. On your fork:</p><ol><li>Choose a graph, a Deep Agent or both for each job your client named, and write one line on why.</li><li>If you use a Deep Agent, give its reading or searching to a subagent with a clear description. Run work that waits on events in the background, and queue each event once, so the same evidence can&rsquo;t run twice.</li><li>Keep any hold your client needs in your own table, released only by the person who set it.</li><li>Use a checkpointer, crash one branch on purpose, and resume. Check that nothing ran twice.</li></ol><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my code. List every place a run can pause, and who can make it continue. List every step with a side effect and whether a resume after a crash could repeat it. If I use Deep Agents, tell me what each subagent returns and whether raw text reaches the lead.</pre>
+      <section class="step project-last" data-diagram="0" data-step="5" aria-labelledby="w04d4-project"><div class="tag">Your project, last step</div><h2 id="w04d4-project">Now on your project</h2>
+<div class="ix-predict" data-core-interaction data-q="Which of your client&amp;rsquo;s jobs is long and open, and which needs a person&amp;rsquo;s hold? Write the questions you&amp;rsquo;d send your client lead." data-a="Questions others have asked:&lt;br&gt;&amp;bull; Is there a summary or report someone reads every day?&lt;br&gt;&amp;bull; Who can stop an item, and who can let it go again?&lt;br&gt;&amp;bull; What should happen if the system restarts halfway through a busy hour?&lt;br&gt;&amp;bull; Which steps must never happen twice, like a message or a charge?&lt;br&gt;&amp;bull; Could the system decide on its own when to lift a hold? (Likely answer: &amp;ldquo;No, a person does.&amp;rdquo; Keep it that way.)"></div><p>Reading&rsquo;s done. On your fork:</p><ol><li>Choose a graph, a Deep Agent or both for each job your client named, and write one line on why.</li><li>If you use a Deep Agent, give its reading or searching to a subagent with a clear description. Run work that waits on events in the background, and queue each event once, so the same evidence can&rsquo;t run twice.</li><li>Keep any hold your client needs in your own table, released only by the person who set it.</li><li>Use a checkpointer, crash one branch on purpose, and resume. Check that nothing ran twice.</li><li>Connect LangSmith to your own system. Name every agent, set one <code>thread_id</code> per item, and run one item through a pause and a resume. Then find two things in the trace: the agent that used the most tokens, and the lowest failed step after you break one tool on purpose. Never paste either key into code or a prompt.</li></ol><p>Connecting LangSmith is today&rsquo;s step, not a must-have for this week&rsquo;s pull request. To set it up, sign up with Google, GitHub or email at smith.langchain.com, then open Settings, API Keys, and make a Tracing Only key. The free plan covers 5,000 traces a month and keeps each one for 14 days. With no card on file it stops taking traces at 5,000 until the next month.</p><p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it&rsquo;s fine:</p><pre style="font-family:var(--mono,monospace);font-size:.86em;background:#0002;padding:12px 14px;border-radius:8px;white-space:pre-wrap;line-height:1.5;">Read my code. List every place a run can pause, and who can make it continue. List every step with a side effect and whether a resume after a crash could repeat it. If I use Deep Agents, tell me what each subagent returns and whether raw text reaches the lead.</pre>
       </section>
 
       <section class="reading-sources" data-core="optional" aria-label="Sources and further reading">
@@ -179,6 +212,14 @@ config = {"configurable": {"thread_id": "BW-S-3107"},
           <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener">LangGraph docs, Interrupts</a>: pausing before a tool runs, and resuming.</li>
           <li><a href="https://docs.langchain.com/oss/python/langgraph/persistence" target="_blank" rel="noopener">LangGraph docs, Persistence</a>: checkpointers, threads and picking up after a failure.</li>
           <li><a href="https://docs.langchain.com/oss/python/langgraph/durable-execution" target="_blank" rel="noopener">LangGraph docs, Durable execution</a>: what a resume runs again, and what it doesn&rsquo;t.</li>
+          <li><a href="https://docs.langchain.com/langsmith/create-account-api-key" target="_blank" rel="noopener">LangSmith docs, Create an account and API key</a>: signing up and making a Tracing Only key.</li>
+          <li><a href="https://docs.langchain.com/langsmith/threads" target="_blank" rel="noopener">LangSmith docs, Threads</a>: grouping traces that share a <code>thread_id</code>.</li>
+          <li><a href="https://docs.langchain.com/langsmith/mask-inputs-outputs" target="_blank" rel="noopener">LangSmith docs, Hide inputs and outputs</a>: what the hide settings blank, and what they keep.</li>
+          <li><a href="https://docs.langchain.com/langsmith/cost-tracking" target="_blank" rel="noopener">LangSmith docs, Cost tracking</a>: how token counts and cost add up per run.</li>
+          <li><a href="https://docs.langchain.com/langsmith/usage-and-billing" target="_blank" rel="noopener">LangSmith docs, Usage and billing</a>: the free plan&rsquo;s trace limit and how long traces are kept.</li>
+          <li><a href="https://docs.langchain.com/langsmith/cloud-regions" target="_blank" rel="noopener">LangSmith docs, Cloud regions</a>: where the record is stored.</li>
+          <li><a href="https://langfuse.com/integrations/frameworks/langgraph" target="_blank" rel="noopener">Langfuse with LangGraph</a>, <a href="https://langfuse.com/pricing" target="_blank" rel="noopener">Langfuse pricing</a> and <a href="https://langfuse.com/open-source" target="_blank" rel="noopener">Langfuse open source</a>: the open-source option a client can host.</li>
+          <li><a href="https://www.arize.com/docs/phoenix/integrations/python/langgraph/langgraph-tracing" target="_blank" rel="noopener">Phoenix with LangGraph</a> and <a href="https://www.arize.com/docs/phoenix/self-hosting/license" target="_blank" rel="noopener">Phoenix license</a>: the local option with no account.</li>
           <li><a href="https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html" target="_blank" rel="noopener">AWS Certified Generative AI Developer, Professional (AIP-C01) exam guide</a>: the tasks named in today&rsquo;s AWS cert step.</li>
           <li><a href="https://cloud.google.com/learn/certification/agentic-architect/" target="_blank" rel="noopener">Google Cloud, Professional Agentic Architect certification</a>: the exam guide behind today&rsquo;s Google Cloud cert step.</li>
         </ul>
@@ -233,6 +274,7 @@ config = {"configurable": {"thread_id": "BW-S-3107"},
       <li>Choose a graph, a Deep Agent or both for a job, with a reason</li>
       <li>Keep a hold in your own table that only its owner can release</li>
       <li>Resume a fan-out after a crash without repeating finished work</li>
+      <li>Trace a multi-agent run in LangSmith and find the agent that failed or cost most</li>
     </ul>
     <div class="ma-k">Deliverable, committed to your project repo</div>
     <ul class="deliv-list check">
@@ -303,7 +345,7 @@ window.FDE_NEXT = {"label":"Day 5 · Defend the design, then hand it in →","hr
 window.DIAGRAM = {
   "title": "Week 4 · A lead, a helper, and holds that last",
   "width": 500,
-  "height": 456,
+  "height": 544,
   "nodes": [
     {
       "id": "s0",
@@ -352,8 +394,18 @@ window.DIAGRAM = {
       "y": 368,
       "w": 420,
       "h": 64,
+      "label": "See the whole run in LangSmith",
+      "detail": "One trace shows every agent, model call and tool call, nested. Find the agent that failed and the one that cost most."
+    },
+    {
+      "id": "s5",
+      "step": 5,
+      "x": 40,
+      "y": 456,
+      "w": 420,
+      "h": 64,
       "label": "Now on your project",
-      "detail": "Your turn: pick a graph or a Deep Agent per job, give holds an owner, and crash one branch on purpose."
+      "detail": "Your turn: pick a graph or a Deep Agent per job, give holds an owner, crash one branch on purpose, and trace one item."
     }
   ],
   "edges": [
@@ -384,6 +436,13 @@ window.DIAGRAM = {
       "from": "s3",
       "to": "s4",
       "label": ""
+    },
+    {
+      "id": "e5",
+      "step": 5,
+      "from": "s4",
+      "to": "s5",
+      "label": ""
     }
   ],
   "captions": [
@@ -391,7 +450,8 @@ window.DIAGRAM = {
     "A graph where the client signs the rules, a Deep Agent where they sign the outcome, or one inside the other.",
     "The hold lives in your own table. A resume from anyone else pauses again; only Odette can release it.",
     "After a crash, finished branches are saved. A resume runs only what's still owed.",
-    "Your turn: pick a graph or a Deep Agent per job, give holds an owner, and crash one branch on purpose."
+    "One trace shows every agent, model call and tool call, nested. Find the agent that failed and the one that cost most.",
+    "Your turn: pick a graph or a Deep Agent per job, give holds an owner, crash one branch on purpose, and trace one item."
   ]
 };
 

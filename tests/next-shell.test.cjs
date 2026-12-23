@@ -231,8 +231,10 @@ test("Week 4 uses the shared templates, a flow per day and the Week 4 visualizer
   assert.match(read("w03d5.html"), /Week 4, Day 1, Teams of agents, and when one is enough/, "Week 3 Day 5 names the new Week 4 Day 1");
 });
 
-test("Week 3 uses the shared templates and the week's one flow, and leaves placeholder notes for its practice widgets", () => {
-  for (const [d, start] of [[1, "loop"], [2, "tools"], [3, "framework"], [4, "memory"], [5, "prod"]]) {
+test("Week 3 uses the shared templates and a flow per day, and leaves placeholder notes for its practice widgets", () => {
+  // Dec 22: this test used to require the week's one shared flow on all five days, so the approved draft's daily flows
+  // could go missing with every test green. tests/w03-day-flows.test.cjs checks the daily flows themselves.
+  for (const d of [1, 2, 3, 4, 5]) {
     const id = "w03d" + d, s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive(-agents)?\.js|class="ix-(agent|mcp|transport|consent|handoff|frameworks|compress|paging)"/, id + ": the Week 3 widgets stay on the current lesson");
@@ -242,8 +244,8 @@ test("Week 3 uses the shared templates and the week's one flow, and leaves place
     if (fs.existsSync(path.join(dir, "tools", "rewritten", id + ".md"))) assert.doesNotMatch(steps, /class="slot-note"/, id + " (rewritten) has no placeholder notes");
     else assert.match(steps, /<p class="slot-note">[^<]* is coming to this page\.<\/p>/, id + " leaves a placeholder note for what isn't drawn yet");
     const data = read(id + "-data.js");
-    assert.match(data, /"spec":"\.\/board\/specs\/w03-single-agent\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"spec":"\\./board/specs/' + id + '-flow\\.js"'), id + " opens its own flow");
+    assert.match(data, /"start":"happy"/, id + " opens the flow on its simple run");
   }
   assert.match(read("w03d1.html"), /<details class="deep-dive" id="[^"]+" data-fig="[^"]+"><summary><span class="dd-t">/, "steps inside the lesson's optional-depth block stay optional");
   assert.match(read("w03d5.html"), /Source milestone · traced delivery/, "the source briefs are kept");
@@ -369,7 +371,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
-  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  assert.match(js, /first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10/, "the email view says when replies land");
   for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   // Sign-off is ticket verdicts by email (Charles, Dec 9), so the page no longer asks for a PR sign-off.
   assert.ok(!js.includes('"/leads/signoff"'), "no PR sign-off request");
@@ -516,10 +518,10 @@ test("a step diagram whose boxes start at step 1 opens on step 1, and only days 
 
 test("a week-long flow opens on the day's own run: the saved run is read before mounting, which reports and saves its first run", () => {
   const js = read("lesson.js");
-  const saved = js.indexOf("var saved = ls().board;"), mount = js.indexOf("board = m[0].mount(");
+  const saved = js.indexOf("var saved = ls()[runKey()];"), mount = js.indexOf("board = m[0].mount(");
   assert.ok(saved > 0 && mount > 0 && saved < mount, "saved run read before the board mounts");
   assert.match(js, /else if \(BOARDS\[boardIdx\]\.start\) board\.useVariant\(BOARDS\[boardIdx\]\.start\)/);
-  assert.match(js, /st\.board = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
+  assert.match(js, /st\[runKey\(\)\] = \{ s: info\.scenario, v: info\.variant, p: 1 \}/, "a run is saved with the marker");
   assert.match(js, /if \(saved && \(!saved\.p \|\|/, "a run saved before the marker is ignored");
 });
 

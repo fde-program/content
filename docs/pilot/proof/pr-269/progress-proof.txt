@@ -1,0 +1,26 @@
+w03d1 SAME | percent 70 -> 70 | parts [0,1,2,4] -> [0,1,2,4] | answers q0=1 q1=0 q3=2 -> q0=1 q1=0 q3=2 
+   saved run on the earlier flow: was {"s":"loop","v":"x-saved-variant","p":1} main now {"s":"loop","v":"early-exit","p":1} branch now {"s":"loop","v":"x-saved-variant","p":1} | new flow's run {"s":"happy","v":"happy","p":1} 
+   main shows: One agent: a model calling tools in a loop you own (5 cards, 18 steps) 
+   branch shows: Day 1: one agent, two read tools ["Simple: two lookups, then an answer","Advanced, optional: vague descriptions pick the wrong tool"] open: Simple: two lookups, then an answer 7 steps 
+   script errors main/branch: [] []
+w03d2 SAME | percent 70 -> 70 | parts [0,1,2,4] -> [0,1,2,4] | answers q0=1 q1=0 q3=2 -> q0=1 q1=0 q3=2 
+   saved run on the earlier flow: was {"s":"tools","v":"x-saved-variant","p":1} main now {"s":"tools","v":"iserror","p":1} branch now {"s":"tools","v":"x-saved-variant","p":1} | new flow's run {"s":"happy","v":"happy","p":1} 
+   main shows: One agent: a model calling tools in a loop you own (5 cards, 19 steps) 
+   branch shows: Day 2: read tools you can trust ["Simple: checked, allowed, answered","Advanced, optional: posing as another clerk"] open: Simple: checked, allowed, answered 7 steps 
+   script errors main/branch: [] []
+w03d3 SAME | percent 70 -> 70 | parts [0,1,2,4] -> [0,1,2,4] | answers q0=1 q1=0 q3=2 -> q0=1 q1=0 q3=2 
+   saved run on the earlier flow: was {"s":"framework","v":"x-saved-variant","p":1} main now {"s":"framework","v":"durable","p":1} branch now {"s":"framework","v":"x-saved-variant","p":1} | new flow's run {"s":"happy","v":"happy","p":1} 
+   main shows: One agent: a model calling tools in a loop you own (5 cards, 15 steps) 
+   branch shows: Day 3: a person approves the write ["Simple: approved, booked once","Advanced, optional: the server restarts mid-booking"] open: Simple: approved, booked once 7 steps 
+   script errors main/branch: [] []
+w03d4 SAME | percent 70 -> 70 | parts [0,1,2,4] -> [0,1,2,4] | answers q0=1 q1=0 q3=2 -> q0=1 q1=0 q3=2 
+   saved run on the earlier flow: was {"s":"memory","v":"x-saved-variant","p":1} main now {"s":"memory","v":"two-tiers","p":1} branch now {"s":"memory","v":"x-saved-variant","p":1} | new flow's run {"s":"happy","v":"happy","p":1} 
+   main shows: One agent: a model calling tools in a loop you own (5 cards, 15 steps) 
+   branch shows: Day 4: memory and honest drafts ["Simple: a remembered layout","Advanced, optional: the same checklist, with a gap in the record"] open: Simple: a remembered layout 6 steps 
+   script errors main/branch: [] []
+w03d5 SAME | percent 70 -> 70 | parts [0,1,2,4] -> [0,1,2,4] | answers q0=1 q1=0 q3=2 -> q0=1 q1=0 q3=2 
+   saved run on the earlier flow: was {"s":"prod","v":"x-saved-variant","p":1} main now {"s":"prod","v":"stack","p":1} branch now {"s":"prod","v":"x-saved-variant","p":1} | new flow's run {"s":"happy","v":"happy","p":1} 
+   main shows: One agent: a model calling tools in a loop you own (5 cards, 18 steps) 
+   branch shows: Day 5: proof it works ["Simple: a test, then a small evaluation","Advanced, optional: a description change breaks tool choice"] open: Simple: a test, then a small evaluation 6 steps 
+   script errors main/branch: [] []
+all five days: saved work identical
