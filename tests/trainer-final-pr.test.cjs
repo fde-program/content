@@ -25,7 +25,7 @@ const panel = (over) => Object.assign({
   questions: { items: [{ text: 'Why <validate> on the server?', source: { kind: 'file', ref: 'src/intake/form.py', line: 40 }, why: 'It moved <x>' }] },
   codex: null, run: { dueAt: '2026-12-11T17:00:00Z', prLate: false, fixLate: false, round: 1, open: true }, sha: 'abc1234'
 }, over || {});
-// What's inside one of the review's two tabs (GitHub approval: gh, Questions: q).
+// What's inside one of the review's two tabs (GitHub: gh, Questions: q).
 const panelOf = (h, k) => { const m = new RegExp('<div role="tabpanel" id="fp-tp-' + k + '"[^>]*>([^]*?)</div>(?=<div role="tabpanel"|$)').exec(h); assert.ok(m, 'no ' + k + ' tab'); return m[1]; };
 const cx = (over) => Object.assign({ status: 'reviewed', counts: { major: 1, minor: 1, unrated: 0 }, url: 'https://github.com/fde-program/ada-fork/pull/7#pullrequestreview-501',
   findings: [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', changedSince: true }, { severity: 'minor', path: null, line: null, text: 'General note', changedSince: null }] }, over || {});
@@ -312,23 +312,23 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.equal(T.mergeHTML(panel({ pr: Object.assign(panel().pr, { url: 'javascript:alert(1)' }) }), { done: false }), '', 'only a pull request in fde-program');
 });
 
-test('AC-FPR-TABS: GitHub approval and Questions are two tabs while it’s open; merged shows the questions (Charles, Dec 23)', () => {
+test('AC-FPR-TABS: GitHub and Questions are two tabs while it’s open; merged shows the questions (Charles, Dec 23)', () => {
   const st = (over) => Object.assign({ comments: [], body: '', event: 'COMMENT' }, over);
   const one = { path: 'src/a.py', key: 'RIGHT:4', side: 'RIGHT', line: 4, body: 'Why?' };
   const html = (d, s) => T.reviewHTML(d, s, 'Ada', T.stageOf(d));
   // Any week: Week 2 seen in Week 3 used to lose the form.
   for (const d of [panel(), panel({ week: 2, cur: 3 })]) {
     const h = html(d, st());
-    assert.match(h, /^<div class="switcher rv-tabs" role="tablist" aria-label="Review"><button type="button" role="tab" id="fp-tb-gh" data-rv-tab="gh" aria-controls="fp-tp-gh" aria-selected="true"><span>GitHub approval<span data-rv-tn><\/span><\/span><\/button><button type="button" role="tab" id="fp-tb-q" data-rv-tab="q" aria-controls="fp-tp-q" aria-selected="false" tabindex="-1"><span>Questions<\/span><\/button><\/div>/);
+    assert.match(h, /^<div class="switcher rv-tabs" role="tablist" aria-label="Review"><button type="button" role="tab" id="fp-tb-gh" data-rv-tab="gh" aria-controls="fp-tp-gh" aria-selected="true">GitHub<\/button><button type="button" role="tab" id="fp-tb-q" data-rv-tab="q" aria-controls="fp-tp-q" aria-selected="false" tabindex="-1">Questions<\/button><\/div>/);
     assert.match(h, /<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q" hidden><div class="mon">/);
     assert.match(panelOf(h, 'q'), /<h3 id="fp-mon-h">Questions for Monday<\/h3><\/div><div id="fp-q"><ul class="mq">/, 'the questions are one press away on any week');
   }
   const q = html(panel(), st({ tab: 'q' }));
   assert.match(q, /id="fp-tp-gh" aria-labelledby="fp-tb-gh" hidden>/);
   assert.match(q, /id="fp-tp-q" aria-labelledby="fp-tb-q">/);
-  // Approved comments that never reached GitHub are counted on the tab and by the button.
+  // Approved comments that never reached GitHub are counted by the button, never on the tab.
   const w = html(panel(), st({ comments: [one, Object.assign({}, one, { line: 5, key: 'RIGHT:5' })] }));
-  assert.match(w, />GitHub approval<span data-rv-tn>, 2 to post<\/span>/);
+  assert.match(w, /data-rv-tab="gh"[^>]*>GitHub<\/button>/);
   assert.match(w, /<p class="topost" data-rv-n>2 comments aren’t on GitHub yet\. Check and post sends them together\.<\/p>/);
   assert.match(html(panel(), st({ comments: [one] })), /1 comment isn’t on GitHub yet\. Check and post sends it\./);
   // Merged: the questions alone, unless comments written here were never posted.
@@ -336,7 +336,7 @@ test('AC-FPR-TABS: GitHub approval and Questions are two tabs while it’s open;
   assert.match(html(merged, st()), /^<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday<\/h3><span class="dk-muted">Merged [^<]+<\/span>/);
   assert.doesNotMatch(html(merged, st()), /role="tab"|Merge #/);
   const left = html(merged, st({ comments: [one] }));
-  assert.match(left, /GitHub approval<span data-rv-tn>, 1 to post<\/span>/);
+  assert.match(left, /data-rv-tab="gh"[^>]*>GitHub<\/button>/);
   assert.match(left, /value="APPROVE" disabled/);
   assert.doesNotMatch(left, /Merge #/);
   assert.match(html(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) }), st()), /Closed, not merged/);
