@@ -1,0 +1,24 @@
+# On every pull request that touches the lessons: does any page lack a piece of its approved draft?
+# Reads files only. No secrets, no installs, nothing written.
+name: Approved drafts
+
+on:
+  pull_request:
+    paths:
+      - "next/**"
+      - "tests/approved-drafts.test.cjs"
+      - ".github/workflows/approved-drafts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Every piece of the approved draft is on the page, or the owner said to leave it out
+        run: node --test tests/approved-drafts.test.cjs
