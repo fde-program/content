@@ -304,5 +304,6 @@ check = CoverCheck(**call["args"]) if call else None   # None: send it to Odette
 <script src="demos.js"></script>
 <script src="code-colors.js"></script>
 <script src="open-weeks.js"></script>
+<script>if(new URLSearchParams(location.search).get("open"))document.querySelectorAll("details").forEach(function(d){d.open=true})</script>
 </body>
 </html>
