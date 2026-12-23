@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:50116/next/client-lead.html?w=2&batch=2567#requirements",
+  "rev": "d81d90c",
+  "path": "next/client-delivery.html?w=2",
+  "steps": [
+    {
+      "step": "goto path=\"next/client-delivery.html?w=2\"",
+      "url": "http://127.0.0.1:50116/next/client-lead.html?w=2&batch=2567#requirements",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "",
+      "ok": true
+    },
+    {
+      "step": "expect role=tab name=\"Requirements\"",
+      "seen": "Requirements",
+      "ok": true
+    },
+    {
+      "step": "shot name=requirements",
+      "file": "docs/pilot/proof/pr-289/01-requirements.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/state",
+      "GET /leads/unread",
+      "GET /me/codex-review",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /me/progress"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-289"
+}
