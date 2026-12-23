@@ -32,7 +32,7 @@ test('AC-FPR-1: draft 8 top line and left column: files to read open in place, w
   const h = T.blockHTML(panel(), 2);
   // The week switch sits above the top line since Charles asked for it on Dec 21 ("a previous and current week
   // type ordeal"); draft 8's one top line and no select menu stay as they were (AC-FPR-WEEKS).
-  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-weeks" role="group" aria-label="Week to review">[^]*?<\/div><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'the week switch, then one line on top, no PR title row');
+  assert.match(h, /^<div class="ld-blk fp fp8"><div class="fp-weeks switcher" role="group" aria-label="Week to review">[^]*?<\/div><div class="fp-top"><p class="dk-muted fp-sub">Week 1 pull request into main, #7, open\. Due Friday, Dec 11 at \d{1,2}:\d\d [AP]M\.<\/p>/, 'the week switch, then one line on top, no PR title row');
   assert.doesNotMatch(h, /<select|prline|PR into dev|fp-asks|Copy questions/, 'nothing draft 8 left out');
   assert.match(h, /<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>Files to review<\/h3><span class="dk-muted num" data-fp-seen-n aria-live="polite">0 of 1 reviewed<\/span><\/div><p class="dk-muted fr-pick">Sonnet picked 1 of the 3 changed files\. The other 2 are under Also changed\.<\/p><ul class="files">/, 'Sonnet picked 1 of 3: the heading and one line say so (Charles, Dec 9)');
   assert.match(h, /<li class="fr" data-i="0"><div class="fr-row"><button type="button" class="fr-name vw" aria-expanded="false" aria-controls="fp-v0" data-path="src\/intake\/form\.py" title="src\/intake\/form\.py">src\/intake\/form\.py<\/button><span class="fr-done" hidden>Reviewed<\/span><span class="fr-tk">Ticket 1, 2<\/span><span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\/abc1234\/src\/intake\/form\.py" target="_blank" rel="noopener" aria-label="Open form\.py on GitHub" title="Open on GitHub"><svg/);
@@ -69,10 +69,10 @@ test('AC-FPR-3: the roster cell reads the dev-to-main PR and opens Client work',
   assert.equal(await FP.load(api, 'c1', 2), true);
   assert.deepEqual(calls.sort(), ['/trainer/final-prs?cohort=c1&week=1', '/trainer/final-prs?cohort=c1&week=2']);
   const a = FP.cellHTML({ id: 'a' }, 2);
-  assert.match(a, /data-open="a" data-tab="work"><span class="wst" data-s="merged">W1 · Merged<\/span><\/button><span class="was">#7, 2 PRs into dev<\/span>/, 'last week until this week is in');
+  assert.match(a, /data-open="a" data-tab="work"><span class="wst" data-s="merged">W1: Merged<\/span><\/button><span class="was">#7, 2 PRs into dev<\/span>/, 'last week until this week is in');
   const b = FP.cellHTML({ id: 'b' }, 2);
-  assert.match(b, /data-s="open">W2 · Open<.*#9, 1 other PR into main not counted, 3 PRs into dev/);
-  assert.match(FP.cellHTML({ id: 'zz' }, 2), /data-s="missing">W1 · No dev to main PR</);
+  assert.match(b, /data-s="open">W2: Open<.*#9, 1 other PR into main not counted, 3 PRs into dev/);
+  assert.match(FP.cellHTML({ id: 'zz' }, 2), /data-s="missing">W1: No dev to main PR</);
   const bad = () => Promise.reject(new Error('offline'));
   assert.equal(await FP.load(bad, 'c2', 2), false, 'a dropped connection is not a crash');
 });
@@ -148,7 +148,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
     '.fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 11%, transparent); }',
     '.fp8 .cmt { justify-self: start; position: relative; font-family: var(--font-body); font-size: var(--t-label); line-height: 1.4; white-space: normal; margin: 2px 12px 4px 5em; padding: 5px 60px 5px 10px; background: var(--surface-2); border-radius: 8px; max-width: 44rem; }',
     '.fp8 .addc { visibility: hidden;', 'background: #0969da;', '.fp8 .addc { background: #4493f8; }',
-    '.fp8 .tks[data-focus] > li:not([data-on]) { opacity: 0.38; }',
+    '.fp8 .tks[data-focus] > li[data-on] { background: var(--accent-wash); border-radius: var(--r-ctl); }',
     '.fp8 .pop { display: none; position: absolute; top: 100%; left: -8px; z-index: 5; width: 22rem;',
     '.fp8 .fnd li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; }', // draft 8 has 8px; 16px fits the Codex check marks (Charles, Dec 10 8:04 PM)
     '.fp8 .need b { color: var(--degraded); }', '.fp8 .gauge .gd[data-down] { color: var(--fault); }',
@@ -184,7 +184,7 @@ test('AC-FPR-7: draft 8 right column: tickets signed off, scores, Codex beside y
   assert.match(h, /<span class="dk-muted">2 tickets<\/span><\/div><ul class="tks"><li data-tone="healthy" data-n="1"><div class="tk-s"><span class="tkn" aria-label="Ticket 1">1<\/span><span class="tkt">Validate &lt;policy&gt; number<\/span><span class="pace" data-tone="healthy">Signed off<\/span><\/div><\/li>/);
   assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
   const js = read('assets/js/trainer-final-pr.js');
-  assert.match(js, /tks\.setAttribute\("data-focus", ""\)/, 'the open file lights its tickets and dims the rest');
+  assert.match(js, /tks\.setAttribute\("data-focus", ""\)/, 'the open file lights its tickets, and the rest stay readable');
 });
 
 test('AC-FPR-8: your review: line comments in the code, the list, checks before posting, and errors in plain words', () => {
@@ -582,7 +582,7 @@ test('AC-FPR-SC-4: approve, edit and dismiss change only the draft in this page;
 
 test('AC-FPR-SC-5: suggestion styles live under .fp8, the proof floats above the code, motion-free', () => {
   const css = read('assets/css/trainer-desk.css');
-  assert.match(css, /\.fp8 \.cmt\.sug \{[^}]*box-shadow: inset 3px 0 0 var\(--accent\)/);
+  assert.match(css, /\.fp8 \.cmt\.sug \{[^}]*background: var\(--accent-wash\)/, 'a suggestion sits on the accent wash, with no side stripe');
   assert.match(css, /\.fp8 \.sw \{ display: none; position: fixed;/, 'fixed, so the sideways-scrolling code box does not clip it');
   assert.match(css, /@media \(hover: hover\) and \(pointer: fine\) \{ \.fp8 \.sgq:hover \.sw \{ display: block; \} \}/, 'hover only on a mouse; tap and focus open it elsewhere');
   assert.match(css, /\.fp8 \.qm \{[^}]*width: 24px; height: 24px;/);
@@ -673,13 +673,13 @@ test('AC-FPR-RE-3: after a rerun, new suggestions start fresh and comments alrea
 test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Charles, Dec 21)', async () => {
   // Week 1 to this week, the picked one pressed, this week named; nothing to switch in Week 1.
   const w = T.weeksHTML(2, 3);
-  assert.equal(w, '<div class="fp-weeks" role="group" aria-label="Week to review"><button type="button" data-fp-wk="1" aria-pressed="false">Week 1</button><button type="button" data-fp-wk="2" aria-pressed="true">Week 2</button><button type="button" data-fp-wk="3" aria-pressed="false">Week 3 · this week</button></div>');
+  assert.equal(w, '<div class="fp-weeks switcher" role="group" aria-label="Week to review"><button type="button" data-fp-wk="1" aria-pressed="false">Week 1</button><button type="button" data-fp-wk="2" aria-pressed="true">Week 2</button><button type="button" data-fp-wk="3" aria-pressed="false">Week 3, this week</button></div>');
   assert.equal(T.weeksHTML(1, 1), '', 'Week 1 has no earlier week');
   assert.equal(T.weeksHTML(1, 0), '', 'no start date set: no switch');
   assert.equal((T.weeksHTML(10, 12).match(/data-fp-wk=/g) || []).length, 10, 'the program has ten weeks');
   // A past week with no PR into main says so in the past tense, with the switch still there to go back.
   const none = T.blockHTML(panel({ week: 1, pr: { state: 'missing', otherMain: 0 } }), 3);
-  assert.match(none, /^<div class="ld-blk fp fp8"><div class="fp-weeks"[^]*data-fp-wk="1" aria-pressed="true"[^]*Week 3 · this week<\/button><\/div><p class="dk-muted fp-sub">Week 1 pull request into main\.<\/p>/);
+  assert.match(none, /^<div class="ld-blk fp fp8"><div class="fp-weeks switcher"[^]*data-fp-wk="1" aria-pressed="true"[^]*Week 3, this week<\/button><\/div><p class="dk-muted fp-sub">Week 1 pull request into main\.<\/p>/);
   assert.match(none, /No pull request into main for this week\./);
   // A press loads that week's review in place: the GET asks for that week, and the loading frame keeps the switch.
   const calls = [], listeners = {};
@@ -702,7 +702,7 @@ test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Cha
   await tick();
   assert.equal(calls.length, 1, 'pressing the week already shown loads nothing');
   press(btn(2, false));
-  assert.match(html, /fp-load[^]*data-fp-wk="2" aria-pressed="true"[^]*Week 3 · this week/, 'the loading frame shows Week 2 picked');
+  assert.match(html, /fp-load[^]*data-fp-wk="2" aria-pressed="true"[^]*Week 3, this week/, 'the loading frame shows Week 2 picked');
   await tick();
   assert.match(calls[1], /^\/trainer\/learner\/final-pr\?id=ada&week=2$/, 'Week 2 asks for Week 2');
   assert.match(html, /data-fp-wk="2" aria-pressed="true"/, 'Week 2 stays picked after it answers');
@@ -710,8 +710,8 @@ test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Cha
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
   const css = read('assets/css/trainer-desk.css');
-  assert.ok(css.includes('.fp8 .fp-weeks [aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-thumb); }'), 'the news page segmented control');
-  assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8 .fp-weeks button { transition: none; } }'));
+  assert.doesNotMatch(css, /\.fp-weeks (button|\[aria-pressed)/, 'the shared switch draws it (next/shell.css .switcher)');
+  assert.match(T.weeksHTML(6, 6), /^<div class="fp-weeks tabrow"/, 'past Week 4 it is the shared row of tabs, so a phone lists every week');
 });
 
 test('AC-FPR-MON: Monday questions show on any week, whatever the review state, split client and technical (Charles, Dec 21)', () => {
