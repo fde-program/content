@@ -151,7 +151,7 @@
       ]
     },
     w4d4: {
-      lanes: ["lead", "helper", "files", "approve", "hold", "odette", "ckpt", "reviews"],
+      lanes: ["lead", "helper", "files", "approve", "hold", "odette", "ckpt", "reviews", "trace"],
       chapters: [
         { // Deep Agents: a lead that hands reading to a helper
           focus: [{ id: "helper", t: "A nested agent: it decides which notes to read. A tool that makes one model call is not one." }],
@@ -186,11 +186,20 @@
             { k: "Resume", code: "fan.invoke(None, c3)", note: "Only fact-check runs again; no second email.", tone: "ok" }
           ]
         },
+        { // See the whole run in LangSmith
+          focus: [{ id: "trace", t: "One trace per run: every agent, model call and tool call, nested in order." }],
+          beats: [
+            { k: "Three readers", note: "Each agent has a name, and every run carries BW-S-3107, the band memoir.", ids: ["BW-S-3107"] },
+            { k: "LangSmith trace", code: "rush-review", note: "Follow the errors down to the lowest one; compare the readers' tokens." },
+            { k: "Odette approves", note: "A second, short trace on the same thread_id. The Threads tab shows both as one submission.", tone: "ok" }
+          ]
+        },
         { // Now on your project
           focus: [
             { id: "lead", t: "Pick a graph or a Deep Agent for each job." },
             { id: "hold", t: "Give every hold an owner." },
-            { id: "ckpt", t: "Crash one branch on purpose, and resume." }
+            { id: "ckpt", t: "Crash one branch on purpose, and resume." },
+            { id: "trace", t: "Connect LangSmith and find two things in one trace." }
           ],
           beats: []
         }
