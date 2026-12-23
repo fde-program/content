@@ -71,6 +71,13 @@
   --zoom: #0b5cff;                  /* Zoom's own blue: only the Join class on Zoom mark (class-link.js, hub.css .zoom-mark), both themes */
   --on-zoom: #ffffff;
 
+  /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
+     desk's viewer has the same set as --sx-* in trainer-desk.css. One change for reading: the second bracket green is
+     #2b832b, not VS Code's #319331, which is 3.9 to 1 on white. */
+  --code-bg: #ffffff; --code-text: #000000; --code-ln: #237893;
+  --code-kw: #0000ff; --code-ct: #af00db; --code-st: #a31515; --code-es: #ee0000; --code-cm: #008000; --code-nu: #098658;
+  --code-fn: #795e26; --code-ty: #267f99; --code-pr: #0451a5; --code-va: #001080; --code-b0: #0431fa; --code-b1: #2b832b; --code-b2: #7b3814;
+
   /* Board scene tones */
   --f3-board: #e9ecf0;
   --f3-block: #ffffff;
@@ -151,6 +158,9 @@
     --f3-board: #1c1f23;
     --f3-block: #2b2f35;
     --f3-trace: #6b7380;
+    --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
+    --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
+    --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;
   }
 }
 :root[data-theme="dark"] {
@@ -182,6 +192,9 @@
   --f3-board: #1c1f23;
   --f3-block: #2b2f35;
   --f3-trace: #6b7380;
+  --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
+  --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
+  --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;
 }
 
 /* ---------- Base ---------- */
