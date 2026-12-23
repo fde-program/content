@@ -313,6 +313,7 @@
 .fp8 .lcs li span { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The review: GitHub approval (the form, then the merge) and Questions, on the shared switch */
 .fp8 .rv-tabs { margin: 0 0 16px; }
+@media (max-width: 559px) { .fp8 .rv-tabs { display: flex; } .fp8 .rv-tabs > button { flex: 1 1 auto; padding: 0 8px; } }
 .fp8 .rv [role="tabpanel"][hidden] { display: none; }
 .fp8 .topost { font-size: var(--t-small); font-weight: 600; margin: 10px 0; }
 .fp8 .topost[hidden] { display: none; }
