@@ -102,6 +102,11 @@ class LocalFixtureHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class LocalServer(http.server.ThreadingHTTPServer):
+    # Python queues five connections by default. A lesson opens more at once, and macOS resets the rest.
+    request_queue_size = 128
+
+
 BROWSER_RUNNER = r"""
 const {spawn}=require('child_process'),net=require('net');
 const [chrome,base,routesJson,profile]=process.argv.slice(1),routes=JSON.parse(routesJson);
@@ -216,7 +221,7 @@ class Week610RuntimeWiringTest(unittest.TestCase):
         LocalFixtureHandler.auth_requests = []
         LocalFixtureHandler.config_requests = []
         LocalFixtureHandler.request_inventory = []
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), LocalFixtureHandler)
+        server = LocalServer(("127.0.0.1", 0), LocalFixtureHandler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         base = f"http://127.0.0.1:{server.server_port}"

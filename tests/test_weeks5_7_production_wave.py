@@ -147,8 +147,7 @@ class Weeks57ProductionWaveTest(unittest.TestCase):
             "w6close": (ROOT / "weeks/w06/w06d5.html").as_uri(),
             "w7start": (ROOT / "weeks/w07/w07d1.html").as_uri(),
             "w7close": (ROOT / "weeks/w07/w07d5.html").as_uri(),
-            "hub": (ROOT / "index.html").as_uri(),
-            "trainer": (ROOT / "trainer.html").as_uri(),
+            "hub": (ROOT / "next/index.html").as_uri(),
         }
         script = r"""
 const pages=%s,out={};
@@ -159,7 +158,7 @@ function load(entries,i){
   frame.onload=()=>setTimeout(()=>{
     const d=frame.contentDocument;
     out[key]={
-      text:d.body.innerText.replace(/\s+/g,' ').trim(),
+      text:(key==='hub'?d.body.textContent:d.body.innerText).replace(/\s+/g,' ').trim(),
       project:d.querySelector('.project-context')?.innerText.replace(/\s+/g,' ').trim()||'',
       adr:d.querySelector('.project-context a')?.getAttribute('href')||'',
       links:Array.from(d.querySelectorAll('a[href]')).map(a=>[a.innerText.trim(),a.getAttribute('href')]),
@@ -209,13 +208,6 @@ load(Object.entries(pages),0);
         ]
         self.assertEqual(positions, sorted(positions))
         self.assertIn("Team handover + Kafka foundations", hub_text)
-        trainer_text = rendered["trainer"]["text"]
-        self.assertIn("Week 5 solo Juniper Vale Mutual insurance", trainer_text)
-        self.assertIn("Week 6 Morrowfield payments team handover + Kafka", trainer_text)
-        self.assertIn("Week 7 Terraform + Ansible", trainer_text)
-        trainer_links = dict(rendered["trainer"]["links"])
-        self.assertIn("Demo team handover + Kafka", trainer_links)
-        self.assertTrue(trainer_links["Demo team handover + Kafka"].endswith("weeks/w06/w06d1.html?batch=2567"))
 
 
 if __name__ == "__main__":

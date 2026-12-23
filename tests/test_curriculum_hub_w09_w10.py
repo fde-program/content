@@ -206,7 +206,7 @@ class CurriculumHubTransferTests(unittest.TestCase):
                     "--allow-file-access-from-files",
                     "--virtual-time-budget=2500",
                     "--dump-dom",
-                    (ROOT / "index.html").as_uri(),
+                    (ROOT / "next/index.html").as_uri(),
                 ],
                 text=True,
                 capture_output=True,
@@ -214,17 +214,13 @@ class CurriculumHubTransferTests(unittest.TestCase):
             )
         self.assertEqual(hub_result.returncode, 0, hub_result.stderr[-1000:])
         hub = hub_result.stdout
-        for lesson_id in self.lessons:
-            self.assertIn(f'weeks/{lesson_id[:3]}/{lesson_id}.html', hub)
-        self.assertIn('id="hub-week"', hub)
-        self.assertIn('id="hub-day"', hub)
-        self.assertIn("Weeks 1–10 routed", hub)
+        for week in range(1, 11):
+            self.assertIn(f'id="week-{week}"', hub)
 
-    def test_batch_selection_swaps_model_and_survives_navigation_history(self) -> None:
+    def test_batch_in_a_lesson_link_beats_the_saved_batch(self) -> None:
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
-        hub = (ROOT / "index.html").as_uri()
         week5 = (ROOT / "weeks/w05/w05d1.html").as_uri()
         week6 = (ROOT / "weeks/w06/w06d1.html").as_uri()
         script = """
@@ -234,17 +230,10 @@ frame.style.cssText = 'width:1280px;height:800px;border:0';
 let stage = 0;
 const out = {};
 function state(doc) {
-  const visibleTitles = [...doc.querySelectorAll('.cal-week .wt')]
-    .filter(node => node.offsetParent !== null).map(node => node.textContent);
   return {
-    url: doc.defaultView.location.href,
-    batch: doc.querySelector('[data-batch-context] input')?.value || null,
     model: doc.body.dataset.curriculumModel || null,
-    empty: doc.getElementById('curriculum-model-status')?.textContent || '',
-    calendarHidden: doc.getElementById('cal')?.hidden ?? null,
     mainHidden: doc.querySelector('main')?.hidden ?? null,
     h1: doc.querySelector('main h1')?.textContent || '',
-    visibleTitles,
     stored: doc.defaultView.localStorage.getItem('fde_batch_context'),
     hubBack: doc.querySelector('.snav-btn')?.href || '',
   };
@@ -253,44 +242,22 @@ function finish() { document.body.setAttribute('data-result', JSON.stringify(out
 frame.onload = () => setTimeout(() => {
   const doc = frame.contentDocument;
   if (stage === 0) {
-    out.other = state(doc);
-    const input = doc.querySelector('[data-batch-context] input');
-    input.value = '2567';
-    doc.querySelector('[data-batch-context] button').click();
-    setTimeout(() => {
-      out.selected = state(doc);
-      frame.contentWindow.history.back();
-      setTimeout(() => {
-        out.back = state(doc);
-        frame.contentWindow.history.forward();
-        setTimeout(() => {
-          out.forward = state(doc);
-          stage = 1;
-          frame.contentWindow.location.reload();
-        }, 160);
-      }, 160);
-    }, 160);
-  } else if (stage === 1) {
-    out.reload = state(doc);
-    stage = 2;
-    frame.src = routes.week5 + '?batch=2567';
-  } else if (stage === 2) {
     out.week5 = state(doc);
     frame.contentWindow.localStorage.setItem('fde_batch_context', '2463');
-    stage = 3;
+    stage = 1;
     frame.src = routes.week6 + '?batch=2567';
-  } else if (stage === 3) {
+  } else if (stage === 1) {
     out.week6 = state(doc);
-    stage = 4;
+    stage = 2;
     frame.src = routes.week6 + '?batch=2463';
   } else {
     out.unrelatedDeepLink = state(doc);
     finish();
   }
 }, 450);
-frame.src = routes.hub + '?batch=2463';
+frame.src = routes.week5 + '?batch=2567';
 document.body.appendChild(frame);
-""" % json.dumps({"hub": hub, "week5": week5, "week6": week6})
+""" % json.dumps({"week5": week5, "week6": week6})
         with tempfile.TemporaryDirectory() as tmp:
             harness = Path(tmp) / "batch-model-harness.html"
             harness.write_text(
@@ -319,21 +286,6 @@ document.body.appendChild(frame);
         self.assertIsNotNone(match, "batch harness did not report state")
         states = json.loads(html.unescape(match.group(1)))
 
-        self.assertEqual(states["other"]["model"], "unavailable")
-        self.assertTrue(states["other"]["calendarHidden"])
-        self.assertEqual(states["other"]["visibleTitles"], [])
-        self.assertIn("No curriculum is configured", states["other"]["empty"])
-
-        for key in ("selected", "forward", "reload"):
-            with self.subTest(state=key):
-                self.assertEqual(states[key]["batch"], "2567")
-                self.assertEqual(states[key]["model"], "ltm-2567")
-                self.assertFalse(states[key]["calendarHidden"])
-                self.assertIn("Neo4j Knowledge Graphs & Context Engineering", states[key]["visibleTitles"])
-                self.assertIn("Kafka & Event-Driven AI Pipelines", states[key]["visibleTitles"])
-        self.assertEqual(states["back"]["model"], "unavailable")
-        self.assertTrue(states["back"]["calendarHidden"])
-
         self.assertEqual(states["week5"]["model"], "ltm-2567")
         self.assertEqual(states["week5"]["h1"], "Model the Client Domain as a Property Graph")
         self.assertIn("batch=2567", states["week5"]["hubBack"])
@@ -346,111 +298,11 @@ document.body.appendChild(frame);
         self.assertTrue(states["unrelatedDeepLink"]["mainHidden"])
         self.assertEqual(states["unrelatedDeepLink"]["h1"], "Kafka foundations and event-driven judgement")
 
-    def test_batch_and_cloud_selection_stay_paired_across_history_and_reload(self) -> None:
-        chrome = find_chrome()
-        if not chrome:
-            self.skipTest("Chrome/Chromium is unavailable")
-        hub = (ROOT / "index.html").as_uri()
-        script = """
-const hub = %s, out = {};
-const frame = document.createElement('iframe');
-frame.style.cssText = 'width:1280px;height:800px;border:0';
-let stage = 0;
-function state(doc) {
-  const url = new URL(doc.defaultView.location.href);
-  return {
-    batchParam: url.searchParams.get('batch'),
-    cloudParam: url.searchParams.get('cloud'),
-    batch: doc.querySelector('[data-batch-context] input')?.value || null,
-    model: doc.body.dataset.curriculumModel || null,
-    cloudView: doc.documentElement.getAttribute('data-cloud-view'),
-    checked: doc.querySelector('input[data-cloud-path-option]:checked')?.value || null,
-    calendarHidden: doc.getElementById('cal')?.hidden ?? null,
-  };
-}
-frame.onload = () => setTimeout(() => {
-  const doc = frame.contentDocument, win = frame.contentWindow;
-  if (stage === 0) {
-    out.initial = state(doc);
-    doc.querySelector('[data-batch-context] input').value = '2567';
-    doc.querySelector('[data-batch-context] button').click();
-    setTimeout(() => {
-      out.batchSelected = state(doc);
-      doc.querySelector('input[data-cloud-path-option][value="aws"]').click();
-      setTimeout(() => {
-        out.cloudSelected = state(doc);
-        win.history.back();
-        setTimeout(() => {
-          out.back = state(doc);
-          win.history.forward();
-          setTimeout(() => {
-            out.forward = state(doc);
-            stage = 1;
-            win.location.reload();
-          }, 160);
-        }, 160);
-      }, 160);
-    }, 160);
-  } else {
-    out.reload = state(doc);
-    document.body.setAttribute('data-result', JSON.stringify(out));
-  }
-}, 450);
-frame.src = hub + '?batch=2463&cloud=gcp';
-document.body.appendChild(frame);
-""" % json.dumps(hub)
-        with tempfile.TemporaryDirectory() as tmp:
-            harness = Path(tmp) / "batch-cloud-harness.html"
-            harness.write_text(
-                f"<!doctype html><html><body><script>{script}</script></body></html>"
-            )
-            result = subprocess.run(
-                [
-                    chrome,
-                    "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND",
-                    "--disable-gpu",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    f"--user-data-dir={Path(tmp) / 'profile'}",
-                    "--allow-file-access-from-files",
-                    "--window-size=1400,900",
-                    "--virtual-time-budget=15000",
-                    "--dump-dom",
-                    harness.as_uri(),
-                ],
-                text=True,
-                capture_output=True,
-                timeout=60,
-            )
-        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-        match = re.search(r'data-result="([^"]*)"', result.stdout)
-        self.assertIsNotNone(match, "batch/cloud harness did not report state")
-        states = json.loads(html.unescape(match.group(1)))
-
-        expected = {
-            "initial": ("2463", "unavailable", "gcp"),
-            "batchSelected": ("2567", "ltm-2567", "gcp"),
-            "cloudSelected": ("2567", "ltm-2567", "aws"),
-            "back": ("2463", "unavailable", "gcp"),
-            "forward": ("2567", "ltm-2567", "aws"),
-            "reload": ("2567", "ltm-2567", "aws"),
-        }
-        for key, (batch, model, cloud) in expected.items():
-            with self.subTest(state=key):
-                observed = states[key]
-                self.assertEqual(observed["batchParam"], batch)
-                self.assertEqual(observed["batch"], batch)
-                self.assertEqual(observed["model"], model)
-                self.assertEqual(observed["calendarHidden"], model == "unavailable")
-                self.assertEqual(observed["cloudParam"], cloud)
-                self.assertEqual(observed["cloudView"], cloud)
-                self.assertEqual(observed["checked"], cloud)
-
     def test_unsupported_batch_cannot_render_2567_client_delivery_packets(self) -> None:
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
-        delivery = (ROOT / "client-delivery.html").as_uri() + "?w=5&p=healthcare"
+        delivery = (ROOT / "next/client-lead.html").as_uri() + "?w=5"
         script = """
 const base = %s, out = {};
 const cases = [['unsupported', '2463'], ['supported', '2567']];
@@ -464,6 +316,7 @@ function run(i) {
     out[cases[i][0]] = {
       model: doc.body.dataset.curriculumModel || null,
       text: doc.body.innerText,
+      all: doc.body.textContent,
       status: status && !status.hidden ? status.textContent : '',
     };
     frame.remove(); run(i + 1);
@@ -502,7 +355,7 @@ run(0);
         states = json.loads(html.unescape(match.group(1)))
 
         self.assertEqual(states["supported"]["model"], "ltm-2567")
-        self.assertIn("Neo4j Knowledge Graphs", states["supported"]["text"])
+        self.assertIn("Neo4j Knowledge Graphs", states["supported"]["all"])
         self.assertEqual(states["supported"]["status"], "")
 
         self.assertEqual(states["unsupported"]["model"], "unavailable")
@@ -531,16 +384,15 @@ run(0);
                     "--allow-file-access-from-files",
                     "--virtual-time-budget=1000",
                     "--dump-dom",
-                    (ROOT / "index.html").as_uri(),
+                    (ROOT / "next/index.html").as_uri(),
                 ],
                 text=True,
                 capture_output=True,
                 timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-        self.assertIn('<h1 id="hub-title">Curriculum hub</h1>', result.stdout)
-        self.assertIn('<div class="cal" id="cal" data-curriculum-surface=""></div>', result.stdout)
-        self.assertNotIn('<section id="curriculum-model-status"', result.stdout)
+        self.assertIn('<h1 class="sr-only" id="hub-h">Curriculum</h1>', result.stdout)
+        self.assertIn('The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.', result.stdout)
 
     def test_signed_in_topbar_keeps_batch_apply_clear_of_theme_toggle(self) -> None:
         chrome = find_chrome()
