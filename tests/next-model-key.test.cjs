@@ -288,6 +288,12 @@ test("AC-MKW-1 the dialog is the wide window: the key beside the .env card and Y
   assert.ok(side.children[1].classList.contains("kp-list"), "then Your keys");
 });
 
+test("AC-MK-1 the Model key page opens with the shared work-page title, and the Back button has no drawn arrow", () => {
+  assert.match(HTML, /<div class="page-head is-work"><div>\s*<h1>Your model key<\/h1>\s*<p class="page-sub"/);
+  assert.doesNotMatch(read("model-key.css"), /\.page-head/, "the title is styled by shell.css alone");
+  assert.doesNotMatch(SRC, /btn\("[^"]+", "[←→]/, "button names are words");
+});
+
 test("AC-MKW-2 See example code swaps the same window to four examples and back, without reloading the key", async () => {
   const p = page({ "GET /gateway/key": status({ active: false }), "POST /gateway/key": () => [200, { ok: true, key: KEY, expiresAt: "2026-12-18T15:00:00Z", lifetimeDays: 2 }] }, { bare: true });
   await p.win.FDE_MODEL_KEY.open(); await settle();
@@ -362,10 +368,4 @@ test("AC-MKW-5 on the Model key page, See example code opens the window on the e
   const dlg = p.doc.getElementById("kp-dialog");
   assert.ok(dlg);
   assert.equal(dlg.querySelector('[data-view="code"]').hidden, false);
-});
-
-test("AC-MK-1 the Model key page opens with the shared work-page title, and the Back button has no drawn arrow", () => {
-  assert.match(HTML, /<div class="page-head is-work"><div>\s*<h1>Your model key<\/h1>\s*<p class="page-sub"/);
-  assert.doesNotMatch(read("model-key.css"), /\.page-head/, "the title is styled by shell.css alone");
-  assert.doesNotMatch(SRC, /btn\("[^"]+", "[←→]/, "button names are words");
 });
