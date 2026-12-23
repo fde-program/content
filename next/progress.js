@@ -1,8 +1,8 @@
 /* progress.js: draws the Your progress page (next/progress.html) from FDE_PROGRESS_DATA.load() (progress-data.js).
    It follows the learner page draft the owner approved on Dec 7 (site-redesign-d/d/learner-progress-draft.html, the
    framed "Your progress" area; owner: "do as recommended" on its "Show the learner, or keep trainer-only?" table).
-   Top to bottom: the header (kicker with the learner's own Week and Day, title, Show the tour); a note when any part
-   shows example work; four tiles; then two columns of blocks: Sections with the plain pace fact and Your weekly report
+   Top to bottom: the header (title, the plain pace fact with the learner's own Week and Day, Show the tour); a note when any part
+   shows example work; four tiles; then two columns of blocks: Sections and Your weekly report
    (Focus next week, Action items), then Week by week, AI use today and Certification.
    Left out on purpose, per the draft's decisions: no "Behind" or "On pace" label (the pace is a plain fact), no
    injection counts, trainer notes, other learners, whole-site spend or trainer controls. The draft's Code review block
@@ -47,7 +47,9 @@
     if (on) h.appendChild(exTag());
   }
 
-  // ---------- header: draft kicker "Week N, Day N" ----------
+  // ---------- header: "You're on Week N, Day N." ----------
+  // Owner, Dec 7: the pace is a plain fact, never a "Behind" or "On pace" label. The cohort's day isn't on any
+  // learner route, so only the learner's own place is said. progress.html holds the sentence around it.
   function kicker(data) { return "Week " + data.position.week + ", Day " + data.position.day; }
 
   // ---------- tiles: draft "Days finished", "PRs merged to main", tickets, "AI used today" ----------
@@ -80,7 +82,7 @@
     });
   }
 
-  // ---------- draft "Sections" block and the plain pace fact ----------
+  // ---------- draft "Sections" block ----------
   function sections(data) {
     var w = data.sections.days.weeks, pt = data.sections.days.part || [];
     return SECTIONS.map(function (s) {
@@ -90,9 +92,6 @@
       return { name: s.name, weeks: s.a === s.b ? "Week " + s.a : "Weeks " + s.a + "–" + s.b, c: s.c, done: done, part: part, total: total, pct: Math.min(100, Math.round((done + part) / total * 100)) };
     });
   }
-  // Owner, Dec 7: the pace is a plain fact, never a "Behind" or "On pace" label. The cohort's day isn't on any
-  // learner route, so only the learner's own place is said.
-  function pace(data) { return "You're on Week " + data.position.week + ", Day " + data.position.day + "."; }
   function drawSections(box, data) {
     box.textContent = "";
     sections(data).forEach(function (s) {
@@ -108,7 +107,6 @@
       box.appendChild(row);
     });
     markEx("pg-sections-h", data.sections.days.source === "example");
-    setText("pg-pace", pace(data));
   }
 
   // ---------- draft "Your weekly report": Focus next week and Action items only ----------
@@ -126,13 +124,12 @@
     if (!r) return;
     markEx("pg-report-h", r.source === "example");
     setText("pg-report-date", reportDate(r.generatedAt));
-    var focus = D.getElementById("pg-focus"), focusH = D.getElementById("pg-focus-h");
-    focus.textContent = r.focus.join(" · ");                  // report text is text, never markup
-    focus.hidden = focusH.hidden = !r.focus.length;
-    var list = D.getElementById("pg-actions"), listH = D.getElementById("pg-actions-h");
-    list.textContent = "";
-    r.actionItems.forEach(function (t) { list.appendChild(el("li", null, t)); });
-    list.hidden = listH.hidden = !r.actionItems.length;
+    [["pg-focus", r.focus], ["pg-actions", r.actionItems]].forEach(function (p) {
+      var list = D.getElementById(p[0]);
+      list.textContent = "";
+      p[1].forEach(function (t) { list.appendChild(el("li", null, t)); });   // report text is text, never markup
+      list.hidden = D.getElementById(p[0] + "-h").hidden = !p[1].length;
+    });
   }
 
   // ---------- draft "Week by week": Week, PR to main, Tickets, AI requests ----------
@@ -229,10 +226,10 @@
 
   // ---------- tour ----------
   var TOUR = [
-    { target: "#pg-head", title: "Your progress", text: "This page shows your own work in the program." },
+    { target: "#pg-head", title: "Your progress", text: "This page shows your own work in the program, and the day you're on." },
     { target: "#pg-note", title: "Example work", text: "Until there's a record of your own work, a part shows example numbers marked Example. Yours replace them as they come in." },
     { target: "#pg-tiles", title: "Your totals", text: "Days finished, weekly PRs merged to your fork's main, your tickets done, and today's AI use." },
-    { target: "#pg-sections", title: "Sections", text: "Days finished in each of the program's six sections, and the day you're on." },
+    { target: "#pg-sections", title: "Sections", text: "Days finished in each of the program's six sections." },
     { target: "#pg-report", title: "Your weekly report", text: "What to focus on next week and your action items, from your latest weekly report." },
     { target: "#pg-weeks", title: "Week by week", text: "Each week's PR to main, which is due Friday at noon, your tickets done and your AI requests." },
     { target: "#pg-ai", title: "AI use today", text: "Today's AI use against your daily limit. It resets at midnight Eastern." },
@@ -281,7 +278,7 @@
     root.addEventListener("fde-progress-sync", reload);
   }
 
-  root.FDE_PROGRESS_PAGE = { boot: boot, _test: { tiles: tiles, sections: sections, pace: pace, kicker: kicker, aiState: aiState, noteText: noteText, lastWeek: lastWeek, reportDate: reportDate, TOUR: TOUR, tourId: tourId, tour: tour, SECTIONS: SECTIONS, CERT: CERT } };
+  root.FDE_PROGRESS_PAGE = { boot: boot, _test: { tiles: tiles, sections: sections, kicker: kicker, aiState: aiState, noteText: noteText, lastWeek: lastWeek, reportDate: reportDate, TOUR: TOUR, tourId: tourId, tour: tour, SECTIONS: SECTIONS, CERT: CERT } };
   if (D && D.getElementById && D.getElementById("pg-tiles")) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
   }

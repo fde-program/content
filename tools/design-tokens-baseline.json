@@ -39,9 +39,6 @@
     "next/client-delivery.css": {
       "font-size": 2
     },
-    "next/client-delivery.html": {
-      "color": 1
-    },
     "next/client-lead.css": {
       "font-size": 39,
       "radius": 9
@@ -96,7 +93,7 @@
       "inline-style": 3
     },
     "next/model-key.css": {
-      "font-size": 8,
+      "font-size": 7,
       "color": 9,
       "font-family": 1
     },
@@ -132,9 +129,7 @@
       "color": 1
     },
     "next/progress.css": {
-      "font-size": 3,
-      "radius": 2,
-      "color": 1
+      "radius": 2
     },
     "next/progress.html": {
       "color": 1

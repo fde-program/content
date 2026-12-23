@@ -1,24 +1,15 @@
 "use strict";
-// The client delivery page in the new design (next/client-delivery.html): same shell as the curriculum page,
-// the current page's data carried over unchanged, nothing in next/ sending learners back to the old page.
+// The client delivery page is retired: next/client-delivery.html only forwards to the client section
+// (next/client-lead.html, Requirements tab). Its data file stays the source of each week's client text.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { Document } = require("./support/page-model.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const NEXT = path.join(ROOT, "next");
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
-const page = read("next/client-delivery.html");
-const hub = read("next/index.html");
-const OWN = ["next/client-delivery.html", "next/client-delivery.js", "next/client-delivery.css", "next/client-delivery-data.js"];
-
-const scripts = (s) => [...s.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
-const sheets = (s) => [...s.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]);
-const head = (s) => s.slice(0, s.indexOf("<title>"));
-const nav = (s) => /<nav class="topnav"[\s\S]*?<\/nav>/.exec(s)[0];
 
 function clientFrom(src) {
   const ctx = { window: {} };
@@ -28,40 +19,46 @@ function clientFrom(src) {
 }
 const NEW = clientFrom(read("next/client-delivery-data.js"));
 
-test("the page loads the shared shell exactly as the curriculum page does", () => {
-  assert.equal(head(page), head(hub), "same <head> up to the title: meta, theme script, shell.css");
-  assert.match(page, /<meta name="fde-shell" content="next">/);
-  assert.match(page, /<meta name="fde-root" content="\.\.\/">/);
-  const hubSheets = sheets(hub).filter((h) => h !== "hub.css" && h !== "viz/walkthrough.css");  // the welcome tour is the curriculum page's own
-  assert.deepEqual(sheets(page).slice(0, hubSheets.length), hubSheets, "shell.css then learner.css, as on the curriculum page");
-  // The curriculum page's own scripts: the welcome tour, the client column's data, the Core 30 minutes and the Join class button.
-  const hubScripts = scripts(hub).filter((s) => !["hub.js", "viz/walkthrough.js", "client-delivery-data.js", "hub-core.js", "class-link.js"].includes(s));
-  assert.deepEqual(scripts(page).slice(0, hubScripts.length), hubScripts, "shared scripts in the curriculum page's order");
-  assert.deepEqual(scripts(page).slice(hubScripts.length), ["viz/stepdiagram.js", "client-delivery-data.js", "client-delivery.js", "brownfield-setup.js"]);
-  assert.ok(sheets(page).includes("viz/stepdiagram.css"), "the arc uses the shared step diagram");
-});
+/* Runs a forwarder's own script with a fake address. It gets no storage, so touching saved data would throw. */
+function forward(page, search, hash) {
+  let went = null;
+  const html = read(page), from = html.indexOf("<script>") + "<script>".length;
+  const script = html.slice(from, html.indexOf("</script>", from));
+  vm.runInNewContext(script, { window: { location: { search, hash, replace: (u) => { went = u; } } } });
+  return went;
+}
 
-test("the top bar is the curriculum page's, with Client as the current page", () => {
-  const mine = nav(page), theirs = nav(hub);
-  assert.match(mine, /<a href="client-delivery\.html" aria-current="page">Client<\/a>/);
-  assert.match(mine, /<a href="index\.html">Curriculum<\/a>/);
-  assert.match(mine, /<a href="index\.html#resources" data-nav="resources">Resources<\/a>/);
-  assert.match(mine, /<a href="news\.html" data-nav="news">News<\/a>/);
-  assert.equal((mine.match(/aria-current/g) || []).length, 1);
-  assert.match(theirs, /<a href="client-lead\.html">Client<\/a>/, "the curriculum page's Client link opens the lead page");
-  const bar = (s) => /<header class="topbar material">[\s\S]*?<nav/.exec(s)[0];
-  assert.equal(bar(page), bar(hub), "same brand and top bar markup");
-});
-
-test("no link in next/ points at the old client page or an old lesson", () => {
-  const files = fs.readdirSync(NEXT, { recursive: true }).map(String).filter((f) => /\.(html|js|cjs|json|md)$/.test(f));
-  for (const f of files) {
-    const s = fs.readFileSync(path.join(NEXT, f), "utf8");
-    assert.doesNotMatch(s, /\.\.\/client-delivery\.html/, f + " links to the old client page");
+test("AC-CDR-1: both old addresses open the client section's Requirements tab, keep the week, and touch no saved data", () => {
+  for (const [page, to] of [["next/client-delivery.html", "client-lead.html"], ["client-delivery.html", "next/client-lead.html"]]) {
+    assert.equal(forward(page, "", ""), to + "#requirements");
+    for (let w = 1; w <= 10; w++) assert.equal(forward(page, "?w=" + w, ""), to + "?w=" + w + "#requirements");
+    assert.equal(forward(page, "?w=2&p=healthcare", "#packet"), to + "?w=2&p=healthcare#requirements", "the old page's own section names");
+    assert.equal(forward(page, "?w=2", "#main"), to + "?w=2#requirements");
+    assert.doesNotMatch(read(page), /localStorage|sessionStorage|<script src/, page);
+    assert.match(read(page), /<noscript><meta http-equiv="refresh"/, page + " forwards without JavaScript too");
   }
-  for (const f of OWN) assert.doesNotMatch(read(f), /\.\.\/weeks\//, f + " links to an old lesson");
-  const back = [...page.matchAll(/href="\.\.\/([^"#?]+)/g)].map((m) => m[1]);
-  assert.deepEqual(back, [], "old pages linked: " + back.join(", "));
+});
+
+test("AC-CDR-2: search no longer lists the page, and no page in next/ links to it", () => {
+  assert.doesNotMatch(read("next/pages.js"), /client-delivery/);
+  assert.match(read("next/pages.js"), /file: "client-lead\.html"/, "the client section is listed");
+  for (const f of fs.readdirSync(NEXT).filter((n) => /\.html$/.test(n))) {
+    assert.doesNotMatch(read("next/" + f), /href="[^"]*client-delivery\.html|client-delivery\.(js|css)"/, f);
+  }
+});
+
+test("AC-CDR-3: the client section carries every week's ask, handover, questions, problems, deliverable, quota and tickets", () => {
+  const plain = (s) => s.split("<").map((t, i) => (i ? t.slice(t.indexOf(">") + 1) : t)).join("").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").toLowerCase();
+  const lead = read("next/client-lead.html");
+  for (const k of Object.keys(NEW)) for (const [w, wk] of Object.entries(NEW[k].weeks)) {
+    const from = lead.indexOf('<article class="cl-week" id="cl-w' + w + '"');
+    const art = lead.slice(from, lead.indexOf("</article>", from)), text = plain(art);
+    const facts = [wk.title, wk.ask, wk.quota, wk.tickets, ...wk.handover, ...wk.dig, ...wk.stated].filter(Boolean);
+    for (const t of facts) assert.ok(text.includes(plain(t)), "week " + w + ": " + t.slice(0, 60));
+    const parts = [...art.matchAll(/<span class="cl-check-t">([\s\S]*?)<\/span>|<p class="cl-sub">([\s\S]*?)<\/p>/g)].map((m) => plain(m[1] || m[2])).sort((a, b) => b.length - a.length);
+    const left = parts.reduce((d, p) => d.replace(p, ""), plain(wk.deliverable));
+    assert.match(left, /^(and|[\s+,.:;])*$/, "week " + w + " deliverable, left out: " + left);
+  }
 });
 
 test("the lessons link the client ask to that week on the lead page's Requirements tab", () => {
@@ -79,133 +76,21 @@ test("the data file carries both projects and every week (the old root page only
   for (const k of Object.keys(NEW)) for (const [w, wk] of Object.entries(NEW[k].weeks)) {
     for (const f of ["title", "tie", "ask", "deliverable"]) assert.ok(wk[f], k + " week " + w + " has " + f);
     for (const f of ["handover", "dig", "stated"]) assert.ok(wk[f].length, k + " week " + w + " has " + f);
-    // the page draws <code> as an element and writes everything else as text, so <code> is the only tag allowed
+    // the client section draws <code> as an element and writes everything else as text, so <code> is the only tag allowed
     const text = JSON.stringify(wk) + NEW[k].starter;
     assert.deepEqual([...new Set(text.match(/<\/?[a-z][^>]*>/gi) || [])].sort(), text.includes("<code>") ? ["</code>", "<code>"] : []);
   }
 });
 
-test("nothing in the new page says 2463, and the page writes data as text", () => {
-  for (const f of OWN) assert.doesNotMatch(read(f), /2463/, f);
-  const js = read("next/client-delivery.js");
-  assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/, "client-delivery.js builds the packet from text nodes");
-  assert.doesNotMatch(read("next/client-delivery.css"), /#[0-9a-f]{3,8}\b|rgba?\(/i, "colours come from shell tokens");
-});
-
-test("search lists the page and the registry records its pieces", () => {
-  assert.match(read("next/pages.js"), /file: "client-delivery\.html", group: "Delivery", title: "Client delivery"/);
-  const reg = JSON.parse(read("next/viz/registry.json"));
-  const packet = reg.components.find((c) => c.id === "client-packet");
-  assert.ok(packet && packet.used_in.includes("client-delivery"));
-  const sd = reg.components.find((c) => c.id === "step-diagram");
-  assert.ok(sd.used_in.includes("client-delivery"), "the arc is recorded as a step-diagram use");
-});
-
-/* ---------- behaviour, in the repository's small page model ---------- */
-function mount({ search = "", stored = null, data = null } = {}) {
-  const doc = new Document(page);
-  const store = new Map(stored == null ? [] : [["fde-d:client-week", String(stored)]]);
-  const calls = [];
-  const replaced = [];
-  const ctx = {
-    document: doc, console, URLSearchParams, URL,
-    location: { search, href: "https://example.test/next/client-delivery.html" + search },
-    history: { state: null, replaceState: (_s, _t, u) => replaced.push(u) },
-    localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
-  };
-  ctx.window = ctx;
-  ctx.FDEViz = { stepDiagram: (host, specs) => ({ set: (p, s) => calls.push([specs[p].width, s]) }) };
-  vm.createContext(ctx);
-  vm.runInContext(data || read("next/client-delivery-data.js"), ctx);
-  vm.runInContext(read("next/client-delivery.js"), ctx);
-  const $ = (id) => doc.getElementById(id);
-  const tabs = () => doc.querySelectorAll('[role="tab"]');
-  const selected = () => tabs().find((t) => t.getAttribute("aria-selected") === "true");
-  const chips = () => $("cd-weeks").querySelectorAll("button");
-  const pressed = () => chips().find((b) => b.getAttribute("aria-pressed") === "true");
-  return { doc, $, tabs, selected, chips, pressed, store, calls, replaced, title: () => $("cd-week-h").textContent };
-}
-
-test("the page opens Week 1, as the current page does, with real tabs and week chips", () => {
-  const p = mount();
-  assert.equal(p.tabs().length, 2);
-  assert.equal(p.selected().id, "cd-tab-insurance");
-  assert.equal(p.$("cd-panel").getAttribute("aria-labelledby"), "cd-tab-insurance");
-  assert.deepEqual(p.tabs().map((t) => t.getAttribute("tabindex")), ["0", "-1"]);
-  assert.deepEqual(p.chips().map((b) => b.textContent), ["Week 1", "Week 2", "Week 3", "Week 4", "Week 5"]);
-  assert.equal(p.pressed().textContent, "Week 1");
-  assert.equal(p.title(), NEW.insurance.weeks[1].title);
-  const heads = p.$("cd-week").querySelectorAll("h3").map((h) => h.textContent);
-  assert.deepEqual(heads, ["Client message", "What they handed over", "Questions to dig into", "Current problems (stated / known)", "This week's deliverable"]);
-  const codes = p.$("cd-week").querySelectorAll("code");
-  assert.ok(codes.length > 3 && codes.every((c) => c.childNodes.every((n) => n.nodeType === 3)), "<code> is drawn as an element holding text");
-  assert.doesNotMatch(p.$("cd-week").textContent, /<code>/);
-  assert.deepEqual(p.calls.at(-1), [960, 4], "the arc opens whole, in its wide layout");
-});
-
-test("the old deep links open the same week: ?w= and ?p= with the old project names", () => {
-  let p = mount({ search: "?w=7" });
-  assert.equal(p.selected().id, "cd-tab-payments");
-  assert.equal(p.title(), NEW.payments.weeks[7].title);
-  p = mount({ search: "?w=5&p=healthcare" });
-  assert.equal(p.selected().id, "cd-tab-insurance");
-  assert.equal(p.pressed().textContent, "Week 5");
-  p = mount({ search: "?w=9&p=finance" });
-  assert.equal(p.title(), NEW.payments.weeks[9].title);
-  p = mount({ search: "?w=10&p=healthcare" });
-  assert.equal(p.selected().id, "cd-tab-payments", "the week wins when the project has no packet for it");
-  p = mount({ search: "?w=3", stored: 8 });
-  assert.equal(p.pressed().textContent, "Week 3", "the address wins over the remembered week");
-});
-
-test("arrow keys move between projects, and the picked week is remembered for this viewer", () => {
-  const p = mount();
-  p.$("cd-projects").dispatch("keydown", { key: "ArrowRight" });
-  assert.equal(p.selected().id, "cd-tab-payments");
-  assert.equal(p.doc.activeElement, p.selected(), "focus follows the selected tab");
-  assert.equal(p.pressed().textContent, "Week 6", "a project opens on its first week");
-  p.$("cd-projects").dispatch("keydown", { key: "Home" });
-  assert.equal(p.selected().id, "cd-tab-insurance");
-  p.chips()[3].click();
-  assert.equal(p.title(), NEW.insurance.weeks[4].title);
-  assert.equal(p.store.get("fde-d:client-week"), "4");
-  assert.match(p.replaced.at(-1), /\?w=4$/);
-  assert.equal(p.$("live").textContent, "Week 4: " + NEW.insurance.weeks[4].title);
-  const again = mount({ stored: 4 });
-  assert.equal(again.pressed().textContent, "Week 4");
-  const broken = mount({ stored: 99 });
-  assert.equal(broken.pressed().textContent, "Week 1", "a stored week that does not exist falls back to Week 1");
-});
-
-test("each project links its public starter repository, and only a link under the program's GitHub organisation is drawn", () => {
+test("the data file never says 2463, and each project names its public starter repository to fork", () => {
+  assert.doesNotMatch(read("next/client-delivery-data.js"), /2463/);
   assert.equal(NEW.insurance.repo, "https://github.com/fde-program/fde-pc-insurance-modernization");
   assert.equal(NEW.payments.repo, "https://github.com/fde-program/fde-payments-service-platform");
   for (const k of Object.keys(NEW)) {
     assert.doesNotMatch(NEW[k].starter, /trainer-provided|no public repository/i, k + " starter no longer sends learners to the trainer for a checkout");
     assert.match(NEW[k].starter, /fork/, k + " starter says to fork");
   }
-  for (const [search, url] of [["?w=1", NEW.insurance.repo], ["?w=7", NEW.payments.repo]]) {
-    const p = mount({ search });
-    const a = p.doc.querySelector(".cd-starter a.cd-repo");
-    assert.ok(a, "the starter line carries the repository link for " + search);
-    assert.equal(a.href, url);
-    assert.equal(a.textContent, "Open the starter repository");
-  }
   const lead = read("next/client-lead.html");
   assert.doesNotMatch(lead, /trainer-provided local starter|No public repository link/, "the lead page's stipulation says to work in a fork");
   assert.match(lead, /Work in your fork of the public starter repository <code>fde-program\/fde-pc-insurance-modernization<\/code>/);
-});
-
-test("the starter repository opens in a new tab, and a repo outside the program's organisation is not drawn", () => {
-  const p = mount({ search: "?w=1" });
-  const a = p.doc.querySelector(".cd-starter a.cd-repo");
-  assert.equal(a.target, "_blank");
-  assert.equal(a.rel, "noopener");
-  for (const bad of ["https://github.com/someone-else/fde-pc-insurance-modernization", "http://github.com/fde-program/fde-pc-insurance-modernization", "https://github.com/fde-program/x/../y", "javascript:alert(1)"]) {
-    const data = read("next/client-delivery-data.js").replace(NEW.insurance.repo, bad);
-    const q = mount({ search: "?w=1", data });
-    assert.ok(q.doc.querySelector(".cd-starter"), "the starter line still shows");
-    assert.equal(q.doc.querySelector(".cd-starter a.cd-repo"), null, "no link is drawn for " + bad);
-  }
 });
