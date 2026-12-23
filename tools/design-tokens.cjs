@@ -17,6 +17,20 @@ const LENGTH = /\d(?:px|rem|pt)\b/;
 const TIME = /(?<![\w.-])(?:\d*\.)?\d+m?s\b/g;
 const LAYOUT_MOTION = /(?<![\w-])(?:all|width|height|top|left|right|bottom|margin|padding|grid-template-(?:rows|columns)|max-height|max-width)(?![\w-])/;
 
+// The three shape rules with no baseline (DESIGN.md, Type and Shapes). Pills are allowed only here, each with its reason.
+const MAX_RADIUS = 12;
+const PILLS = {
+  "next/shell.css": { ".btn": "button", ".search-btn": "button" },
+  "next/ask.css": { ".ask-fab": "button" },
+  "next/feedback.css": { ".fb-open": "button" },
+  "next/hub.css": { ".class-link": "button" },
+  "next/news.css": { ".nw-askbox": "button" },
+  "next/client-lead.css": { ".cl-barbtn": "button", ".ca-sw": "on/off track" },
+  "next/interview.css": { ".mode-track": "on/off track" },
+  "next/lesson.css": { ".dv-play": "button", ".dv-fab": "button", ".mode-track": "on/off track", ".dv-auto input": "on/off track" },
+  "next/trainer.css": { ".tr-reset": "button", ".tr-revoke": "button", ".tr-hold": "button", ".hold": "button" },
+};
+
 const lineAt = (src, i) => src.slice(0, i).split("\n").length;
 const blank = (s) => s.replace(/[^\n]/g, " ");
 
@@ -56,7 +70,7 @@ function scanCss(source, { tokenFile = false } = {}) {
     if (COLOR_PROP.test(prop)) add("color", (plain.match(COLOR) || []).length);
     if ((prop === "font-size" || prop === "font") && LENGTH.test(plain)) add("font-size");
     if ((prop === "font-family" && !/^(var\(|inherit)/.test(value)) || (prop === "font" && !/var\(--font|inherit/.test(value))) add("font-family");
-    if (/radius$/.test(prop) && LENGTH.test(plain.replace(/\b999px\b/g, ""))) add("radius");
+    if (/radius$/.test(prop) && LENGTH.test(plain)) add("radius");
     if (/^(transition|animation)/.test(prop)) {
       const timed = (plain.match(TIME) || []).filter((t) => parseFloat(t) > 0).length;
       add("motion", timed + (/cubic-bezier\(|linear\(/.test(plain) ? 1 : 0) + (prop.startsWith("transition") && LAYOUT_MOTION.test(plain) ? 1 : 0));
@@ -64,6 +78,23 @@ function scanCss(source, { tokenFile = false } = {}) {
     if (prop === "text-transform" && /uppercase/.test(value)) add("uppercase");
   }
   return found;
+}
+
+function shapeProblems(name, source) {
+  const css = name.endsWith(".css") ? source : [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n")
+    + [...source.matchAll(/\sstyle=\\?"([^"]*)"/g)].map((m) => `\n.inline { ${m[1]} }`).join("");
+  const out = [];
+  for (const { selectors, prop, value, line } of cssDeclarations(css)) {
+    const selector = selectors.at(-1).replace(/\s+/g, " ");
+    const say = (why) => out.push(`${name}:${line} ${selector} { ${prop}: ${value} } ${why}`);
+    if (prop === "letter-spacing" && /(?<![\w-])-\s*[\d.]/.test(value)) say("tightens the letters");
+    if (!/radius$/.test(prop) && !/^--r-/.test(prop)) continue;
+    if (prop === "--r-pill" && name === "next/shell.css") continue;
+    const sizes = [...value.matchAll(/([\d.]+)(px|rem|em)\b/g)].map((m) => m[1] * (m[2] === "px" ? 1 : 16));
+    if (Math.max(0, ...sizes) > MAX_RADIUS) say(`is rounder than ${MAX_RADIUS}px`);
+    if (value.includes("--r-pill") && !selector.split(",").every((s) => PILLS[name]?.[s.trim()])) say("is a pill but not a listed button or track");
+  }
+  return out;
 }
 
 function matches(source, re, kind) {
@@ -95,11 +126,13 @@ function walk(dir, test) {
 }
 
 function audit() {
-  const styles = {}, places = {};
+  const styles = {}, places = {}, shapes = [], pills = new Set();
   const files = walk("next", /\.(css|js|html|cjs)$/);
   const outside = files.filter((f) => f.endsWith(".html")).flatMap((f) => [...fs.readFileSync(path.join(ROOT, f), "utf8").matchAll(/href="\.\.\/(assets\/css\/[\w-]+\.css)/g)].map((m) => m[1]));
   for (const f of [...new Set([...files, ...outside])].sort()) {
     const source = fs.readFileSync(path.join(ROOT, f), "utf8");
+    shapes.push(...shapeProblems(f, source));
+    if (f.endsWith(".css")) for (const d of cssDeclarations(source)) if (d.value.includes("--r-pill")) pills.add(`${f} ${d.selectors.at(-1)}`);
     if (isGenerated(source)) continue;
     for (const hit of scan(f, source)) {
       styles[f] ||= {};
@@ -108,7 +141,8 @@ function audit() {
     }
   }
   const oldStylesheetPages = walk(".", /\.html$/).filter((f) => fs.readFileSync(path.join(ROOT, f), "utf8").includes(OLD_CSS)).sort();
-  return { styles, oldStylesheetPages, places };
+  const unusedPills = Object.entries(PILLS).flatMap(([f, list]) => Object.keys(list).filter((s) => !pills.has(`${f} ${s}`)).map((s) => `${f} ${s}`));
+  return { styles, oldStylesheetPages, places, shapes, unusedPills };
 }
 
 function compareCounts(now, base) {
@@ -132,7 +166,7 @@ function compare(now, base) {
 
 const readBaseline = () => JSON.parse(fs.readFileSync(BASELINE, "utf8"));
 
-module.exports = { scan, audit, compare, compareCounts, readBaseline };
+module.exports = { scan, shapeProblems, audit, compare, compareCounts, readBaseline };
 
 if (require.main === module) {
   const { styles, oldStylesheetPages, places } = audit();

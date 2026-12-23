@@ -7,6 +7,7 @@
 
    Tokens (all defined for light, and for dark twice: system preference and the explicit toggle)
      Surfaces   --bg (page) --surface-1 (cards, panels) --surface-2 (quiet fills) --surface-3 (pressed, deeper fill)
+                --seg-on (the chosen part of a switch)
      Lines      --hairline (dividers) --control-line (3:1 boundary for inputs and outline buttons)
      Text       --text --text-muted
      Orange     --accent (lines, marks, focus ring only) --accent-fill (filled buttons, with --on-fill text)
@@ -14,13 +15,18 @@
      State      --healthy --degraded --fault --advisor
      Type       --font-body --font-mono; sizes --t-display --t-headline --t-page --t-title --t-body --t-prose --t-small --t-label
      Space      --gutter-l --gutter-r (16px or the safe area) --maxw --measure --header-h
-     Shape      --r-ctl (inputs) --r-panel (panels) --r-card (cards) --r-media (video)
+     Shape      --r-panel, --r-card, --r-media (12px: panels, cards, video, dialogs) --r-ctl (8px: anything inside them)
+                --r-pill (buttons that act, and on/off tracks, nothing else)
      Motion     --ease-out --ease-in-out --ease-sheet; --dur-press 120ms, --dur-ui 220ms, --dur-swap 300ms
    Classes
      Layout     .wrap (centered page column with gutters)  .num (tabular figures)  .vh / .sr-only (visually hidden)
      Chrome     .skip  .topbar.material > .wrap.topbar-in > .brand + .topnav + .search-btn + .theme-toggle
-                .site-foot  .page-head > h1 + .page-sub  (large chapter-style page opener)
+                .site-foot  .page-head > h1 + .page-sub  (large opener for reading pages and lessons)
+                .page-head.is-work > div > (h1 + .page-sub), then the page's control  (smaller opener for work pages)
      Controls   .btn + .btn-primary (the one orange action) | .btn-quiet | .btn-outline ; .icon-btn ; .chip[aria-pressed] ; .linkish
+     Switching  .switcher > button (2 to 4 short choices; .is-tall for a title and a line each) ; .tabrow > button (more, or longer names).
+                The chosen one carries aria-selected="true" or aria-pressed="true".
+     Notes      .callout (.is-plain for a quiet one) ; .tag (.is-on for the current one)
      State      .state[data-state=not-started|in-progress|done] (worded, glyph second)
      Search     the palette dialog (.pal) is built by shell.js; any [data-palette-open] button opens it; Ctrl/Cmd+K and "/" too
      Ask        shell.js adds ask.css + ask-context.js + ask.js to every page: a launcher and side chat.
@@ -37,6 +43,7 @@
   --surface-1: #ffffff;
   --surface-2: #eef0f3;
   --surface-3: #e3e6eb;
+  --seg-on: var(--surface-1);       /* the chosen part of a switch, on --surface-2 */
   --hairline: #dadee4;
   --control-line: #858c97;          /* 3:1 boundary for inputs and outline buttons */
   --text: #1c1e22;
@@ -74,7 +81,7 @@
   --font-display: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Size-specific tracking: tight on large type, near zero on body */
+  /* Sizes. No tracking on any of them. */
   --t-display: clamp(2.5rem, 1.55rem + 3.9vw, 4.75rem);
   --t-headline: clamp(2rem, 1.35rem + 2.7vw, 3.5rem);
   --t-page: clamp(1.75rem, 1.4rem + 1vw, 2.125rem);  /* a page's own title: curriculum, client pages, resources */
@@ -90,9 +97,10 @@
   --maxw: 1240px;  /* one column width for every page, the curriculum page included */
   --measure: 40rem;
   --header-h: 52px;
-  --r-ctl: 12px;
-  --r-card: 22px;
-  --r-media: 28px;
+  --r-ctl: 8px;
+  --r-card: 12px;
+  --r-media: 12px;
+  --r-pill: 999px;                  /* buttons that act, and on/off tracks; tests/next-design-tokens.test.cjs lists each one */
 
   /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -102,7 +110,7 @@
   --dur-swap: 300ms;
 
   /* Aliases kept so workbench rules copied from direction C read the same tokens */
-  --r-panel: 18px;
+  --r-panel: 12px;
   --bar-h: var(--header-h);
   --top: env(safe-area-inset-top, 0px);
   --gutter: var(--gutter-l);
@@ -120,6 +128,7 @@
     --surface-1: #202327;
     --surface-2: #292c32;
     --surface-3: #33373e;
+    --seg-on: #3d424a;
     --hairline: #373b42;
     --control-line: #7f8691;
     --text: #f1f3f5;
@@ -150,6 +159,7 @@
   --surface-1: #202327;
   --surface-2: #292c32;
   --surface-3: #33373e;
+  --seg-on: #3d424a;
   --hairline: #373b42;
   --control-line: #7f8691;
   --text: #f1f3f5;
@@ -192,7 +202,7 @@ body {
   font-family: var(--font-body);
   font-size: var(--t-body);
   line-height: 1.5;
-  letter-spacing: -0.003em;
+
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-optical-sizing: auto;
@@ -261,7 +271,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 .topbar.is-scrolled { box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 9%, transparent); }
 .brand {
   display: inline-flex; align-items: center; gap: 10px;
-  text-decoration: none; font-weight: 650; font-size: 1rem; letter-spacing: -0.01em;
+  text-decoration: none; font-weight: 650; font-size: 1rem;
   min-height: 44px; white-space: nowrap;
 }
 .brand-mark { width: 22px; height: 22px; flex: none; }
@@ -269,7 +279,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 .topnav { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
 .topnav a, .topnav span {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
-  font-size: var(--t-small); color: var(--text-muted); text-decoration: none; border-radius: 10px;
+  font-size: var(--t-small); color: var(--text-muted); text-decoration: none; border-radius: var(--r-ctl);
   white-space: nowrap;
 }
 .topnav a[aria-current="page"], .topnav a[aria-current="true"] { color: var(--text); font-weight: 600; }
@@ -300,8 +310,8 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 /* ---------- Buttons: respond on pointer-down ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 20px; border-radius: 999px;
-  font-weight: 600; font-size: var(--t-body); letter-spacing: -0.005em;
+  min-height: 44px; padding: 0 20px; border-radius: var(--r-pill);
+  font-weight: 600; font-size: var(--t-body);
   text-decoration: none; border: 1px solid transparent;
   transition: transform var(--dur-press) var(--ease-out);
   user-select: none;
@@ -362,7 +372,7 @@ kbd {
 }
 .search-btn {
   display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px 0 12px;
-  border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface-1);
+  border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface-1);
   color: var(--text-muted); font-size: var(--t-small); cursor: pointer; min-width: 0;
 }
 .search-btn svg { width: 16px; height: 16px; flex: none; }
@@ -374,7 +384,7 @@ kbd {
 }
 .chip {
   display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 4px 12px;
-  border: 1px solid var(--hairline); border-radius: 999px; background: transparent;
+  border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: transparent;
   color: var(--text-muted); font-size: 13px; cursor: pointer;
 }
 .chip[aria-pressed="true"] { background: var(--surface-1); color: var(--text); border-color: var(--control-line); font-weight: 600; }
@@ -449,13 +459,55 @@ kbd {
 
 /* ---------- Page opener: a large chapter-style headline (from direction B) ---------- */
 .page-head { padding-top: clamp(32px, 6vw, 80px); }
-.page-head h1 { font-size: var(--t-headline); line-height: 1.04; letter-spacing: -0.03em; max-width: 18ch; }
+.page-head h1 { font-size: var(--t-headline); line-height: 1.04; max-width: 20ch; }
 .page-sub { margin-top: 14px; max-width: 40rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.5; color: var(--text-muted); }
-.section-h { font-size: var(--t-title); letter-spacing: -0.018em; line-height: 1.15; }
+.section-h { font-size: var(--t-title); line-height: 1.15; }
+
+/* Work pages (news, progress, client delivery, model key, trainer desk): a smaller title with the page's control beside it. */
+.page-head.is-work { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; padding-top: clamp(24px, 3vw, 40px); }
+.page-head.is-work > div:first-child { max-width: var(--measure); min-width: 0; }
+.page-head.is-work h1 { max-width: none; font-size: var(--t-page); line-height: 1.1; }
+.page-head.is-work .page-sub { margin-top: 8px; font-size: var(--t-body); }
+
+/* ---------- Switching: one switch for 2 to 4 short choices, one row of tabs for more ---------- */
+.switcher { display: inline-flex; gap: 2px; max-width: 100%; padding: 4px; border-radius: var(--r-panel); background: var(--surface-2); }
+.switcher > button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px;
+  border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text-muted);
+  font-size: var(--t-small); font-weight: 600; transition: transform var(--dur-press) var(--ease-out);
+}
+.switcher > button:active { transform: scale(0.97); }
+.switcher > [aria-selected="true"], .switcher > [aria-pressed="true"] { background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-thumb); }
+.switcher.is-tall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.switcher.is-tall > button { display: grid; justify-content: start; gap: 2px; padding: 12px 16px; font-weight: 400; text-align: left; }
+.switcher.is-tall b { color: var(--text); font-size: var(--t-body); font-weight: 650; }
+
+.tabrow { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.tabrow > button {
+  position: relative; min-height: 44px; padding: 0 4px; border: 0; background: transparent;
+  color: var(--text-muted); font-size: var(--t-small); font-weight: 600; text-align: left;
+}
+.tabrow > [aria-selected="true"], .tabrow > [aria-pressed="true"] { color: var(--text); }
+.tabrow > [aria-selected="true"]::after, .tabrow > [aria-pressed="true"]::after { content: ""; position: absolute; inset: auto 0 4px; height: 2px; background: var(--accent); }
+@media (hover: hover) and (pointer: fine) { .switcher > button:hover, .tabrow > button:hover { color: var(--text); } }
+/* Phones: a wrapped row of names is ragged, so the tabs stack as a list. */
+@media (max-width: 559px) {
+  .tabrow { display: grid; gap: 2px; }
+  .tabrow > button { padding: 0 12px; border-radius: var(--r-ctl); }
+  .tabrow > [aria-selected="true"], .tabrow > [aria-pressed="true"] { background: var(--surface-2); }
+  .tabrow > [aria-selected="true"]::after, .tabrow > [aria-pressed="true"]::after { content: none; }
+}
+@media (prefers-reduced-motion: reduce) { .switcher > button:active { transform: none; } }
+
+/* ---------- Notes and tags ---------- */
+.callout { padding: 16px; border-radius: var(--r-panel); background: var(--accent-wash); line-height: 1.6; }
+.callout.is-plain { background: var(--surface-2); }
+.tag { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 8px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; }
+.tag.is-on { background: var(--accent-wash); color: var(--accent-ink); }
 
 /* ---------- Assistant bits: context chips and suggested questions (hub dialog, lesson Ask tab) ---------- */
 .ctx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-.ctx-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; }
+.ctx-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; }
 .sugg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .sugg { width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--bg); text-align: left; font-size: var(--t-small); transition: transform var(--dur-press) var(--ease-out); }
 .sugg:active { transform: scale(0.98); }

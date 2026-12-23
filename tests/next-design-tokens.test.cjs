@@ -3,7 +3,7 @@
 // starts to use the old stylesheet. Today's uses are counted in tools/design-tokens-baseline.json and only go down.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scan, audit, compare, readBaseline } = require("../tools/design-tokens.cjs");
+const { scan, shapeProblems, audit, compare, readBaseline } = require("../tools/design-tokens.cjs");
 const { RAISED } = require("../tools/baseline-guard.cjs");
 
 const kinds = (name, source) => scan(name, source).map((h) => h.kind).sort();
@@ -26,10 +26,11 @@ test("AC-TOKENS-2: each way around the tokens is counted, and token uses are not
     ["@media (max-width: 559px) { .a { font-size: 13px } }", ["font-size"]],
     [".a { font-family: Inter, sans-serif; }", ["font-family"]],
     [".a { border-radius: 9px; }", ["radius"]],
+    [".a { border-radius: 999px; }", ["radius"]],
     [".a { transition: opacity 200ms var(--ease-out); }", ["motion"]],
     [".a { transition: all var(--dur-ui); }", ["motion"]],
     [".a { text-transform: uppercase; }", ["uppercase"]],
-    [".a { color: var(--text); font-size: var(--t-small); border-radius: 999px; transition: transform var(--dur-ui) var(--ease-out); }", []],
+    [".a { color: var(--text); font-size: var(--t-small); border-radius: var(--r-pill); transition: transform var(--dur-ui) var(--ease-out); }", []],
     ["/* #fff */ .a { background: url(#fff); }", []],
   ];
   for (const [css, expected] of cases) assert.deepEqual(kinds("next/new.css", css), expected, css);
@@ -51,4 +52,24 @@ test("AC-BASELINE-1: a pull request can't raise a baseline to get green", () => 
   assert.deepEqual(lint(JSON.stringify({ eslint: {} }), base), []);
   assert.deepEqual(known("# note\nt.old\nt.new", "t.old"), ["t.new"]);
   assert.deepEqual(known("", "t.old"), []);
+});
+
+test("AC-SHAPE-1: no tightened letters, no corner above 12px, and only listed buttons and tracks are pills", () => {
+  const { shapes, unusedPills } = audit();
+  assert.deepEqual(shapes, [], "DESIGN.md, Type and Shapes. These rules have no baseline");
+  assert.deepEqual(unusedPills, [], "Listed in tools/design-tokens.cjs but no longer a pill. Take it off the list");
+});
+
+test("AC-SHAPE-2: each shape rule catches what it names and passes what is allowed", () => {
+  const caught = (css, name = "next/new.css") => shapeProblems(name, css).length;
+  for (const css of [
+    ".a { letter-spacing: -0.02em; }", ".a { letter-spacing: -.5px }", ".a { border-radius: 16px; }", ".a { border-radius: 1rem; }",
+    ".a { border-top-left-radius: 13px; }", ".a { border-radius: 999px; }", ".a { border-radius: var(--r-pill); }", ".a { --r-mine: 20px; }",
+  ]) assert.equal(caught(css), 1, css);
+  for (const css of [".a { letter-spacing: 0.02em; }", ".a { border-radius: 12px; }", ".a { border-radius: 50%; }", ".a { border-radius: var(--r-panel) 4px; }", "/* 999px */ .a { margin: -1px; }"]) {
+    assert.equal(caught(css), 0, css);
+  }
+  assert.equal(caught(".btn { border-radius: var(--r-pill); }", "next/shell.css"), 0);
+  assert.equal(caught(".btn, .tag { border-radius: var(--r-pill); }", "next/shell.css"), 1, "every selector in the rule must be listed");
+  assert.equal(caught('<p style="letter-spacing:-0.03em">x</p><style>.a { border-radius: 20px; }</style>', "next/new.html"), 2);
 });

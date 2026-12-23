@@ -1,7 +1,7 @@
 /* viz/figkit.css: the lesson figure kit (scorecard, ladder, budget), drawn by viz/figkit.js. Shell tokens only, so light and dark both follow. Only transform and opacity animate. */
 .fk { margin: 0; display: grid; gap: 12px; }
 .fk-parts { display: flex; gap: 6px; }
-.fk-part { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--surface-2); color: var(--text-muted);
+.fk-part { min-height: 32px; padding: 0 12px; border-radius: var(--r-ctl); border: 0; background: var(--surface-2); color: var(--text-muted);
   font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
 .fk-part[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .fk-part:active { transform: scale(0.97); }
@@ -35,7 +35,7 @@ html.js .fk [data-at]:not([data-on]) { opacity: 0; transform: translateY(6px); p
 .fk-axis { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 6px 0; }
 .fk-axis-n { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--surface-2); font-size: 11px; color: var(--text-muted); }
 .fk-axis[data-now] .fk-axis-n { background: var(--accent); color: var(--on-accent); }
-.fk-cell { display: flex; align-items: flex-start; gap: 5px; padding: 6px 6px; font-size: 12px; line-height: 1.3; border-radius: 8px; background: var(--surface-1);
+.fk-cell { display: flex; align-items: flex-start; gap: 5px; padding: 6px 6px; font-size: 12px; line-height: 1.3; border-radius: var(--r-ctl); background: var(--surface-1);
   box-shadow: inset 0 0 0 1px var(--hairline); }
 .fk-cell[data-now] { background: var(--accent-wash); box-shadow: none; }
 html.js .fk-cell[data-out][data-on] { opacity: 0.42; }
@@ -92,7 +92,7 @@ html.js .fk-cand[data-out] { opacity: 0.55; }
 .fk-rung[data-now] .fk-try[data-k="4"] { background: var(--healthy); color: var(--bg); }
 
 .fk-ends { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
-.fk-end { margin: 0; padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.35; color: var(--text-muted); background: var(--surface-2); }
+.fk-end { margin: 0; padding: 8px 10px; border-radius: var(--r-ctl); font-size: 12px; line-height: 1.35; color: var(--text-muted); background: var(--surface-2); }
 .fk-end b { display: block; color: var(--text); font-size: 13px; }
 .fk-end.ok b { color: var(--healthy); }
 .fk-end.fb b { color: var(--degraded); }
@@ -132,7 +132,7 @@ html.js .fk .fk-line[data-at] { opacity: 1; transform: none; pointer-events: aut
 .fk-budget { gap: 10px; }
 .fk-brow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; }
 .fk-blabel { font-size: 12.5px; font-weight: 650; line-height: 1.25; }
-.fk-bwin { position: relative; height: 34px; border-radius: 9px; background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--control-line); overflow: hidden; }
+.fk-bwin { position: relative; height: 34px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--control-line); overflow: hidden; }
 .fk-bin { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--text); opacity: 0.82; transform-origin: left; }
 .fk-brow[data-now] .fk-bwin { box-shadow: inset 0 0 0 2px var(--accent); }
 .fk-btext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; font-size: 11.5px; line-height: 1.2; }
