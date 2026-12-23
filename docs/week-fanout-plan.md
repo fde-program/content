@@ -203,7 +203,7 @@ not conflict with Core 30:
 |--------|--------|-----------------|
 | Reading rate | **150 wpm** | Core-30 label calculation |
 | Required reading / day | **≤1,800 words**; `round(words / 150)` minutes | required-path content and visible Core-30 label |
-| Lesson sections / reading | count and order vary by objective; orient first, teach to the objective, practice with visible feedback | learner-first guidance in `DESIGN.md` |
+| Lesson sections / reading | count and order vary by objective; orient first, teach to the objective, practice with visible feedback | the Layout section of `docs/archive/dispatch-board-design.md` |
 | Supporting diagram | contextual and optional; include one only where relationships benefit from it, and keep shared hooks working when used | shared `diagram.js` + `scrolly.js` |
 | Interactive | required interaction is included in the Core-30 total; deferred extras may remain `.ix-future` placeholders | Core-30 label and template v2 |
 | Comprehension check | practice (not graded), with the actual question count in the Core-30 label | `quiz.js` modal |
