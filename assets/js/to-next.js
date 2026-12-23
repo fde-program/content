@@ -1,19 +1,14 @@
-/* to-next.js: sends learners from a current-site page to its redesigned page under next/.
+/* to-next.js: sends anyone who opens an old page to the page under next/ that replaced it.
    Usage, first thing in <head>: <script src=".../to-next.js" data-to="next/w01d1.html"></script>
-   Stays on the current page when:
-   - the address has ?classic (anyone can keep using the current page),
-   - the visitor came from a new page (next/ links to live widgets that only the current lessons have),
-   - the visitor is signed in as a trainer (trainers keep the current site and can open next/ from its links). */
+   The old pages stay in the repo because next/tools/ builds lessons from them, and because Weeks 6 to 10 exist
+   nowhere else yet. A week with no page under next/ goes to its place on the home page: data-to="next/index.html#week-6".
+   To see an old page itself, add ?classic to its address or open the file from disk. */
 (function () {
   "use strict";
   var me = document.currentScript;
   var to = me && me.getAttribute("data-to");
-  if (!to || !/^[a-z0-9./_-]+\.html$/i.test(to) || /^\/|:/.test(to)) return;   // relative page paths only
-  try {
-    if (/[?&]classic\b/.test(location.search)) return;
-    if (/\/next\//.test(document.referrer || "")) return;
-    var idt = JSON.parse(localStorage.getItem("fde_identity") || "null");
-    if (idt && idt.role === "trainer") return;
-  } catch (e) { return; }
-  location.replace(to + (location.hash || ""));
+  if (!to || !/^[a-z0-9./_-]+\.html(#[a-z0-9-]+)?$/i.test(to) || /^\//.test(to)) return;   // relative page paths only
+  if (location.protocol === "file:" || /[?&]classic\b/.test(location.search)) return;
+  var at = to.split("#");
+  location.replace(at[0] + location.search + (at[1] ? "#" + at[1] : location.hash));
 })();
