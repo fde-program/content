@@ -363,3 +363,13 @@ test("AC-MKW-5 on the Model key page, See example code opens the window on the e
   assert.ok(dlg);
   assert.equal(dlg.querySelector('[data-view="code"]').hidden, false);
 });
+
+test("AC-MKPHONE-1 the page's cards may shrink to a phone and the .env lines wrap, in the window and on the page", () => {
+  const css = read("model-key.css");
+  const decl = (sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, "").split(",").some((s) => s.trim() === sel)).map((m) => m[2]).join(";");
+  for (const s of [".kp", ".kp-grid", ".kp-main", ".kp-side"]) {
+    assert.match(decl(s), /grid-template-columns: minmax\(0, 1fr\)/, s + " doesn't grow to fit its longest line");
+  }
+  assert.match(decl(".kp-env"), /white-space: pre-wrap; overflow-wrap: anywhere/);
+  assert.doesNotMatch(decl(".kp-env"), /overflow-x: auto/, "no sideways scrolling inside the card");
+});
