@@ -58,7 +58,7 @@
     if (f && f.number) bits.push("#" + f.number);
     if (f && f.otherMain) bits.push(plural(f.otherMain, "other PR", "other PRs") + " into main not counted");
     bits.push(plural(dev, "PR", "PRs") + " into dev");
-    return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + " · " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
+    return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + ": " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
   }
 
   /* One learner's final PR for one week as the roster loaded it: { s, w, number } or null if not loaded. */
@@ -309,17 +309,18 @@
   }
 
   /* Week switch on Client work (Charles, Dec 21: "a previous and current week type ordeal. That way I can look
-     back at like the questions that had been generated for them."). Week 1 to this week, newest last; the same
-     segmented control as the news page (next/news.css .nw-weeks). The backend serves any week 1 to 10
+     back at like the questions that had been generated for them."). Week 1 to this week, newest last, on the
+     shared switch. The backend serves any week 1 to 10
      (fde-backend src/final-pr.js weekParam), so a past week shows its stored PR, files and Monday questions. */
   function weeksHTML(week, cur) {
     var last = Math.min(10, Math.max(cur || 0, week || 0));
     if (last < 2) return "";
     var h = "";
     for (var w = 1; w <= last; w++) {
-      h += '<button type="button" data-fp-wk="' + w + '" aria-pressed="' + (w === week) + '">Week ' + w + (w === cur ? " · this week" : "") + "</button>";
+      h += '<button type="button" data-fp-wk="' + w + '" aria-pressed="' + (w === week) + '">Week ' + w + (w === cur ? ", this week" : "") + "</button>";
     }
-    return '<div class="fp-weeks" role="group" aria-label="Week to review">' + h + "</div>";
+    // The shared switch for up to 4 weeks; more than that is the shared row of tabs (next/shell.css).
+    return '<div class="fp-weeks ' + (last > 4 ? "tabrow" : "switcher") + '" role="group" aria-label="Week to review">' + h + "</div>";
   }
   function blockHTML(d, cur, l) {
     var pr = d.pr;
@@ -538,7 +539,7 @@
     var view = "changes", model = null;
     pane.textContent = "";
     var bar = doc.createElement("div"); bar.className = "fv-bar";
-    var seg = doc.createElement("span"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
+    var seg = doc.createElement("span"); seg.className = "switcher seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
     var bCh = doc.createElement("button"), bWh = doc.createElement("button");
     [[bCh, "Changes", "changes"], [bWh, "Whole file", "whole"]].forEach(function (p) {
       p[0].type = "button"; p[0].textContent = p[1]; p[0].setAttribute("aria-pressed", String(p[2] === view)); p[0].setAttribute("data-v", p[2]); seg.appendChild(p[0]);

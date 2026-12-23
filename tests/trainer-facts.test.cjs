@@ -75,7 +75,7 @@ const btns = (root, re) => root.querySelectorAll('button').filter((b) => re.test
 test('FACTS-1 page: a Working assumptions tab after AI with a count, its panel, script and stylesheet', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
   assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'facts', 'admin']);
-  assert.match(PAGE, /id="tab-facts"[^>]*><span class="wa-long">Working assumptions<\/span><span class="wa-short" aria-hidden="true">Assumptions<\/span> <span class="num tab-n" id="tab-facts-n"><\/span>/);
+  assert.match(PAGE, /id="tab-facts"[^>]*>Working assumptions <span class="num tab-n" id="tab-facts-n"><\/span>/);
   assert.match(PAGE, /id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden/);
   assert.match(PAGE, /<script src="\.\.\/assets\/js\/trainer-facts\.js"><\/script>/);
   assert.match(PAGE, /<link rel="stylesheet" href="trainer-facts\.css">/);

@@ -1,0 +1,16 @@
+midway: gone: 2 3 Day Week | added: none | saved data same: true | tour keys same: true | errors: 0
+no data: gone: 1 1 Day Week doneExample mainExample requestsExample | added: Example Example Example done main requests | saved data same: true | tour keys same: true | errors: 0
+signed out: gone: 3 4 Day Week doneExample mainExample requestsExample | added: Example Example Example done main requests | saved data same: true | tour keys same: true | errors: 0
+load failed: gone: 2 3 Day Week doneExample mainExample requestsExample | added: Example Example Example done main requests | saved data same: true | tour keys same: true | errors: 0
+section ids gone: none
+320 light {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+320 dark {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+390 light {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+390 dark {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+768 light {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+768 dark {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+1440 light {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+1440 dark {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+1920 light {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+1920 dark {"scroll":0,"table":0,"short":[],"tiny":[]} #3 Week 3 retr solid
+Change cloud by keyboard opens: Your profile  Your cloud  Pick the cloud you'll bu

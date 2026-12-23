@@ -1,0 +1,41 @@
+loads 450 failed 0 page errors 0 sideways scroll 0 tight 0
+past
+  div.kp-grid  <- model-key
+  div.kp-main  <- model-key
+  section.kp-card  <- model-key
+  h2  <- model-key
+  p  <- model-key
+  p.kp-err  <- model-key
+  div.kp-side  <- model-key
+  section.kp-card.kp-envcard  <- model-key
+  div.kp-envhead  <- model-key
+  pre.kp-env  <- model-key
+  p.kp-fine  <- model-key
+  p.kp-more  <- model-key
+clip
+  span  <- alt-research-example client-lead estimating-delivery
+  b  <- client-lead
+  div.nw-th  <- news
+  span.peek-cap  <- w01d3 w01d4 w02d1 w02d2 +8
+  div.oa-stage  <- w03d1 w03d4 w03d5
+round
+
+pill
+  button.btn.btn-outline  <- ai-interview coding-prep model-key shell +1
+  button.ask-fab  <- ai-interview alt-research-example alt-research atlas +29
+  button.search-btn  <- ai-interview alt-research-example alt-research atlas +41
+  a.btn.btn-outline  <- alt-research client-delivery
+  button.btn.btn-quiet  <- client-delivery index model-key persona-communications +8
+  button.btn.btn-primary  <- client-lead coding-prep persona-communications shell +7
+  button.cl-barbtn  <- client-lead
+  a.btn.btn-primary  <- index w01d1 w01d2 w01d3 +22
+  a.btn.btn-quiet  <- index progress
+  button.nw-ask.btn  <- news
+  button.nw-askbox  <- news
+  button.fb-open  <- shell
+  span.mode-track  <- w01d1 w01d2 w01d3 w01d4 +11
+  span.dv-play  <- w01d1 w01d2 w01d3 w01d4 +11
+  button.dv-fab  <- w01d1 w01d2 w01d3 w01d4 +11
+low
+  span.in 1.12  <- w01d4
+  span.in 1.08  <- w01d4

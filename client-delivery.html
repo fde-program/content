@@ -11,7 +11,7 @@
 <script>
 (function () {
   var l = window.location;
-  l.replace("next/client-lead.html" + (l.search || "") + (l.hash || "#requirements"));
+  l.replace("next/client-lead.html" + (l.search || "") + (l.hash || "#requirements").replace(/^#(packet|main)$/, "#requirements"));
 })();
 </script>
 <noscript><meta http-equiv="refresh" content="0; url=next/client-lead.html#requirements"></noscript>

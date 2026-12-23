@@ -184,7 +184,7 @@
     var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
     if (wk < 1) return '<span class="muted">Due Friday</span>';
     var st = workState(prs, wk, cur);
-    return '<span class="wst" data-s="' + st.s + '">W' + wk + " · " + esc(st.w) + "</span>";
+    return '<span class="wst" data-s="' + st.s + '">W' + wk + ": " + esc(st.w) + "</span>";
   }
   function prMap(prog) {
     var m = {};
@@ -213,11 +213,11 @@
       // its review on Client work (files, viewer, Monday questions) so no tab is a dead end.
       var FP = root.FDETrainerFinalPR, fw = FP && FP.weekState ? FP.weekState(l.id, w.week, prog.week) : null;
       var prLine = fw ? '<span class="wst" data-s="' + esc(fw.s) + '">' + esc(fw.w) + "</span>" + (fw.number ? " #" + fw.number : "") :
-        (w.pr ? prLink(w.pr) + " · " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>");
+        (w.pr ? prLink(w.pr) + ", " + esc(PR_WORD[w.pr.state] ? PR_WORD[w.pr.state][1] : w.pr.state) : '<span class="dk-muted">None read from their fork' + (cur ? " yet. Due Friday." : ".") + "</span>");
       var body = "<h4>Pull request into main</h4><p>" + prLine + (FP ? ' <button type="button" class="linkish" data-go-pr="' + w.week + '">Review the PR</button>' : "") + "</p>" +
-        "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done · " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
+        "<h4>Tickets</h4><p>" + (t.total ? t.done + " of " + t.total + " done: " + plural(t.byKind.task || 0, "task", "tasks") + ", " + plural(t.byKind.requirement || 0, "requirement", "requirements") + ", " + plural(t.byKind.user_story || 0, "user story", "user stories") : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
         "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
-        "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? " · about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
+        "<h4>AI use</h4><p>" + plural(ai.n || 0, "request", "requests") + (ai.usd ? ", about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
       return '<details class="wk"' + (cur ? " open" : "") + '><summary><b>Week ' + w.week + "</b>" + iv +
         '<span class="wk-s">' + ic("scope") + (t.total ? '<b class="num">' + t.done + "/" + t.total + "</b> tickets" : '<span class="dk-muted">No tickets</span>') + "</span>" +
         '<span class="wk-s">' + ic("spark") + '<b class="num">' + (ai.n || 0) + "</b> AI</span>" +
@@ -281,11 +281,11 @@
     if (!S.el) return;
     if (!S.cohort || !validCohort(S.cohort)) S.cohort = defaultCohort();
     var c = cohortRec(), sch = sched(), all = S.cohort === ALL;
-    /* Direction D's head (d/trainer.html .tr-head): today as the kicker, the page title, then the cohort and actions.
+    /* The shared work-page head (next/shell.css .page-head.is-work): the title, today under it, then the cohort and actions.
        The select gains "All cohorts" (and UAT when someone is in no cohort): trainer-additions.html section 8. */
     var opt = function (v, w) { return '<option value="' + esc(v) + '"' + (v === S.cohort ? " selected" : "") + ">" + esc(w) + "</option>"; };
-    var head = '<div class="dk-head"><div><p class="dk-sub" id="dk-today">' + esc(fmt(S.today, true)) +
-      (all ? " · All cohorts" : S.cohort === UAT ? " · UAT" : c && sch ? " · " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) : "") + '</p><h1 class="dk-h" id="dk-title">Trainer desk</h1></div>' +
+    var head = '<div class="page-head is-work"><div><h1 id="dk-title">Trainer desk</h1><p class="page-sub" id="dk-today">' + esc(fmt(S.today, true)) + "." +
+      (all ? " All cohorts." : S.cohort === UAT ? " UAT logins." : c && sch ? " " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) + "." : "") + "</p></div>" +
       '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' + opt(ALL, "All cohorts") +
         S.cohorts.map(function (x) { return opt(x.slug, x.label || x.slug); }).join("") + (hasUat() ? opt(UAT, "UAT") : "") + "</select></div>" : "") +
       // Dates and Announce act on one cohort, so they show once one is picked.
@@ -303,14 +303,18 @@
     S.el.innerHTML = head + boardHTML(groups()[0], "");
     bind();
   }
+  // An empty board says why: still loading, couldn't load, or no learners.
+  function noneHTML(words) {
+    return '<p class="tr-msg">' + (S.load === "loading" ? "Loading learners…" : S.load === "error" ? "Learners couldn’t be loaded. Reload the page to try again." : words) + "</p>";
+  }
   /* All cohorts: one board per cohort with dates; each marks who needs you on its own circles. */
   function allHTML() {
     var gs = groups().filter(function (g) { return g.ls.length; });
-    if (!gs.length) return '<p class="tr-msg">No learners in your cohorts yet.</p>';
+    if (!gs.length) return noneHTML("No learners in your cohorts yet.");
     return gs.map(function (g, i) {
       var name = esc(g.c.label || g.c.slug);
       if (!g.sch) return '<p class="tr-msg"><b>' + name + "</b> has no start date yet. Pick it above to set one.</p>";
-      return boardHTML(g, String(i + 1), name + (g.t ? " · " + esc(dayName(Math.max(1, g.t))) : ""));
+      return boardHTML(g, String(i + 1), name + (g.t ? ", " + esc(dayName(Math.max(1, g.t))) : ""));
     }).join("");
   }
 
@@ -318,7 +322,7 @@
   // a past cohort and open anyone's details. No pace colours without dates.
   function undatedHTML() {
     var ls = cohortLearners();
-    if (!ls.length) return '<p class="tr-msg">No learners in this cohort yet.</p>';
+    if (!ls.length) return noneHTML("No learners in this cohort yet.");
     return '<h3 class="dk-h3" id="dk-undated-h">Learners</h3><div class="dk-stack dk-undated" role="group" aria-labelledby="dk-undated-h">' + ls.map(function (l) {
       var nm = String(l.name || "").trim().split(/\s+/);
       return '<button type="button" class="dk-lc" data-tone="none" data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + '">' +
@@ -351,20 +355,20 @@
 
   function boardHTML(g, key, title) {
     var ls = g.ls, sch = g.sch, t = g.t, hid = "dk-board-h" + (key ? "-" + key : "");
-    if (!ls.length) return '<p class="tr-msg">No learners in this cohort yet.</p>';
+    if (!ls.length) return noneHTML("No learners in this cohort yet.");
     if (!t) return '<p class="tr-msg">' + (title ? "<b>" + title + "</b> starts " : "This cohort starts ") + esc(fmt(sch[0], true)) + ".</p>";
     var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
     var hol = ((g.c && g.c.holidays) || []);
     var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
     var needs = ls.map(function (l) { return needOf(l, sch, t); }).filter(Boolean), urgent = needs.some(function (n) { return n.urgent; });
-    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? " · " + title : "") +
-      (needs.length ? ' <span class="dk-need-n" data-need="' + (urgent ? "urgent" : "soon") + '">· ' + needs.length + (needs.length === 1 ? " needs" : " need") + " you</span>" : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
+    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? ": " + title : "") +
+      (needs.length ? ' <span class="dk-need-n" data-need="' + (urgent ? "urgent" : "soon") + '">' + needs.length + (needs.length === 1 ? " needs" : " need") + " you</span>" : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
     // Weeks 1 and 2: everyone in this column has no day finished yet, so it is a plain column, not "behind".
     var early = weeks[0] === 1;
     if (below.length) h += '<div class="dk-col ' + (early ? "dk-none" : "dk-below") + '"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh">' +
       (early ? "<b>No day finished</b><span>Opened or not</span>" : "<b>Over a week behind</b><span>Before " + shortDay(lo) + "</span>") + "</div></div>";
     weeks.forEach(function (wn) {
-      h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? " · this week" : wn < w ? " · last week" : " · next week") + '</div><div class="dk-days">';
+      h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? ", this week" : wn < w ? ", last week" : ", next week") + '</div><div class="dk-days">';
       for (var d = (wn - 1) * 5 + 1; d <= wn * 5; d++) {
         var prev = d > 1 ? sch[d - 2] : null;
         if (prev) hol.filter(function (x) { return x > prev && x < sch[d - 1] && parse(x).getDay() % 6 !== 0; }).forEach(function (x) {
@@ -401,7 +405,7 @@
     var p = pace(l, sch, t), r = [], ld = leadOf(l.id);
     if (ld.escalations.length) {
       var e = ld.escalations.slice().sort(function (a, b) { return (TL().urgent(b.reason) ? 1 : 0) - (TL().urgent(a.reason) ? 1 : 0); })[0];
-      r.push({ k: "esc", icon: "flag", tone: TL().urgent(e.reason) ? "fault" : "degraded", t: TL().reasonWord(e.reason), d: "Client lead, week " + String(e.week) + (ld.escalations.length > 1 ? " · " + ld.escalations.length + " open" : ""), focus: { escalation: e.esc_id } });
+      r.push({ k: "esc", icon: "flag", tone: TL().urgent(e.reason) ? "fault" : "degraded", t: TL().reasonWord(e.reason), d: "Client lead, week " + String(e.week) + (ld.escalations.length > 1 ? ", " + ld.escalations.length + " open" : ""), focus: { escalation: e.esc_id } });
     }
     // Second line names the furthest day opened when the overview has it (days-opened-draft.html, section 2).
     var ow = l.daysOpened == null ? "" : openedWords(l);
@@ -497,7 +501,7 @@
     return fs.map(function (x) {
       var repo = String(x.repo || ""), link = REPO_RE.test(repo) ? '<a href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener noreferrer">' + esc(repo) + "</a>" : esc(repo);
       var pulls = Array.isArray(x.pulls) ? x.pulls : [];
-      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + " · " : "") + link + "</p>";
+      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + ": " : "") + link + "</p>";
       if (!x.readable) return h + '<p class="dk-muted">' + esc(FORK_WHY[x.reason] || FORK_WHY.github_unavailable) + "</p></div>";
       h += '<p class="dk-muted">Forked from the brownfield project. Only they push here; the original stays locked.</p>' +
         '<dl class="dk-cw-stats"><div><dt>Commits ahead of the original</dt><dd>' + (Number(x.aheadBy) || 0) + "</dd></div><div><dt>Open pull requests</dt><dd>" + pulls.length + "</dd></div></dl>";
@@ -508,7 +512,7 @@
     }).join("");
   }
   /* The learner panel follows the mockup's drill-down, d/trainer.js drawLearner (fde-program/site-redesign-d):
-     .ld with .ld-head (name, "cohort · pace · last active", close), .tabs, then .ld-blk blocks.
+     .ld with .ld-head (name, "cohort, pace, last active", close), the shared .tabrow, then .ld-blk blocks.
      Tabs per d/learner-panel-draft.html: Overview, Client work, AI use, Mock interviews, Designs, Access.
      Mock interviews and Designs show the mockup's empty state (weekly scores aren't stored yet);
      Nudge and One-on-one need services the backend doesn't serve yet, so they stay unbuilt.
@@ -592,7 +596,7 @@
   function reportHTML(rep, l, note) {
     var w = rep && !rep.fail ? reportWeek(rep, l) : 0, at = rep && rep.generatedAt ? new Date(rep.generatedAt) : null;
     var made = at && !isNaN(at) ? at.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
-    var h = '<div class="wl-top"><h3>Weekly report' + (w ? " · Week " + w : "") + "</h3>" + (made ? '<span class="muted" style="font-size:var(--t-label)">Made ' + esc(made) + "</span>" : "") + "</div>";
+    var h = '<div class="wl-top"><h3>Weekly report' + (w ? ", week " + w : "") + "</h3>" + (made ? '<span class="muted" style="font-size:var(--t-label)">Made ' + esc(made) + "</span>" : "") + "</div>";
     var list = function (a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string" && x.trim(); }) : []; };
     if (rep === undefined) h += '<p class="dk-muted">Loading their latest report…</p>';
     else if (rep && rep.fail) h += '<p class="dk-muted">' + esc(rep.fail) + "</p>";
@@ -600,7 +604,7 @@
     else {
       var wp = list(rep.weakPoints), ai = list(rep.actionItems);
       h += "<h4>Summary</h4><p>" + esc(rep.summary || "—") + "</p>" +
-        "<h4>Weak points</h4><p>" + (wp.length ? wp.map(esc).join(" · ") : "None.") + "</p>" +
+        "<h4>Weak points</h4><p>" + (wp.length ? wp.map(esc).join(", ") : "None.") + "</p>" +
         "<h4>Action items</h4>" + (ai.length ? "<ul>" + ai.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>None.</p>");
     }
     return h + '<div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" data-rep-gen>Make a new report</button></div>' +
@@ -672,9 +676,9 @@
     var scores = '<div class="ld-blk"><h3>Scores so far</h3><dl class="dk-facts"><div><dt>Days finished</dt><dd>' + (l.daysCompleted == null ? "n/a" : esc(l.daysCompleted)) + "</dd></div>" +
       "<div><dt>This week’s mock interview</dt><dd>" + (l.weeklyInterviewDone ? "Done" : "Not yet") + "</dd></div>" +
       "<div><dt>Mock interview best</dt><dd>" + score(l.interviewBest) + "</dd></div><div><dt>Pair work best</dt><dd>" + score(l.collabBest) +
-      "</dd></div><div><dt>System design best</dt><dd>" + score(l.sdBest) + (l.sdMastered ? " · mastered" : "") + "</dd></div>" +
+      "</dd></div><div><dt>System design best</dt><dd>" + score(l.sdBest) + (l.sdMastered ? ", mastered" : "") + "</dd></div>" +
       "<div><dt>Privacy notice</dt><dd>" + esc(privacyWord(l)) + "</dd></div></dl>" +
-      '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(" · ") : '<span class="dk-muted">None open</span>') + "</p></div>";
+      '<h3 class="mt">Weak spots</h3><p>' + ((l.weakConcepts && l.weakConcepts.length) ? l.weakConcepts.slice(0, 6).map(esc).join(", ") : '<span class="dk-muted">None open</span>') + "</p></div>";
     // learner-panel-draft.html, Overview: Sections, then the Weekly report under it; Week by week beside them.
     var rep = '<div class="ld-blk rep" id="dk-rep">' + reportHTML(undefined, l) + "</div>";
     // The reason behind the circle's mark, first thing in Quick view, so a tap on a phone shows it too.
@@ -700,8 +704,8 @@
     // Mock interviews and Designs: the mockup's empty state; only best scores are stored so far.
     var ivTab = '<p class="empty">None yet. One mock interview a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Quick view.</p>';
     var sdTab = '<p class="empty">None yet. One design a week is expected.</p><p class="dk-muted">Only their best score is kept so far. It’s under Scores so far on Quick view.</p>';
-    var sub = acc.only ? esc(cohortWord(l.cohort)) + " · " + esc(l.role || "") :
-      esc(cohortWord(l.cohort)) + (p ? ' · <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + " · last active " + esc(lastWord(l.lastActive).toLowerCase());
+    var sub = acc.only ? esc(cohortWord(l.cohort)) + ", " + esc(l.role || "") :
+      esc(cohortWord(l.cohort)) + (p ? ' <span class="tr-pace" data-tone="' + p.tone + '">' + esc(p.w) + "</span>" : "") + ' <span class="ld-last">Last active ' + esc(lastWord(l.lastActive).toLowerCase()) + "</span>";
     return '<div class="ld"><div class="ld-head"><div><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + sub + '</p></div>' +
       '<div class="ld-acts"><button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
       '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
@@ -741,6 +745,8 @@
     var lsch = schedFor(l.cohort), t = lsch ? todayDay(lsch) : 0, p = lsch && t && !l._loginOnly ? pace(l, lsch, t) : null;
     var d = dialog("dk-learner", "dk-l-h"), acc = accessFor(l);
     d.innerHTML = learnerHTML(l, p, tab || tabFor(focus), !!TL(), acc);
+    // The row of tabs is the shared one (next/shell.css .tabrow).
+    d.querySelector(".ld > .tabs").classList.add("tabrow");
     d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
     var snapsLoaded = false, finalLoaded = false;
     var goWeek = 0;
@@ -819,7 +825,7 @@
     if (!list.length) { msg.textContent = "No saved points yet. One is taken each day they have progress."; return; }
     msg.textContent = (res.data.name || l.name) + " has " + plural(Number(res.data.daysCompleted) || 0, "day", "days") + " done now.";
     ul.innerHTML = list.map(function (sn) {
-      return "<li><span>" + esc(snapLabel(sn)) + " · " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
+      return "<li><span>" + esc(snapLabel(sn)) + ", " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
         '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back</button></li>';
     }).join("");
     ul.querySelectorAll("[data-snap]").forEach(function (b) {
@@ -1062,6 +1068,7 @@
       if (data.cohorts) S.cohorts = data.cohorts;
       if ("counts" in data) S.counts = data.counts || null;
       if (data.today && ISO.test(data.today)) S.today = data.today;
+      if (data.load) S.load = data.load;
       render();
       openPending();
       refreshLead(false);

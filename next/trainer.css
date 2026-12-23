@@ -25,34 +25,22 @@ body[data-page="trainer"] {
 /* ---- trainer page (reuses site design language) ---- */
 
 
-.tr-form { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
 .tr-field { display:flex; flex-direction:column; gap:5px; }
 .tr-field label { font-size:11px; font-weight:700; color:var(--ink-soft); }
 .tr-field input, .tr-field select { font:inherit; font-size:15px; padding:9px 11px; border:1.5px solid var(--line); border-radius:var(--r-ctl); background:var(--surface); color:var(--ink); min-width:200px; }
 .tr-field input:focus, .tr-field select:focus { outline:none; border-color:var(--accent); }
-.rep-learner-field { flex:1 1 240px; min-width:0; max-width:100%; }
-#rep-name { width:100%; min-width:0; max-width:100%; }
 
-.tr-result { display:none; margin-top:16px; border:1px solid var(--accent-line); background:var(--accent-soft); border-radius:var(--r-panel); padding:14px 16px; }
-.tr-result .lbl { font-size:12px; font-weight:700; color:var(--accent-ink); }
-.tr-result .code { font-family:var(--mono); font-size:21px; font-weight:700; color:var(--ink); margin:6px 0 4px; user-select:all; }
-.tr-result .hint { font-size:13px; color:var(--ink-soft); margin:0; }
-.tr-result .copy { margin-top:8px; }
 
 .tr-err { color:var(--bad-ink); font-size:14px; margin-top:10px; min-height:1em; }
 .tr-msg { color:var(--ink-soft); font-size:14px; }
 
-table.tr-list { width:100%; border-collapse:collapse; font-size:14.5px; }
-table.tr-list td.who { font-weight:650; }
 .tr-pill { display:inline-block; font-size:11px; font-weight:700; border-radius:var(--r-ctl); padding:2px 9px; }
 .tr-pill.role { background:var(--info-soft); color:var(--info); }
-.tr-pill.builtin { background:var(--code-bg); color:var(--ink-soft); }
 .tr-reset { font:inherit; font-size:13px; cursor:pointer; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); border-radius:var(--r-ctl); padding:5px 11px; margin-right:6px; }
 .tr-reset:hover { filter:brightness(.97); }
 .tr-revoke { font:inherit; font-size:13px; cursor:pointer; border:1px solid var(--bad-line); background:var(--bad-soft); color:var(--bad-ink); border-radius:var(--r-ctl); padding:5px 11px; }
 .tr-revoke:hover { background:var(--bad-soft); }
 .tr-revoke[disabled] { opacity:.4; cursor:not-allowed; }
-.tr-tabs { display:flex; gap:4px; margin:0 0 20px; border-bottom:1px solid var(--line); }
 .tr-tabpanel[hidden] { display:none; }
 .tr-sub { font-size:13.5px; color:var(--ink-soft); margin:-4px 0 12px; }
 
@@ -61,45 +49,16 @@ table.tr-list td.who { font-weight:650; }
 .tr-denied p { color:var(--ink-soft); font-size:16px; }
 
 /* ---- reports: overview table + per-learner viewer ---- */
-.tr-wide { max-width:1000px; }
-table.tr-ov { width:100%; border-collapse:collapse; font-size:14px; }
-table.tr-ov td.who { font-weight:650; white-space:nowrap; }
-table.tr-ov td.num { font-variant-numeric:tabular-nums; }
-.ov-weak { color:var(--ink-soft); font-size:13px; }
 .ov-na { color:var(--dim); }
-.tr-pill.mastered { background:var(--good-soft); color:var(--good-ink); }
-.tr-pill.notmastered { background:var(--warn-soft); color:var(--warn-ink); }
-.rep-pick { min-width:0; display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-bottom:8px; }
-.rep-body { margin-top:16px; }
-.rep-meta { font-size:12px; color:var(--ink-soft); margin:0 0 12px; }
-.rep-sec { margin:0 0 14px; }
-.rep-sec h3 { font-size:12px; color:var(--ink-soft); margin:0 0 5px; }
-.rep-sec p { margin:0; font-size:15px; line-height:1.5; }
-.rep-sec ul { margin:4px 0 0; padding-left:20px; font-size:15px; line-height:1.5; }
-.rep-empty { color:var(--ink-soft); font-size:14px; }
-.tr-hold { position:relative; overflow:hidden; font:inherit; font-size:14px; font-weight:600; cursor:pointer; border:1px solid var(--bad-line); background:var(--bad-soft); color:var(--bad-ink); border-radius:var(--r-ctl); padding:9px 16px; touch-action:none; user-select:none; }
-.tr-hold[disabled] { opacity:.45; cursor:not-allowed; }
-.tr-hold .fill { position:absolute; inset:0; transform-origin:left; transform:scaleX(0); background:var(--bad-line); opacity:.35; pointer-events:none; }
-.tr-hold.holding .fill { transform:scaleX(1); transition:transform 10s linear; }
-.tr-hold span { position:relative; }
-.tr-phrase { font-family:var(--mono, ui-monospace, monospace); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:1px 6px; }
-.tr-snaps { list-style:none; margin:10px 0 0; padding:0; }
-.tr-snaps li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:14px; }
-.tr-audit { font-size:13px; max-height:320px; overflow:auto; margin-top:10px; }
-.tr-audit div { padding:5px 0; border-top:1px solid var(--line); }
-@media (prefers-reduced-motion: reduce) { .tr-hold.holding .fill { transition:none; } }
 
 /* ---------- 3. the mockup's look on the live markup ---------- */
 .tr-app { padding-bottom: 48px; }
 .tr-denied { max-width: 520px; margin: 80px auto; text-align: center; }
 
-/* head: kicker (today), h1, then cohort, Holidays, Announce on the right (d/trainer.html .tr-head) */
-.dk-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; padding-block: 28px 18px; margin: 0; }
-.dk-head h1 { font-size: var(--t-headline); line-height: 1.05; margin: 4px 0 0; text-wrap: balance; }
-.dk-head .dk-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+/* head: the shared .page-head.is-work (next/shell.css), then cohort, Dates and Announce */
+.tr-desk .page-head { padding-bottom: 20px; }
 .dk-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .dk-tools .tr-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (max-width: 479px) { .dk-head { padding-block: 20px 14px; } }
 
 /* controls (d/trainer.css) */
 body[data-page="trainer"] select, body[data-page="trainer"] input[type="text"], body[data-page="trainer"] input[type="date"], body[data-page="trainer"] input:not([type]), body[data-page="trainer"] textarea {
@@ -109,37 +68,37 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .tr-field label, .lc-label { font-size: var(--t-label); text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text-muted); }
 .tr-field input, .tr-field select { min-width: 0; }
 .btn.secondary { background: transparent; color: var(--text); border-color: var(--control-line); }
-.btn-sm { min-height: 36px; padding: 0 14px; font-size: var(--t-small); }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: var(--t-small); }
 
 /* sections strip and pace map (d/trainer.css .sp, .board, .lc) */
 .dk-sp-bar { height: 6px; border-radius: 3px; background: var(--surface-3); }
-.dk-bd-scroll { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px; }
-.dk-bd { gap: 10px; min-height: 0; }
+.dk-bd-scroll { background: var(--surface-1); border: 0; border-radius: var(--r-panel); padding: 14px; }
+.dk-bd { gap: 8px; min-height: 0; width: auto; min-width: min-content; }
 .dk-week { border-left: 0; gap: 6px; }
 .dk-wl { font-size: var(--t-label); text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-muted); padding: 0; }
+.dk-week { flex: 1 1 auto; }
 .dk-days { gap: 4px; background: var(--surface-2); border-radius: var(--r-ctl); padding: 4px; }
-.dk-col { border-left: 0; gap: 6px; padding: 6px; border-radius: var(--r-ctl); min-height: 200px; }
+.dk-col { flex: 1 1 90px; width: auto; min-width: 90px; border-left: 0; gap: 6px; padding: 6px 4px; border-radius: var(--r-ctl); min-height: 200px; }
 .dk-col.is-today { background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--accent); }
-.dk-col.is-future .dk-dh { opacity: 0.6; }
 .dk-below { align-self: end; background: color-mix(in srgb, var(--fault) 8%, var(--surface-2)); border-right: 0; border-radius: var(--r-ctl); }
 .dk-hol { background: repeating-linear-gradient(135deg, var(--surface-3) 0 6px, transparent 6px 12px); }
 .dk-hol-t { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); background: var(--surface-2); padding: 2px 8px; border-radius: var(--r-ctl); }
 .dk-stack { padding: 0; }
 .dk-dh { font-size: var(--t-label); padding-top: 6px; border-top: 1px solid var(--hairline); }
-.dk-lc { border: 2px solid var(--hairline); background: var(--surface-1); color: var(--text); line-height: 1.05; transition: transform var(--dur-press) var(--ease-out); }
+.dk-lc { width: 64px; height: 64px; border: 2px solid var(--hairline); background: var(--surface-1); color: var(--text); line-height: 1.05; transition: transform var(--dur-press) var(--ease-out); }
 .dk-lc:active { transform: scale(0.94); }
 .dk-lc[data-tone="healthy"] { border-color: var(--healthy); }
 .dk-lc[data-tone="degraded"] { border-color: var(--degraded); background: color-mix(in srgb, var(--degraded) 10%, var(--surface-1)); }
 .dk-lc[data-tone="fault"] { border: 2px dashed var(--fault); }
-.dk-lc-n { font-size: 11.5px; }
-.dk-lc-i { font-size: 11px; color: var(--text-muted); font-weight: 600; }
-.dk-lc-p b, .dk-pip { width: 13px; height: 13px; border-radius: 4px; font-size: 8.5px; border: 0; background: var(--surface-2); color: var(--text-muted); font-weight: 700; box-shadow: 0 0 0 1.5px var(--surface-1); }
+.dk-lc-n { font-size: var(--t-label); max-width: 56px; }
+.dk-lc-i { font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
+.dk-lc-p b, .dk-pip { width: 18px; height: 18px; border-radius: 4px; font-size: var(--t-label); border: 0; background: var(--surface-2); color: var(--text-muted); font-weight: 700; box-shadow: 0 0 0 1.5px var(--surface-1); }
 .dk-lc-p b.on, .dk-pip { background: var(--text); color: var(--bg); }
 .dk-foot { margin-top: 12px; font-size: var(--t-label); color: var(--text-muted); }
 .dk-legend i { width: 10px; height: 10px; }
 /* days opened (fde-program site-redesign-d/d/days-opened-draft.html): "+N" tab = days opened past the last one finished;
    a plain first column for "no day finished" in Weeks 1-2 */
-.dk-lc-x, .dk-lg-x { min-width: 20px; height: 17px; padding: 0 4px; border-radius: var(--r-ctl); display: inline-grid; place-items: center; font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-1); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
+.dk-lc-x, .dk-lg-x { min-width: 24px; height: 20px; padding: 0 4px; border-radius: var(--r-ctl); display: inline-grid; place-items: center; font-size: var(--t-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-1); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
 .dk-lc-x { position: absolute; top: -6px; left: -7px; box-shadow: inset 0 0 0 1.5px var(--text-muted), 0 0 0 2px var(--surface-2); }
 .dk-lg-x { background: transparent; }
 .dk-none { align-self: end; background: var(--surface-2); border-right: 0; border-radius: var(--r-ctl); }
@@ -149,7 +108,7 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
    the count sits beside the board title and the reason opens Quick view */
 .dk-lc[data-need] { --nd: var(--degraded); }
 .dk-lc[data-need="urgent"] { --nd: var(--fault); }
-.dk-lc-nd { position: absolute; top: -6px; right: -7px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; line-height: 1; color: #fff; background: var(--nd); box-shadow: 0 0 0 2px var(--surface-2); }
+.dk-lc-nd { position: absolute; top: -6px; right: -7px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-label); font-weight: 800; line-height: 1; color: var(--surface-1); background: var(--nd); box-shadow: 0 0 0 2px var(--surface-2); }
 .dk-need-n { font-weight: 600; color: var(--degraded); }
 .dk-need-n[data-need="urgent"] { color: var(--fault); }
 .dk-tipbox { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: var(--r-ctl); background: var(--text); color: var(--bg); font-size: var(--t-label); line-height: 1.35; pointer-events: none; box-shadow: var(--shadow-2, 0 2px 8px rgba(0,0,0,.18)); }
@@ -158,33 +117,22 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .ld-need .dk-ic { flex: none; margin-top: 2px; color: var(--degraded); }
 .ld-need[data-need="urgent"] .dk-ic { color: var(--fault); }
 .dk-later { font-size: var(--t-small); gap: 4px 20px; margin-top: 12px; }
-.dk-link { color: var(--text); font-size: var(--t-small); text-decoration-color: var(--control-line); min-height: 36px; }
+.dk-link { color: var(--text); font-size: var(--t-small); text-decoration-color: var(--control-line); min-height: 44px; }
 
-/* tabs (d/trainer.css .tabs): underline in text colour, not orange */
-.tr-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); margin: 28px 0 20px; overflow-x: auto; }
-.tr-tab { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--t-small); font-weight: 600; min-height: 44px; padding: 0 14px; position: relative; white-space: nowrap; cursor: pointer; }
-.tr-tab[aria-selected="true"] { color: var(--text); }
-.tr-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px; }
-.tr-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* tabs: the shared .tabrow (next/shell.css); the desk only sets the space around it */
+.tr-tabs { margin: 28px 0 20px; }
 
 /* cards and tables (d/trainer.css .card, .rt) */
 .tr-card { min-width: 0; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 18px; margin: 0 0 16px; box-shadow: none; }
 .tr-card h2 { font-size: var(--t-title); margin: 0 0 12px; }
 .tr-card h3 { font-size: var(--t-small) !important; }
 .tr-sub { font-size: var(--t-small); color: var(--text-muted); margin: 0 0 12px; }
-.tr-msg, .rep-empty { color: var(--text-muted); font-size: var(--t-small); }
+.tr-msg { color: var(--text-muted); font-size: var(--t-small); }
 .tr-err { color: var(--fault); font-size: var(--t-small); }
-table.tr-list, table.tr-ov { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-table.tr-list th, table.tr-list td, table.tr-ov th, table.tr-ov td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); border-bottom: 0; vertical-align: middle; }
-table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .tr-pill { font-size: var(--t-label); font-weight: 600; padding: 2px 8px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text-muted); }
 .tr-pill.role { background: var(--surface-2); color: var(--text); }
-.tr-reset { font: inherit; font-size: var(--t-label); min-height: 34px; border: 1px solid var(--control-line); background: transparent; color: var(--text); border-radius: var(--r-pill); padding: 0 12px; }
-.tr-revoke { font: inherit; font-size: var(--t-label); min-height: 34px; border: 1px solid color-mix(in srgb, var(--fault) 55%, transparent); background: transparent; color: var(--fault); border-radius: var(--r-pill); padding: 0 12px; }
-.tr-result { border: 1px solid var(--hairline); background: var(--surface-2); border-radius: var(--r-ctl); }
-.tr-result .lbl { text-transform: none; letter-spacing: 0; color: var(--text-muted); font-weight: 600; font-size: var(--t-label); }
-.tr-hold { border-radius: var(--r-pill); border: 1px solid var(--fault); background: transparent; color: var(--fault); font-size: var(--t-small); font-weight: 650; min-height: 44px; padding: 0 18px; }
-.tr-hold .fill { background: color-mix(in srgb, var(--fault) 22%, transparent); opacity: 1; }
+.tr-reset { font: inherit; font-size: var(--t-label); min-height: 44px; border: 1px solid var(--control-line); background: transparent; color: var(--text); border-radius: var(--r-pill); padding: 0 12px; }
+.tr-revoke { font: inherit; font-size: var(--t-label); min-height: 44px; border: 1px solid color-mix(in srgb, var(--fault) 55%, transparent); background: transparent; color: var(--fault); border-radius: var(--r-pill); padding: 0 12px; }
 
 /* dialogs (d/trainer.css .dlg) */
 .dk-dlg { border: 0; border-radius: var(--r-card); background: var(--bg); color: var(--text); box-shadow: var(--shadow-sheet); }
@@ -192,12 +140,10 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-dlg-in { padding: 20px; }
 .dk-dlg h2 { font-size: var(--t-title); }
 .dk-blk { background: var(--surface-1); border: 1px solid var(--hairline); }
-.dk-tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
 .dk-hd-d[aria-pressed="true"] { background: repeating-linear-gradient(135deg, var(--surface-3) 0 6px, var(--surface-2) 6px 12px); border-color: var(--text); }
 @media (max-width: 639px) { .dk-dlg.dk-wide { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
 
 /* ---- Mockup script parity (d/trainer.js): roster chips, section ticks, pace, learner sections, their repo ---- */
-.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .dk-ticks { display: inline-grid; grid-template-columns: repeat(var(--n, 10), 6px); gap: 2px; align-items: end; height: 16px; vertical-align: middle; }
 .dk-ticks i { height: 10px; background: var(--surface-3); border-radius: 1px; }
 .dk-ticks i.wk { margin-right: 3px; }
@@ -215,7 +161,6 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .tr-pace[data-tone="healthy"] { color: var(--healthy); }
 .tr-pace[data-tone="degraded"] { color: var(--degraded); }
 .tr-pace[data-tone="fault"] { color: var(--fault); }
-.tr-ov th[scope="row"] { font-weight: 400; text-align: left; }
 .dk-ld-sp { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr 3rem; gap: 10px; align-items: center; font-size: var(--t-small); padding: 4px 0; }
 .dk-ld-sp > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 /* learner panel, Sections: the current section day by day */
@@ -223,7 +168,7 @@ table.tr-list thead th, table.tr-ov thead th { border-top: 0; font-size: var(--t
 .dk-dg-wk { display: grid; grid-template-columns: 4.5rem repeat(5, minmax(0, 44px)); gap: 6px; align-items: center; font-size: var(--t-label); }
 .dk-dg-wk > span:first-child { color: var(--text-muted); font-weight: 600; }
 .dk-dc { height: 40px; border-radius: var(--r-ctl); display: grid; place-items: center; align-content: center; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--text-muted); }
-.dk-dc small { font-size: 11px; font-weight: 500; }
+.dk-dc small { font-size: var(--t-label); font-weight: 500; }
 .dk-dc[data-s="part"] { color: var(--text); background: linear-gradient(to top, color-mix(in srgb, var(--text-muted) 30%, var(--surface-2)) calc(var(--p, 0) * 100%), var(--surface-2) 0); }
 .dk-dc[data-s="done"] { background: var(--text); color: var(--bg); }
 .dk-dc[data-s="open"] { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
@@ -246,7 +191,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .btn.danger { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 55%, transparent); } /* [8] */
 .sub-h { font-size: var(--t-small); font-weight: 650; margin: 0 0 10px; color: var(--text); }   /* [9] */
 .empty { color: var(--text-muted); padding: 24px 12px; margin: 0; }                              /* [10] */
-.card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; } /* [49] */
+.card { background: var(--surface-1); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; } /* [49] */
 .cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; } /* [50] */
 .cards2 .card { margin-bottom: 16px; }
 .fl { display: grid; gap: 6px; font-size: var(--t-label); color: var(--text-muted); }          /* [52] */
@@ -258,15 +203,12 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .code-out { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 12px; font-size: var(--t-small); margin: 12px 0 0; } /* [59] */
 .code-out p { margin: 0 0 8px; }
 .dk-code { font-family: var(--font-mono); font-size: var(--t-body); user-select: all; }
-.privacy { font-size: var(--t-label); color: var(--text-muted); margin: 18px 0 0; }               /* [61] */
+.privacy { font-size: var(--t-label); color: var(--text-muted); margin: 16px 0; }               /* [61] */
 .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }                         /* [323] */
 
 /* Roster tools and table [84-96] */
 .rtools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.sortl { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-label); color: var(--text-muted); }
-.sortl select { min-height: 36px; }
-.rt-side { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: var(--t-label); }
 /* Filter section and logins buttons (roster-cleanup draft 4, canvas Main.dc.html:18-20, 40-43) */
 .rtools-r { display: flex; flex-wrap: wrap; gap: 8px; }
 .filt { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 0 14px; }
@@ -280,7 +222,8 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .lg-dlg .dk-dlg-top { margin-bottom: 12px; }
 .lg-dlg .dlg-acts { margin-top: 16px; }
 .lg-dlg h3.mt { margin-top: 20px; }
-.tbl-wrap { overflow-x: auto; border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); margin-bottom: 16px; }
+.card .tbl-wrap, .dk-dlg .tbl-wrap { margin-bottom: 12px; border-radius: 0; background: none; }
+.tbl-wrap { position: relative; overflow-x: auto; border-radius: var(--r-panel); background: var(--surface-1); margin-bottom: 16px; }
 .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 .rt th, .rt td { text-align: left; padding: 10px 12px; border-top: 1px solid var(--hairline); vertical-align: middle; white-space: nowrap; }
 .rt thead th { border-top: 0; font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
@@ -293,18 +236,22 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 }
 .rt tbody th { font-weight: 600; }
 .rt input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--text); }
-.rname { color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; text-align: left; } /* a wrapped name on a phone lines up under the left-aligned header */
+.rname { position: relative; color: var(--text); text-decoration: none; font-size: var(--t-small); font-weight: 650; min-height: 0; display: block; text-align: left; } /* a wrapped name on a phone lines up under the left-aligned header */
 .rco { display: block; font-size: var(--t-label); color: var(--text-muted); font-weight: 400; }
-.rt .linkish { min-height: 0; }
+/* A name or link in a table keeps the row's height; its press area is 44px tall. */
+.rt .linkish { position: relative; min-height: 0; }
+.rt .linkish::after { content: ""; position: absolute; inset: 50% -8px auto; height: 44px; transform: translateY(-50%); }
 
 /* Admin [130-142, 254] */
 .tc { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.tc label { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; font-size: var(--t-small); }
+.tc label { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; font-size: var(--t-small); }
 .tc input { width: 18px; height: 18px; accent-color: var(--text); }
-.danger-card { border-color: color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
+.danger-card { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
 #bk-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 #bk-step code { font-family: var(--font-mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
 .hold { position: relative; overflow: hidden; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--fault); background: transparent; color: var(--fault); font-weight: 650; font-size: var(--t-small); touch-action: none; user-select: none; }
+/* Nothing draws .tr-hold now. It stays until the shared pill list in tools/design-tokens.cjs drops it (AC-SHAPE-1). */
+.tr-hold { border-radius: var(--r-pill); }
 .hold:disabled { border-color: var(--hairline); color: var(--text-muted); cursor: not-allowed; }
 .hold .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--fault) 22%, transparent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); pointer-events: none; }
 .hold.holding .fill { transform: scaleX(1); transition: transform 10s linear; }
@@ -318,7 +265,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
    stay put; only the open tab's panel scrolls, and its scrollbar space is kept so the width never shifts. */
 .dk-dlg.dk-full { width: min(1600px, calc(100vw - 48px)); height: calc(100dvh - 48px); max-height: calc(100dvh - 48px); padding: 0; overflow: hidden; }
 .dk-dlg.dk-full .ld { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding-bottom: 12px; }
-.dk-dlg.dk-full .ld-head, .dk-dlg.dk-full .ld > .tabs, .dk-dlg.dk-full .ld > .privacy { flex: none; }
+.dk-dlg.dk-full .ld-head, .dk-dlg.dk-full .ld > .tabrow, .dk-dlg.dk-full .ld > .privacy { flex: none; }
 .dk-dlg.dk-full .ld > [role="tabpanel"] { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .dk-dlg.dk-full .ld > [role="tabpanel"][hidden] { display: none; }
 .dk-dlg.dk-full .ld > .privacy { margin-top: 10px; }
@@ -332,17 +279,15 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .ld-head h2 { margin: 0 0 2px; font-size: var(--t-title); }
 .ld-head .dk-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
 .ld-acts { display: flex; gap: 6px; align-items: center; }
-.ld .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--hairline); margin: 14px 0 12px; overflow-x: auto; }
-.ld .tabs button { border: 0; background: none; color: var(--text-muted); font: inherit; font-size: var(--t-small); font-weight: 600; min-height: 44px; padding: 0 14px; position: relative; white-space: nowrap; cursor: pointer; }
-.ld .tabs button[aria-selected="true"] { color: var(--text); }
-.ld .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--text); border-radius: 2px; }
-.ld .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-@media (max-width: 639px) { .ld .tabs { flex-wrap: wrap; overflow-x: visible; } } /* every tab shows on a phone; none is cut off, after the base .ld .tabs rule so it wins */
+.ld > .tabrow { margin: 14px 0 12px; }
+.ld-head .tr-pace, .ld-last { margin-left: 12px; }
+/* The panel keeps one size, so its tabs take two columns on a phone instead of one tall list. */
+@media (max-width: 559px) { .ld .tabrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ld-last { display: block; margin-left: 0; } }
 /* The pop-up's heading takes focus only so a screen reader starts there; it is not a control, so no ring,
    whether the pop-up opened from a roster name or a board circle. */
 .dk-dlg h2[tabindex="-1"]:focus { outline: none; }
 .ld-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
-.ld-blk { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
+.ld-blk { background: var(--surface-1); border-radius: var(--r-panel); padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
 .ld-blk h3 { font-size: var(--t-small); margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
 .ld-blk h3.mt { margin-top: 16px; }
 .ld-blk p { font-size: var(--t-small); }
@@ -376,7 +321,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 /* 6. The desk additions approved on Dec 7: fde-program/site-redesign-d/d/trainer-additions.html (sections 1-8)
       and d/learner-panel-draft.html. Mockup rules they reuse from d/trainer.css (line numbers in brackets),
       then the drafts' own inline <style> rules. */
-.note { font-size: var(--t-small); color: var(--text-muted); border-left: 2px solid var(--hairline); padding-left: 10px; } /* [60] */
+.note { padding: 12px 16px; border-radius: var(--r-panel); background: var(--surface-2); color: var(--text-muted); font-size: var(--t-small); } /* [60] */
 .sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }                 /* [176] */
 .sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }                  /* [177] */
 .wst[data-on="on"] { color: var(--healthy); }                                                                                  /* [316] */
@@ -397,6 +342,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .site-meter { display: grid; gap: 6px; margin: 4px 0 14px; max-width: 420px; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
 .kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
+.wl-top + .kv { margin-top: 12px; }
 .kv dt { font-size: var(--t-label); color: var(--text-muted); }
 .kv dd { margin: 2px 0 0; font-weight: 650; }
 .rep h4, .tl-lead h4 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
@@ -405,7 +351,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 /* learner-panel-draft.html <style> */
 .meter { display: grid; gap: 6px; margin: 4px 0 12px; }
 .meter b { font-size: 22px; }
-.ld-blk.danger { border-color: color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
+.ld-blk.danger { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 40%, var(--hairline)); }
 .ld-blk.danger h3 { color: var(--fault); }
 .btn-danger { color: var(--fault); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 50%, transparent); }
 .btn-danger:disabled { color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--hairline); }
@@ -418,7 +364,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tl-lead .tl-line { overflow-wrap: anywhere; }
 .tl-lead .tl-pause { align-items: center; justify-content: space-between; margin: 0 0 4px; }
 .tl-lead .tl-pause-w { margin: 0; font-size: var(--t-small); }
-.tl-lead .tl-more summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+.tl-lead .tl-more summary { cursor: pointer; font-size: var(--t-small); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .tl-lead .tl-more[open] { display: grid; gap: 8px; }
 .tl-lead .tl-check { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); }
 .tl-lead .tl-crit { margin: 0; padding-left: 18px; font-size: var(--t-label); color: var(--text-muted); }
@@ -454,3 +400,20 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tries li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
 .tries li:first-child { border-top: 0; padding-top: 0; }
 .tries-n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+.du .muted, .du .dk-muted, #cloud-count, .du-pick { font-size: var(--t-small); }
+#cloud-count { margin: 0 0 12px; }
+/* Notes inside a card are one size, with room before the list or button that follows. */
+.card > .muted, .card > .hint { margin: 0 0 12px; font-size: var(--t-small); }
+.card [data-alert-who], .ld-blk > p + .lst, .ld-blk > p + .btn { margin-bottom: 12px; }
+.ld-blk > p + .lst, .ld-blk > p + .btn { margin-top: 12px; }
+/* A long pace word wraps on a phone, so the column is never cut in the middle of it. */
+@media (max-width: 559px) { .rt .tr-pace { white-space: normal; min-width: 7rem; max-width: 9rem; } }
+/* The key card (next/model-key.js) keeps to the desk's column on a phone. */
+.ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
+/* A day's date stays on one line. */
+.dk-dh { padding-inline: 0; }
+.dk-col:not(.dk-below) .dk-dh span { white-space: nowrap; }
+/* Links and file names that stand alone get a full press area. */
+.fp8 .fr-name { min-height: 44px; }
+.dk-repo-n a, .tl-lead .dk-repo a { display: inline-flex; align-items: center; min-height: 44px; }

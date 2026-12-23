@@ -1,127 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="shell.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Client delivery | FDE program</title>
-<meta name="description" content="The weekly client ask for the FDE program's two brownfield projects: what the client sent, what they handed over, and what to deliver.">
-<meta name="fde-shell" content="next">
-<meta name="fde-root" content="../">
-<link rel="stylesheet" href="learner.css">
-<link rel="stylesheet" href="viz/stepdiagram.css">
-<link rel="stylesheet" href="client-delivery.css">
+<!-- Retired page. It only forwards to the client section's Requirements tab, keeping the address's ?query, so an
+     old week link (?w=2) opens that week there. client-delivery-data.js stays: the lesson builders, the client
+     section and qc-export.js read it. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("client-lead.html" + (l.search || "") + (l.hash || "#requirements").replace(/^#(packet|main)$/, "#requirements"));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=client-lead.html#requirements"></noscript>
+<link rel="canonical" href="client-lead.html">
 </head>
-<body data-page="client-delivery" data-ask-context="guide-client">
-<a class="skip" href="#main">Skip to the client packet</a>
-<header class="topbar material">
-  <div class="wrap topbar-in">
-    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
-      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="brand-text">FDE program</span>
-    </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="index.html">Curriculum</a>
-      <a href="index.html#resources" data-nav="resources">Resources</a>
-      <a href="client-delivery.html" aria-current="page">Client</a>
-      <a href="news.html" data-nav="news">News</a>
-    </nav>
-    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
-  </div>
-</header>
-
-<main class="wrap cd" id="main" tabindex="-1">
-  <section class="cd-hero" aria-labelledby="cd-h">
-    <p class="kick">Two brownfield projects, one client ask a week</p>
-    <h1 id="cd-h">Client delivery</h1>
-    <p>Per-week client material for the two brownfield projects. Each week the client sends you a casual ask.
-    The real FDE win is reading the artifacts, surfacing the latent problem hiding under the ask, then shipping
-    one small, focused increment. Problem identification first, solutioning second.</p>
-    <div class="cd-note">
-      <p class="cd-signedout"><b>Log in with your code</b> to see your project's material. The client message, handover artifacts,
-      questions to dig into, and known problems are visible to everyone.</p>
-      <p class="cd-trainer">You're in <b>trainer view</b>. The hidden problems and facilitator notes for each week are in the trainer guide, kept outside this public site. Don't lecture learners; steer with questions.</p>
-    </div>
-  </section>
-
-  <section class="cd-packet" id="packet" aria-label="This week's client packet" data-curriculum-surface>
-    <div class="cd-projects" id="cd-projects" role="tablist" aria-label="Project"></div>
-    <div class="cd-panel" id="cd-panel" role="tabpanel">
-      <div class="cd-weeks" id="cd-weeks" role="group" aria-label="Week"></div>
-      <article class="cd-week" id="cd-week"></article>
-    </div>
-    <noscript><p class="cd-foot-note">The client packets need JavaScript to show.</p></noscript>
-  </section>
-
-  <section class="cd-arc" aria-labelledby="arc-h" data-curriculum-surface>
-    <p class="kick">Current ten-week cohort direction · local simulation delivered</p>
-    <h2 id="arc-h">How the client-work arc runs</h2>
-    <p class="cd-lede">The packets above are the two active engagements for <span data-client-name>the current client</span>:
-    one shared storyline in which each learner modernizes the Juniper Vale Mutual Loss Desk system solo, and a team of
-    2–3 then inherits that evidence as the Morrowfield Payment Control platform engagement. Domain facts stay grounded
-    in each project's verified baseline; every client, person, and record is fictional.</p>
-    <p><a class="btn btn-outline" href="persona-communications.html">Open the local persona communications simulation</a></p>
-
-    <ul class="cd-arc-grid">
-      <li>
-        <p class="cd-k">Project 1 · Weeks 1–5 · solo</p>
-        <h3>Legacy modernization</h3>
-        <p>Each learner works the Juniper Vale Mutual Loss Desk brownfield alone: a fictional US property &amp;
-        casualty insurer's claims intake, policy evidence, and audit estate. Discovery, findings, and focused
-        increments, in the ask-per-week rhythm of the Weeks 1–5 packets above.</p>
-      </li>
-      <li>
-        <p class="cd-k">Project 2 · Weeks 6–10 · team of 2–3</p>
-        <h3>Platform engagement</h3>
-        <p>Morrowfield Payment Control, a fictional US payments services firm, inherits the Project 1 evidence.
-        Teams of 2–3 developers carry it to delivery across the Weeks 6–10 packets above: event flow, platform work,
-        reliability, hardening, and the final showcase and handoff.</p>
-      </li>
-    </ul>
-
-    <div class="cd-fig">
-      <div class="sd-host" id="cd-arc"></div>
-      <div class="cd-fig-ctl" id="cd-arc-ctl" hidden>
-        <button type="button" class="btn btn-quiet" id="cd-arc-back">Back</button>
-        <span class="cd-fig-pos num" id="cd-arc-pos"></span>
-        <button type="button" class="btn btn-quiet" id="cd-arc-next">Walk through it</button>
-      </div>
-    </div>
-
-    <ul class="cd-list">
-      <li><b>One shared truth:</b> both projects tell one client storyline. Personas, constraints, and artifacts
-      stay consistent across the handover, with negotiable asks separated from hard constraints.</li>
-      <li><b>Cloud choice:</b> AWS, GCP, or both, chosen once at the top of the curriculum; the material expects
-      most learners to focus on a single cloud.</li>
-      <li><b>Communication:</b> the client lead answers in chat right away, and email replies arrive 5 to 30 minutes
-      later, slowest for the first one of the day, so send tickets early. In Week 1 the lead is your only contact and gives your tickets a first read;
-      stakeholders review tickets from Week 2.</li>
-    </ul>
-  </section>
+<body>
+<main>
+  <p>This page has moved. <a href="client-lead.html#requirements">Open this week's client ask</a>.</p>
 </main>
-
-<p class="sr-only" role="status" aria-live="polite" id="live"></p>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program. Client delivery: problem identification first, solutioning second.</p></div>
-</footer>
-
-<script src="data.js"></script>
-<script src="pages.js"></script>
-<script src="shell.js"></script>
-<script src="../assets/js/roster.js"></script>
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/progress.js"></script>
-<script src="../assets/js/usage-notice.js"></script>
-<script src="learner.js"></script>
-<script src="open-weeks.js"></script>
-<script src="viz/stepdiagram.js"></script>
-<script src="client-delivery-data.js"></script>
-<script src="client-delivery.js"></script>
-<script src="brownfield-setup.js"></script>
 </body>
 </html>
