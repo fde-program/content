@@ -132,9 +132,7 @@
       "color": 1
     },
     "next/progress.css": {
-      "font-size": 3,
-      "radius": 2,
-      "color": 1
+      "radius": 2
     },
     "next/progress.html": {
       "color": 1
