@@ -1,6 +1,6 @@
 /* demos.css: the in-reading demos (demos.js). Shell tokens only, so both themes follow. */
 .demo { margin: 20px 0; padding: 16px 18px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); }
-.demo-k { margin: 0 0 12px; font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-ink); }
+.demo-k { margin: 0 0 12px; font-size: var(--t-label); font-weight: 600; color: var(--accent-ink); }
 .demo-k span { margin-left: 8px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .demo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .demo-row label { font-weight: 600; }

@@ -77,7 +77,7 @@
         const chunks = strat === 0 ? splitFixed(doc, size, ov) : splitRecursive(doc, size, ov);
         box.innerHTML = chunks.map((c, i) =>
           `<div class="rag-chunk rag-c${i % 6}">` +
-          `<span class="rag-chunk-h">chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
+          `<span class="rag-chunk-h">Chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
           `<div>${esc(c)}</div></div>`).join("");
         // what overlap costs: characters stored more than once.
         const stored = chunks.reduce((s, c) => s + c.length, 0);

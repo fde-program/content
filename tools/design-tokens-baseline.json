@@ -3,7 +3,6 @@
     "assets/css/trainer-desk.css": {
       "font-size": 44,
       "radius": 11,
-      "uppercase": 1,
       "color": 63,
       "motion": 2
     },
@@ -17,7 +16,6 @@
       "color": 1
     },
     "next/ask.css": {
-      "uppercase": 1,
       "font-size": 1,
       "radius": 1
     },
@@ -62,7 +60,6 @@
       "color": 1
     },
     "next/demos.css": {
-      "uppercase": 1,
       "motion": 2,
       "font-size": 2
     },
@@ -94,8 +91,7 @@
       "motion": 8,
       "radius": 12,
       "font-size": 42,
-      "color": 3,
-      "uppercase": 2
+      "color": 3
     },
     "next/lesson.js": {
       "inline-style": 3
@@ -109,7 +105,6 @@
       "color": 1
     },
     "next/news.css": {
-      "uppercase": 5,
       "font-size": 10,
       "radius": 1
     },
@@ -186,7 +181,6 @@
     },
     "next/trainer.css": {
       "font-size": 31,
-      "uppercase": 3,
       "radius": 20,
       "motion": 3,
       "color": 2
@@ -204,14 +198,12 @@
       "motion": 8
     },
     "next/viz/rag.css": {
-      "uppercase": 4,
       "motion": 2
     },
     "next/viz/rag.js": {
       "inline-style": 4
     },
     "next/viz/stepdiagram.css": {
-      "uppercase": 1,
       "font-size": 3,
       "motion": 2
     },
@@ -238,7 +230,6 @@
     "next/viz/walkthrough.css": {
       "motion": 5,
       "radius": 1,
-      "uppercase": 1,
       "font-size": 1
     },
     "next/window3d.js": {
