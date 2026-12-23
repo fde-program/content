@@ -1,0 +1,335 @@
+<!-- Week 1 Day 4 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="token-optimization,output-guardrails,hallucination-grounding">
+<main>
+<div class="lede">
+<h1>What it costs, and who catches a mistake</h1>
+<div class="meta"><span>Week 1, Day 4</span><span class="core30-meta" data-core-words="1054">About 32 min in all, 9.5 of it reading</span></div>
+<p class="summary">Work out what a feature costs before the client asks, send less without losing what matters, check every answer in ordinary code, and hand the doubtful ones to a person.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>A cost you can defend, and checks between the model and your client. About 5 hours of building, build day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>Your tool reads an email and gives back tidy fields. Two questions decide whether a client keeps it: what does it cost, and what happens when it’s wrong? Today you answer both with numbers and code.</p>
+<p>The examples use these made-up Pellingbrook records. The short name under each id is how the text reminds you which one it is. In an id, E is an event, M an email and D a dish.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>PB-E-118</strong><br>the library supper</td><td>A buffet supper for a library’s donors, on a Friday evening. The whole week follows this one booking.</td><td>The booking whose emails get checked today.</td></tr>
+<tr><td><strong>PB-M-198</strong><br>the nut email</td><td>Wednesday’s email. Two donors can’t have nuts of any kind, not even traces.</td><td>It passes every check and still goes to a person.</td></tr>
+<tr><td><strong>PB-M-204</strong><br>the final count</td><td>Thursday’s email. The final count is 88, and could they start at 6:30 instead of 7?</td><td>It gets read correctly, and then wrongly, so you can see what the checks catch.</td></tr>
+<tr><td><strong>PB-D-17</strong><br>the squash dish</td><td>Roast squash with romesco sauce. The sauce is made with almonds.</td><td>A menu question shows how the cache saves money.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>Read the bill</h2>
+<p>You pay per token, one price for what you send and a higher one for what comes back. Every reply tells you both counts:</p>
+<p class="code-cap">Prices for Claude Haiku 5.5 on Amazon Bedrock, checked in December. Look them up again before you quote one.</p>
+<pre data-lang="python">PRICE_IN, PRICE_OUT = 0.11, 0.55   # dollars per million tokens
+
+def cost(usage):
+    return (usage["input_tokens"] * PRICE_IN + usage["output_tokens"] * PRICE_OUT) / 1_000_000
+
+print(f"${cost(reply.usage_metadata):.6f} for one question")</pre>
+<p class="code-cap">Wednesday’s <code>reader</code> gives back only the filled shape, so count around it. A second try gets counted too.</p>
+<pre data-lang="python">from langchain_core.callbacks import get_usage_metadata_callback
+
+def total(used):
+    """Adds up every call made while we were counting."""
+    return {side: sum(u[side] for u in used.usage_metadata.values())
+            for side in ("input_tokens", "output_tokens")}
+
+with get_usage_metadata_callback() as used:
+    found = reader.invoke({"event": "PB-E-118", "email": EMAIL})
+
+print(total(used), f"${cost(total(used)):.6f}")</pre>
+<p>One call costs almost nothing, so multiply. Say Pellingbrook gets 400 emails a day:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What you send with each email</th><th>Cost a day</th><th>Cost in a 22-day month</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What you send with each email">That email and the rules, 3,000 tokens</td><td data-th="Cost a day">$0.18</td><td data-th="Cost in a 22-day month">$3.87</td></tr>
+<tr><td data-th="What you send with each email">Every earlier email on the booking too, 24,000 tokens</td><td data-th="Cost a day">$1.10</td><td data-th="Cost in a 22-day month">$24.20</td></tr>
+</tbody></table>
+</div>
+<p>Both assume 200 tokens back. The second does the same job for six times the price, and 96 percent of it is text the model didn’t need. Input is usually the bigger half when you read a lot and answer briefly.</p>
+<p>Give a client three numbers: the cost of one, the cost of a busy day, and what would make it jump. Then record the cost per feature. “The AI bill doubled” is a mystery until you can say which feature did it.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>Send less, and pay once for what repeats</h2>
+<p>Try these in order. The first two are free:</p>
+<ol>
+<li><strong>Leave it out.</strong> Send the email that matters. Send the last few messages of a chat, with a short summary of the rest.</li>
+<li><strong>Ask for less.</strong> Fields and one quoted line cost less than a paragraph, and are easier to check.</li>
+<li><strong>Cache what repeats.</strong> If every call starts with the same long text, the provider can keep it ready and charge about a tenth for reading it again.</li>
+</ol>
+<p class="code-cap">The menu book is marked to be cached. The counts show whether it worked.</p>
+<pre data-lang="python">def ask_menu(system_text, question):
+    messages = [
+        {"role": "system", "content": [
+            {"type": "text", "text": system_text,
+             "cache_control": {"type": "ephemeral"}},
+        ]},
+        {"role": "user", "content": question},
+    ]
+    reply = model.invoke(messages)
+    details = reply.usage_metadata["input_token_details"]
+    print("read from cache:", details["cache_read"], "| written:", details["cache_creation"])
+    return details["cache_read"]</pre>
+<div class="w3-change" data-spec="{&quot;title&quot;:&quot;A clock at the top of the menu book&quot;,&quot;setup&quot;:&quot;Every menu question sends the same menu book first. Someone adds the time to the top, so the model knows how late it is.&quot;,&quot;who&quot;:&quot;Rosalind&quot;,&quot;query&quot;:&quot;Is there anything with nuts in PB-D-17, the squash dish?&quot;,&quot;aLabel&quot;:&quot;Time first&quot;,&quot;bLabel&quot;:&quot;Time last&quot;,&quot;a&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;system_text = f\&quot;Now: {clock}\\n\&quot; + MENU_BOOK\nask_menu(system_text, question)&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Cache&quot;,&quot;t&quot;:&quot;The first line is new every minute, so nothing after it matches. Read from cache: 0.&quot;,&quot;ok&quot;:false},{&quot;k&quot;:&quot;Bill&quot;,&quot;t&quot;:&quot;Every question pays for the whole menu book, plus a little extra to store it again.&quot;,&quot;ok&quot;:false}]},&quot;b&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;system_text = MENU_BOOK\nask_menu(system_text, f\&quot;{question}\\nNow: {clock}\&quot;)&quot;,&quot;hl&quot;:[1],&quot;trace&quot;:[{&quot;k&quot;:&quot;Cache&quot;,&quot;t&quot;:&quot;The start is the same each time. From the second question on, the menu book is read from cache.&quot;,&quot;ok&quot;:true},{&quot;k&quot;:&quot;Bill&quot;,&quot;t&quot;:&quot;The menu book costs a tenth of the normal price.&quot;,&quot;ok&quot;:true}]},&quot;why&quot;:&quot;&lt;p&gt;A cache matches from the first character and stops at the first difference. Put what never changes first and what changes last. Nothing warns you when it breaks, so look at the number.&lt;/p&gt;&quot;}"></div>
+<p>Caching suits a long, steady start used often: a menu book, a rule book, a list of tools. It does nothing for text under about 512 tokens on this model, and the copy goes stale after a few quiet minutes.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+<summary>Deeper: Does the cache pay for itself? · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Storing text costs a quarter more than sending it once. Reading it back costs a tenth. So for a 10,000-token menu book asked about ten times in a few minutes:</p>
+<ul>
+<li><strong>No cache:</strong> 10 full prices.</li>
+<li><strong>Cached:</strong> 1.25 to store it, then nine reads at 0.1. That’s 2.15 full prices.</li>
+</ul>
+<p>It’s ahead from the second question. If questions come once an hour, the copy has gone each time, and you pay the extra quarter for nothing. Count how often the same start is really used before you turn it on. These rates are Claude Haiku 5.5’s. Other models charge differently for reads.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>Check the answer in ordinary code</h2>
+<p>Yesterday the model gave the exact words behind each change. Now make your code look them up. No model is needed for this:</p>
+<p class="code-cap">Two plain questions: are these words in the email, and is the value one of them, as a whole?</p>
+<pre data-lang="python">import re
+
+def squash(text):
+    return " ".join(text.lower().split())
+
+PART = r"\d+(?:[.,:/-]\d+)*|[^\W\d]+"   # a whole number, such as 88 or 6:30, or a whole word
+
+def parts(text):
+    """Whole numbers and words with spaces around them, so 8 isn't found inside 88."""
+    return f" {' '.join(re.findall(PART, text.lower()))} "
+
+def problems(found, email):
+    """Plain checks on one reading. An empty list means it passed."""
+    wrong = []
+    for change in found.changes:
+        if not change.words.strip() or squash(change.words) not in squash(email):
+            wrong.append("the quoted words aren't in the email")
+        elif change.new_value and parts(change.new_value) not in parts(change.words):
+            wrong.append("the value isn't in the quoted words")
+    return wrong</pre>
+<p>That catches “guests: 120, we are now 120” when the email never said it. It also catches “95” beside the words “final count is 88”, and a dropped digit, “8”. A plain search for “8” would find it inside “88” and let it through. Then give the model one more try with the reason, and stop:</p>
+<p class="code-cap">Two tries at most, then a person reads the email. If the model can’t be reached, it says so.</p>
+<pre data-lang="python">from dataclasses import dataclass, field
+import anthropic
+from langchain_core.exceptions import OutputParserException
+from pydantic import ValidationError
+
+@dataclass
+class Reading:
+    status: str               # "checked", "needs_person" or "unavailable"
+    changes: list = field(default_factory=list)
+    why: str = ""
+
+def read_email(reader, event, email):
+    why = ""
+    for attempt in range(2):
+        try:
+            found = reader.invoke({"event": event + why, "email": email})
+        except anthropic.APIError as error:
+            return Reading("unavailable", why=type(error).__name__)
+        except (OutputParserException, ValidationError):
+            found = None
+        wrong = problems(found, email) if found else ["the answer didn't fit the shape"]
+        if not wrong:
+            if any(c.field == "allergy" for c in found.changes):
+                return Reading("needs_person", found.changes, "it mentions an allergy")
+            if any(not c.new_value for c in found.changes):
+                return Reading("needs_person", found.changes, "a change has no value yet")
+            return Reading("checked", found.changes)
+        why = "\nYour last answer was refused: " + "; ".join(wrong)
+    return Reading("needs_person", why=wrong[0])</pre>
+<p>One retry fixes a slip. If the second answer fails too, the email is probably the hard part, and a tenth try won’t help. The same path handles an answer that was cut off at the length limit, because it doesn’t fit the shape. A change with no value isn’t a mistake to retry. The email didn’t say, so a person asks.</p>
+<p>Know what this check can’t see. It proves the words are there. It doesn’t prove they’re the latest, or that nothing was missed. An email that changes three things and comes back with two passes. Your test cases from Wednesday are what catch that.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>When to hand it to a person</h2>
+<p>PB-M-198, the nut email, passes every check and still goes to a person. That’s a rule in the code, not a line in the prompt: the word “allergy” is one of our fields, so an <code>if</code> can act on it every time.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What happened</th><th>What the tool does</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What happened">Checked, ordinary change</td><td data-th="What the tool does">Shows it with the client’s words. A person clicks to accept.</td></tr>
+<tr><td data-th="What happened">Checked, mentions an allergy</td><td data-th="What the tool does">Sends it to Rosalind, with the email open.</td></tr>
+<tr><td data-th="What happened">Failed twice</td><td data-th="What the tool does">Says it couldn’t read this one, with the email open.</td></tr>
+<tr><td data-th="What happened">Checked, but a value is missing</td><td data-th="What the tool does">Asks a person to call the client. It never fills the gap.</td></tr>
+<tr><td data-th="What happened">Couldn’t reach the model</td><td data-th="What the tool does">Says so. Nothing is marked as read.</td></tr>
+</tbody></table>
+</div>
+<p>Agree this table with the client. They know which mistakes are expensive. Ask “what’s the worst thing a wrong answer could do here?” and the rows write themselves.</p>
+<p>Then watch the row for two failed tries. If one email in ten ends up there, people do the old job plus a new one. If none ever do, check that the checks still run.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="3">
+<summary>Deeper: Guardrails you can buy, and what stays yours · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Cloud providers sell a checking layer that sits around a model. Amazon Bedrock Guardrails is one and Google’s Model Armor is another. They look at what goes in and what comes out.</p>
+<ul>
+<li><strong>Content filters</strong> block hateful, violent or sexual text, and known attack wording, at a strength you choose.</li>
+<li><strong>Denied topics</strong> are subjects you describe in plain words, such as medical advice, that the app must refuse.</li>
+<li><strong>Sensitive information filters</strong> mask or block things like card numbers.</li>
+<li><strong>Grounding checks</strong> score whether an answer is backed by the text you supplied.</li>
+</ul>
+<p>They’re good at what’s wrong everywhere. They don’t know Rosalind’s rules. “Never quote a price” could be a denied topic, but “an allergy always goes to a person” is your code’s job. If an assistant breaks company policy, use both: the bought layer for the general rule, and your own check for the exact one. Then test each with a message that should be stopped and one that shouldn’t.</p>
+</div>
+</details>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 3.1: implement input and output safety controls</h3>
+<p>Task 3.1 covers checks on what goes in and what comes out. Task 4.1 covers cost. Today you built both kinds in code, and the guardrails fold shows what AWS sells. Today also touches task 4.1.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> automated reasoning checks in Amazon Bedrock Guardrails. Read task 3.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 5.2: implementing secure agent behavior and execution</h3>
+<p>Section 5.2 covers keeping an app safe while it runs. Today’s version: check what comes in, check what goes out, and keep your own rules in your own code.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> setting up Model Armor templates and where they sit in Google Cloud. Read section 5.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Which wrong answer would your check let through today?</li><li>What are you sending that you couldn’t defend to the client?</li><li>Who does the extra work when the tool isn’t sure?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Show your client three answers: a good one, a wrong one and an empty one. Which of these should never reach the desk without a person looking first?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;What’s the worst thing a wrong answer could do here?&lt;/li&gt;&lt;li&gt;Who has time to look at the doubtful ones?&lt;/li&gt;&lt;li&gt;How many a day is too many?&lt;/li&gt;&lt;li&gt;What would you want to see beside a wrong answer to spot it quickly?&lt;/li&gt;&lt;li&gt;Could it learn from the corrections? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Add up one real call, one busy day and one month, and write the numbers in your pull request.</li>
+<li>Cut something from what you send, run your test cases again, and note what it saved.</li>
+<li>Check each answer against the record it came from, in plain code.</li>
+<li>Allow one more try, then hand it to a person. Make sure the screen says why.</li>
+<li>Put a record that should be stopped into your test cases, and one that shouldn’t.</li>
+</ol>
+<p>Dana may ask what it costs before you do. Have the busy-day number ready.</p>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Read the path from the model's answer to the screen. Show me every way a wrong answer could get through, with the line that lets it. Then try to break my check: give me three answers that pass it and are still wrong. Last, tell me which text in my prompt changes on every call and sits before text that doesn't.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Work out the cost of one call, a busy day and a month</li>
+<li>Cut what you send, and check that a cache is really being read</li>
+<li>Check a model's answer in ordinary code</li>
+<li>Decide with a client which answers go to a person</li>
+</ul>
+<ul class="deliv-list">
+<li>Three cost numbers, with how you got them.</li>
+<li>A check on every answer before anyone sees it.</li>
+<li>A path to a person after two failed tries.</li>
+<li>Test results after you cut what you send.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "Between the answer and the client",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "Tokens in, tokens out, two prices. Then multiply by a busy day.",
+  "Leave out what isn't needed. Cache the long part that never changes.",
+  "Are the words really there? One more try, then stop.",
+  "Some answers always go to a person, even when they pass.",
+  "Your turn: a check before the screen, and a path to a person."
+ ]
+};
+window.QUIZ = {
+ "id": "w01d4-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A travel agent’s tool sends a 30,000-token policy guide with every question and gets 100 tokens back. The bill is too high. What do you try first?",
+   "options": [
+    "Ask for answers of 50 tokens instead of 100",
+    "Move to a model that writes its answers faster, at the same price",
+    "Send only the part of the guide the question needs",
+    "Limit each agent to ten questions a day"
+   ],
+   "answer": 2,
+   "explain": " Nearly all of the bill is what’s sent. Halving a 100-token answer changes almost nothing."
+  },
+  {
+   "type": "scq",
+   "stem": "You mark a long rule book to be cached, and “read from cache” stays at 0 on every call. What’s the likeliest cause?",
+   "options": [
+    "Something before the rule book changes on each call",
+    "The rule book is so long that the provider won’t store it",
+    "The answers are too short for the cache to notice",
+    "Caching starts working the day after you turn it on"
+   ],
+   "answer": 0,
+   "explain": " A cache matches from the very start. A date, a name or a request id at the top breaks the match for everything after it."
+  },
+  {
+   "type": "scq",
+   "stem": "A repair café’s tool quotes the words behind each answer, and code confirms they’re in the message. Which mistake still gets through?",
+   "options": [
+    "The tool reports a request nobody made, with invented words",
+    "The tool gives a date that isn’t in the words it quotes",
+    "The tool returns a field that isn’t on the list",
+    "The message asks for two things and the tool reports one"
+   ],
+   "answer": 3,
+   "explain": " The check looks at what came back. It can’t see what’s missing. Test cases with known answers can."
+  },
+  {
+   "type": "scq",
+   "stem": "An online pharmacy’s assistant must never suggest a dose. Where should that rule live?",
+   "options": [
+    "In the prompt, written in capital letters so the model takes it seriously",
+    "In code that stops the reply, with the prompt and a bought filter as backup",
+    "In a bought filter alone, since the provider keeps it up to date",
+    "In the staff handbook, so people know not to rely on the reply and check it themselves"
+   ],
+   "answer": 1,
+   "explain": " A prompt makes a rule likely and code makes it happen. Use several layers when a miss could hurt someone."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up bank’s assistant on Amazon Bedrock must never discuss which shares to buy, and every reply must quote the bank’s own fee sheet correctly. Which design covers both?",
+   "options": [
+    "A content filter set to its highest strength for every category",
+    "A denied topic for investment advice, and code that checks quoted fees against the sheet",
+    "A longer prompt that lists both rules at the start and again at the end",
+    "A larger model, which follows rules more closely than a small one"
+   ],
+   "answer": 1,
+   "explain": "A denied topic stops a whole subject. The fee sheet is the bank’s own fact, so ordinary code has to compare it. Content filters look for harmful text and would see nothing wrong."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up radio station adds Model Armor in front of its listener assistant. It still promises prizes the station doesn’t offer. Why?",
+   "options": [
+    "Model Armor has to be trained on past prize promises first",
+    "The filter was placed before the model instead of after it, so it never saw the promise at all",
+    "The promise isn’t harmful text, so only the station’s own check can catch it",
+    "Prizes are blocked only when the listener asks for one by name"
+   ],
+   "answer": 2,
+   "explain": "A bought filter knows what’s harmful everywhere. It doesn’t know which prizes this station offers. Compare the reply with the real list in code."
+  }
+ ]
+};
+</script>

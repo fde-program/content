@@ -1,0 +1,275 @@
+<!-- Week 2 Day 5 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="faithfulness,context-precision,recursive-character-splitting,bi-encoder-retrieval,cross-encoder-rerank,hnsw-index">
+<main>
+<div class="lede">
+<h1>Keep it private, keep it current, hand it in</h1>
+<div class="meta"><span>Week 2, Day 5</span><span class="core30-meta" data-core-words="764">About 27 min in all, 7.3 of it reading</span></div>
+<p class="summary">Make sure one customer’s search can’t reach another’s pages, replace a page without leaving the old one behind, open your pull request by noon, and get a demo ready that shows a miss on purpose.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>Friday’s pull request, and Monday’s demo. About 3 hours of building, lighter day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>The search works. Two things can still go wrong after you leave: someone sees a page that isn’t theirs, or a page changes and the search doesn’t. Fix both this morning. The pull request is due at noon.</p>
+<p>The examples use these made-up Thistlemere records. The short name under each id is how the text reminds you which one it is. In an id, S is a sheet, P a product and A a price agreement.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>TM-A-07</strong><br>Fernleigh’s prices</td><td>What one customer, Fernleigh Gardens, has agreed to pay. No other customer may see it.</td><td>It must never show up in a search made for anyone else.</td></tr>
+<tr><td><strong>TM-S-44</strong><br>the iron sheet</td><td>A plant that can’t get enough iron. Its word for yellow leaves with green veins is “chlorosis”.</td><td>A new issue is out, and the old pieces have to go.</td></tr>
+<tr><td><strong>TM-S-12</strong><br>the old hydrangea sheet</td><td>An older sheet on the same plant, replaced by TM-S-31. It says to prune in autumn, and nobody should follow it.</td><td>It was replaced by a sheet with another number, so the new rule can’t find it.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>One customer’s pages stay theirs</h2>
+<p>Each piece has carried a customer label since Monday. Until now nothing used it. Put the rule where the search happens, so a piece that isn’t allowed is never found:</p>
+<p class="code-cap">The same rule goes into every search. <code>words</code>, <code>BM25Okapi</code> and <code>join</code> are Wednesday’s.</p>
+<pre data-lang="python">def allowed(customer):
+    return {"$and": [{"current": True}, {"customer": {"$in": ["everyone", customer]}}]}
+
+def by_meaning(question, *, customer, k=5):
+    found = store.similarity_search(question, k=k, filter=allowed(customer))
+    return [piece.metadata["id"] for piece in found]
+
+def by_word(question, *, customer, k=5):
+    saved = store.get(where=allowed(customer))
+    index = BM25Okapi([words(text) for text in saved["documents"]])
+    ranked = sorted(zip(index.get_scores(words(question)), saved["ids"]), reverse=True)
+    return [piece_id for score, piece_id in ranked[:k] if score &gt; 0]
+
+def search(question, *, customer, k=3):
+    return join(by_word(question, customer=customer, k=20),
+                by_meaning(question, customer=customer, k=20))[:k]</pre>
+<p>Two mistakes are common here. One is asking the model not to mention other customers. By then it has read their prices. The other is protecting one search and forgetting the other. In my run, Wednesday’s word search handed TM-A-07, Fernleigh’s prices, to anyone who asked.</p>
+<p>The <code>*</code> means the customer has to be named. Any old call that leaves it out now stops with an error, and that’s what you want. Thursday’s test is one of them, so give it a customer:</p>
+<p class="code-cap"><code>partial</code> fills in the customer once. Run <code>answer</code> on these results too. It hasn’t changed.</p>
+<pre data-lang="python">from functools import partial
+
+desk = partial(search, customer="everyone")
+print("still missed:", misses(desk))</pre>
+<p>Take the customer from who’s signed in, never from what they typed. Then write the test that would catch you:</p>
+<p class="code-cap">It asks for everything a search can return. TM-A-07 is Fernleigh’s prices, and Marlpit is another customer.</p>
+<pre data-lang="python">def test_no_search_shows_another_customers_prices():
+    question = "What does Fernleigh pay for a three-liter hydrangea?"
+    for find in (by_meaning, by_word, search):
+        ids = find(question, customer="marlpit", k=100)
+        assert ids and not any(i.startswith("TM-A-07") for i in ids)
+        assert any(i.startswith("TM-A-07") for i in find(question, customer="fernleigh", k=100))</pre>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="0">
+<summary>Deeper: One store, three departments · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>A client wants HR, finance and engineering documents in one search. Three designs, from simplest to strictest:</p>
+<ul>
+<li><strong>A label on each piece and a rule in each search.</strong> What you built today. Easy to run, and one forgotten rule is a leak. So keep the rule in one function and test it.</li>
+<li><strong>A separate collection for each group.</strong> A search can’t return what it never opened. Better when groups rarely share anything.</li>
+<li><strong>A separate store with its own access.</strong> For data that a contract or a law says must be kept apart.</li>
+</ul>
+<p>Whichever you pick, copy the permissions from the system the documents live in, and update them when someone changes jobs. Record who searched, when, and which pieces came back, by id.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>When a page changes</h2>
+<p>TM-S-44, the iron sheet, gets a new issue. If you only add it, both answer. If you delete first and the load then fails, neither does. So add the new, then remove the old:</p>
+<p class="code-cap">Everything goes through the sheet’s label. Running it twice changes nothing.</p>
+<pre data-lang="python">def replace_sheet(sheet):
+    old = store.get(where={"sheet": sheet["sheet"]})["ids"]
+    load([sheet])
+    new = store.get(where={"$and": [{"sheet": sheet["sheet"]}, {"issue": sheet["issue"]}]})["ids"]
+    gone = [i for i in old if i not in new]
+    if gone:
+        store.delete(ids=gone)
+    return len(new), len(gone)</pre>
+<p>In my run it added 2 pieces, removed 2, and left every other sheet alone. The second run removed none. TM-S-12, the old hydrangea sheet, stays, because its replacement has a different number. No rule finds that pair, so keep a short list of sheets that replaced another. Those are the calls you’ll use most with Chroma:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What you want</th><th>The call</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What you want">Add pieces, or replace ones with the same id</td><td data-th="The call"><code>add_documents</code></td></tr>
+<tr><td data-th="What you want">Find by meaning, within a rule</td><td data-th="The call"><code>similarity_search</code> with <code>filter</code></td></tr>
+<tr><td data-th="What you want">Read by id or label, with no search</td><td data-th="The call"><code>get</code></td></tr>
+<tr><td data-th="What you want">Remove by id</td><td data-th="The call"><code>delete</code></td></tr>
+</tbody></table>
+</div>
+<p>Decide with the client who tells you that a page has changed. A search is only as current as that habit. Show the issue and its date beside each answer, so a reader can tell.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>The pull request, by noon</h2>
+<p>Same four parts as last week: what it does, how to check it, what you measured, what isn’t done. This week “what you measured” is the heart of it:</p>
+<p class="code-cap">The middle of a pull request on the Thistlemere search. The numbers are examples.</p>
+<pre data-lang="text">Measured on 24 questions from the advice desk, 4 with no answer.
+
+                      before   after
+right page in top 3    11/20    18/20
+said "nothing on it"     0/4      4/4
+
+Still missed:
+- "the plant that goes red"  Four sheets fit. Needs a follow-up question.
+- "moss on the pots"         No sheet covers it. Imelda will write one.</pre>
+<p>Then read your diff once from top to bottom. Look for a key, a customer’s name in a test, the store’s folder in git, and a search with no rule on it.</p>
+<p>Codex reviews it after noon. Answer each comment, and push your fixes by about 2 PM.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>Two audiences, one demo</h2>
+<p>Imelda wants to know if her Monday gets easier. Her IT manager wants to know what it touches. Plan five minutes that serve both:</p>
+<ol>
+<li><strong>A real call.</strong> Type what the caller said. Show the answer, then open the page it came from.</li>
+<li><strong>A code.</strong> Read it out and find the one right plant.</li>
+<li><strong>A question with no answer.</strong> Let them see it say so.</li>
+<li><strong>A miss.</strong> Show one it gets wrong and what you’d do about it.</li>
+<li><strong>One question for them,</strong> such as who’ll tell the tool when a sheet changes.</li>
+</ol>
+<p>Have one sentence ready for the IT manager: where the documents go, who can see what, and what it costs a day.</p>
+</section>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 3.2: implement data security and privacy controls</h3>
+<p>Task 3.2 covers keeping data where it belongs. Today’s version: a rule inside the search, taken from who’s signed in, and a test that tries to break it.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon Macie, AWS KMS keys and private network access to Bedrock. Read task 3.2 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 5.1: configuring agent security and governance</h3>
+<p>Section 5.1 covers what an agent is allowed to reach. Today’s version: it searches as the person who’s asking, with no more access than they have.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Principal Access Boundary, Agent Gateway and Agent Registry. Read section 5.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Who’ll notice first when the documents and the search drift apart?</li><li>What did you find in the data that the client should know about?</li><li>Next week a model decides which search to run. What would you want it to be unable to do?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Before Monday, ask your client who should never see what. Then ask who’ll tell the tool when a document changes." data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Whose documents would be the worst to show to the wrong person?&lt;/li&gt;&lt;li&gt;Who has access today, and who approved it?&lt;/li&gt;&lt;li&gt;How do you find out that a document was replaced?&lt;/li&gt;&lt;li&gt;Which miss do you want fixed first?&lt;/li&gt;&lt;li&gt;Can everyone in the company have it next week? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Put your access rule in every search, and write the test that tries to break it.</li>
+<li>Replace one document and check that its old pieces are gone.</li>
+<li>Run your questions one last time, and put the before and after in the pull request.</li>
+<li>Open the pull request to your fork’s main by noon.</li>
+<li>Practice the demo once out loud, with the miss in it.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Review this pull request as someone who wasn't here this week. Run the test questions and tell me if the numbers in the description match. Then try to make one search return a page it shouldn't. Tell me what's claimed and not shown, and which gap you'd raise first with the client.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Keep a page out of a search it doesn't belong in</li>
+<li>Replace a page without leaving the old one behind</li>
+<li>Report what you measured, with the misses</li>
+<li>Run a demo that shows a miss on purpose</li>
+</ul>
+<ul class="deliv-list">
+<li>Pull request into your fork's main by noon.</li>
+<li>A test that tries to reach someone else's pages.</li>
+<li>Before and after results, with the misses.</li>
+<li>A five-minute demo, run through once.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "Private, current, handed in",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "The rule sits in the search, so the wrong page is never found.",
+  "Add the new pieces, then remove the old ones.",
+  "Before, after, and what it still misses.",
+  "A real call, a code, no answer, and one miss on purpose.",
+  "Your turn: try to break your own rule, then open the pull request."
+ ]
+};
+window.QUIZ = {
+ "id": "w02d5-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A law firm’s search tells the model, “Don’t reveal other clients’ files.” Why isn’t that enough?",
+   "options": [
+    "The model doesn’t know which client is asking until the reply is written",
+    "The instruction needs to be at the end of the prompt",
+    "It works, as long as the model is large enough",
+    "The files were already found and sent before the model read that"
+   ],
+   "answer": 3,
+   "explain": " Keep them out of the search. What was never found can’t be let slip."
+  },
+  {
+   "type": "scq",
+   "stem": "A bakery replaces its allergen page. The search now shows both versions. What was missed?",
+   "options": [
+    "Removing the old page’s pieces after the new ones loaded",
+    "Loading the new page twice, to push the old one down",
+    "Asking the model to prefer the newer page",
+    "Rebuilding the whole store with a larger model"
+   ],
+   "answer": 0,
+   "explain": " New pieces have new ids, so the old ones stay until something removes them."
+  },
+  {
+   "type": "scq",
+   "stem": "In a demo, the client asks to see a question it gets wrong. What’s the best reply?",
+   "options": [
+    "Say it hasn’t been wrong in any test so far this week",
+    "Offer to send a list after the meeting",
+    "Show one you know, and say what you’d do about it",
+    "Explain that every search tool makes mistakes"
+   ],
+   "answer": 2,
+   "explain": " You have a list of misses. Showing one calmly does more for trust than ten good answers."
+  },
+  {
+   "type": "scq",
+   "stem": "A tool takes the customer’s name from a box on the page and searches that customer’s files. What’s wrong?",
+   "options": [
+    "Names are slower to search than numbers",
+    "Anyone can type another customer’s name",
+    "The box should be a list to choose from",
+    "The name might be spelled in two different ways across the files"
+   ],
+   "answer": 1,
+   "explain": " Take it from the sign-in. What a person types is a request, never proof of who they are."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up housing agency has one knowledge base for all its landlords. A landlord’s search must return only their own papers. Where does the rule go?",
+   "options": [
+    "In the prompt, which tells the model whose papers to use",
+    "In the page’s design, which hides other landlords’ results",
+    "In a metadata filter on each search, set from the sign-in",
+    "In a monthly check of what landlords have searched for"
+   ],
+   "answer": 2,
+   "explain": "A filter keeps the papers from being found. Anything later means they’ve already left the store."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up festival’s assistant runs under one account that can read every file. Volunteers can now find staff pay by asking. What should change?",
+   "options": [
+    "Ask volunteers to agree not to search for pay",
+    "Move the pay files to a folder with a duller name",
+    "Have the model refuse questions with the word “pay” in them",
+    "Search with the access of the person asking"
+   ],
+   "answer": 3,
+   "explain": "One all-seeing account hands its access to whoever asks. Carry the person’s own permissions into the search."
+  }
+ ]
+};
+</script>

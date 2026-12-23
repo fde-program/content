@@ -12,7 +12,12 @@
   function num(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
   function idOf(d) { var w = Math.ceil(d / 5); return "w" + (w < 10 ? "0" : "") + w + "d" + (((d - 1) % 5) + 1); }
   function nameOf(id) { var m = /^w(\d{2})d([1-5])$/.exec(id); return m ? "Week " + Number(m[1]) + ", Day " + m[2] : id; }
-  function parts(id) { var P = root.FDE_DAY_PARTS || {}; return P[id] || { ch: [], ck: [] }; }
+  // a batch on its own version of a week (next/open-weeks.js) gets that version's names (next/day-parts-v2.js)
+  function parts(id) {
+    var P = root.FDE_DAY_PARTS || {}, v = root.FDE_versionFor ? root.FDE_versionFor(cohortNow(), +id.slice(1, 3)) : "";
+    var own = v && ((root.FDE_DAY_PARTS_BY_VERSION || {})[v] || {})[id];
+    return own || P[id] || { ch: [], ck: [] };
+  }
   function cohortNow() { return S.opts && S.opts.cohort ? S.opts.cohort() : "__all"; }
   function classDay() { return S.opts && S.opts.classDay ? num(S.opts.classDay()) : 0; }
   // The days a trainer can pick: the lesson days that have chapter names, up to today's class day.

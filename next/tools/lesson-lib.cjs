@@ -89,6 +89,16 @@ const KEEP_ATTR = { th: ["scope", "colspan", "rowspan"], td: ["colspan", "rowspa
 const DROP_CLASS = ["tag", "ix-legend", "ix-k", "w1-source-anchor", "cloud-role", "w1-nojs", "modal-close", "cc-ico", "quiz-sub", "reading-sources", "side"];
 const DEMOS = ["ix-predict", "ix-spot", "ix-cost", "ix-retry", "ix-temp"];
 const DEMO_ATTR = ["data-q", "data-a", "data-snippet"];
+/* ctx.full (build-v2.cjs, the lessons for a batch on version v2): also keeps the labels a table shows on a phone
+   (td[data-th]), a sample's language and caption, "Change one thing" (div.w3-change) and "Ask your client" (div.w3-ask),
+   which next/change.js draws. Off for every other page, so those stay as they were built. */
+function changeSpec(raw, ctx) {
+  const s = JSON.parse(raw), t = (x) => String(x == null ? "" : x), html = (x) => clean(parse(t(x)).children, ctx);
+  const side = (v) => ({ lang: /^[a-z]+$/.test(t(v.lang)) ? v.lang : "python", code: t(v.code), hl: (v.hl || []).filter(Number.isInteger),
+    trace: v.trace.map((r) => Object.assign({ k: t(r.k), t: t(r.t) }, typeof r.ok === "boolean" ? { ok: r.ok } : {})) });
+  return { title: inlineClean(t(s.title), ctx), setup: inlineClean(t(s.setup), ctx), who: t(s.who), query: t(s.query),
+    aLabel: t(s.aLabel) || "As written", bLabel: t(s.bLabel) || "With the change", a: side(s.a), b: side(s.b), why: html(s.why) };
+}
 // the Week 2 retrieval demos (next/viz/rag.js): their settings are short keywords, so anything else is dropped
 const RAG_DEMOS = ["ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"];
 const RAG_ATTR = ["data-doc", "data-overlap", "data-strategy", "data-mode", "data-scenario"];
@@ -208,6 +218,8 @@ function xf(n, ctx) {
     return '<div class="' + demo + '"' + DEMO_ATTR.filter((a) => n.attrs[a] !== undefined)
       .map((a) => " " + a + '="' + escAttr(a === "data-snippet" ? n.attrs[a] : inlineClean(n.attrs[a], ctx)) + '"').join("") + "></div>";
   }
+  if (ctx.full && has(n, "w3-change")) return '<div class="w3-change" data-spec="' + escAttr(JSON.stringify(changeSpec(n.attrs["data-spec"], ctx))) + '"></div>';
+  if (ctx.full && has(n, "w3-ask")) return '<div class="w3-ask" data-q="' + escAttr(inlineClean(n.attrs["data-q"], ctx)) + '" data-a="' + escAttr(clean(parse(n.attrs["data-a"]).children, ctx)) + '"></div>';
   const rag = RAG_DEMOS.find((d) => c.includes(d));
   if (rag) {
     return '<div class="' + rag + '"' + RAG_ATTR.filter((a) => /^[a-z0-9]{1,24}$/.test(n.attrs[a] || ""))
@@ -287,9 +299,12 @@ function xf(n, ctx) {
   }
   if (tag === "p" && has(n, "ix-cloud-q")) return '<p class="ix-cloud-q">' + kids(n, ctx).trim() + "</p>";
   if (tag === "ol" && has(n, "ix-cloud-options")) return '<ol class="ix-cloud-options">' + kids(n, ctx) + "</ol>";
+  if (tag === "p" && ctx.full && has(n, "code-cap")) return '<p class="code-cap">' + kids(n, ctx).trim() + "</p>";
+  if (tag === "div" && ctx.full && has(n, "table-wrap")) return '<div class="table-wrap" role="region" tabindex="0" aria-label="Table; scroll sideways if needed">' + kids(n, ctx) + "</div>";
+  if (tag === "pre" && ctx.full && /^[a-z]+$/.test(n.attrs["data-lang"] || "")) return '<pre data-lang="' + n.attrs["data-lang"] + '">' + escText(textOf(n)).replace(/\s+$/, "") + "</pre>";
   if (tag === "pre") return "<pre>" + escText(textOf(n)).replace(/\s+$/, "") + "</pre>";
   if (KEEP.has(tag)) {
-    const at = (KEEP_ATTR[tag] || []).filter((a) => n.attrs[a] !== undefined)
+    const at = (KEEP_ATTR[tag] || []).concat(ctx.full && tag === "td" ? ["data-th"] : []).filter((a) => n.attrs[a] !== undefined)
       .map((a) => " " + a + (n.attrs[a] === "" && a.startsWith("data-correct") ? "" : '="' + escAttr(n.attrs[a]) + '"')).join("");
     if (VOID.has(tag)) return "<" + tag + at + ">";
     return "<" + tag + at + ">" + kids(n, ctx) + "</" + tag + ">";
@@ -329,7 +344,7 @@ function readLesson(html, from, current, opts) {
   const root = parse(html);
   const modals = {};
   for (const m of all(root, (x) => has(x, "modal-overlay") && x.attrs.id)) modals[m.attrs.id] = m;
-  const ctx = { from, modals, lab: opts.lab || null };
+  const ctx = { from, modals, lab: opts.lab || null, full: !!opts.full };
   const main = first(root, (x) => x.tag === "main") || root;
   const lede = first(main, (x) => has(x, "lede"));
   const h1 = lede && first(lede, (x) => x.tag === "h1");

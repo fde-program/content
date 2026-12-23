@@ -1,0 +1,295 @@
+<!-- Week 1 Day 5 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="llm-client-architecture">
+<main>
+<div class="lede">
+<h1>Prove it, ship it, say what it can’t do</h1>
+<div class="meta"><span>Week 1, Day 5</span><span class="core30-meta" data-core-words="820">About 27 min in all, 7.4 of it reading</span></div>
+<p class="summary">Test your checks without paying for a model, log enough to explain an answer without storing a client’s words, open your pull request by noon, and get a five-minute demo ready.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>Friday’s pull request, and Monday’s demo. About 3 hours of building, lighter day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>Everything is built. Today is about being believed: tests anyone can run, a record of what the tool did, and a plain account of what it can’t do yet. The pull request is due at noon.</p>
+<p>The examples use these made-up Pellingbrook records. The short name under each id is how the text reminds you which one it is. In an id, E is an event, M an email and D a dish.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>PB-E-118</strong><br>the library supper</td><td>A buffet supper for a library’s donors, on a Friday evening. The whole week follows this one booking.</td><td>It’s in every test, and in the demo.</td></tr>
+<tr><td><strong>PB-M-204</strong><br>the final count</td><td>Thursday’s email. The final count is 88, and could they start at 6:30 instead of 7?</td><td>It’s the email behind the log line you’ll read.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>Test your part without the model</h2>
+<p>Your checks are ordinary code, so test them the ordinary way. Put a stand-in where the model goes and give it the answer you want to try:</p>
+<p class="code-cap">Five tests, no key, no cost. <code>read_email</code> is yesterday’s function. PB-E-118 is the library supper.</p>
+<pre data-lang="python">import anthropic
+from langchain_core.runnables import RunnableLambda
+
+EMAIL = "Sorry, final count is 88. Can we start at 6:30 instead of 7?"
+
+def fake_reader(*changes):
+    """Stands in for the model: always gives the answer we chose."""
+    return RunnableLambda(lambda _: EmailChanges(changes=list(changes)))
+
+def test_a_good_reading_passes():
+    reader = fake_reader(Change(field="guests", new_value="88", words="final count is 88"))
+    assert read_email(reader, "PB-E-118", EMAIL).status == "checked"
+
+def test_invented_words_go_to_a_person():
+    reader = fake_reader(Change(field="guests", new_value="120", words="we are now 120"))
+    assert read_email(reader, "PB-E-118", EMAIL).status == "needs_person"
+
+def test_a_dropped_digit_goes_to_a_person():
+    reader = fake_reader(Change(field="guests", new_value="8", words="final count is 88"))
+    assert read_email(reader, "PB-E-118", EMAIL).status == "needs_person"
+
+def test_an_allergy_always_goes_to_a_person():
+    email = "Two donors can't have nuts."
+    reader = fake_reader(Change(field="allergy", new_value="nuts", words="can't have nuts"))
+    assert read_email(reader, "PB-E-118", email).status == "needs_person"
+
+def test_no_answer_is_said_out_loud():
+    def down(_):
+        raise anthropic.APIConnectionError(request=None)
+    assert read_email(RunnableLambda(down), "PB-E-118", EMAIL).status == "unavailable"</pre>
+<p>They passed in my run and sent nothing to the model. They run in seconds, on any machine, on every push. Keep them apart from Wednesday’s cases:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Which test</th><th>What it tells you</th><th>When to run it</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="Which test">Stand-in model</td><td data-th="What it tells you">Your code does the right thing with a good, bad or empty answer.</td><td data-th="When to run it">Every push</td></tr>
+<tr><td data-th="Which test">Real model, your cases</td><td data-th="What it tells you">The prompt still gets good answers.</td><td data-th="When to run it">When you change the prompt or the model</td></tr>
+</tbody></table>
+</div>
+<p>Write the stand-in tests for bad answers first. Those are the ones you can’t get a real model to produce when you want it to.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>Log what happened, not what was said</h2>
+<p>In three weeks someone will ask, “Why did it send me that one?” You’ll want a record. You won’t want a client’s emails sitting in a log file that half the company can open.</p>
+<p class="code-cap">One line per reading. Ids and counts, never the email or the quoted words.</p>
+<pre data-lang="python">import json
+import logging
+
+log = logging.getLogger("bookings")
+
+def log_reading(event_id, email_id, reading, usage, seconds):
+    log.info(json.dumps({
+        "event": event_id, "email": email_id,
+        "status": reading.status, "why": reading.why,
+        "changes": len(reading.changes),
+        "prompt": PROMPT_VERSION, "model": "claude-haiku-5-5",
+        "tokens_in": usage["input_tokens"], "tokens_out": usage["output_tokens"],
+        "seconds": round(seconds, 1),
+    }))</pre>
+<p class="code-cap"><code>reader</code> is Wednesday’s and <code>total</code> is Thursday’s. PB-M-204 is the final count.</p>
+<pre data-lang="python">import time
+
+started = time.time()
+with get_usage_metadata_callback() as used:
+    reading = read_email(reader, "PB-E-118", EMAIL)
+
+log_reading("PB-E-118", "PB-M-204", reading, total(used), time.time() - started)</pre>
+<p class="code-cap">The line it writes when both tries fail the check.</p>
+<pre data-lang="json">{"event": "PB-E-118", "email": "PB-M-204", "status": "needs_person",
+ "why": "the quoted words aren't in the email", "changes": 0,
+ "prompt": "change-reader-3", "model": "claude-haiku-5-5",
+ "tokens_in": 525, "tokens_out": 72, "seconds": 1.2}</pre>
+<p>With the id you can open the email where it belongs, under its own access rules. With the prompt version you can run it again. Once a week, look at four numbers:</p>
+<ul>
+<li><strong>How often it goes to a person.</strong> A jump means the emails changed, or your prompt did.</li>
+<li><strong>How often it can’t reach the model.</strong> That’s <code>unavailable</code>. Split out 429s. They mean you’re near a limit.</li>
+<li><strong>Requests and tokens in the busiest minute.</strong> Limits are set by the minute as well as the day, so an average hides trouble.</li>
+<li><strong>Cost per reading.</strong> If it creeps up, something is sending more than it used to.</li>
+</ul>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+<summary>Deeper: What to say when a quota gets in the way · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Cloud providers cap requests and tokens for each model, by the minute and often by the day. The caps differ by account, model and Region, so look yours up rather than guess.</p>
+<ul>
+<li><strong>Watch:</strong> requests and tokens a minute against the cap, throttled calls, errors, and how long calls take. On Bedrock, those are in CloudWatch.</li>
+<li><strong>Warn early:</strong> set an alert at about 80 percent, while there’s time to act.</li>
+<li><strong>When you’re close:</strong> send less, spread out work that can wait, then ask for a higher cap with a chart of the busiest minutes.</li>
+</ul>
+<p>Big prompts use up a token cap long before a request cap. Ten calls with a whole booking history can weigh more than a hundred with one email.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>The pull request, by noon</h2>
+<p>Write it for a reviewer who has ten minutes and wasn’t there. Four short parts:</p>
+<ol>
+<li><strong>What it does,</strong> in the client’s words, with one real example.</li>
+<li><strong>How to check it:</strong> the command to run and what you should see.</li>
+<li><strong>What you measured:</strong> cases passed, cases missed, the cost of a busy day.</li>
+<li><strong>What isn’t done,</strong> and which of those worries you.</li>
+</ol>
+<p>The last part earns the most trust. If the reviewer finds a gap you knew about, they’ll wonder what else you left out.</p>
+<p>Before you open it, read your own diff once from top to bottom. Look for a key, a client’s real words in a test file, a call that skips your one function, and anything you can’t explain.</p>
+<p>Codex reviews it after noon. Answer each comment: fix it, or say why it’s fine. Push your fixes by about 2 PM.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>Five minutes with the client</h2>
+<p>Rosalind doesn’t want to hear about tokens. She wants to know if she can call the library back. So show the job, not the parts:</p>
+<ol>
+<li><strong>Start with her morning.</strong> “It’s Thursday, and the library has written again.”</li>
+<li><strong>One answer that works,</strong> with the client’s words beside it.</li>
+<li><strong>One it hands to her,</strong> and why. This is the part she’ll remember.</li>
+<li><strong>What it can’t do yet,</strong> in one sentence.</li>
+<li><strong>One question</strong> only she can answer, which decides what comes next.</li>
+</ol>
+<p>Run it once with the model switched off, so you know what you’ll say if that happens live.</p>
+<p>You may also be asked what you think of a system someone else left behind. Say three things and keep them apart: what’s solid, what worries you with the file or record that shows it, and what you haven’t looked at. “It’s a mess” helps nobody. “Two bookings share one phone number, and here they are” gives the client something to do.</p>
+</section>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 4.3: implement monitoring systems for GenAI applications</h3>
+<p>Task 4.3 asks what you watch once it’s live. Today’s version: ids and counts, never the client’s words, and four numbers looked at every week. Today also touches task 5.2.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon CloudWatch dashboards for Bedrock and model invocation logging. Read task 4.3 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.1: evaluating agents in development and in production</h3>
+<p>Section 4.1 covers knowing whether it still works. Today’s version: stand-in tests for your code on every push, and real cases whenever the prompt changes.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the evaluation services Google Cloud offers for scoring agents. Read section 4.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>What would you build differently if you started this week again?</li><li>What did your client say that you nearly missed?</li><li>What are you hoping nobody asks on Monday?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Which one question should Dana answer on Monday, so you know what to build next?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;What would have to be true before someone relies on this every morning?&lt;/li&gt;&lt;li&gt;Which part would you miss if we took it away?&lt;/li&gt;&lt;li&gt;Who else should see this before you spend anything?&lt;/li&gt;&lt;li&gt;What did you expect it to do that it didn’t?&lt;/li&gt;&lt;li&gt;Can it run on every record tonight? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Finish the stand-in tests, and make sure they run without a key.</li>
+<li>Check your log for anything a client wrote. Take it out.</li>
+<li>Open the pull request into your fork’s main by noon, with your honest read of the inherited system in it.</li>
+<li>Answer every Codex comment, and push fixes by about 2 PM.</li>
+<li>Run your demo once, out loud, against the clock. You’ll give it in Monday’s class.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Review this pull request as someone who wasn't here this week. Run the tests and tell me what you see. List anything the description claims that the code or a test doesn't show. Look for keys, client text in logs or test files, and model calls that skip my one function. Tell me the weakest part, and what you'd ask me about it.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Test your own code without calling a model</li>
+<li>Log enough to explain an answer, with no client text in it</li>
+<li>Write a pull request that says what isn't done</li>
+<li>Show a client one job from start to finish in five minutes</li>
+</ul>
+<ul class="deliv-list">
+<li>Pull request into your fork's main by noon.</li>
+<li>Tests that pass without a key.</li>
+<li>Your honest read of the inherited system.</li>
+<li>A five-minute demo, run through once.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "Prove it, ship it, show it",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "Give your code a bad answer on purpose and see what it does.",
+  "Ids and counts. Never the client's words.",
+  "What it does, how to check it, what you measured, what isn't done.",
+  "Their morning, one answer that works, one it hands back.",
+  "Your turn: pull request by noon, then run the demo once out loud."
+ ]
+};
+window.QUIZ = {
+ "id": "w01d5-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A film club’s tool passes 20 tests that all use a stand-in model. What do those tests not show?",
+   "options": [
+    "Whether the real model still reads the messages well",
+    "Whether the code handles an empty answer",
+    "Whether a bad answer is sent to a person to check",
+    "Whether the tests run on another laptop"
+   ],
+   "answer": 0,
+   "explain": " A stand-in gives the answer you chose, so it tests your code around it. Real cases with the real model test the prompt."
+  },
+  {
+   "type": "scq",
+   "stem": "Which log line is safest for a counseling center’s message sorter?",
+   "options": [
+    "The whole message and the full reply, so a mistake can be looked into later",
+    "The first ten words of the message and its label",
+    "Message id, the label it got, the prompt version and the time",
+    "The writer’s name and the label, with the message left out"
+   ],
+   "answer": 2,
+   "explain": " An id lets the right people open the message where it’s protected. Even ten words, or a name with a label, can give someone away."
+  },
+  {
+   "type": "scq",
+   "stem": "You know your tool misreads emails that are only a photo. The pull request is due in an hour. What do you do?",
+   "options": [
+    "Leave it out, and mention it if a reviewer asks",
+    "Rush in a fix for it and skip the last test run",
+    "Ask for the deadline to move by a week, so photos can work before anyone sees it",
+    "Say so in the pull request, with an example and what happens now"
+   ],
+   "answer": 3,
+   "explain": " A named gap can be planned for. A hidden one costs trust, and an untested fix can break what works."
+  },
+  {
+   "type": "scq",
+   "stem": "A client says your demo looks great and wants every branch on it by Monday. It has seen 12 real emails. What’s the best reply?",
+   "options": [
+    "“Yes, it passed all twelve, so it’s ready for everyone.”",
+    "“Let’s put one branch on it for a week and look at what it hands back.”",
+    "“No, it needs six months of testing on every kind of case we can think of first.”",
+    "“Yes, if you sign to say you accept any mistakes.”"
+   ],
+   "answer": 1,
+   "explain": " Twelve emails show it can work, not how often it fails. One branch for a week gives real numbers at a size you can fix by hand."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up parcel company’s sorter gets throttled every weekday at noon. Its daily total is a tenth of the daily limit. What should the team look at?",
+   "options": [
+    "The average number of requests over a month",
+    "How long the prompt has been in use",
+    "The number of people with access to the logs",
+    "Requests and tokens a minute, around noon"
+   ],
+   "answer": 3,
+   "explain": "Limits also apply by the minute. A quiet day with a sharp noon peak looks fine on average and still gets throttled."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up school swaps in a newer model. All its tests pass, and they all use a stand-in model. A week later, answers are worse. What was missing?",
+   "options": [
+    "A run of real cases on the new model before the switch",
+    "More stand-in tests, covering every screen",
+    "A faster test machine, so tests run more often",
+    "A second stand-in that behaves like the newer model"
+   ],
+   "answer": 0,
+   "explain": "Stand-in tests check your code around the model. Only real cases on the real model show whether a new one still does the job."
+  }
+ ]
+};
+</script>

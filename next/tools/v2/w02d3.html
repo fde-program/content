@@ -1,0 +1,291 @@
+<!-- Week 2 Day 3 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="dense-vs-sparse-retrieval,hybrid-retrieval,reciprocal-rank-fusion,cross-encoder-reranking,late-interaction-colbert">
+<main>
+<div class="lede">
+<h1>Find it both ways, then answer</h1>
+<div class="meta"><span>Week 2, Day 3</span><span class="core30-meta" data-core-words="827">About 30 min in all, 7.4 of it reading</span></div>
+<p class="summary">Add a search for exact words, join its results with yesterday’s, give the short list a second read, and answer only from what was found, with the line that proves it.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>An answer your client can check in one click. About 5 hours of building, build day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>Search by meaning handles “going yellow”. It’s weak on “2218”. Today you cover both, and then you let a model write the answer, on a short lead.</p>
+<p>The examples use these made-up Thistlemere records. The short name under each id is how the text reminds you which one it is. In an id, S is a sheet, P a product and A a price agreement.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>TM-P-2218</strong><br>the Annabelle pot</td><td>The code for one product, a three-liter hydrangea called ‘Annabelle’. TM-P-2281 is a different plant.</td><td>A caller reads it out loud. One wrong digit is another plant.</td></tr>
+<tr><td><strong>TM-S-60</strong><br>the stock list</td><td>What’s ready to sell in three-liter pots, by product code.</td><td>It’s where that code lives, next to a code that looks the same.</td></tr>
+<tr><td><strong>TM-S-44</strong><br>the iron sheet</td><td>A plant that can’t get enough iron. Its word for yellow leaves with green veins is “chlorosis”.</td><td>It answers the yellow leaves question, in words the caller never used.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>Exact words still matter</h2>
+<div class="w3-change" data-spec="{&quot;title&quot;:&quot;A product code has no meaning&quot;,&quot;setup&quot;:&quot;A landscaper reads a code off a label: TM-P-2218, the Annabelle pot. TM-P-2281 is a different plant.&quot;,&quot;who&quot;:&quot;Imelda&quot;,&quot;query&quot;:&quot;Is TM-P-2218, the Annabelle pot, ready yet?&quot;,&quot;aLabel&quot;:&quot;By meaning only&quot;,&quot;bLabel&quot;:&quot;By word as well&quot;,&quot;a&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;ids = by_meaning(\&quot;Is TM-P-2218 ready yet?\&quot;)&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Meaning&quot;,&quot;t&quot;:&quot;Puts the other plant’s entry first. Two codes look alike when digits carry no meaning.&quot;},{&quot;k&quot;:&quot;Answer&quot;,&quot;t&quot;:&quot;60 ready from May. True for the wrong plant.&quot;,&quot;ok&quot;:false}]},&quot;b&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;ids = search(\&quot;Is TM-P-2218 ready yet?\&quot;)&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Words&quot;,&quot;t&quot;:&quot;Finds the one entry with exactly that code.&quot;},{&quot;k&quot;:&quot;Answer&quot;,&quot;t&quot;:&quot;140 ready from March.&quot;,&quot;ok&quot;:true}]},&quot;why&quot;:&quot;&lt;p&gt;The numbers behind the meaning search are made up in my run, and real ones differ. The weakness is real: codes, names and part numbers are where search by meaning slips.&lt;/p&gt;&quot;}"></div>
+<p>The older kind of search counts words. The usual formula is called <strong>BM25</strong>. A rare word counts for more than a common one, so a product code counts for a lot:</p>
+<p class="code-cap">Run <code>uv add rank-bm25</code> first (0.2.2). It reads the same pieces from the same store, with the same label.</p>
+<pre data-lang="python">import re
+from rank_bm25 import BM25Okapi
+
+def words(text):
+    return re.findall(r"[a-z0-9-]+", text.lower())
+
+def by_word(question, k=5):
+    saved = store.get(where={"current": True})
+    index = BM25Okapi([words(text) for text in saved["documents"]])
+    scores = index.get_scores(words(question))
+    ranked = sorted(zip(scores, saved["ids"]), reverse=True)
+    return [piece_id for score, piece_id in ranked[:k] if score &gt; 0]</pre>
+<p class="code-cap">And yesterday’s search by meaning, giving back ids so the two lists can be joined.</p>
+<pre data-lang="python">def by_meaning(question, k=5):
+    found = store.similarity_search(question, k=k, filter={"current": True})
+    return [piece.metadata["id"] for piece in found]</pre>
+<p>Each search is strong where the other is weak. For the yellow leaves question, the word search missed TM-S-44, the iron sheet, and the meaning search put it first.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>Join the two lists</h2>
+<p>You now have two ranked lists. You can’t add their scores, because one counts words and the other measures distance. So forget the scores and use the places:</p>
+<p class="code-cap">Each piece earns points for its place in each list. Both searches go 20 deep, and the best 3 come back.</p>
+<pre data-lang="python">def join(*lists):
+    points = {}
+    for ranked in lists:
+        for place, piece_id in enumerate(ranked, start=1):
+            points[piece_id] = points.get(piece_id, 0) + 1 / (60 + place)
+    return sorted(points, key=points.get, reverse=True)
+
+def search(question, k=3):
+    return join(by_word(question, k=20), by_meaning(question, k=20))[:k]</pre>
+<p>This is <strong>reciprocal rank fusion</strong>. A piece near the top of both lists wins. The 60 stops first place from counting for too much. It’s the usual value, and it rarely needs changing.</p>
+<p>Some products ask you for a weight between word and meaning instead. That can work better if you have enough test questions to set it. With ten, use places.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>Give the short list a second read</h2>
+<p>Search is quick because it never reads the question and a piece side by side. Something that does can put a short list in better order. That’s called <strong>reranking</strong>. Search wide, say 20 pieces, then keep the best 3:</p>
+<p class="code-cap"><code>make_model</code> is last week’s function.</p>
+<pre data-lang="python">model = make_model()</pre>
+<p class="code-cap">A small model reads the question with each piece. The last line drops any id it made up.</p>
+<pre data-lang="python">from pydantic import BaseModel, Field
+
+class Best(BaseModel):
+    """The pieces that answer the question, best first."""
+    ids: list[str] = Field(description="Piece ids, or an empty list if none answers it")
+
+def as_text(ids):
+    saved = store.get(ids=ids)
+    return "\n\n".join(f"[{i}]\n{text}" for i, text in zip(saved["ids"], saved["documents"]))
+
+def reread(question, ids):
+    best = model.with_structured_output(Best).invoke(
+        f"Question: {question}\n\nPieces:\n{as_text(ids)}")
+    return [i for i in best.ids if i in ids]</pre>
+<p class="code-cap">Twenty in, three out. If it picks nothing, keep the first three from the search.</p>
+<pre data-lang="python">question = "My snowball bush has yellow leaves"
+wide = search(question, k=20)
+ids = reread(question, wide)[:3] or wide[:3]</pre>
+<p>It adds a call, so it adds a wait and a cost. Add it when your list shows that the right page is found and sits too low. If the right page isn’t in the 20 at all, no second read can help. Fix the pieces or the search.</p>
+<p>At scale, teams use a model made for this job. It’s cheaper per question than a chat model, and Amazon Bedrock and Google Cloud both offer one.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+<summary>Deeper: It looks related and doesn’t answer the question · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>This is the complaint you’ll hear most. Work through it in order, because each step is cheaper than the next:</p>
+<ol>
+<li><strong>Read the pieces that came back.</strong> Are they too long, or missing their title?</li>
+<li><strong>Check the labels.</strong> Is an old or unrelated kind of document getting in?</li>
+<li><strong>Add the word search,</strong> if codes, names or exact terms are being missed.</li>
+<li><strong>Rerank,</strong> if the right page is there and too low.</li>
+<li><strong>Rewrite the question.</strong> A small model can turn “it’s going yellow” into “yellow leaves on a hydrangea” before the search. Show the rewrite, so people can see what was asked.</li>
+<li><strong>Try another embedding model.</strong> Last, because everything has to be loaded again.</li>
+</ol>
+<p>Change one, then run every question. Tomorrow you build the list that makes that quick.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>Answer from the page, or say it isn’t there</h2>
+<p class="code-cap">The rules, the found pieces and the question. The answer comes back with its source, and your code checks it. <code>squash</code> is last Thursday’s, so a capital or a line break doesn’t fail a good quote.</p>
+<pre data-lang="python">class Reply(BaseModel):
+    """An answer for the advice desk."""
+    answer: str | None = Field(description="Two sentences at most, or null")
+    piece: str | None = Field(description="The id the answer came from, or null")
+    words: str | None = Field(description="The exact words it rests on, or null")
+
+RULES = """Answer the advice desk's question from the pieces below and nothing else.
+If they don't answer it, leave every field null."""
+
+def answer(question, ids):
+    reply = model.with_structured_output(Reply).invoke(
+        [("system", RULES), ("user", f"{as_text(ids)}\n\nQuestion: {question}")])
+    source = store.get(ids=[reply.piece])["documents"][0] if reply.piece in ids else ""
+    quoted = squash(reply.words or "")
+    return reply if reply.answer and quoted and quoted in squash(source) else None</pre>
+<p class="code-cap">What the desk sees either way. TM-S-44-1-0 is the first piece of the iron sheet.</p>
+<pre data-lang="python">reply = answer(question, ids)
+if reply:
+    print(reply.answer, "| from", reply.piece, "|", reply.words)
+else:
+    print("Nothing in our sheets covers that. The closest three:", ids)</pre>
+<p>Read what happens after the model answers. Your code opens the piece it named and looks for the quoted words. If they aren’t there, nobody sees the answer. It’s last Thursday’s check, on a new kind of text.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What happened</th><th>What Imelda sees</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What happened">Found, and the words are really there</td><td data-th="What Imelda sees">The answer, the sheet’s name and the line, one click away.</td></tr>
+<tr><td data-th="What happened">The pieces don’t answer it</td><td data-th="What Imelda sees">“Nothing in our sheets covers that,” with the three closest.</td></tr>
+<tr><td data-th="What happened">The quoted words aren’t in the piece</td><td data-th="What Imelda sees">The same three sheets, and no answer.</td></tr>
+</tbody></table>
+</div>
+<p>A source has to open the exact place. A link to a 40-page manual is a way of saying “look yourself”.</p>
+</section>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 1.5: design retrieval mechanisms for FM augmentation</h3>
+<p>Task 1.5 covers how you find the right text: by meaning, by word, both together, and in a better order.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> query decomposition and the reranker models offered in Amazon Bedrock. Read task 1.5 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 3.2: integrating enterprise domain knowledge</h3>
+<p>Section 3.2 again, from the other side: once the knowledge is stored, how does an agent find the right part of it?</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the ranking API and grounding with your own search on Google Cloud. Read section 3.2 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Which question got worse today?</li><li>How would a user notice a confident wrong answer?</li><li>What would you drop if the search had to be twice as fast?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Show your client an answer with its source. Would they act on it without opening the page?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Is that the line you’d have pointed to?&lt;/li&gt;&lt;li&gt;What would make you open the page anyway?&lt;/li&gt;&lt;li&gt;What do you type when you know the exact number?&lt;/li&gt;&lt;li&gt;What should it say when there’s nothing on file?&lt;/li&gt;&lt;li&gt;Could it write the letter as well? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>List the codes, names and numbers people search for. Try each one.</li>
+<li>Add a word search and join the two lists.</li>
+<li>Have the model answer from the found pieces only, with the source and the exact words.</li>
+<li>Check the words in code before anyone sees them.</li>
+<li>Decide what the screen says when there’s nothing to show.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Follow one question through my code, from what the user types to what they see. At each step, tell me what could be lost or made up. Then find a question that would get a confident answer from the wrong page, and tell me which check should have stopped it.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Say when words beat meaning, and when they don't</li>
+<li>Join two ranked lists without comparing scores</li>
+<li>Tell when a second read will help</li>
+<li>Answer from the page, with a source your code has checked</li>
+</ul>
+<ul class="deliv-list">
+<li>A search that handles both a description and a code.</li>
+<li>Answers with a source that opens the right place.</li>
+<li>A plain message for when there's nothing on file.</li>
+<li>Your ten questions, run again.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "Two searches, one checked answer",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "A product code either matches or it doesn't.",
+  "Use the places in each list, never the scores.",
+  "Found, but too low? Read the short list again.",
+  "Answer from the page, with words your code can find there.",
+  "Your turn: the codes your client types, and a source for each answer."
+ ]
+};
+window.QUIZ = {
+ "id": "w02d3-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A bike shop’s customers search for “BRK-0912”. Search by meaning returns other brake parts. What do you add?",
+   "options": [
+    "A larger embedding model, with more numbers for each piece",
+    "A note asking customers to describe the part instead",
+    "A search for exact words, joined with the first one",
+    "More results on the page, so the right part may show up"
+   ],
+   "answer": 2,
+   "explain": " A code either matches or it doesn’t. Let a word search handle it and keep meaning for the rest."
+  },
+  {
+   "type": "scq",
+   "stem": "One list scores a page 14.2, the other scores it 0.31. How do you join the lists?",
+   "options": [
+    "Use each page’s place in each list",
+    "Add the scores, since a bigger total is better",
+    "Keep the list with the larger numbers",
+    "Turn both scores into percentages and take the average of the two"
+   ],
+   "answer": 0,
+   "explain": " The scores measure different things. First, second and third mean the same in both."
+  },
+  {
+   "type": "scq",
+   "stem": "A vet’s search finds the right page every time, usually in sixth place. The model sees the top three. What helps most?",
+   "options": [
+    "Cutting every page into much smaller pieces",
+    "A second read that puts the short list in order",
+    "Loading the pages again with a newer model",
+    "Telling the model to look harder at the three it has"
+   ],
+   "answer": 1,
+   "explain": " The page is found and sits too low. That’s the one problem reranking fixes."
+  },
+  {
+   "type": "scq",
+   "stem": "A hotel’s assistant quotes a line that isn’t in the page it names. What should the guest-desk screen show?",
+   "options": [
+    "The answer, marked “may be wrong”",
+    "The answer, since the page is probably right",
+    "An error code and the name of the model that wrote it",
+    "The closest pages, and no answer"
+   ],
+   "answer": 3,
+   "explain": " The proof failed, so the answer has none. The pages still help the person do their job."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up tool hire shop uses hybrid search on Amazon Bedrock Knowledge Bases. The right page is usually found, in about eighth place, and the model gets the top three. What do you add?",
+   "options": [
+    "A larger model to write the final answer",
+    "A second copy of each page, to improve its odds",
+    "A shorter page length for every document in the store",
+    "A reranking model over a longer list"
+   ],
+   "answer": 3,
+   "explain": "The page is found and sits too low. Reranking puts a longer list in better order before the top three are taken."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up music shop’s staff search for “AMP-40R”. Search by meaning returns the AMP-40, which is a different amplifier. What’s the best change?",
+   "options": [
+    "Teach staff to describe the amplifier in a full sentence",
+    "Load every product page a second time with the code in bold",
+    "Search by exact word as well, and join the two lists",
+    "Lower the number of results so the wrong one is left out"
+   ],
+   "answer": 2,
+   "explain": "Codes carry little meaning, so meaning can’t separate them. A word search can, and joining the lists keeps both strengths."
+  }
+ ]
+};
+</script>

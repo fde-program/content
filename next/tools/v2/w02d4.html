@@ -1,0 +1,314 @@
+<!-- Week 2 Day 4 for a batch on version v2 of the pages (next/open-weeks.js, FDE_PAGE_VERSIONS).
+     This is the text to edit. Then run: node next/tools/build-v2.cjs. It is a source, not a page: nothing links here. -->
+<meta name="fde-concepts" content="faithfulness,context-precision,context-recall,noise-sensitivity,seven-failure-points,llm-as-judge-eval">
+<main>
+<div class="lede">
+<h1>Show the misses</h1>
+<div class="meta"><span>Week 2, Day 4</span><span class="core30-meta" data-core-words="835">About 30 min in all, 7.6 of it reading</span></div>
+<p class="summary">Turn real questions into a test, list what the search missed and why, check that answers say only what the pages say, and prove that a change helped before you keep it.</p>
+<aside class="callout project-progress"><b>Serves your project</b><p>The proof your client asked for: what it finds, and what it doesn’t. About 5 hours of building, build day.</p></aside>
+</div>
+
+<section class="w1-core-brief step">
+<h2>Start here</h2>
+<p>“It seems good” won’t survive the first bad answer in front of a client. Today you make a list anyone can read: the question, the page it should find, the page it found.</p>
+<p>The examples use these made-up Thistlemere records. The short name under each id is how the text reminds you which one it is. In an id, S is a sheet, P a product and A a price agreement.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>Record</th><th>What it is</th><th>What happens to it today</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>TM-S-31</strong><br>the hydrangea sheet</td><td>The care sheet for <em>Hydrangea arborescens</em>, which most callers know as snowball bush. Issue 4, in use.</td><td>The right page for two of today’s questions.</td></tr>
+<tr><td><strong>TM-S-38</strong><br>the lavender sheet</td><td>The care sheet for lavender. Its pruning advice would harm a hydrangea.</td><td>It turns up for a hydrangea question, and following it would do harm.</td></tr>
+<tr><td><strong>TM-S-44</strong><br>the iron sheet</td><td>A plant that can’t get enough iron. Its word for yellow leaves with green veins is “chlorosis”.</td><td>The page for the yellow leaves question, and the one an answer adds to.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<section class="step" data-diagram="0" data-step="0">
+<h2>Questions people really ask</h2>
+<p>You’ve been collecting these since Monday. Write each one with the page that should answer it, and who told you so:</p>
+<p class="code-cap">Five of Imelda’s questions. In your list, the third field is a note for whoever reads the misses.</p>
+<pre data-lang="python">CASES = [
+    ("My snowball bush has yellow leaves", "TM-S-44", "Iron shortage"),
+    ("When do I trim a snowball bush?", "TM-S-31", "Pruning"),
+    ("Is TM-P-2218 ready yet?", "TM-S-60", "Hydrangeas"),
+    ("Leaves drooping in the morning", "TM-S-31", "Watering"),
+    ("Can I plant it in a pot on a balcony?", None, "Nothing covers it"),
+]</pre>
+<p>What goes in decides what you’ll learn:</p>
+<ul>
+<li><strong>The caller’s words,</strong> spelling and all. Never reworded to match the page.</li>
+<li><strong>A few of each kind:</strong> a description, an exact code, a question two pages could answer.</li>
+<li><strong>Some with no answer.</strong> “Nothing covers it” is the right result, and it’s the one most teams forget to test.</li>
+<li><strong>The ones that would hurt.</strong> Ask the client which wrong answer would cost the most.</li>
+</ul>
+<p>A model can write you a hundred questions from the pages in a minute. They’ll use the pages’ own words and nearly all pass. Use them to find broken pages, never as proof.</p>
+</section>
+
+<section class="step" data-diagram="0" data-step="1">
+<h2>List what it missed</h2>
+<p class="code-cap">Run the same questions through each search. The count is one line. The misses are the report.</p>
+<pre data-lang="python">def misses(find, k=3):
+    missed = []
+    for question, sheet, note in CASES:
+        ids = find(question, k=k)
+        if sheet and not any(i.startswith(sheet) for i in ids):
+            missed.append((question, note, ids))
+    return missed
+
+total = sum(1 for _, sheet, _ in CASES if sheet)
+for name, find in (("by word", by_word), ("by meaning", by_meaning), ("both", search)):
+    missed = misses(find)
+    print(name, "found", total - len(missed), "of", total)
+    for question, note, ids in missed:
+        print("   missed:", question, "| wanted:", note, "| got:", ids)</pre>
+<p class="code-cap">From my run. It wanted the iron sheet and got the watering section of TM-S-31, the hydrangea sheet.</p>
+<pre data-lang="text">by word found 3 of 4
+   missed: My snowball bush has yellow leaves | wanted: Iron shortage | got: ['TM-S-31-4-0']
+by meaning found 4 of 4
+both found 4 of 4</pre>
+<p>The balcony question isn’t in that count, because a search always returns something. Ask for the whole answer instead, and expect nothing:</p>
+<p class="code-cap"><code>answer</code> is yesterday’s. Each question here costs one model call.</p>
+<pre data-lang="python">for question, sheet, _ in CASES:
+    if sheet is None:
+        reply = answer(question, search(question))
+        print(question, "-&gt;", "it answered, so look" if reply else "nothing on it, as hoped")</pre>
+<p>“75%” hides what matters. One miss on the question every caller asks is worse than five on questions nobody does. So show the client the list, then the number.</p>
+<p>When an answer is wrong, find out which half failed before you change anything:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>What you see</th><th>What failed</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="What you see">The right page isn’t in the pieces at all</td><td data-th="What failed">Finding. Look at the pieces, the labels, the search.</td></tr>
+<tr><td data-th="What you see">It’s there, below the ones you send</td><td data-th="What failed">Ranking. Send more, or add a second read.</td></tr>
+<tr><td data-th="What you see">It was sent, and the answer ignores or adds to it</td><td data-th="What failed">Answering. Look at the prompt, and at how much else you sent.</td></tr>
+<tr><td data-th="What you see">No page has the answer</td><td data-th="What failed">Neither. It should have said so, and the client may need to write a page.</td></tr>
+</tbody></table>
+</div>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="1">
+<summary>Deeper: Seven ways a search assistant fails · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>A useful checklist when you walk a wrong answer back to its cause:</p>
+<ol>
+<li>The answer isn’t in any document.</li>
+<li>The right page ranked too low to be sent.</li>
+<li>It was found, then left out when the pieces were trimmed to fit.</li>
+<li>It was sent, and the model missed it among the rest.</li>
+<li>The answer came in the wrong shape.</li>
+<li>It’s too general, or far too detailed.</li>
+<li>It covers part of the question and stops.</li>
+</ol>
+<p>The first three are about finding. The last four are about answering. The list comes from a 2024 study of three working systems, “Seven Failure Points When Engineering a Retrieval Augmented Generation System”.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="2">
+<h2>Check that the answer sticks to the page</h2>
+<p>Your code already checks one quoted line. The rest of the answer can still add things. A second call can go through it, statement by statement:</p>
+<p class="code-cap">The model that checks sees the same pieces, and marks each statement as backed or not.</p>
+<pre data-lang="python">from pydantic import BaseModel, Field
+
+class Statement(BaseModel):
+    """One statement the answer makes."""
+    text: str
+    backed: bool = Field(description="True only if the pieces say it")
+
+class Statements(BaseModel):
+    """Every statement in the answer."""
+    statements: list[Statement]
+
+def unbacked(answer_text, ids):
+    checked = model.with_structured_output(Statements).invoke(
+        "List each statement in the answer. Mark it backed only if the pieces say it.\n\n"
+        f"Pieces:\n{as_text(ids)}\n\nAnswer:\n{answer_text}")
+    return [s.text for s in checked.statements if not s.backed]</pre>
+<p class="code-cap">TM-S-44-1-0 and TM-S-44-1-1 are the two pieces of the iron sheet. It prints “Feed it every week.”</p>
+<pre data-lang="python">extra = unbacked("It's short of iron. Feed it every week.", ["TM-S-44-1-0", "TM-S-44-1-1"])
+print("Not in the sheets:", extra)</pre>
+<p>A model that marks another model’s work makes mistakes too. Mark twenty answers yourself first, then compare. If you disagree often, fix its instructions before you trust its count. Run it on your test questions, not on every live answer. It costs as much as the answer did.</p>
+</section>
+
+<details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
+<summary>Deeper: The names other people use for this · outside Core 30</summary>
+<div class="w1-optional-body">
+<p>Clients and exams use set names. You’ve built most of them already:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr><th>The name</th><th>What it asks</th></tr>
+</thead>
+<tbody>
+<tr><td data-th="The name">Context recall</td><td data-th="What it asks">Did the pieces hold everything the answer needs? Today’s found-or-missed list is a simple version.</td></tr>
+<tr><td data-th="The name">Context precision</td><td data-th="What it asks">Are the useful pieces near the top?</td></tr>
+<tr><td data-th="The name">Faithfulness</td><td data-th="What it asks">Is each statement in the answer backed by the pieces? That’s the check above.</td></tr>
+<tr><td data-th="The name">Response relevancy</td><td data-th="What it asks">Does it answer the question that was asked, or one next to it?</td></tr>
+<tr><td data-th="The name">Noise sensitivity</td><td data-th="What it asks">Does it go wrong when unrelated pieces are mixed in?</td></tr>
+</tbody></table>
+</div>
+<p><strong>Ragas</strong> is a library that scores these with a model (0.4.4 on December 22). It saves time once you know which score you need. Its scores come from a model’s judgment, so the rule holds: compare it with your own marks first.</p>
+</div>
+</details>
+
+<section class="step" data-diagram="0" data-step="3">
+<h2>Prove a change before you keep it</h2>
+<div class="w3-change" data-spec="{&quot;title&quot;:&quot;One line, measured&quot;,&quot;setup&quot;:&quot;The pruning piece of TM-S-31, the hydrangea sheet, never says “hydrangea”. Its title does, and Monday’s code puts that title on every piece. Is the line worth keeping? You run the list with it and without it.&quot;,&quot;who&quot;:&quot;Imelda&quot;,&quot;query&quot;:&quot;When do I trim a snowball bush?&quot;,&quot;aLabel&quot;:&quot;Title left out&quot;,&quot;bLabel&quot;:&quot;Title kept&quot;,&quot;a&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;piece.page_content = piece.page_content&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Search&quot;,&quot;t&quot;:&quot;Returns the stock list, then the lavender sheet.&quot;},{&quot;k&quot;:&quot;List&quot;,&quot;t&quot;:&quot;Missed. Lavender advice would harm this plant.&quot;,&quot;ok&quot;:false}]},&quot;b&quot;:{&quot;lang&quot;:&quot;python&quot;,&quot;code&quot;:&quot;piece.page_content = f\&quot;{sheet['title']}, {piece.metadata['section']}\\n{piece.page_content}\&quot;&quot;,&quot;hl&quot;:[0],&quot;trace&quot;:[{&quot;k&quot;:&quot;Search&quot;,&quot;t&quot;:&quot;Returns the hydrangea sheet’s pruning section first.&quot;},{&quot;k&quot;:&quot;List&quot;,&quot;t&quot;:&quot;Fixes one, breaks none. The line stays.&quot;,&quot;ok&quot;:true}]},&quot;why&quot;:&quot;&lt;p&gt;That’s from my run on a handful of sheets with made-up numbers, so take the method and not the result. The point is the last line: which questions were fixed, and which broke.&lt;/p&gt;&quot;}"></div>
+<p class="code-cap">Compare question by question. Two averages can match while different people get wrong answers.</p>
+<pre data-lang="python">def compare(before, after, k=1):
+    was = {question for question, _, _ in misses(before, k)}
+    now = {question for question, _, _ in misses(after, k)}
+    print("fixed:", sorted(was - now))
+    print("broken:", sorted(now - was))
+    print("still missed:", sorted(was &amp; now))</pre>
+<ol>
+<li>Save today’s results before you touch anything.</li>
+<li>Change one thing: how you cut, how many you send, which search.</li>
+<li>Run every question again. Read what broke before you enjoy what was fixed.</li>
+<li>Keep the change if the trade is worth it, and write down why.</li>
+</ol>
+<p>With ten questions, one more right is luck as often as progress. Say so. “It fixed the two that matter and broke none” is a fair thing to say. “10% better” isn’t.</p>
+</section>
+
+<section class="cert-step">
+<h2>Your cloud cert, about 5 minutes</h2>
+<p>One step each day toward the exam you take about a month after the program. Pick your cloud once and the page remembers it.</p>
+<div data-cert-cloud="aws" data-q="4"><h3><span class="cloud-tag">AWS</span>Task 5.1: implement evaluation systems for GenAI</h3>
+<p>Task 5.1 covers proving that it works. Task 5.2 covers finding out why it doesn’t. Today you did both, on questions people really ask. Today also touches task 5.2.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> Amazon Bedrock Evaluations, including its scores for retrieval. Read task 5.1 in the exam guide for AWS Certified Generative AI Developer, Professional (AIP-C01) and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+<div data-cert-cloud="gcp" data-q="5"><h3><span class="cloud-tag">Google Cloud</span>Section 4.1: evaluating agents in development and in production</h3>
+<p>Section 4.1 asks for the same proof before launch and after it: real questions, expected results, and a person who checks the checker.</p>
+<p class="cert-gap"><strong>Not in today&rsquo;s lesson:</strong> the Gen AI evaluation service and its ready-made metrics. Read section 4.1 in the Professional Agentic Architect exam guide and add one line to your cert notes: one thing it asks that today didn&rsquo;t teach.</p></div>
+</section>
+
+<section class="project-closure">
+<h2>Worth weighing</h2>
+<ul><li>Which miss would you show the client first?</li><li>What did a change break that you hadn’t expected?</li><li>Which question can’t be answered because nobody ever wrote the page?</li></ul>
+</section>
+
+<section class="project-last" data-diagram="0" data-step="4">
+<h2>Now on your project</h2>
+<div class="w3-ask" data-q="Show your client the list of misses, not the score. Which one worries them, and why?" data-a="&lt;p&gt;Questions others have asked:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Which of these would have caused trouble last week?&lt;/li&gt;&lt;li&gt;Is the page we expected really the right one?&lt;/li&gt;&lt;li&gt;Which question should be on here and isn’t?&lt;/li&gt;&lt;li&gt;How often would it have to be right before you’d stop checking?&lt;/li&gt;&lt;li&gt;Could it score itself every night? (Likely answer: “Good, but let’s backlog it.” Record a backlog ticket.)&lt;/li&gt;&lt;/ul&gt;"></div>
+<p>In this order:</p>
+<ol>
+<li>Put your questions in a file, each with the page that answers it.</li>
+<li>Run them against the search you were left and the one you built. Keep both lists.</li>
+<li>For each miss, write which half failed.</li>
+<li>Fix one, run them all, and note what broke.</li>
+<li>Mark ten answers yourself for anything the page doesn’t say.</li>
+</ol>
+<p><strong>Before you push, paste this to Claude.</strong> Fix what it finds or say why it’s fine:</p>
+<pre data-lang="text">Here are my test questions and the pages I expect. Which ones use the page's own words? Which kinds of question are missing? Is there one where two pages could both be right? Then read my list of misses and tell me, for each, whether finding or answering failed, and what in the output shows it.</pre>
+</section>
+</main>
+
+<div class="modal-overlay" id="goals-modal" hidden>
+<ul class="goals-list">
+<li>Write test questions that can fail</li>
+<li>Show a client what was missed, not only a score</li>
+<li>Tell whether finding or answering went wrong</li>
+<li>Prove that one change helped, question by question</li>
+</ul>
+<ul class="deliv-list">
+<li>A file of real questions and the pages that answer them.</li>
+<li>A before and after list of misses.</li>
+<li>One change you kept, with the reason.</li>
+<li>Ten answers you marked by hand.</li>
+</ul>
+</div>
+
+<script>
+window.DIAGRAM = {
+ "title": "Which half went wrong?",
+ "nodes": [],
+ "edges": [],
+ "captions": [
+  "The caller's words, and the page that should come back.",
+  "The count is one line. The misses are the report.",
+  "Does the page say each thing the answer says?",
+  "Change one thing. What was fixed, and what broke?",
+  "Your turn: show your client the misses, not the score."
+ ]
+};
+window.QUIZ = {
+ "id": "w02d4-v2",
+ "title": "Check your understanding",
+ "questions": [
+  {
+   "type": "scq",
+   "stem": "A zoo’s assistant gets 9 of 10 test questions right. A keeper wrote them while reading the pages. What’s the problem?",
+   "options": [
+    "Ten questions is too few to be of any use at all",
+    "They use the pages’ words, and visitors won’t",
+    "A keeper shouldn’t be allowed to write test questions",
+    "The score is too high to be real, so the test is broken"
+   ],
+   "answer": 1,
+   "explain": " Collect what visitors type. The same search may do far worse on those, and that’s what you need to know."
+  },
+  {
+   "type": "scq",
+   "stem": "The right page was sent to the model. The answer adds a fee that isn’t on it. Which half failed?",
+   "options": [
+    "Answering, so look at the prompt and what else was sent",
+    "Finding, so cut the pages into smaller pieces",
+    "Both, so start again with another model and another store",
+    "Neither, since the right page was found"
+   ],
+   "answer": 0,
+   "explain": " The search did its job. Rebuilding it would cost a day and change nothing."
+  },
+  {
+   "type": "scq",
+   "stem": "A new way of cutting pages scores 8 of 10. The old one also scored 8. What do you look at next?",
+   "options": [
+    "Nothing, because the scores are the same",
+    "Which way of cutting is quicker to run and easier to explain",
+    "Whether a third way scores 9",
+    "Which questions changed sides"
+   ],
+   "answer": 3,
+   "explain": " Two were fixed and two broke, perhaps. If the broken ones matter more, the same score is worse."
+  },
+  {
+   "type": "scq",
+   "stem": "You use a model to mark whether answers stick to the page. What do you do before you report its count?",
+   "options": [
+    "Ask the same model whether it feels sure of its marks",
+    "Use a larger model, so no check is needed",
+    "Mark a sample yourself and see how often you agree",
+    "Run it twice and report the higher count"
+   ],
+   "answer": 2,
+   "explain": " It’s a measuring tool. You check a ruler once before you measure with it."
+  },
+  {
+   "type": "scq",
+   "cloud": "aws",
+   "stem": "A made-up ferry company changes how it cuts its timetable pages. The average score stays at 80%. What should the team look at before it keeps the change?",
+   "options": [
+    "Whether the new pieces take less space to store",
+    "Which questions now pass and which now fail",
+    "The average again, after a second run",
+    "How long the team spent on the change"
+   ],
+   "answer": 1,
+   "explain": "The same average can hide two fixed and two broken. If a broken one is the question every passenger asks, the change made things worse."
+  },
+  {
+   "type": "scq",
+   "cloud": "gcp",
+   "stem": "A made-up science fair uses a model to mark its assistant’s answers. It marks 98% as correct. Judges reading ten of them find three wrong. What comes first?",
+   "options": [
+    "Fix the marking until it agrees with the judges",
+    "Report 98%, since the model read far more answers",
+    "Average the two results and report 84%",
+    "Give the assistant a larger model and mark it all again"
+   ],
+   "answer": 0,
+   "explain": "The marking can’t be trusted yet, so no number from it can. Bring it in line with people first, then use it at scale."
+  }
+ ]
+};
+</script>

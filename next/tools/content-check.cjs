@@ -107,7 +107,8 @@ function checkDay(id) {
     for (const p of all(s, (x) => x.tag === "p")) {
       if (!/:\s*$/.test(textOf(p))) continue;
       const par = findParent(s, p), sibs = par ? par.children.filter((c) => c.tag) : [];
-      const nx = sibs[sibs.indexOf(p) + 1];
+      let nx = sibs[sibs.indexOf(p) + 1];
+      if (nx && has(nx, "code-cap")) nx = sibs[sibs.indexOf(nx) + 1];   // the caption belongs to the code sample under it
       if (!nx || nx.tag === "p" && !has(nx, "ix-cloud-q") || /^h[1-6]$/.test(nx.tag)) err(sid, 'sentence ends in a colon with nothing after it: "' + clean(textOf(p)).slice(-70) + '"');
     }
     // deep dives under this chapter
