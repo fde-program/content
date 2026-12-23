@@ -10,8 +10,9 @@ const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
 const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
-// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads
-const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep));
+// pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
+// client-delivery.html is retired and only forwards (tests/next-client-delivery.test.cjs checks it).
+const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && f !== "client-delivery.html");
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
 
@@ -534,7 +535,7 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
 });
 
 test("the hub and client pages send News to the new news page", () => {
-  for (const f of ["index.html", "client-delivery.html", "client-lead.html"]) {
+  for (const f of ["index.html", "client-lead.html"]) {
     const s = read(f);
     assert.match(s, /<a href="news\.html" data-nav="news">News<\/a>/, f + ": News goes to news.html");
     assert.doesNotMatch(s, /market-brief\.html/, f + ": no link to the old market brief");
