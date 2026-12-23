@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>PR 221 pictures (temporary)</title>
+<body style="margin:0;background:#888"><script>
+// Temporary: shows a lesson in a frame of a given size, without the sign-in card and the day's video, for pictures.
+var q = new URLSearchParams(location.search), sha = /^[0-9a-f]{40}$/.test(q.get("sha")) ? q.get("sha") : "";
+var page = /^(next|weeks\/w\d\d)\/[a-z0-9]+\.html$/.test(q.get("page")) ? q.get("page") : "next/w03d2.html";
+var f = document.createElement("iframe");
+f.style.cssText = "display:block;border:0;width:" + (+q.get("w") || 1400) + "px;height:" + (+q.get("h") || 800) + "px";
+f.title = "Lesson";
+f.src = (sha ? "/fde-program/content/" + sha + "/" : "../../../../") + page + "?batch=" + encodeURIComponent(q.get("b") || "");
+f.onload = function () { var s = f.contentDocument.createElement("style"); s.textContent = ".login-overlay,#dv{display:none!important}"; f.contentDocument.head.appendChild(s); };
+document.body.appendChild(f);
+</script></body></html>
