@@ -305,7 +305,7 @@ document.body.appendChild(frame);
         delivery = (ROOT / "next/client-lead.html").as_uri() + "?w=5"
         script = """
 const base = %s, out = {};
-const cases = [['unsupported', '2463'], ['supported', '2567']];
+const cases = [['unsupported', '2463'], ['supported', '2567'], ['cohort2480', '2480'], ['temporary', 'n123']];
 function run(i) {
   if (i >= cases.length) { document.body.setAttribute('data-result', JSON.stringify(out)); return; }
   const frame = document.createElement('iframe');
@@ -357,6 +357,12 @@ run(0);
         self.assertEqual(states["supported"]["model"], "ltm-2567")
         self.assertIn("Neo4j Knowledge Graphs", states["supported"]["all"])
         self.assertEqual(states["supported"]["status"], "")
+
+        # Charles, Dec 23: the learners are in 2480, and a group with no number yet is N123, N124 and up.
+        for name, model in (("cohort2480", "ltm-2480"), ("temporary", "fde-temporary")):
+            self.assertEqual(states[name]["model"], model)
+            self.assertIn("Neo4j Knowledge Graphs", states[name]["all"])
+            self.assertEqual(states[name]["status"], "")
 
         self.assertEqual(states["unsupported"]["model"], "unavailable")
         self.assertNotIn("Neo4j", states["unsupported"]["text"])
