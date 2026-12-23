@@ -772,9 +772,12 @@
     if (stg.at === "final") return '<p class="need"><b>Approval needed.</b> ' + who + " pushed their update on " + esc(when(stg.pushedAt)) + ". This is the final round.</p>";
     return "";
   }
+  /* Merge into main: from here once the backend has its merge token (d.merge.ready), else on GitHub. */
   function mergeHTML(d, stg, top) {
     if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
-    return '<div class="mg"' + (top ? " data-top" : "") + '><h3>Merge into main</h3><p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
+    var open = '<div class="mg"' + (top ? " data-top" : "") + "><h3>Merge into main</h3>";
+    if (d.merge && d.merge.ready && d.sha) return open + '<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #' + esc(d.pr.number) + '</button><a class="linkish mg-gh" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge on GitHub</a><div class="conf" data-mg-confirm hidden></div><p class="out" data-mg-out aria-live="polite"></p></div>';
+    return open + '<p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
       '<a class="btn btn-outline btn-sm" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge #' + esc(d.pr.number) + " on GitHub</a></div>";
   }
   function approvalHTML(d, st, name, stg, pend) {
@@ -795,6 +798,59 @@
       '<p class="topost" data-rv-n' + (n ? "" : " hidden") + ">" + toPost(n) + "</p>" +
       '<button type="button" class="btn btn-outline btn-sm" data-rv-check>Check and post</button>' +
       '<div class="conf" data-rv-confirm hidden></div><p class="out" data-rv-out aria-live="polite"></p>' + (top ? "" : mg);
+  }
+  /* The step before a merge: what it does, and anything still open. These warn; the trainer decides. */
+  function mergeConfirm(d, st, stg) {
+    var c = d.codex || {}, left = (c.findings || []).filter(function (f) { var k = checkOf(f, d.codexChecks); return f.severity === "major" && (!k || k.status !== "addressed"); }).length;
+    var warn = [];
+    if (!(st.approvedAt || stg.approvedAt) || st.asked) warn.push("You haven’t approved it.");
+    else if (stg.pushedAt && !st.approvedAt) warn.push("They pushed after you approved.");
+    if (left) warn.push("Codex has " + plural(left, "major finding", "major findings") + " not marked addressed.");
+    if (st.comments.length) warn.push(plural(st.comments.length, "comment isn’t", "comments aren’t") + " posted yet.");
+    return "<p>Merge #" + esc(d.pr.number) + " into main" + (d.fork && d.fork.repo ? " in " + esc(d.fork.repo) : "") + "? The desk can’t undo it.</p>" +
+      (warn.length ? '<p class="warn">' + warn.map(esc).join(" ") + "</p>" : "") +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-mg-post>Merge into main</button><button type="button" class="btn btn-quiet btn-sm" data-mg-back>Back</button></div>';
+  }
+  var MG_FAIL = {
+    merge_not_configured: "Merging isn’t switched on yet: the merge key isn’t set on the server.",
+    merge_token_refused: "GitHub refused the merge key. It may have expired, or not cover this fork.",
+    merge_not_allowed: "GitHub can’t find this pull request with the merge key. The key may not cover this fork.",
+    not_open: "This pull request isn’t open any more. Refresh the page.",
+    pr_moved: "They pushed since you opened this, so nothing was merged. Refresh the page to see what changed.",
+    merge_unknown: "GitHub didn’t confirm it. Check the pull request on GitHub before you try again."
+  };
+  function wireMerge(box, el, l, api, d, q, rv) {
+    var go = el.querySelector("[data-mg-go]");
+    if (!go) return;
+    var conf = el.querySelector("[data-mg-confirm]"), out = el.querySelector("[data-mg-out]");
+    function shut() { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; go.focus(); }
+    go.addEventListener("click", function () {
+      out.textContent = "";
+      conf.innerHTML = mergeConfirm(d, rv.st, stageOf(d));
+      conf.hidden = false; go.hidden = true;
+      var post = conf.querySelector("[data-mg-post]"), back = conf.querySelector("[data-mg-back]");
+      back.focus(); // not on the button that merges: a second Enter shouldn't
+      back.addEventListener("click", shut);
+      post.addEventListener("click", function () {
+        post.disabled = true; back.disabled = true; post.textContent = "Merging…";
+        call(api, "/trainer/learner/final-pr/merge" + q + d.week, { method: "POST", body: JSON.stringify({ pr: d.pr.number, sha: d.sha }) }).then(function (res) {
+          if (!box.contains(el)) return;
+          var data = res && res.data || {};
+          if (res && res.ok && data.ok) {
+            d.pr = Object.assign({}, d.pr, { state: "merged", mergedAt: new Date().toISOString() });
+            var sub = box.querySelector(".fp-sub");
+            if (sub) sub.textContent = "Week " + d.week + " pull request into main, #" + d.pr.number + ", merged.";
+            wireReview(box, l, api, d, q, rv);
+            var h = el.querySelector("#fp-mon-h");
+            if (h) { h.tabIndex = -1; h.focus(); }
+            return;
+          }
+          shut();
+          var code = data.error || (res && res.status ? res.status : "merge_unknown");
+          out.textContent = res && res.status === 403 ? "That learner isn’t in your cohorts." : code === "github_rejected" ? "GitHub won’t merge it" + (data.why ? ": " + String(data.why).slice(0, 300) : ".") : (MG_FAIL[code] || MG_FAIL.merge_unknown);
+        });
+      });
+    });
   }
   function toPost(n) { return n ? plural(n, "comment isn’t", "comments aren’t") + " on GitHub yet. Check and post sends " + (n === 1 ? "it." : "them together.") : ""; }
   function questionsHTML(d, stg) {
@@ -916,6 +972,7 @@
     el.innerHTML = reviewHTML(d, st, name, stg, rv.pending ? rv.pending() : []);
     wireTabs(el, st);
     wireStart(box, el, l, api, d, q);
+    wireMerge(box, el, l, api, d, q, rv);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
       rv.onChange = function () { if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(box, l, api, d, q, rv); } };
@@ -1285,7 +1342,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, mergeConfirm: mergeConfirm, MG_FAIL: MG_FAIL, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -342,6 +342,21 @@ test('AC-FPR-TABS: GitHub and Questions are two tabs while it’s open; merged s
   assert.match(html(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) }), st()), /Closed, not merged/);
 });
 
+test('AC-FPR-MERGE: Merge shows once the backend has its merge key, asks first, says what’s still open, and names the commit (Charles, Dec 23)', () => {
+  const d = panel({ merge: { ready: true }, codex: cx() }), stg = T.stageOf(d), st = { comments: [], body: '', event: 'COMMENT' };
+  assert.match(T.mergeHTML(d, stg), /<button type="button" class="btn btn-outline btn-sm" data-mg-go>Merge #7<\/button><a class="linkish mg-gh" href="https:\/\/github\.com\/[^"]+\/pull\/7" target="_blank" rel="noopener">Merge on GitHub<\/a><div class="conf" data-mg-confirm hidden>/);
+  assert.match(T.mergeHTML(panel({ merge: { ready: false } }), stg), /Merge #7 on GitHub<\/a>/);
+  assert.equal(T.mergeHTML(panel({ merge: { ready: true }, pr: Object.assign(panel().pr, { state: 'merged' }) }), { done: true }), '');
+  const c = T.mergeConfirm(d, Object.assign({}, st, { comments: [{}] }), stg);
+  assert.match(c, /^<p>Merge #7 into main in fde-program\/ada-fork\? The desk can’t undo it\.<\/p><p class="warn">You haven’t approved it\. Codex has 1 major finding not marked addressed\. 1 comment isn’t posted yet\.<\/p>/);
+  assert.match(c, /data-mg-post>Merge into main<\/button><button type="button" class="btn btn-quiet btn-sm" data-mg-back>Back</);
+  const ok = panel({ merge: { ready: true }, codex: cx({ approvedAt: '2026-12-12T10:00:00Z' }), codexChecks: [{ path: 'src/intake/form.py', line: 40, severity: 'major', status: 'addressed' }] });
+  assert.doesNotMatch(T.mergeConfirm(ok, st, T.stageOf(ok)), /class="warn"/, 'nothing open, no warning');
+  const js = read('assets/js/trainer-final-pr.js');
+  assert.match(js, /"\/trainer\/learner\/final-pr\/merge" \+ q \+ d\.week, \{ method: "POST", body: JSON\.stringify\(\{ pr: d\.pr\.number, sha: d\.sha \}\) \}/);
+  ['merge_not_configured', 'merge_token_refused', 'merge_not_allowed', 'not_open', 'pr_moved', 'merge_unknown'].forEach((k) => assert.ok(T.MG_FAIL[k], k));
+});
+
 test('AC-FPR-KEEP: a review being written survives a refresh, and is cleared once posted (Charles, Dec 23)', () => {
   const store = new Map(), had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) } });
