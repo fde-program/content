@@ -760,11 +760,10 @@
           return '<li><button type="button" class="linkish" data-fp-jump="' + esc(c.path) + '" data-line="' + esc(c.line) + '">' + esc(baseName(c.path) + " " + c.line) + "</button><span>" + esc(c.body) + "</span></li>";
         }).join("") + "</ul></div>" : "") + "</div></div>";
   }
-  /* The review section: GitHub approval and Questions, as two tabs (Charles, Dec 23: "We should probably just have a
-     tab for questions and like GitHub approval"). Merged or closed: the questions alone, unless comments written
+  /* The review section: GitHub and Questions, as two tabs (Charles, Dec 23: "We should probably just have a
+     tab for questions and like GitHub approval"; "just put GitHub as the tab"). Merged or closed: the questions alone, unless comments written
      here were never posted. */
   function tabsOf(d, st, stg) { return stg.done && !st.comments.length ? ["q"] : ["gh", "q"]; }
-  function waitingWord(n) { return n ? ", " + n + " to post" : ""; }
   /* The line above the form: which round this is, and what changed since. */
   function standHTML(st, name, stg) {
     var who = esc(name), at = st.approvedAt || stg.approvedAt;
@@ -861,9 +860,9 @@
   function reviewHTML(d, st, name, stg, pend) {
     var tabs = tabsOf(d, st, stg), n = st.comments.length;
     if (tabs.length < 2) return questionsHTML(d, stg);
-    var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "GitHub approval", q: "Questions" };
+    var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "GitHub", q: "Questions" };
     return '<div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
-      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + "><span>" + W[k] + (k === "gh" ? '<span data-rv-tn>' + waitingWord(n) + "</span>" : "") + "</span></button>";
+      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + ">" + W[k] + "</button>";
     }).join("") + "</div>" +
       '<div role="tabpanel" id="fp-tp-gh" aria-labelledby="fp-tb-gh"' + (on === "gh" ? "" : " hidden") + ">" + approvalHTML(d, st, name, stg, pend) + "</div>" +
       '<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q"' + (on === "q" ? "" : " hidden") + ">" + questionsHTML(d, stg) + "</div>";
@@ -980,12 +979,11 @@
       return;
     }
     var list = el.querySelector("[data-rv-lc]"), out = el.querySelector("[data-rv-out]"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
-    var nTab = el.querySelector("[data-rv-tn]"), nPost = el.querySelector("[data-rv-n]");
+    var nPost = el.querySelector("[data-rv-n]");
     rv.onChange = function () {
       if (!box.contains(list)) return;
       var n = st.comments.length;
       list.innerHTML = reviewListHTML(st, rv.pending());
-      if (nTab) nTab.textContent = waitingWord(n);
       if (nPost) { nPost.textContent = toPost(n); nPost.hidden = !n; }
     };
     list.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("[data-sg-back]") : null; if (!b) return; rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); saveDraft(st); rv.paintAll(); rv.onChange(); });
