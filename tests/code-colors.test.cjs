@@ -94,11 +94,17 @@ test('painting keeps the block\'s text and line breaks, happens once, and leaves
     assert.equal(pre.textContent, b.text, b.page + ': what a learner copies is unchanged');
     if (!was) { assert.equal(pre.className, ''); continue; }
     assert.equal(pre.className, 'ed');
+    assert.equal(pre.getAttribute('tabindex'), '0', 'the arrow keys can scroll a long line');
     assert.equal(pre.querySelector('code').kids.length, b.text.split('\n').length, 'one row per line');
     assert.equal(C.paint(pre), false, 'a second pass does nothing');
   }
   const done = el('pre'); done.appendChild(el('code')).appendChild(el('span', 'x = 1'));
   assert.equal(C.paint(done), false, 'code someone else already marked up');
+});
+
+test('the arrow keys scroll focused code instead of turning the lesson page', () => {
+  assert.match(read('next/lesson.js'), /e\.target\.closest\("[^"]*\.prose pre[^"]*"\)\) return;/);
+  assert.match(read('next/lesson.css'), /pre\.ed:focus-visible \{ outline: 3px solid var\(--accent\)/);
 });
 
 test('it reads and saves nothing of a learner\'s, and writes no HTML', () => {
