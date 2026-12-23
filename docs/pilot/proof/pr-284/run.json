@@ -1,0 +1,78 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52547/next/client-delivery.html?batch=2567&w=8",
+  "rev": "c63c213",
+  "path": "next/client-delivery.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/client-delivery.html\"",
+      "url": "http://127.0.0.1:52547/next/client-delivery.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "shot name=signed-in",
+      "file": "docs/pilot/proof/pr-284/01-signed-in.png",
+      "ok": true
+    },
+    {
+      "step": "click role=tab name=\"Morrowfield\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Kafka\"",
+      "seen": "Kafka & Event-Driven AI Pipelines",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Week 8\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde-d:client-week",
+      "value": "8",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Walk through it\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Step 1 of\"",
+      "seen": "Step 1 of 4",
+      "ok": true
+    },
+    {
+      "step": "shot name=walkthrough",
+      "file": "docs/pilot/proof/pr-284/02-walkthrough.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-284"
+}

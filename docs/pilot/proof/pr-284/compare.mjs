@@ -1,0 +1,18 @@
+// Serve the old page on 8941 and the new one on 8942, make before/ and after/, then: node compare.mjs
+import pw from "playwright";
+const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH});
+const open=async(port,w,t,q="",role="learner")=>{const base=`http://127.0.0.1:${port}/`,x=await b.newContext({viewport:{width:w,height:900},colorScheme:t,reducedMotion:"reduce",serviceWorkers:"block"});
+ await x.route(u=>!u.href.startsWith(base),r=>r.request().url().includes("workers.dev")?r.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:'{"ok":true}'}):r.abort());
+ const p=await x.newPage();p.errs=[];p.on("pageerror",e=>p.errs.push(e.message));
+ await p.goto(base+"assets/favicon.svg");await p.evaluate(r=>{localStorage.setItem("fde_identity",JSON.stringify({code:"SYNTHETIC",name:"Synthetic "+r,role:r,token:"t"}));localStorage.setItem("fde_results",'{"w01d1":{"score":5}}');localStorage.setItem("fde_progress",'{"w01d1":true}');localStorage.setItem("fde-d:client-week","3")},role);
+ await p.goto(base+"next/client-delivery.html"+q);await p.waitForTimeout(700);await p.keyboard.press("Escape");return p};
+const words=s=>s.replace(/[·—(),.:]/g," ").split(/\s+/).filter(Boolean);
+await Promise.all([[8941,"before"],[8942,"after"]].flatMap(([port,d])=>[390,1440].flatMap(w=>["light","dark"].map(async t=>{const p=await open(port,w,t,"?w=1");await p.screenshot({path:`${d}/cd-${w}-${t}.png`});await p.screenshot({path:`${d}/cd-full-${w}-${t}.png`,fullPage:true});await p.context().close()}))));
+const [o,n]=await Promise.all([open(8941,1440,"light"),open(8942,1440,"light")]);
+console.log("remembered week:",await o.textContent("#cd-week-h"),"|",await n.textContent("#cd-week-h"));
+for(let w=1;w<=10;w++){const g=async p=>{await p.goto(p.url().split("?")[0]+"?w="+w);await p.waitForTimeout(200);return p.innerText("#cd-week")};const[a,c]=[await g(o),await g(n)];const A=words(a),C=new Set(words(c));const miss=A.filter(z=>!C.has(z));console.log("week",w,"lines",a.split("\n").length,c.split("\n").length,"words not in new packet:",[...new Set(miss)].join(" ")||"none")}
+await n.goto(n.url().split("?")[0]+"?p=riverbend");await n.waitForTimeout(200);console.log("old link ?p=riverbend ->",await n.textContent("#cd-projects [aria-selected=true] b"));
+for(const w of [320,390,1440]){const p=await open(8942,w,"dark","?w=1");await p.focus("#cd-projects [aria-selected=true]");await p.keyboard.press("ArrowRight");const a=await p.textContent("#cd-week-h");await p.keyboard.press("Tab");const ring=await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle+" "+document.activeElement.textContent);await p.keyboard.press("Tab");await p.keyboard.press("Enter");
+ const r=await p.evaluate(()=>({week:document.getElementById("cd-week-h").textContent,url:location.search,scroll:document.documentElement.scrollWidth-document.documentElement.clientWidth,small:[...document.querySelectorAll("main a.btn,main button")].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().height<44).map(e=>e.textContent),tiny:[...document.querySelectorAll("main *")].filter(e=>e.checkVisibility()&&!e.closest("svg")&&[...e.childNodes].some(t=>t.nodeType===3&&t.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.className),saved:[localStorage.fde_results,localStorage.fde_progress,localStorage["fde-d:client-week"]]}));console.log(w,"after arrow:",a,"| ring:",ring,"|",JSON.stringify(r),p.errs.length)}
+const tr=await open(8942,1440,"light","","trainer");console.log("trainer note:",await tr.locator(".cd-trainer").isVisible(),"signed-out note:",await tr.locator(".cd-signedout").isVisible());await tr.screenshot({path:"after/cd-trainer.png"});
+await b.close();
