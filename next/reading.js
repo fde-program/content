@@ -159,7 +159,7 @@
     var ul = root.querySelector(".rd-tablist");
     var panels = $$(":scope > .rd-panel", root);
     var bar = document.createElement("div");
-    bar.className = "rd-tablist";
+    bar.className = root.closest(".rd-guide") ? "tabrow" : "rd-tablist";   /* the atlas keeps its own tab style */
     bar.setAttribute("role", "tablist");
     bar.setAttribute("aria-label", ul.getAttribute("aria-label") || "");
     var btns = $$("[data-tab-link]", ul).map(function (a, j) {
