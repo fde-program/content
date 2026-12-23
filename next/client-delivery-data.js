@@ -273,11 +273,11 @@ window.CLIENT_ARC = (function () {
   var wide = {
     title: title, width: 960, height: 392, captions: captions,
     nodes: [
-      { id: "p1", step: 0, x: 16, y: 16, w: 328, h: 104, label: "Project 1 · Weeks 1–5 · solo\nLegacy modernization\nJuniper Vale Mutual · fictional US P&C insurer\none learner · one brownfield" },
-      { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · handover boundary\nsame codebase,\nnew client" },
-      { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
-      { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment · spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 5 to 30 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
+      { id: "p1", step: 0, x: 16, y: 16, w: 328, h: 104, label: "Project 1, Weeks 1–5, solo\nLegacy modernization\nJuniper Vale Mutual, fictional US P&C insurer\none learner, one brownfield" },
+      { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6, handover boundary\nsame codebase,\nnew client" },
+      { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2, Weeks 6–10, team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
+      { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment, spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
+      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas, in-platform, spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 5 to 30 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },
@@ -287,11 +287,11 @@ window.CLIENT_ARC = (function () {
   var narrow = {
     title: title, width: 360, height: 700, captions: captions,
     nodes: [
-      { id: "p1", step: 0, x: 8, y: 8, w: 344, h: 108, label: "Project 1 · Weeks 1–5 · solo\nLegacy modernization\nJuniper Vale Mutual\nfictional US P&C insurer\none learner · one brownfield" },
-      { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · handover boundary\nsame codebase, new client" },
-      { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
-      { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment · spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n5 to 30 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
+      { id: "p1", step: 0, x: 8, y: 8, w: 344, h: 108, label: "Project 1, Weeks 1–5, solo\nLegacy modernization\nJuniper Vale Mutual\nfictional US P&C insurer\none learner, one brownfield" },
+      { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6, handover boundary\nsame codebase, new client" },
+      { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2, Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
+      { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment, spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
+      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas, in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n5 to 30 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },

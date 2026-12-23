@@ -1,69 +1,44 @@
-/* client-delivery.css: the client delivery page (next/client-delivery.html). Every colour comes from shell.css,
-   and the pieces follow the curriculum page (hub.css): cards on --surface-1 with a hairline, the selected one
-   ringed in --accent, the shell's .chip for the week picker and .btn for actions. */
-.cd { padding-block: 32px 96px; display: grid; gap: 40px; }
-.cd .kick { margin: 0; font-size: var(--t-small); color: var(--text-muted); }
-.cd-hero { display: grid; gap: 12px; max-width: 46rem; }
-.cd-hero h1 { margin: 0; font-size: var(--t-page); line-height: 1.08; }
-.cd-hero > p { font-size: var(--t-body); color: var(--text-muted); }
-.cd-note { display: grid; gap: 8px; margin-top: 4px; padding: 12px 16px; border: 1px solid var(--hairline); border-radius: var(--r-ctl); background: var(--surface-1); font-size: var(--t-small); color: var(--text-muted); }
-.cd-note b { color: var(--text); }
-.cd-trainer { display: none; padding: 8px 12px; border-radius: var(--r-panel); background: var(--accent-wash); color: var(--text); }
+/* client-delivery.css: the client delivery page (next/client-delivery.html). The title, project switch, week chips
+   and callouts are the shared parts in shell.css. This file only places them and styles the packet's own text. */
+.cd { padding-bottom: 96px; }
+.cd-note { display: grid; gap: 8px; max-width: 48rem; margin-top: 16px; font-size: var(--t-small); }
+.cd-trainer { display: none; }
 .is-trainer .cd-trainer { display: block; }
 /* Signed in: the sign-in prompt goes; a learner has no note left, a trainer keeps the trainer line. */
 .cd-in .cd-signedout { display: none; }
 .cd-in body:not(.is-trainer) .cd-note { display: none; }
 
-/* ---------- the two projects (tabs) ---------- */
-.cd-packet { display: grid; gap: 12px; scroll-margin-top: calc(var(--header-h) + 16px); }
-.cd-projects { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.cd-proj {
-  display: grid; gap: 2px; min-height: 44px; padding: 14px 16px; text-align: left;
-  border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); color: var(--text);
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.cd-proj:active { transform: scale(0.99); }
-.cd-proj[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-@media (hover: hover) and (pointer: fine) { .cd-proj[aria-selected="false"]:hover { background: var(--surface-2); } }
-.cd-k { font-size: var(--t-label); font-weight: 600; color: var(--accent-ink); }
-.cd-proj[aria-selected="false"] .cd-k { color: var(--text-muted); }
-.cd-t { font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
-.cd-s, .cd-p { font-size: var(--t-label); color: var(--text-muted); line-height: 1.4; }
-.cd-p { margin-top: 4px; }
-
 /* ---------- the selected project's weeks and the week's packet ---------- */
-.cd-panel { display: grid; gap: 16px; padding: 18px 20px 24px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); }
-.cd-weeks { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-packet { max-width: 48rem; margin-top: 24px; scroll-margin-top: calc(var(--header-h) + 16px); }
+.cd-projects span { text-wrap: balance; }
+.cd-weeks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .cd-weeks .chip { min-height: 44px; padding-inline: 16px; font-size: var(--t-small); }
-.cd-week { display: grid; gap: 12px; max-width: 48rem; }
-.cd-eyebrow { font-size: var(--t-label); font-weight: 600; color: var(--accent-ink); }
+.cd-week { display: grid; gap: 12px; margin-top: 32px; }
 .cd-week h2 { font-size: var(--t-title); line-height: 1.2; }
 .cd-tie, .cd-starter { font-size: var(--t-small); color: var(--text-muted); }
 .cd-tie b { color: var(--text); font-weight: 600; }
 .cd-tie a { color: var(--accent-ink); text-underline-offset: 3px; }
 .cd-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .cd-acts .btn { font-size: var(--t-small); text-align: center; }
-.cd-sec { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--hairline); }
-.cd-sec h3 { font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
-.cd-ask { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r-panel); background: var(--accent-wash); font-size: var(--t-prose); line-height: 1.6; }
-.cd-who { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.cd-sec { display: grid; gap: 8px; padding-top: 20px; }
+.cd-sec h3 { font-size: var(--t-body); font-weight: 650; }
+.cd-ask { display: grid; gap: 12px; font-size: var(--t-prose); }
+.cd-who { font-size: var(--t-small); font-weight: 600; }
 .cd-list, .cd-dig { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; line-height: 1.55; }
-.cd-dig li { font-weight: 550; }
 .cd-list li::marker, .cd-dig li::marker { color: var(--text-muted); }
 .cd-week code { overflow-wrap: anywhere; }
-.cd-deliv { padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); line-height: 1.55; }
-.cd-quota { margin-top: 8px; padding: 10px 14px; border-radius: var(--r-panel); background: var(--surface-2); font-size: var(--t-small); }
-.cd-quota b { color: var(--degraded); }
+.cd-deliv { line-height: 1.55; }
+.cd-quota { margin-top: 12px; font-size: var(--t-small); }
 .cd-foot-note { font-size: var(--t-label); color: var(--text-muted); }
 
 /* ---------- how the client-work arc runs ---------- */
-.cd-arc { display: grid; gap: 14px; }
+.cd-arc { display: grid; gap: 16px; margin-top: 64px; }
 .cd-arc h2 { font-size: var(--t-title); }
 .cd-lede { max-width: 46rem; color: var(--text-muted); }
 .cd-arc .btn { font-size: var(--t-small); text-align: center; }
-.cd-arc-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.cd-arc-grid li { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); }
-.cd-arc-grid h3 { font-size: 1.125rem; }
+.cd-arc-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px 32px; max-width: 72rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.cd-arc-grid li { display: grid; gap: 4px; align-content: start; }
+.cd-arc-grid h3 { font-size: var(--t-body); font-weight: 650; }
 .cd-arc-grid p:last-child { font-size: var(--t-small); color: var(--text-muted); line-height: 1.55; }
 .cd-fig { display: grid; gap: 10px; }
 .cd-fig .sd { max-width: none; width: 100%; }
@@ -75,12 +50,7 @@
 .cd-fig-pos { min-width: 7.5em; text-align: center; font-size: var(--t-small); color: var(--text-muted); }
 .cd-arc .cd-list { max-width: 46rem; }
 
-@media (max-width: 479px) {
-  .cd-panel { padding: 14px 14px 20px; }
-  .cd-weeks .chip { padding-inline: 12px; }
-}
-@media (prefers-reduced-motion: reduce) { .cd-proj:active { transform: none; } }
+@media (max-width: 479px) { .cd-weeks .chip { padding-inline: 12px; } }
 @media print {
   .cd-projects, .cd-weeks, .cd-acts, .cd-fig-ctl { display: none; }
-  .cd-panel { border: 0; padding: 0; }
 }

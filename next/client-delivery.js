@@ -31,6 +31,8 @@
     });
     return parent;
   }
+  // The data joins short facts with middle dots and dashes. The page writes them as plain text.
+  function plain(s) { return String(s).replace(/ · Loss Desk/, " Loss Desk").replace(/ — /g, ", ").replace(/ \((.+?) · (Weeks .+?)\)$/, ". $2, $1"); }
   function weeksOf(k) { return Object.keys(C[k].weeks).map(Number).sort(function (a, b) { return a - b; }); }
   function owner(w) { for (var i = 0; i < KEYS.length; i++) if (C[KEYS[i]].weeks[w]) return KEYS[i]; return null; }
   function stored() { try { return Number(localStorage.getItem(STORE)) || 0; } catch (e) { return 0; } }
@@ -55,17 +57,14 @@
 
   KEYS.forEach(function (k) {
     var p = C[k];
-    var b = el("button", "cd-proj");
+    var b = el("button");
     b.type = "button";
     b.id = "cd-tab-" + k;
     b.setAttribute("role", "tab");
     b.setAttribute("aria-controls", "cd-panel");
     b.setAttribute("data-proj", k);
-    var ws = weeksOf(k);
-    b.appendChild(el("span", "cd-k", "Brownfield project · Weeks " + ws[0] + "–" + ws[ws.length - 1]));
-    b.appendChild(el("span", "cd-t", p.label));
-    b.appendChild(el("span", "cd-s", p.short));
-    b.appendChild(el("span", "cd-p", p.persona));
+    b.appendChild(el("b", null, plain(p.label)));
+    b.appendChild(el("span", null, plain(p.short).replace(/^./, function (c) { return c.toUpperCase(); })));
     b.addEventListener("click", function () { pick(k); });
     tabs.appendChild(b);
   });
@@ -140,7 +139,6 @@
     weekEl.textContent = "";
     if (!wk) { weekEl.appendChild(el("p", null, "No material for this week yet.")); return; }
     weekEl.setAttribute("aria-labelledby", "cd-week-h");
-    weekEl.appendChild(el("p", "cd-eyebrow", "Week " + state.week + " · " + proj.label + " · " + proj.short));
     var h = el("h2", null, wk.title);
     h.id = "cd-week-h";
     weekEl.appendChild(h);
@@ -159,7 +157,7 @@
     acts.appendChild(comms);
     weekEl.appendChild(acts);
     if (proj.starter) {
-      var st = rich(el("p", "cd-starter"), proj.starter);
+      var st = rich(el("p", "cd-starter"), proj.starter.replace(" · ", ": "));
       // the starter repository: only a link under the program's own GitHub organisation is drawn
       if (/^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+$/.test(proj.repo || "")) {
         st.appendChild(document.createTextNode(" "));
@@ -172,9 +170,9 @@
       weekEl.appendChild(st);
     }
 
-    var ask = el("div", "cd-ask");
+    var ask = el("div", "callout cd-ask");
     ask.appendChild(rich(el("p"), wk.ask));
-    ask.appendChild(el("p", "cd-who", "From " + proj.persona));
+    ask.appendChild(el("p", "cd-who", "From " + plain(proj.persona)));
     weekEl.appendChild(section("Client message", ask));
     weekEl.appendChild(section("What they handed over", list("ul", "cd-list", wk.handover)));
     weekEl.appendChild(section("Questions to dig into", list("ol", "cd-dig", wk.dig)));
@@ -182,13 +180,13 @@
     var del = el("div");
     del.appendChild(rich(el("p", "cd-deliv"), wk.deliverable));
     if (wk.quota) {
-      var q = el("p", "cd-quota");
+      var q = el("p", "callout is-plain cd-quota");
       q.appendChild(el("b", null, "Quota / scope risk: "));
       rich(q, wk.quota);
       del.appendChild(q);
     }
     if (wk.tickets) {
-      var tk = el("p", "cd-quota");
+      var tk = el("p", "callout is-plain cd-quota");
       tk.appendChild(el("b", null, "Tickets: "));
       rich(tk, wk.tickets);
       del.appendChild(tk);

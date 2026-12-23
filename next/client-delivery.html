@@ -35,21 +35,21 @@
 </header>
 
 <main class="wrap cd" id="main" tabindex="-1">
-  <section class="cd-hero" aria-labelledby="cd-h">
-    <p class="kick">Two brownfield projects, one client ask a week</p>
-    <h1 id="cd-h">Client delivery</h1>
-    <p>Per-week client material for the two brownfield projects. Each week the client sends you a casual ask.
-    The real FDE win is reading the artifacts, surfacing the latent problem hiding under the ask, then shipping
-    one small, focused increment. Problem identification first, solutioning second.</p>
-    <div class="cd-note">
-      <p class="cd-signedout"><b>Log in with your code</b> to see your project's material. The client message, handover artifacts,
-      questions to dig into, and known problems are visible to everyone.</p>
-      <p class="cd-trainer">You're in <b>trainer view</b>. The hidden problems and facilitator notes for each week are in the trainer guide, kept outside this public site. Don't lecture learners; steer with questions.</p>
+  <div class="page-head is-work">
+    <div>
+      <h1>Client delivery</h1>
+      <p class="page-sub">Two brownfield projects, one casual client ask a week. Read the artifacts, find the hidden problem
+      under the ask, then ship one small, focused increment. Identify the problem first, then solve it.</p>
     </div>
-  </section>
+  </div>
+  <div class="cd-note">
+    <p class="callout is-plain cd-signedout"><b>Log in with your code</b> to see your project's material. The client message, handover artifacts,
+    questions to dig into, and known problems are visible to everyone.</p>
+    <p class="callout is-plain cd-trainer">You're in <b>trainer view</b>. The hidden problems and facilitator notes for each week are in the trainer guide, kept outside this public site. Don't lecture learners; steer with questions.</p>
+  </div>
 
   <section class="cd-packet" id="packet" aria-label="This week's client packet" data-curriculum-surface>
-    <div class="cd-projects" id="cd-projects" role="tablist" aria-label="Project"></div>
+    <div class="switcher is-tall cd-projects" id="cd-projects" role="tablist" aria-label="Project"></div>
     <div class="cd-panel" id="cd-panel" role="tabpanel">
       <div class="cd-weeks" id="cd-weeks" role="group" aria-label="Week"></div>
       <article class="cd-week" id="cd-week"></article>
@@ -58,9 +58,8 @@
   </section>
 
   <section class="cd-arc" aria-labelledby="arc-h" data-curriculum-surface>
-    <p class="kick">Current ten-week cohort direction · local simulation delivered</p>
     <h2 id="arc-h">How the client-work arc runs</h2>
-    <p class="cd-lede">The packets above are the two active engagements for <span data-client-name>the current client</span>:
+    <p class="cd-lede">The packets above are the two active engagements in the current ten-week program, for <span data-client-name>the current client</span>:
     one shared storyline in which each learner modernizes the Juniper Vale Mutual Loss Desk system solo, and a team of
     2–3 then inherits that evidence as the Morrowfield Payment Control platform engagement. Domain facts stay grounded
     in each project's verified baseline; every client, person, and record is fictional.</p>
@@ -68,16 +67,14 @@
 
     <ul class="cd-arc-grid">
       <li>
-        <p class="cd-k">Project 1 · Weeks 1–5 · solo</p>
-        <h3>Legacy modernization</h3>
-        <p>Each learner works the Juniper Vale Mutual Loss Desk brownfield alone: a fictional US property &amp;
+        <h3>Project 1: legacy modernization</h3>
+        <p>Weeks 1–5, solo. Each learner works the Juniper Vale Mutual Loss Desk brownfield alone: a fictional US property &amp;
         casualty insurer's claims intake, policy evidence, and audit estate. Discovery, findings, and focused
         increments, in the ask-per-week rhythm of the Weeks 1–5 packets above.</p>
       </li>
       <li>
-        <p class="cd-k">Project 2 · Weeks 6–10 · team of 2–3</p>
-        <h3>Platform engagement</h3>
-        <p>Morrowfield Payment Control, a fictional US payments services firm, inherits the Project 1 evidence.
+        <h3>Project 2: platform engagement</h3>
+        <p>Weeks 6–10, team of 2–3. Morrowfield Payment Control, a fictional US payments services firm, inherits the Project 1 evidence.
         Teams of 2–3 developers carry it to delivery across the Weeks 6–10 packets above: event flow, platform work,
         reliability, hardening, and the final showcase and handoff.</p>
       </li>
