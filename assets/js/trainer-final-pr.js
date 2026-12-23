@@ -863,7 +863,7 @@
     if (tabs.length < 2) return questionsHTML(d, stg);
     var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "GitHub approval", q: "Questions" };
     return '<div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
-      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + ">" + W[k] + (k === "gh" ? '<span data-rv-tn>' + waitingWord(n) + "</span>" : "") + "</button>";
+      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + "><span>" + W[k] + (k === "gh" ? '<span data-rv-tn>' + waitingWord(n) + "</span>" : "") + "</span></button>";
     }).join("") + "</div>" +
       '<div role="tabpanel" id="fp-tp-gh" aria-labelledby="fp-tb-gh"' + (on === "gh" ? "" : " hidden") + ">" + approvalHTML(d, st, name, stg, pend) + "</div>" +
       '<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q"' + (on === "q" ? "" : " hidden") + ">" + questionsHTML(d, stg) + "</div>";

@@ -319,7 +319,7 @@ test('AC-FPR-TABS: GitHub approval and Questions are two tabs while it’s open;
   // Any week: Week 2 seen in Week 3 used to lose the form.
   for (const d of [panel(), panel({ week: 2, cur: 3 })]) {
     const h = html(d, st());
-    assert.match(h, /^<div class="switcher rv-tabs" role="tablist" aria-label="Review"><button type="button" role="tab" id="fp-tb-gh" data-rv-tab="gh" aria-controls="fp-tp-gh" aria-selected="true">GitHub approval<span data-rv-tn><\/span><\/button><button type="button" role="tab" id="fp-tb-q" data-rv-tab="q" aria-controls="fp-tp-q" aria-selected="false" tabindex="-1">Questions<\/button><\/div>/);
+    assert.match(h, /^<div class="switcher rv-tabs" role="tablist" aria-label="Review"><button type="button" role="tab" id="fp-tb-gh" data-rv-tab="gh" aria-controls="fp-tp-gh" aria-selected="true"><span>GitHub approval<span data-rv-tn><\/span><\/span><\/button><button type="button" role="tab" id="fp-tb-q" data-rv-tab="q" aria-controls="fp-tp-q" aria-selected="false" tabindex="-1"><span>Questions<\/span><\/button><\/div>/);
     assert.match(h, /<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q" hidden><div class="mon">/);
     assert.match(panelOf(h, 'q'), /<h3 id="fp-mon-h">Questions for Monday<\/h3><\/div><div id="fp-q"><ul class="mq">/, 'the questions are one press away on any week');
   }
