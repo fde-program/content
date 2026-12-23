@@ -304,6 +304,8 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.match(all[2], /^<p class="need"><b>Approval needed\.<\/b> Ada pushed their update on [^<]+\. This is the final round\.<\/p><p class="round">Round 2 of 2: final PR\. Codex findings are from round 1\.<\/p>/);
   assert.match(all[2], /<p class="hint3" data-hint3 hidden>Requesting changes now would add a third round\.<\/p>/);
   assert.match(all[3], /^<p class="need"><b data-ok>Approved [^<]+, not merged yet\.<\/b><\/p>/);
+  assert.ok(all[3].indexOf('Merge into main') < all[3].indexOf('Send as'), 'approved: merging is what’s left, so it comes first');
+  assert.ok(all[0].indexOf('Merge into main') > all[0].indexOf('Send as'), 'before that, under the form');
   assert.match(gh({ approvedAt: asked, headAt: '2026-12-11T19:30:00Z' }), /not merged yet\.<\/b> Ada pushed again on [^<]+, after you approved\.<\/p>/);
   assert.match(gh({}, { approvedAt: asked }), /^<p class="need"><b data-ok>Approved /, 'an approval just posted here shows before GitHub is read again');
   assert.match(gh({ approvedAt: asked }, { asked: true }), /^<p class="need"><b>Waiting on Ada’s update\./, 'changes just asked for beat an older approval');

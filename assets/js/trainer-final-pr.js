@@ -773,9 +773,9 @@
     if (stg.at === "final") return '<p class="need"><b>Approval needed.</b> ' + who + " pushed their update on " + esc(when(stg.pushedAt)) + ". This is the final round.</p>";
     return "";
   }
-  function mergeHTML(d, stg) {
+  function mergeHTML(d, stg, top) {
     if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
-    return '<div class="mg"><h3>Merge into main</h3><p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
+    return '<div class="mg"' + (top ? " data-top" : "") + '><h3>Merge into main</h3><p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
       '<a class="btn btn-outline btn-sm" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge #' + esc(d.pr.number) + " on GitHub</a></div>";
   }
   function approvalHTML(d, st, name, stg, pend) {
@@ -784,7 +784,9 @@
       var off = stg.done && v !== "COMMENT";
       return '<label><input type="radio" name="fp-rv-ev" value="' + v + '"' + (ev === v ? " checked" : "") + (off ? " disabled" : "") + "> " + word + "</label>";
     }
-    return (stg.done ? "" : standHTML(st, name, stg)) +
+    // Once it's approved, merging is what's left, so it sits first; before that, under the form.
+    var top = !stg.done && !st.asked && !!(st.approvedAt || stg.approvedAt), mg = mergeHTML(d, stg, top);
+    return (stg.done ? "" : standHTML(st, name, stg)) + (top ? mg : "") +
       (stg.done ? "" : '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>") +
       '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
@@ -793,7 +795,7 @@
       (stg.done ? '<p class="hint3">This pull request is ' + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits.</p>" : "") +
       '<p class="topost" data-rv-n' + (n ? "" : " hidden") + ">" + toPost(n) + "</p>" +
       '<button type="button" class="btn btn-outline btn-sm" data-rv-check>Check and post</button>' +
-      '<div class="conf" data-rv-confirm hidden></div><p class="out" aria-live="polite"></p>' + mergeHTML(d, stg);
+      '<div class="conf" data-rv-confirm hidden></div><p class="out" data-rv-out aria-live="polite"></p>' + (top ? "" : mg);
   }
   function toPost(n) { return n ? plural(n, "comment isn’t", "comments aren’t") + " on GitHub yet. Check and post sends " + (n === 1 ? "it." : "them together.") : ""; }
   function questionsHTML(d, stg) {
@@ -920,7 +922,7 @@
       rv.onChange = function () { if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(box, l, api, d, q, rv); } };
       return;
     }
-    var list = el.querySelector("[data-rv-lc]"), out = el.querySelector(".out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
+    var list = el.querySelector("[data-rv-lc]"), out = el.querySelector("[data-rv-out]"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
     var nTab = el.querySelector("[data-rv-tn]"), nPost = el.querySelector("[data-rv-n]");
     rv.onChange = function () {
       if (!box.contains(list)) return;
@@ -967,7 +969,7 @@
             else if (kind === "REQUEST_CHANGES") { st.asked = true; st.approvedAt = null; }
             saveDraft(st);
             wireReview(box, l, api, d, q, rv);
-            var o = el.querySelector(".out");
+            var o = el.querySelector("[data-rv-out]");
             if (!o) return;
             o.textContent = "Posted to GitHub. ";
             if (RV_URL.test(String(url || ""))) { var a = (box.ownerDocument || root.document).createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open it on GitHub"; o.appendChild(a); }
@@ -975,7 +977,7 @@
           }
           conf.hidden = true; conf.innerHTML = ""; go.hidden = false; lock(false);
           var code = data.error || (res ? res.status : 0);
-          out.textContent = res && res.status === 403 ? "That learner isn’t in your cohorts." : code === "github_rejected" ? "GitHub turned it down" + (data.why ? ": " + String(data.why).slice(0, 300) : ".") + " Nothing was sent, and your comments are kept." : (RV_FAIL[code] || "Couldn’t post it (" + code + "). Nothing was sent.");
+          out.textContent = res && res.status === 403 ? "That learner isn’t in your cohorts." : code === "github_rejected" ? "GitHub turned it down" + (data.why ? ": " + String(data.why).slice(0, 300) : ".") + " Nothing was sent, and your comments are kept." : RV_FAIL[code] || (code ? "Couldn’t post it (" + code + "). Your comments are kept." : "No answer came back, so it may have posted. Check the pull request on GitHub before you post again.");
           go.focus();
         });
       });
