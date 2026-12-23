@@ -110,6 +110,15 @@
       "could_apply": ["code review practice in any week"]
     },
     {
+      "id": "code-block",
+      "decision": "template",
+      "files": ["next/code-colors.js", "next/lesson.css", "next/shell.css"],
+      "shows": "Code as VS Code shows it: Light+ and Dark+ colors, bracket pairs by depth and line numbers. Text that isn't code stays plain.",
+      "inputs": "Any pre in a lesson, and demo-spot's snippet. The language is read from the code; a data-lang label on its code element wins.",
+      "used_in": ["every lesson page", "the trainer desk's file viewer (scanner only)"],
+      "could_apply": ["reading guides", "coding practice"]
+    },
+    {
       "id": "demo-cloud-choice",
       "decision": "template",
       "files": ["next/demos.js", "next/demos.css"],

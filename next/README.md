@@ -22,6 +22,7 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `viz/`: the shared visual templates (step diagram, cloud switch, first-visit tour) and `viz/registry.json`, the list of every visual building block with its template-or-one-off decision. Read `viz/README.md` before adding a visual.
 - `lesson.css`, `lesson.js`, `board/`, `window3d.js`: the lesson layout, the window figure and the 3D flow. three.js is vendored under `assets/vendor/three/0.170.0/`, so the page loads nothing from outside the site.
 - `demos.css`, `demos.js`: the lessons' practice pieces (predict, spot the problem, temperature, cost, retry, provider choice), drawn in the new design. The live model call stays on the current lesson until sign-in reaches the new site.
+- `code-colors.js`: colors the lessons' code like VS Code, with bracket pairs and line numbers, when the page opens. The built pages keep plain code, so a rebuild can't lose the colors. The trainer desk's file viewer uses the same scanner.
 - `context/w01d1.md`: what Ask knows about the day.
 - `dayvideo.js`, `tools/video.part.html`, `tools/transcripts/`, `media/`: the day's video player, transcript and poster. Videos are hosted outside git; a day's player is only built in when `tools/media.json` names its file, and until then the page shows a placeholder.
 
