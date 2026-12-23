@@ -82,6 +82,22 @@ export default {
    ]
   },
   {
+   "id": "trace",
+   "col": 2.5,
+   "kind": "chart",
+   "name": "LangSmith trace",
+   "lane": "run",
+   "parts": [
+    "Which agent failed",
+    "What each cost"
+   ],
+   "does": "LangSmith is LangChain's tracing tool. A trace records one run while it happens: every agent, model call and tool call, each inside the one that called it. Settings in .env turn it on, not code.",
+   "fails": "If you send real client text, it ends up on LangSmith's servers. Use made-up data only.",
+   "scenarios": [
+    "happy"
+   ]
+  },
+  {
    "id": "hold",
    "col": 3.2,
    "kind": "lock",
@@ -142,6 +158,10 @@ export default {
    "to": "approve"
   },
   {
+   "from": "lead",
+   "to": "trace"
+  },
+  {
    "from": "hold",
    "to": "odette"
   },
@@ -168,7 +188,7 @@ export default {
       {
        "run": "lead",
        "note": "rush report",
-       "log": "The lead plans the evening report",
+       "log": "The lead plans the evening rush report. LangSmith starts recording the run",
        "open": true,
        "parts": [
         "pass",
@@ -237,9 +257,22 @@ export default {
        ]
       },
       {
+       "go": "lead>trace"
+      },
+      {
+       "pass": "trace",
+       "note": "opened later",
+       "log": "If a line in the report looks wrong at 2 AM, open the trace. LangSmith has recorded every agent, model call and tool call since the start, so it shows which agent got it wrong and what each one cost",
+       "open": true,
+       "parts": [
+        "pass",
+        "pass"
+       ]
+      },
+      {
        "end": "ok",
-       "title": "Helpers read, people approve",
-       "text": "The lead planned, delegated and wrote. Only the send had to wait for a person."
+       "title": "A helper reads, a person approves",
+       "text": "The lead planned, delegated and wrote. Only the send had to wait for a person. The trace is how you find what went wrong afterward."
       }
      ]
     }
@@ -298,7 +331,7 @@ export default {
       {
        "end": "ok",
        "title": "A restart isn't a release",
-       "text": "Kept inside the run, the hold was lifted by the assistant's restart."
+       "text": "The hold sits in your own table. Kept inside the run, it would have been lifted when the assistant resumed."
       }
      ]
     }
