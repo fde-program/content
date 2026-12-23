@@ -169,9 +169,6 @@
     if (!code) { code = doc.createElement("code"); pre.textContent = ""; pre.appendChild(code); }
     code.textContent = ""; code.appendChild(frag);
     pre.classList.add("ed"); pre.setAttribute("data-lang", lang);
-    // Long lines scroll sideways, so the block takes focus for the arrow keys, as the approved Week 3 draft's did
-    // (lesson.js already leaves the arrows alone inside ".prose pre").
-    pre.setAttribute("tabindex", "0");
     return true;
   }
 
