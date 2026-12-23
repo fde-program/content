@@ -25,7 +25,9 @@
   function modelFor(config, batch) {
     var models = config && config.batch && config.batch.models;
     var value = normalize(batch);
-    return value && models && Object.prototype.hasOwnProperty.call(models, value) ? models[value] : null;
+    if (value && models && Object.prototype.hasOwnProperty.call(models, value)) return models[value];
+    var temporary = config && config.batch && config.batch.temporary;
+    return value && temporary && Number(value) >= temporary.first && Number(value) <= temporary.last ? temporary.model : null;
   }
 
   function create(config, storage, location) {

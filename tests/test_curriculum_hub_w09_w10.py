@@ -303,9 +303,11 @@ document.body.appendChild(frame);
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
         delivery = (ROOT / "next/client-lead.html").as_uri() + "?w=5"
+        config = (ROOT / "assets/js/curriculum-config.js").read_text()
+        first_temporary = int(re.search(r"first: (\d+)", config).group(1))
         script = """
 const base = %s, out = {};
-const cases = [['unsupported', '2463'], ['supported', '2567']];
+const cases = [['unsupported', '2463'], ['supported', '2567'], ['cohort2480', '2480'], ['temporary', '%d']];
 function run(i) {
   if (i >= cases.length) { document.body.setAttribute('data-result', JSON.stringify(out)); return; }
   const frame = document.createElement('iframe');
@@ -325,7 +327,7 @@ function run(i) {
   document.body.appendChild(frame);
 }
 run(0);
-""" % json.dumps(delivery)
+""" % (json.dumps(delivery), first_temporary)
         with tempfile.TemporaryDirectory() as tmp:
             harness = Path(tmp) / "delivery-harness.html"
             harness.write_text(
@@ -357,6 +359,12 @@ run(0);
         self.assertEqual(states["supported"]["model"], "ltm-2567")
         self.assertIn("Neo4j Knowledge Graphs", states["supported"]["all"])
         self.assertEqual(states["supported"]["status"], "")
+
+        # Charles, Dec 23: the learners are in 2480, and a group with no real number yet gets a temporary one.
+        for name, model in (("cohort2480", "ltm-2480"), ("temporary", "fde-temporary")):
+            self.assertEqual(states[name]["model"], model)
+            self.assertIn("Neo4j Knowledge Graphs", states[name]["all"])
+            self.assertEqual(states[name]["status"], "")
 
         self.assertEqual(states["unsupported"]["model"], "unavailable")
         self.assertNotIn("Neo4j", states["unsupported"]["text"])
