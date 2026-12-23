@@ -209,3 +209,18 @@ test("the starter repository opens in a new tab, and a repo outside the program'
     assert.equal(q.doc.querySelector(".cd-starter a.cd-repo"), null, "no link is drawn for " + bad);
   }
 });
+
+test("AC-CD-1: the page uses the shared switch and callouts, and keeps every fact its old labels carried", () => {
+  const p = mount({ search: "?w=6" });
+  const css = read("next/client-delivery.css");
+  assert.ok(p.$("cd-projects").classList.contains("switcher"), "the projects are the shared switch");
+  for (const own of [".cd-proj ", ".cd-panel {", ".kick"]) assert.ok(!css.includes(own), own + " is styled by the shared parts now");
+  assert.doesNotMatch(page, /class="(kick|cd-k)"/, "no small line above a title");
+  const names = p.tabs().map((t) => t.textContent);
+  assert.match(names[0], /Juniper Vale Mutual Loss Desk.*claims intake.*Weeks 1–5, solo/);
+  assert.match(names[1], /Morrowfield Payment Control.*service platform.*Weeks 6–10, team of 2–3/);
+  assert.doesNotMatch(names.join(" ") + p.$("cd-week").textContent, / · /, "labels use commas, not middle dots");
+  const ask = p.doc.querySelector(".cd-ask");
+  assert.ok(ask.classList.contains("callout"));
+  assert.match(ask.textContent, /From Marcus Ibarra, Payment Operations Lead/, "the contact is named under the message");
+});
