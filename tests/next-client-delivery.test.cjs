@@ -22,7 +22,8 @@ const NEW = clientFrom(read("next/client-delivery-data.js"));
 /* Runs a forwarder's own script with a fake address. It gets no storage, so touching saved data would throw. */
 function forward(page, search, hash) {
   let went = null;
-  const script = /<script>([\s\S]*?)<\/script>/.exec(read(page))[1];
+  const html = read(page), from = html.indexOf("<script>") + "<script>".length;
+  const script = html.slice(from, html.indexOf("</script>", from));
   vm.runInNewContext(script, { window: { location: { search, hash, replace: (u) => { went = u; } } } });
   return went;
 }
@@ -47,7 +48,7 @@ test("AC-CDR-2: search no longer lists the page, and no page in next/ links to i
 });
 
 test("AC-CDR-3: the client section carries every week's ask, handover, questions, problems, deliverable, quota and tickets", () => {
-  const plain = (s) => s.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").toLowerCase();
+  const plain = (s) => s.split("<").map((t, i) => (i ? t.slice(t.indexOf(">") + 1) : t)).join("").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").toLowerCase();
   const lead = read("next/client-lead.html");
   for (const k of Object.keys(NEW)) for (const [w, wk] of Object.entries(NEW[k].weeks)) {
     const from = lead.indexOf('<article class="cl-week" id="cl-w' + w + '"');
