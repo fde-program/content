@@ -165,7 +165,7 @@
     var n = d && typeof d.ticketReviews === "number" ? d.ticketReviews : 0;
     var v = n === 1 ? "1 verdict" : n + " verdicts";
     if (d && d.held) return lead + "'s reply was held for review, so the learner gets no message. " + v + " saved.";
-    return v + " saved. " + lead + "'s reply lands like an email, in 30 to 60 minutes.";
+    return v + " saved. " + lead + "'s reply lands like an email, within about 30 minutes.";
   }
 
   async function call(api, path, body) {

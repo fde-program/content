@@ -371,7 +371,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
   assert.match(js, /String\(root\.FDE_RUN_URL \|\| ""\)/, "the service address comes from roster.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/, "lead and learner words are set as text only");
-  assert.match(js, /Here they arrive in 30 to 60 minutes/, "the email view says when replies land");
+  assert.match(js, /first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10/, "the email view says when replies land");
   for (const route of ["/leads/state", "/leads/unread", "/leads/chat", "/leads/email", "/leads/tasks/tick", "/leads/show-trainer", "/leads/seen"]) assert.ok(js.includes('"' + route + '"'), route);
   // Sign-off is ticket verdicts by email (Charles, Dec 9), so the page no longer asks for a PR sign-off.
   assert.ok(!js.includes('"/leads/signoff"'), "no PR sign-off request");
