@@ -23,9 +23,10 @@ writes text, not markup, wherever it can.
 
 | File | Template | Used by |
 | --- | --- | --- |
-| `stepdiagram.js`, `.css` | A diagram that builds step by step with the reading | Week 4 on, until each day gets its own figure |
+| `stepdiagram.js`, `.css` | A diagram that builds step by step with the reading | Week 5 on, until each day gets its own figure |
 | `figkit.js`, `.css`, `figs/` | A day's own figure, Day 1 quality: scorecard, ladder or budget, from a spec in `figs/<day>.js` | Week 1 Days 2 to 5, Week 2 |
-| `w3/` | Week 3's visualizer: the day's map played in two views, Live trace and Sequence lanes, with a toggle (`w3viz: true` in the build) | Week 3 |
+| `w3/` | Week 3's visualizer: the day's map played in two views, Live trace and Sequence lanes, with a toggle (`w3viz: true` in the build) | Weeks 3 and 4 |
+| `w4/` | Week 4's day maps and detail lines for the `w3/` visualizer | Week 4 |
 | `cloudpath.js`, `.css` | The AWS, Google Cloud or both switch | Week 1, Days 2 and 4; Week 2, Days 2 and 3 |
 | `walkthrough.js`, `.css` | The first-visit tour: page grayed out, one part highlighted at a time | Every lesson; meant for the public demo too |
 | `rag.js`, `.css` | The retrieval demos: chunking, similarity, hybrid and re-ranked retrieval, vector size, precision, faithfulness, a scorecard | Week 2 |
