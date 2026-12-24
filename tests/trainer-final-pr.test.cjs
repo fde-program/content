@@ -617,12 +617,12 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
 // Charles, Dec 24: any pull request into main with a Codex review in the last 24 hours counts as the final review.
 test('AC-FPR-MOVE: work moved to a new pull request: Codex’s review on the old one shows as the final one, and one press scores this one', async () => {
   const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
-  const from = (over) => Object.assign(cx(), { fromPr: 4, reviewedAt: '2026-12-23T19:09:00Z', onEarlierCommit: true }, over || {});
+  const from = (over) => Object.assign(cx(), { fromPr: 4, reviewedAt: '2026-12-16T15:30:00Z', onEarlierCommit: true }, over || {});
   const moved = (over) => panel(Object.assign({ codex: from(), quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
     run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, moved: true, canScoreMoved: true } }, over || {}));
   const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
   // Which pull request Codex reviewed, when, and that later commits weren't reviewed.
-  assert.match(T.codexHTML(from(), null), /<p class="dk-muted">Reviewed on #4, [^<]*Dec 23[^<]*\. It counts as this week’s final review\. Codex hasn’t reviewed the commits after it\.<\/p>/);
+  assert.match(T.codexHTML(from(), null), /<p class="dk-muted">Reviewed on #4, [^<]*Dec 16[^<]*\. It counts as this week’s final review\. Codex hasn’t reviewed the commits after it\.<\/p>/);
   assert.doesNotMatch(T.codexHTML(from({ onEarlierCommit: false }), null), /commits after it/);
   assert.doesNotMatch(T.codexHTML(cx(), null), /Reviewed on #/);
   // On the GitHub tab, under Codex, in the desk's outline button.
