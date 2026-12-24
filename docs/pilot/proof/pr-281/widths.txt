@@ -1,0 +1,21 @@
+version width theme state | page scroll px | elements past the right edge | boxes whose content spills | text under 13px | buttons under 44px
+before 320 light - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 288x265 288x312 28x28 SPILLS
+before 320 dark - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 288x265 288x312 28x28 SPILLS
+before 390 light - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 358x242 358x242 28x28 SPILLS
+before 390 dark - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 358x242 358x242 28x28 SPILLS
+before 768 light - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 736x149 736x172 28x28 SPILLS
+before 768 dark - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 736x149 736x172 28x28 SPILLS
+before 1440 light - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 1024x126 1024x149 28x28 SPILLS
+before 1440 dark - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 1024x126 1024x149 28x28 SPILLS
+before 1920 light - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 1024x126 1024x149 28x28 SPILLS
+before 1920 dark - | 0 | 0 | div.rx-path rx-n | none | 0 | cards 1024x126 1024x149 28x28 SPILLS
+after 320 light - | 0 | 0 | none | none | 0 | cards 288x265 288x312 288x244
+after 320 dark - | 0 | 0 | none | none | 0 | cards 288x265 288x312 288x244
+after 390 light - | 0 | 0 | none | none | 0 | cards 358x242 358x242 358x195
+after 390 dark - | 0 | 0 | none | none | 0 | cards 358x242 358x242 358x195
+after 768 light - | 0 | 0 | none | none | 0 | cards 736x149 736x172 736x126
+after 768 dark - | 0 | 0 | none | none | 0 | cards 736x149 736x172 736x126
+after 1440 light - | 0 | 0 | none | none | 0 | cards 1024x126 1024x149 1024x126
+after 1440 dark - | 0 | 0 | none | none | 0 | cards 1024x126 1024x149 1024x126
+after 1920 light - | 0 | 0 | none | none | 0 | cards 1024x126 1024x149 1024x126
+after 1920 dark - | 0 | 0 | none | none | 0 | cards 1024x126 1024x149 1024x126
