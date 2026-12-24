@@ -17,7 +17,7 @@ function leadBox(signedIn) {
   const line = { firstChild: state, lastChild: rest, querySelector: () => state, appendChild: (n) => n };
   const nodes = { "lead-line": line, "lead-sub": text(""), "hub-lead-go": { href: "", textContent: "" } };
   const js = read("hub.js");
-  const src = js.slice(js.indexOf("  var LEAD = {"), js.indexOf("  /* ---------- render ---------- */"));
+  const src = read("cohort-days.js") + js.slice(js.indexOf("  var LEAD = {"), js.indexOf("  /* ---------- render ---------- */"));
   const listeners = {};
   const box = {
     document: { getElementById: (id) => nodes[id], createTextNode: text, addEventListener: (n, f) => { listeners[n] = f; } },
@@ -130,7 +130,7 @@ function cohortBox({ store, answer, throws }) {
     fetch: async (url, opts) => { calls.push({ url, opts }); if (throws) throw new Error("offline"); return answer; },
   };
   const js = read("hub.js");
-  const src = js.slice(js.indexOf("  var LEAD = {"), js.indexOf("  /* ---------- render ---------- */"));
+  const src = read("cohort-days.js") + js.slice(js.indexOf("  var LEAD = {"), js.indexOf("  /* ---------- render ---------- */"));
   const box = { window: win, Promise, document: { getElementById: (id) => nodes[id], createTextNode: text, addEventListener() {} }, leadOn: () => false, Date, Math, Number, String };
   vm.runInNewContext(src + "; this.loadCohort = loadCohort; this.leadHalf = leadHalf; this.cohort = function () { return COHORT; };", box);
   return { box, nodes, calls };

@@ -72,7 +72,10 @@ test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, 
   assert.equal((html.match(/Tickets to your lead by email/g) || []).length, 1, "Week 1 sends tickets to the lead");
   assert.ok((html.match(/Tickets to your stakeholders by email/g) || []).length >= 9, "Weeks 2-10 send tickets to stakeholders");
   const js = read("next/client-lead.js");
-  assert.match(js, /check = ask \+ 864e5/);
+  const box = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "next/client-lead.js"), "utf8"), box);
+  const r = box.FDELeadWorkspace._test.rhythm(new Date(2026, 11, 7, 10, 0).getTime());
+  assert.equal(new Date(r.check).toDateString(), "Tue Dec 08 2026", "tickets are due Tuesday");
   assert.match(js, /\["check", "Tickets to " \+ who, r\.check\]/);
 });
 

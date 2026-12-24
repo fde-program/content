@@ -109,13 +109,17 @@
      fork's main by noon, Codex fixes by about 2 PM, and the client demo the next Monday at 10:30 AM (Charles, Dec 7 and
      Dec 10; the lead follows the same days, fde-backend src/leads/prompts.js dayNote). */
   /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
-     moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week. */
+     moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week.
+     A cohort's holiday weeks move the ticket and pull request days (cohort-days.js). */
+  /* The usual days, for a browser that still holds a page from before cohort-days.js. */
+  var USUAL = { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
   function rhythm(now, w) {
     var t = now || Date.now(), d = new Date(t); d.setHours(9, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
-    var ask = d.getTime(), check = ask + 864e5, due = ask + 4 * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
-    return { ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
+    var on = root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(S.cohort, d) : USUAL;
+    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
+    return { on: on, ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
   function threadKey(subject) {
@@ -1005,7 +1009,12 @@
     if (!quiet) showGate("loading");
     var calls = [call("/leads/state")];
     if (!S.marked) calls.push(call("/leads/unread"));
+    // The learner's cohort, for its holiday weeks. Without an answer the usual days stay, and the next load asks again.
+    var mine = S.cohort == null ? call("/me/class-link").then(function (c) {
+      if (c.ok) S.cohort = String(c.body.cohort || (c.body.link && c.body.link.cohort) || "").slice(0, 40);
+    }) : null;
     var rs = await Promise.all(calls), r = rs[0];
+    await mine;
     if (r.ok) {
       var first = !S.marked;
       if (first) {
@@ -1399,7 +1408,7 @@
         h("ul", { class: "cl-when" }, [
           h("li", null, [h("b", { text: "Chat:" }), " " + l.name + ", " + l.title + "."]),
           main ? h("li", null, [h("b", { text: "Email:" }), " " + main.name + (main.title ? ", " + main.title : "") + ", reads the week’s stakeholder emails to check the work still fits what the business needs."]) : null,
-          appr ? h("li", null, [h("b", { text: "Tickets:" }), " by Tuesday, put one markdown file per ticket under ", h("code", { text: "docs/tickets/" }), " in your fork and email the link to " + appr.name + ", who approves each one or sends it back."]) : null
+          appr ? h("li", null, [h("b", { text: "Tickets:" }), " by " + rhythm(null, w).on.ticketsDay + ", put one markdown file per ticket under ", h("code", { text: "docs/tickets/" }), " in your fork and email the link to " + appr.name + ", who approves each one or sends it back."]) : null
         ]),
         tix.length ? h("h4", { class: "cl-h-quiet", text: "Tickets" }) : null,
         tix.length ? h("ul", { class: "cl-tix" }, tix.map(function (x) {
@@ -1419,6 +1428,8 @@
       $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w; });
       var art = $("#cl-w" + w); if (!art) return;
       if (S.data) syncTeam(w, art);
+      var del = $("#cl-w" + w + "-del");
+      if (del) del.lastChild.textContent = "Deliver by " + r.on.prDay + " noon";
       $$(".cl-time li", art).forEach(function (li) {
         var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
         if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);
