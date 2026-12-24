@@ -123,3 +123,10 @@ test("AC-CXR-UI-MOVED: a pull request the work moved to has no button and names 
   await settle();
   assert.match(late.doc.getElementById("pg-codex-note").textContent, /^Final review used on Dec 16: Codex reviewed #4/);
 });
+
+test("AC-CXR-UI-LIMIT: when Codex hit its usage limit, the final review is back and the page says why (Charles, Dec 24)", async () => {
+  const { doc } = await render({ status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, final: null, finalFreed: { pr: 4 }, pulls: [PR(7, { base: "main", head: "dev", final: true })] } });
+  assert.equal(doc.querySelector('#pg-codex-list button[data-pr="7"]').textContent, "Final review");
+  assert.equal(doc.getElementById("pg-codex-state").textContent, "Final review left");
+  assert.match(doc.getElementById("pg-codex-note").textContent, /^Codex hit its usage limit on #4, so you still have this week's final review\. Codex comments/);
+});

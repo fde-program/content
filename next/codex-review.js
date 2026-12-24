@@ -96,7 +96,7 @@
       list.appendChild(li);
     });
     if (!(s.pulls || []).length) list.appendChild(el("li", "muted", "No open pull requests in your fork yet. Opened one just now? It shows here within 15 minutes."));
-    note.textContent = msg || "Codex comments on your pull request in about 4 minutes. It points out problems; you make the fixes.";
+    note.textContent = msg || (s.finalFreed && s.finalFreed.pr ? "Codex hit its usage limit on #" + s.finalFreed.pr + ", so you still have this week's final review. " : "") + "Codex comments on your pull request in about 4 minutes. It points out problems; you make the fixes.";
     box.hidden = false;
   }
 
