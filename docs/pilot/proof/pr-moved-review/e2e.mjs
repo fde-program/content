@@ -200,6 +200,21 @@ try {
     assert.deepEqual(await Promise.all([press(60), press(60)]), Array(2).fill([409, "not_from_dev"]));
   }
   step("learner page, both widths: #58 has Final review, #59 the daily one, #60 only the notice; two presses sent for #60 anyway are refused and post nothing");
+  // The same block in the Client page's narrow column.
+  for (const [w, h, ph, name] of [[1440, 1000, false, "desktop"], [390, 844, true, "phone"]]) {
+    const p = await open(w, h, ph, "next/client-lead.html", LCODE);
+    await p.getByRole("button", { name: "Skip the tour" }).click({ timeout: 2500 }).catch(() => {});
+    const row = p.locator("#pg-codex .cx-row", { hasText: "Not from dev" });
+    await row.waitFor({ state: "attached" });
+    if (ph) { await p.getByRole("button", { name: /Kwame Asante/ }).click(); await p.locator("[data-notes]").click(); } // the notes open from the conversation
+    await row.waitFor();
+    await row.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(200);
+    assert.deepEqual(await p.locator("#pg-codex").evaluate((b) => [b.scrollWidth <= b.clientWidth, [...b.querySelectorAll(".cx-row > *")].every((x) => x.getBoundingClientRect().right <= b.getBoundingClientRect().right)]), [true, true]);
+    assert.equal(await fits(p), true);
+    await p.screenshot({ path: path.join(HERE, `client-${name}.png`) });
+  }
+  step("Client page, both widths: the same notice fits its narrow column");
   assert.deepEqual([out.githubWrites, out.blocked, out.pageErrors], [[], [], []]);
   step("nothing was written to GitHub, no other address was called, no page errors");
   out.ok = true;

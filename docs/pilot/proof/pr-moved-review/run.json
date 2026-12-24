@@ -45,6 +45,10 @@
       "ok": true
     },
     {
+      "name": "Client page, both widths: the same notice fits its narrow column",
+      "ok": true
+    },
+    {
       "name": "nothing was written to GitHub, no other address was called, no page errors",
       "ok": true
     }
