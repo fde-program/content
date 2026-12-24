@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support.chrome import read_pages, view
+from support.chrome import brightness, read_pages, view
 
 PAGE = """<!doctype html><html><head>
 <script>const darkAtFirst = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -46,6 +46,13 @@ class ChromeViews(unittest.TestCase):
         self.assertEqual(self.shown["dark"]["darkAtFirst"], "true")
         self.assertFalse(self.shown["plain"]["reducedMotion"])
         self.assertTrue(self.still["reducedMotion"])
+
+
+class Brightness(unittest.TestCase):
+    def test_a_background_no_stylesheet_painted_is_not_taken_for_black(self):
+        self.assertEqual(brightness("rgb(0, 0, 0)"), 0)
+        with self.assertRaisesRegex(AssertionError, "see-through"):
+            brightness("rgba(0, 0, 0, 0)")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,8 @@
-"""Open the site's own pages in headless Chrome, with the network blocked, and read what they show.
+"""Open the site's pages in headless Chrome with the network blocked, and read what they show.
 
-  report = read_pages({"desktop": view(page), "phone": view(page, width=390)}, "(doc, win) => doc.title")
-
-Each view is a frame with its own width, color scheme and script setting, so a result does not
-depend on the window size or the theme of the machine running the test. Reduced motion belongs to
-the whole browser, so it is an argument of read_pages. Without Chrome the calling test is skipped.
+Chrome will not make a window narrower than 500px, ignores --disable-javascript, and takes its color
+scheme from the machine, so each view sets its width, scripts and color scheme on a frame instead.
+Reduced motion can only be set for the whole browser.
 """
 
 from __future__ import annotations
@@ -47,12 +45,23 @@ function open(entries) {
 open(Object.entries(views));
 </script></body></html>"""
 
-MODE_PROBE = r"""(doc, win) => ({
-  html: doc.documentElement.outerHTML,
-  screenWidth: win.innerWidth,
-  prefersDark: win.matchMedia('(prefers-color-scheme: dark)').matches,
-  prefersReducedMotion: win.matchMedia('(prefers-reduced-motion: reduce)').matches,
-})"""
+MODE_PROBE = r"""(doc, win) => {
+  const body = win.getComputedStyle(doc.body), week = doc.querySelector('.crumb-week');
+  const seconds = list => Math.max(...list.split(',').map(parseFloat));
+  const moves = style => seconds(style.transitionDuration) > 0.001 ||
+    (style.animationName !== 'none' && seconds(style.animationDuration) > 0.001);
+  return {
+    html: doc.documentElement.outerHTML,
+    screenWidth: win.innerWidth,
+    pageWidth: doc.documentElement.scrollWidth,
+    weekInTrail: week.getClientRects().length > 0,
+    prefersDark: win.matchMedia('(prefers-color-scheme: dark)').matches,
+    background: body.backgroundColor,
+    text: body.color,
+    prefersReducedMotion: win.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    moving: [...doc.querySelectorAll('*')].filter(el => moves(win.getComputedStyle(el))).length,
+  };
+}"""
 
 STATIC_LESSON_PROBE = r"""(doc, win) => {
   const article = doc.querySelector('main.nojs-lesson'), app = doc.getElementById('lesson-root');
@@ -78,7 +87,6 @@ def view(page, query="", *, width=DESKTOP_WIDTH, color="light", scripts=True):
 
 
 def read_pages(views, probe, *, storage=None, reduced_motion=False):
-    """Open each view in turn and return what probe(doc, win) gave for it, by name."""
     chrome = find_chrome()
     if not chrome:
         raise unittest.SkipTest("Chrome/Chromium is unavailable")
@@ -103,7 +111,6 @@ def read_pages(views, probe, *, storage=None, reduced_motion=False):
 
 
 def read_modes(page):
-    """One lesson page on a desktop, on a phone, in dark mode and with reduced motion."""
     report = read_pages({
         "desktop": view(page),
         "phone": view(page, width=PHONE_WIDTH),
@@ -113,32 +120,45 @@ def read_modes(page):
 
 
 def read_static_lesson(page):
-    """What a lesson page shows when the browser runs none of its scripts."""
     return read_pages({"page": view(page, scripts=False)}, STATIC_LESSON_PROBE)["page"]
 
 
-class LessonPageChecks:
-    """Assertions shared by the test cases that open a lesson page in each mode."""
+def brightness(color):
+    channels = [float(part) for part in re.findall(r"[\d.]+", color)]
+    if len(channels) == 4 and channels[3] < 1:
+        raise AssertionError(f"{color} is see-through: no stylesheet painted it")
+    return sum(channels[:3]) / 3
 
+
+class LessonPageChecks:
     def check_modes(self, page, check_content):
         report = read_modes(page)
         for mode, shown in report.items():
             with self.subTest(page=page.stem, mode=mode):
                 check_content(shown["html"])
-                getattr(self, "check_" + mode.replace("-", "_"))(shown)
+                getattr(self, "check_" + mode.replace("-", "_"))(shown, report["desktop"])
 
-    def check_desktop(self, shown):
+    def check_desktop(self, shown, _):
         self.assertEqual(shown["screenWidth"], DESKTOP_WIDTH)
         self.assertFalse(shown["prefersDark"], "the view is not in light mode")
+        self.assertTrue(shown["weekInTrail"], "a wide screen names the week in the trail")
+        self.assertGreater(brightness(shown["background"]), brightness(shown["text"]))
 
-    def check_phone(self, shown):
+    def check_phone(self, shown, desktop):
         self.assertEqual(shown["screenWidth"], PHONE_WIDTH)
+        self.assertLessEqual(shown["pageWidth"], PHONE_WIDTH, "the page scrolls sideways")
+        self.assertTrue(desktop["weekInTrail"])
+        self.assertFalse(shown["weekInTrail"], "a phone drops the week from the trail")
 
-    def check_dark(self, shown):
+    def check_dark(self, shown, desktop):
         self.assertTrue(shown["prefersDark"], "the view is not in dark mode")
+        self.assertLess(brightness(shown["background"]), brightness(shown["text"]))
+        self.assertLess(brightness(shown["background"]), brightness(desktop["background"]))
 
-    def check_reduced_motion(self, shown):
+    def check_reduced_motion(self, shown, desktop):
         self.assertTrue(shown["prefersReducedMotion"], "the view does not ask for reduced motion")
+        self.assertGreater(desktop["moving"], 0, "without the setting, parts of the page move")
+        self.assertEqual(shown["moving"], 0, "with the setting, nothing moves")
 
     def check_static_lesson(self, page, *phrases):
         shown = read_static_lesson(page)
