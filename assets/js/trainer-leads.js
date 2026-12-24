@@ -106,11 +106,6 @@
     });
     return t;
   }
-  /* Dec 10 (Charles: "when I go to molly's client lead page I see 0 of 0 signed off"): since
-     fde-backend PR 66 tickets are signed off as verdicts (lead_ticket_review), not as lead items, so
-     tickets() above counts 0 for every learner. The panel now reads the same verdict counts as the
-     roster's "Tickets, week N" column: GET /trainer/ticket-counts (src/desk-hide.js), this learner's
-     row. Only verdicts already shown to the learner are counted (visible_at), as on the roster. */
   function verdictRow(data, id) {
     var rows = data && Array.isArray(data.learners) ? data.learners : null;
     if (!rows) return null;
