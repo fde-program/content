@@ -331,9 +331,15 @@
 .fp8 .conf .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .fp8 .out { font-size: var(--t-small); margin: 8px 0 0; min-height: 1.4em; }
 .fp8 .out a { color: var(--accent-ink); font-weight: 600; }
-/* Start Codex's final review from the desk (codex-trainer): D's switch (d/trainer.css .owner-sw), then the button. */
+/* The Codex step's two choices, side by side, then their confirm (trainer-final-pr.js choicesHTML). D's switch (d/trainer.css .owner-sw) sits in Codex's. */
 .fp8 .cxs { display: grid; justify-items: start; gap: 4px; margin-top: 12px; }
-.fp8 .cxs[hidden] { display: none; }
+.fp8 .cxs[hidden], .fp8 .cx2[hidden], .fp8 .cx2 > [hidden] { display: none; }
+.fp8 .cx2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; width: 100%; }
+.fp8 .cx2 > * { flex: 1 1 0; min-width: 0; max-width: calc(50% - 4px); }
+.fp8 .cx2 > [data-used] { flex-basis: 100%; max-width: none; }
+.fp8 .cx2 > div { display: grid; }
+.fp8 .cx2 .btn { min-height: 44px; padding-inline: 8px; height: auto; white-space: normal; text-wrap: balance; line-height: 1.25; }
+.fp8 .cxs { margin-bottom: 14px; }
 .fp8 .cxs .owner-sw { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-small); min-height: 44px; }
 .fp8 .cxs .owner-sw[hidden] { display: none; }
 .fp8 .cxs .owner-sw input { width: 18px; height: 18px; margin: 0; accent-color: var(--text); }
