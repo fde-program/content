@@ -1,14 +1,4 @@
-/* W1 D2: Model Selection & API Patterns, Part 2 "Picking the model was the easy part: now you have to call it"
-   and "Same pattern, different surface" (AWS path primary; the GCP path is named in the runs text).
-   Lesson: weeks/w01/d2.html (Patterns 1-7, the resilient-call deep dive: max_tries=4, base 1 s, cap 30 s,
-   full jitter, Retry-After honoured, one idempotency key on every attempt, ends in a result or a chosen fallback).
-   Research: docs/research/w01/d2-provider-paths.md (Bedrock Converse/ConverseStream errors incl.
-   modelStreamErrorException 424, ThrottlingException 429, ServiceUnavailableException 503, ValidationException 400;
-   SDK standard/adaptive retry modes; AccessDeniedException is non-retryable; cross-Region inference profiles).
-   Checked 2026-12-02. The model ID shown is the lesson's own (us.anthropic.claude-haiku-5-5, the ID its stream.py uses;
-   a US geo inference profile per the 2026-10-27 model card). The timeout scenario follows Pattern 6 (the per-chunk
-   read-timeout gotcha) and the deep dive's timeout=20.0. All ms values are illustrative except the backoff caps, which follow the
-   lesson's deep-dive code (1, 2, 4 s ceilings with full jitter). */
+/* ms values are illustrative, except the backoff caps (1, 2 and 4 s with full jitter), which follow the lesson. */
 
 const send = (n, of = 4) => [
   { pass: "request", note: "user asks", log: "A user asks a question in the app", dur: 560 },

@@ -35,8 +35,8 @@ function facts() {
       learners: 1, events: [{ at: T0 - 7200e3, who: 'Agnes', action: 'assumed', from: null, to: '210', note: '' }], createdAt: T0 - 7200e3, updatedAt: T0 - 7000e3 },
     { id: 'f3', cohort: '2480', label: 'Retention period', category: 'policy', kind: 'text', value: '7 years', status: 'confirmed', origin: 'stakeholder', tier: 2,
       reason: 'Research found the state rule.', proposed: null, needsCall: false, sources: [],
-      askers: [{ asker: 'as4', learnerId: 'L2', learner: 'Avery Example', from: 'Molly', channel: 'email', at: T0 - 9000e3, followedUpAt: T0 - 5000e3 }],
-      learners: 1, events: [{ at: T0 - 9000e3, who: 'Molly', action: 'assumed', from: null, to: '5 years', note: '' }, { at: T0 - 5000e3, who: 'Molly', action: 'researched', from: '5 years', to: '7 years', note: 'Follow-up sent.' }],
+      askers: [{ asker: 'as4', learnerId: 'L2', learner: 'Avery Example', from: 'Rowan', channel: 'email', at: T0 - 9000e3, followedUpAt: T0 - 5000e3 }],
+      learners: 1, events: [{ at: T0 - 9000e3, who: 'Rowan', action: 'assumed', from: null, to: '5 years', note: '' }, { at: T0 - 5000e3, who: 'Rowan', action: 'researched', from: '5 years', to: '7 years', note: 'Follow-up sent.' }],
       createdAt: T0 - 9000e3, updatedAt: T0 - 5000e3 },
     { id: 'f4', cohort: '2480', label: 'Old SLA', kind: 'text', value: '2 hours', status: 'removed', tier: 3, needsCall: false, sources: [], askers: [], learners: 0, events: [], createdAt: 1, updatedAt: 2 },
     { id: 'f5', cohort: '2481', label: 'Other cohort fact', kind: 'text', value: 'x', status: 'assumed', tier: 3, needsCall: true, sources: [], askers: [], learners: 0, events: [], createdAt: 1, updatedAt: 2 },
@@ -108,7 +108,7 @@ test('FACTS-3 Settled list: filters with counts, removed last, tier words, "was"
   const ret = rows.find((r) => /Retention period/.test(txt(r)));
   assert.match(txt(ret.querySelector('.wa-val')), /^7 years was 5 years$/);
   assert.match(txt(ret.querySelector('.cw-stats')), /Tier\s*2, follow-up sent on its own/);
-  assert.match(txt(ret.querySelector('.cw-stats')), /Follow-up or correction\s*Sent by Molly, Tue 12:48 PM/);
+  assert.match(txt(ret.querySelector('.cw-stats')), /Follow-up or correction\s*Sent by Rowan, Tue 12:48 PM/);
   assert.deepEqual(ret.querySelectorAll('.al-acts button').map(txt), ['Make official', 'Edit', 'Remove']);
   assert.match(txt(rows.find((r) => /Policy document count/.test(txt(r)))), /None needed: the figure held/);
   assert.equal(rows[2].querySelectorAll('.al-acts button').length, 0, 'a removed fact has no actions');

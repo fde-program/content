@@ -1,5 +1,3 @@
-/* persona-communications.js — dependency-free local synthetic communication lab.
-   No fetch, model, backend, email, tracking, grading, or progress integration. */
 (function (root, factory) {
   var fixtures = root.FDEPersonaFixtures;
   if (typeof module === "object" && module.exports) {
@@ -14,12 +12,12 @@
   if (!fixtureBook || !fixtureBook.scenarios) throw new Error("Persona communication fixtures are unavailable.");
 
   var STORAGE_PREFIX = "fde_local_synthetic_persona_v2:";
-  // Retired-scenario practice state stays stored untouched under the v1 prefix;
-  // it is never deleted, migrated, or relabeled as a new client. LEGACY-STATE
+  // Practice saved from the retired scenarios stays under the v1 prefix: never deleted, migrated or relabeled.
+  // LEGACY-STATE
   var LEGACY_STORAGE_PREFIX = "fde_local_synthetic_persona_v1:";
   var CHANNELS = ["chat", "inbox", "coaching"];
   var PROJECTS = Object.keys(fixtureBook.scenarios);
-  // Old deep links keep working; the active scenarios are the only ones rendered.
+  // Old deep links keep working.
   var LEGACY_PROJECT_PARAMS = { riverbend: "juniper-vale", meridian: "morrowfield" };
 
   function hashText(value) {

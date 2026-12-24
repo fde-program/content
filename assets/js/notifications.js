@@ -1,33 +1,23 @@
-/* notifications.js — the bell in the topbar and the sticky trainer banners.
-
-   Loaded on every page by auth.js once someone is signed in. Reads the
-   notifications service (fde-backend PR 13):
-     GET  /notifications?limit=&before=      { items, unread, next }
-     GET  /notifications/unread-count        { unread }
-     GET  /notifications/banners             { items }
-     POST /notifications/read  {ids}|{all}   { changed, unread }
-     POST /notifications/dismiss {id}        { changed }
-   Titles and bodies are plain text from trainers and the platform: they are only
-   ever set with textContent. Links are followed only when they are https URLs or
-   site paths. Until the service exists (503 / 404) the bell stays hidden. */
+/* GET  /notifications?limit=&before=      { items, unread, next }
+   GET  /notifications/unread-count        { unread }
+   GET  /notifications/banners             { items }
+   POST /notifications/read  {ids}|{all}   { changed, unread }
+   POST /notifications/dismiss {id}        { changed }
+   Titles and bodies are only ever set with textContent. On a 503 or 404 the bell stays hidden. */
 (function (root) {
   "use strict";
 
   var FALLBACK_RUN = "https://fde-backend.jestercharles.workers.dev";
   var POLL_MS = 60000, PAGE = 20;
-  /* Site paths the backend uses, mapped onto this static site's pages. */
+  /* Notifications link to these paths; this site's pages have other names. */
   var ROUTES = { "/leads": "client-lead.html", "/trainer": "trainer.html", "/trainer/leads": "trainer.html", "/": "index.html" };
   var BELL = '<path d="M6 10a6 6 0 0 1 12 0c0 4.5 1.5 6 2 6.5H4c.5-.5 2-2 2-6.5z"/><path d="M10 19.5a2 2 0 0 0 4 0"/>';
   var KIND_WORD = { banner: "Announcement", scope_change: "Scope change", digest: "Daily digest", nudge: "Reminder", delivery_report: "Delivery report", info: "Update" };
 
-  /* New pages: each bell item says what kind of thing it is, with an icon and a word (Charles, Dec 9 review of PR 202:
-     tell a deadline from a client ask, a client message or a trainer announcement at a glance). Mapped from the
-     backend's kinds (fde-backend src/notifications.js KINDS): nudge is the Friday "no pull request yet" reminder,
-     banner is a trainer's announcement, scope_change is a client sign-off that changed the ask, and an info item that
-     links to the lead page is a new client email (src/leads/index.js notifyLearner, link "/leads"). Anything else is
-     a plain update. A nudge whose data says stage "late" is a missed deadline (planned backend, see the PR 202
-     deadline plan): it shows as Late, in red, at the top of the list, and turns the bell red until it is read
-     (Charles, Dec 9: "a much more alarming alert" when a learner is late or the client hasn't heard anything). */
+  /* Item kinds: nudge is the "no pull request yet" reminder, and with data.stage "late" a missed deadline. banner
+     is a trainer's announcement. scope_change is a client sign-off that changed the ask. info with a link to the
+     lead page is a new client email. Anything else is a plain update. Late shows red, first in the list, and turns
+     the bell red until read. */
   var ICON = {
     deadline: '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M9.5 3h5"/>',
     late: '<path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0zM12 9.5v4.5M12 17h.01"/>',
@@ -55,7 +45,7 @@
     return a ? a.getAttribute("href").replace(/index\.html$/, "") : "";
   }
 
-  /* https URL -> as is; "/path?q#h" -> this site's page; anything else -> null. */
+  /* An https URL as it is, or a path on this site; anything else is null. */
   function safeHref(link, base) {
     if (typeof link !== "string") return null;
     var s = link.trim();
@@ -83,7 +73,6 @@
 
   function badgeWord(n) { return n > 99 ? "99+" : String(n); }
 
-  /* ---- service calls ---- */
   var S = { doc: null, base: "", off: false, nextShell: false, deadline: false, late: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
 
   async function token(force) {
@@ -108,7 +97,6 @@
     try { return await res.json(); } catch (e) { return null; }
   }
 
-  /* ---- bell (old pages) or the avatar menu (next/ pages) ---- */
   function el(tag, cls, txt) {
     var n = S.doc.createElement(tag);
     if (cls) n.className = cls;
@@ -116,12 +104,8 @@
     return n;
   }
 
-  /* On the new pages (next/, marked <meta name="fde-shell" content="next">) notifications are a bell in the top bar,
-     just left of the avatar (Charles, Dec 9 review of PR 202: the avatar menu was too busy). The bell carries no
-     number; it gets a plain dot only while an unread Deadline item is waiting (his later Dec 9 note: no "2" badges,
-     the notification only for due dates). Screen readers still hear the unread count. Opening the bell shows the
-     list and marks it read.
-     No "Mark all read": opening already does that. The look matches the avatar menu (next/learner.css .nb-next). */
+  /* The new pages' bell shows no number, only a dot while an unread deadline waits; screen readers still hear the
+     count. Opening it marks the list read, so there is no "Mark all read". */
   var BELL_SVG = '<svg class="nb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + BELL + "</svg>";
   function mountNextBell(bar) {
     var doc = S.doc;
@@ -159,7 +143,7 @@
     panel.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); close(true); } });
     doc.addEventListener("click", function (e) { if (S.open && !wrap.contains(e.target)) close(); });
     doc.addEventListener("keydown", function (e) { if (S.open && e.key === "Escape" && !panel.contains(e.target)) close(true); });
-    doc.addEventListener("fde-av-open", function () { if (S.open) close(); });   // one menu open at a time
+    doc.addEventListener("fde-av-open", function () { if (S.open) close(); });
     S.ui = { wrap: wrap, btn: btn, count: count, panel: panel, list: list, more: more, status: status, all: null };
     return S.ui;
   }
@@ -330,7 +314,7 @@
   async function poll() {
     if (S.doc.hidden) return;
     if (S.nextShell) {
-      // The unread list itself (GET marks nothing read), so the bell knows whether a deadline is waiting.
+      // This GET marks nothing read.
       var l = await call("/notifications?unread=1&limit=" + PAGE);
       if (!l) return;
       var un = Array.isArray(l.items) ? l.items.filter(function (x) { return x && !x.read; }) : [];
@@ -343,7 +327,6 @@
     if (r && r.unread != null) setUnread(r.unread);
   }
 
-  /* ---- sticky banners ---- */
   async function banners() {
     var r = await call("/notifications/banners");
     var items = r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && typeof x.id === "string"; }) : [];

@@ -1,4 +1,3 @@
-/* Week 2 Day 2 figure (viz/figkit.js). Text from w02d2's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w02d2 = { parts: [
   { template: "ladder", tab: "Embedding pipeline", alt: "Embedding pipeline, text to ranked match",

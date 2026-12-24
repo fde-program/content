@@ -1,4 +1,3 @@
-/* kafka-lesson.js — shared renderer for the source-authoritative Week 6 transfer. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

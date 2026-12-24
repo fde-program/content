@@ -1,13 +1,5 @@
-/* learner.js: the signed-in learner on the new site.
-   The new pages reuse the current site's sign-in (../assets/js/auth.js), roster and progress sync
-   (../assets/js/progress.js), so the trainer desk sees the same record whichever site a learner uses.
-   This file adds what those scripts leave to the page:
-   - the avatar menu in the new top bar: who is signed in, today's AI use for learners (ai-ring.js: a ring around the
-     avatar and the exact share in the menu), Your progress, Your fork, Your cloud, Model key, Send feedback, Log out
-     (the notifications bell beside it comes from assets/js/notifications.js) (auth.js skips its own badge on pages marked fde-shell=next),
-   - a Trainer desk link for trainers,
-   - the server's day progress mirrored into the shell's day states, so the hub and search show it.
-   A lesson day is finished at 80% (draft 3, Charles Dec 9; lesson.js finishAt80); the end-of-day summary went. */
+/* Sign-in, roster and progress sync are the current site's own scripts (../assets/js), so the trainer desk sees one
+   record whichever site a learner uses. auth.js skips its own badge on pages marked fde-shell=next. */
 (function () {
   "use strict";
   var F = window.FDE || {};
@@ -17,20 +9,15 @@
 
   var ROOT = (document.querySelector('meta[name="fde-root"]') || {}).content || "../";
 
-  /* ---------- top bar: who is signed in ---------- */
-  // Charles, Dec 7: "instead of full name and logout can we just have an icon maybe even through dicebears with a
-  // drop down for logout and ability for them to view their own progress and reports?"
-  // An avatar button opens a small menu: who is signed in, Your progress (the curriculum page's week strip; no
-  // learner reports page exists yet), Your fork (fork-link.js) and Log out. The picture is a DiceBear "shapes" avatar drawn on the page by
-  // vendor/dicebear-shapes.js; its seed is a hash of the login id made here, so no name, email or code leaves the
-  // page. Until the picture is drawn (or if it can't be), the button shows the name's initials.
+  // The picture is drawn on the page from a hash of the login id, so no name, email or code leaves it. The initials
+  // show if it can't be drawn.
   var SELF = (document.currentScript && document.currentScript.src) || "";
   var ROLE_WORD = { trainer: "Trainer", admin: "Admin", owner: "Admin" };
   function initials(name) {
     var p = String(name || "").trim().split(/\s+/).filter(Boolean);
     return ((p[0] || "?").charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : "")).toUpperCase();
   }
-  // The login id: the session token's subject (code and email sign-ins both carry one), else the sign-in itself.
+  // The session token's subject, else the sign-in itself.
   function loginId(idt) {
     var toks = [];
     try { toks.push(localStorage.getItem("fde_session") || ""); } catch (e) {}
@@ -44,7 +31,7 @@
     }
     return "code:" + String((idt && idt.code) || (idt && idt.name) || "");
   }
-  // FNV-1a, 64 bits as two 32-bit halves: a stable, one-way-enough seed. The id itself is never shown or sent.
+  // FNV-1a, as two 32-bit halves. The id itself is never shown or sent.
   function seedOf(s) {
     var h1 = 0x811c9dc5, h2 = 0x050c5d1f;
     for (var i = 0; i < s.length; i++) {
@@ -58,7 +45,6 @@
     try { return window.FDE_AVATAR ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(window.FDE_AVATAR.svg(seed)) : null; }
     catch (e) { return null; }
   }
-  // Fill every .av-pic with the picture once the bundle is here; load it once, from next to this script.
   function paintAvatars(seed) {
     var src = avatarSrc(seed);
     if (!src) return false;
@@ -77,7 +63,6 @@
     s.onload = function () { paintAvatars(seed); };
     document.head.appendChild(s);
   }
-  // "Your fork" (fork-link.js), "Your cloud" (cloud-pick.js) and "Model key" (model-key.js) load on first use; the client lead page loads fork-link.js itself.
   function lazyOpen(file, attr, ready, api) {
     if (window[api]) { window[api].open(); return; }
     if (!SELF) return;
@@ -96,7 +81,6 @@
   function openFork() { lazyOpen("fork-link.js", "data-fork-link", "fde-fork-ready", "FDE_FORK"); }
   function openCloud() { lazyOpen("cloud-pick.js", "data-cloud-pick", "fde-cloud-ready", "FDE_CLOUD"); }
   function openModelKey() { lazyOpen("model-key.js", "data-model-key-js", "fde-model-key-ready", "FDE_MODEL_KEY"); }
-  // The AI ring (ai-ring.js) loads once, from next to this script, for learners only.
   function loadAiRing(btn, row) {
     if (window.FDE_AI_RING) { window.FDE_AI_RING.mount(btn, row); return; }
     if (!SELF || document.querySelector("script[data-ai-ring]")) return;
@@ -141,16 +125,11 @@
     wt.appendChild(el("span", "av-role", role));
     who.appendChild(wt);
     menu.appendChild(who);
-    // Learners: today's AI use as a ring around the avatar and the exact share here (ai-ring.js, GET /me/progress).
     var aiRow = null;
     if (!ROLE_WORD[idt.role]) {
       aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
       menu.appendChild(aiRow);
     }
-    // Draft 3 after Charles's Dec 9 review of PR 202: the avatar menu holds Your progress, Your fork, Your cloud,
-    // Send feedback (feedback.js) and Log out. Notifications are a bell just left of the avatar, with the unread count
-    // on the bell only (assets/js/notifications.js), and the class Zoom link sits beside "Ask about this week" on the
-    // curriculum page (class-link.js), so the menu stays short.
     var prog = el("a", "nm-item av-prog");
     prog.setAttribute("href", "progress.html");
     prog.appendChild(el("b", null, "Your progress"));
@@ -169,8 +148,6 @@
       cloud.appendChild(el("span", "d", "AWS or Google Cloud"));
       cloud.addEventListener("click", function () { setOpen(false); openCloud(); });
       menu.appendChild(cloud);
-      // "Model key" (model-key.js): the short-lived key a learner's own code uses for the gateway (Week 2 on), in a dialog
-      // on any page; model-key.html shows the same cards as a page.
       var mkey = el("button", "nm-item av-key");
       mkey.type = "button";
       mkey.appendChild(el("b", null, "Model key"));
@@ -181,7 +158,7 @@
     var fb = el("button", "nm-item av-fb");
     fb.type = "button";
     fb.setAttribute("data-fb-trigger", "");
-    fb.hidden = true;                                          // shown once feedback.js is ready
+    fb.hidden = true;
     fb.appendChild(el("b", null, "Send feedback"));
     fb.appendChild(el("span", "d", "Something broken or confusing"));
     fb.addEventListener("click", function () { setOpen(false); if (window.FDE_feedback) window.FDE_feedback.open(); });
@@ -201,7 +178,7 @@
       menu.hidden = !on;
       btn.setAttribute("aria-expanded", on ? "true" : "false");
       if (on && window.FDE_topnav && window.FDE_topnav.close) window.FDE_topnav.close();
-      try { document.dispatchEvent(new CustomEvent(on ? "fde-av-open" : "fde-av-close")); } catch (e) {}   // notifications.js
+      try { document.dispatchEvent(new CustomEvent(on ? "fde-av-open" : "fde-av-close")); } catch (e) {}
     }
     btn.addEventListener("click", function () {
       var on = menu.hidden;
@@ -216,22 +193,20 @@
     wrap.addEventListener("focusout", function (e) {
       if (!menu.hidden && e.relatedTarget && !wrap.contains(e.relatedTarget)) setOpen(false);
     });
-    menu.addEventListener("keydown", function (e) {             // up and down move between the menu's rows
+    menu.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      // Every visible row, in order: the notifications' own links and buttons, Zoom and feedback included.
       var items = Array.prototype.filter.call(menu.querySelectorAll("a, button"), function (n) { return !n.hidden && !n.closest("[hidden]"); });
       var i = items.indexOf(document.activeElement);
       items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
       e.preventDefault();
     });
 
-    bar.appendChild(wrap);                                   // the far right of the bar, after Search and the theme switch
+    bar.appendChild(wrap);
     loadAvatar(seed);
     if (aiRow) loadAiRing(btn, aiRow);
 
     var nav = bar.querySelector(".topnav");
-    // The client lead's chat and email page (current site, client-lead.html); open-weeks.js switches it on.
-    // With the top bar menus (topnav.js), the lead lives under Client instead.
+    // With the top bar menus (topnav.js), the lead is under Client instead.
     if (window.FDE_LEAD_PAGE && !window.FDE_TOPNAV && nav && !nav.querySelector(".lead-nav")) {
       var lead = el("a", "lead-nav", "Client lead");
       lead.href = ROOT + "next/client-lead.html";
@@ -240,21 +215,20 @@
     if (idt.role === "trainer") {
       if (nav && !nav.querySelector(".trainer-nav")) {
         var a = el("a", "trainer-nav", "Trainer desk");
-        a.href = ROOT + "next/trainer.html";   // the desk in the new design; the old trainer.html only forwards here
+        a.href = ROOT + "next/trainer.html";
         nav.appendChild(a);
       }
     }
   }
   window.FDE_AV = { seedOf: seedOf, loginId: loginId, initials: initials };
 
-  /* ---------- server progress -> the shell's day states ---------- */
   var TO_SHELL = { completed: "done", started: "in-progress" };
   function mirror() {
     if (!window.FDE_PROGRESS || !F.setDayState || !ident()) return;
     var p = window.FDE_PROGRESS.read();
     (window.FDE_PROGRESS.ORDER || []).forEach(function (d) {
       var want = TO_SHELL[p[d]] || "not-started";
-      // A day at 80% already reads done (shell dayState); the server's "started" doesn't pull it back.
+      // A day at 80% already reads done here; the service's "started" doesn't pull it back.
       if (want !== "done" && F.dayState(d) === "done" && F.dayPct && (F.dayPct(d) || 0) >= ((window.FDE_DAY_PART && window.FDE_DAY_PART.COUNTS) || 80)) return;
       if (F.dayState(d) !== want) F.setDayState(d, want);
     });
@@ -262,13 +236,10 @@
   }
   window.addEventListener("fde-progress-sync", mirror);
 
-  /* The end-of-day summary ("Summarize your day", Dictate, POST /concept-check) went in draft 3 (Charles, Dec 9):
-     a day counts as finished at 80% (lesson.js finishAt80). */
-
   window.FDE_LEARNER = { signedIn: function () { return !!ident(); }, mirror: mirror };
 
   function boot() {
-    // auth.js's sign-in card still carries the current site's brand; name the program the same way here.
+    // auth.js's sign-in card carries the current site's name.
     var brand = document.querySelector(".login-card .lc-brand");
     if (brand) brand.textContent = "FDE program";
     var idt = ident();

@@ -1,14 +1,10 @@
-/* Working assumptions on the trainer desk: the cohort fact log (fde-program/cohort-fact-log/plan.md).
-   Draft approved by Charles on Dec 15, "Build it as drawn" (fde-program/cohort-fact-log/draft/working-assumptions.html
-   and element-map.md), with two changes: the heading is "Needs your call", and tier 3 shows as a count on the tab.
-   Data (fde-backend src/leads/facts-desk.js, trainer-only, per cohort):
-   GET  /trainer/leads/facts -> { facts: [{ id, cohort, label, value, status, tier, reason, proposed, sources: [{ url, title,
-        quote }], needsCall, askers: [{ asker, learnerId, learner, from, channel, at, followedUpAt }], learners, events: [{ at,
-        who, action, from, to, note }] }], needsCall, schedule: { fromHour, toHour, nextRun, on } }
+/* GET /trainer/leads/facts { facts: [{ id, cohort, label, value, status, tier, reason, proposed, sources: [{ url,
+   title, quote }], needsCall, askers: [{ asker, learnerId, learner, from, channel, at, followedUpAt }], learners,
+   events: [{ at, who, action, from, to, note }] }], needsCall, schedule: { fromHour, toHour, nextRun, on } }
    POST /trainer/leads/facts/action { id, action: keep|use_research|official|edit|remove, value?, confirm? }
-        use_research, edit and remove answer first with the correction drafts; confirm: true applies and sends them.
-   GET  /trainer/leads/fact/conversation?asker= -> { reply, before } (trainer-only, fetched only when a trainer opens it).
-   Nothing here deletes a fact: Remove marks it removed and sends the stakeholder's correction. */
+   use_research, edit and remove answer first with the correction drafts; confirm: true applies and sends them.
+   GET /trainer/leads/fact/conversation?asker= { reply, before }
+   Nothing here deletes a fact: Remove marks it removed and sends the correction. */
 (function (root) {
   "use strict";
 
@@ -25,7 +21,7 @@
   function list(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
   function uniq(a) { var o = []; a.forEach(function (x) { if (x && o.indexOf(x) < 0) o.push(x); }); return o; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  // Times read in the class's time zone, ET, whatever the trainer's computer says.
+  // Class time (ET), whatever the trainer's computer says.
   function when(ms) {
     if (!ms) return "";
     try {
@@ -52,12 +48,10 @@
     if (f.tier === 2) return "2, follow-up sent on its own";
     return "Waiting for research";
   }
-  // The figure learners had before the last change, when it changed.
   function was(f) {
     var ev = (f.events || []).filter(function (e) { return e.from && e.to && e.from !== e.to && e.to === f.value; });
     return ev.length ? ev[ev.length - 1].from : "";
   }
-  // As drawn: "None needed: the figure held", "Sent by Wen, Tue 8:01 AM", "Correction sent by Agnes, Mon 4:03 PM".
   function followUp(f) {
     var sent = (f.askers || []).filter(function (a) { return a.followedUpAt; });
     var held = (f.events || []).filter(function (e) { return e.action === "correction_held"; }).length;
@@ -85,7 +79,6 @@
     return e.who + ": " + e.action;
   }
 
-  /* ---------- the three things a row opens: sources, history, conversation ---------- */
   function sourcesHTML(f) {
     var s = (f.sources || []).filter(function (x) { return safeUrl(x.url); });
     if (!s.length) return '<p class="wa-empty">No sources were kept.</p>';
@@ -120,7 +113,7 @@
   }
   function toggles(f) {
     var kinds = [["src", "Sources (" + (f.sources || []).length + ")"], ["hist", "History (" + (f.events || []).length + ")"], ["convo", "Show conversation"]];
-    if (f.needsCall) kinds.shift();                            // tier 3 cards show their sources openly
+    if (f.needsCall) kinds.shift();
     if (!(f.askers || []).length) kinds.pop();
     var h = '<p class="wa-more">';
     kinds.forEach(function (k) {
@@ -135,7 +128,6 @@
     return h;
   }
 
-  /* ---------- render ---------- */
   function btn(act, f, label) { return '<button type="button" class="btn btn-quiet btn-sm" data-fa-act="' + act + '" data-fa-id="' + esc(f.id) + '">' + esc(label) + "</button>"; }
   function needCard(f) {
     var names = askerNames(f), g = givers(f);
@@ -216,7 +208,6 @@
       "</section>";
   }
 
-  /* ---------- load ---------- */
   function load() {
     var seq = ++S.seq;
     return S.api("/trainer/leads/facts").then(function (r) {
@@ -236,7 +227,6 @@
     }, function () { S.convo[f.id] = { err: "The conversation couldn’t be loaded." }; });
   }
 
-  /* ---------- toast ---------- */
   var tt = null;
   function toast(msg) {
     var t = S.el && S.el.querySelector("[data-fa-toast]");
@@ -246,7 +236,6 @@
     tt = setTimeout(function () { t.hidden = true; }, 4200);
   }
 
-  /* ---------- the correction draft (Use, Edit, Remove) ---------- */
   function q(sel) { return S.dlg ? S.dlg.querySelector(sel) : null; }
   function namesById(f) { var m = {}; (f.askers || []).forEach(function (a) { if (a.learnerId) m[a.learnerId] = a.learner; }); return m; }
   function actionFor() {

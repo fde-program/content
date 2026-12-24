@@ -1,4 +1,3 @@
-/* trainer-ui.js — focused accessibility behavior for trainer tabs and fields. */
 (function (root, factory) {
   const api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -28,7 +27,6 @@
       tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
       tab.addEventListener("click", function () { activateTab(container, tab, false); });
       tab.addEventListener("keydown", function (event) {
-        // A hidden tab (Admin, for owners only) is skipped.
         const shown = tabs.filter(function (t) { return !t.hidden; });
         const at = Math.max(0, shown.indexOf(tab));
         let next = null;

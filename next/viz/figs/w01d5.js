@@ -1,4 +1,3 @@
-/* Week 1 Day 5 figure (viz/figkit.js). Text from w01d5's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w01d5 = { parts: [
   { template: "ladder", tab: "The client", alt: "The LLM API client, built in layers",

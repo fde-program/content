@@ -1,26 +1,9 @@
-/* glossary.js — centralized technical-terminology glossary for every reading.
- *
- * ONE source of truth (FDE_GLOSSARY below). At load time this script:
- *   1. scans the reading prose for any glossary term that actually appears,
- *   2. underlines the FIRST occurrence of each and attaches a hover tooltip,
- *   3. builds a "Key terms" block in the left rail listing only the terms
- *      present on THIS page — each click opens a popup with the definition.
- *
- * Definitions are deliberately short: one plain-language sentence that paints
- * a clear picture. Add a term once here and it renders consistently across
- * W1–W6, so "corpus" (or any term) means the same thing every day it appears.
- *
- * To add a term: add an entry to FDE_GLOSSARY. `aka` lists extra surface forms
- * (plurals, acronyms, spellings) that should resolve to the same definition.
- * Simple trailing-"s" plurals are matched automatically; add irregulars to aka.
- */
+/* To add a term, add it to FDE_GLOSSARY. aka lists other spellings and irregular plurals; a plain trailing "s" is
+   matched already. */
 (function () {
   "use strict";
 
-  // ---- THE GLOSSARY (single source of truth) --------------------------------
-  // { term: display form, def: one-sentence definition, aka?: [alt surface forms] }
   var FDE_GLOSSARY = [
-    // — general terms that read as jargon —
     { term: "corpus", def: "The whole body of documents a system draws on — its complete source material.", aka: ["corpora"] },
     { term: "token", def: "A chunk of text (roughly a word-piece) that a model reads and counts one at a time." },
     { term: "tokenization", def: "Splitting text into tokens — the units a model actually processes.", aka: ["tokenize", "tokenizer"] },
@@ -40,7 +23,6 @@
     { term: "grounding", def: "Tying a model's answer to real source text so it can't just make things up.", aka: ["grounded", "ground"] },
     { term: "hallucination", def: "When a model states something fluent and confident that is simply false.", aka: ["hallucinations", "hallucinate"] },
 
-    // — models & APIs (W1) —
     { term: "LLM", def: "Large Language Model — an AI trained on huge text to predict and generate language.", aka: ["LLMs", "large language model", "large language models"] },
     { term: "attention", def: "The mechanism that lets a model weigh which earlier tokens matter most for the next one." },
     { term: "fine-tuning", def: "Continuing to train a model on your own data so new behavior lives in its weights.", aka: ["fine-tune", "fine-tuned", "finetuning"] },
@@ -53,7 +35,6 @@
     { term: "guardrails", def: "Checks around a model that catch or block bad output before it reaches users.", aka: ["guardrail"] },
     { term: "token optimization", def: "Trimming prompt and context tokens to cut cost and latency without losing meaning." },
 
-    // — RAG, embeddings, retrieval (W2) —
     { term: "RAG", def: "Retrieval-Augmented Generation — fetch relevant documents, then answer using them.", aka: ["retrieval-augmented generation", "retrieval augmented generation"] },
     { term: "retrieval", def: "Finding the most relevant pieces of your corpus to feed a model at query time.", aka: ["retrieve", "retriever"] },
     { term: "chunking", def: "Cutting documents into pieces small enough to retrieve precisely yet still meaningful.", aka: ["chunk", "chunks"] },
@@ -84,7 +65,6 @@
     { term: "context recall", def: "Of the chunks that were needed, how many retrieval actually found." },
     { term: "LLM-as-judge", def: "Using a language model to grade another model's outputs against criteria.", aka: ["llm as judge", "llm-as-judge eval"] },
 
-    // — agents, tools, MCP, memory (W3–W4) —
     { term: "agent", def: "An LLM that can plan, call tools, and act in a loop toward a goal, not just chat.", aka: ["agents", "agentic"] },
     { term: "ReAct loop", def: "An agent cycle of reason, act with a tool, observe the result, then repeat.", aka: ["react loop", "reason-act"] },
     { term: "tool calling", def: "Letting a model invoke real functions or APIs and use their results.", aka: ["tool call", "tool-calling", "tool use", "tool invocation"] },
@@ -104,7 +84,6 @@
     { term: "checkpointer", def: "A component that saves an agent's state so a run can pause, resume, or rewind.", aka: ["checkpointing", "checkpoint", "checkpoints"] },
     { term: "durability", def: "A guarantee that saved progress survives crashes and restarts.", aka: ["durability modes"] },
 
-    // — knowledge graphs (W4) —
     { term: "knowledge graph", def: "Facts stored as entities and the labeled relationships between them.", aka: ["knowledge graphs", "KG"] },
     { term: "GraphRAG", def: "RAG that retrieves from a knowledge graph, following relationships, not just text chunks." },
     { term: "Cypher", def: "The query language for reading and writing patterns in a Neo4j graph." },
@@ -114,7 +93,6 @@
     { term: "entity", def: "A distinct thing in a knowledge graph — a person, place, product, or concept.", aka: ["entities"] },
     { term: "community summarization", def: "Summarizing clusters of closely-linked graph nodes to answer big-picture questions." },
 
-    // — delivery methods & coding agents —
     { term: "spec-driven development", def: "Writing a precise spec first and treating it as the source of truth for the code.", aka: ["spec-driven", "SDD", "spec driven development"] },
     { term: "vibe coding", def: "Prompting an agent to code with no spec — fast at first, brittle as it grows.", aka: ["vibe-coding"] },
     { term: "XY problem", def: "The client asks for their guessed fix (Y) instead of the problem they actually have (X).", aka: ["XY"] },
@@ -142,13 +120,11 @@
     { term: "pull request", def: "A proposed set of code changes submitted for review before merging.", aka: ["pull requests", "PR", "PRs"] },
     { term: "merge gate", def: "An automated quality bar a change must clear before it can merge.", aka: ["merge quality gate", "quality gate"] },
 
-    // — org-specific —
     { term: "forward-deployed engineer", def: "An engineer embedded with a client to build and ship solutions on-site.", aka: ["forward deployed engineer", "FDE", "FDEs"] }
   ];
 
-  // ---- build lookup: every surface form → entry ------------------------------
-  var BY_FORM = {};        // lowercased surface form → entry
-  var FORMS = [];          // all surface forms, for regex (longest first)
+  var BY_FORM = {};
+  var FORMS = [];
   function addForm(form, entry) {
     var k = form.toLowerCase();
     if (!BY_FORM[k]) { BY_FORM[k] = entry; FORMS.push(form); }
@@ -161,10 +137,8 @@
   FORMS.sort(function (a, b) { return b.length - a.length; });
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
-  // optional trailing "s" for simple plurals; \b word boundaries
   var RE = new RegExp("\\b(" + FORMS.map(esc).join("|") + ")(s?)\\b", "gi");
 
-  // ---- tooltip (hover) -------------------------------------------------------
   var tip;
   function ensureTip() {
     if (tip) return tip;
@@ -191,7 +165,6 @@
   }
   function hideTip() { if (tip) tip.classList.remove("show"); }
 
-  // ---- glossary modal (opened by the Key-terms block or any inline term) -----
   var modal;
   function buildModal(order, found) {
     modal = document.createElement("div");
@@ -230,7 +203,6 @@
     wireSuggest(modal);
   }
 
-  // ---- suggest-a-term form → POST to the backend, optional Haiku draft --------
   function backendBase() {
     var u = window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev";
     return String(u).replace(/\/$/, "");
@@ -307,9 +279,7 @@
     });
   }
 
-  // ---- scan the reading, wrap first occurrence of each term ------------------
-  // SUMMARY/LABEL/LEGEND are interactive or labelling contexts: a focusable term there
-  // would nest one control inside another.
+  // A focusable term inside a SUMMARY, LABEL or LEGEND would nest one control in another.
   var SKIP = { CODE: 1, PRE: 1, A: 1, BUTTON: 1, H1: 1, H2: 1, H3: 1, SCRIPT: 1, STYLE: 1, SVG: 1, SUMMARY: 1, LABEL: 1, LEGEND: 1 };
   function skipNode(node) {
     for (var p = node.parentNode; p && p.nodeType === 1; p = p.parentNode) {
@@ -324,7 +294,7 @@
   function run() {
     var root = document.querySelector(".reading-col");
     if (!root) return;
-    var found = {};   // canonical term → entry (order preserved via foundOrder)
+    var found = {};
     var foundOrder = [];
 
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -345,13 +315,10 @@
       while ((m = RE.exec(text))) {
         var entry = BY_FORM[m[1].toLowerCase()];
         if (!entry) continue;
-        // register presence for the Key-terms block
         if (!found[entry.term]) { found[entry.term] = entry; foundOrder.push(entry.term); }
-        // underline EVERY occurrence, so a reader never has to hunt back for it
         hits.push({ start: m.index, end: m.index + m[0].length, entry: entry, text: m[0] });
       }
       if (!hits.length) return;
-      // rebuild the node, splicing wrapper spans in
       var frag = document.createDocumentFragment();
       var cursor = 0;
       hits.forEach(function (h) {
@@ -373,7 +340,6 @@
     buildKeyTerms(foundOrder, found);
   }
 
-  // ---- "Key terms" block (the green block) → opens the glossary modal --------
   function buildKeyTerms(order, found) {
     if (!order.length) return;
     order.sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
@@ -392,9 +358,8 @@
     var toc = document.querySelector(".toc");
     var tocVisible = toc && getComputedStyle(toc).display !== "none";
     if (tocVisible) {
-      toc.appendChild(block);           // left rail, under the table of contents
+      toc.appendChild(block);
     } else {
-      // no rail (narrow screens hide .toc) — drop it before the sources list
       block.classList.add("gloss-block-inline");
       var src = document.querySelector(".reading-sources");
       if (src) src.parentNode.insertBefore(block, src);

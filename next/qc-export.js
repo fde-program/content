@@ -1,9 +1,5 @@
-/* qc-export.js: the "Export this week" button a QC auditor's login sees on a lesson page (owner, Dec 18: "They
-   might benefit from like a button to extract the week's content, right? That would specifically show up for them
-   where they could extract everything that's covered this week", and "Let's make their week report to extract be a
-   MD output too"). Loaded by open-weeks.js only for a login whose role is "qc"; learners and trainers never load it.
-   The export is built in the browser from the week's five published lesson pages by qc-export-core.js, which
-   leaves out client specifics, answers and anything interactive. Nothing is sent to the server. */
+/* Loaded only for a login whose role is "qc". Built in the browser from the week's five published pages; nothing is
+   sent to the service. */
 (function () {
   "use strict";
   var core = window.FDE_QC_EXPORT;

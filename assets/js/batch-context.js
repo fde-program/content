@@ -1,7 +1,4 @@
-/* batch-context.js — reusable viewer-local batch and curriculum context.
-   A batch is restored from the URL first, then browser storage. Curriculum
-   support is resolved only through the public config; unknown batches never
-   inherit another cohort's model. */
+/* An unknown batch never inherits another cohort's curriculum. */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;

@@ -1,4 +1,3 @@
-/* Week 2 Day 1 figure (viz/figkit.js). Text from w02d1's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w02d1 = { parts: [
   { template: "ladder", tab: "RAG pipeline", alt: "RAG pipeline, corpus to grounded answer",

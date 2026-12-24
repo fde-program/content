@@ -1,16 +1,7 @@
-/* day-summary.js — "Summarize Your Day": the end-of-day completion gate.
-   A day is completed by (a) working the comprehension check (quiz.js) AND
-   (b) recording a 90-120s spoken summary of the day's content. On completion we
-   grade the summary against the day's concepts (backend /concept-check) and
-   surface the sections to revisit, then reveal the next-day link.
-
-   Multi-part days (d2a/d2b share one fde-day): non-final parts just save a part
-   note and don't gate. Peeking ahead never completes (see progress.js).
-
-   Web Speech API (Chrome/Edge); typed fallback elsewhere. */
+/* Speech recognition works in Chrome and Edge only; everywhere else the learner types. */
 (function () {
   var WORKER = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev");
-  var MIN_CHARS = 250; // ~45-50 words; a real summary, not a one-liner
+  var MIN_CHARS = 250; // about 45 to 50 words
 
   function meta(n) { var m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute("content") : ""; }
   function ident() { try { return JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { return null; } }
@@ -39,11 +30,7 @@
     var concepts = (meta("fde-concepts") || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
     var nextHref = (window.FDE_NEXT && window.FDE_NEXT.href) || "";
     var nextLabel = (window.FDE_NEXT && window.FDE_NEXT.label) || "Next ▸";
-    // Every part of a multi-part day now runs the SAME full check as a standalone
-    // day — its own quiz gate + a 90-120s graded spoken summary — and each part
-    // completes the day. Previously d2a-style non-final parts were a lightweight
-    // "part note" (8-char box, no quiz gate, markStarted only), so a learner who
-    // did the quiz + summary on a part saw the day never complete. Uniform now. (BUG 2)
+    // Always false: every part of a multi-part day has the full check.
     var nextSameDay = false;
     var partId = (location.pathname.split("/").pop() || day).replace(/\.html$/, "");
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -56,10 +43,6 @@
       ? "Out loud, ~30s: the one idea from this part and where you'd use it. Saves your part note."
       : "Out loud, 90-120 seconds: summarize today's content in your own words — the key ideas, how they connect, and where you'd use them at a client. This + the comprehension check completes the day and flags anything to revisit."));
 
-    // Gate checklist — at-a-glance status so a learner can see a step is already
-    // satisfied and doesn't need re-running. Every page (standalone day or a part
-    // of a multi-part day) has the same two requirements: comprehension check +
-    // spoken summary. (nextSameDay is always false now — see BUG 2 note above.)
     var checkRows = {};
     if (!nextSameDay) {
       var checklist = el("div", "ds-checklist");
@@ -79,9 +62,7 @@
       window.addEventListener("fde-quiz-done", function (e) {
         if (e && e.detail && e.detail.page !== location.pathname) return;
         checkRows.quiz(true);
-        // BUG 3: if the learner did the summary BEFORE the quiz, finishing the
-        // quiz now should complete the day instead of stranding them — they
-        // already met the summary gate, so don't make them re-click "Complete".
+        // The summary came first: finish the day now instead of asking for another click.
         if (box.value.trim().length >= minChars) runComplete();
       });
     }
@@ -107,7 +88,6 @@
       else if (!listening) status.textContent = "";
     }
 
-    // ---- recording ----
     var rec = null, listening = false, base = "";
     if (SR) {
       rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = "en-US";
@@ -136,17 +116,13 @@
     }
     box.addEventListener("input", refresh);
 
-    // ---- save / complete ----
-    // Reusable so it can fire from the Complete button OR from fde-quiz-done when
-    // the learner did the summary first (BUG 3). `daycompleting` guards against a
-    // double run (e.g. click + quiz-done racing) so we never grade twice.
+    // Runs from the button or from fde-quiz-done; the flag stops a second grading.
     var daycompleting = false;
     function runComplete() {
       if (daycompleting) return;
       var text = box.value.trim();
       if (text.length < minChars) return;
-      // Require the comprehension check too. If it's not done yet, don't strand
-      // the learner — leave the button live; fde-quiz-done will retrigger this.
+      // Leave the button live: fde-quiz-done runs this again.
       if (!quizDone()) {
         checkRows.rec && checkRows.rec(summaryDone(partId));
         status.textContent = "One more step — finish the Comprehension check (right) and the day completes automatically.";

@@ -1,4 +1,4 @@
-/* w04d3-flow.js: Week 4 Day 3’s flow on the made-up practice client, Bramblewick Press. */
+/* Bramblewick Press is a made-up practice client. */
 export default {
  "id": "w04d3-flow",
  "title": "Day 3: reads side by side, with limits",

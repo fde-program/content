@@ -1,6 +1,4 @@
-/* curriculum-config.js — public, non-secret curriculum presentation config.
-   Supported batches resolve to an explicit content model here; unknown batches
-   never inherit another cohort's curriculum. No learner/provider input is trusted. */
+/* Public config: no secrets here. Unknown batches never inherit another cohort's curriculum. */
 (function (root, factory) {
   var config = factory();
   if (typeof module === "object" && module.exports) module.exports = config;
@@ -8,10 +6,10 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   var partnerIdentity = "the partner cohort";
-  // 2567: the first batch number this site had (Oct 14). It is still the default, so most browsers have it saved: keep it.
-  // 2480: the group that started Dec 7.
-  // temporary: a group whose real number isn't known yet is 1234, then 1235, 1236 and up (Charles, Dec 23), and reads
-  // these same lessons. A group that needs other lessons gets its own entry in models, which wins.
+  // 2567 is the default most browsers have saved: keep it.
+  // temporary: a group whose real number isn't known yet is 1234, then 1235, 1236 and up, and reads these same
+  // lessons.
+  // A group that needs other lessons gets its own entry in models, which wins.
   return Object.freeze({
     clientIdentity: partnerIdentity,
     batch: Object.freeze({

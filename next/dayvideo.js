@@ -1,15 +1,7 @@
-/* Today's video (direction D): each day's lesson opens with its short video in a modal over the grayed page.
-   - Opens on arrival once per day in this browser, until the learner has watched it to the end. It stays closed when
-     the page is opened at a deep link (a #section), so search and Ask results land where they point. It never opens by
-     itself inside a frame (a preview), when the browser keeps no storage (it would open on every visit), or when the
-     window is too short to show the whole player with its Start the lesson button (Charles, Dec 3: the preview got
-     stuck on the video and the lesson could not be scrolled). The poster and the floating button still open it.
-   - Autoplay is one site-wide setting ("fde-d:autoplay", on by default), shared by every lesson and activity page.
-     Browsers block sound until the visitor has interacted with the site, so when playing with sound is refused the
-     video plays muted and a "Turn sound on" button appears over it.
-   - Clicking the gray page, Esc, the close button or "Start the lesson" closes it and pauses the video. The poster in
-     the first step, the floating "Today's video" button and the v key open it again.
-   - A native <dialog> opened with showModal(): focus stays inside, Esc closes, focus returns where it was. */
+/* Opens by itself once per day in this browser until watched to the end. Not at a deep link, so search and Ask
+   results land where they point; not in a frame; not without storage, when it would open on every visit; not when
+   the window is too short to show the Start the lesson button. Browsers refuse sound before the visitor interacts,
+   so a refused play starts muted with a "Turn sound on" button. */
 (function () {
   "use strict";
   var dlg = document.getElementById("dv");
@@ -25,7 +17,7 @@
   function put(store, k, v) { try { window[store].setItem(k, v); } catch (e) { /* private window: the page still works */ } }
   function autoOn() { return get("localStorage", KEY_AUTO) !== "off"; }
 
-  // volume starts at 40% so nobody is shouted at; a level the learner picks is kept for every video on the site
+  // 40% to start, so nobody is startled; the learner's own level is kept for every video on the site
   var KEY_VOL = "fde-d:volume";
   var vol = parseFloat(get("localStorage", KEY_VOL));
   vid.volume = vol >= 0 && vol <= 1 ? vol : 0.4;
@@ -60,7 +52,6 @@
     put("localStorage", KEY_DONE, "1");
     fab.querySelector(".dv-fab-t").textContent = "Watch again";
   });
-  // the gray page around the video closes it
   dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
   document.addEventListener("click", function (e) {
     if (e.target.closest("[data-dv-close]")) close();
