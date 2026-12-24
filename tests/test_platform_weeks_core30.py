@@ -1,15 +1,13 @@
 """Contracts for the source-remapped Week 7–8 Core-30 curriculum."""
 
-import html
 from html.parser import HTMLParser
 from pathlib import Path
 import json
-import re
-import shutil
 import subprocess
-import tempfile
 import unittest
 from urllib.parse import urlparse
+
+from support.chrome import LessonPageChecks, read_pages, view
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "assets/js/curriculum-lessons-w07-w08.js"
@@ -22,53 +20,6 @@ def node_json(source):
         ["node", "-e", source], cwd=ROOT, text=True, capture_output=True, check=True
     )
     return json.loads(result.stdout)
-
-
-def find_chrome():
-    candidates = [
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    ]
-    candidates.extend(filter(None, (shutil.which(name) for name in ("google-chrome", "chromium"))))
-    return next((item for item in candidates if Path(item).exists()), None)
-
-
-def run_iframe_harness(chrome, pages, probe, budget=9000):
-    script = r"""
-const pages = %s, out = {};
-const probe = %s;
-function load(entries, i) {
-  if (i >= entries.length) { document.body.dataset.result = JSON.stringify(out); return; }
-  const [key, url] = entries[i], frame = document.createElement('iframe');
-  frame.style.width = '1440px'; frame.style.height = '1000px';
-  frame.onload = () => setTimeout(() => {
-    try { out[key] = probe(frame.contentDocument, frame.contentWindow); }
-    catch (error) { out[key] = {error: String(error)}; }
-    frame.remove(); load(entries, i + 1);
-  }, 300);
-  frame.src = url; document.body.appendChild(frame);
-}
-load(Object.entries(pages), 0);
-""" % (json.dumps(pages), probe)
-    with tempfile.TemporaryDirectory() as tmp:
-        harness = Path(tmp) / "harness.html"
-        harness.write_text(
-            f"<!doctype html><html><body><script>{script}</script></body></html>",
-            encoding="utf-8",
-        )
-        result = subprocess.run(
-            [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--no-first-run",
-             "--no-default-browser-check", "--allow-file-access-from-files",
-             f"--user-data-dir={Path(tmp) / 'profile'}", f"--virtual-time-budget={budget}",
-             "--dump-dom", harness.as_uri()],
-            text=True, capture_output=True, timeout=60,
-        )
-    if result.returncode != 0:
-        raise AssertionError(result.stderr[-1000:])
-    match = re.search(r'data-result="([^"]*)"', result.stdout)
-    if not match:
-        raise AssertionError("iframe harness did not report")
-    return json.loads(html.unescape(match.group(1)))
 
 
 RENDERED_ROUTE_PROBE = r"""
@@ -135,6 +86,12 @@ RENDERED_ROUTE_PROBE = r"""
 """
 
 
+SURFACE_PROBE = r"""doc => ({
+  text: doc.body.textContent.replace(/\s+/g, ' ').trim(),
+  links: [...doc.querySelectorAll('a[href]')].map(a => a.getAttribute('href')),
+})"""
+
+
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -167,7 +124,7 @@ class PageParser(HTMLParser):
             self.noscript_text.append(data)
 
 
-class PlatformCore30Test(unittest.TestCase):
+class PlatformCore30Test(LessonPageChecks, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.lessons = node_json(
@@ -229,18 +186,14 @@ class PlatformCore30Test(unittest.TestCase):
             self.assertEqual(parser.archify_visuals, 1, day_id)
 
     def test_rendered_routes_expose_pacing_drill_and_readable_visual(self):
-        chrome = find_chrome()
-        if not chrome:
-            self.skipTest("Chrome/Chromium is unavailable")
         pages = {
-            day_id: (ROOT / "weeks" / f"w{lesson['week']:02}" / f"{day_id}.html").as_uri()
+            day_id: view(ROOT / "weeks" / f"w{lesson['week']:02}" / f"{day_id}.html")
             for day_id, lesson in self.lessons.items()
         }
-        rendered = run_iframe_harness(chrome, pages, RENDERED_ROUTE_PROBE, budget=15000)
+        rendered = read_pages(pages, RENDERED_ROUTE_PROBE)
         self.assertEqual(set(rendered), set(DAY_IDS))
         for day_id, page in rendered.items():
             with self.subTest(day=day_id):
-                self.assertNotIn("error", page)
                 self.assertFalse(page["unavailable"])
                 lesson = self.lessons[day_id]
                 self.assertIn("Core 30", page["meta"])
@@ -297,97 +250,40 @@ class PlatformCore30Test(unittest.TestCase):
         self.assertTrue(result["ok"]["correct"])
         self.assertFalse(result["bad"]["correct"])
 
-    def test_browser_renders_desktop_mobile_dark_reduced_and_no_javascript(self):
-        chrome = find_chrome()
-        if not chrome:
-            self.skipTest("Chrome/Chromium is unavailable")
-        cases = [
-            (ROOT / "weeks/w07/w07d4.html", "desktop-light", ["--window-size=1440,1000"]),
-            (ROOT / "weeks/w07/w07d4.html", "mobile-light", ["--window-size=390,844"]),
-            (ROOT / "weeks/w08/w08d3.html", "desktop-dark", ["--window-size=1440,1000", "--force-dark-mode"]),
-            (ROOT / "weeks/w08/w08d3.html", "reduced-motion", ["--window-size=1440,1000", "--force-prefers-reduced-motion"]),
-        ]
-        for route, mode, flags in cases:
-            with self.subTest(route=route.stem, mode=mode), tempfile.TemporaryDirectory() as profile:
-                result = subprocess.run(
-                    [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--no-first-run",
-                     "--no-default-browser-check", f"--user-data-dir={profile}",
-                     "--allow-file-access-from-files", "--virtual-time-budget=2000",
-                     *flags, "--dump-dom", route.as_uri()],
-                    text=True, capture_output=True, timeout=40,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-                dom = result.stdout
-                self.assertIn("Core 30", dom)
-                self.assertIn('data-platform-drill=""', dom)
-                self.assertIn('data-core="optional"', dom)
-                self.assertIn('class="fde-archify"', dom)
-                self.assertIn("<figcaption>", dom)
-                self.assertNotIn("Lesson unavailable", dom)
-                self.assertNotIn("data-answer", dom)
-        with tempfile.TemporaryDirectory() as profile:
-            route = ROOT / "weeks/w08/w08d5.html"
-            result = subprocess.run(
-                [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--disable-javascript",
-                 "--no-first-run", "--no-default-browser-check", f"--user-data-dir={profile}",
-                 "--allow-file-access-from-files", "--dump-dom", route.as_uri()],
-                text=True, capture_output=True, timeout=40,
-            )
-        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-        self.assertIn("Incident response and reliability evidence", result.stdout)
-        self.assertIn("text alternative", result.stdout)
-        self.assertIn("Defensible response", result.stdout)
-        self.assertIn("Comprehension check", result.stdout)
+    def test_lessons_adapt_to_phone_dark_and_reduced_motion(self):
+        for route in ("weeks/w07/w07d4.html", "weeks/w08/w08d3.html"):
+            self.check_modes(ROOT / route, self.check_rendered_lesson)
+
+    def check_rendered_lesson(self, dom):
+        self.assertIn("Core 30", dom)
+        self.assertIn('data-platform-drill=""', dom)
+        self.assertIn('data-core="optional"', dom)
+        self.assertIn('class="fde-archify"', dom)
+        self.assertIn("<figcaption>", dom)
+        self.assertNotIn("Lesson unavailable", dom)
+        self.assertNotIn("data-answer", dom)
+
+    def test_without_javascript_the_static_lesson_is_complete(self):
+        self.check_static_lesson(
+            ROOT / "weeks/w08/w08d5.html",
+            "Incident response and reliability evidence", "text alternative", "Defensible response",
+            "Comprehension check",
+        )
 
     def test_hub_client_and_week9_continuity_surfaces(self):
-        chrome = find_chrome()
-        if not chrome:
-            self.skipTest("Chrome/Chromium is unavailable")
         pages = {
-            "hub": (ROOT / "next/index.html").as_uri(),
-            "client7": (ROOT / "next/client-lead.html").as_uri() + "?w=7&p=healthcare",
-            "client8": (ROOT / "next/client-lead.html").as_uri() + "?w=8&p=finance",
-            "client9h": (ROOT / "next/client-lead.html").as_uri() + "?w=9&p=healthcare",
-            "client9f": (ROOT / "next/client-lead.html").as_uri() + "?w=9&p=finance",
-            "alt7": (ROOT / "next/alt-research.html").as_uri() + "?w=7",
-            "alt8": (ROOT / "next/alt-research.html").as_uri() + "?w=8",
-            "alt9": (ROOT / "next/alt-research.html").as_uri() + "?w=9",
-            "week9": (ROOT / "weeks/w09/w09d1.html").as_uri(),
+            "hub": view(ROOT / "next/index.html"),
+            "client7": view(ROOT / "next/client-lead.html", "?w=7&p=healthcare"),
+            "client8": view(ROOT / "next/client-lead.html", "?w=8&p=finance"),
+            "client9h": view(ROOT / "next/client-lead.html", "?w=9&p=healthcare"),
+            "client9f": view(ROOT / "next/client-lead.html", "?w=9&p=finance"),
+            "alt7": view(ROOT / "next/alt-research.html", "?w=7"),
+            "alt8": view(ROOT / "next/alt-research.html", "?w=8"),
+            "alt9": view(ROOT / "next/alt-research.html", "?w=9"),
+            "week9": view(ROOT / "weeks/w09/w09d1.html"),
         }
-        harness_script = r"""
-const pages = %s, out = {};
-localStorage.setItem('fde_identity', JSON.stringify({code:'T', name:'Trainer Test', role:'trainer'}));
-function load(entries, i) {
-  if (i >= entries.length) { document.body.dataset.result = JSON.stringify(out); return; }
-  const [key, url] = entries[i], frame = document.createElement('iframe');
-  frame.onload = () => setTimeout(() => {
-    out[key] = {
-      text: frame.contentDocument.body.textContent.replace(/\s+/g, ' ').trim(),
-      links: Array.from(frame.contentDocument.querySelectorAll('a[href]')).map(a => a.getAttribute('href'))
-    };
-    frame.remove(); load(entries, i + 1);
-  }, 300);
-  frame.src = url; document.body.appendChild(frame);
-}
-load(Object.entries(pages), 0);
-""" % json.dumps(pages)
-        with tempfile.TemporaryDirectory() as tmp:
-            harness = Path(tmp) / "platform-surfaces.html"
-            harness.write_text(
-                f"<!doctype html><html><body><script>{harness_script}</script></body></html>",
-                encoding="utf-8",
-            )
-            result = subprocess.run(
-                [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--no-first-run",
-                 "--no-default-browser-check", "--allow-file-access-from-files",
-                 f"--user-data-dir={Path(tmp) / 'profile'}", "--virtual-time-budget=9000",
-                 "--dump-dom", harness.as_uri()],
-                text=True, capture_output=True, timeout=50,
-            )
-        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-        match = re.search(r'data-result="([^"]*)"', result.stdout)
-        self.assertIsNotNone(match, "surface harness did not report")
-        rendered = json.loads(html.unescape(match.group(1)))
+        trainer = json.dumps({"code": "T", "name": "Trainer Test", "role": "trainer"})
+        rendered = read_pages(pages, SURFACE_PROBE, storage={"fde_identity": trainer})
         for surface in ("hub", "client7", "alt7"):
             self.assertIn("Terraform + Ansible", rendered[surface]["text"], surface)
         for surface in ("hub", "client8", "alt8"):

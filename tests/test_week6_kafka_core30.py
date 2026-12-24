@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
-import tempfile
 import unittest
 from pathlib import Path
+
+from support.chrome import LessonPageChecks, read_pages, view
 
 ROOT = Path(__file__).resolve().parents[1]
 WEEK_DIR = ROOT / "weeks" / "w06"
@@ -28,16 +28,7 @@ def node_json(source: str) -> dict | list:
     return json.loads(result.stdout)
 
 
-def find_chrome() -> str | None:
-    candidates = [
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    ]
-    candidates.extend(filter(None, (shutil.which(n) for n in ("google-chrome", "chromium"))))
-    return next((candidate for candidate in candidates if Path(candidate).exists()), None)
-
-
-class Week6KafkaCore30Tests(unittest.TestCase):
+class Week6KafkaCore30Tests(LessonPageChecks, unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.lessons = node_json(
@@ -156,64 +147,38 @@ class Week6KafkaCore30Tests(unittest.TestCase):
         self.assertEqual(result["w06d1"], "w06d2.html")
         self.assertEqual(result["w06d4"], "w06d5.html")
         self.assertEqual(result["w06d5"], "../w07/w07d1.html")
-    def test_browser_renders_desktop_mobile_dark_reduced_and_no_javascript(self) -> None:
-        chrome = find_chrome()
-        if not chrome:
-            self.skipTest("Chrome/Chromium is unavailable")
-        route = WEEK_DIR / "w06d4.html"
-        modes = [
-            ("desktop-light", ["--window-size=1440,1000"]),
-            ("mobile-light", ["--window-size=390,844"]),
-            ("desktop-dark", ["--window-size=1440,1000", "--force-dark-mode"]),
-            ("reduced-motion", ["--window-size=1440,1000", "--force-prefers-reduced-motion"]),
-        ]
-        for name, flags in modes:
-            with self.subTest(mode=name), tempfile.TemporaryDirectory() as profile:
-                result = subprocess.run(
-                    [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                     f"--user-data-dir={profile}", "--allow-file-access-from-files", "--virtual-time-budget=3000",
-                     *flags, "--dump-dom", route.as_uri()],
-                    text=True, capture_output=True, timeout=40,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-                dom = result.stdout
-                self.assertIn(EXPECTED_TITLES["w06d4"], dom)
-                self.assertIn("Core 30", dom)
-                self.assertIn('data-core="optional"', dom)
-                self.assertIn('data-kafka-drill=""', dom)
-                self.assertIn('data-archify-visual=""', dom)
-                self.assertIn('class="fde-archify"', dom)
-                self.assertIn('<figcaption>', dom)
-                self.assertNotIn("Lesson unavailable", dom)
-                self.assertNotIn("data-answer", dom)
 
+    def test_lesson_adapts_to_phone_dark_and_reduced_motion(self) -> None:
+        self.check_modes(WEEK_DIR / "w06d4.html", self.check_rendered_lesson)
+
+    def check_rendered_lesson(self, dom: str) -> None:
+        self.assertIn(EXPECTED_TITLES["w06d4"], dom)
+        self.assertIn("Core 30", dom)
+        self.assertIn('data-core="optional"', dom)
+        self.assertIn('data-kafka-drill=""', dom)
+        self.assertIn('data-archify-visual=""', dom)
+        self.assertIn('class="fde-archify"', dom)
+        self.assertIn("<figcaption>", dom)
+        self.assertNotIn("Lesson unavailable", dom)
+        self.assertNotIn("data-answer", dom)
+
+    def test_every_route_renders_its_own_lesson(self) -> None:
+        views = {lesson_id: view(WEEK_DIR / f"{lesson_id}.html") for lesson_id in EXPECTED_TITLES}
+        rendered = read_pages(views, "doc => doc.documentElement.outerHTML")
         for lesson_id, title in EXPECTED_TITLES.items():
-            with self.subTest(route=lesson_id), tempfile.TemporaryDirectory() as profile:
-                result = subprocess.run(
-                    [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-                     f"--user-data-dir={profile}", "--allow-file-access-from-files", "--virtual-time-budget=3000",
-                     "--dump-dom", (WEEK_DIR / f"{lesson_id}.html").as_uri()],
-                    text=True, capture_output=True, timeout=40,
-                )
-                self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-                self.assertIn(title, result.stdout)
-                self.assertIn('data-core="optional"', result.stdout)
-                self.assertIn('data-kafka-drill=""', result.stdout)
-                self.assertNotIn("interactive-w6-permissions.js", result.stdout)
+            with self.subTest(route=lesson_id):
+                self.assertIn(title, rendered[lesson_id])
+                self.assertIn('data-core="optional"', rendered[lesson_id])
+                self.assertIn('data-kafka-drill=""', rendered[lesson_id])
+                self.assertNotIn("interactive-w6-permissions.js", rendered[lesson_id])
 
-        with tempfile.TemporaryDirectory() as profile:
-            result = subprocess.run(
-                [chrome, "--headless=new", "--disable-background-networking", "--no-pings", "--disable-quic", "--proxy-server=http://127.0.0.1:9", "--host-resolver-rules=MAP * ~NOTFOUND", "--disable-gpu", "--disable-javascript", "--no-first-run",
-                 "--no-default-browser-check", f"--user-data-dir={profile}", "--allow-file-access-from-files",
-                 "--dump-dom", route.as_uri()], text=True, capture_output=True, timeout=30,
-            )
-        self.assertEqual(result.returncode, 0, result.stderr[-1000:])
-        self.assertIn(EXPECTED_TITLES["w06d4"], result.stdout)
-        self.assertIn("text alternative", result.stdout)
-        self.assertIn("Defensible response", result.stdout)
-        self.assertIn("Comprehension check", result.stdout)
-        self.assertIn("Project 2 · Morrowfield Payment Control · team of 2–3 · fde-payments-service-platform", result.stdout)
-        self.assertNotIn("accessible static export", result.stdout)
+    def test_without_javascript_the_static_lesson_is_complete(self) -> None:
+        article = self.check_static_lesson(
+            WEEK_DIR / "w06d4.html",
+            EXPECTED_TITLES["w06d4"], "text alternative", "Defensible response", "Comprehension check",
+            "Project 2 · Morrowfield Payment Control · team of 2–3 · fde-payments-service-platform",
+        )
+        self.assertNotIn("accessible static export", article)
 
 
 if __name__ == "__main__":
