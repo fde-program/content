@@ -11,7 +11,7 @@
    The Friday rhythm (Charles, Dec 10): PR due at noon and Codex reviews it then, fixes by about 2 PM, Sonnet
    scores once after 2 PM (and waits for the fix commit when Codex found a major problem), one more round
    after the trainer requests changes, or on the trainer's press when the work moved to another pull request
-   (&moved=1&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
+   (&skip=1&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
      GET  /trainer/learner/final-pr/file?id=&week=&path=&view=changes|whole -> { text, url, ... }
    Fork code and model text are shown with textContent or escaped, never as HTML.
    Never shows Ask or lead chat text. */
@@ -194,7 +194,7 @@
         '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
         '<span class="gl">' + esc(shortOf(x.metric)) + "</span>" + (two ? '<span class="gd"' + (dd < 0 ? " data-down" : "") + ">" + (dd ? (dd > 0 ? "+" : "−") + Math.abs(dd) : "") + "</span>" : "") + "</button></li>";
     }).join("") + "</ul>";
-    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexPr ? '<p class="dk-muted">Scored with Codex’s findings from #' + esc(qa.codexPr) + ".</p>" : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
+    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexPr ? '<p class="dk-muted">Scored with Codex’s findings from #' + esc(qa.codexPr) + ".</p>" : qa.noCodex ? '<p class="dk-muted">Scored without a Codex review.</p>' : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
   }
 
   /* Codex: its counts, each opening its findings on hover, focus or a tap, then a GitHub link.
@@ -784,7 +784,7 @@
     if (canMove(d)) return "Round 2 of 2: a different pull request, not scored yet.";
     var q = d.quality;
     if (q && q.codexPr && d.run && Number(d.run.round) >= 2 && !d.run.briefOnEarlierCommit) return "Round 2 of 2: final PR, scored with Codex’s findings from #" + esc(q.codexPr) + ".";
-    return stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review";
+    return stg.final ? "Round 2 of 2: final PR." + (d.codex && d.codex.status === "reviewed" ? " Codex findings are from round 1." : "") : "Round 1 of 2: first review";
   }
   function mergeHTML(d, stg, top) {
     if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
@@ -801,7 +801,7 @@
     var top = !stg.done && !st.asked && !!(st.approvedAt || stg.approvedAt), mg = mergeHTML(d, stg, top);
     return (stg.done ? "" : standHTML(st, name, stg)) + (top ? mg : "") +
       (stg.done ? "" : '<p class="round">' + roundWord(d, stg) + "</p>") +
-      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" + movedHTML(d) +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '</div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" + choicesHTML(d) +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
@@ -851,49 +851,85 @@
     var open = (s.pulls || []).some(function (p) { return p.number === (d.pr && d.pr.number); });
     return open && d.pr.state === "open" ? { canStart: true } : null;
   }
+  /* The Codex step's two choices, side by side (Charles, Dec 24: "I don't see the ability to just say, do a Sonnet
+     review instead"): start Codex's final review, or skip Codex and have Sonnet score it now. Each asks first. */
+  function runsLeft(d) { var r = (d && d.run) || {}; return Math.max(0, (Number(r.roundsMax) || 2) - (Number(r.roundsUsed) || 0)); }
+  // The backend decides (run.canScoreNow). Not while the page is about to score this pull request by itself.
+  function canSkip(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.pr.state === "open" && d.run && d.run.canScoreNow && (d.questions || !d.run.open)); }
+  function skipWord(d) { return d.codex && d.codex.status === "reviewed" ? "Score with Sonnet now" : "Skip Codex, score with Sonnet"; }
+  function choicesHTML(d) {
+    var skip = canSkip(d), n = runsLeft(d);
+    return '<div class="cxs" data-cxc' + (skip ? "" : " hidden") + '><div class="cx2" data-cx2><div data-cxs hidden></div>' +
+      (skip ? '<button type="button" class="btn btn-outline btn-sm" data-skip-go>' + skipWord(d) + "</button>" : "") + "</div>" +
+      (skip ? '<p class="dk-muted" data-skip-left>' + n + " of 2 Sonnet " + (n === 1 ? "runs is" : "runs are") + " left this week.</p>" : "") +
+      '<div class="conf" data-cxc-confirm hidden></div><p class="out" data-cxc-out aria-live="polite"></p></div>';
+  }
+  function skipConfirm(d) {
+    var c = d.codex || {}, e = c.status !== "reviewed" && c.earlier, n = runsLeft(d), auto = d.run && !d.run.roundsUsed && (d.run.waitingOn === "cutoff" || d.run.waitingOn === "fix");
+    return "<p>Score #" + esc(d.pr.number) + " with Claude Sonnet now? You get the scores, suggested comments to approve and the Monday questions. " +
+      (c.status === "reviewed" ? "It uses Codex’s review and doesn’t wait for more fixes." : "Codex isn’t asked" + (e ? "; Sonnet checks its findings from #" + esc(e.fromPr) + "." : ".")) +
+      " " + (n === 1 ? "This uses the last of the 2 Sonnet runs this week." : n + " of 2 Sonnet runs are left this week, and this uses one.") +
+      (auto ? " It takes the place of Friday’s automatic score." : "") + (d.run && d.run.roundsUsed ? " The earlier scores are kept." : "") + "</p>" +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-skip-post>Score with Sonnet</button><button type="button" class="btn btn-quiet btn-sm" data-cxc-back>Back</button></div>';
+  }
   function startHTML(st) {
     if (st.used) return '<p class="dk-muted">Codex final review: ' + esc(st.used) + "</p>";
-    return '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label>' +
-      '<button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review</button>' +
-      '<div class="conf" data-cx-confirm hidden></div><p class="out" aria-live="polite"></p>';
+    return '<button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review</button>';
   }
-  function wireStart(box, el, l, api, d, q) {
-    var slot = el.querySelector("[data-cxs]");
-    if (!slot || !d.pr || !d.pr.number || (d.codex && d.codex.status === "reviewed")) return;
+  /* Nothing scored yet: the switch to score now as well (Charles, Dec 18), off by default. */
+  function startConfirm(d, name) {
+    var scored = !!d.questions || canMove(d);
+    return "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
+      (scored ? " Scoring with Sonnet stays a separate press." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
+      (scored ? "" : '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label><p class="dk-muted" data-cx-early hidden>Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes.</p>') +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cxc-back>Back</button></div>';
+  }
+  function wireChoices(box, el, l, api, d, q) {
+    var wrap = el.querySelector("[data-cxc]");
+    if (!wrap) return;
+    var row = wrap.querySelector("[data-cx2]"), slot = wrap.querySelector("[data-cxs]"), left = wrap.querySelector("[data-skip-left]"), conf = wrap.querySelector("[data-cxc-confirm]"), out = wrap.querySelector("[data-cxc-out]"), skip = wrap.querySelector("[data-skip-go]");
+    function close() { conf.hidden = true; conf.innerHTML = ""; row.hidden = false; if (left) left.hidden = false; }
+    // One question at a time, in the buttons' place.
+    function openConf(html, from, first) {
+      out.textContent = ""; conf.innerHTML = html; conf.hidden = false; row.hidden = true; if (left) left.hidden = true;
+      conf.querySelector("[data-cxc-back]").addEventListener("click", function () { close(); from.focus(); });
+      var b = conf.querySelector(first); b.focus();
+      return b;
+    }
+    if (skip) skip.addEventListener("click", function () {
+      openConf(skipConfirm(d), skip, "[data-skip-post]").addEventListener("click", function () {
+        var go = slot.querySelector("[data-cx-go]");
+        close(); skip.disabled = true; if (go) go.disabled = true;
+        out.textContent = "Scoring #" + d.pr.number + " with Claude Sonnet…";
+        ask(box, l, api, d, q, false, false, function (err) { skip.disabled = false; if (go) go.disabled = false; out.textContent = err; skip.focus(); });
+      });
+    });
+    if (!d.pr || !d.pr.number || (d.codex && d.codex.status === "reviewed")) return;
     var name = firstName(l), path = "/trainer/learner/codex-final?id=" + encodeURIComponent(l.id);
     call(api, path).then(function (res) {
       if (!box.contains(slot)) return;
       var st = startState(res && res.ok ? res.data : null, d, name);
       if (!st) return;
-      slot.innerHTML = startHTML(st); slot.hidden = false;
-      // With scores already here, "score right away" would do nothing; moved work has its own Sonnet button below.
-      var mv = canMove(d), scored = mv || !!d.questions;
-      if (scored && !st.used) slot.querySelector("[data-cx-now]").closest("label").hidden = true;
+      slot.innerHTML = startHTML(st); slot.hidden = false; wrap.hidden = false;
       if (st.used) return;
-      var go = slot.querySelector("[data-cx-go]"), now = slot.querySelector("[data-cx-now]"), conf = slot.querySelector("[data-cx-confirm]"), out = slot.querySelector(".out");
+      var go = slot.querySelector("[data-cx-go]");
+      if (skip && skip.disabled) go.disabled = true; // a score is already running
       go.addEventListener("click", function () {
-        out.textContent = "";
-        var early = now.checked;
-        conf.innerHTML = "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
-          (early ? " Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes." : mv ? " Scoring #" + esc(d.pr.number) + " stays a separate press." : scored ? " The scores here stay as they are." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
-          '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cx-back>Back</button></div>';
-        conf.hidden = false; go.hidden = true; now.disabled = true;
-        var post = conf.querySelector("[data-cx-post]"), back = conf.querySelector("[data-cx-back]");
-        post.focus();
-        back.addEventListener("click", function () { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; now.disabled = false; go.focus(); });
+        var post = openConf(startConfirm(d, name), go, "[data-cx-post]"), now = conf.querySelector("[data-cx-now]"), note = conf.querySelector("[data-cx-early]");
+        if (now) now.addEventListener("change", function () { note.hidden = !now.checked; });
         post.addEventListener("click", function () {
-          post.disabled = true; back.disabled = true; post.textContent = "Starting…";
+          var early = !!(now && now.checked);
+          post.disabled = true; conf.querySelector("[data-cxc-back]").disabled = true; if (now) now.disabled = true; post.textContent = "Starting…";
           call(api, path, { method: "POST", body: JSON.stringify({ pr: d.pr.number }) }).then(function (r) {
             if (!box.contains(slot)) return;
             var data = r && r.data || {};
-            conf.hidden = true; conf.innerHTML = "";
+            close();
             if (r && r.ok && data.ok) {
-              now.closest("label").hidden = true;
+              slot.hidden = true;
               out.textContent = "Codex is reviewing #" + d.pr.number + ". Its findings show here once it posts." + (early ? " Scoring is running now." : "");
-              if (early && !d.questions) ask(box, l, api, d, q, false, true);
+              if (early && !d.questions) { if (skip) skip.disabled = true; ask(box, l, api, d, q, false, true); }
               return;
             }
-            go.hidden = false; now.disabled = false;
             var f = CX_FAIL[data.error];
             out.textContent = r && r.status === 403 ? "That learner isn’t in your cohorts." : f ? f(name) : "Couldn’t start it (" + (data.error || (r ? r.status : "no answer")) + "). Nothing was sent.";
             go.focus();
@@ -902,41 +938,8 @@
       });
     });
   }
-  /* Score work that moved to another pull request (Charles, Dec 24: "I can just bypass"). Shown when the
-     backend says every run this week was on another pull request (run.canScoreMoved), before or after Codex's
-     final review; the confirm says which. One press and a confirm; it uses the week's second round. */
+  // This week's scores are all from another pull request the work moved from (backend run.canScoreMoved).
   function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
-  function movedHTML(d) {
-    if (!canMove(d)) return "";
-    return '<div class="cxs" data-moved><p class="dk-muted">This week’s scores are from an earlier pull request.</p>' +
-      '<button type="button" class="btn btn-outline btn-sm" data-moved-go>Score with Sonnet</button>' +
-      '<div class="conf" data-moved-confirm hidden></div><p class="out" data-moved-out aria-live="polite"></p></div>';
-  }
-  function movedConfirm(d) {
-    var done = d.codex && d.codex.status === "reviewed", e = !done && d.codex && d.codex.earlier;
-    return "<p>Score #" + esc(d.pr.number) + " now? " + (done ? "Claude Sonnet uses Codex’s review and doesn’t wait for more fixes." : "Codex hasn’t reviewed this pull request. Claude Sonnet scores it " + (e ? "with Codex’s findings from #" + esc(e.fromPr) : "without Codex’s findings") + ".") +
-      " This uses round 2 of 2 for the week. The earlier scores are kept.</p>" +
-      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-moved-post>Score with Sonnet</button><button type="button" class="btn btn-quiet btn-sm" data-moved-back>Back</button></div>';
-  }
-  function wireMoved(box, el, l, api, d, q) {
-    var wrap = el.querySelector("[data-moved]");
-    if (!wrap) return;
-    var go = wrap.querySelector("[data-moved-go]"), conf = wrap.querySelector("[data-moved-confirm]"), out = wrap.querySelector("[data-moved-out]");
-    function close() { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; }
-    go.addEventListener("click", function () {
-      out.textContent = "";
-      conf.innerHTML = movedConfirm(d);
-      conf.hidden = false; go.hidden = true;
-      var post = conf.querySelector("[data-moved-post]"), back = conf.querySelector("[data-moved-back]");
-      post.focus();
-      back.addEventListener("click", function () { close(); go.focus(); });
-      post.addEventListener("click", function () {
-        close(); go.disabled = true;
-        out.textContent = "Scoring #" + d.pr.number + " with Claude Sonnet…";
-        ask(box, l, api, d, q, false, false, function (err) { go.disabled = false; out.textContent = err; go.focus(); });
-      });
-    });
-  }
   /* The two tabs: a press or the arrow keys, as on the desk's own tabs. The pick lasts while the page is open. */
   function wireTabs(el, st) {
     var tabs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-tab]"));
@@ -967,8 +970,7 @@
     if (st.approvedAt && st.approvedSha && st.approvedSha !== d.sha) st.approvedAt = null;
     el.innerHTML = reviewHTML(d, st, name, stg, rv.pending ? rv.pending() : []);
     wireTabs(el, st);
-    wireStart(box, el, l, api, d, q);
-    wireMoved(box, el, l, api, d, q);
+    wireChoices(box, el, l, api, d, q);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
       rv.onChange = function () { if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(box, l, api, d, q, rv); } };
@@ -1297,30 +1299,33 @@
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
     rounds_used: function () { return "Both rounds are scored for this pull request."; },
     early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; },
-    codex_unreadable: function () { return "Couldn’t read Codex’s review just now, so nothing ran. Try again in a minute."; },
     pr_moved: function () { return "Their pull request changed since you opened this. Open the learner again."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;
-     the questions show when the trainer approves. movedFail: a run on work that moved to another pull request;
-     what's on screen stays until it works, and movedFail says why if it doesn't. */
-  function ask(box, l, api, d, q, fresh, now, movedFail) {
+     the questions show when the trainer approves. skipFail: "Skip Codex, score with Sonnet";
+     what's on screen stays until it works, and skipFail says why if it doesn't. */
+  function ask(box, l, api, d, q, fresh, now, skipFail) {
     var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
-    if (qb && !fresh && !movedFail) qb.innerHTML = mondayHTML(d, true, "");
+    // One run at a time: no other scoring button works while this one is out.
+    function hold(on) { if (box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll("[data-skip-go], [data-fp-now-go], [data-fp-re-go]"), function (b) { b.disabled = on; }); }
+    hold(true);
+    if (qb && !fresh && !skipFail) qb.innerHTML = mondayHTML(d, true, "");
     if (now && qa0) qa0.innerHTML = qualityHTML(null, "Scoring the code now…", d.qualityRound1);
-    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : "") + (movedFail ? "&moved=1&pr=" + encodeURIComponent(d.pr.number) : ""), { method: "POST" }).then(function (res) {
+    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : "") + (skipFail ? "&skip=1&pr=" + encodeURIComponent(d.pr.number) : ""), { method: "POST" }).then(function (res) {
       if (!box._fp || box._fp.d !== d) return;
+      hold(false);
       var qa = box.querySelector(".fp-qa"), err = "";
       if (res && res.ok && res.data && res.data.questions) {
         d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets; d.quality = res.data.quality || null;
         if (res.data.run) d.run = res.data.run;
         // New suggested comments sit on their files, so the block is drawn again from the panel (drafts are kept).
         if (res.data.suggested !== undefined) d.suggested = res.data.suggested;
-        if ((fresh || movedFail || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
+        if ((fresh || skipFail || now || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
         if (qa) { qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1) + rescoreHTML(d); wireRescore(box, l, api, d, q); }
       } else {
         var e = res && res.data && res.data.error;
         err = res && res.status === 409 && HELD[e] ? HELD[e](res.data.runsAt) : e === "ai_paused" || (res && res.status === 429) ? "The AI limit is reached for now. Try again later." : "Couldn’t score it this time. Open the learner again to retry.";
-        if (movedFail) { movedFail(err); return; }
+        if (skipFail) { skipFail(err); return; }
         if (fresh) {
           // A rerun that didn't work: everything on screen stays; say so beside the button.
           var re = box.querySelector("[data-fp-re]");
@@ -1343,6 +1348,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, movedHTML: movedHTML, movedConfirm: movedConfirm, roundWord: roundWord }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, choicesHTML: choicesHTML, skipConfirm: skipConfirm, startConfirm: startConfirm, canSkip: canSkip, roundWord: roundWord }
   };
 })(typeof window !== "undefined" ? window : globalThis);
