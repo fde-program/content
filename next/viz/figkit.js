@@ -5,7 +5,6 @@
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function clean(s) { return String(s || "").replace(/\s*\(tap[^)]*\)\s*/gi, " ").replace(/\s+/g, " ").trim(); }
-  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function plain(s) { return String(s || "").replace(/<[^>]+>/g, ""); }
   function mark(e, s) {
     var at = +e.getAttribute("data-at");

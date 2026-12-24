@@ -1,7 +1,6 @@
 /* All made-up data: no lesson here calls the service. */
 (function () {
   const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
   const norm = (a) => Math.sqrt(dot(a, a));
   const cosine = (a, b) => { const d = norm(a) * norm(b); return d ? dot(a, b) / d : 0; };
