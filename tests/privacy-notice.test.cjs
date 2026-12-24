@@ -64,7 +64,7 @@ function harness(responses) {
   return { api: window.FDEPrivacyNotice, calls, store, body, main, overlay, find, created };
 }
 
-const V = '2026-12-15';
+const V = '2026-12-24';
 
 test('the page and the notice carry the same version and wording', () => {
   const h = harness({});
@@ -73,6 +73,8 @@ test('the page and the notice carry the same version and wording', () => {
   for (const [label, text] of h.api.items) {
     assert.ok(page.includes('<b>' + label + ':</b> ' + text.replace(/&/g, '&amp;')), 'privacy.html is missing: ' + label);
   }
+  // Charles's wording, word for word (Dec 24): backups can't start until learners are told.
+  assert.equal(h.api.items.find(([l]) => l === 'Backups')[1], 'We copy learner data to a private backup every night and delete each copy after 35 days. If your data is deleted, it can stay in those copies until then.');
   const main = page.slice(page.indexOf('<main'), page.indexOf('</main>'));
   const copy = main + h.api.items.map(i => i.join(' ')).join(' ');
   assert.doesNotMatch(copy, /2463/, 'say FDE program, not 2463, in notice copy');
