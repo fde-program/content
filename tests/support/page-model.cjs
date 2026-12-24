@@ -6,6 +6,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const ROOT = path.resolve(__dirname, "../..");
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
@@ -33,6 +34,10 @@ class ClassList {
   }
 }
 
+class InlineStyle {
+  setProperty(name, value) { this[name] = value; }
+}
+
 class Node {
   constructor(doc, tag) {
     this.ownerDocument = doc;
@@ -46,7 +51,7 @@ class Node {
     this.value = "";
     this.disabled = false;
     this.classList = new ClassList(this);
-    this.style = {};
+    this.style = new InlineStyle();
     const element = this;
     this.dataset = new Proxy({}, {
       get(_, key) { return typeof key === "string" ? element.getAttribute(`data-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`) ?? undefined : undefined; },
@@ -61,10 +66,19 @@ class Node {
   set className(value) { this.setAttribute("class", value); }
   get hidden() { return this.hasAttribute("hidden"); }
   set hidden(value) { if (value) this.setAttribute("hidden", ""); else this.removeAttribute("hidden"); }
+  get href() { return this.getAttribute("href") ?? ""; }
+  set href(value) { this.setAttribute("href", value); }
+  get src() { return this.getAttribute("src") ?? ""; }
+  set src(value) { this.setAttribute("src", value); }
+  get open() { return this.hasAttribute("open"); }
+  set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
+  get firstChild() { return this.childNodes[0] || null; }
+  get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
   get tabIndex() { const value = this.getAttribute("tabindex"); return value === null ? 0 : Number(value); }
   set tabIndex(value) { this.setAttribute("tabindex", value); }
   get textContent() { return this.nodeType === 3 ? this.data : this.childNodes.map((child) => child.textContent).join(""); }
   set textContent(value) {
+    if (this.nodeType === 3) { this.data = String(value); return; }
     this.replaceChildren();
     if (String(value)) this.appendChild(Object.assign(new Node(this.ownerDocument, "#text"), { data: String(value) }));
   }
@@ -82,6 +96,23 @@ class Node {
     this.childNodes.push(node);
     return node;
   }
+  append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
+  insertBefore(node, reference) {
+    if (node.parentNode) node.remove();
+    if (!reference) return this.appendChild(node);
+    this.childNodes.splice(this.childNodes.indexOf(reference), 0, node);
+    node.parentNode = this;
+    return node;
+  }
+  replaceWith(node) {
+    this.parentNode.insertBefore(node, this);
+    this.remove();
+  }
+  insertAdjacentHTML(position, html) {
+    if (position !== "beforeend") throw new Error(`Unsupported position ${position}`);
+    parseInto(this.ownerDocument, this, String(html));
+  }
+  contains(node) { for (let at = node; at; at = at.parentNode) if (at === this) return true; return false; }
   replaceChildren(...nodes) {
     this.childNodes.forEach((child) => { child.parentNode = null; });
     this.childNodes = [];
@@ -99,17 +130,23 @@ class Node {
     this.listeners.get(type).push(listener);
   }
   dispatch(type, init = {}) {
-    const event = Object.assign({ type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }, init);
-    for (let node = this; node; node = node.parentNode) {
+    let stopped = false;
+    const event = Object.assign({ type, target: this, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() { stopped = true; } }, init);
+    for (let node = this; node && !stopped; node = node.parentNode) {
       event.currentTarget = node;
       (node.listeners.get(type) || []).forEach((listener) => listener.call(node, event));
     }
     return event;
   }
+  dispatchEvent(event) { return this.dispatch(event.type, event); }
   click() { return this.dispatch("click"); }
   focus() { this.ownerDocument.activeElement = this; }
   remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
+  getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
+  scrollIntoView() {}
+  showModal() { this.open = true; }
+  close() { this.open = false; }
 }
 
 class Document {
@@ -117,10 +154,12 @@ class Document {
     this.root = new Node(this, "#root");
     this.activeElement = null;
     this.readyState = "loading";
+    this.hidden = false;
     this.listeners = new Map();
     parseInto(this, this.root, html);
   }
   get documentElement() { return this.root.children.find((node) => node.localName === "html") || this.root; }
+  get head() { return this.root.querySelector("head"); }
   get body() { return this.root.querySelector("body"); }
   createElement(tag) { return new Node(this, tag.toLowerCase()); }
   createElementNS(_, tag) { return new Node(this, tag.toLowerCase()); }
@@ -137,6 +176,7 @@ class Document {
     (this.listeners.get(type) || []).forEach((listener) => listener.call(this, event));
     return event;
   }
+  dispatchEvent(event) { return this.dispatch(event.type, event); }
 }
 
 function parseAttributes(element, source) {
@@ -458,6 +498,118 @@ function loadPage(relative) {
   return { html, doc, sheets, styles: (env) => new StyleModel(sheets, env) };
 }
 
+const SITE = "https://site.test/";
+const SERVICE = "https://service.test";
+
+function storage(entries) {
+  const map = new Map(Object.entries(entries));
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, value) => { map.set(key, String(value)); },
+    removeItem: (key) => { map.delete(key); },
+  };
+}
+
+function blockedStorage() {
+  const refuse = () => { throw new Error("storage is blocked"); };
+  return { getItem: refuse, setItem: refuse, removeItem: refuse };
+}
+
+class Clock {
+  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; }
+  after(ms, run) { this.lastId += 1; this.timers.push({ id: this.lastId, at: this.now + (ms || 0), run }); return this.lastId; }
+  cancel(id) { this.timers = this.timers.filter((timer) => timer.id !== id); }
+  async advance(ms) {
+    const end = this.now + ms;
+    for (;;) {
+      const next = this.timers.filter((timer) => timer.at <= end).sort((a, b) => a.at - b.at || a.id - b.id)[0];
+      if (!next) break;
+      this.now = next.at;
+      this.cancel(next.id);
+      next.run(this.now);
+      await settle();
+    }
+    this.now = end;
+  }
+  get Date() {
+    const clock = this;
+    return class extends Date {
+      constructor(...args) { if (args.length) super(...args); else super(clock.now); }
+      static now() { return clock.now; }
+    };
+  }
+}
+
+function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
+
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light" }) {
+  const url = new URL(relative, SITE);
+  const doc = new Document(readRepo(relative));
+  const clock = new Clock(now);
+  const loaded = [], requests = [], listeners = new Map();
+  const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
+  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {} };
+  const window = {
+    document: doc, location, console, URL, Date: clock.Date,
+    localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
+    sessionStorage: storage({}),
+    history: { replaceState(state, title, next) { location.hash = new URL(next, url).hash; } },
+    FDE_RUN_URL: SERVICE,
+    addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
+    matchMedia: (query) => ({ matches: mediaMatches(query, { width, colorScheme, reducedMotion: false }), addEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    setTimeout: (task, ms) => clock.after(ms, task),
+    clearTimeout: (id) => clock.cancel(id),
+    requestAnimationFrame: (task) => clock.after(16, task),
+    cancelAnimationFrame: (id) => clock.cancel(id),
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
+    atob: (text) => Buffer.from(text, "base64").toString("binary"),
+    async fetch(target, init = {}) {
+      requests.push({ url: String(target), init });
+      const body = String(target).startsWith(SERVICE) ? answer(String(target).slice(SERVICE.length)) : undefined;
+      return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
+    },
+  };
+  window.window = window;
+  vm.createContext(window);
+
+  const seen = new Set();
+  function runNewScripts() {
+    for (;;) {
+      const script = doc.querySelectorAll("script").find((node) => !seen.has(node));
+      if (!script) return;
+      seen.add(script);
+      const type = script.getAttribute("type");
+      if (type && type !== "text/javascript") continue;
+      if (!script.src) { vm.runInContext(script.textContent, window); continue; }
+      const file = new URL(script.src, url).pathname.slice(1);
+      loaded.push(file);
+      if (run.includes(path.basename(file))) {
+        doc.currentScript = { src: SITE + file };
+        vm.runInContext(readRepo(file), window, { filename: file });
+        doc.currentScript = null;
+      }
+      if (script.onload) script.onload();
+    }
+  }
+  runNewScripts();
+  doc.readyState = "complete";
+  doc.dispatch("DOMContentLoaded");
+  runNewScripts();
+  await settle();
+
+  return {
+    doc, window, loaded, requests, settle,
+    wait: (ms) => clock.advance(ms),
+    press: (key, init = {}) => doc.dispatch("keydown", { key, target: doc.activeElement || doc.body, preventDefault() {}, ...init }),
+    async goToHash(next) {
+      location.hash = next;
+      (listeners.get("hashchange") || []).forEach((listener) => listener());
+      await settle();
+    },
+  };
+}
+
 function hexRgb(value) {
   const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
   if (!match) throw new Error(`Expected a hex colour, got ${value}`);
@@ -484,4 +636,4 @@ function composite(foreground, background, alpha) {
   return foreground.map((channel, index) => Math.round(channel * alpha + background[index] * (1 - alpha)));
 }
 
-module.exports = { Document, StyleModel, parseStylesheet, loadPage, readRepo, hexRgb, luminance, contrast, contrastFromLuminance, composite, ROOT };
+module.exports = { Document, StyleModel, parseStylesheet, loadPage, openPage, SERVICE, readRepo, hexRgb, luminance, contrast, contrastFromLuminance, composite, ROOT };
