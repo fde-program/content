@@ -1,8 +1,4 @@
-/* reading.js: the reading-guide template for the resource pages (see viz/registry.json): guides you step through,
-   tabs, worked examples, local forms, checklists, drills, the cloud path switch and the atlas map.
-   Everything here enhances static HTML in each page, so every page reads in full
-   without JavaScript. State lives in the shell's store (FDE.get/FDE.set, already wrapped in try/catch)
-   under "rd:" keys. No network calls. */
+/* Enhances static HTML, so every page reads in full without JavaScript. No network calls. */
 (function () {
   "use strict";
   var F = window.FDE || { get: function (k, fb) { return fb; }, set: function () {}, isTyping: function () { return false; }, reducedMotion: function () { return false; } };
@@ -21,7 +17,6 @@
       { duration: 300, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
   }
 
-  /* ---------------------------------------------------------------- guides */
   function initGuide(root) {
     var name = root.getAttribute("data-guide");
     var steps = $$(".rd-step", root);
@@ -34,7 +29,6 @@
     var seen = get(name + ":seen", {});
     var cur = -1;
 
-    // Below 1024px the rail folds into one button that says where you are.
     var toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "rd-rail-toggle";
@@ -132,7 +126,6 @@
     if (!fromHash(true)) show(Math.max(0, indexOfId(get(name + ":step", ""))), {});
     root.classList.add("is-ready");
 
-    // Links inside the page that point at another step, e.g. #blocker
     root.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest('a[href^="#"]');
       if (!a || a.hasAttribute("data-step-link") || a.hasAttribute("data-tab-link") || a.hasAttribute("data-week-stop")) return;
@@ -152,7 +145,6 @@
     return { show: function (id) { var i = indexOfId(id); if (i >= 0) go(i, true); } };
   }
 
-  /* ---------------------------------------------------------------- tabs */
   var tabApis = {};
   function initTabs(root) {
     var name = root.getAttribute("data-tabs");
@@ -215,7 +207,6 @@
     return api;
   }
 
-  /* ---------------------------------------------------------------- local forms (pre-mortem, blocker card) */
   var FORM_WEEKS = [7, 8, 9, 10];
   function initForm(sec) {
     var grp = sec.getAttribute("data-form");
@@ -320,7 +311,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- checklists */
   function initChecks() {
     var store = get("dig:" + page, {});
     $$("[data-checks]").forEach(function (ul) {
@@ -343,7 +333,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- "this one is mine" (research) */
   function initMine() {
     var mine = get("mine", {});
     function paint() {
@@ -369,7 +358,6 @@
     paint();
   }
 
-  /* ---------------------------------------------------------------- drills (blueprint) */
   function initDrills() {
     var solved = get("drills", {});
     function score() {
@@ -405,7 +393,6 @@
     score();
   }
 
-  /* ---------------------------------------------------------------- blueprint week strip */
   function initWeekStops(guides) {
     $$("[data-week-stop]").forEach(function (a) {
       a.addEventListener("click", function (e) {
@@ -417,7 +404,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- cloud path switch */
   // The learner's cloud pick is shared with the lessons' switch (viz/cloudpath.js) and the "Your cloud" choice:
   // localStorage "fde_cloud_path". It decides which certification shows; ?cloud= picks for one visit.
   var CLOUD_KEY = "fde_cloud_path", CLOUDS = ["aws", "gcp", "both"];
@@ -550,7 +536,6 @@
     drawKids(api.current());
   }
 
-  /* ---------------------------------------------------------------- boot */
   function boot() {
     $$("[data-tabs]").forEach(initTabs);
     var guides = {};

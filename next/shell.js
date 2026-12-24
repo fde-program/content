@@ -1,7 +1,4 @@
-/* FDE program shell, direction D. Shared by every page: theme toggle, per-viewer storage,
-   progress, weekly rituals, icons, springs for sheets, and the command palette (days and pages).
-   Reads window.PHASES, window.WEEKS (data.js) and window.PAGES (pages.js). Exposes window.FDE.
-   Every storage call is wrapped: with storage blocked, the page renders with defaults. */
+/* Every storage call is wrapped: with storage blocked, the page renders with defaults. */
 (function () {
   "use strict";
   var SHELL_BASE = (document.currentScript && document.currentScript.src || "").replace(/shell\.js(\?.*)?$/, "");
@@ -11,8 +8,7 @@
   var WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
   var WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
-  /* ---------- storage: per-viewer convenience only, never required ---------- */
-  // An in-memory copy keeps the page working for this visit when storage is blocked.
+  // Keeps the page working for this visit when storage is blocked.
   var mem = null;
   function readStore() {
     if (mem === null) {
@@ -26,13 +22,11 @@
   }
   function patchStore(fn) { var s = readStore(); fn(s); writeStore(s); return s; }
 
-  /* ---------- small helpers ---------- */
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  // Day subtitles arrive as "a · b · c"; this design lists them with commas.
   function topics(s) { return String(s || "").split(/\s*·\s*/).join(", "); }
   function dayId(w, d) { return "w" + String(w).padStart(2, "0") + "d" + d; }
   function programDay(w, d) { return (w - 1) * 5 + d; }
@@ -41,10 +35,8 @@
     return m ? { w: +m[1], d: +m[2] } : null;
   }
 
-  /* ---------- progress ---------- */
-  // Demo default: Week 1 Day 1 starts "in progress" so the hub shows a real position.
-  // A day counts as finished at 80% (Charles, Dec 9, draft 3; day-part-core.js COUNTS), with or without the old
-  // end-of-day summary, so a day at 80% or more reads "done" everywhere the shell's state is used.
+  // Week 1 Day 1 starts "in progress", so the hub shows a real position. A day at 80% counts as done
+  // (day-part-core.js COUNTS).
   function dayState(id) {
     var days = readStore().days || {};
     if (days[id] !== "done" && (dayPct(id) || 0) >= countsAt()) return "done";
@@ -52,8 +44,7 @@
     return id === "w01d1" ? "in-progress" : "not-started";
   }
   function countsAt() { var c = window.FDE_DAY_PART && window.FDE_DAY_PART.COUNTS; return typeof c === "number" && c > 0 ? c : 80; }
-  // How far into a day, 0 to 100, as the lesson page last measured it (next/lesson.js keeps st.pct; owner, Dec 9).
-  // null when the day was never measured, for example opened before the percent existed.
+  // null when the day was never measured
   function dayPct(id) {
     var l = readStore().lesson || {}, p = l[id] && l[id].pct;
     return typeof p === "number" && isFinite(p) && p >= 0 ? Math.min(100, Math.round(p)) : null;
@@ -82,7 +73,6 @@
     return n;
   }
 
-  /* ---------- weekly rituals (from the current hub's rules) ---------- */
   function rituals(w, d) {
     var r = [];
     if (!(w === 1 && d === 1)) r.push({ key: "iv", label: "AI interview" });
@@ -97,7 +87,6 @@
     return r;
   }
 
-  /* ---------- icons: inline SVG, 24 box, 2px stroke ---------- */
   var P = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   var ICONS = {
     search: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
@@ -120,7 +109,6 @@
     return '<svg' + c + ' viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--control-line)" stroke-width="1.75"/></svg>';
   }
 
-  /* ---------- theme ---------- */
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   function effectiveTheme() {
     var t = document.documentElement.getAttribute("data-theme");
@@ -147,7 +135,6 @@
   }
   if (mq && mq.addEventListener) mq.addEventListener("change", syncThemeChrome);
 
-  /* ---------- typing guard for single-key shortcuts ---------- */
   function isTyping(e) {
     var t = e.target;
     if (!t || !t.tagName) return false;
@@ -161,7 +148,6 @@
     return false;
   }
 
-  /* ---------- command palette: dialog + combobox + listbox ---------- */
   var pal, input, list, status, items = [], results = [], active = -1, opener = null;
 
   function buildIndex() {
@@ -258,7 +244,6 @@
     if (it.page) { location.href = it.page; return; }
     if (typeof FDE.onJump === "function") FDE.onJump(it);
     else {
-      // A day with a new page opens it; any other day opens its week on the curriculum page.
       var has = (window.PAGES || []).some(function (p) { return p.file === it.id + ".html"; });
       var pd = parseDayId(it.id);
       location.href = has ? it.id + ".html" : "index.html" + (pd ? "#week-" + pd.w : "");
@@ -338,8 +323,7 @@
     });
   }
 
-  /* ---------- springs (from direction B): Apple's damping ratio + response ----------
-     Interruptible: start from the live value and keep the live velocity. */
+  /* Apple's damping ratio and response. Interruptible: starts from the live value and keeps its velocity. */
   function spring(o) {
     var x = o.from, v = o.velocity || 0, raf = 0, last = performance.now(), stopped = false;
     var damping = o.damping == null ? 1 : o.damping, response = o.response || 0.35;
@@ -356,7 +340,7 @@
     raf = requestAnimationFrame(frame);
     return { stop: function () { stopped = true; cancelAnimationFrame(raf); }, get velocity() { return v; } };
   }
-  /* Where a flick would come to rest (momentum projection), and rubber-banding past an edge. */
+  /* where a flick would come to rest, and rubber-banding past an edge */
   function project(velocity, rate) { rate = rate || 0.998; return ((velocity / 1000) * rate) / (1 - rate); }
   function rubberband(over, dim, c) { c = c || 0.55; return (over * dim * c) / (dim + c * Math.abs(over)); }
 
@@ -371,7 +355,6 @@
   /* iOS Safari only fires :active once a touch listener exists. */
   document.addEventListener("touchstart", function () {}, { passive: true });
 
-  /* ---------- boot ---------- */
   function boot() {
     document.querySelectorAll("[data-theme-toggle]").forEach(function (b) { b.addEventListener("click", toggleTheme); });
     document.querySelectorAll("[data-icon]").forEach(function (el) { el.innerHTML = ICONS[el.getAttribute("data-icon")] || ""; });
@@ -383,13 +366,11 @@
     footPrivacy();
     loadFeedback();
   }
-  /* Feedback: the shared Feedback button (feedback.css, feedback.js) in the top bar of every page. */
   function loadFeedback() {
     if (document.body.hasAttribute("data-no-feedback") || !document.querySelector("header.topbar .topbar-in")) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "feedback.css"; document.head.appendChild(l);
     var s = document.createElement("script"); s.src = SHELL_BASE + "feedback.js"; document.body.appendChild(s);
   }
-  /* Every page footer links the privacy notice (privacy.html, beside this file). */
   function footPrivacy() {
     var box = document.querySelector(".site-foot > div");
     if (!box || box.querySelector("[data-foot-privacy]")) return;
@@ -400,20 +381,17 @@
     if (document.body.getAttribute("data-page") === "privacy") a.setAttribute("aria-current", "page");
     p.appendChild(a); box.appendChild(p);
   }
-  /* Top bar menus (topnav.css, topnav.js): Resources and Client dropdowns, unread counts, the phone sheet. */
   window.FDE_TOPNAV = true;   // read by learner.js: the Client menu replaces its single lead link
   function loadTopnav() {
     if (document.body.hasAttribute("data-no-topnav") || !document.querySelector("header.topbar .topnav")) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "topnav.css"; document.head.appendChild(l);
     function add() { var s = document.createElement("script"); s.src = SHELL_BASE + "topnav.js"; document.body.appendChild(s); }
-    // The menus read open-weeks.js (which weeks are open, whether the client lead page is live). Pages that don't
-    // load it themselves get it here first, so every page shows the same Client menu.
+    // Pages that don't load open-weeks.js get it here first, so every page shows the same Client menu.
     if (window.FDE_OPEN_WEEKS) { add(); return; }
     var w = document.createElement("script"); w.src = SHELL_BASE + "open-weeks.js";
     w.onload = w.onerror = add;
     document.body.appendChild(w);
   }
-  /* Ask: the shared study-assistant launcher (ask.css, ask-context.js, ask.js), added to every page. */
   function loadAsk() {
     if (document.querySelector(".ask-fab") || document.body.hasAttribute("data-no-ask")) return;
     var l = document.createElement("link"); l.rel = "stylesheet"; l.href = SHELL_BASE + "ask.css"; document.head.appendChild(l);

@@ -1,16 +1,7 @@
-/* cloud-pick.js: "Your cloud" — the learner picks AWS or Google Cloud and it is saved on their profile.
-   Charles, Dec 7: "what happened to our GCP/AWS preference? Can we have that marked in their profile we need to split
-   the group relatively evenly", then "They will pick but I'll also give them the details and have them work out who
-   wants to work with what". So: the learner picks, nothing is assigned for them, and the trainer desk shows each
-   learner's pick with a running count (trainer.html, Existing logins).
-   - Saved with POST /auth/cloud {cloud: "aws" | "gcp"} on the learner's own login, which answers {ok, cloud}, or 401
-     signed out, 403 for a trainer, 400 for anything else; read back from GET /auth/profile (profile.cloud), and shown
-     on the desk from GET /auth/list (cloud on each learner). That is fde-backend PR 43 (D1 learner_profile). Until it
-     is deployed the route answers 404, and the dialog says saving isn't switched on yet and keeps the pick in this
-     browser only.
-   - The pick also sets the lessons' cloud view (localStorage "fde_cloud_path", next/viz/cloudpath.js), so lessons
-     open on the chosen cloud. The lesson switch can still show both for a visit; that doesn't change the profile.
-   - A native <dialog> with the brownfield setup popup's look (learner.css .bf). Nothing here is sent anywhere else. */
+/* POST /auth/cloud { cloud: "aws" | "gcp" } answers { ok, cloud }; 401 signed out, 403 for a trainer, 400 for
+   anything else. GET /auth/profile answers { profile: { cloud } }. On a 404 the pick stays in this browser only,
+   and the dialog says so. The pick also sets the lessons' cloud view (localStorage "fde_cloud_path",
+   viz/cloudpath.js). */
 (function (root) {
   "use strict";
   var D = root.document;

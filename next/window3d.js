@@ -1,20 +1,12 @@
-/* The context window in 3D (direction D, Week 1 Day 1), after the daily intro video.
-   A glass window with a hard orange ceiling. Slices stack from the floor up as the reader moves through the chapters:
-   the system prompt, few-shot examples, retrieved documents, then history one turn at a time until it breaks the
-   ceiling and the oldest tokens slide out of the front. Then the question, the room left to answer, the sampled
-   tokens, and the needed fact that was never placed inside.
-   - Drag (or two fingers) turns the window, within limits; double-click puts it back.
-   - Hover or tap a slice, or use the chips below, to read what it is. The chips are the keyboard and screen-reader path.
-   - Renders only while something moves. Reduced motion: states swap with no travel.
-   - The flat figure stays in the page: it is the fallback when WebGL or the CDN is missing, and its label stays the
-     description screen readers get. Colors come from the shell and board tokens, so both themes follow. */
+/* The flat figure stays in the page: it is the fallback when WebGL or the CDN is missing, and its label is what
+   screen readers get. The chips are the keyboard path. Renders only while something moves. */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-const W = 3, D = 1.7, H = 4.4;                 // the window
+const W = 3, D = 1.7, H = 4.4;
 const SW = 2.66, SD = 1.42, GAP = 0.04, BASE = 0.05;
 
-// Every piece, bottom to top. `at` is the figure state where it enters; history turns stagger in at state 4.
+// Bottom to top. at is the figure state where a piece enters.
 const ITEMS = [
   { id: "sys", name: "System prompt", tone: "guard", h: 0.6, at: 1 },
   { id: "shots", name: "Few-shot examples", tone: "model", h: 0.45, at: 2 },
@@ -48,7 +40,6 @@ export function mount(fig, opts = {}) {
   const test = document.createElement("canvas");
   if (!(test.getContext("webgl2") || test.getContext("webgl"))) return null;
 
-  /* ---------- DOM: the stage, a label layer, the meter and the chips ---------- */
   const wrap = h("div", "cw3");
   const view = h("div", "cw3-view");
   const tags = h("div", "cw3-tags"); tags.setAttribute("aria-hidden", "true");
@@ -63,7 +54,6 @@ export function mount(fig, opts = {}) {
   stage.before(wrap);
   fig.setAttribute("data-3d", "");
 
-  /* ---------- three.js ---------- */
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -88,7 +78,6 @@ export function mount(fig, opts = {}) {
   }
   readColors();
 
-  // the glass: a faint tinted volume, crisp edges, and a solid orange ceiling
   const glassMat = new THREE.MeshPhysicalMaterial({ color: C.surface, transparent: true, opacity: 0.1, roughness: 0.15, metalness: 0, depthWrite: false, side: THREE.DoubleSide });
   const glass = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), glassMat); glass.position.y = H / 2; glass.renderOrder = 2; world.add(glass);
   const edgeMat = new THREE.LineBasicMaterial({ color: C.muted, transparent: true, opacity: 0.55 });
@@ -98,7 +87,6 @@ export function mount(fig, opts = {}) {
   const ceilMat = new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: 0.35, roughness: 0.4, transparent: true, opacity: 0.9 });
   const ceil = new THREE.Mesh(new RoundedBoxGeometry(W + 0.12, 0.06, D + 0.12, 2, 0.02), ceilMat); ceil.position.y = H + 0.03; ceil.userData.key = "ceil"; world.add(ceil);
 
-  // the slices
   const geoCache = {};
   const geo = hh => geoCache[hh] || (geoCache[hh] = new RoundedBoxGeometry(SW, hh, SD, 3, Math.min(0.06, hh / 3)));
   const pieces = ITEMS.map((it, i) => {
@@ -109,16 +97,13 @@ export function mount(fig, opts = {}) {
     world.add(m);
     return { it, m, cur: { y: BASE + it.h / 2 + 2.2, z: 0, o: 0, s: 1 }, to: null, from: null, t0: 0, dur: 0 };
   });
-  // room to answer: a dashed ghost volume
   const ansMat = new THREE.MeshBasicMaterial({ color: C.muted, transparent: true, opacity: 0, depthWrite: false });
   const ans = new THREE.Mesh(new THREE.BoxGeometry(SW, 1, SD), ansMat); ans.userData = { key: "ans" }; ans.visible = false; world.add(ans);
   const ansLineMat = new THREE.LineDashedMaterial({ color: C.muted, dashSize: 0.08, gapSize: 0.06, transparent: true, opacity: 0 });
   const ansLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(SW, 1, SD)), ansLineMat); ansLine.computeLineDistances(); world.add(ansLine);
-  // sampled tokens
   const TOK = 16, tokGeo = new RoundedBoxGeometry(0.15, 0.13, 0.15, 2, 0.03);
   const tokMat = new THREE.MeshStandardMaterial({ color: C.text, roughness: 0.4, transparent: true, opacity: 0 });
   const toks = Array.from({ length: TOK }, (_, k) => { const t = new THREE.Mesh(tokGeo, tokMat); t.userData = { key: "tok" }; t.visible = false; world.add(t); return t; });
-  // the needed fact, outside the window, with a dashed tether that stops at the glass
   const factMat = new THREE.MeshStandardMaterial({ color: C.amber, emissive: C.amber, emissiveIntensity: 0.25, roughness: 0.35, transparent: true, opacity: 0 });
   const fact = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.42, 0.42, 3, 0.07), factMat); fact.userData = { key: "fact" }; fact.position.set(W / 2 + 0.95, H * 0.62, 0.2); fact.visible = false; world.add(fact);
   const tetherMat = new THREE.LineDashedMaterial({ color: C.amber, dashSize: 0.07, gapSize: 0.06, transparent: true, opacity: 0 });
@@ -139,7 +124,6 @@ export function mount(fig, opts = {}) {
     wake();
   }
 
-  /* ---------- layout for a state; history at state 4 plays in turns (phase 1 to 6, then 7 evicts) ---------- */
   let state = -1, phase = 7, phaseTimer = 0, over = false;
   function layout(s, ph) {
     const out = {}; let y = BASE, top = BASE;
@@ -176,14 +160,12 @@ export function mount(fig, opts = {}) {
       if (entering) { p.cur = { y: t.y + 1.4, z: 0, o: 0, s: 1 }; p.m.visible = true; }
       p.from = { ...p.cur }; p.to = t; p.t0 = now + (entering && p.it.at === s ? 0 : 0); p.dur = instant ? 0 : t.gone ? 900 : entering ? 620 : 520;
     });
-    // room to answer: from the top of the question to the ceiling
     const showAns = s >= 6;
     answerBox.y0 = L.top; answerBox.y1 = H - 0.02;
     const hgt = Math.max(0.05, answerBox.y1 - answerBox.y0);
     ans.scale.y = hgt; ansLine.scale.y = hgt; ans.position.y = ansLine.position.y = answerBox.y0 + hgt / 2;
     fadeTo(ansMat, showAns ? (C.dark ? 0.12 : 0.09) : 0, instant); fadeTo(ansLineMat, showAns ? 0.9 : 0, instant);
     ans.visible = showAns;
-    // tokens fill the room in two rows, one at a time
     const per = 8, sx = SW / per, rows = 2;
     toks.forEach((t, k) => {
       const show = s >= 7 && k < per * rows;
@@ -196,7 +178,6 @@ export function mount(fig, opts = {}) {
     fadeTo(tokMat, s >= 7 ? 1 : 0, instant);
     toks.forEach(t => { t.visible = s >= 7; });
     tokStart = now;
-    // the fact outside
     fact.visible = s >= 8; fadeTo(factMat, s >= 8 ? 1 : 0, instant); fadeTo(tetherMat, s >= 8 ? 0.95 : 0, instant);
     ceilMat.emissiveIntensity = over ? 1.1 : 0.35;
     updateMeter(L, s);
@@ -214,7 +195,6 @@ export function mount(fig, opts = {}) {
     clearTimeout(phaseTimer);
     const instant = reduce.matches || prev === -1;
     if (s === 4 && prev < 4 && !instant) {
-      // history arrives a turn at a time, breaks the ceiling, then the oldest tokens leave
       phase = 0;
       const tick = () => {
         phase++;
@@ -226,7 +206,6 @@ export function mount(fig, opts = {}) {
     paint();
   }
 
-  /* ---------- meter: how much of the window the input uses ---------- */
   const usedEl = meter.querySelector(".cw3-used"), overEl = meter.querySelector(".cw3-over"), meterT = meter.querySelector(".cw3-meter-t");
   function updateMeter(L, s) {
     const used = Math.max(0, L.top - GAP - BASE) / (H - BASE);
@@ -239,7 +218,6 @@ export function mount(fig, opts = {}) {
       s >= 6 ? pct + "% used by the input, " + (100 - pct) + "% left to answer" : pct + "% of the window used";
   }
 
-  /* ---------- chips: the keyboard and screen-reader path to each slice ---------- */
   let picked = null, hovered = null;
   function chipList(s, L) {
     const list = [];
@@ -291,14 +269,12 @@ export function mount(fig, opts = {}) {
     tokMat.emissiveIntensity = 0;
     if (k === "evicted" && state >= 4) ghostEvicted(true); else ghostEvicted(false);
   }
-  // when "Evicted" is picked, show where the evicted slices went: faint, just outside the front
   let showingGhost = false;
   function ghostEvicted(on) {
     if (on === showingGhost) return; showingGhost = on;
     pieces.forEach(p => { if (EVICT.includes(p.it.id) && p.to && p.to.gone) { p.from = { ...p.cur }; p.to = { ...p.to, o: on ? 0.35 : 0 }; p.t0 = performance.now(); p.dur = 320; p.m.visible = true; } });
   }
 
-  /* ---------- tags: just three short labels in the scene ---------- */
   const tagEls = { newest: h("span", "cw3-tag"), ceil: h("span", "cw3-tag cw3-tag-ceil", "Hard limit"), fact: h("span", "cw3-tag cw3-tag-fact", "Needed fact"), out: h("span", "cw3-tag cw3-tag-out", "Evicted") };
   Object.values(tagEls).forEach(t => tags.append(t));
   const v3 = new THREE.Vector3();
@@ -307,7 +283,6 @@ export function mount(fig, opts = {}) {
     return [(v3.x + 1) / 2 * vw, (1 - v3.y) / 2 * vh];
   }
   function placeTags() {
-    // newest slice: the last piece that entered at the current state
     let newest = null;
     if (state >= 1 && state <= 5) {
       for (let i = pieces.length - 1; i >= 0; i--) { const p = pieces[i]; if (p.it.at === state && p.to && !p.to.hide && !p.to.gone) { newest = p; break; } }
@@ -329,7 +304,6 @@ export function mount(fig, opts = {}) {
     el.style.transform = "translate(" + Math.round(x + dx) + "px," + Math.round(y - el.offsetHeight / 2) + "px)";
   }
 
-  /* ---------- camera, drag to turn, hover and tap ---------- */
   const REST = { yaw: -0.52, pitch: 0.2 };
   const view3 = { yaw: REST.yaw, pitch: REST.pitch, tyaw: REST.yaw, tpitch: REST.pitch };
   let vw = 1, vh = 1;
@@ -389,19 +363,16 @@ export function mount(fig, opts = {}) {
   reset.addEventListener("click", straighten);
   function straighten() { view3.tyaw = REST.yaw; view3.tpitch = REST.pitch; reset.hidden = true; wake(); }
 
-  /* ---------- the loop: runs only while something moves ---------- */
   let raf = 0, tokStart = 0, visible = true;
   const ease = t => 1 - Math.pow(1 - t, 3);
   function wake() { if (!raf && visible) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
     let busy = false;
-    // turning
     const k = reduce.matches ? 1 : 0.16;
     view3.yaw += (view3.tyaw - view3.yaw) * k; view3.pitch += (view3.tpitch - view3.pitch) * k;
     if (Math.abs(view3.tyaw - view3.yaw) > 0.0008 || Math.abs(view3.tpitch - view3.pitch) > 0.0008) busy = true;
     pivot.rotation.set(view3.pitch, view3.yaw, 0);
-    // pieces
     pieces.forEach(p => {
       if (!p.to) return;
       const t = p.dur ? THREE.MathUtils.clamp((now - p.t0) / p.dur, 0, 1) : 1;
@@ -414,30 +385,25 @@ export function mount(fig, opts = {}) {
       p.m.material.depthWrite = p.cur.o > 0.95;
       if (t >= 1 && p.cur.o < 0.01) p.m.visible = false;
     });
-    // fades
     fades.forEach((f, mat) => {
       const t = THREE.MathUtils.clamp((now - f.t0) / f.dur, 0, 1);
       mat.opacity = f.from + (f.to - f.from) * ease(t);
       if (t < 1) busy = true; else fades.delete(mat);
     });
-    // tokens appear one by one
     toks.forEach(t => {
       const tt = THREE.MathUtils.clamp((now - tokStart - t.userData.delay) / 260, 0, 1);
       const sc = t.userData.show ? ease(tt) : 0;
       t.scale.setScalar(Math.max(0.0001, sc));
       if (t.userData.show && tt < 1) busy = true;
     });
-    // a soft pulse on the ceiling while the window is over its limit
     if (over && !reduce.matches) { ceilMat.emissiveIntensity = 0.8 + 0.4 * Math.sin(now / 160); busy = true; }
     renderer.render(scene, camera);
     placeTags();
     if (busy || drag) wake();
   }
-  // pause when the panel is hidden or scrolled away
   const io = new IntersectionObserver(es => { visible = es.some(x => x.isIntersecting); if (visible) wake(); });
   io.observe(view);
 
-  // theme changes
   const themeMo = new MutationObserver(() => { readColors(); paint(); });
   themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { readColors(); paint(); });
