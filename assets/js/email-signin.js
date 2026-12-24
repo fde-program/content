@@ -1,18 +1,11 @@
-/* email-signin.js: the learner side of email sign-in. auth.js loads it when the
-   page opens from an emailed link (#signin=… or #invite=…), and on the sign-in
-   card to offer "Sign in with email instead" when the backend has it switched on.
-
-   Links are used only when the learner presses a button on the page, never on
-   load: mail scanners (Outlook Safe Links and the like) open links to check them,
-   and a link that died on open would be dead before the learner ever clicked.
-   The token is taken out of the address bar at once, kept in memory, and sent by
-   POST. Nothing here stores the email address. */
+/* A link is used only when the learner presses a button, never on load: mail scanners open links to check them and
+   would use it up. The token leaves the address bar at once, stays in memory and is sent by POST. No email address
+   is stored. */
 (function () {
   "use strict";
   const RUN = () => String(window.FDE_RUN_URL || "").replace(/\/$/, "");
   const HASH_RE = /^#(signin|invite)=([0-9a-f]{64})$/;
 
-  // Reads #signin=… / #invite=… and scrubs it from the address bar and history.
   function takeLink() {
     const m = HASH_RE.exec(String((window.location && window.location.hash) || ""));
     if (!m) return null;
@@ -62,7 +55,6 @@
     return i;
   }
 
-  // A full-screen card of its own, for pages opened from an emailed link.
   function ownOverlay() {
     const o = el("div", { class: "login-overlay", role: "dialog", "aria-modal": "true", "aria-labelledby": "es-title" });
     const card = el("div", { class: "login-card" });
@@ -90,7 +82,6 @@
     if (on) err.textContent = "";
   }
 
-  // Email, then the 6-digit code (or the link in the same email).
   function emailForm(card, done, opts) {
     const err = frame(card, "Sign in with your email",
       (opts && opts.lead) || "We'll email you a sign-in link and a 6-digit code. Use whichever is easier.");
@@ -142,7 +133,6 @@
     setTimeout(() => inp.focus(), 50);
   }
 
-  // #signin=…: one press uses the link.
   function signinLink(card, token, done) {
     const err = frame(card, "Finish signing in", "Press the button to sign in on this device.");
     const go = el("button", { type: "button", class: "btn lc-go" }, "Sign in");
@@ -173,10 +163,7 @@
     try_later: BUSY,
   };
 
-  // #invite=…: one press signs the learner in and ties the email to their login.
-  // Nothing is sent until the press, so a mail scanner opening the page can't use
-  // the link. Invites sent before Dec 7 answer code_needed: then the access code
-  // field appears, once.
+  // Older invites answer code_needed; then the access code field appears, once.
   function inviteLink(card, token, done) {
     let err = frame(card, "Finish setting up",
       "Press the button to sign in. After this you can sign in with just your email.");
@@ -218,13 +205,11 @@
 
   window.FDEEmailSignin = {
     takeLink,
-    // For a page opened from an emailed link. done(result) gets {token, name, role}.
     showLink(link, done) {
       const card = ownOverlay();
       if (link.kind === "invite") inviteLink(card, link.token, done);
       else signinLink(card, link.token, done);
     },
-    // Adds "Sign in with email instead" to the access-code card when it's switched on.
     offer(card, done) {
       if (!card) return;
       emailSigninOn().then(on => {

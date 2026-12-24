@@ -1,10 +1,5 @@
-/* trainer-email-signin.js: the trainer desk's side of email sign-in (Logins tab).
-   - "Email sign-in" card: paste "Name, email" lines, send one-time invite links,
-     and see invites not used yet with Resend and Cancel.
-   - Existing logins: each learner's email (a hint like a…@example.com) with
-     Remove email, or Add email for someone whose invite can't be used.
-   Everything stays hidden while the backend has email sign-in switched off.
-   The desk never sees a full address after it is sent, or any link. */
+/* The desk never sees a full address after it is sent (a hint like a…@example.com), or any link. Everything stays
+   hidden while the service has email sign-in off. */
 (function () {
   "use strict";
 
@@ -44,9 +39,7 @@
     cohort_not_yours: "that cohort isn't one of yours",
   };
   const STATE_TEXT = { pending: "Waiting", expired: "Expired", locked: "Locked (5 wrong codes)" };
-  // Pill tones from trainer-additions.html section 4 (.wst data-s): Waiting is submitted, Expired is missing.
   const STATE_TONE = { pending: "submitted", expired: "missing", locked: "late" };
-  // "Today", "Yesterday" or "3 days ago", as the draft's Sent column.
   function sentWord(at, now) {
     const t = Date.parse(at || "");
     if (!isFinite(t)) return "";
@@ -71,14 +64,12 @@
   }
 
   function card() { return document.getElementById("ei-card"); }
-  // The cohort a new learner login goes in when nobody has the invited name yet ("" = don't add).
   function cohortPick() { const c = document.getElementById("ei-cohort"); return c ? c.value : ""; }
   function cohortLabel() {
     const c = document.getElementById("ei-cohort");
     const o = c && c.options && c.selectedIndex >= 0 ? c.options[c.selectedIndex] : null;
     return c && c.value ? (o ? o.textContent : c.value) : "";
   }
-  // What the trainer confirms before anything is sent: each name and address.
   function confirmText(entries, cohort) {
     return "Send a sign-in link to " + entries.length + (entries.length === 1 ? " person" : " people") + "?\n\n" +
       entries.map(e => e.name + "  <" + e.email + ">").join("\n") +
@@ -124,7 +115,6 @@
     if (!r.ok) { msg.textContent = "Couldn't load invites."; msg.style.display = ""; tbl.style.display = "none"; return; }
     const list = r.data.invites || [];
     if (!list.length) { msg.textContent = "No invites waiting."; msg.style.display = ""; tbl.style.display = "none"; return; }
-    // Rows in the D table (.rt): the name with its email hint under it (.rco), Sent, State as a .wst pill, then actions.
     body.innerHTML = list.map(v =>
       "<tr><th scope=\"row\"><span class=\"who\">" + esc(v.name) + "</span>" + (v.email ? "<span class=\"rco ei-hint\">" + esc(v.email) + "</span>" : "") + "</th>" +
       "<td title=\"" + esc((v.sentAt || "").slice(0, 10)) + "\">" + esc(sentWord(v.sentAt)) + "</td>" +
@@ -158,12 +148,9 @@
     loadInvites();
   }
 
-  // ---- Existing logins: the email cell ----
   function emailCell(l) {
     if (!ON || !l) return "";
-    // Trainers sign in by email too (fde-backend PR 98, Charles Dec 10: "we want trainer to have email sign-in too").
-    // Only an owner may set a trainer's email (canManage), and owner logins stay code-only: the backend answers
-    // owner_code_only, so your own row as an owner and every trainer row a non-owner sees say "Code only".
+    // Only an owner sets a trainer's email, and owners sign in by code only: the service refuses anything else.
     const you = (OPTS && OPTS.you && OPTS.you()) || {};
     if (l.role === "trainer" && (!you.owner || l.id === you.id)) return "<span class=\"ei-hint\">Code only</span>";
     if (l.email) {
@@ -197,7 +184,7 @@
     }));
   }
 
-  // opts: { run, headers(), reload(), you() }; you() is { id, owner } from /auth/list. Resolves true when email sign-in is on.
+  // opts: { run, headers(), reload(), you() }; you() is { id, owner }. Resolves true when email sign-in is on.
   async function mount(opts) {
     OPTS = opts;
     try {

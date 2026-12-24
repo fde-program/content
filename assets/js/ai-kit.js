@@ -1,19 +1,6 @@
-/* ai-kit.js — the one look for AI on the site, plus the AI pause notice.
-
-   Loaded on every page by auth.js. Gives:
-   - FDEAI.mark(label)   the shared AI glyph (inline SVG, 24-box, 2px stroke) with
-                         its worded label, so AI is never carried by an icon alone.
-   - FDEAI.text(el, s)   plain-text rendering for anything learners, client leads
-                         or the backend wrote (never innerHTML).
-   - FDEAI.pauseInfo(b)  reads a backend 429 body; returns the pause or null.
-   - FDEAI.showPause(p)  the floating "AI paused" notice.
-
-   Every model call on the backend goes through one meter (fde-backend PR 16).
-   When it refuses, the Worker answers 429 { error: "ai_paused", reason, message,
-   retryAfter }. Rather than teach each of the site's AI features that shape, this
-   file watches fetch responses from the backend origin and shows one notice with
-   the server's own plain-text message. Features still handle their own failure
-   path; the notice only explains why. It also fires a "fde-ai-paused" event. */
+/* Reply when AI is paused: 429 { error: "ai_paused", reason, message, retryAfter }. This file watches for it on
+   every call to the service, shows one notice and fires "fde-ai-paused"; each feature still handles its own
+   failure. FDEAI.text() is for anything a person or the service wrote: it is never set as HTML. */
 (function (root) {
   "use strict";
 
@@ -38,7 +25,6 @@
     return el;
   }
 
-  /* <span class="ai-mark"><svg/>AI</span>. label is text, never markup. */
   function mark(label) {
     var doc = root.document;
     var span = doc.createElement("span");
@@ -61,7 +47,6 @@
     try { return origins().indexOf(new URL(String(url)).origin) >= 0; } catch (e) { return false; }
   }
 
-  /* A 429 body -> { reason, message, retryAfter } or null when it isn't an AI pause. */
   function pauseInfo(body) {
     if (!body || typeof body !== "object" || body.error !== "ai_paused") return null;
     var reason = REASONS[body.reason] ? body.reason : "unknown";
@@ -104,7 +89,7 @@
     text(notice.querySelector(".ai-pause-title"), TITLES[p.reason] || "AI is paused");
     text(notice.querySelector(".ai-pause-msg"), p.message);
     var wait = notice.querySelector(".ai-pause-wait");
-    // daily and site caps reset at midnight Eastern; the message already says so.
+    // The daily and site caps reset at midnight Eastern, which the message already says.
     var w = p.reason === "daily_cap" || p.reason === "site_cap" ? "" : waitWords(p.retryAfter);
     text(wait, w);
     wait.hidden = !w;
@@ -123,8 +108,7 @@
     try { root.dispatchEvent(new CustomEvent("fde-ai-paused", { detail: p })); } catch (e) { /* old browser */ }
   }
 
-  /* Watch backend responses once. Only 429s from the backend origin are read, from
-     a clone, so the caller's own response body is untouched. */
+  /* Reads 429s from the service only, and from a clone, so the caller's own response is untouched. */
   function watchFetch() {
     if (typeof root.fetch !== "function" || root.fetch.__fdeAiWatch) return;
     var orig = root.fetch;
