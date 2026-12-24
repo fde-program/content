@@ -9,9 +9,6 @@
     "assets/js/cloud-path.js": {
       "no-useless-assignment": 2
     },
-    "assets/js/coding-coach.js": {
-      "no-useless-assignment": 1
-    },
     "assets/js/interactive-agents.js": {
       "no-self-assign": 1
     },

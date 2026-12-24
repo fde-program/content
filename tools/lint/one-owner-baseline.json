@@ -1,17 +1,5 @@
 {
   "one-owner": {
-    "assets/gauntlet/js/api.js": {
-      "one-owner/service-fetch": 1
-    },
-    "assets/gauntlet/js/app.js": {
-      "one-owner/html-escape": 1
-    },
-    "assets/gauntlet/js/design.js": {
-      "one-owner/html-escape": 1
-    },
-    "assets/gauntlet/js/trainer.js": {
-      "one-owner/session-token": 1
-    },
     "assets/js/capstone-lesson.js": {
       "one-owner/html-escape": 1
     },
@@ -21,15 +9,6 @@
     },
     "assets/js/codeviewer.js": {
       "one-owner/html-escape": 1
-    },
-    "assets/js/codex-usage.js": {
-      "one-owner/session-token": 2,
-      "one-owner/html-escape": 1,
-      "one-owner/service-fetch": 2
-    },
-    "assets/js/coding-coach.js": {
-      "one-owner/html-escape": 1,
-      "one-owner/service-fetch": 1
     },
     "assets/js/day-summary.js": {
       "one-owner/service-fetch": 1
@@ -213,9 +192,6 @@
       "one-owner/session-token": 1,
       "one-owner/html-escape": 1,
       "one-owner/service-fetch": 11
-    },
-    "next/viz/figkit.js": {
-      "one-owner/html-escape": 1
     },
     "next/viz/rag.js": {
       "one-owner/html-escape": 1
