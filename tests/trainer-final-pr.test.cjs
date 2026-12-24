@@ -630,7 +630,7 @@ test('AC-FPR-MOVE: work moved to a new pull request: the desk says Codex hasn’
   // On the GitHub tab, under Codex: the two choices beside each other, in the desk's outline button.
   const h = gh(moved());
   assert.match(h, /<p class="round">Round 2 of 2: a different pull request, not scored yet\.<\/p>/);
-  assert.match(h, /<div class="cxs" data-cxc><div class="cx2" data-cx2><div data-cxs hidden><\/div><button type="button" class="btn btn-outline btn-sm" data-skip-go>Skip Codex, score with Sonnet<\/button><\/div><p class="dk-muted" data-skip-left>1 of 2 Sonnet runs is left this week\.<\/p>[^]*<label class="vh" for="fp-rv-body">/);
+  assert.match(h, /<div class="cxs" data-cxc><div class="cx2" data-cx2><div data-cxs hidden><\/div><button type="button" class="btn btn-outline btn-sm" data-skip-go>Skip to Sonnet<\/button><\/div>[^]*<label class="vh" for="fp-rv-body">/);
   assert.match(T.skipConfirm(moved()), /^<p>Score #7 with Claude Sonnet now\? You get the scores, suggested comments to approve and the Monday questions\. Codex isn’t asked; Sonnet checks its findings from #4\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // After the run, the scores and the GitHub tab name whose findings they used.
   const done = moved({ quality: { codexPr: 4, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, moved: false, canScoreMoved: false, canScoreNow: false } });
@@ -661,16 +661,16 @@ test('AC-FPR-SKIP: any open pull request into main offers both choices while a r
   const none = (over) => panel(Object.assign({ questions: null, quality: null, codex: { status: 'not_reviewed', counts: null }, run: run() }, over || {}));
   const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
   // Never moved, nothing scored, Codex not run: first run.
-  assert.match(gh(none()), /data-skip-go>Skip Codex, score with Sonnet<\/button><\/div><p class="dk-muted" data-skip-left>2 of 2 Sonnet runs are left this week\./);
+  assert.match(gh(none()), /data-skip-go>Skip to Sonnet<\/button><\/div>/);
   assert.match(T.skipConfirm(none()), /Codex isn’t asked\. 2 of 2 Sonnet runs are left this week, and this uses one\. It takes the place of Friday’s automatic score\.<\/p>/);
   // A backend from before this change says canScoreMoved only.
   assert.equal(T.canSkip(none({ questions: { items: [] }, run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', canScoreMoved: true } })), true);
   // Codex can't be read: the choice stays.
   const unread = gh(none({ codex: { error: 'rate_limited' } }));
-  assert.match(unread, /Couldn’t read Codex’s review just now\.[^]*data-skip-go>Skip Codex, score with Sonnet</);
-  // Codex already reviewed it: nothing to skip.
+  assert.match(unread, /Couldn’t read Codex’s review just now\.[^]*data-skip-go>Skip to Sonnet</);
+  // Codex already reviewed it: skips the wait for fixes.
   const rev = none({ codex: cx(), run: run({ waitingOn: 'fix' }) });
-  assert.match(gh(rev), /data-skip-go>Score with Sonnet now</);
+  assert.match(gh(rev), /data-skip-go>Skip to Sonnet</);
   assert.match(T.skipConfirm(rev), /It uses Codex’s review and doesn’t wait for more fixes\./);
   // Not when the backend says no, on a PR into dev, once closed, or while the page scores it by itself.
   for (const d of [none({ run: run({ canScoreNow: false }) }), none({ view: 'dev', devPr: { number: 3 } }), none({ pr: Object.assign({}, panel().pr, { state: 'merged' }) }), none({ run: run({ open: true, waitingOn: null }) })]) assert.equal(T.canSkip(d), false);
@@ -682,10 +682,10 @@ test('AC-FPR-CXS-PRESS: starting Codex sends one request that names the pull req
   const el = () => ({ hidden: false, disabled: false, checked: false, innerHTML: '', textContent: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, fire(t) { return this._on[t] && this._on[t](); }, focus() {} });
   async function drive(now, answer) {
     const d = panel({ questions: null, quality: null, codex: { status: 'not_reviewed' }, run: { round: 1, roundsUsed: 0, open: false, waitingOn: 'cutoff', canScoreNow: true } });
-    const p = { go: el(), post: el(), back: el(), now: el(), note: el(), skip: el(), row: el(), left: el(), out: el() }, calls = [];
+    const p = { go: el(), post: el(), back: el(), now: el(), note: el(), skip: el(), row: el(), out: el() }, calls = [];
     const slot = Object.assign(el(), { querySelector: (s) => (s === '[data-cx-go]' ? p.go : null) });
     const conf = Object.assign(el(), { querySelector: (s) => ({ '[data-cx-post]': p.post, '[data-cxc-back]': p.back, '[data-cx-now]': p.now, '[data-cx-early]': p.note })[s] || null });
-    const wrap = Object.assign(el(), { querySelector: (s) => ({ '[data-cx2]': p.row, '[data-cxs]': slot, '[data-skip-left]': p.left, '[data-cxc-confirm]': conf, '[data-cxc-out]': p.out, '[data-skip-go]': p.skip })[s] || null });
+    const wrap = Object.assign(el(), { querySelector: (s) => ({ '[data-cx2]': p.row, '[data-cxs]': slot, '[data-cxc-confirm]': conf, '[data-cxc-out]': p.out, '[data-skip-go]': p.skip })[s] || null });
     const box = { contains: () => true, querySelector: () => null, _fp: { d } };
     const api = (u, o) => { calls.push([u, (o && o.method) || 'GET', (o && o.body) || null]); return Promise.resolve(o && o.method === 'POST' ? answer : { ok: true, status: 200, data: { ok: true, configured: true, week: 1, finalUsed: false, pulls: [{ number: 7 }] } }); };
     const tick = () => new Promise((r) => setTimeout(r, 0));

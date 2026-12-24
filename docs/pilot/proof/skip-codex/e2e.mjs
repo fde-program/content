@@ -1,4 +1,4 @@
-// Skip Codex, score with Sonnet (Charles, Dec 24), end to end: this checkout's trainer desk in Chromium, signed in through the real card,
+// Skip to Sonnet (Charles, Dec 24), end to end: this checkout's trainer desk in Chromium, signed in through the real card,
 // against the real backend Worker bundle on Miniflare with a local D1. GitHub and Claude are scripted where the
 // Worker's requests leave it, and any other address fails the run, so no paid call and no real repo is possible.
 //   (in the backend checkout)  npx wrangler deploy --dry-run --outdir dist
@@ -128,7 +128,7 @@ try {
   const fits = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
   const phone = await desk(390, 844, true), wide = await desk(1440, 1000, false);
-  const CODEX = "Start Codex final review", SKIP = "Skip Codex, score with Sonnet";
+  const CODEX = "Start Codex final review", SKIP = "Skip to Sonnet";
   async function sideBySide(p) {
     const [a, b] = await Promise.all([CODEX, SKIP].map((n) => p.getByRole("button", { name: n, exact: true }).boundingBox()));
     assert.ok(Math.abs(a.y - b.y) < 1 && a.x + a.width <= b.x && a.height >= 44 && b.height >= 44 && b.height < 50, JSON.stringify([a, b]));
@@ -138,7 +138,6 @@ try {
     const b = p.getByRole("button", { name: SKIP, exact: true });
     await b.waitFor();
     await sideBySide(p);
-    await p.getByText("1 of 2 Sonnet runs is left this week.", { exact: true }).waitFor();
     assert.equal(await fits(p), true);
     await shot(p, name + "-choices");
     await b.click();
@@ -149,7 +148,7 @@ try {
     assert.match(await p.locator("[data-cxc-confirm]").innerText(), /This uses up Avery’s one final review this week\. Scoring with Sonnet stays a separate press\./);
     await p.locator("[data-cxc-back]").click();
     assert.equal(await b.isVisible(), true);
-    step(`${name}: the two choices sit side by side with the runs left; each asks first; Back sends nothing; no sideways scroll`);
+    step(`${name}: the two choices sit side by side; each asks first, and Sonnet's says how many runs are left; Back sends nothing; no sideways scroll`);
   }
   assert.equal(out.sonnet, 0);
   const before = await rows();
@@ -199,7 +198,6 @@ try {
     await p.getByText("Couldn’t read Codex’s review just now.").waitFor();
     await p.getByRole("button", { name: CODEX, exact: true }).waitFor();
     await sideBySide(p);
-    await p.getByText("2 of 2 Sonnet runs are left this week.", { exact: true }).waitFor();
     assert.equal(await fits(p), true);
     await shot(p, name + "-unread");
   }

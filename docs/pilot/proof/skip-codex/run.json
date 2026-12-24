@@ -1,11 +1,11 @@
 {
   "steps": [
     {
-      "name": "desktop: the two choices sit side by side with the runs left; each asks first; Back sends nothing; no sideways scroll",
+      "name": "desktop: the two choices sit side by side; each asks first, and Sonnet's says how many runs are left; Back sends nothing; no sideways scroll",
       "ok": true
     },
     {
-      "name": "phone: the two choices sit side by side with the runs left; each asks first; Back sends nothing; no sideways scroll",
+      "name": "phone: the two choices sit side by side; each asks first, and Sonnet's says how many runs are left; Back sends nothing; no sideways scroll",
       "ok": true
     },
     {

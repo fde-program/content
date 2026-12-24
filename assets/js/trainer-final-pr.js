@@ -852,16 +852,14 @@
     return open && d.pr.state === "open" ? { canStart: true } : null;
   }
   /* The Codex step's two choices, side by side (Charles, Dec 24: "I don't see the ability to just say, do a Sonnet
-     review instead"): start Codex's final review, or skip Codex and have Sonnet score it now. Each asks first. */
+     review instead"): start Codex's final review, or "Skip to Sonnet" (his words) to score it now without Codex. Each asks first, and its confirm holds the detail. */
   function runsLeft(d) { var r = (d && d.run) || {}; return Math.max(0, (Number(r.roundsMax) || 2) - (Number(r.roundsUsed) || 0)); }
   // The backend decides: run.canScoreNow, or canScoreMoved (moved=1) from one before Dec 24's second change. Not while the page is about to score this pull request by itself.
   function canSkip(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.pr.state === "open" && d.run && (d.run.canScoreNow || d.run.canScoreMoved) && (d.questions || !d.run.open)); }
-  function skipWord(d) { return d.codex && d.codex.status === "reviewed" ? "Score with Sonnet now" : "Skip Codex, score with Sonnet"; }
   function choicesHTML(d) {
-    var skip = canSkip(d), n = runsLeft(d);
+    var skip = canSkip(d);
     return '<div class="cxs" data-cxc' + (skip ? "" : " hidden") + '><div class="cx2" data-cx2><div data-cxs hidden></div>' +
-      (skip ? '<button type="button" class="btn btn-outline btn-sm" data-skip-go>' + skipWord(d) + "</button>" : "") + "</div>" +
-      (skip ? '<p class="dk-muted" data-skip-left>' + n + " of 2 Sonnet " + (n === 1 ? "runs is" : "runs are") + " left this week.</p>" : "") +
+      (skip ? '<button type="button" class="btn btn-outline btn-sm" data-skip-go>Skip to Sonnet</button>' : "") + "</div>" +
       '<div class="conf" data-cxc-confirm hidden></div><p class="out" data-cxc-out aria-live="polite"></p></div>';
   }
   function skipConfirm(d) {
@@ -887,11 +885,11 @@
   function wireChoices(box, el, l, api, d, q) {
     var wrap = el.querySelector("[data-cxc]");
     if (!wrap) return;
-    var row = wrap.querySelector("[data-cx2]"), slot = wrap.querySelector("[data-cxs]"), left = wrap.querySelector("[data-skip-left]"), conf = wrap.querySelector("[data-cxc-confirm]"), out = wrap.querySelector("[data-cxc-out]"), skip = wrap.querySelector("[data-skip-go]");
-    function close() { conf.hidden = true; conf.innerHTML = ""; row.hidden = false; if (left) left.hidden = false; }
+    var row = wrap.querySelector("[data-cx2]"), slot = wrap.querySelector("[data-cxs]"), conf = wrap.querySelector("[data-cxc-confirm]"), out = wrap.querySelector("[data-cxc-out]"), skip = wrap.querySelector("[data-skip-go]");
+    function close() { conf.hidden = true; conf.innerHTML = ""; row.hidden = false; }
     // One question at a time, in the buttons' place.
     function openConf(html, from, first) {
-      out.textContent = ""; conf.innerHTML = html; conf.hidden = false; row.hidden = true; if (left) left.hidden = true;
+      out.textContent = ""; conf.innerHTML = html; conf.hidden = false; row.hidden = true;
       conf.querySelector("[data-cxc-back]").addEventListener("click", function () { close(); from.focus(); });
       var b = conf.querySelector(first); b.focus();
       return b;
@@ -1302,7 +1300,7 @@
     pr_moved: function () { return "Their pull request changed since you opened this. Open the learner again."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;
-     the questions show when the trainer approves. skipFail: "Skip Codex, score with Sonnet";
+     the questions show when the trainer approves. skipFail: "Skip to Sonnet";
      what's on screen stays until it works, and skipFail says why if it doesn't. */
   function ask(box, l, api, d, q, fresh, now, skipFail) {
     var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
