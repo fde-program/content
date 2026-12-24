@@ -646,7 +646,7 @@ test('AC-FPR-MOVE: work moved to a new pull request: the desk says Codex hasn’
   const api = (p, o) => { calls.push([p, o.method]); return Promise.resolve(answer); };
   const go = () => { T.ask(box, { id: 'abc' }, api, d, '?id=abc&week=', false, false, (e) => said.push(e)); return new Promise((r) => setTimeout(r, 0)); };
   await go();
-  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&skip=1&pr=7', 'POST']]);
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&skip=1&moved=1&pr=7', 'POST']]);
   assert.deepEqual(said, ['Their pull request changed since you opened this. Open the learner again.']);
   assert.deepEqual([q.innerHTML, qa.innerHTML, box.mounted], ['old questions', 'old scores', 0]);
   answer = { ok: true, status: 200, data: { questions: { items: [] }, quality: done.quality, run: done.run } };
@@ -663,6 +663,8 @@ test('AC-FPR-SKIP: any open pull request into main offers both choices while a r
   // Never moved, nothing scored, Codex not run: first run.
   assert.match(gh(none()), /data-skip-go>Skip Codex, score with Sonnet<\/button><\/div><p class="dk-muted" data-skip-left>2 of 2 Sonnet runs are left this week\./);
   assert.match(T.skipConfirm(none()), /Codex isn’t asked\. 2 of 2 Sonnet runs are left this week, and this uses one\. It takes the place of Friday’s automatic score\.<\/p>/);
+  // A backend from before this change says canScoreMoved only.
+  assert.equal(T.canSkip(none({ questions: { items: [] }, run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', canScoreMoved: true } })), true);
   // Codex can't be read: the choice stays.
   const unread = gh(none({ codex: { error: 'rate_limited' } }));
   assert.match(unread, /Couldn’t read Codex’s review just now\.[^]*data-skip-go>Skip Codex, score with Sonnet</);
@@ -674,6 +676,37 @@ test('AC-FPR-SKIP: any open pull request into main offers both choices while a r
   for (const d of [none({ run: run({ canScoreNow: false }) }), none({ view: 'dev', devPr: { number: 3 } }), none({ pr: Object.assign({}, panel().pr, { state: 'merged' }) }), none({ run: run({ open: true, waitingOn: null }) })]) assert.equal(T.canSkip(d), false);
   assert.match(T.qualityHTML({ noCodex: true, early: true, scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /<p class="dk-muted">Scored without a Codex review\.<\/p>/);
   assert.equal(T.roundWord(none({ run: run({ round: 2, canScoreNow: false }) }), { final: true }), 'Round 2 of 2: final PR.', 'no claim about Codex findings that aren’t there');
+});
+
+test('AC-FPR-CXS-PRESS: starting Codex sends one request that names the pull request; the switch adds one score, Back adds nothing', async () => {
+  const el = () => ({ hidden: false, disabled: false, checked: false, innerHTML: '', textContent: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, fire(t) { return this._on[t] && this._on[t](); }, focus() {} });
+  async function drive(now, answer) {
+    const d = panel({ questions: null, quality: null, codex: { status: 'not_reviewed' }, run: { round: 1, roundsUsed: 0, open: false, waitingOn: 'cutoff', canScoreNow: true } });
+    const p = { go: el(), post: el(), back: el(), now: el(), note: el(), skip: el(), row: el(), left: el(), out: el() }, calls = [];
+    const slot = Object.assign(el(), { querySelector: (s) => (s === '[data-cx-go]' ? p.go : null) });
+    const conf = Object.assign(el(), { querySelector: (s) => ({ '[data-cx-post]': p.post, '[data-cxc-back]': p.back, '[data-cx-now]': p.now, '[data-cx-early]': p.note })[s] || null });
+    const wrap = Object.assign(el(), { querySelector: (s) => ({ '[data-cx2]': p.row, '[data-cxs]': slot, '[data-skip-left]': p.left, '[data-cxc-confirm]': conf, '[data-cxc-out]': p.out, '[data-skip-go]': p.skip })[s] || null });
+    const box = { contains: () => true, querySelector: () => null, _fp: { d } };
+    const api = (u, o) => { calls.push([u, (o && o.method) || 'GET', (o && o.body) || null]); return Promise.resolve(o && o.method === 'POST' ? answer : { ok: true, status: 200, data: { ok: true, configured: true, week: 1, finalUsed: false, pulls: [{ number: 7 }] } }); };
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    T.wireChoices(box, { querySelector: () => wrap }, { id: 'abc', name: 'Ada B' }, api, d, '?id=abc&week=');
+    await tick();
+    p.go.fire('click'); p.back.fire('click');
+    assert.equal(calls.length, 1, 'Back sends nothing');
+    p.go.fire('click'); p.now.checked = now; p.now.fire('change');
+    assert.equal(p.note.hidden, !now);
+    p.post.fire('click');
+    await tick(); await tick();
+    return { p, posts: calls.slice(1) };
+  }
+  const START = ['/trainer/learner/codex-final?id=abc', 'POST', '{"pr":7}'], ok = { ok: true, status: 200, data: { ok: true } };
+  const plain = await drive(false, ok);
+  assert.deepEqual(plain.posts, [START]);
+  assert.match(plain.p.out.textContent, /^Codex is reviewing #7\./);
+  assert.deepEqual((await drive(true, ok)).posts, [START, ['/trainer/learner/final-pr/questions?id=abc&week=1&now=1', 'POST', null]]);
+  const no = await drive(true, { ok: false, status: 409, data: { error: 'final_used' } });
+  assert.deepEqual(no.posts, [START], 'a refused start scores nothing');
+  assert.equal(no.p.out.textContent, 'Ada already used this week’s final review.');
 });
 
 // ---- Suggested review comments (Charles, Dec 18 2:08 PM ET; draft 4zW4wjoQUYNkrapJ7skVgp, his "approved" 2:16 PM) ----

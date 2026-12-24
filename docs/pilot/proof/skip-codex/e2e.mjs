@@ -131,7 +131,7 @@ try {
   const CODEX = "Start Codex final review", SKIP = "Skip Codex, score with Sonnet";
   async function sideBySide(p) {
     const [a, b] = await Promise.all([CODEX, SKIP].map((n) => p.getByRole("button", { name: n, exact: true }).boundingBox()));
-    assert.ok(Math.abs(a.y - b.y) < 1 && a.x + a.width <= b.x && a.height >= 44 && b.height >= 44, JSON.stringify([a, b]));
+    assert.ok(Math.abs(a.y - b.y) < 1 && a.x + a.width <= b.x && a.height >= 44 && b.height >= 44 && b.height < 50, JSON.stringify([a, b]));
   }
   for (const [p, name] of [[wide, "desktop"], [phone, "phone"]]) {
     await p.getByRole("button", { name: CODEX, exact: true }).waitFor();
