@@ -25,8 +25,10 @@ jobs:
           node-version: "24"
       - name: No baseline goes up
         run: node tools/baseline-guard.cjs HEAD^1
-      - name: ESLint, Stylelint and HTML-validate
+      - name: ESLint, Stylelint, HTML-validate and one owner per job
         run: node tools/lint/run.cjs
+      - name: The one-owner rules and the baseline guard
+        run: node --test tools/lint/one-owner.test.cjs
 
   node-tests:
     runs-on: ubuntu-latest

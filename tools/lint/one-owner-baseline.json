@@ -1,0 +1,227 @@
+{
+  "one-owner": {
+    "assets/gauntlet/js/api.js": {
+      "one-owner/service-fetch": 1
+    },
+    "assets/gauntlet/js/app.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/gauntlet/js/design.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/gauntlet/js/trainer.js": {
+      "one-owner/session-token": 1
+    },
+    "assets/js/capstone-lesson.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/client-lead.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/codeviewer.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/codex-usage.js": {
+      "one-owner/session-token": 2,
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/coding-coach.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/day-summary.js": {
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/email-signin.js": {
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/glossary.js": {
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/interactive-agents.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/interactive-rag.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/interactive-w4-checkpoint.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/interactive.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 3,
+      "one-owner/tab-strip": 1
+    },
+    "assets/js/kafka-lesson.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/lesson-activities.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/notifications.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/platform-lesson.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/privacy-notice.js": {
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/progress.js": {
+      "one-owner/service-fetch": 3
+    },
+    "assets/js/quiz.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/reading-coach.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/survey.js": {
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/trainer-ai-use.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/trainer-alert-test.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "assets/js/trainer-day-use.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/trainer-desk.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/tab-strip": 1
+    },
+    "assets/js/trainer-email-signin.js": {
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 2
+    },
+    "assets/js/trainer-facts.js": {
+      "one-owner/html-escape": 1
+    },
+    "assets/js/trainer-final-pr.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/ai-ring.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/ask.js": {
+      "one-owner/service-fetch": 1
+    },
+    "next/board/flow3d-core.js": {
+      "one-owner/tab-strip": 1
+    },
+    "next/class-link.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 1
+    },
+    "next/client-arch.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/client-lead.css": {
+      "one-owner/on-off-switch": 1
+    },
+    "next/client-lead.html": {
+      "one-owner/tab-strip": 1
+    },
+    "next/client-lead.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 1
+    },
+    "next/cloud-pick.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/codex-review.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/cohort-note.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 1
+    },
+    "next/demos.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/feedback.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/fork-link.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/hub.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 1
+    },
+    "next/index.html": {
+      "one-owner/tab-strip": 1
+    },
+    "next/interview.css": {
+      "one-owner/on-off-switch": 1
+    },
+    "next/learner.js": {
+      "one-owner/session-token": 2
+    },
+    "next/lesson.css": {
+      "one-owner/on-off-switch": 2
+    },
+    "next/lesson.js": {
+      "one-owner/session-token": 2,
+      "one-owner/service-fetch": 2
+    },
+    "next/live.js": {
+      "one-owner/service-fetch": 1
+    },
+    "next/model-key.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/news.html": {
+      "one-owner/tab-strip": 1
+    },
+    "next/news.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/practice.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/progress-data.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/sd-brief.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/tools/lesson.tpl.html": {
+      "one-owner/tab-strip": 1
+    },
+    "next/topnav.js": {
+      "one-owner/session-token": 1,
+      "one-owner/service-fetch": 1
+    },
+    "next/trainer.html": {
+      "one-owner/session-token": 1,
+      "one-owner/html-escape": 1,
+      "one-owner/service-fetch": 11
+    },
+    "next/viz/figkit.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/viz/rag.js": {
+      "one-owner/html-escape": 1
+    },
+    "next/viz/w3/viz-opt-core.js": {
+      "one-owner/html-escape": 1
+    }
+  }
+}

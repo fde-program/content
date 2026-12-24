@@ -1,5 +1,6 @@
 "use strict";
-/* Lints next/ with ESLint, Stylelint and HTML-validate. Each file's count per rule may not pass its baseline file.
+/* Lints next/ with ESLint, Stylelint and HTML-validate, and the whole site with one-owner.cjs. Each file's count per
+   rule may not pass its baseline file.
      node tools/lint/run.cjs                              check
      node tools/lint/run.cjs --all                        also print the problems the baselines allow
      node tools/lint/run.cjs --lower                      write lower counts; refuses to raise one
@@ -17,6 +18,7 @@ const HERE = __dirname;
 const ROOT = path.join(HERE, "..", "..");
 const BASELINES = {
   "tools/lint/baseline.json": ["eslint", "stylelint", "html-validate"],
+  "tools/lint/one-owner-baseline.json": ["one-owner"],
 };
 const has = (flag) => process.argv.includes(flag);
 const valueOf = (flag) => (has(flag) ? process.argv[process.argv.indexOf(flag) + 1] : undefined);
@@ -39,6 +41,10 @@ const LINTERS = {
     args: ["html-validate/bin/html-validate.mjs", "--config", "tools/lint/htmlvalidate.json", "--formatter", "json", "next/*.html"],
     read: (d) => d.flatMap((f) => f.messages.map((m) => problem(f.filePath, m.ruleId, m.line, m.message))),
   },
+  "one-owner": {
+    args: [path.join(HERE, "one-owner.cjs")],
+    read: (d) => d.map((m) => problem(path.join(ROOT, m.file), m.rule, m.line, m.message)),
+  },
 };
 
 // Output goes to files: html-validate exits before a pipe has taken all of it.
@@ -47,7 +53,7 @@ function lint(name) {
   const files = ["out", "err"].map((s) => path.join(work, `${name}.${s}`));
   const [out, err] = files.map((f) => fs.openSync(f, "w"));
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(cache, "node_modules", bin), ...args],
+    const child = spawn(process.execPath, [path.resolve(cache, "node_modules", bin), ...args],
       { cwd: ROOT, env: { ...process.env, FDE_LINT_MODULES: cache }, stdio: ["ignore", out, err] });
     child.on("error", reject);
     child.on("close", () => {

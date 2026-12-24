@@ -20,6 +20,7 @@ const lintBaseline = (file) => ({ parse: JSON.parse, recount: ["tools/lint/run.c
 const BASELINES = {
   "tools/design-tokens-baseline.json": { parse: (text) => tokenCounts(JSON.parse(text)), recount: ["tools/design-tokens.cjs", "--counts"] },
   "tools/lint/baseline.json": lintBaseline("tools/lint/baseline.json"),
+  "tools/lint/one-owner-baseline.json": lintBaseline("tools/lint/one-owner-baseline.json"),
   "tests/known_failures.txt": { parse: knownFailures },
 };
 
