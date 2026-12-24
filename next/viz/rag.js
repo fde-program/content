@@ -1,15 +1,4 @@
-/* rag.js: the Week 2 retrieval demos, one template for every lesson that teaches RAG. See next/viz/registry.json.
-   Ported from assets/js/interactive-rag.js (the current site). All client-side with baked sample data; the live
-   search panels of the current site are left out because the new site calls no backend from a lesson.
-   Each demo is declared by markup and set up on load:
-     <div class="ix-chunk" data-overlap="1" data-strategy="1"></div>    where a split lands, and what overlap recovers
-     <div class="ix-sim" data-mode="dims"></div>                         cut the vector, watch the right match lose its margin
-     <div class="ix-retrieve" data-scenario="apikey|partno" data-mode="hybrid|alpha|rerank|biencoder"></div>
-     <div class="ix-dims"></div>                                         vector size against accuracy and storage, by corpus size
-     <div class="ix-precision"></div>                                    context precision at k
-     <div class="ix-faith" data-scenario="refund"></div>                 faithfulness, claim by claim
-     <div class="ix-ragas"></div>                                        a scorecard split by retrieval and generation
-   Styles: rag.css, on the shell tokens. */
+/* All made-up data: no lesson here calls the service. */
 (function () {
   const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -17,24 +6,19 @@
   const norm = (a) => Math.sqrt(dot(a, a));
   const cosine = (a, b) => { const d = norm(a) * norm(b); return d ? dot(a, b) / d : 0; };
 
-  /* ---------- 1. CHUNK SPLITTER ------------------------------------------ */
-  // A real (small) recursive/fixed splitter over a baked document. Shows where
-  // each strategy cuts, whether the retry fact survives in one chunk, and what
-  // overlap costs in repeated text.
   const SAMPLE_DOC =
     "A retry is attempted with exponential backoff. The base delay doubles each " +
     "attempt and is capped at eight seconds. The maximum retry count is 5, after " +
     "which the job is marked failed and moved to the dead-letter queue. Operators " +
     "are paged only when the dead-letter queue depth exceeds fifty messages.";
 
-  // char-based splitter; approximates tokens at ~4 chars/token for the labels.
+  // Splits by characters; the labels assume about 4 characters a token.
   function splitFixed(text, size, overlap) {
     const out = []; let i = 0;
     while (i < text.length) { out.push(text.slice(i, i + size)); if (i + size >= text.length) break; i += Math.max(1, size - overlap); }
     return out;
   }
   function splitRecursive(text, size, overlap) {
-    // hierarchical: sentences, then merge greedily up to size, keep overlap tail.
     const sents = text.match(/[^.!?]+[.!?]+\s*/g) || [text];
     const chunks = []; let cur = "";
     for (const s of sents) {
@@ -47,7 +31,6 @@
     if (cur.trim()) chunks.push(cur.trim());
     return chunks;
   }
-  // the fact a question will ask about; it has to land whole in one chunk.
   const FACT = "maximum retry count is 5, after which the job is marked failed";
 
   function chunkWidget(elist) {
@@ -79,7 +62,6 @@
           `<div class="rag-chunk rag-c${i % 6}">` +
           `<span class="rag-chunk-h">Chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
           `<div>${esc(c)}</div></div>`).join("");
-        // what overlap costs: characters stored more than once.
         const stored = chunks.reduce((s, c) => s + c.length, 0);
         const repeat = Math.max(0, stored - doc.trim().length);
         const cost = repeat ? ` Overlap stores <b>${repeat}</b> characters twice (~${Math.ceil(repeat / 4)} tokens, ${Math.round(repeat / doc.length * 100)}% of the document) in ${chunks.length} chunks.` : ` ${chunks.length} chunks, no text stored twice.`;
@@ -95,11 +77,8 @@
     });
   }
 
-  /* ---------- 2. SHORTER VECTORS: does the right match still win? ------- */
-  // Baked 6-dim toy vectors, three pairs of paraphrases. Pick a query, cut the
-  // vector, and watch the margin between its paraphrase and the best wrong
-  // phrase shrink until a wrong one ties or wins. Toy vectors: a real
-  // Matryoshka model is trained so its leading dimensions carry the meaning.
+  // Made-up 6-number vectors in paraphrase pairs. A real Matryoshka model is trained so its leading numbers carry
+  // the meaning.
   const PHRASES = {
     "how do I reset my password":        [0.62, 0.55, 0.10, 0.20, 0.05, 0.30],
     "steps to recover a forgotten login":[0.58, 0.60, 0.12, 0.18, 0.08, 0.28],
@@ -142,13 +121,8 @@
     });
   }
 
-  /* ---------- 3. RETRIEVAL ENGINE (hybrid / alpha / rerank / biencoder) -- */
-  // Baked scenarios. Each doc carries a dense (semantic) score, a sparse (BM25/
-  // lexical) score and a rerank (cross-encoder) score, all 0..1, for the
-  // scenario's exact-words query. `para` holds [dense, sparse] for a reworded
-  // query with the same right answer; `hard` holds [dense, sparse, rerank] for a
-  // query where both first-stage searches rank a near-miss above the answer.
-  // Tuned so each single search fails one query and the fix is visible.
+  // para is [dense, sparse] for a reworded query with the same answer; hard is [dense, sparse, rerank] for a query
+  // where both first searches rank a near-miss higher. Tuned so each single search fails one query.
   const SCENARIOS = {
     apikey: {
       query: "how do I rotate the API key",
@@ -185,7 +159,6 @@
         s: { p1: [.80, .35], p2: [.60, .55], p3: [.86, .45], p4: [.30, .10], p5: [.62, .15], p6: [.60, .48], p7: [.50, .20], p8: [.20, .12] } },
     },
   };
-  // one query's docs with its own dense/sparse/rerank scores.
   function queryDocs(sc, which) {
     if (which === "exact" || !sc[which]) return sc.docs;
     const s = sc[which].s;
@@ -242,7 +215,6 @@
       }
 
       else if (mode === "alpha") {
-        // the α values where both queries put the gold chunk first.
         const both = [];
         for (let i = 0; i <= 20; i++) { const a = i / 20; if (goldRank(blendRank(queryDocs(sc, "exact"), a), sc.gold) === 1 && goldRank(blendRank(queryDocs(sc, "para"), a), sc.gold) === 1) both.push(a); }
         const band = both.length ? `Both queries put the gold chunk first for α from <b>${both[0].toFixed(2)}</b> to <b>${both[both.length - 1].toFixed(2)}</b>.` : `No single α puts the gold chunk first on both queries.`;
@@ -312,12 +284,10 @@
     });
   }
 
-  /* ---------- 4. DIMENSIONALITY (storage vs accuracy, by corpus size) --- */
   function dimsWidget(elist) {
     elist.forEach(el => {
-      // Amazon Titan Text Embeddings V2 selectable sizes + AWS-documented accuracy
-      // retention (512 ≈ 99%, 256 ≈ 97% of the 1024-dim accuracy). Storage is raw
-      // float32 vector bytes (dims × 4 × chunks), before any index overhead.
+      // Amazon Titan Text Embeddings V2 sizes and AWS's published accuracy (512 keeps about 99%, 256 about 97%).
+      // Storage is raw float32 bytes, before index overhead.
       const DIMS = [1024, 512, 256];
       const RECALL = { 1024: 1.00, 512: 0.99, 256: 0.97 };
       const CORPUS = [[1e5, "100k chunks"], [1e6, "1M chunks"], [1e7, "10M chunks"]];
@@ -353,10 +323,8 @@
     });
   }
 
-  /* ---------- 5. PRECISION@K (drag to reorder) -------------------------- */
   function precisionWidget(elist) {
     elist.forEach(el => {
-      // baked retrieved list; learner toggles relevance + reorders.
       let items = [
         { t: "Refund window is 30 days from delivery", rel: true },
         { t: "Shipping and handling fees explained", rel: false },
@@ -370,7 +338,6 @@
       const list = el.querySelector(".prec-list"), out = el.querySelector(".prec-out");
       let dragI = null;
       function apAtK() {
-        // average precision — position-sensitive.
         let hits = 0, sum = 0, relTotal = items.filter(i => i.rel).length;
         items.forEach((it, i) => { if (it.rel) { hits++; sum += hits / (i + 1); } });
         return relTotal ? sum / relTotal : 0;
@@ -406,7 +373,6 @@
     });
   }
 
-  /* ---------- 6. FAITHFULNESS (claim decomposition) -------------------- */
   const FAITH = {
     refund: {
       answer: "You can return the item within 30 days for a full refund, and we'll also cover return shipping. Refunds are processed within 24 hours.",
@@ -447,10 +413,8 @@
     });
   }
 
-  /* ---------- 7. RAGAS SCORECARD --------------------------------------- */
   function ragasWidget(elist) {
     elist.forEach(el => {
-      // baked per-question metrics over a tiny labeled set.
       const Q = [
         { q: "What's the refund window?", recall: 1.0, precision: 0.83, faith: 1.0, noise: 0.10 },
         { q: "How is the API key rotated?", recall: 1.0, precision: 0.50, faith: 0.67, noise: 0.35 },
@@ -480,7 +444,6 @@
     });
   }
 
-  /* ---------- init ------------------------------------------------------ */
   function init() {
     document.querySelectorAll(".ix-chunk, .ix-sim, .ix-retrieve, .ix-dims, .ix-precision, .ix-faith, .ix-ragas").forEach(el => el.classList.add("demo", "rag-demo"));
     chunkWidget(document.querySelectorAll(".ix-chunk"));

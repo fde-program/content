@@ -1,22 +1,11 @@
-/* ai-ring.js: today's AI use as a ring around the learner's avatar, and the exact share in the avatar menu.
-   Charles, Dec 7: "do we have anything to show them their ai limit on the site? Maybe on their profile theirs a ring
-   that fills around it and when you click your profile it shows the actual usage percentage?"
-   - The numbers come from GET /me/progress (fde-backend PR 43, src/progress.js), its ai part:
-     {metered, today: {usd, n, byFeature}, limit, paused, trend}. No other route. The learner comes from the session.
-   - The limit is the per-learner daily dollar limit: AI_HARD_USD = "1" in fde-backend wrangler.toml:73, which a
-     trainer can only lower for one learner (src/ai-meter.js:325-343). Spend is kept per Eastern day
-     (src/ai-call.js: const date = easternDate()), so it resets at midnight Eastern.
-   - The ring turns amber from AI_NEAR_PCT = "0.8" (wrangler.toml:72, when trainers are alerted) and red at the limit
-     or while AI is paused for them. The pause words match the trainer desk's (draft PR 135, trainer-ai-usage.js).
-   - learner.js loads this file for learners only and gives it the avatar button and an empty menu row. The answer is
-     kept for five minutes in this tab (sessionStorage), and the Your progress page shares its own copy, so pages
-     don't each call the route. Nothing is drawn when the route can't be reached or AI isn't metered. */
+/* Reads the ai part of GET /me/progress: { metered, today: { usd, n, byFeature }, limit, paused, trend }. The limit
+   is dollars per Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
 (function (root) {
   "use strict";
   var D = root.document, SVGNS = "http://www.w3.org/2000/svg";
   var NEAR = 0.8;                       // fde-backend wrangler.toml:72 AI_NEAR_PCT
   var KEY = "fde_ai_today", TTL = 5 * 60 * 1000;
-  var R = 20, C = 2 * Math.PI * R;      // the ring sits just outside the 32px picture in the 44px button
+  var R = 20, C = 2 * Math.PI * R;      // just outside the 32px picture in the 44px button
   var PAUSE = {
     daily_cap: "Paused: you've reached today's limit. It resets at midnight Eastern, and your trainer can lift it.",
     burst: "Paused for a couple of minutes: a burst of requests. It starts again on its own.",
@@ -26,7 +15,6 @@
   function num(x) { var n = Number(x); return isFinite(n) ? n : 0; }
   function money(x) { return "$" + num(x).toFixed(2); }
 
-  // The route's ai part -> what to draw, or null when there's nothing to show.
   function state(ai) {
     if (!ai || !ai.metered) return null;
     var limit = num(ai.limit), usd = num(ai.today && ai.today.usd);
@@ -48,7 +36,6 @@
     return { head: head, sub: sub, label: "AI use today " + s.pct + "% of your daily limit" + (s.paused ? ", paused" : "") };
   }
 
-  // ---------- the route, kept for five minutes in this tab ----------
   function run() { return String(root.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function cached() {
     try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && Date.now() - c.at < TTL ? c.ai : undefined; }
@@ -74,7 +61,6 @@
     return ai;
   }
 
-  // ---------- drawing ----------
   var btn = null, row = null, ring = null, arc = null, baseLabel = "";
   function sv(tag, attrs) { var n = D.createElementNS(SVGNS, tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); return n; }
   function makeRing() {

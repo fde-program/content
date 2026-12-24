@@ -1,11 +1,7 @@
-/* flow3d-vendors.js: small provider marks beside model and service names.
-   The marks identify which provider runs a step; they belong to their owners and
-   imply no endorsement. Shapes and colours come from the simple-icons package
-   (16.39.0, CC0 data; the trademarks stay with their owners).
-
-   A spec can add or override providers:
-     vendors: { acme: { name: "Acme", hex: "#3355ff", path: "<24x24 SVG path>", match: "\\bAcmeModel\\b" } }
-   A provider without a path shows its name as a small text badge. */
+/* The marks identify which provider runs a step; they belong to their owners and imply no endorsement. Shapes and
+   colours come from the simple-icons package (16.39.0, CC0 data; the trademarks stay with their owners). A spec can
+   add or override providers; one without a path shows its name as a text badge:
+   vendors: { acme: { name: "Acme", hex: "#3355ff", path: "<24x24 SVG path>", match: "\\bAcmeModel\\b" } } */
 
 export const VENDORS = {
   claude: { name: "Claude, by Anthropic", hex: "#D97757", match: "\\b(Claude|Haiku|Sonnet|Opus|Fable)\\b",
@@ -17,20 +13,17 @@ export const VENDORS = {
     path: "M4.8 16.8c.45 0 .6-.15.6-.6V15c0-1.8.6-2.4 2.4-2.4H9c1.8 0 2.4.6 2.4 2.4v1.2c0 .45.15.6.6.6s.6-.15.6-.6V15c0-1.8.6-2.4 2.4-2.4h1.2c1.8 0 2.4.6 2.4 2.4v1.2c0 .45.15.6.6.6s.6-.15.6-.6V15c0-1.8.6-2.4 2.4-2.4h1.2c.45 0 .6-.15.6-.6s-.15-.6-.6-.6h-1.2c-1.8 0-2.4-.6-2.4-2.4V7.8c0-.45-.15-.6-.6-.6s-.6.15-.6.6V9c0 1.8-.6 2.4-2.4 2.4H15c-1.8 0-2.4-.6-2.4-2.4V7.8c0-.45-.15-.6-.6-.6s-.6.15-.6.6V9c0 1.8-.6 2.4-2.4 2.4H7.8c-1.8 0-2.4-.6-2.4-2.4V7.8c0-.45-.15-.6-.6-.6s-.6.15-.6.6V9c0 1.8-.6 2.4-2.4 2.4H.6c-.45 0-.6.15-.6.6s.15.6.6.6h1.2c1.8 0 2.4.6 2.4 2.4v1.2c0 .45.15.6.6.6" },
 };
 
-/** The provider table for one spec: built-ins plus the spec's own. */
 export function vendorTable(spec) {
   const t = { ...VENDORS, ...(spec && spec.vendors) };
   return Object.entries(t).map(([id, v]) => ({ id, ...v, re: v.match ? new RegExp(v.match, "i") : null }));
 }
 
-/** Providers named in a text, in the order they first appear. */
 export function vendorsIn(table, text) {
   if (!text) return [];
   return table.map(v => ({ v, i: v.re ? text.search(v.re) : -1 })).filter(x => x.i >= 0).sort((a, b) => a.i - b.i).map(x => x.v);
 }
 
 const NS = "http://www.w3.org/2000/svg";
-/** One mark as an element: an inline SVG, or a text badge when no path is known. */
 export function markEl(v) {
   const s = document.createElement("span");
   s.className = "f3-mark"; s.title = v.name; s.setAttribute("aria-hidden", "true");

@@ -1,32 +1,3 @@
-/* lesson-activities.js — shared substantive-practice library for lesson routes.
-
-   Six reusable activity kinds, each of which changes or inspects a model,
-   state, output, or evidence and teaches through explanatory feedback with
-   reset/replay. MCQ checks live in quiz.js; this module is for practice, not
-   assessment. Definitions are data (authored in week lesson-data files or in
-   inline JSON blocks); content claims must trace to the day's researched
-   lesson content.
-
-   Kinds:
-     trace     step through an execution/data flow; the state table updates
-               and highlights what changed at every step, with a note.
-     params    change parameters and compare the recomputed outcome against a
-               pinned baseline.
-     evidence  inspect artifacts (logs, records, metrics) and select which
-               support a claim; feedback explains each artifact's probative
-               value.
-     order     arrange events/steps into a defensible order with accessible
-               move buttons; feedback names the constraint a misplacement
-               breaks.
-     fault     reveal probe results, then pick the failing boundary; feedback
-               traces the causal chain and counts probes spent.
-     tradeoff  make a constrained decision and watch its consequences across
-               the dimensions that matter, against the defensible option.
-
-   API: html(def, id) renders the interactive host; fallbackHtml(def) renders
-   the committed no-JS path; blocksFor/fallbacksFor render a lesson section's
-   activities; startingOrder(def) is the never-solved initial arrangement; mount(doc) binds every [data-activity] host;
-   assess.* are pure and unit-tested. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -55,8 +26,6 @@
     fault: "diagnose the failure",
     tradeoff: "weigh the trade-off"
   };
-
-  /* ---------- pure assessment helpers (unit-tested) ---------- */
 
   var assess = {
     evidence: function (def, pickedIds) {
@@ -117,8 +86,6 @@
     }
   };
 
-  /* ---------- shared chrome ---------- */
-
   function shell(def, id, body) {
     return '<div class="lesson-activity" data-activity="' + esc(def.type) + '" data-activity-id="' + esc(id) + '" data-core-interaction>' +
       '<div class="ix-k">Required practice · ' + esc(KIND_LABELS[def.type] || def.type) + '</div>' +
@@ -135,8 +102,6 @@
       '<button class="ix-btn" type="button" data-activity-check>Check</button>' +
       '<button class="ix-btn secondary" type="button" data-activity-reset>Reset</button></div>';
   }
-
-  /* ---------- interactive markup per kind ---------- */
 
   function traceBody(def) {
     return '<div class="trace-stage">' +
@@ -239,8 +204,6 @@
     return sectionDefs(lesson, index).map(function (def, defIndex) { return html(def, dayId + "-a" + index + defIndex); }).join("");
   }
 
-  /* ---------- committed no-JS path ---------- */
-
   function fallbackHtml(def) {
     var inner = "";
     if (def.type === "trace") {
@@ -281,8 +244,6 @@
       "<summary>Required practice · " + esc(def.title) + " · static path</summary>" +
       (def.intro ? "<p>" + esc(def.intro) + "</p>" : "") + inner + "</details>";
   }
-
-  /* ---------- runtime mounting ---------- */
 
   function readDef(host) {
     var script = host.querySelector('script[type="application/json"]');
@@ -459,7 +420,7 @@
       if (host.getAttribute("data-activity-mounted")) return;
       var def = readDef(host);
       if (!def || !MOUNTS[def.type]) return;
-      // Inline-JSON authored hosts render their body lazily here.
+      // A host written as inline JSON has no body yet.
       if (!host.querySelector(".activity-body")) {
         var rendered = html(def, host.getAttribute("data-activity-id") || def.type);
         var wrapper = doc.createElement("div");

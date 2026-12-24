@@ -1,21 +1,11 @@
-/* progress.js: draws the Your progress page (next/progress.html) from FDE_PROGRESS_DATA.load() (progress-data.js).
-   It follows the learner page draft the owner approved on Dec 7 (site-redesign-d/d/learner-progress-draft.html, the
-   framed "Your progress" area; owner: "do as recommended" on its "Show the learner, or keep trainer-only?" table).
-   Top to bottom: the header (title, the plain pace fact with the learner's own Week and Day, Show the tour); a note when any part
-   shows example work; four tiles; then two columns of blocks: Sections and Your weekly report
-   (Focus next week, Action items), then Week by week, AI use today and Certification.
-   Left out on purpose, per the draft's decisions: no "Behind" or "On pace" label (the pace is a plain fact), no
-   injection counts, trainer notes, other learners, whole-site spend or trainer controls. The draft's Code review block
-   is not drawn while Codex reviews aren't connected (GET /me/progress codex.available is false), and its "Ask my
-   trainer for a one-on-one" button is not drawn because the site has no working action for it yet.
-   Every part that is still example work carries an "Example" label. A first-visit tour (viz/walkthrough.js) runs once
-   per learner and again from "Show the tour". Everything is built with text nodes; this file sends nothing anywhere. */
+/* Two blocks aren't drawn yet: Code review, while codex.available is false, and "Ask my trainer for a one-on-one",
+   which has no working action. The pace is a plain fact: no "Behind" or "On pace" label. Everything is built with
+   text nodes, and this file sends nothing. */
 (function (root) {
   "use strict";
   var D = root.document;
   var DAYS = 50;
-  // The program's six sections, same names and colours as the trainer desk (assets/js/trainer-desk.js SECTIONS and
-  // the draft's trainer.js SPRINTS). Draft "Sections" block.
+  // Same names and colours as the trainer desk (assets/js/trainer-desk.js SECTIONS).
   var SECTIONS = [
     { a: 1, b: 2, name: "Foundation AI Engineering", c: "#e8590c" },
     { a: 3, b: 5, name: "Agentic Systems", c: "#1c7ed6" },
@@ -23,23 +13,23 @@
     { a: 8, b: 8, name: "AI Observability", c: "#0ca678" },
     { a: 9, b: 9, name: "Production and Security", c: "#e03131" },
     { a: 10, b: 10, name: "Delivery and Handover", c: "#f08c00" }];
-  // The cert names as next/certifications.html names them (its Certifications step, the two <h3> titles).
+  // Names as next/certifications.html gives them.
   var CLOUD = { aws: "AWS", gcp: "Google Cloud" };
   var CERT = { aws: "AWS Certified Generative AI Developer – Professional", gcp: "Google Cloud Professional Agentic Architect" };
-  // Pause words, the same as the avatar ring's (ai-ring.js PAUSE), so the two never disagree.
+  // Same words as PAUSE in ai-ring.js.
   var PAUSE = {
     daily_cap: "Paused: you've reached today's limit. It resets at midnight Eastern, and your trainer can lift it.",
     burst: "Paused for a couple of minutes: a burst of requests. It starts again on its own.",
     loop: "One tool is paused for a few minutes: the same message was sent a few times in a row."
   };
-  var NEAR = 0.8;                                           // fde-backend wrangler.toml AI_NEAR_PCT, as ai-ring.js uses
+  var NEAR = 0.8;                                           // same as NEAR in ai-ring.js
 
   function el(tag, cls, text) { var n = D.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function exTag() { return el("span", "pg-ex", "Example"); }
   function sum(a, f) { return a.reduce(function (s, x) { return s + (f ? f(x) : x); }, 0); }
   function money(x) { return "$" + (Number(x) || 0).toFixed(2); }
   function setText(id, t) { var n = D.getElementById(id); if (n) n.textContent = t; return n; }
-  function markEx(id, on) {                                 // an "Example" label at the end of a block's heading
+  function markEx(id, on) {
     var h = D.getElementById(id);
     if (!h) return;
     var old = h.querySelector(".pg-ex");
@@ -47,12 +37,9 @@
     if (on) h.appendChild(exTag());
   }
 
-  // ---------- header: "You're on Week N, Day N." ----------
-  // Owner, Dec 7: the pace is a plain fact, never a "Behind" or "On pace" label. The cohort's day isn't on any
-  // learner route, so only the learner's own place is said. progress.html holds the sentence around it.
+  // Only the learner's own place is said: no route gives the cohort's day.
   function kicker(data) { return "Week " + data.position.week + ", Day " + data.position.day; }
 
-  // ---------- tiles: draft "Days finished", "PRs merged to main", tickets, "AI used today" ----------
   function tiles(data) {
     var s = data.sections, a = data.aiToday;
     var due = s.pr.weeks.filter(function (x) { return x !== "upcoming"; }).length;
@@ -61,8 +48,7 @@
     return [
       { key: "days", label: "Days finished", value: String(sum(s.days.weeks)), of: "of " + DAYS, example: s.days.source === "example" },
       { key: "pr", label: "PRs merged to main", value: String(merged), of: due ? "of " + due + " due" : "none due yet", example: s.pr.source === "example" },
-      // "done" is the learner's own tick on the lead page (fde-backend src/leads/index.js /leads/tasks/tick), not a
-      // client sign-off, so the tile says "done" rather than the draft's "signed off".
+      // "done" is the learner's own tick, not a client sign-off
       { key: "tickets", label: "Tickets done", value: String(signed), of: "of " + sent + " written", example: s.tickets.source === "example" },
       a ? { key: "ai", label: "AI used today", value: money(a.usd), of: "of " + money(a.limit), example: a.source === "example" }
         : { key: "ai", label: "AI used today", value: "Not available", of: "", example: false }
@@ -82,13 +68,12 @@
     });
   }
 
-  // ---------- draft "Sections" block ----------
   function sections(data) {
     var w = data.sections.days.weeks, pt = data.sections.days.part || [];
     return SECTIONS.map(function (s) {
       var done = 0, part = 0, total = (s.b - s.a + 1) * 5;
       for (var i = s.a; i <= s.b; i++) { done += w[i - 1] || 0; part += Number(pt[i - 1]) || 0; }
-      // The bar also fills for part of a day read (owner, Dec 9); the number still counts finished days.
+      // The bar also fills for part of a day read; the number counts finished days.
       return { name: s.name, weeks: s.a === s.b ? "Week " + s.a : "Weeks " + s.a + "–" + s.b, c: s.c, done: done, part: part, total: total, pct: Math.min(100, Math.round((done + part) / total * 100)) };
     });
   }
@@ -96,7 +81,7 @@
     box.textContent = "";
     sections(data).forEach(function (s) {
       var row = el("div", "ld-sp");
-      row.setAttribute("style", "--pc:" + s.c);                // a fixed colour from SECTIONS above, never from the API
+      row.setAttribute("style", "--pc:" + s.c);                // always a colour from SECTIONS, never from the reply
       var name = el("span", null, s.name + " ");
       name.appendChild(el("span", "muted", s.weeks));
       var bar = el("span", "sp-bar"); bar.setAttribute("aria-hidden", "true");
@@ -109,8 +94,7 @@
     markEx("pg-sections-h", data.sections.days.source === "example");
   }
 
-  // ---------- draft "Your weekly report": Focus next week and Action items only ----------
-  // The summary and progress paragraphs stay on the trainer desk (GET /me/report sends neither). Hidden with no report.
+  // Hidden with no report. The report's summary and progress paragraphs are never sent here.
   function reportDate(iso) {
     var t = Date.parse(iso || "");
     if (isNaN(t)) return "";
@@ -132,7 +116,6 @@
     });
   }
 
-  // ---------- draft "Week by week": Week, PR to main, Tickets, AI requests ----------
   var PR_WORD = { merged: "Merged", open: "Open", closed: "Closed, not merged", missing: "Not opened", upcoming: "Due Fri" };
   var PR_S = { merged: "merged", open: "open", closed: "missing", missing: "missing", upcoming: "upcoming" };
   function prWord(v, isNow) { return v === "open" && isNow ? "Open, due Fri" : PR_WORD[v] || "Due Fri"; }
@@ -142,7 +125,7 @@
     { key: "tickets", label: "Tickets done", num: true, cell: function (v) { return v.sent ? v.signed + " of " + v.sent : "None yet"; } },
     { key: "ai", label: "AI requests", num: true, cell: function (v) { return String(v); } }
   ];
-  // The weeks to list: up to this week, or further while example work fills a later week. Newest first, as drawn.
+  // Up to this week, or further while example work fills a later one.
   function lastWeek(data) {
     var s = data.sections, n = data.week;
     for (var i = 0; i < s.days.weeks.length; i++) {
@@ -172,8 +155,7 @@
     }
   }
 
-  // ---------- draft "AI use today": meter against the limit, Requests, Resets Midnight ET, paused ----------
-  // The meter's day is the Eastern day (fde-backend src/ai-call.js easternDate, America/New_York).
+  // The meter's day is the Eastern day.
   function aiState(a) {
     if (!a) return null;
     var share = a.usd / a.limit;
@@ -201,8 +183,7 @@
     setText("pg-ai-note", st.note);
   }
 
-  // ---------- draft "Certification": the cloud they picked and its cert ----------
-  // No practice-question count: the site doesn't keep one. "Change cloud" opens the Your cloud dialog (cloud-pick.js).
+  // No practice-question count: the site doesn't keep one.
   function drawCert(data) {
     var c = data.cloud || { source: "real", value: "" }, v = c.value;
     markEx("pg-cert-h", c.source === "example");
@@ -214,7 +195,6 @@
     if (btn) btn.textContent = v ? "Change cloud" : "Pick your cloud";
   }
 
-  // ---------- note ----------
   function noteText(data) {
     var s = data.sections, ex = Object.keys(s).filter(function (k) { return k !== "codex" && s[k].source === "example"; });
     if (!data.signedIn) return "You're not signed in, so everything here is example work. Sign in to see your own.";
@@ -224,7 +204,6 @@
     return t;
   }
 
-  // ---------- tour ----------
   var TOUR = [
     { target: "#pg-head", title: "Your progress", text: "This page shows your own work in the program, and the day you're on." },
     { target: "#pg-note", title: "Example work", text: "Until there's a record of your own work, a part shows example numbers marked Example. Yours replace them as they come in." },

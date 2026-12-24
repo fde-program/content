@@ -1,32 +1,20 @@
-/* AI use on the trainer desk: the AI tab (chart of the last 7 days, the Today table, owner site meters; draft
-   fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on the training desk
-   to represent each of the learners on a graph plus their other information for AI usage") and the learner
-   panel's AI use tab. Design: fde-program/site-redesign-d/d/trainer-additions.html
-   section 1 (the card) and d/learner-panel-draft.html, AI use tab (Today, Flags,
-   Last 7 days).
-   Data, all counts and dollars (fde-backend src/index.js handleTrainerBurn, ai-meter.js report()):
-   GET /trainer/burn -> { metered, site (owners only: usd, ceiling, byFeature, budgets), learners: [{ id, name, cohort,
+/* GET /trainer/burn { metered, site (owners only: usd, ceiling, byFeature, budgets), learners: [{ id, name, cohort,
    today: { usd, n, byFeature, flags }, trend: [{ date, usd, n, byFeature }], paused, limit, uncapped }], me,
-   events: [{ type, at, learnerId, feature }] };
-   GET /trainer/gateway?id= -> { active, expiresAt, endedByTrainer } for the Model key column (never the key);
-   POST /trainer/burn/limit { id, usd } and POST /trainer/burn/unpause { id };
-   GET /trainer/attempts?id= -> { date, practice, kinds: [{ kind: "iv"|"sd", base, extra, allowed, used, left, canAdd,
-   grants: [{ at, by }] }] } and POST /trainer/attempts/grant { id, kind } (fde-backend src/attempt-grants.js) for the
-   learner panel's Practice tries today block (Charles, Dec 18: "I should be able to just add an additional attempt").
+   events: [{ type, at, learnerId, feature }] }
+   GET /trainer/gateway?id= { active, expiresAt, endedByTrainer }, never the key
+   GET /trainer/attempts?id= { date, practice, kinds: [{ kind: "iv"|"sd", base, extra, allowed, used, left, canAdd,
+   grants: [{ at, by }] }] }
    Learners' Ask chats stay private: nothing here reads or shows what anyone wrote. */
 (function (root) {
   "use strict";
 
   var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "", keys: {}, tries: {} };
   var HEX = /^[0-9a-f]{32}$/;
-  // The Ask panel on lesson pages posts to /reading/message, which the backend meters as
-  // feature "reading" (fde-backend src/reading.js replyTurn, feature: "reading").
+  // The Ask panel's use is counted as "reading".
   var ASK_FEATURE = "reading";
-  // Learners' own apps calling the model gateway with their model key (fde-backend
-  // src/learner-gateway.js, feature "learner-gateway"): spend on its own budget, plus
-  // today's request count (req) and busiest minute (peak). Counts only.
+  // Learners' own apps on their model key: their own budget, with today's requests (req) and busiest minute (peak).
   var GW_FEATURE = "learner-gateway";
-  // Trainers' own model keys (fde-backend learner-gateway.js gatewayMeter, Dec 15): their own budget, owner meter only.
+  // Trainers' own model keys: their own budget, shown to owners only.
   var TK_FEATURE = "trainer-gateway";
   var PAUSE_WORD = { daily_cap: "Paused at limit", loop: "Paused, same message repeated", burst: "Cooling down" };
   var LEAD_FLAG = { break_attempt: "Break attempt", pressing_hard_stop: "Pressed a hard stop", distress: "Distress", needs_trainer: "Needs trainer", scope_change: "Scope change" };
@@ -50,7 +38,6 @@
     return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   }
 
-  /* Status pill (draft 1): On, Near limit at 80% of their limit, or paused. */
   function status(row) {
     var u = num(row.today && row.today.usd), lim = num(row.limit);
     if (row.paused) return { on: "off", w: PAUSE_WORD[row.paused.reason] || "Paused" };
@@ -61,8 +48,7 @@
   }
   function barTone(st) { return st.on === "off" ? "var(--fault)" : st.on === "watch" ? "var(--degraded)" : ""; }
 
-  /* Injection flags for one learner: the meter counts them per day (today.flags.injection);
-     the event list (last 50, newest first) gives the time and the feature. */
+  /* The event list holds only the last 50, so the day's count comes from today.flags.injection when it is sent. */
   function injectionEvents(data, id) {
     return ((data && data.events) || []).filter(function (e) { return e && e.type === "injection" && e.learnerId === id; });
   }
@@ -73,10 +59,6 @@
     return injectionEvents(data, row.id).filter(function (e) { return !day || e.date === day; }).length;
   }
 
-  /* ---- the AI tab's Today table (trainer-additions.html section 1, moved into the AI tab by the desk-ai-tab draft,
-     approved Dec 15): lessons against each learner's limit, their own apps on the model key (spend and requests, the
-     same byFeature["learner-gateway"] fields the learner panel reads), status, model key, flags. The whole-site meters
-     moved up to the chart card. ---- */
   function keyWord(k) {
     if (!k || k.pending) return '<span class="muted">…</span>';
     if (k.fail) return '<span class="muted">Not read</span>';
@@ -111,8 +93,7 @@
     }).join("");
     return h + "</tbody></table></div>" + noteHTML();
   }
-  /* Each shown learner's model key, for the Model key column: GET /trainer/gateway?id= (fde-backend learner-gateway.js
-     routeTrainerGateway, scoped to this trainer's cohorts). Active, end date, or ended by a trainer; never the key. */
+  /* Active, its end date, or ended by a trainer; never the key itself. */
   var KEY_MAX = 40;
   async function loadKeys(rows) {
     if (!S.api) return;
@@ -132,8 +113,7 @@
       '<p class="tr-err" id="ai-msg" role="status" aria-live="polite">' + esc(S.msg || "") + "</p>";
   }
 
-  /* GET /trainer/burn?cohort= reads one cohort's learners; the site total stays site-wide. Data loaded for
-     "All cohorts" (or by an older Worker, which sends everyone) covers any pick. */
+  /* A reply holds one cohort, or everyone when it names no cohort; one with everyone covers any pick. */
   function covers(c) { return !!S.data && (S.scope === "__all" || S.scope === c); }
   async function load(force) {
     if (!S.api) return null;
@@ -157,7 +137,7 @@
   function renderRoster() {
     if (!S.el) return;
     var c = cohortNow();
-    // A new pick outside what's loaded: read that cohort, then draw again. Once per pick, so a failed read doesn't loop.
+    // Once per pick, so a failed read doesn't loop.
     if (S.api && !covers(c) && !S.loading && S.tried !== c) load(false).then(renderRoster);
     S.el.innerHTML = rosterHTML(S.data, cohortNow(), S.data ? "" : S.err);
     S.el.querySelectorAll("[data-open]").forEach(function (b) {
@@ -175,7 +155,6 @@
       b.addEventListener("click", function () { unpause(b.getAttribute("data-ai-unpause"), say, function () { load(true).then(renderRoster); }); });
     });
     renderChart();
-    // The Model key column fills in after the meter read; each key is read at most once a minute.
     var shown = ((S.data && S.data.metered && S.data.learners) || []).filter(function (r) { return r && HEX.test(String(r.id || "")) && (c === "__all" || !c || r.cohort === c); });
     if (shown.some(function (r) { var k = S.keys[r.id]; return !k || Date.now() - k.at > 60000; })) loadKeys(shown).then(renderRoster);
   }
@@ -201,9 +180,7 @@
     say(r.data && typeof r.data.limit === "number" ? "Saved. " + nameFor(id) + "’s limit is " + usd(r.data.limit) + " a day." : "Saved. " + nameFor(id) + " is back on the default limit.");
     if (done) done();
   }
-  /* End a learner's model key (Charles, Dec 15: "yes it should"): POST /trainer/gateway/revoke, the existing trainer
-     route (fde-backend learner-gateway.js routeTrainerGateway, scoped to this trainer's cohorts). Their next key is free
-     and their page says a trainer ended it. Their access code and progress are untouched. */
+  /* Their access code and progress stay as they are, and their next key is free. */
   async function endKey(id, say, done) {
     if (typeof root.confirm === "function" && !root.confirm("End " + nameFor(id) + "’s model key now? Their apps stop working until they make a new key, which doesn’t count as a rotation.")) return;
     say("Ending…");
@@ -225,8 +202,7 @@
     if (done) done();
   }
 
-  /* ---- the learner panel's AI use tab (learner-panel-draft.html, AI use) ---- */
-  /* Flags: injection flags from the meter and flagged lead messages, when and where only. */
+  /* Injection flags and flagged lead messages: when and where only, never the words. */
   function flagList(id, leadFlags) {
     var out = injectionEvents(S.data, id).map(function (e) {
       return { at: Date.parse(e.at) || 0, kind: "Injection try", where: e.feature === ASK_FEATURE ? "In Ask." : "In an AI tool on the site." };
@@ -271,9 +247,8 @@
     return '<div class="ld-grid">' + today + flags + "</div>" + TRIES_SLOT + days;
   }
 
-  /* Practice tries today: the mock interview's and system design's daily tries, and Add a try. A grant only raises
-     today's allowance (fde-backend src/attempt-grants.js): their past attempts, scores and reports stay as they are.
-     The block is drawn into its own slot so the meter's redraws keep it, from S.tries[id]. */
+  /* Adding a try only raises today's allowance: past attempts, scores and reports stay as they are. The block has
+     its own slot, so the meter's redraws keep it. */
   var TRIES_SLOT = '<div class="ld-blk" id="dk-tries" aria-labelledby="dk-tries-h"></div>';
   var TRY_WORD = { iv: "Mock interview", sd: "System design" };
   function clock(iso) { var d = new Date(String(iso || "")); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
@@ -334,7 +309,6 @@
     var k = ((r.data && r.data.kinds) || []).find(function (x) { return x.kind === kind; });
     say("Added. " + l.name + " has " + plural(k ? num(k.left) : 1, (TRY_WORD[kind] || "").toLowerCase() + " try", (TRY_WORD[kind] || "").toLowerCase() + " tries") + " left today.");
   }
-  /* Draws the tab into box and wires Set limit and Unpause; refresh() re-reads their numbers. */
   function renderPanel(box, ai, l, leadCount, leadFlags, refresh) {
     if (!box) return;
     box.innerHTML = aiTabHTML(ai, l, leadCount, leadFlags);
@@ -348,21 +322,18 @@
     if (ub) ub.addEventListener("click", function () { unpause(l.id, say, after); });
   }
 
-  /* ---- the AI tab's chart: AI use, last 7 days (fde-program/desk-ai-tab draft, approved by Charles Dec 15) ----
-     One line per learner: their lessons (today.usd / n, which counts lesson AI only) plus their own apps on the model
-     key (byFeature["learner-gateway"], kept apart on its own budget by fde-backend ai-meter.js record()), per day, from
-     the same /trainer/burn read as the Today table. Hover, tap or arrow keys read a day; the table view has the numbers.
-     Colors: the dataviz reference palette's categorical slots in fixed order (validated adjacent pairs, light and dark),
-     assigned by name so a learner keeps their color; past 8 learners the rest fold into "Everyone else". */
+  /* Lesson spend (today.usd) and app spend (byFeature["learner-gateway"]) are separate budgets, added here for the
+     chart. Colors go in a fixed order by name, so neighbors stay easy to tell apart; past 8 lines the rest fold
+     into "Everyone else". */
   var SLOTS = 8;
   var C = { el: null, opts: null, metric: "usd", focus: 6, geo: null, days: [], lines: [], ro: null };
-  function lastDays(today) {                       // 7 ISO days ending today (Eastern date from the meter)
+  function lastDays(today) {                       // the meter's date is Eastern
     var p = String(today || "").split("-"), out = [];
     var base = p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : Date.now();
     for (var i = 6; i >= 0; i--) out.push(new Date(base - i * 864e5).toISOString().slice(0, 10));
     return out;
   }
-  function dayOf(row, iso) {                       // { lessonUsd, lessonN, appUsd, appN } for one learner and day
+  function dayOf(row, iso) {
     var d = (row.trend || []).find(function (t) { return t && t.date === iso; }) || {};
     var app = (d.byFeature && d.byFeature[GW_FEATURE]) || {};
     return { lessonUsd: num(d.usd), lessonN: num(d.n), appUsd: num(app.usd), appN: num(app.n) };
@@ -402,8 +373,7 @@
       '<div class="tbl-wrap" id="aic-tbl" hidden></div>' +
       '<div class="ai-site" id="aic-site" hidden></div>';
   }
-  /* Owner only (site is null for other trainers): lessons against the site ceiling, then learner apps and trainer keys,
-     each on its own budget (fde-backend handleTrainerBurn site.budgets). */
+  /* site is null for trainers who aren't owners. */
   function siteHTML(s) {
     if (!s || typeof s !== "object") return "";
     var bf = s.byFeature || {}, b = s.budgets || {};
@@ -546,7 +516,6 @@
     else if (typeof root.addEventListener === "function") root.addEventListener("resize", drawChart);
   }
 
-  /* The newest meter event that raised an alert email (ai-meter.js NOTIFY_TYPES), for the Admin tab's Alert emails card. */
   var ALERT_WORD = { soft: "A learner near their limit", hard: "A learner paused at their limit", loop: "A learner paused for a loop", site80: "Site at 80%", site100: "Site at 100%", injection: "An injection try" };
   function lastAlert() {
     var e = ((S.data && S.data.events) || []).find(function (x) { return x && x.notify && ALERT_WORD[x.type]; });
@@ -554,9 +523,7 @@
   }
 
   root.FDETrainerAI = {
-    /* opts: { api, cohort(), open(id, btn) } */
     mountRoster: function (el, opts) { S.el = el; S.opts = opts || {}; S.api = S.opts.api || S.api; renderRoster(); return load(false).then(renderRoster); },
-    /* The AI tab's chart card; it reads the same /trainer/burn data as the Today table and follows the same cohort. */
     mountChart: function (el, opts) { C.el = el; if (!S.opts) S.opts = opts || {}; S.api = (opts && opts.api) || S.api; renderChart(); return load(false).then(renderChart); },
     renderChart: renderChart,
     drawChart: drawChart,

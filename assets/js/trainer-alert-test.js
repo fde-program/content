@@ -1,11 +1,4 @@
-/* trainer-alert-test.js: the owner-only "Alert emails" card on the trainer desk (design:
-   fde-program/site-redesign-d/d/trainer-additions.html section 7): how many people get
-   alerts (a count, never an address), the last test, the last alert, and "Send a test email".
-   It sits inside the Admin tab's owner tools card ([data-owner-only]), which trainer.html
-   shows only when /auth/list says this session is an owner; the Worker also refuses
-   non-owners (owner_only). It calls POST /trainer/alerts/test with the desk's sign-in
-   and says what happened: sent, not sent (and why), or an error. Kept in its own file
-   so it does not touch the desk scripts other open changes edit. */
+/* Owners only: the service refuses anyone else as well. Shows how many people get alerts, never an address. */
 (function () {
   "use strict";
   var RUN = (window.FDE_RUN_URL || "").replace(/\/$/, "");
@@ -36,8 +29,7 @@
     return { tone: "err", text: "Error: the backend answered " + (Number(status) || "with no status") + "." };
   }
 
-  // Who gets alerts, as a count only (trainer-additions.html section 7). The backend answers the test with
-  // recipients: the number of addresses set (never the addresses).
+  // recipients is the number of addresses, never the addresses.
   var WHEN = "when the site reaches 80% or 100% of its daily AI ceiling, a learner nears or reaches their daily limit or is paused for a loop, or a message is flagged as an injection try.";
   function whoText(n) { return n == null ? "Sent to the program’s alert addresses " + WHEN : "Sent to " + n + (n === 1 ? " person " : " people ") + WHEN; }
   function pillFor(tone) { return tone === "ok" ? "on" : tone === "warn" ? "watch" : "off"; }
@@ -69,7 +61,6 @@
     btn.disabled = false;
   }
 
-  // Last alert: the newest meter event that raises an alert email, from GET /trainer/burn (assets/js/trainer-ai-use.js).
   function drawLast(box) {
     var el = box.querySelector("[data-alert-last]");
     var AI = window.FDETrainerAI;
@@ -80,7 +71,6 @@
   }
 
   function mount() {
-    // Beside "What trainers did" in the Admin tab's owner-only part (trainer-additions.html section 7).
     var card = document.querySelector("#panel-admin [data-owner-only] .cards2") || document.querySelector("#panel-admin [data-owner-only]");
     if (!card || card.querySelector("[data-alert-test]")) return;
     var box = document.createElement("div");

@@ -1,20 +1,5 @@
-/* viz-opt-a.js: the Live trace view of the Week 3 visualizer, the default of its two views.
-   The day map stays 2D (the v15 map: parts come in, the chapter's parts light up, the request travels hop by hop),
-   and a run log beside it shows what actually moves at each hop, from the day's worked examples: the tool call and
-   its arguments, the guard's decision, the tool result, the draft waiting for approval. Each permit id or person
-   carries its short description from the day's table the first time it appears in a chapter. A part the request
-   has left keeps the outcome it had there (passed, refused, waiting), so the finished map reads as a summary.
-   A "Change one thing" run logs its own rows, as the page writes them.
-   New in v18: the wait for a person. Wherever Sequence lanes holds a part's bar open in amber (the approval pause,
-   the overnight wait, the reviewer), this view holds the same part on the same clock (VizDetail.holds: same start,
-   same end): its ring and step line turn amber and read "Waiting on" whoever it waits on, a slow amber halo breathes
-   round it, the packet turns amber while it sits there, and the run log gets a line that says who it waits on and why
-   (from the step's own text in viz-opt-detail.js), marked while the hold lasts.
-   Timing: viz-motion.js; detail: viz-opt-detail.js; player and the view toggle: viz-opt-core.js. Only transform and
-   opacity animate, plus the end point of the SVG line the packet is travelling. Wide: the log sits beside the map and
-   keeps the whole run. Under the map (the lesson page's side panel, a phone): the log shows only the step being played
-   and any hold still open, in a box as tall as the chapter's tallest step (measured here, --oa-h), so nothing below
-   it jumps and no room is kept for steps that have not come in yet (v17 kept up to 16rem empty there). */
+/* The log is as tall as the chapter's tallest step (--oa-h), so nothing below it jumps. Waits use VizDetail.holds,
+   the same clock as Sequence lanes. */
 (function () {
   "use strict";
   if (!window.VizOpt || !window.VizMotion) return;
@@ -48,7 +33,7 @@
       Array.prototype.forEach.call(body.querySelectorAll("[data-n]"), function (el) {
         NODES[el.getAttribute("data-n")] = { el: el, box: el.firstChild, st: el.querySelector(".oa-st"), rip: el.querySelector(".oa-rip"), hr: el.querySelector(".oa-hr"), now: null, tone: null, k: null, hold: false };
       });
-      // the log's height under the map follows its own width (a step wraps onto more lines when narrow)
+      // A step wraps onto more lines when narrow.
       if (window.ResizeObserver) {
         ro = new ResizeObserver(function () { var w = log.offsetWidth || 0; if (w && w !== lastW) { measure = true; ctxRef.redraw(); } });
         ro.observe(log);
@@ -59,8 +44,6 @@
       });
     };
 
-    // one list item per entry, and after a step that waits for a person, one for the hold (who and why);
-    // a permit id or person is explained the first time the chapter names it
     R.load = function (p, es, ctx) {
       plan = p; entries = es; lastCur = -2; measure = true;
       holds = p.mode === "trace" ? [] : ctx.DT.holds(p, es);
@@ -90,8 +73,6 @@
       });
       log.scrollTop = 0;
     };
-    // Under the map only the step being played (and an open hold) shows. The log keeps the height of the chapter's
-    // tallest such moment, measured once per chapter and width, so the controls below never move during a run.
     function fit() {
       var w = log.offsetWidth || 0;
       if (!w) return;                                    // not laid out (this view is hidden): measure when shown
@@ -101,7 +82,7 @@
       log.removeAttribute("data-measure");
       var gap = 14, best = 0, by = {};
       entries.forEach(function (e, i) { (by[e.stage] = by[e.stage] || []).push(hgt[i]); });
-      var cs = -1;                                       // the entries marked current at each stage (detailAt's rule)
+      var cs = -1;
       plan.stages.forEach(function (s, k) {
         if (by[k]) cs = k;
         var hs = (by[cs] || []).slice(), open = ctxRef.DT.holdAt(holds, s.capAt, plan.duration);
@@ -115,13 +96,11 @@
     R.draw = function (v, t, shown, ctx) {
       var rd = ctx.reduce();
       if (measure) fit();
-      // the wait for a person open now (same window as the amber bar in Sequence lanes), and how long it has been open
       var hold = ctx.DT.holdAt(holds, v.t, plan.duration), held = hold ? hold.node : null;
       var breath = hold ? (rd ? 0.55 : 0.3 + 0.4 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (v.t - hold.from) / 1.8))) : 0;
       var f = v.frame, k = f.k;
       var txp = Math.max(100 - 100 * k, Math.min(0, 50 - k * f.cx)), typ = Math.max(100 - 100 * k, Math.min(0, 50 - k * f.cy));
       world.style.transform = k === 1 ? "" : "translate(" + txp.toFixed(3) + "%," + typ.toFixed(3) + "%) scale(" + k.toFixed(4) + ")";
-      // the outcome each part had when the request last reached it, and the kind of step at the part it is on now
       var tone = {}, kind = {}, cur = null;
       shown.forEach(function (s) { if (s.e.focus != null) return; if (s.e.tone) tone[s.e.node] = s.e.tone; else if (tone[s.e.node] && s.e.node) delete tone[s.e.node]; if (s.cur) cur = s.e; });
       if (cur && cur.row == null) kind[cur.node] = cur.k;      // a run's row names its part already
@@ -160,10 +139,8 @@
         var pk = v.packet, transit = rd ? 0 : VM.ease(Math.min(pk.f, 1 - pk.f) / 0.12);
         layer.style.transform = "translate(" + pk.x.toFixed(3) + "%," + pk.y.toFixed(3) + "%)";
         dot.style.opacity = (pk.op * transit).toFixed(3);
-        // sitting on the part that waits: the packet waits too, in amber
         dot.toggleAttribute("data-hold", !!held && (pk.f <= 0 || pk.f >= 1 || pk.a === pk.b) && (pk.f >= 1 ? pk.b : pk.a) === held);
       } else { dot.style.opacity = "0"; dot.removeAttribute("data-hold"); }
-      // the log: entries come in as their stage is reached (never before), the current one marked
       var vis = {}, curI = -1;
       shown.forEach(function (s) { var i = entries.indexOf(s.e); vis[i] = s; if (s.cur) curI = Math.max(curI, i); });
       items.forEach(function (li, i) {
@@ -174,7 +151,6 @@
         li.style.transform = s.op >= 1 ? "" : "translateY(" + ((1 - s.op) * 10).toFixed(2) + "px)";
         li.toggleAttribute("data-cur", !!s.cur);
       });
-      // the hold's own line: in when the hold starts (never before), marked while it lasts
       hitems.forEach(function (li, i) {
         var h = holds[i], x = v.t - h.from;
         if (x < -1e-9) { li.style.opacity = "0"; li.style.visibility = "hidden"; li.removeAttribute("data-holding"); return; }
@@ -193,7 +169,6 @@
         } else if (curI < 0) log.scrollTop = 0;
       }
     };
-    // on switching to this view: work out the log's scroll and its height again
     R.reset = function () { lastCur = -2; measure = true; };
     R.destroy = function () { if (ro) ro.disconnect(); };
     return R;

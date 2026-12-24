@@ -1,13 +1,5 @@
-/* viz/figkit.js: the lesson figure kit. A Day 1-quality figure for days drawn from diagram data, in place of the
-   generic step diagram. Same interface as viz/stepdiagram.js, so lesson.js only picks which one to call:
-     var f = FDEViz.figure(host, L.diagrams, FDEViz.figs[L.fig]);  f.set(part, step);  f.part, f.step
-   A day's figure is a spec in viz/figs/<day>.js: one entry per diagram part, each using a template:
-     scorecard  candidates scored axis by axis for one task; the ones that fail drop out (Week 1 Day 2)
-     ladder     one thing moving down a path, rung by rung, with side branches, an optional code card and two ends
-     budget     the same window, row by row, with the input part shrinking (Week 1 Day 4)
-   Captions come from the day's own diagram data (L.diagrams[part].captions); spec text comes from the same data or
-   the lesson. Spec strings may hold <code>, <b> and <i> only; they are written by us, never by learners.
-   Shell tokens only, so light and dark both follow. Reduced motion: no moving packet, no slide-in. */
+/* Same interface as stepdiagram.js: f.set(part, step), f.part, f.step. Templates: scorecard, ladder, budget. Spec
+   strings may hold <code>, <b> and <i> only: we write them, never learners. */
 (function () {
   "use strict";
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,7 +15,7 @@
   }
   function keepInView(el) {
     requestAnimationFrame(function () {
-      var panel = el.closest(".panel");                 // keep the row you are on in view inside the scrolling panel
+      var panel = el.closest(".panel");
       if (!panel) return;
       var top = el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
       if (top < 0 || top > panel.clientHeight - 120) panel.scrollTop += top - 80;
@@ -35,7 +27,6 @@
     n: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
   };
 
-  /* ---------- scorecard ---------- */
   function scorecard(root, P) {
     var f = h("div", "fk-score");
     f.appendChild(h("div", "fk-task", '<p class="fk-task-t">' + P.task.t + '</p><p class="fk-task-m">' + P.task.m + "</p>"));
@@ -81,7 +72,6 @@
     };
   }
 
-  /* ---------- ladder ---------- */
   function rungViz(r) {
     if (r.viz === "ttft") return '<div class="fk-ttft" aria-hidden="true"><span class="fk-ttft-row"><span class="fk-ttft-k">Streamed</span><span class="fk-ttft-bar"><i class="fk-tok"></i><i class="fk-tok"></i><i class="fk-tok"></i><i class="fk-tok"></i><i class="fk-tok"></i><i class="fk-tok"></i></span></span>' +
       '<span class="fk-ttft-row"><span class="fk-ttft-k">Not streamed</span><span class="fk-ttft-bar fk-ttft-wait"><i></i></span></span></div>';
@@ -121,7 +111,7 @@
       set: function (s) {
         var now = null;
         rungs.forEach(function (e) { if (mark(e, s) === s && !now) now = e; });
-        lines.forEach(function (e) {             // the card is always there; a line lights from its step and is marked on it
+        lines.forEach(function (e) {
           e.setAttribute("data-on", "");
           e.toggleAttribute("data-lit", s >= +e.getAttribute("data-lit-at"));
           e.toggleAttribute("data-now", s === +e.getAttribute("data-at") && s > 0);
@@ -135,7 +125,6 @@
     };
   }
 
-  /* ---------- budget ---------- */
   function budget(root, P) {
     var f = h("div", "fk-budget");
     if (P.key) f.appendChild(h("p", "fk-bkey", P.key));
@@ -167,7 +156,6 @@
 
   var TEMPLATES = { scorecard: scorecard, ladder: ladder, budget: budget };
 
-  /* ---------- the figure ---------- */
   function figure(host, specs, FIG) {
     host.innerHTML = "";
     var fig = h("figure", "fk");

@@ -1,13 +1,5 @@
-/* demos.js: the lesson's small in-reading demos, drawn in the new design.
-   Shared templates (see viz/registry.json). Declared in the lesson markup, exactly as the current lessons declare them:
-     <div class="ix-temp"></div>                               temperature slider over five next-token candidates
-     <div class="ix-spot" data-snippet data-q data-a></div>     spot the problem, then reveal the answer
-     <div class="ix-predict" data-q data-a></div>              make a call, then compare with the answer
-     <div class="ix-cost"></div>                               cost per call, day and month from token counts and prices
-     <div class="ix-retry"></div>                              a flaky call retried with capped backoff and full jitter
-     <div class="ix-cloud" data-cloud> p.ix-cloud-k?, q, ol > li[data-correct][data-why], details.reveal </div>   pick an answer, see why
-   Numbers and rules match assets/js/interactive.js, so the current lessons and the new design teach the same thing.
-   Without JavaScript the boxes stay empty and the prose around them still reads whole. */
+/* Numbers and rules match assets/js/interactive.js, so both sites teach the same thing. Without JavaScript the
+   boxes stay empty and the prose still reads whole. */
 (function () {
   "use strict";
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -112,7 +104,7 @@
       '<ol class="demo-log" aria-live="polite"></ol><p class="demo-tot" aria-live="polite"></p>';
     var btn = el.querySelector("button"), log = el.querySelector(".demo-log"), tot = el.querySelector(".demo-tot");
     btn.addEventListener("click", function () {
-      var max = 4, okAt = 1 + Math.floor(Math.random() * max), t = 0, h = "";   // succeeds on try 2 to 4, or all fail
+      var max = 4, okAt = 1 + Math.floor(Math.random() * max), t = 0, h = "";
       for (var k = 0; k < max; k++) {
         var cap = Math.min(30, Math.pow(2, k - 1)), wait = k === 0 ? 0 : +(Math.random() * cap).toFixed(2), ok = k === okAt, last = k === max - 1;
         t += wait;
@@ -134,7 +126,7 @@
     var k = document.createElement("p");
     k.className = "demo-k";
     k.innerHTML = "Practice <span>Read the provider&rsquo;s answer</span>";
-    // a practice can name its own kind in p.ix-cloud-k (Week 5's decision labs), shown as text
+    // A practice can name its own kind in p.ix-cloud-k, shown as text.
     var own = el.querySelector(".ix-cloud-k");
     if (own) { k.querySelector("span").textContent = own.textContent.trim(); own.remove(); }
     el.insertBefore(k, el.firstChild);

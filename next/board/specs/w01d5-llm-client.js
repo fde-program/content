@@ -1,23 +1,5 @@
-/* W1 D5: Putting It Together: Build a Production LLM API Client (Code review + LLM API Client).
-   Lesson: /home/user/content/weeks/w01/d5.html (prose, window.DIAGRAM "LLM API client · built in layers",
-   the transport.py code modal, the ix-retry widget in assets/js/interactive.js, the blueprint checklist).
-   Research: docs/research/w01/w01-currency-2026-10-27.md, docs/research/w01/d2-provider-paths.md (accessed 2026-10-14),
-   docs/research/w01/w01-v3-source-coverage.md. Vendor page read 2026-12-02: AWS Bedrock ConverseStream API reference
-   (error names and HTTP codes). All checked 2026-12-02. flow3d spec format (engine/README.md).
-
-   Blocks map the scroll diagram one to one: config, model adapter, request builder + token budget, resilient transport,
-   streaming, validator / guardrail, logger, provider API. Added: the app, the prompt library, the second provider
-   (for the swap), and the caller's fallback.
-
-   Sourced numbers: max_tries=4, base 1 s doubling, cap 30 s, full jitter come from the lesson's transport.py, so
-   waits are "up to 1 s, 2 s, 4 s". Error names and codes come from the Bedrock API reference and d2 research.
-   ILLUSTRATIVE: every `ms` value and the actual jittered waits (0.64 s, 0.7 s, 0.76 s) are an example run, not measured.
-   No prices, quotas, model ids or SDK default attempt counts are stated.
-   Split with the Day 2 resilient-call board (review 2026-12-02, O1): Day 2 owns the error taxonomy, backoff, idempotency,
-   the mid-stream retract on screen, the timeout path and the fallback runs. This board owns what only layers show:
-   stacked SDK and client retries, the request builder's budget, errors normalized at the seam, logging, cancel and
-   keep-partial. Cross-board audit fix (2026-12-02, finding 16): the stream/retry variant was cut because the Day 2
-   board already teaches discard and retry; its cost point now sits in the keep variant's decision log. */
+/* max_tries 4, base 1 s doubling, cap 30 s and full jitter come from the lesson's transport.py. Every ms value and
+   the jittered waits are an example run, not measured. Day 2's board owns error types, backoff and fallback. */
 
 const T = 4; // max_tries in the lesson's transport.py
 const att = n => `Attempt ${n} of ${T}`;

@@ -1,61 +1,24 @@
-/* reading-coach.js — the per-reading study assistant.
- *
- * Every daily reading page gets two things from this file:
- *
- *   1. A DELIVERY BLOCK near the end of the reading column: one big highlighted
- *      button that hands the learner a paste-ready Claude Code prompt for TODAY'S
- *      material, aimed at whatever repo they're already working in. The generic
- *      version is generated server-side once per page and cached for the whole
- *      cohort; a learner who wants it aimed at their own project gets a custom
- *      one out of the conversation.
- *
- *   2. An ASSISTANT the learner can talk to about the reading itself. It is
- *      grounded in this page's text — which the Worker fetches server-side from
- *      the published page, so nothing here ships page content to the model — and
- *      it can pull an earlier reading into context when the question reaches
- *      back ("how does this relate to the chunking stuff in week 2?").
- *
- * The same file also powers the WEEK assistant on the curriculum page: each week
- * header there gets an "Ask about this week" button, which opens this modal
- * against a whole week instead of one day. The Worker grounds that session in an
- * abridged digest of the week's five readings and pulls any single day at full
- * text when the conversation needs the detail.
- *
- * Sibling of coding-coach.js and the same shape: server-side context, curated
- * (free) opening, per-day budget enforced by the Worker, transcript replayed
- * from localStorage.
- *
- * Dependencies: none. roster.js for window.FDE_RUN_URL, auth.js for the identity.
- * Load AFTER day-summary.js — the delivery block inserts itself above the
- * "Summarize Your Day" section, which day-summary.js appends on DOM ready.
- *
- * Persistence (localStorage, per scope key — "w05d3" for a day, "week:w05" for a
- * week):
- *   rc-log-<key>      transcript [{role,text}]
- *   rc-sid-<key>      {id, at} — dropped after 6h to match the Worker's TTL
- *   rc-prompt-<id>    the generic delivery prompt (paints instantly on a revisit)
- */
+/* Load after day-summary.js: the delivery block goes above the section that file adds. */
 (function () {
   "use strict";
 
   var WORKER = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
-  var SESSION_MAX_AGE = 6 * 60 * 60 * 1000; // matches READING_TTL_SECONDS
+  var SESSION_MAX_AGE = 6 * 60 * 60 * 1000; // the service forgets a session after 6 hours
 
   var S = {
-    mode: "reading", // "reading" (a day's page) or "week" (the curriculum page)
-    id: "",          // reading id, e.g. "w05d3" / "w01d2"
-    week: "",        // week id in week mode, e.g. "w05"
+    mode: "reading",
+    id: "",
+    week: "",
     title: "",
     concepts: [],
     sessionId: null,
     busy: false,
     capped: false,
-    started: false,  // the modal has opened once — don't re-replay the transcript
+    started: false,
     messages: [],
-    prompt: null,    // {text, kind}
+    prompt: null,
   };
 
-  // ---- storage ---------------------------------------------------------------
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -81,10 +44,8 @@
   }
   function saveSession(id) { lsSet(sidKey(), JSON.stringify({ id: id, at: Date.now() })); }
 
-  // ---- page identity ---------------------------------------------------------
-  // Mirrors the id rule in the Worker's reading-index generator: the filename
-  // stem, prefixed with its week directory when the stem doesn't already carry
-  // one (w01 pages are d1.html / d2.html; every later week is w0Nd1.html).
+  // The service's reading ids: the file name, with its week folder in front when the name has none (w01 pages are
+  // d1.html).
   function readingIdFromPath() {
     var parts = location.pathname.split("/").filter(Boolean);
     var stem = (parts.pop() || "").replace(/\.html$/, "");
@@ -96,14 +57,10 @@
   function meta(n) { var m = document.querySelector('meta[name="' + n + '"]'); return m ? m.getAttribute("content") : ""; }
   function el(id) { return document.getElementById(id); }
 
-  // ---- rendering -------------------------------------------------------------
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
-  // This assistant is a tutor, not the coding-prep sounding board — code is a
-  // legitimate answer here, so fenced blocks render as blocks instead of being
-  // stripped.
   function fmt(s) {
     var parts = String(s == null ? "" : s).split(/```/);
     var out = "";
@@ -140,11 +97,8 @@
     document.body.removeChild(ta);
   }
 
-  // ---- the offline template --------------------------------------------------
-  // What the button hands over when the learner isn't signed in or the Worker is
-  // unreachable. Built from the page itself — its title, its concept tags and its
-  // section headings — so it is still specific to today, just less sharp than the
-  // generated one. Same six-part shape the Worker's generator is told to follow.
+  // Used when the learner is signed out or the service can't be reached. Built from this page's title, concepts and
+  // headings.
   function fallbackPrompt() {
     var headings = [].slice.call(document.querySelectorAll(".reading-col .step h2"))
       .map(function (h) { return h.textContent.trim(); }).filter(Boolean).slice(0, 8);
@@ -168,7 +122,6 @@
     return lines.filter(function (l) { return l !== null; }).join("\n");
   }
 
-  // ---- network ---------------------------------------------------------------
   function post(path, payload) {
     return fetch(WORKER + path, {
       method: "POST",
@@ -177,7 +130,6 @@
     }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); });
   }
 
-  // ---- delivery block (in the reading column) --------------------------------
   function buildDeliveryBlock() {
     var col = document.querySelector(".reading-col");
     if (!col || col.querySelector(".rc-deliver")) return;
@@ -214,7 +166,6 @@
     document.body.appendChild(b);
   }
 
-  // ---- modal -----------------------------------------------------------------
   function buildModal() {
     if (el("rcModal")) return;
     var wrap = document.createElement("div");
@@ -292,7 +243,6 @@
     if (name === "chat") el("rcInput").focus();
   }
 
-  // ---- chat ------------------------------------------------------------------
   function pushMsg(role, text, opts) {
     var log = el("rcLog");
     var d = document.createElement("div");
@@ -307,9 +257,7 @@
     return d;
   }
 
-  // A pulled prior reading is worth showing: it's the assistant doing retrieval
-  // on the learner's behalf, and this cohort is literally being taught how that
-  // works. Silent context loading would waste the teaching moment.
+  // Shown on purpose: this course teaches retrieval, and this is retrieval at work.
   function noteLoaded(ids) {
     if (!ids || !ids.length) return;
     var d = document.createElement("div");
@@ -323,14 +271,7 @@
     el("rcSend").disabled = on || S.capped;
     el("rcInput").disabled = S.capped;
   }
-  // The session turn count is NOT the rail — a reload mints a fresh session, so
-  // showing "39 turns left" advertised a limit that wasn't real. What actually
-  // limits a learner is their shared daily budget across every assistant, which
-  // the Worker reports on each turn. Practice identities get null (uncapped) and
-  // see nothing at all.
-  // A local, zero-cost heads-up at each 20% of the day's budget. Rendered as a
-  // system line, never added to the transcript — the assistant never sees it and
-  // no model call is made to produce it.
+  // Drawn here and never sent to the assistant, so it costs no model call.
   function usageNotice(left, total) {
     if (!window.FDE_usageNotice) return;
     var n = window.FDE_usageNotice(left, total);
@@ -453,7 +394,6 @@
     });
   }
 
-  // ---- delivery prompt -------------------------------------------------------
   function renderPrompt(text, kind, note) {
     S.prompt = { text: text, kind: kind };
     el("rcPromptBox").textContent = text;
@@ -462,9 +402,7 @@
     el("rcPNote").textContent = note || "";
   }
 
-  // The rail belongs to whichever mode is open. A week session must never show
-  // the day-mode "Delivery prompt" heading — and never its "Loading…" either,
-  // which is what a replayed week session used to sit on forever.
+  // A week session must never show the day's heading, or stay on its "Loading…".
   function resetRail() {
     var kind = el("rcKind");
     kind.textContent = "";
@@ -476,8 +414,8 @@
       el("rcPhSub").textContent = "What the assistant is grounded in.";
       el("rcPromptBox").textContent = "";
       el("rcCopy").textContent = "Copy recap";
-      el("rcCopy").hidden = true;         // nothing to copy until the recap lands
-      el("rcCustom").hidden = true;       // custom prompts are a day-page thing
+      el("rcCopy").hidden = true;
+      el("rcCustom").hidden = true;
       el("rcInput").placeholder = "Ask anything about this week — what it argued, how two days connect, what to review.";
       el("rcFoot").textContent = "Enter sends · Shift+Enter for a new line · grounded in the whole week";
     } else {
@@ -490,8 +428,7 @@
     }
   }
 
-  // The recap, from cache when we have it. A replayed session never calls
-  // /reading/week/start, so without this the rail had no source at all.
+  // A replayed session never calls /reading/week/start, so the recap is loaded here.
   function loadDigest() {
     var cached = null;
     try { cached = JSON.parse(lsGet(digestKey()) || "null"); } catch (e) {}
@@ -499,8 +436,7 @@
     el("rcPromptBox").textContent = "Reading the week…";
     var idt = ident();
     if (!idt || !idt.code) { el("rcPromptBox").textContent = "Sign in with your cohort access code to load the week."; return; }
-    // Cached server-side per week, so this costs a KV read and no model call.
-    // Keeps whatever session is already live — this call is only for the recap.
+    // The service keeps one recap per week, so this makes no model call. A live session is kept.
     post("/reading/week/start", { passcode: idt.code, week: S.week }).then(function (r) {
       var d = r.data || {};
       if (d.ok && d.digest) { renderDigest(d.digest, d.week); if (!S.sessionId) { S.sessionId = d.sessionId; saveSession(d.sessionId); } }
@@ -524,15 +460,14 @@
     el("rcPNote").innerHTML = '<div class="rc-daylist-k">The five days</div>' + week.days.map(function (d) {
       return '<a class="rc-daylink" href="' + d.path + '">' + d.id + " — " + d.title + "</a>";
     }).join("");
-    // The composer copy is written for a single page; a week session isn't that.
     el("rcInput").placeholder = "Ask anything about this week — what it argued, how two days connect, what to do with it.";
     el("rcFoot").textContent = "Enter sends · Shift+Enter for a new line · grounded in all " +
       week.days.length + " readings from this week";
   }
 
   function loadPrompt() {
-    if (S.mode === "week") return;              // week mode uses loadDigest()
-    if (S.prompt) return;                       // already painted this visit
+    if (S.mode === "week") return;
+    if (S.prompt) return;
     var cached = lsGet(promptKey());
     if (cached) renderPrompt(cached, "generic");
 
@@ -592,7 +527,6 @@
     if (!S.sessionId) startSession().then(function (ok) { if (ok) run(); }); else run();
   }
 
-  // ---- open / close ----------------------------------------------------------
   function close() {
     var m = el("rcModal");
     if (!m) return;
@@ -603,8 +537,7 @@
   function open(tab) {
     buildModal();
     el("rcName").textContent = S.title;
-    // The page's own "Week 5 · Day 3" line. /reading/start sends a richer label,
-    // but a replayed transcript never calls it — so seed from the page first.
+    // A replayed transcript never calls /reading/start, so take the week line from the page.
     if (!el("rcWeek").textContent) {
       var m = document.querySelector(".lede .meta span");
       if (m) el("rcWeek").textContent = m.textContent.trim();
@@ -613,15 +546,12 @@
     document.body.style.overflow = "hidden";
     resetRail();
     showPane(tab || "chat");
-    // Wide viewports show both panes at once and hide the tab bar, so the rail
-    // would sit on "Loading…" forever if it only filled on a tab click.
+    // Wide screens show both panes and hide the tabs, so load the rail now.
     if (S.mode === "week") loadDigest(); else loadPrompt();
 
     if (S.started) return;
     S.started = true;
 
-    // Replay a stored transcript if the session is still live; otherwise open
-    // clean with the curated (free) opening.
     var sid = loadSession();
     var stored = [];
     try { stored = JSON.parse(lsGet(logKey()) || "[]"); } catch (e) { stored = []; }
@@ -637,9 +567,6 @@
     }
   }
 
-  // The curriculum page: one button per week header, opening this same modal
-  // against the whole week. The grid is rendered by an inline script on that
-  // page, so wait for the cells to exist rather than assuming they do.
   function mountWeekButtons() {
     var cells = document.querySelectorAll(".cal-week");
     if (!cells.length) return false;
@@ -650,7 +577,7 @@
       var n = parseInt(String(m).replace(/[^0-9]/g, ""), 10);
       if (!n) return;
       var week = "w" + String(n).padStart(2, "0");
-      if (!WEEKS_WITH_READINGS[week]) return;   // future weeks have no readings yet
+      if (!WEEKS_WITH_READINGS[week]) return;
       var b = document.createElement("button");
       b.className = "rc-weekask";
       b.type = "button";
@@ -672,8 +599,7 @@
     return mounted > 0;
   }
 
-  // Weeks that actually have reading pages. Kept here rather than fetched so a
-  // future week on the calendar doesn't sprout a button that 400s.
+  // Weeks with reading pages, kept by hand: a button on any other week would get a 400.
   var WEEKS_WITH_READINGS = { w01: 1, w02: 1, w03: 1, w04: 1, w05: 1, w06: 1 };
 
   function init() {
@@ -687,8 +613,7 @@
       window.FDE_openReading = open;
       return;
     }
-    // Curriculum page. Its grid is built by an inline script that may not have
-    // run yet; poll briefly rather than racing it.
+    // The page's own script draws the grid and may not have run yet.
     if (document.getElementById("cal")) {
       var tries = 0;
       var tick = function () {
@@ -696,8 +621,7 @@
         setTimeout(tick, 100);
       };
       tick();
-      // The grid re-renders when server progress lands, which throws the buttons
-      // away with it. Put them back.
+      // The grid is redrawn when progress arrives, which removes the buttons.
       window.addEventListener("fde-progress-sync", function () { setTimeout(mountWeekButtons, 0); });
       window.FDE_openReading = open;
     }

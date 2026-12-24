@@ -1,7 +1,4 @@
-/* sd-brief.js: System design's weekly challenge, loaded from the program when a week's tab opens, as the
-   current System design page does. It sends through next/live.js only (the week, plus the learner's code in
-   the body when signed in, which adds today's attempts). The brief, its real-world source and the Start
-   button's scenario come back from the service; everything is set as text or escaped. */
+/* The brief and its scenario come from the service; everything is set as text or escaped. */
 (function () {
   "use strict";
   var L = window.FDE_LIVE, loaded = {};
@@ -40,7 +37,7 @@
         var left = Math.max(0, (d.perDayCap || 1) - d.attemptsToday);
         note.textContent = left > 0 ? left + " attempt" + (left > 1 ? "s" : "") + " left today, scored in the AI interview" : "No attempts left today. Back tomorrow.";
       }
-      /* a paused attempt on this week's scenario: the button picks it up where it was left */
+      /* a paused attempt picks up where it was left */
       if (code && start) L.post("/design/resume", { passcode: code }).then(function (r) {
         var x = r.data || {}, a = x.attempt;
         if (!(r.ok && x.ok && x.open && a && a.scenarioId === sc.id)) return;

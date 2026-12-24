@@ -1,16 +1,6 @@
-/* privacy-notice.js — first-login privacy notice for learners.
- *
- * auth.js loads this for signed-in learners only. It asks the Worker whether the
- * learner has accepted the current notice (GET /auth/privacy). If not, it shows the
- * notice once; ticking the box and pressing Continue records the version and time
- * on the learner's profile (POST /auth/privacy/ack), where trainers can see it.
- *
- * NOTICE_VERSION must match PRIVACY_NOTICE_VERSION in fde-backend. Bump both, and
- * next/privacy.html, whenever the wording changes, so every learner sees it again.
- *
- * It never blocks learning on a failure: if the Worker doesn't have the route yet
- * or can't be reached, the page carries on and the learner is asked next time.
- */
+/* The first-login privacy notice, for signed-in learners. NOTICE_VERSION must match the service's version: when the
+   wording changes, bump both and next/privacy.html, so every learner sees it again. If the service can't be reached
+   the page carries on, and the learner is asked next time. */
 (function () {
   "use strict";
 
@@ -139,9 +129,9 @@
     if (remembered()) return;
     try {
       var r = await request("/auth/privacy");
-      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // route not live yet, or no session
+      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // no answer or no session: ask next time
       if (!r.data.needed) { remember(); return; }
-      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // stale page; next load picks up the new text
+      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // an old page; the next load has the new text
       show();
     } catch (e) { /* never block learning on a failure */ }
   }
