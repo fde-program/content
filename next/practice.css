@@ -3,18 +3,9 @@
    cd- coding, sv- survey. */
 
 /* ---------- shared ---------- */
-.pr-crumb { padding-top: 20px; font-size: var(--t-small); color: var(--text-muted); }
-.pr-crumb a { color: inherit; text-underline-offset: 3px; }
-.pr-crumb + .page-head { padding-top: 16px; }
-.pr-draft {
-  margin-top: 16px; max-width: 44rem; padding: 12px 16px; border-radius: var(--r-ctl);
-  background: var(--surface-2); font-size: var(--t-small); color: var(--text-muted);
-}
 .pr-note { margin-top: 24px; color: var(--text-muted); }
-.pr-noscript { margin-top: 12px; display: grid; gap: 12px; padding-left: 20px; max-width: 44rem; }
 .pr-hint { font-size: var(--t-small); color: var(--text-muted); font-weight: 400; }
 .pr-h3 { font-size: 1.0625rem; font-weight: 650; }
-.pr-h4 { font-size: var(--t-body); font-weight: 650; margin-top: 16px; }
 .pr-field { display: grid; gap: 6px; margin-top: 16px; }
 .pr-field label { font-weight: 600; font-size: var(--t-small); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .pr-input, .pr-field textarea, .pc textarea, .pc input[type="text"], .cd-pad textarea {
@@ -24,14 +15,6 @@
 .pr-field textarea, .pc textarea { resize: vertical; }
 .pr-input:focus-visible, .pr-field textarea:focus-visible, .pc textarea:focus-visible, .pc input:focus-visible, .cd-pad textarea:focus-visible { outline-offset: 0; }
 select.pr-input { appearance: auto; }
-.pr-checkrow { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 10px 0; }
-.pr-checkrow input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent-fill); }
-.pr-warnbox { margin-top: 16px; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--accent-wash); }
-.pr-disc { border-top: 1px solid var(--hairline); }
-.pr-disc:last-of-type { border-bottom: 1px solid var(--hairline); }
-.pr-disc > summary { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; min-height: 48px; padding: 12px 0; cursor: pointer; font-weight: 600; }
-.pr-disc-body { padding: 0 0 16px; display: grid; gap: 10px; max-width: var(--measure); }
-.pr-disc-body ol, .pr-disc-body ul { padding-left: 20px; display: grid; gap: 8px; }
 .iv-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
 
 /* ---------- stepper (survey) ---------- */
@@ -226,7 +209,6 @@ html:not(.js) .pr-pips { display: none; }
 @media (min-width: 768px) { .iv-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .iv-fs { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
 .iv-panel-flush { margin-top: 0; }
-.iv-gap { margin-top: 12px; }
 .iv-q { display: grid; gap: 10px; justify-items: start; margin-bottom: 18px; }
 .iv-q-t { font-size: var(--t-prose); line-height: 1.5; font-weight: 550; max-width: var(--measure); }
 .iv-sum { margin: 12px 0; max-width: var(--measure); }
@@ -244,8 +226,6 @@ html:not(.js) .pr-pips { display: none; }
 .iv-ticks i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); }
 .iv-ticks i[data-done] { background: var(--text); }
 .iv-ticks i[data-cur] { background: var(--accent); }
-.iv-slot { padding: 20px; border-radius: var(--r-card); border: 1.5px dashed var(--control-line); color: var(--text-muted); display: grid; gap: 6px; }
-.iv-slot b { color: var(--text); }
 .iv-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .iv-clock { font-size: var(--t-title); font-weight: 650; }
 .iv-recdot { width: 10px; height: 10px; border-radius: 50%; background: var(--fault); }
@@ -396,10 +376,6 @@ html:not(.js) .pr-pips { display: none; }
    prose that keeps its measure inside it. */
 body[data-page] { --maxw: 96rem; }
 .pr-step, .pr-stepbar { max-width: 64rem; }
-
-/* Persona communications now points to the client workspace: one card with the note and the way there. */
-.sim-banner { margin-top: 24px; max-width: 44rem; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--text-muted); font-size: var(--t-small); }
-.sim-banner span { flex: 1 1 18rem; }
 
 /* collaborator chat (ai-interview.html): reuses the client chat bubbles, with room for code */
 .cb-left { font-size: var(--t-label); color: var(--text-muted); }

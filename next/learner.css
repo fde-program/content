@@ -145,7 +145,6 @@
 .nb-next button.nb-more[hidden], .av-menu .nm-item[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .nb-next .nb-bell:active { transform: none; } }
 @media (max-width: 559px) { .nb-next .nb-panel { position: fixed; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 4px); left: 16px; right: 16px; width: auto; max-width: none; } }
-.av-menu .av-sep { height: 1px; margin: 4px 0; background: var(--hairline); }
 html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
 @media print { .login-overlay, .id-badge, .av-menu, .nb-next { display: none !important; } }
