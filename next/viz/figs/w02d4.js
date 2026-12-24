@@ -1,4 +1,3 @@
-/* Week 2 Day 4 figure (viz/figkit.js). Text from w02d4's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w02d4 = { parts: [
   { template: "ladder", tab: "RAG evaluation", alt: "RAG evaluation: two halves, four metrics",
