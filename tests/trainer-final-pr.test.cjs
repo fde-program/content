@@ -614,6 +614,48 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
 });
 
+// Charles, Dec 24: "have the option to just review it with sonnet to bypass the codex step if they are just shifting pr branches mostly".
+test('AC-FPR-SOLO: when the scores are from another pull request, one press and a confirm score this one with Sonnet only', async () => {
+  const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
+  const moved = (over) => panel(Object.assign({ codex: { status: 'not_reviewed' }, quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
+    run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, sonnetOnly: true } }, over || {}));
+  const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
+  // On the GitHub tab, under Codex and its own start button, in the desk's outline button.
+  const h = gh(moved());
+  assert.match(h, /<p class="round">Round 2 of 2: a different pull request, not scored yet\.<\/p>/);
+  assert.match(h, /data-cxs hidden>[^]*<div class="cxs" data-solo><p class="dk-muted">This week’s scores are from an earlier pull request\.<\/p><button type="button" class="btn btn-outline btn-sm" data-solo-go>Score with Sonnet only<\/button><div class="conf" data-solo-confirm hidden><\/div>[^]*<label class="vh" for="fp-rv-body">/);
+  // Only when the backend offers it: not on an older backend, the same pull request, no runs left, or a PR into dev.
+  assert.doesNotMatch(gh(panel()), /data-solo/);
+  assert.equal(T.soloHTML(moved({ run: { round: 2, open: false, waitingOn: 'changes_requested' } })), '');
+  assert.equal(T.soloHTML(moved({ run: { round: 2, open: false, waitingOn: 'rounds_used', sonnetOnly: false } })), '');
+  assert.equal(T.soloHTML(moved({ view: 'dev', devPr: { number: 3 } })), '');
+  // The confirm says what is skipped, what it uses and what is kept; with a Codex review there, nothing is skipped.
+  assert.match(T.soloConfirm(moved()), /^<p>Score #7 without Codex\? Claude Sonnet reviews the code on its own\. This uses round 2 of 2 for the week\. The earlier scores are kept\.<\/p>/);
+  assert.match(T.soloConfirm(moved({ codex: cx() })), /^<p>Score #7 now\? Claude Sonnet uses the findings Codex already left and doesn’t wait for fixes\./);
+  assert.match(T.soloHTML(moved({ codex: cx() })), />Score with Sonnet now</);
+  // After the run, both the scores and the GitHub tab say Codex was skipped.
+  const done = moved({ quality: { codexSkipped: true, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, sonnetOnly: false } });
+  assert.match(T.qualityHTML(done.quality, ''), /<p class="dk-muted">Scored by Claude Sonnet only\. Codex was skipped\.<\/p>/);
+  assert.doesNotMatch(T.qualityHTML(done.quality, ''), /Scored early/);
+  assert.match(gh(done), /<p class="round">Round 2 of 2: scored by Claude Sonnet only\. Codex was skipped\.<\/p>/);
+  assert.doesNotMatch(gh(done), /data-solo/);
+
+  // One POST that names the pull request; a failure leaves the scores and questions alone and says why.
+  const calls = [], said = [], q = { innerHTML: 'old questions' }, qa = { innerHTML: 'old scores' };
+  const d = moved(), box = { querySelector: (s) => (s === '#fp-q' ? q : s === '.fp-qa' ? qa : null), _fp: { d }, mounted: 0 };
+  box._fpMount = () => { box.mounted++; };
+  let answer = { ok: false, status: 409, data: { error: 'pr_moved' } };
+  const api = (p, o) => { calls.push([p, o.method]); return Promise.resolve(answer); };
+  const go = () => { T.ask(box, { id: 'abc' }, api, d, '?id=abc&week=', false, false, (e) => said.push(e)); return new Promise((r) => setTimeout(r, 0)); };
+  await go();
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&codex=skip&pr=7', 'POST']]);
+  assert.deepEqual(said, ['Their pull request changed since you opened this. Open the learner again.']);
+  assert.deepEqual([q.innerHTML, qa.innerHTML, box.mounted], ['old questions', 'old scores', 0]);
+  answer = { ok: true, status: 200, data: { questions: { items: [] }, quality: done.quality, run: done.run } };
+  await go();
+  assert.equal(box.mounted, 1, 'drawn again from the backend');
+});
+
 // ---- Suggested review comments (Charles, Dec 18 2:08 PM ET; draft 4zW4wjoQUYNkrapJ7skVgp, his "approved" 2:16 PM) ----
 // Sonnet's up-to-5 major-issue comments sit under their lines with Approve, Edit and Dismiss and a "?" for the proof.
 // Nothing posts until the trainer approves one and presses Post. Files with comments come first, most first (2:17 PM).

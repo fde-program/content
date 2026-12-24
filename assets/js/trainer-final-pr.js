@@ -10,7 +10,8 @@
      POST /trainer/learner/final-pr/questions?id=&week=[&fresh=1]   409 { error, runsAt } while Sonnet waits
    The Friday rhythm (Charles, Dec 10): PR due at noon and Codex reviews it then, fixes by about 2 PM, Sonnet
    scores once after 2 PM (and waits for the fix commit when Codex found a major problem), one more round
-   after the trainer requests changes, demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
+   after the trainer requests changes, or on the trainer's press when the work moved to another pull request
+   (&codex=skip&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
      GET  /trainer/learner/final-pr/file?id=&week=&path=&view=changes|whole -> { text, url, ... }
    Fork code and model text are shown with textContent or escaped, never as HTML.
    Never shows Ask or lead chat text. */
@@ -193,7 +194,7 @@
         '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
         '<span class="gl">' + esc(shortOf(x.metric)) + "</span>" + (two ? '<span class="gd"' + (dd < 0 ? " data-down" : "") + ">" + (dd ? (dd > 0 ? "+" : "−") + Math.abs(dd) : "") + "</span>" : "") + "</button></li>";
     }).join("") + "</ul>";
-    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
+    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexSkipped ? '<p class="dk-muted">Scored by Claude Sonnet only. Codex was skipped.</p>' : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
   }
 
   /* Codex: its counts, each opening its findings on hover, focus or a tap, then a GitHub link.
@@ -772,6 +773,11 @@
     if (stg.at === "final") return '<p class="need"><b>Approval needed.</b> ' + who + " pushed their update on " + esc(when(stg.pushedAt)) + ". This is the final round.</p>";
     return "";
   }
+  function roundWord(d, stg) {
+    if (canSolo(d)) return "Round 2 of 2: a different pull request, not scored yet.";
+    if (d.quality && d.quality.codexSkipped && d.run && !d.run.briefOnEarlierCommit) return "Round " + esc(d.run.round) + " of 2: scored by Claude Sonnet only. Codex was skipped.";
+    return stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review";
+  }
   function mergeHTML(d, stg, top) {
     if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
     return '<div class="mg"' + (top ? " data-top" : "") + '><h3>Merge into main</h3><p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
@@ -786,8 +792,8 @@
     // Once it's approved, merging is what's left, so it sits first; before that, under the form.
     var top = !stg.done && !st.asked && !!(st.approvedAt || stg.approvedAt), mg = mergeHTML(d, stg, top);
     return (stg.done ? "" : standHTML(st, name, stg)) + (top ? mg : "") +
-      (stg.done ? "" : '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>") +
-      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" +
+      (stg.done ? "" : '<p class="round">' + roundWord(d, stg) + "</p>") +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" + soloHTML(d) +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
@@ -885,6 +891,42 @@
       });
     });
   }
+  /* Score with Sonnet only (Charles, Dec 24: "have the option to just review it with sonnet to bypass the codex
+     step if they are just shifting pr branches"). Shown when the backend says every run this week was on another
+     pull request (run.sonnetOnly). One press and a confirm; it uses the week's second round. Codex stays above it. */
+  function canSolo(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.sonnetOnly); }
+  function soloWord(d) { return d.codex && d.codex.status === "reviewed" ? "Score with Sonnet now" : "Score with Sonnet only"; }
+  function soloHTML(d) {
+    if (!canSolo(d)) return "";
+    return '<div class="cxs" data-solo><p class="dk-muted">This week’s scores are from an earlier pull request.</p>' +
+      '<button type="button" class="btn btn-outline btn-sm" data-solo-go>' + soloWord(d) + "</button>" +
+      '<div class="conf" data-solo-confirm hidden></div><p class="out" data-solo-out aria-live="polite"></p></div>';
+  }
+  function soloConfirm(d) {
+    var had = d.codex && d.codex.status === "reviewed";
+    return "<p>Score #" + esc(d.pr.number) + (had ? " now? Claude Sonnet uses the findings Codex already left and doesn’t wait for fixes." : " without Codex? Claude Sonnet reviews the code on its own.") +
+      " This uses round 2 of 2 for the week. The earlier scores are kept.</p>" +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-solo-post>' + soloWord(d) + '</button><button type="button" class="btn btn-quiet btn-sm" data-solo-back>Back</button></div>';
+  }
+  function wireSolo(box, el, l, api, d, q) {
+    var wrap = el.querySelector("[data-solo]");
+    if (!wrap) return;
+    var go = wrap.querySelector("[data-solo-go]"), conf = wrap.querySelector("[data-solo-confirm]"), out = wrap.querySelector("[data-solo-out]");
+    function close() { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; }
+    go.addEventListener("click", function () {
+      out.textContent = "";
+      conf.innerHTML = soloConfirm(d);
+      conf.hidden = false; go.hidden = true;
+      var post = conf.querySelector("[data-solo-post]"), back = conf.querySelector("[data-solo-back]");
+      post.focus();
+      back.addEventListener("click", function () { close(); go.focus(); });
+      post.addEventListener("click", function () {
+        close(); go.disabled = true;
+        out.textContent = "Scoring #" + d.pr.number + " with Claude Sonnet…";
+        ask(box, l, api, d, q, false, false, function (err) { go.disabled = false; out.textContent = err; go.focus(); });
+      });
+    });
+  }
   /* The two tabs: a press or the arrow keys, as on the desk's own tabs. The pick lasts while the page is open. */
   function wireTabs(el, st) {
     var tabs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-tab]"));
@@ -916,6 +958,7 @@
     el.innerHTML = reviewHTML(d, st, name, stg, rv.pending ? rv.pending() : []);
     wireTabs(el, st);
     wireStart(box, el, l, api, d, q);
+    wireSolo(box, el, l, api, d, q);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
       rv.onChange = function () { if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(box, l, api, d, q, rv); } };
@@ -1243,15 +1286,17 @@
     waiting_on_fix: function () { return "Codex found a major problem, so Claude Sonnet waits for their fix commit."; },
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
     rounds_used: function () { return "Both rounds are scored for this pull request."; },
-    early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; }
+    early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; },
+    pr_moved: function () { return "Their pull request changed since you opened this. Open the learner again."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;
-     the questions show when the trainer approves. */
-  function ask(box, l, api, d, q, fresh, now) {
+     the questions show when the trainer approves. soloFail: a Sonnet-only run on another pull request; what's on
+     screen stays until it works, and soloFail says why if it doesn't. */
+  function ask(box, l, api, d, q, fresh, now, soloFail) {
     var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
-    if (qb && !fresh) qb.innerHTML = mondayHTML(d, true, "");
+    if (qb && !fresh && !soloFail) qb.innerHTML = mondayHTML(d, true, "");
     if (now && qa0) qa0.innerHTML = qualityHTML(null, "Scoring the code now…", d.qualityRound1);
-    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : ""), { method: "POST" }).then(function (res) {
+    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : "") + (soloFail ? "&codex=skip&pr=" + encodeURIComponent(d.pr.number) : ""), { method: "POST" }).then(function (res) {
       if (!box._fp || box._fp.d !== d) return;
       var qa = box.querySelector(".fp-qa"), err = "";
       if (res && res.ok && res.data && res.data.questions) {
@@ -1259,11 +1304,12 @@
         if (res.data.run) d.run = res.data.run;
         // New suggested comments sit on their files, so the block is drawn again from the panel (drafts are kept).
         if (res.data.suggested !== undefined) d.suggested = res.data.suggested;
-        if ((fresh || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
+        if ((fresh || soloFail || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
         if (qa) { qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1) + rescoreHTML(d); wireRescore(box, l, api, d, q); }
       } else {
         var e = res && res.data && res.data.error;
         err = res && res.status === 409 && HELD[e] ? HELD[e](res.data.runsAt) : e === "ai_paused" || (res && res.status === 429) ? "The AI limit is reached for now. Try again later." : "Couldn’t score it this time. Open the learner again to retry.";
+        if (soloFail) { soloFail(err); return; }
         if (fresh) {
           // A rerun that didn't work: everything on screen stays; say so beside the button.
           var re = box.querySelector("[data-fp-re]");
@@ -1286,6 +1332,6 @@
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, soloHTML: soloHTML, soloConfirm: soloConfirm, roundWord: roundWord }
   };
 })(typeof window !== "undefined" ? window : globalThis);

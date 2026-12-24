@@ -1,0 +1,53 @@
+{
+  "steps": [
+    {
+      "name": "desktop: the button and its confirm show, Codex's own button stays, Back sends nothing, no sideways scroll",
+      "ok": true
+    },
+    {
+      "name": "phone: the button and its confirm show, Codex's own button stays, Back sends nothing, no sideways scroll",
+      "ok": true
+    },
+    {
+      "name": "opening the desk twice ran nothing",
+      "ok": true,
+      "sonnet": 0,
+      "rows": 1
+    },
+    {
+      "name": "one press and confirm ran Sonnet once; the scores and the GitHub tab say Codex was skipped",
+      "ok": true,
+      "sonnet": 1
+    },
+    {
+      "name": "the run saved on #31 is unchanged in every column, beside the new one",
+      "ok": true,
+      "old": {
+        "learner_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "week": 3,
+        "head_sha": "0dd5ca1e00000000000000000000000000000000",
+        "questions": "[{\"text\":\"What happens when a claim is missing?\",\"kind\":\"client\"}]",
+        "tickets": "[]",
+        "quality": "{\"early\":true,\"problems\":[],\"scores\":[{\"metric\":\"Matches the tickets\",\"score\":7,\"why\":\"A made-up reason.\"},{\"metric\":\"Input and errors\",\"score\":5,\"why\":\"A made-up reason.\"},{\"metric\":\"Tests\",\"score\":6,\"why\":\"A made-up reason.\"},{\"metric\":\"Security and data\",\"score\":7,\"why\":\"A made-up reason.\"},{\"metric\":\"Readable\",\"score\":7,\"why\":\"A made-up reason.\"}]}",
+        "model": "claude-sonnet-5-5",
+        "created_at": 1797859800000,
+        "files": null
+      },
+      "columns": 9
+    },
+    {
+      "name": "a late press from a second screen and a reload ran nothing more",
+      "ok": true,
+      "sonnet": 1
+    },
+    {
+      "name": "nothing was written to GitHub, no other address was called, no page errors",
+      "ok": true
+    }
+  ],
+  "githubWrites": [],
+  "sonnet": 1,
+  "blocked": [],
+  "pageErrors": [],
+  "ok": true
+}

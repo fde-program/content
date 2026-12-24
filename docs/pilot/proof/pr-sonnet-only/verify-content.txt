@@ -1,0 +1,13 @@
+# verify-content on claude/sonnet-without-codex, compared with origin/main (Dec 24)
+The trainer desk has no verify-content feature file. e2e.mjs and run.json here are the browser proof of the changed page.
+These drives only check that sign-in still works. Installed Chrome, Worker stubbed, 127.0.0.1 only.
+
+serve, doctor: ok
+drive --path index.html, sign-in card shows: ok
+drive --path index.html, wrong code stays on the card: ok (the 401 in the console is the expected refusal)
+drive --path index.html --sign-in: FAIL at expect text="Synthetic Learner" (5000ms), on this branch AND on unmodified origin/main
+drive --path weeks/w01/d1.html --sign-in: FAIL at click "Sign in" (5000ms), on this branch AND on unmodified origin/main
+  On index.html the sign-in works, but the built-in step waits for a name badge that the new design replaced with an avatar.
+  The cause of the weeks/w01/d1.html failure was not looked into.
+drive --path index.html, the same sign-in as explicit steps (fill, click, skip the tour, "This week's material" shows,
+  no sign-in card, fde_identity saved with role learner): ok, blocked [], console errors []
