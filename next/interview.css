@@ -4,18 +4,18 @@
    Motion follows Emil Kowalski's rules: ease-out cubic-bezier(0.23, 1, 0.32, 1) (--ease-out), 150-220 ms,
    press 0.97, nothing grows from scale(0), CSS transitions only (they reverse mid-flight), hover only on
    fine pointers, and a plain cross-fade when the learner asks for reduced motion. */
-/* Arena: the interview's cards press at 0.97, matching buttons (shell.css:309), instead of 0.98 (practice.css:221). */
+/* Arena: the interview's cards press at 0.97, matching buttons (shell.css), instead of 0.98 (practice.css). */
 .ivp-card:active { transform: scale(0.97); }
 
 /* Lobby: two columns, weeks left and settings right, one column on a phone. The panels are the live .iv-panel
-   (practice.css:226); only the grid is new. */
+   (practice.css); only the grid is new. */
 .ivp-split { display: grid; gap: 16px; margin-top: 20px; }
 .ivp-split > .iv-panel { margin-top: 0; align-content: start; }
 @media (min-width: 760px) { .ivp-split { grid-template-columns: 1fr 1fr; } }
 .ivp-col .iv-fs { margin: 0; }
 .ivp-col legend { padding: 0; }
 
-/* Week chips: the live .chip (shell.css:375) as a multi-select. Five to a row (1-5, 6-10) when there is room;
+/* Week chips: the live .chip (shell.css) as a multi-select. Five to a row (1-5, 6-10) when there is room;
    on a narrow window the grid drops to fewer columns and adds rows, so no chip squeezes its label.
    Two changes: 44px tall for touch (live chips are 36px), and a check circle so "picked" doesn't rest on
    bold text alone. */
@@ -34,7 +34,7 @@
    the lobby already uses. Updates as weeks are picked; no motion. */
 .ivp-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
 .ivp-topics b { color: var(--text); font-weight: 650; }
-.iv-panel .ivp-topics { padding: 0; }  /* beats .iv-panel h4 + ul (practice.css:237), which indents a bulleted list */
+.iv-panel .ivp-topics { padding: 0; }  /* beats .iv-panel h4 + ul (practice.css), which indents a bulleted list */
 
 /* Switches: copied from the lesson page's "Read as one page" switch (lesson.css:339-346), which this page
    does not load. Same sizes, colors and 220 ms thumb slide. */
@@ -102,7 +102,7 @@
 .rep-scale [data-on] { color: var(--b-ink); font-weight: 650; }
 @media (max-width: 560px) { .rep-scale span:not([data-on]) { visibility: hidden; } }
 
-/* Width: the report fills the page column (up to 1240px, shell.css:90) in a few grids; each text block keeps
+/* Width: the report fills the page column (up to 1240px, shell.css) in a few grids; each text block keeps
    its own short line. */
 .rep-sec { margin-top: 32px; min-width: 0; }
 .rep-sec h3 { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
@@ -166,7 +166,6 @@
 .rep-pop[data-on] { opacity: 1; transform: none; }
 .rep-pop h5 { margin: 0 0 4px; font-size: var(--t-small); font-weight: 650; }
 .rep-pop p { margin: 0; max-width: var(--measure); }
-.rep-pop .rep-pop-h { margin-top: 8px; color: var(--text-muted); }
 
 /* "Your report": Save as PDF, Run again, Change weeks. From 1200px it is a right-hand column that stays in view
    (sticky) and folds to a thin tab; below that it floats at the bottom of the window and folds to one line.
@@ -202,7 +201,7 @@
 }
 
 /* ---------- Arena cards, question and scoring ---------- */
-/* The arena and the interview's screens use the page column's full width (practice.css:209 caps a screen at
+/* The arena and the interview's screens use the page column's full width (practice.css caps a screen at
    60rem). The system design and collaborator screens keep that cap. */
 .iv-screen:is([data-screen="arena"], [data-screen="lobby"], [data-screen="question"], [data-screen="scoring"], [data-screen="results"]) { max-width: none; }
 
@@ -291,7 +290,6 @@
 .sdr-pts ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
 .sdr-rows > li > span { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); font-size: var(--t-small); }
 .sdr-adapt { margin-bottom: 12px !important; }
-.sdr-fcard { grid-auto-rows: auto; }
 .sdr-convo { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; }
 .sdr-convo p { margin: 0; }
 .sdr-convo .sdr-a { color: var(--text-muted); }

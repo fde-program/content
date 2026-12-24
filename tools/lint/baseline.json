@@ -36,8 +36,7 @@
       "no-useless-assignment": 1
     },
     "next/practice.js": {
-      "no-useless-assignment": 6,
-      "no-unused-vars": 2
+      "no-useless-assignment": 5
     },
     "next/progress-data.js": {
       "no-useless-assignment": 1
@@ -56,12 +55,6 @@
     },
     "next/tools/lesson-lib.cjs": {
       "no-useless-escape": 2
-    },
-    "next/viz/figkit.js": {
-      "no-unused-vars": 1
-    },
-    "next/viz/rag.js": {
-      "no-unused-vars": 1
     },
     "next/viz/w3/viz-opt-b.js": {
       "no-unused-vars": 2

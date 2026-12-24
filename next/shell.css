@@ -300,7 +300,6 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 @media (max-width: 479px) {
   .topbar-in { gap: 8px; }
   .topnav a, .topnav span { padding: 0 8px; }
-  .topnav .hide-xs { display: none; }
 }
 
 .theme-toggle {
@@ -474,7 +473,6 @@ kbd {
 .page-head { padding-top: clamp(32px, 6vw, 80px); }
 .page-head h1 { font-size: var(--t-headline); line-height: 1.04; max-width: 20ch; }
 .page-sub { margin-top: 14px; max-width: 40rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.5; color: var(--text-muted); }
-.section-h { font-size: var(--t-title); line-height: 1.15; }
 
 /* Work pages (news, progress, client delivery, model key, trainer desk): a smaller title with the page's control beside it. */
 .page-head.is-work { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px; padding-top: clamp(24px, 3vw, 40px); }

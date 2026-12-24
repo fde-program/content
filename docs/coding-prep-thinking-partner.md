@@ -2,7 +2,7 @@
 
 Status: **spec + plan** (2026-08-03)
 Owner: trainer
-Surface: `content/coding-prep.html` + `backend/src/coach.js`
+Surface: `next/coding-prep.html`, with the partner in `next/practice.js` + `backend/src/coach.js`
 Research basis: `~/second-brain/projects/2463-fde/notes/coding-prep-thinking-partner-research.md`
 
 ---
@@ -97,7 +97,9 @@ chars, scratchpad ≤ 4000 chars.
 
 `index.js`: one `routeCoach(...)` dispatch line next to `routeCollab`.
 
-### 2.2 Frontend — `content/assets/js/coding-coach.js` (new) + `coding-prep.html`
+### 2.2 Frontend — the first version, on the old `coding-prep.html`
+
+That page now forwards to `next/coding-prep.html`, and the script this section planned is gone.
 
 - New "🧠 Think it through" chip on every `.cp-prob` row, next to the NeetCode chip.
   **Existing row behavior is untouched** — clicking the row still opens LeetCode and

@@ -47,7 +47,7 @@ Week W
 │     → grounded in the same research (no deprecated-API questions)
 │
 ├─ 4. WIRE shared files (serial, one pass)
-│     → index.html WEEKS[] · app.js CURRICULUM_DAYS · progress.js ORDER
+│     → next/data.js WEEKS[] · curriculum-map.js weeks · progress.js ORDER
 │
 └─ 5. DEPLOY + VERIFY
       → git push (FE) · wrangler deploy (BE)
@@ -62,7 +62,7 @@ Week W
 | Research (1) | per-day | the gating, expensive part |
 | Readings (2) | per-day | blocked on that day's research |
 | BANK questions (3) | per-concept | blocked on research, not on readings |
-| WEEKS / CURRICULUM_DAYS / progress ORDER | **serial** | 3 shared files = merge points, edit once per week |
+| WEEKS / curriculum-map weeks / progress ORDER | **serial** | 3 shared files = merge points, edit once per week |
 | SD scenarios | done | backend, domain-based, not weekly |
 
 The research gate is what makes fan-out safe. Without it, parallel authoring just
@@ -117,7 +117,7 @@ reference. Retrofit covers the other 7 Week-1 pages.
 
 ## Curriculum tech-gap review
 
-Confirming the curriculum as it stands in `index.html` `WEEKS[]`, and flagging
+Confirming the curriculum as it stands in `next/data.js` `WEEKS[]`, and flagging
 related/current tech that looks missing. **Correct me where my read is wrong.**
 
 | Week | Topic (as written) | Likely-missing / currency flags |
@@ -155,14 +155,13 @@ generic/older defaults a model reaches for first.
 Each week appends to three files. Keep these edits in one commit per week to keep
 merges clean:
 
-1. `index.html` → `window.WEEKS[]` — day entries (`t`, `s`, `href` or `parts[]`,
-   `fde:true` on the FDE-situation day, `star:true` on the milestone day).
-2. `assets/gauntlet/js/app.js` → `CURRICULUM_DAYS` — interview focus options
-   (`{v:"wWWdN", t:"Week W · Day N"}`), in cumulative order.
+1. `next/data.js` → `window.WEEKS[]` — day entries (`t`, `s`, `star:true` on the
+   milestone day). The curriculum page, search, Ask and the AI interview's week
+   picker read it.
+2. `assets/js/curriculum-map.js` → `weeks` — the same entries plus each day's
+   `href`. `docs/workflows/build-lesson-crumbs.js` and the tests read it.
 3. `assets/js/progress.js` → `ORDER` — day ids in sequence (drives
    Start/Resume/✓ backfill).
-
-Cache-buster: bump `?v=` in `gauntlet.html` on any gauntlet asset change.
 
 ---
 
@@ -259,7 +258,7 @@ Phase 2 — AUTHOR (parallel, each gated on its own research)
         └─ GATE D (question critic) repass loop
 
 Phase 3 — WIRE shared single-files (SERIAL, one pass, all weeks in order)
-   index.html WEEKS[] · app.js CURRICULUM_DAYS · progress.js ORDER ·
+   next/data.js WEEKS[] · curriculum-map.js weeks · progress.js ORDER ·
    backend/src/index.js CONCEPTS (new concept-ids) + BANK (Phase-2b questions)
    → these are single files; parallel edits collide, so one serial pass appends
      W2..W8 in sequence.
@@ -271,7 +270,7 @@ Phase 4 — GATE E (integration) + final report → DEPLOY (conditional)
 ```
 
 Parallel-safe (own file each): research artifacts, reading pages.
-Serial (single shared file): WEEKS[], CURRICULUM_DAYS, progress ORDER, backend BANK.
+Serial (single shared file): WEEKS[], curriculum-map weeks, progress ORDER, backend BANK.
 
 ### Repass loop (every gate)
 

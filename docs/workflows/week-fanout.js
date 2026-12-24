@@ -19,7 +19,7 @@
 //
 // The workflow does research -> reconcile -> readings + questions (gated, 3-pass
 // repass). It returns structured data; the ORCHESTRATOR does the serial wiring
-// (index WEEKS, CURRICULUM_DAYS, progress ORDER, backend CONCEPTS+BANK) and the
+// (next/data.js WEEKS, curriculum-map.js weeks, progress ORDER, backend CONCEPTS+BANK) and the
 // Gate E integration check + conditional deploy.
 
 export const meta = {
