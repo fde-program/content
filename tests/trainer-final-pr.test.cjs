@@ -614,7 +614,7 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
 });
 
-// Charles, Dec 24: any pull request into main with a Codex review in the last 24 hours counts as the final review.
+// Charles, Dec 24: one final Codex review a week, whichever branch the pull request into main came from.
 test('AC-FPR-MOVE: work moved to a new pull request: Codex’s review on the old one shows as the final one, and one press scores this one', async () => {
   const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
   const from = (over) => Object.assign(cx(), { fromPr: 4, reviewedAt: '2026-12-16T15:30:00Z', onEarlierCommit: true }, over || {});

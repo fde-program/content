@@ -19,7 +19,8 @@ const { chromium } = await import(process.env.PLAYWRIGHT ? pathToFileURL(process
 const LEARNER = "a".repeat(32), TRAINER = "c".repeat(32), CODE = "SYNTHETIC-TRAINER", LCODE = "SYNTHETIC-LEARNER";
 const FORK = "fde-program/AA-fde-pc-insurance-modernization", NEW = "58".repeat(20), OLD = "0dd5ca1e".padEnd(40, "0");
 // This week is the learner's Week 3. #31 opened and scored Monday morning, then reviewed by Codex; the same work
-// opened again as #58 an hour later. #59 is ordinary work into dev.
+// opened again as #58 an hour later. #59 is ordinary work into dev, and #60 the same week's
+// work moved once more, to a third branch into main.
 const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date()), mon = new Date(day + "T12:00:00Z");
 mon.setUTCDate(mon.getUTCDate() - ((mon.getUTCDay() + 6) % 7));
 const monday = mon.toISOString().slice(0, 10), at = (h) => `${monday}T${h}:00Z`;
@@ -50,8 +51,9 @@ async function outside(req) {
   if (u.host === "api.github.com") {
     if (req.method !== "GET") { out.githubWrites.push(req.method + " " + p); return new Response("{}", { status: 500 }); }
     const r = p.replace(`/repos/${FORK}`, "");
-    if (r === "/pulls") return Response.json([pull(58, "dev", NEW, "open", at("15:00")), pull(31, "week3-to-main", OLD, "closed", at("13:00")), { ...pull(59, "feat", "59".repeat(20), "open", at("15:10")), title: "Claim notes", base: { ref: "dev", repo } }]);
+    if (r === "/pulls") return Response.json([pull(58, "dev", NEW, "open", at("15:00")), pull(31, "week3-to-main", OLD, "closed", at("13:00")), { ...pull(59, "feat", "59".repeat(20), "open", at("15:10")), title: "Claim notes", base: { ref: "dev", repo } }, pull(60, "week3-again", "60".repeat(20), "open", at("15:20"))]);
     if (r === "/pulls/59") return Response.json({ ...pull(59, "feat", "59".repeat(20), "open", at("15:10")), base: { ref: "dev", repo } });
+    if (r === "/pulls/60") return Response.json(pull(60, "week3-again", "60".repeat(20), "open", at("15:20")));
     if (r === "/pulls/58") return Response.json(pull(58, "dev", NEW, "open", at("15:00")));
     if (r === "/pulls/31/reviews") return Response.json([{ id: 700, user: codex, state: "COMMENTED", commit_id: OLD, submitted_at: at("14:00"), body: "Suggestions." }]);
     if (r === "/pulls/31/reviews/700/comments") return Response.json([{ path: "src/agent/answer.py", line: 10, body: "![P1 Badge](https://img.shields.io/badge/P1-orange) An empty search still answers." }]);
@@ -184,16 +186,17 @@ try {
     }
     const tour = p.getByRole("button", { name: "Skip the tour" });
     await tour.click({ timeout: 2500 }).catch(() => {}); // only some pages have one
-    await p.getByText(/Final review used on .*: Codex reviewed #31, and it counts for this one\./).waitFor();
+    await p.getByText(/Final review used on .*: Codex reviewed #31, and it counts for this one\./).first().waitFor();
+    assert.equal(await p.getByText(/Codex reviewed #31, and it counts for this one\./).count(), 2); // #58 and #60
     assert.deepEqual(await p.locator("#pg-codex-list button").allInnerTexts(), ["Ask Codex"]);
     assert.equal(await fits(p), true);
     await p.locator("#pg-codex").scrollIntoViewIfNeeded();
     await p.screenshot({ path: path.join(HERE, `learner-${name}.png`) });
     if (ph) continue;
-    const press = () => p.evaluate(async (u) => { const r = await fetch(u, { method: "POST", headers: { authorization: "Bearer " + localStorage.getItem("fde_session"), "content-type": "application/json" }, body: '{"pr":58}' }); return [r.status, (await r.json()).error]; }, "https://fde-backend.jestercharles.workers.dev/me/codex-review");
-    assert.deepEqual(await Promise.all([press(), press()]), [[429, "final_used"], [429, "final_used"]]);
+    const press = (n) => p.evaluate(async ([u, n]) => { const r = await fetch(u, { method: "POST", headers: { authorization: "Bearer " + localStorage.getItem("fde_session"), "content-type": "application/json" }, body: JSON.stringify({ pr: n }) }); return [r.status, (await r.json()).error]; }, ["https://fde-backend.jestercharles.workers.dev/me/codex-review", n]);
+    assert.deepEqual(await Promise.all([press(58), press(58), press(60)]), Array(3).fill([429, "final_used"]));
   }
-  step("learner page, both widths: #58 has no Final review button and names #31; two presses sent anyway are refused and post nothing");
+  step("learner page, both widths: #58 and #60, a second move, have no Final review button and name #31; three presses sent anyway are refused and post nothing");
   assert.deepEqual([out.githubWrites, out.blocked, out.pageErrors], [[], [], []]);
   step("nothing was written to GitHub, no other address was called, no page errors");
   out.ok = true;

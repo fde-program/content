@@ -41,7 +41,7 @@
       "sonnet": 1
     },
     {
-      "name": "learner page, both widths: #58 has no Final review button and names #31; two presses sent anyway are refused and post nothing",
+      "name": "learner page, both widths: #58 and #60, a second move, have no Final review button and name #31; three presses sent anyway are refused and post nothing",
       "ok": true
     },
     {

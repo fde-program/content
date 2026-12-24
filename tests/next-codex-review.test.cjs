@@ -112,6 +112,10 @@ test("AC-CXR-UI-MOVED: a pull request the work moved to has no button and names 
   assert.equal(doc.querySelectorAll("#pg-codex-list button").length, 0);
   assert.match(doc.getElementById("pg-codex-list").textContent, /Final review used on Dec 16: Codex reviewed #4, and it counts for this one\./);
   assert.equal(doc.getElementById("pg-codex-state").textContent, "Used today", "no final review left to offer");
+  // Asked on another branch, and Codex hasn't answered yet: still used, and the page names that one.
+  const asked = await render({ status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: true, final: { pr: 4, at: "2026-12-16T15:00:00Z" }, pulls: [PR(7, { base: "main", head: "week-again", final: true })] } });
+  assert.equal(asked.doc.querySelectorAll("#pg-codex-list button").length, 0);
+  assert.deepEqual(asked.doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Final: week-again into main", "This week's final review was asked for on #4 on Dec 16."]);
   // A page opened before the review finished: the press is refused, and says why.
   const old = { status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, pulls: [PR(7, { base: "main", head: "dev", final: true })] } };
   const late = await render(old, () => ({ status: 429, body: { ok: false, error: "final_used", counted } }));

@@ -1,10 +1,11 @@
 /* codex-review.js: the "Code review" block on Your progress (next/progress.html #pg-codex). It follows the D draft's
    Code review block (site-redesign-d/d/learner-progress-draft.html: ld-blk, wl-top with a wst state pill).
-   Charles, Dec 9: a Codex review button, one a day per learner, and on Friday a second one on the dev-to-main PR.
+   Charles, Dec 9: a Codex review button, one a day per learner, and a final one a week on a PR into main.
    GET /me/codex-review (fde-backend draft PR 73) lists the open PRs in the learner's own fork and what's used; the
    button sends POST /me/codex-review {pr}. The backend posts the request on the PR; Codex answers there, so this
-   block only links to the PR. A finished review on another PR into main counts as the final one for a new PR the
-   work moved to (p.counted, Charles, Dec 24), so that PR gets no button and says which review counts. Hidden when the backend has no route yet, no review token, or no linked fork.
+   block only links to the PR. One final review a week, whichever branch the PR into main comes from
+   (Charles, Dec 24): a PR the work moved to gets no button and names the PR that used it (p.counted once Codex has
+   reviewed that one, s.final when it was only asked). Hidden when the backend has no route yet, no review token, or no linked fork.
    Everything is built with text nodes. */
 (function (root) {
   "use strict";
@@ -55,9 +56,15 @@
   }
   // Which button a PR row gets: null when that kind is used.
   function canAsk(s, p) { return p.counted ? false : p.final ? !s.finalUsed : !s.usedToday; }
-  function rowNote(p) { return p.final ? "Final: dev into main" : "Into " + (p.base || "dev"); }
+  function rowNote(p) { return p.final ? "Final: " + (p.head || "dev") + " into main" : "Into " + (p.base || "dev"); }
+  function onDay(at) {
+    var t = new Date(at);
+    return !at || isNaN(t) ? "" : " on " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+  }
+  // Asked on another PR this week, with no finished review to name yet.
+  function usedNote(f) { return "This week's final review was asked for on #" + f.pr + onDay(f.at) + "."; }
   function countedNote(p) {
-    var t = new Date(p.counted.at), on = isNaN(t) ? "" : " on " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+    var on = onDay(p.counted.at);
     return p.counted.pr === p.number ? "Final review done" + on + "." : "Final review used" + on + ": Codex reviewed #" + p.counted.pr + ", and it counts for this one.";
   }
   function link(url, text) {
@@ -76,6 +83,7 @@
       t.appendChild(link(p.url, "#" + p.number + " " + (p.title || "")));
       t.appendChild(el("span", "muted cx-b", rowNote(p)));
       if (p.counted) t.appendChild(el("span", "muted cx-b", countedNote(p)));
+      else if (p.final && s.finalUsed && s.final && s.final.pr && s.final.pr !== p.number) t.appendChild(el("span", "muted cx-b", usedNote(s.final)));
       li.appendChild(t);
       var done = (p.final ? s.final : s.today);
       if (done && done.pr === p.number) li.appendChild(el("span", "wst", done.byTrainer ? "Asked by your trainer" : "Asked"));
@@ -117,6 +125,7 @@
     var msg;
     if (r && r.body && r.body.ok) msg = "Asked. Codex comments on pull request #" + pr + " in about 4 minutes.";
     else if (r && r.body && r.body.error === "final_used" && r.body.counted) msg = countedNote({ number: pr, counted: r.body.counted });
+    else if (r && r.body && r.body.error === "final_used" && r.body.final && r.body.final.pr && r.body.final.pr !== pr) msg = usedNote(r.body.final);
     else msg = (r && r.body && FAIL[r.body.error]) || "That didn't go through. Try again in a minute.";
     if (s && !s.reason) draw(box, s, msg); else D.getElementById("pg-codex-note").textContent = msg;
     if (live) live.textContent = msg;
@@ -132,7 +141,7 @@
     load(box);
   }
 
-  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, countedNote: countedNote, REASON: REASON, FAIL: FAIL, GH: GH } };
+  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, countedNote: countedNote, usedNote: usedNote, REASON: REASON, FAIL: FAIL, GH: GH } };
   if (D && D.getElementById && D.getElementById("pg-codex")) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
   }

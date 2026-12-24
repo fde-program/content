@@ -834,7 +834,7 @@
      default) starts the scoring run now too: round 1 of 2, before any Codex fixes. */
   var CX_FAIL = {
     final_used: function (n) { return n + " already used this week’s final review."; },
-    not_final_pr: function () { return "That isn’t their pull request from dev into main."; },
+    not_final_pr: function () { return "That isn’t their pull request into main."; },
     pr_not_open: function () { return "That pull request isn’t open anymore."; },
     review_not_configured: function () { return "The review token isn’t set up, so nothing was sent."; },
     token_refused: function () { return "GitHub refused the review token, so nothing was sent."; },
@@ -894,8 +894,8 @@
       });
     });
   }
-  /* Score work that moved to another pull request (Charles, Dec 24: a Codex review on any PR into main in the last
-     24 hours counts as the final one). Shown when the backend says every run this week was on another pull request
+  /* Score work that moved to another pull request (Charles, Dec 24: one final Codex review a week, whichever
+     branch it was on). Shown when the backend says every run this week was on another pull request
      and Codex's review is done (run.canScoreMoved). One press and a confirm; it uses the week's second round. */
   function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
   function movedHTML(d) {
