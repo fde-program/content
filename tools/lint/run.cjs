@@ -2,32 +2,20 @@
 /* Lints next/ with ESLint, Stylelint and HTML-validate, and compares each file's count per rule with baseline.json.
      node tools/lint/run.cjs            check
      node tools/lint/run.cjs --all      also print the problems the baseline allows
-     node tools/lint/run.cjs --lower    write lower counts to baseline.json; refuses to raise one
-   The pinned packages install into a cache folder outside the repo, because
-   tests/test_week7_week8_archify_visuals.py fails on any node_modules here. */
-const crypto = require("node:crypto");
+     node tools/lint/run.cjs --lower    write lower counts to baseline.json; refuses to raise one */
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const { compareCounts } = require("../design-tokens.cjs");
+const { install } = require("./packages.cjs");
 
 const HERE = __dirname;
 const ROOT = path.join(HERE, "..", "..");
 const BASELINE = path.join(HERE, "baseline.json");
 const has = (flag) => process.argv.includes(flag);
 
-const key = crypto.createHash("sha256").update(fs.readFileSync(path.join(HERE, "package-lock.json"))).digest("hex").slice(0, 16);
-const cache = path.join(process.env.FDE_LINT_CACHE || path.join(os.homedir(), ".cache", "fde-content-lint"), key);
-const installed = path.join(cache, "installed");
-if (!fs.existsSync(installed)) {
-  fs.mkdirSync(cache, { recursive: true });
-  for (const f of ["package.json", "package-lock.json"]) fs.copyFileSync(path.join(HERE, f), path.join(cache, f));
-  const npm = spawnSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: cache, stdio: "inherit" });
-  if (npm.status !== 0) process.exit(npm.status || 1);
-  fs.writeFileSync(installed, "");
-}
-
+const cache = install();
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "fde-lint-"));
 process.on("exit", () => fs.rmSync(work, { recursive: true, force: true }));
 

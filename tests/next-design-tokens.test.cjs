@@ -45,6 +45,15 @@ test("AC-TOKENS-3: a new file starts at zero and a new page can't load the old s
   assert.deepEqual(compare(now, base), { raised: ["next/b.css: radius 0 -> 1", "new.html: loads assets/css/style.css"], lowered: ["next/a.css: color 2 -> 1"] });
 });
 
+test("AC-TOKENS-4: a comment mark inside a string, a regular expression or an attribute hides nothing", () => {
+  const forkLink = 't = t.replace(/^[a-z]+:\\/*/i, "").replace(/^(www\\.)?github\\.com\\//i, "");';
+  assert.deepEqual(kinds("next/new.js", `${forkLink}\nvar c = "#ff0000"; /* "#00ff00" */`), ["color"]);
+  assert.deepEqual(kinds("next/new.js", 'var all = "image/*";\nvar c = "#ff0000"; // "#00ff00"\nvar end = "*/";'), ["color"]);
+  assert.deepEqual(kinds("next/new.html", '<input accept="image/*"><script>var c = "#ff0000"; /* "#00ff00" */</script><!-- #0000ff --><input accept="*/*">'), ["color"]);
+  assert.deepEqual(kinds("next/new.js", 'import x from "./x.js";\n// "#00ff00"\nexport default "#ff0000";'), ["color"]);
+  assert.throws(() => kinds("next/new.js", "var = ;"), /next\/new\.js can't be read/);
+});
+
 test("AC-BASELINE-1: a pull request can't raise a baseline to get green", () => {
   const lint = RAISED["tools/lint/baseline.json"], known = RAISED["tests/known_failures.txt"];
   const base = JSON.stringify({ eslint: { "next/a.js": { "no-undef": 1 } } });
