@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
 
@@ -42,11 +43,28 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup", "/design/resume"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
   for (const f of ["practice.js", "news.js", "news-data.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
+});
+
+test("live.js sends every path that a page script posts through it", async () => {
+  const next = path.join(__dirname, "..", "next");
+  const callers = fs.readdirSync(next).filter((f) => f.endsWith(".js") && f !== "live.js" && read(f).includes("FDE_LIVE"));
+  const posts = callers.flatMap((f) => [...read(f).matchAll(/\.post\(\s*([^\s,)]+)/g)].map((m) => ({ file: f, argument: m[1] })));
+  assert.ok(posts.length > 0, "found the scripts that post through live.js");
+  const unreadable = posts.filter((p) => !/^"\/[^"]+"$/.test(p.argument));
+  assert.deepEqual(unreadable, [], "each path is written out in its call, so this test can read it");
+
+  const window = { FDE_RUN_URL: "https://program.test" }, sent = [];
+  const fetch = async (url) => { sent.push(url); return { ok: true, status: 200, headers: new Headers({ "content-type": "application/json" }), json: async () => ({}) }; };
+  vm.runInNewContext(read("live.js"), { window, fetch });
+  const refused = new Set();
+  for (const { file, argument } of posts) await window.FDE_LIVE.post(JSON.parse(argument), {}).catch(() => refused.add(file + " " + argument));
+  assert.deepEqual([...refused], []);
+  assert.deepEqual(sent, posts.map((p) => "https://program.test" + JSON.parse(p.argument)));
 });
 
 test("the survey sends the current survey's record through live.js, with no preview banner left", () => {
