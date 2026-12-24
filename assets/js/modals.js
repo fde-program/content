@@ -1,5 +1,3 @@
-/* modals.js — generic accessible modal opener. Any element with
-   data-modal="<id>" opens that overlay; close via .modal-close, backdrop, or Esc. */
 (function () {
   const returnFocus = new WeakMap();
   const focusableSelector = [

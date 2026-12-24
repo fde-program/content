@@ -1,6 +1,3 @@
-/* lesson.js — paged stepper for a reading. Replaces scroll-driven build with
-   Prev/Next + dots + arrow keys. The diagram builds in sync; the whole lesson
-   lives in ~one viewport (minimal page scroll). */
 (function () {
   function init() {
     const steps = Array.from(document.querySelectorAll(".lstep"));
@@ -39,7 +36,7 @@
     });
     document.addEventListener("keydown", (e) => {
       if (e.target.matches("input, textarea")) return;
-      if (document.querySelector(".modal-overlay:not([hidden])")) return; // modal owns keys
+      if (document.querySelector(".modal-overlay:not([hidden])")) return;
       if (e.key === "ArrowRight") go(cur + 1);
       else if (e.key === "ArrowLeft") go(cur - 1);
     });

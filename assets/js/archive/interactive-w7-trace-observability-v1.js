@@ -1,5 +1,3 @@
-/* Week 7 Day 4: synthetic trace inspection and token-cost burn practice.
-   Local fixture only. No network, storage, credentials, telemetry, or payload capture. */
 (function (root, factory) {
   "use strict";
   const api = factory();

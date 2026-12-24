@@ -1,4 +1,3 @@
-/* Shared Core-30 renderer for source-aligned Week 7 and Week 8 lessons. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

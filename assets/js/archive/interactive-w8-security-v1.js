@@ -1,4 +1,3 @@
-/* Week 8 security practice — deterministic, local-only lethal-trifecta auditor. */
 (function (factory) {
   "use strict";
   const api = factory();
