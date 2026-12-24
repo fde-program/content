@@ -1,6 +1,6 @@
 "use strict";
-/* Lints next/ with ESLint, Stylelint and HTML-validate, and the whole site with one-owner.cjs. Each file's count per
-   rule may not pass its baseline file.
+/* Lints next/ with ESLint, Stylelint and HTML-validate, assets/js with ESLint, and the whole site with one-owner.cjs.
+   Each file's count per rule may not pass its baseline file.
      node tools/lint/run.cjs                              check
      node tools/lint/run.cjs --all                        also print the problems the baselines allow
      node tools/lint/run.cjs --lower                      write lower counts; refuses to raise one
@@ -30,7 +30,7 @@ process.on("exit", () => fs.rmSync(work, { recursive: true, force: true }));
 const problem = (file, rule, line, text) => ({ file: path.relative(ROOT, file).split(path.sep).join("/"), rule: rule || "parse-error", line, text });
 const LINTERS = {
   eslint: {
-    args: ["eslint/bin/eslint.js", "--config", "tools/lint/eslint.config.cjs", "--format", "json", "next"],
+    args: ["eslint/bin/eslint.js", "--config", "tools/lint/eslint.config.cjs", "--format", "json", "next", "assets/js"],
     read: (d) => d.flatMap((f) => f.messages.map((m) => problem(f.filePath, m.ruleId, m.line, m.message))),
   },
   stylelint: {

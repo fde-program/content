@@ -83,7 +83,7 @@ test("the guard lets a new rule record today's copies once, and refuses every wa
   fs.rmSync(path.join(site, BASELINE));
   put("tools/lint/baseline.json", "{}");
   put("next/old.js", COPY);
-  put("next/plain.js", "window.a = 1;\n");
+  for (const folder of ["next", "assets/js"]) put(`${folder}/plain.js`, "window.a = 1;\n");
   put("next/a.css", ".a { color: var(--text); }\n");
   put("next/a.html", '<!DOCTYPE html>\n<html lang="en">\n<head><title>A</title></head>\n<body></body>\n</html>\n');
   run("git", "init", "-q");

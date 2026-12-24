@@ -1,5 +1,38 @@
 {
   "eslint": {
+    "assets/js/auth.js": {
+      "no-useless-assignment": 1
+    },
+    "assets/js/capstone-lesson.js": {
+      "no-unused-vars": 1
+    },
+    "assets/js/cloud-path.js": {
+      "no-useless-assignment": 2
+    },
+    "assets/js/coding-coach.js": {
+      "no-useless-assignment": 1
+    },
+    "assets/js/interactive-agents.js": {
+      "no-self-assign": 1
+    },
+    "assets/js/interactive.js": {
+      "no-unused-vars": 4
+    },
+    "assets/js/privacy-notice.js": {
+      "no-useless-assignment": 1
+    },
+    "assets/js/reading-coach.js": {
+      "no-useless-assignment": 1
+    },
+    "assets/js/survey.js": {
+      "no-unused-vars": 1
+    },
+    "assets/js/trainer-desk.js": {
+      "no-unused-vars": 1
+    },
+    "assets/js/trainer-final-pr.js": {
+      "no-useless-escape": 1
+    },
     "next/ai-ring.js": {
       "no-useless-assignment": 1
     },

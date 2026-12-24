@@ -13,7 +13,7 @@ const rules = {
 module.exports = [
   { ignores: ["next/vendor/**"] },
   // Some browser scripts also export to Node, so the tests can load them.
-  { files: ["next/**/*.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser, module: "readonly", require: "readonly" } }, rules },
+  { files: ["next/**/*.js", "assets/js/**/*.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser, module: "readonly", require: "readonly" } }, rules },
   { files: ["next/board/**/*.js", "next/window3d.js"], languageOptions: { sourceType: "module" } },
   { files: ["next/**/*.cjs"], languageOptions: { sourceType: "commonjs", globals: globals.node }, rules },
 ];
