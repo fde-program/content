@@ -1,4 +1,4 @@
-/* w04d1-flow.js: Week 4 Day 1’s flow on the made-up practice client, Bramblewick Press. */
+/* Bramblewick Press is a made-up practice client. */
 export default {
  "id": "w04d1-flow",
  "title": "Day 1: code routes, the model reads",

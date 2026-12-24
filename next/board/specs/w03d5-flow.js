@@ -1,4 +1,4 @@
-/* w03d5-flow.js: Week 3 Day 5’s flow on the made-up practice client, Lakeside County Permit Office (from the approved draft v18). */
+/* Lakeside County Permit Office is a made-up practice client. */
 export default {
  "id": "w03d5-flow",
  "title": "Day 5: proof it works",

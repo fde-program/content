@@ -1,4 +1,4 @@
-/* w04d5-flow.js: Week 4 Day 5’s flow on the made-up practice client, Bramblewick Press. */
+/* Bramblewick Press is a made-up practice client. */
 export default {
  "id": "w04d5-flow",
  "title": "Day 5: proof and a defense",

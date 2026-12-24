@@ -1,13 +1,4 @@
-/* W1 D4: Harden the input and its cost / Harden every untrusted output.
-   Lesson files used: /home/user/content/weeks/w01/d4.html (Harden the input and its cost: prefix caching, the
-     ~1.25x cache-write premium, spend attribution per feature, user and run; Guardrails 1 to 4: schema validation,
-     bounded retry on invalid, grounding, safe fallback; refusal handling; the AWS Bedrock Guardrails and GCP Model
-     Armor provider blocks and their practice questions). d4a.html and d4b.html are redirects to d4.html.
-   Research used: /home/user/content/docs/research/w01/d4-provider-paths.md and
-     /home/user/content/docs/research/w01/w01-currency-2026-10-27.md (cache write 1.25x, reads per model; research
-     verified 2026-10-27). Checked 2026-12-02. flow3d spec format (engine/README.md).
-   No prices or rates are on the board: amounts stay in words. All ms and attempt counts beyond the lesson's are
-   illustrative. Primary path AWS (Bedrock Guardrails); the GCP path (Model Armor) is named in runs text. */
+/* No prices or rates: amounts stay in words. ms values, and attempt counts beyond the lesson's, are illustrative. */
 const call = (extra = {}) => [
   { pass: "assemble", note: "prefix + context", log: "Assemble the prompt: stable prefix first, then only the context this request needs", ...extra },
   { go: "assemble>cache" },
