@@ -614,31 +614,35 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
 });
 
-// Charles, Dec 24: "have the option to just review it with sonnet to bypass the codex step if they are just shifting pr branches mostly".
-test('AC-FPR-SOLO: when the scores are from another pull request, one press and a confirm score this one with Sonnet only', async () => {
+// Charles, Dec 24: any pull request into main with a Codex review in the last 24 hours counts as the final review.
+test('AC-FPR-MOVE: work moved to a new pull request: Codex’s review on the old one shows as the final one, and one press scores this one', async () => {
   const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
-  const moved = (over) => panel(Object.assign({ codex: { status: 'not_reviewed' }, quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
-    run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, sonnetOnly: true } }, over || {}));
+  const from = (over) => Object.assign(cx(), { fromPr: 4, reviewedAt: '2026-12-23T19:09:00Z', onEarlierCommit: true }, over || {});
+  const moved = (over) => panel(Object.assign({ codex: from(), quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
+    run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, moved: true, canScoreMoved: true } }, over || {}));
   const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
-  // On the GitHub tab, under Codex and its own start button, in the desk's outline button.
+  // Which pull request Codex reviewed, when, and that later commits weren't reviewed.
+  assert.match(T.codexHTML(from(), null), /<p class="dk-muted">Reviewed on #4, [^<]*Dec 23[^<]*\. It counts as this week’s final review\. Codex hasn’t reviewed the commits after it\.<\/p>/);
+  assert.doesNotMatch(T.codexHTML(from({ onEarlierCommit: false }), null), /commits after it/);
+  assert.doesNotMatch(T.codexHTML(cx(), null), /Reviewed on #/);
+  // On the GitHub tab, under Codex, in the desk's outline button.
   const h = gh(moved());
   assert.match(h, /<p class="round">Round 2 of 2: a different pull request, not scored yet\.<\/p>/);
-  assert.match(h, /data-cxs hidden>[^]*<div class="cxs" data-solo><p class="dk-muted">This week’s scores are from an earlier pull request\.<\/p><button type="button" class="btn btn-outline btn-sm" data-solo-go>Score with Sonnet only<\/button><div class="conf" data-solo-confirm hidden><\/div>[^]*<label class="vh" for="fp-rv-body">/);
-  // Only when the backend offers it: not on an older backend, the same pull request, no runs left, or a PR into dev.
-  assert.doesNotMatch(gh(panel()), /data-solo/);
-  assert.equal(T.soloHTML(moved({ run: { round: 2, open: false, waitingOn: 'changes_requested' } })), '');
-  assert.equal(T.soloHTML(moved({ run: { round: 2, open: false, waitingOn: 'rounds_used', sonnetOnly: false } })), '');
-  assert.equal(T.soloHTML(moved({ view: 'dev', devPr: { number: 3 } })), '');
-  // The confirm says what is skipped, what it uses and what is kept; with a Codex review there, nothing is skipped.
-  assert.match(T.soloConfirm(moved()), /^<p>Score #7 without Codex\? Claude Sonnet reviews the code on its own\. This uses round 2 of 2 for the week\. The earlier scores are kept\.<\/p>/);
-  assert.match(T.soloConfirm(moved({ codex: cx() })), /^<p>Score #7 now\? Claude Sonnet uses the findings Codex already left and doesn’t wait for fixes\./);
-  assert.match(T.soloHTML(moved({ codex: cx() })), />Score with Sonnet now</);
-  // After the run, both the scores and the GitHub tab say Codex was skipped.
-  const done = moved({ quality: { codexSkipped: true, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, sonnetOnly: false } });
-  assert.match(T.qualityHTML(done.quality, ''), /<p class="dk-muted">Scored by Claude Sonnet only\. Codex was skipped\.<\/p>/);
-  assert.doesNotMatch(T.qualityHTML(done.quality, ''), /Scored early/);
-  assert.match(gh(done), /<p class="round">Round 2 of 2: scored by Claude Sonnet only\. Codex was skipped\.<\/p>/);
-  assert.doesNotMatch(gh(done), /data-solo/);
+  assert.match(h, /data-cxs hidden>[^]*<div class="cxs" data-moved><p class="dk-muted">This week’s scores are from an earlier pull request\.<\/p><button type="button" class="btn btn-outline btn-sm" data-moved-go>Score with Sonnet<\/button><div class="conf" data-moved-confirm hidden><\/div>[^]*<label class="vh" for="fp-rv-body">/);
+  // Only when the backend offers it. With no review that counts, the tab says what scoring waits for.
+  assert.doesNotMatch(gh(panel()), /data-moved/);
+  const none = moved({ codex: { status: 'not_reviewed' }, run: { round: 2, open: false, waitingOn: 'changes_requested', moved: true, canScoreMoved: false } });
+  assert.doesNotMatch(gh(none), /data-moved/);
+  assert.match(gh(none), /<p class="round">Round 2 of 2: a different pull request\. Scoring waits for Codex’s review\.<\/p>/);
+  assert.equal(T.movedHTML(moved({ run: { round: 2, open: false, waitingOn: 'rounds_used', canScoreMoved: false } })), '');
+  assert.equal(T.movedHTML(moved({ view: 'dev', devPr: { number: 3 } })), '');
+  assert.match(T.movedConfirm(moved()), /^<p>Score #7 now\? Claude Sonnet uses Codex’s review on #4 and doesn’t wait for more fixes\. This uses round 2 of 2 for the week\. The earlier scores are kept\.<\/p>/);
+  assert.match(T.movedConfirm(moved({ codex: cx() })), /uses Codex’s review and doesn’t wait/);
+  // After the run, the scores and the GitHub tab name the review they used.
+  const done = moved({ quality: { codexPr: 4, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, moved: false, canScoreMoved: false } });
+  assert.match(T.qualityHTML(done.quality, ''), /<p class="dk-muted">Scored with Codex’s review on #4\.<\/p>/);
+  assert.match(gh(done), /<p class="round">Round 2 of 2: final PR\. Codex findings are from #4\.<\/p>/);
+  assert.doesNotMatch(gh(done), /data-moved/);
 
   // One POST that names the pull request; a failure leaves the scores and questions alone and says why.
   const calls = [], said = [], q = { innerHTML: 'old questions' }, qa = { innerHTML: 'old scores' };
@@ -648,7 +652,7 @@ test('AC-FPR-SOLO: when the scores are from another pull request, one press and 
   const api = (p, o) => { calls.push([p, o.method]); return Promise.resolve(answer); };
   const go = () => { T.ask(box, { id: 'abc' }, api, d, '?id=abc&week=', false, false, (e) => said.push(e)); return new Promise((r) => setTimeout(r, 0)); };
   await go();
-  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&codex=skip&pr=7', 'POST']]);
+  assert.deepEqual(calls, [['/trainer/learner/final-pr/questions?id=abc&week=1&moved=1&pr=7', 'POST']]);
   assert.deepEqual(said, ['Their pull request changed since you opened this. Open the learner again.']);
   assert.deepEqual([q.innerHTML, qa.innerHTML, box.mounted], ['old questions', 'old scores', 0]);
   answer = { ok: true, status: 200, data: { questions: { items: [] }, quality: done.quality, run: done.run } };

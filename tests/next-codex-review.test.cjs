@@ -104,3 +104,18 @@ test("AC-CXR-UI-TR: a final review the trainer started reads 'Asked by your trai
   assert.deepEqual(tags, ["Asked by your trainer"]);
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => b.textContent), ["Ask Codex"], "no final button left");
 });
+
+test("AC-CXR-UI-MOVED: a pull request the work moved to has no button and names the review that counts (Charles, Dec 24)", async () => {
+  const counted = { pr: 4, at: "2026-12-23T19:09:00Z", url: "https://github.com/" + FORK + "/pull/4" };
+  const s = { status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, pulls: [PR(3), PR(7, { base: "main", head: "dev", final: true, counted })] } };
+  const { doc } = await render(s);
+  assert.equal(doc.querySelectorAll("#pg-codex-list button").length, 0);
+  assert.match(doc.getElementById("pg-codex-list").textContent, /Final review used on Dec 23: Codex reviewed #4, and it counts for this one\./);
+  assert.equal(doc.getElementById("pg-codex-state").textContent, "Used today", "no final review left to offer");
+  // A page opened before the review finished: the press is refused, and says why.
+  const old = { status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, pulls: [PR(7, { base: "main", head: "dev", final: true })] } };
+  const late = await render(old, () => ({ status: 429, body: { ok: false, error: "final_used", counted } }));
+  late.doc.querySelector('#pg-codex-list button[data-pr="7"]').click();
+  await settle();
+  assert.match(late.doc.getElementById("pg-codex-note").textContent, /^Final review used on Dec 23: Codex reviewed #4/);
+});

@@ -3,7 +3,8 @@
    Charles, Dec 9: a Codex review button, one a day per learner, and on Friday a second one on the dev-to-main PR.
    GET /me/codex-review (fde-backend draft PR 73) lists the open PRs in the learner's own fork and what's used; the
    button sends POST /me/codex-review {pr}. The backend posts the request on the PR; Codex answers there, so this
-   block only links to the PR. Hidden when the backend has no route yet, no review token, or no linked fork.
+   block only links to the PR. A finished review on another PR into main counts as the final one for a new PR the
+   work moved to (p.counted, Charles, Dec 24), so that PR gets no button and says which review counts. Hidden when the backend has no route yet, no review token, or no linked fork.
    Everything is built with text nodes. */
 (function (root) {
   "use strict";
@@ -47,14 +48,18 @@
 
   // The state pill: how many reviews are left.
   function pill(s) {
-    var finalOpen = (s.pulls || []).some(function (p) { return p.final; });
+    var finalOpen = (s.pulls || []).some(function (p) { return p.final && !p.counted; });
     if (!s.usedToday) return { on: "on", text: "1 left today" };
     if (finalOpen && !s.finalUsed) return { on: "on", text: "Final review left" };
     return { on: "watch", text: "Used today" };
   }
   // Which button a PR row gets: null when that kind is used.
-  function canAsk(s, p) { return p.final ? !s.finalUsed : !s.usedToday; }
+  function canAsk(s, p) { return p.counted ? false : p.final ? !s.finalUsed : !s.usedToday; }
   function rowNote(p) { return p.final ? "Final: dev into main" : "Into " + (p.base || "dev"); }
+  function countedNote(p) {
+    var t = new Date(p.counted.at), on = isNaN(t) ? "" : " on " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+    return p.counted.pr === p.number ? "Final review done" + on + "." : "Final review used" + on + ": Codex reviewed #" + p.counted.pr + ", and it counts for this one.";
+  }
   function link(url, text) {
     if (!GH.test(String(url || ""))) return el("span", null, text);
     var a = el("a", null, text); a.setAttribute("href", url); a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener"); return a;
@@ -70,6 +75,7 @@
       var t = el("span", "cx-t");
       t.appendChild(link(p.url, "#" + p.number + " " + (p.title || "")));
       t.appendChild(el("span", "muted cx-b", rowNote(p)));
+      if (p.counted) t.appendChild(el("span", "muted cx-b", countedNote(p)));
       li.appendChild(t);
       var done = (p.final ? s.final : s.today);
       if (done && done.pr === p.number) li.appendChild(el("span", "wst", done.byTrainer ? "Asked by your trainer" : "Asked"));
@@ -110,6 +116,7 @@
     var s = await load(box);
     var msg;
     if (r && r.body && r.body.ok) msg = "Asked. Codex comments on pull request #" + pr + " in about 4 minutes.";
+    else if (r && r.body && r.body.error === "final_used" && r.body.counted) msg = countedNote({ number: pr, counted: r.body.counted });
     else msg = (r && r.body && FAIL[r.body.error]) || "That didn't go through. Try again in a minute.";
     if (s && !s.reason) draw(box, s, msg); else D.getElementById("pg-codex-note").textContent = msg;
     if (live) live.textContent = msg;
@@ -125,7 +132,7 @@
     load(box);
   }
 
-  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, REASON: REASON, FAIL: FAIL, GH: GH } };
+  root.FDE_CODEX_REVIEW = { boot: boot, _test: { pill: pill, canAsk: canAsk, rowNote: rowNote, countedNote: countedNote, REASON: REASON, FAIL: FAIL, GH: GH } };
   if (D && D.getElementById && D.getElementById("pg-codex")) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
   }

@@ -1,11 +1,11 @@
 {
   "steps": [
     {
-      "name": "desktop: the button and its confirm show, Codex's own button stays, Back sends nothing, no sideways scroll",
+      "name": "desktop: the review on #31 counts and is named, Codex can't be started again, the button and its confirm show, Back sends nothing, no sideways scroll",
       "ok": true
     },
     {
-      "name": "phone: the button and its confirm show, Codex's own button stays, Back sends nothing, no sideways scroll",
+      "name": "phone: the review on #31 counts and is named, Codex can't be started again, the button and its confirm show, Back sends nothing, no sideways scroll",
       "ok": true
     },
     {
@@ -15,7 +15,7 @@
       "rows": 1
     },
     {
-      "name": "one press and confirm ran Sonnet once; the scores and the GitHub tab say Codex was skipped",
+      "name": "one press and confirm ran Sonnet once; the scores and the GitHub tab name the review they used",
       "ok": true,
       "sonnet": 1
     },
@@ -39,6 +39,10 @@
       "name": "a late press from a second screen and a reload ran nothing more",
       "ok": true,
       "sonnet": 1
+    },
+    {
+      "name": "learner page, both widths: #58 has no Final review button and names #31; two presses sent anyway are refused and post nothing",
+      "ok": true
     },
     {
       "name": "nothing was written to GitHub, no other address was called, no page errors",
