@@ -11,7 +11,7 @@
    The Friday rhythm (Charles, Dec 10): PR due at noon and Codex reviews it then, fixes by about 2 PM, Sonnet
    scores once after 2 PM (and waits for the fix commit when Codex found a major problem), one more round
    after the trainer requests changes, or on the trainer's press when the work moved to another pull request
-   and Codex's review there still counts (&moved=1&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
+   (&moved=1&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
      GET  /trainer/learner/final-pr/file?id=&week=&path=&view=changes|whole -> { text, url, ... }
    Fork code and model text are shown with textContent or escaped, never as HTML.
    Never shows Ask or lead chat text. */
@@ -194,7 +194,7 @@
         '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
         '<span class="gl">' + esc(shortOf(x.metric)) + "</span>" + (two ? '<span class="gd"' + (dd < 0 ? " data-down" : "") + ">" + (dd ? (dd > 0 ? "+" : "−") + Math.abs(dd) : "") + "</span>" : "") + "</button></li>";
     }).join("") + "</ul>";
-    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexPr ? '<p class="dk-muted">Scored with Codex’s review on #' + esc(qa.codexPr) + ".</p>" : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
+    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexPr ? '<p class="dk-muted">Scored with Codex’s findings from #' + esc(qa.codexPr) + ".</p>" : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
   }
 
   /* Codex: its counts, each opening its findings on hover, focus or a tap, then a GitHub link.
@@ -226,8 +226,15 @@
     var top = "<h3>Codex review</h3>";
     if (!c) return top + '<p class="dk-muted">Shows here once their fork can be read.</p>';
     if (c.error) return top + '<p class="dk-muted">Couldn’t read Codex’s review just now.</p>';
-    var link = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/.test(String(c.url || "")) ? '<a class="linkish cx-gh" href="' + esc(c.url) + '" target="_blank" rel="noopener">Open on GitHub</a>' : "";
-    if (c.status !== "reviewed") return top + '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed it yet.") + "</p>" + link;
+    var GH_CX = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/, link = GH_CX.test(String(c.url || "")) ? '<a class="linkish cx-gh" href="' + esc(c.url) + '" target="_blank" rel="noopener">Open on GitHub</a>' : "";
+    // Findings from another pull request into main this week, named, until this one has its own (Charles, Dec 24).
+    var e = c.status !== "reviewed" && c.earlier && c.earlier.fromPr ? c.earlier : null;
+    if (c.status !== "reviewed" && !e) return top + '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed this pull request.") + "</p>" + link;
+    if (e) {
+      top += '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed this pull request.") + " These findings are from #" + esc(e.fromPr) + ", reviewed " + esc(when(e.reviewedAt)) + ".</p>";
+      link = GH_CX.test(String(e.url || "")) ? '<a class="linkish cx-gh" href="' + esc(e.url) + '" target="_blank" rel="noopener">Open #' + esc(e.fromPr) + " on GitHub</a>" : "";
+      c = e;
+    }
     var fs = Array.isArray(c.findings) ? c.findings : [], counts = c.counts || null;
     var hovs = ["major", "minor", "unrated"].map(function (sev) {
       var list = fs.filter(function (f) { return (SEV[f.severity] ? f.severity : "minor") === sev; });
@@ -242,9 +249,7 @@
       return '<div class="hov" data-s="' + sev + '"' + (rows ? "" : " data-empty") + '><button type="button" class="hv" aria-expanded="false"' + (rows ? ' aria-controls="' + id + '"' : "") + '><i class="dot"></i><b>' + n + "</b> " + SEV_W[sev] + "</button>" +
         (rows ? '<div class="pop" id="' + id + '" role="group" aria-label="' + esc(SEV[sev]) + ' findings"><ul class="fnd">' + rows + "</ul></div>" : "") + "</div>";
     }).join("");
-    // A review on the pull request the work moved from counts as this week's final one (Charles, Dec 24).
-    var from = c.fromPr ? '<p class="dk-muted">Reviewed on #' + esc(c.fromPr) + ", " + esc(when(c.reviewedAt)) + ". It counts as this week’s final review." + (c.onEarlierCommit ? " Codex hasn’t reviewed the commits after it." : "") + "</p>" : "";
-    return top + from + '<div class="hovs">' + hovs + "</div>" + link;
+    return top + '<div class="hovs">' + hovs + "</div>" + link;
   }
 
   /* Where the pull request stands, from GitHub (backend codex: changesRequestedAt, approvedAt, headAt).
@@ -777,8 +782,8 @@
   }
   function roundWord(d, stg) {
     if (canMove(d)) return "Round 2 of 2: a different pull request, not scored yet.";
-    if (d.run && d.run.moved && d.run.waitingOn === "changes_requested") return "Round 2 of 2: a different pull request. Scoring waits for Codex’s review.";
-    if (d.codex && d.codex.fromPr && d.run && Number(d.run.round) >= 2) return "Round 2 of 2: final PR. Codex findings are from #" + esc(d.codex.fromPr) + ".";
+    var q = d.quality;
+    if (q && q.codexPr && d.run && Number(d.run.round) >= 2 && !d.run.briefOnEarlierCommit) return "Round 2 of 2: final PR, scored with Codex’s findings from #" + esc(q.codexPr) + ".";
     return stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review";
   }
   function mergeHTML(d, stg, top) {
@@ -834,7 +839,7 @@
      default) starts the scoring run now too: round 1 of 2, before any Codex fixes. */
   var CX_FAIL = {
     final_used: function (n) { return n + " already used this week’s final review."; },
-    not_final_pr: function () { return "That isn’t their pull request into main."; },
+    not_final_pr: function () { return "That isn’t their pull request from dev into main."; },
     pr_not_open: function () { return "That pull request isn’t open anymore."; },
     review_not_configured: function () { return "The review token isn’t set up, so nothing was sent."; },
     token_refused: function () { return "GitHub refused the review token, so nothing was sent."; },
@@ -861,13 +866,16 @@
       var st = startState(res && res.ok ? res.data : null, d, name);
       if (!st) return;
       slot.innerHTML = startHTML(st); slot.hidden = false;
+      // With scores already here, "score right away" would do nothing; moved work has its own Sonnet button below.
+      var mv = canMove(d), scored = mv || !!d.questions;
+      if (scored && !st.used) slot.querySelector("[data-cx-now]").closest("label").hidden = true;
       if (st.used) return;
       var go = slot.querySelector("[data-cx-go]"), now = slot.querySelector("[data-cx-now]"), conf = slot.querySelector("[data-cx-confirm]"), out = slot.querySelector(".out");
       go.addEventListener("click", function () {
         out.textContent = "";
         var early = now.checked;
         conf.innerHTML = "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
-          (early ? " Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
+          (early ? " Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes." : mv ? " Scoring #" + esc(d.pr.number) + " stays a separate press." : scored ? " The scores here stay as they are." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
           '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cx-back>Back</button></div>';
         conf.hidden = false; go.hidden = true; now.disabled = true;
         var post = conf.querySelector("[data-cx-post]"), back = conf.querySelector("[data-cx-back]");
@@ -894,9 +902,9 @@
       });
     });
   }
-  /* Score work that moved to another pull request (Charles, Dec 24: one final Codex review a week, whichever
-     branch it was on). Shown when the backend says every run this week was on another pull request
-     and Codex's review is done (run.canScoreMoved). One press and a confirm; it uses the week's second round. */
+  /* Score work that moved to another pull request (Charles, Dec 24: "I can just bypass"). Shown when the
+     backend says every run this week was on another pull request (run.canScoreMoved), before or after Codex's
+     final review; the confirm says which. One press and a confirm; it uses the week's second round. */
   function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
   function movedHTML(d) {
     if (!canMove(d)) return "";
@@ -905,7 +913,8 @@
       '<div class="conf" data-moved-confirm hidden></div><p class="out" data-moved-out aria-live="polite"></p></div>';
   }
   function movedConfirm(d) {
-    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet uses Codex’s review" + (d.codex && d.codex.fromPr ? " on #" + esc(d.codex.fromPr) : "") + " and doesn’t wait for more fixes." +
+    var done = d.codex && d.codex.status === "reviewed", e = !done && d.codex && d.codex.earlier;
+    return "<p>Score #" + esc(d.pr.number) + " now? " + (done ? "Claude Sonnet uses Codex’s review and doesn’t wait for more fixes." : "Codex hasn’t reviewed this pull request. Claude Sonnet scores it " + (e ? "with Codex’s findings from #" + esc(e.fromPr) : "without Codex’s findings") + ".") +
       " This uses round 2 of 2 for the week. The earlier scores are kept.</p>" +
       '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-moved-post>Score with Sonnet</button><button type="button" class="btn btn-quiet btn-sm" data-moved-back>Back</button></div>';
   }
@@ -1288,7 +1297,7 @@
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
     rounds_used: function () { return "Both rounds are scored for this pull request."; },
     early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; },
-    waiting_on_codex: function () { return "Codex hasn’t finished a review that counts for this pull request, so scoring waits for it."; },
+    codex_unreadable: function () { return "Couldn’t read Codex’s review just now, so nothing ran. Try again in a minute."; },
     pr_moved: function () { return "Their pull request changed since you opened this. Open the learner again."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;

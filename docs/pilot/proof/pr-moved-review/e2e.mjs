@@ -1,4 +1,4 @@
-// One final review follows the work, end to end: this checkout's trainer desk and learner page in Chromium, signed in through the real card,
+// What each branch gets, and the trainer's bypass on moved work, end to end: this checkout's trainer desk and learner page in Chromium, signed in through the real card,
 // against the real backend Worker bundle on Miniflare with a local D1. GitHub and Claude are scripted where the
 // Worker's requests leave it, and any other address fails the run, so no paid call and no real repo is possible.
 //   (in the backend checkout)  npx wrangler deploy --dry-run --outdir dist
@@ -129,18 +129,19 @@ try {
   for (const [p, name] of [[wide, "desktop"], [phone, "phone"]]) {
     const b = p.getByRole("button", { name: "Score with Sonnet" });
     await b.waitFor();
-    await p.getByText(/Reviewed on #31, .*It counts as this week’s final review\. Codex hasn’t reviewed the commits after it\./).waitFor();
-    assert.equal(await p.getByRole("button", { name: "Start Codex final review" }).count(), 0);
+    await p.getByText(/Codex hasn’t reviewed this pull request\. These findings are from #31, reviewed .*\./).waitFor();
+    await p.getByRole("button", { name: "Start Codex final review" }).waitFor(); // #31's review didn't use it up
+    assert.equal(await p.getByText("Also score right away").isVisible(), false);
     assert.equal(await fits(p), true);
     await shot(p, name + "-button");
     await b.click();
     await p.locator("[data-moved-confirm] p").waitFor();
-    assert.match(await p.locator("[data-moved-confirm]").innerText(), /Score #58 now\? Claude Sonnet uses Codex’s review on #31.*round 2 of 2/s);
+    assert.match(await p.locator("[data-moved-confirm]").innerText(), /Score #58 now\? Codex hasn’t reviewed this pull request\. Claude Sonnet scores it with Codex’s findings from #31\..*round 2 of 2/s);
     await shot(p, name + "-confirm");
     await p.locator("[data-moved-back]").click();
     assert.equal(await b.isVisible(), true);
     assert.equal(await p.locator("[data-moved-confirm]").isVisible(), false);
-    step(`${name}: the review on #31 counts and is named, Codex can't be started again, the button and its confirm show, Back sends nothing, no sideways scroll`);
+    step(`${name}: it says Codex hasn't reviewed #58 and the findings are from #31, the final review can still be started, the Sonnet button and its confirm show, Back sends nothing, no sideways scroll`);
   }
   assert.equal(out.sonnet, 0);
   const before = await rows();
@@ -151,12 +152,14 @@ try {
   await wide.locator("[data-moved-post]").click();
   await wide.getByText("Scoring #58 with Claude Sonnet…").waitFor();
   assert.equal(await wide.locator("[data-moved-go]").isDisabled(), true);
-  await wide.getByText("Round 2 of 2: final PR. Codex findings are from #31.").waitFor();
-  await wide.getByText("Scored with Codex’s review on #31.", { exact: true }).waitFor();
+  await wide.getByText("Round 2 of 2: final PR, scored with Codex’s findings from #31.").waitFor();
+  await wide.getByText("Scored with Codex’s findings from #31.", { exact: true }).waitFor();
   assert.equal(await wide.locator("[data-moved]").count(), 0);
+  await wide.getByRole("button", { name: "Start Codex final review" }).waitFor(); // scoring didn't use it up
+  assert.equal(await wide.getByText("Also score right away").isVisible(), false);
   assert.equal(out.sonnet, 1);
   await shot(wide, "desktop-after");
-  step("one press and confirm ran Sonnet once; the scores and the GitHub tab name the review they used", { sonnet: out.sonnet });
+  step("one press and confirm ran Sonnet once; the scores and the GitHub tab name whose findings they used", { sonnet: out.sonnet });
 
   const after = await rows();
   assert.equal(after.length, 2);
@@ -167,17 +170,17 @@ try {
   // The phone still shows the button from before: its press gets the saved scores, not a second paid run.
   await phone.getByRole("button", { name: "Score with Sonnet" }).click();
   await phone.locator("[data-moved-post]").click();
-  await phone.getByText("Round 2 of 2: final PR. Codex findings are from #31.").waitFor();
+  await phone.getByText("Round 2 of 2: final PR, scored with Codex’s findings from #31.").waitFor();
   assert.equal(await fits(phone), true);
   await shot(phone, "phone-after");
   await wide.reload();
   await openWork(wide);
-  await wide.getByText("Round 2 of 2: final PR. Codex findings are from #31.").waitFor();
+  await wide.getByText("Round 2 of 2: final PR, scored with Codex’s findings from #31.").waitFor();
   assert.equal(out.sonnet, 1);
   assert.deepEqual(await rows(), after);
   step("a late press from a second screen and a reload ran nothing more", { sonnet: out.sonnet });
 
-  // The learner's own page: no final review on #58, the daily one on #59 stays, and a press sent anyway is refused by the server.
+  // The learner's own page: the final review on #58, the daily one on #59, a notice on #60, and a press sent for #60 anyway is refused by the server.
   for (const [w, h, ph, name] of [[1440, 1000, false, "desktop"], [390, 844, true, "phone"]]) {
     const p = await open(w, h, ph, "next/progress.html", LCODE);
     if (!ph) { // the privacy notice, on a new learner's first visit only
@@ -186,17 +189,17 @@ try {
     }
     const tour = p.getByRole("button", { name: "Skip the tour" });
     await tour.click({ timeout: 2500 }).catch(() => {}); // only some pages have one
-    await p.getByText(/Final review used on .*: Codex reviewed #31, and it counts for this one\./).first().waitFor();
-    assert.equal(await p.getByText(/Codex reviewed #31, and it counts for this one\./).count(), 2); // #58 and #60
-    assert.deepEqual(await p.locator("#pg-codex-list button").allInnerTexts(), ["Ask Codex"]);
+    await p.getByText("This pull request isn't from dev, so it gets no Codex review. Open it from dev into main to get the final review.").waitFor();
+    assert.deepEqual(await p.locator("#pg-codex-list button").evaluateAll((b) => b.map((x) => [x.dataset.pr, x.textContent])), [["58", "Final review"], ["59", "Ask Codex"]]);
+    assert.ok((await p.getByText("Not from dev", { exact: true }).boundingBox()).height < 30); // on one line
     assert.equal(await fits(p), true);
     await p.locator("#pg-codex").scrollIntoViewIfNeeded();
     await p.screenshot({ path: path.join(HERE, `learner-${name}.png`) });
     if (ph) continue;
     const press = (n) => p.evaluate(async ([u, n]) => { const r = await fetch(u, { method: "POST", headers: { authorization: "Bearer " + localStorage.getItem("fde_session"), "content-type": "application/json" }, body: JSON.stringify({ pr: n }) }); return [r.status, (await r.json()).error]; }, ["https://fde-backend.jestercharles.workers.dev/me/codex-review", n]);
-    assert.deepEqual(await Promise.all([press(58), press(58), press(60)]), Array(3).fill([429, "final_used"]));
+    assert.deepEqual(await Promise.all([press(60), press(60)]), Array(2).fill([409, "not_from_dev"]));
   }
-  step("learner page, both widths: #58 and #60, a second move, have no Final review button and name #31; three presses sent anyway are refused and post nothing");
+  step("learner page, both widths: #58 has Final review, #59 the daily one, #60 only the notice; two presses sent for #60 anyway are refused and post nothing");
   assert.deepEqual([out.githubWrites, out.blocked, out.pageErrors], [[], [], []]);
   step("nothing was written to GitHub, no other address was called, no page errors");
   out.ok = true;

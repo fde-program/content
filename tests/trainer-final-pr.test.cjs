@@ -257,7 +257,7 @@ test('AC-FPR-CX: Codex counts open their findings, each jumps to its line; empty
   assert.doesNotMatch(T.codexHTML(cx({ url: 'https://evil.example/x' })), /evil/, 'only fde-program PR links');
   assert.match(T.codexHTML(null), /Shows here once their fork can be read\./);
   assert.match(T.codexHTML({ error: 'rate_limited' }), /Couldn’t read Codex’s review just now\./);
-  assert.match(T.codexHTML({ status: 'not_reviewed' }), /Codex hasn’t reviewed it yet\./);
+  assert.match(T.codexHTML({ status: 'not_reviewed' }), /Codex hasn’t reviewed this pull request\./);
   assert.match(T.codexHTML({ status: 'limited' }), /Codex hit its limit on this pull request\./);
 });
 
@@ -614,34 +614,34 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(read('assets/js/trainer-final-pr.js'), /if \(!dev\) \{ wireScoreNow\(box, l, api, d, q\); wireRescore\(box, l, api, d, q\); \}/);
 });
 
-// Charles, Dec 24: one final Codex review a week, whichever branch the pull request into main came from.
-test('AC-FPR-MOVE: work moved to a new pull request: Codex’s review on the old one shows as the final one, and one press scores this one', async () => {
+// Charles, Dec 24: "I can just bypass": the trainer can score moved work before Codex has reviewed it.
+test('AC-FPR-MOVE: work moved to a new pull request: the desk says Codex hasn’t reviewed it, names where the findings are from, and one press scores it', async () => {
   const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
-  const from = (over) => Object.assign(cx(), { fromPr: 4, reviewedAt: '2026-12-16T15:30:00Z', onEarlierCommit: true }, over || {});
+  const from = () => ({ status: 'not_reviewed', counts: null, url: 'https://github.com/fde-program/x/pull/7', earlier: { fromPr: 4, reviewedAt: '2026-12-16T15:30:00Z', url: 'https://github.com/fde-program/x/pull/4#pullrequestreview-9', counts: cx().counts, findings: cx().findings } });
   const moved = (over) => panel(Object.assign({ codex: from(), quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
     run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, moved: true, canScoreMoved: true } }, over || {}));
   const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
-  // Which pull request Codex reviewed, when, and that later commits weren't reviewed.
-  assert.match(T.codexHTML(from(), null), /<p class="dk-muted">Reviewed on #4, [^<]*Dec 16[^<]*\. It counts as this week’s final review\. Codex hasn’t reviewed the commits after it\.<\/p>/);
-  assert.doesNotMatch(T.codexHTML(from({ onEarlierCommit: false }), null), /commits after it/);
-  assert.doesNotMatch(T.codexHTML(cx(), null), /Reviewed on #/);
+  // This one isn't reviewed; the findings are named as another one's.
+  const c = T.codexHTML(from(), null);
+  assert.match(c, /<p class="dk-muted">Codex hasn’t reviewed this pull request\. These findings are from #4, reviewed [^<]*Dec 16[^<]*\.<\/p><div class="hovs">/);
+  assert.match(c, /href="[^"]*pull\/4#pullrequestreview-9"[^>]*>Open #4 on GitHub</);
+  assert.match(T.codexHTML(Object.assign(from(), { status: 'limited' }), null), /Codex hit its limit on this pull request\. These findings are from #4/);
+  assert.doesNotMatch(T.codexHTML(Object.assign(cx(), { earlier: from().earlier }), null), /#4/, 'its own review wins');
   // On the GitHub tab, under Codex, in the desk's outline button.
   const h = gh(moved());
   assert.match(h, /<p class="round">Round 2 of 2: a different pull request, not scored yet\.<\/p>/);
   assert.match(h, /data-cxs hidden>[^]*<div class="cxs" data-moved><p class="dk-muted">This week’s scores are from an earlier pull request\.<\/p><button type="button" class="btn btn-outline btn-sm" data-moved-go>Score with Sonnet<\/button><div class="conf" data-moved-confirm hidden><\/div>[^]*<label class="vh" for="fp-rv-body">/);
-  // Only when the backend offers it. With no review that counts, the tab says what scoring waits for.
+  // Only when the backend offers it.
   assert.doesNotMatch(gh(panel()), /data-moved/);
-  const none = moved({ codex: { status: 'not_reviewed' }, run: { round: 2, open: false, waitingOn: 'changes_requested', moved: true, canScoreMoved: false } });
-  assert.doesNotMatch(gh(none), /data-moved/);
-  assert.match(gh(none), /<p class="round">Round 2 of 2: a different pull request\. Scoring waits for Codex’s review\.<\/p>/);
   assert.equal(T.movedHTML(moved({ run: { round: 2, open: false, waitingOn: 'rounds_used', canScoreMoved: false } })), '');
   assert.equal(T.movedHTML(moved({ view: 'dev', devPr: { number: 3 } })), '');
-  assert.match(T.movedConfirm(moved()), /^<p>Score #7 now\? Claude Sonnet uses Codex’s review on #4 and doesn’t wait for more fixes\. This uses round 2 of 2 for the week\. The earlier scores are kept\.<\/p>/);
-  assert.match(T.movedConfirm(moved({ codex: cx() })), /uses Codex’s review and doesn’t wait/);
-  // After the run, the scores and the GitHub tab name the review they used.
+  assert.match(T.movedConfirm(moved()), /^<p>Score #7 now\? Codex hasn’t reviewed this pull request\. Claude Sonnet scores it with Codex’s findings from #4\. This uses round 2 of 2 for the week\. The earlier scores are kept\.<\/p>/);
+  assert.match(T.movedConfirm(moved({ codex: cx() })), /now\? Claude Sonnet uses Codex’s review and doesn’t wait for more fixes\./);
+  assert.match(T.movedConfirm(moved({ codex: { status: 'not_reviewed' } })), /Codex hasn’t reviewed this pull request\. Claude Sonnet scores it without Codex’s findings\./);
+  // After the run, the scores and the GitHub tab name whose findings they used.
   const done = moved({ quality: { codexPr: 4, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, moved: false, canScoreMoved: false } });
-  assert.match(T.qualityHTML(done.quality, ''), /<p class="dk-muted">Scored with Codex’s review on #4\.<\/p>/);
-  assert.match(gh(done), /<p class="round">Round 2 of 2: final PR\. Codex findings are from #4\.<\/p>/);
+  assert.match(T.qualityHTML(done.quality, ''), /<p class="dk-muted">Scored with Codex’s findings from #4\.<\/p>/);
+  assert.match(gh(done), /<p class="round">Round 2 of 2: final PR, scored with Codex’s findings from #4\.<\/p>/);
   assert.doesNotMatch(gh(done), /data-moved/);
 
   // One POST that names the pull request; a failure leaves the scores and questions alone and says why.

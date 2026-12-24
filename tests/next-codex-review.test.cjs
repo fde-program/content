@@ -105,23 +105,24 @@ test("AC-CXR-UI-TR: a final review the trainer started reads 'Asked by your trai
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => b.textContent), ["Ask Codex"], "no final button left");
 });
 
-test("AC-CXR-UI-MOVED: a pull request the work moved to has no button and names the review that counts (Charles, Dec 24)", async () => {
-  const counted = { pr: 4, at: "2026-12-16T15:30:00Z", url: "https://github.com/" + FORK + "/pull/4" };
-  const s = { status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, pulls: [PR(3), PR(7, { base: "main", head: "dev", final: true, counted })] } };
-  const { doc } = await render(s);
-  assert.equal(doc.querySelectorAll("#pg-codex-list button").length, 0);
-  assert.match(doc.getElementById("pg-codex-list").textContent, /Final review used on Dec 16: Codex reviewed #4, and it counts for this one\./);
-  assert.equal(doc.getElementById("pg-codex-state").textContent, "Used today", "no final review left to offer");
-  // Asked on another branch, and Codex hasn't answered yet: still used, and the page names that one.
-  const asked = await render({ status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: true, final: { pr: 4, at: "2026-12-16T15:00:00Z" }, pulls: [PR(7, { base: "main", head: "week-again", final: true })] } });
-  assert.equal(asked.doc.querySelectorAll("#pg-codex-list button").length, 0);
-  assert.deepEqual(asked.doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Final: week-again into main", "This week's final review was asked for on #4 on Dec 16."]);
-  // A page opened before the review finished: the press is refused, and says why.
-  const old = { status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, pulls: [PR(7, { base: "main", head: "dev", final: true })] } };
-  const late = await render(old, () => ({ status: 429, body: { ok: false, error: "final_used", counted } }));
-  late.doc.querySelector('#pg-codex-list button[data-pr="7"]').click();
+test("AC-CXR-UI-BRANCH: into dev, dev into main and a side branch into main each show what they get (Charles, Dec 24)", async () => {
+  const side = PR(4, { base: "main", head: "week3-to-main" });
+  const s = { status: 200, body: { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [PR(3), PR(7, { base: "main", head: "dev", final: true }), side] } };
+  const { doc } = await render(s, () => ({ status: 409, body: { ok: false, error: "not_from_dev" } }));
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => [b.getAttribute("data-pr"), b.textContent]), [["3", "Ask Codex"], ["7", "Final review"]]);
+  const NOTICE = "This pull request isn't from dev, so it gets no Codex review. Open it from dev into main to get the final review.";
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Into dev", "Final: dev into main", "week3-to-main into main", NOTICE]);
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list .wst").map((n) => [n.textContent, n.getAttribute("data-on")]), [["Not from dev", "watch"]]);
+  // A page from before the change still has a button there: the server refuses, and the page says why.
+  doc.querySelector('#pg-codex-list button[data-pr="3"]').click();
   await settle();
-  assert.match(late.doc.getElementById("pg-codex-note").textContent, /^Final review used on Dec 16: Codex reviewed #4/);
+  assert.equal(doc.getElementById("pg-codex-note").textContent, NOTICE);
+});
+
+test("AC-CXR-UI-TWO: a second dev-into-main pull request names the one that used the final review", async () => {
+  const { doc } = await render({ status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: true, final: { pr: 4, at: "2026-12-16T15:00:00Z" }, pulls: [PR(7, { base: "main", head: "dev", final: true })] } });
+  assert.equal(doc.querySelectorAll("#pg-codex-list button").length, 0);
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Final: dev into main", "This week's final review was asked for on #4 on Dec 16."]);
 });
 
 test("AC-CXR-UI-LIMIT: when Codex hit its usage limit, the final review is back and the page says why (Charles, Dec 24)", async () => {

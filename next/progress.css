@@ -71,5 +71,6 @@
 .pg .cx-t { min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .pg .cx-t a { display: flex; align-items: center; min-height: 44px; }
 .pg .cx-b { font-size: var(--t-label); }
-.pg .cx-row .btn { flex: none; }
+.pg .cx-row .btn, .pg .cx-row .wst { flex: none; }
+.pg .cx-row .wst { white-space: nowrap; }
 @media print { .pg #pg-tour, .pg .row-acts { display: none; } }

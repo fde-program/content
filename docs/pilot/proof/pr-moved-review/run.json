@@ -1,11 +1,11 @@
 {
   "steps": [
     {
-      "name": "desktop: the review on #31 counts and is named, Codex can't be started again, the button and its confirm show, Back sends nothing, no sideways scroll",
+      "name": "desktop: it says Codex hasn't reviewed #58 and the findings are from #31, the final review can still be started, the Sonnet button and its confirm show, Back sends nothing, no sideways scroll",
       "ok": true
     },
     {
-      "name": "phone: the review on #31 counts and is named, Codex can't be started again, the button and its confirm show, Back sends nothing, no sideways scroll",
+      "name": "phone: it says Codex hasn't reviewed #58 and the findings are from #31, the final review can still be started, the Sonnet button and its confirm show, Back sends nothing, no sideways scroll",
       "ok": true
     },
     {
@@ -15,7 +15,7 @@
       "rows": 1
     },
     {
-      "name": "one press and confirm ran Sonnet once; the scores and the GitHub tab name the review they used",
+      "name": "one press and confirm ran Sonnet once; the scores and the GitHub tab name whose findings they used",
       "ok": true,
       "sonnet": 1
     },
@@ -41,7 +41,7 @@
       "sonnet": 1
     },
     {
-      "name": "learner page, both widths: #58 and #60, a second move, have no Final review button and name #31; three presses sent anyway are refused and post nothing",
+      "name": "learner page, both widths: #58 has Final review, #59 the daily one, #60 only the notice; two presses sent for #60 anyway are refused and post nothing",
       "ok": true
     },
     {
