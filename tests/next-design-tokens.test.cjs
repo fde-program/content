@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { scan, shapeProblems, audit, compare, readBaseline } = require("../tools/design-tokens.cjs");
-const { RAISED } = require("../tools/baseline-guard.cjs");
+const { BASELINES, refused } = require("../tools/baseline-guard.cjs");
 
 const kinds = (name, source) => scan(name, source).map((h) => h.kind).sort();
 
@@ -55,12 +55,22 @@ test("AC-TOKENS-4: a comment mark inside a string, a regular expression or an at
 });
 
 test("AC-BASELINE-1: a pull request can't raise a baseline to get green", () => {
-  const lint = RAISED["tools/lint/baseline.json"], known = RAISED["tests/known_failures.txt"];
-  const base = JSON.stringify({ eslint: { "next/a.js": { "no-undef": 1 } } });
-  assert.deepEqual(lint(JSON.stringify({ eslint: { "next/a.js": { "no-undef": 2 } } }), base), ["next/a.js: no-undef 1 -> 2"]);
-  assert.deepEqual(lint(JSON.stringify({ eslint: {} }), base), []);
-  assert.deepEqual(known("# note\nt.old\nt.new", "t.old"), ["t.new"]);
+  const lint = (rules) => ({ eslint: { "next/a.js": rules } });
+  assert.deepEqual(refused(lint({ "no-undef": 2 }), lint({ "no-undef": 1 }), () => lint({ "no-undef": 1 })), ["next/a.js: no-undef 1 -> 2"]);
+  assert.deepEqual(refused({ eslint: {} }, lint({ "no-undef": 1 })), []);
+  const known = (now, base) => refused(...[now, base].map(BASELINES["tests/known_failures.txt"].parse));
+  assert.deepEqual(known("# note\nt.old\nt.new", "t.old"), ["t.new: known failure 0 -> 1"]);
   assert.deepEqual(known("", "t.old"), []);
+});
+
+test("AC-BASELINE-2: a new rule may record what the base branch's files already have, and nothing more", () => {
+  const counts = (rule, files) => ({ "one-owner": Object.fromEntries(Object.entries(files).map(([f, n]) => [f, { [rule]: n }])) });
+  const base = counts("other", { "next/a.js": 1 });
+  const onBase = () => counts("new", { "next/a.js": 2 });
+  assert.deepEqual(refused(counts("new", { "next/a.js": 2 }), base, onBase), []);
+  assert.deepEqual(refused(counts("new", { "next/a.js": 3 }), base, onBase), ["next/a.js: new 2 -> 3"]);
+  assert.deepEqual(refused(counts("new", { "next/a.js": 1, "next/b.js": 1 }), base, onBase), ["next/b.js: new 0 -> 1"]);
+  assert.deepEqual(refused(counts("other", { "next/a.js": 1 }), base, () => assert.fail("nothing went up, so nothing is recounted")), []);
 });
 
 test("AC-SHAPE-1: no tightened letters, no corner above 12px, and only listed buttons and tracks are pills", () => {

@@ -2,7 +2,8 @@
 /* Counts styles that bypass the shared tokens in next/shell.css, in next/ and in any stylesheet its pages load,
    and lists the pages that still load the old stylesheet.
      node tools/design-tokens.cjs            print each file's counts and every place found
-     node tools/design-tokens.cjs --lower    write lower counts to tools/design-tokens-baseline.json; refuses to raise one */
+     node tools/design-tokens.cjs --lower    write lower counts to tools/design-tokens-baseline.json; refuses to raise one
+     node tools/design-tokens.cjs --counts   print that file as it would be today, for tools/baseline-guard.cjs */
 const fs = require("node:fs");
 const path = require("node:path");
 const { load } = require("./lint/packages.cjs");
@@ -195,7 +196,9 @@ module.exports = { scan, shapeProblems, audit, compare, compareCounts, readBasel
 
 if (require.main === module) {
   const { styles, oldStylesheetPages, places } = audit();
-  if (process.argv.includes("--lower")) {
+  if (process.argv.includes("--counts")) {
+    console.log(JSON.stringify({ styles, oldStylesheetPages }));
+  } else if (process.argv.includes("--lower")) {
     const { raised } = fs.existsSync(BASELINE) ? compare({ styles, oldStylesheetPages }, readBaseline()) : { raised: [] };
     if (raised.length) {
       console.error("Not written. These went up, so fix them first:\n  " + raised.join("\n  "));
