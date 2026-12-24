@@ -1,5 +1,9 @@
-/* Sign-in. The service checks the access code and answers with a session token; no codes or hashes belong in this
-   file. Kept in localStorage: fde_identity { code, name, role } and fde_session, the token sent with trainer calls. */
+/* auth.js — lightweight identity gate. First visit: enter access code -> the
+   Worker validates it (server-side, against KV logins + a hardcoded fallback) and
+   issues an HMAC-signed session token. No codes/hashes ship in page source anymore.
+   On success we store the identity ({code,name,role}) AND the session token in
+   localStorage; the token is sent as a bearer on trainer API calls. Sets
+   window.FDE_getIdentity(). Not bank-grade, but validation now lives on the server. */
 (function () {
   const KEY = "fde_identity";
   const TOKEN_KEY = "fde_session";
@@ -32,7 +36,8 @@
     localStorage.removeItem(KEY);
     localStorage.removeItem(TOKEN_KEY);
   }
-  // Keeps a wrong code apart from a service that can't be reached. Never throws.
+  // Server-side validation: keep an invalid code distinct from an unavailable
+  // sign-in service so learners get an honest recovery action. Never throws.
   async function resolve(code) {
     const c = (code || "").trim();
     if (!c) return { status: "invalid" };
@@ -53,12 +58,17 @@
       return { status: "unavailable" };
     } catch (e) { return { status: "unavailable" }; }
   }
-  // The link is a convenience, not the access control: the service checks every trainer call.
+  // Trainer-only nav link: shown site-wide (auth.js is global) when the session
+  // role is "trainer". Learners never see it. Server still enforces trainer on
+  // every /trainer/* route — this link is convenience, not the access control.
   function trainerNav(idt) {
     if (!idt || idt.role !== "trainer") return;
     const center = document.querySelector(".topbar-center");
     if (!center || center.querySelector(".trainer-nav")) return;
-    // Built from the page's own link to index.html, so it also resolves from weeks/ and atlas/.
+    // Derive the path to the desk from an existing site-root link (brand/Home
+    // point at .../index.html), so the link resolves from subpages (weeks/, atlas/)
+    // too — they use relative ../../ prefixes, not absolute paths.
+    // The desk lives in the new design (next/trainer.html); the old trainer.html only forwards there.
     let href = "next/trainer.html";
     const root = document.querySelector('.topbar a[href$="index.html"]');
     if (root) href = root.getAttribute("href").replace(/index\.html$/, "next/trainer.html");
@@ -68,6 +78,8 @@
     a.textContent = "Trainer Dashboard";
     center.appendChild(a);
   }
+  // Client lead link for any signed-in session, next to the other program pages.
+  // The page itself says plainly when the cohort's lead isn't open yet.
   function leadNav(idt) {
     if (!idt) return;
     const center = document.querySelector(".topbar-center");
@@ -79,11 +91,13 @@
     a.className = "topnav lead-nav";
     a.href = href;
     a.textContent = "Client Lead";
-    if (idt.role === "qc") { a.href = href + "#requirements"; a.textContent = "Client brief"; }
+    if (idt.role === "qc") { a.href = href + "#requirements"; a.textContent = "Client brief"; }   // QC reads briefs only
     if (/(^|\/)client-lead\.html$/.test(location.pathname)) a.setAttribute("aria-current", "page");
     center.appendChild(a);
   }
   function badge(idt) {
+    // Mount into the navbar's right zone when present (3-zone topbar); fall
+    // back to the bar itself on pages with the older single-row topbar.
     const bar = document.querySelector(".topbar-right") || document.querySelector(".topbar");
     if (!bar) return;
     let b = bar.querySelector(".id-badge");
@@ -93,7 +107,8 @@
     const logout = document.createElement("a"); logout.href = "#"; logout.className = "logout"; logout.textContent = "log out";
     b.replaceChildren(dot, name);
     if (idt.role === "trainer") { const role = document.createElement("span"); role.className = "role"; role.textContent = "trainer"; b.appendChild(role); }
-    // A QC login is view-only, and the badge says so.
+    // A QC auditor's login is view-only, so the badge says so (owner, Dec 18: a QC role that "can see all the
+    // information" without performing actions).
     if (idt.role === "qc") { const role = document.createElement("span"); role.className = "role"; role.textContent = "QC, view only"; b.appendChild(role); }
     b.append(" ", logout);
     logout.addEventListener("click", e => { e.preventDefault(); clear(); location.reload(); });
@@ -115,7 +130,7 @@
         '<div class="lc-err" id="login-error" role="status" aria-live="polite"></div>' +
         '<p class="lc-privacy"><a></a></p>' +
       '</div>';
-    // The privacy notice is readable before signing in: that page loads no sign-in.
+    // The privacy notice is readable before signing in (that page loads no sign-in).
     const pv = o.querySelector(".lc-privacy a");
     if (pv) { pv.href = AUTH_BASE + "../../next/privacy.html"; pv.textContent = "How we use your data"; }
     document.body.appendChild(o);
@@ -138,7 +153,8 @@
     inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
     o.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
-      // The card can switch to the email form, so find what is focusable now.
+      // The card can switch to the email form (email-signin.js), so look up what is
+      // focusable now rather than trusting the first two fields.
       let focusable = typeof o.querySelectorAll === "function"
         ? Array.from(o.querySelectorAll("input, button, a[href]")).filter(node => !node.disabled)
         : [];
@@ -152,8 +168,9 @@
     offerEmail(o.querySelector(".login-card"));
   }
 
-  // The service accepts this token wherever the site sends an access code. via "email" tells ensureSession there's
-  // no code to sign in with again.
+  // Email sign-in (email-signin.js). The session token stands in where the site sends
+  // an access code today; the backend accepts either. via:"email" tells
+  // ensureSession there is no code to re-mint a lapsed session with.
   function signedInByEmail(r) {
     set({ code: r.token, name: r.name, role: r.role, via: "email" }, r.token);
     location.reload();
@@ -169,8 +186,10 @@
     const h = String((typeof location !== "undefined" && location && location.hash) || "");
     return /^#(signin|invite)=[0-9a-f]{64}$/.test(h);
   }
-  // A session ends after about 30 days but the saved identity doesn't, so sign in again quietly with the saved
-  // code. Returns a fresh token, or "" when the code no longer works.
+  // Sessions expire (~30 days) but the identity record does not, so a learner keeps
+  // their badge and every code-authenticated feature while token-gated calls quietly
+  // 401. The access code is already in localStorage, so a lapsed session can be
+  // re-minted silently. Returns a fresh token, or "" if the code no longer resolves.
   async function ensureSession(force) {
     if (!force) {
       const t = localStorage.getItem(TOKEN_KEY);
@@ -179,7 +198,7 @@
     const idt = get();
     if (!idt || !idt.code) return "";
     if (idt.via === "email") {
-      // No access code to sign in with again: the learner uses email.
+      // No access code to re-mint with: the learner signs in by email again.
       if (!force) return idt.code;
       clear();
       return "";
@@ -242,9 +261,10 @@
     }
   }
 
+  // Shared AI look + pause notice (every page), then the bell for signed-in people.
   async function initAiAndBell(idt) {
     try { if (!window.FDEAI) await loadScriptOnce(AUTH_BASE + "ai-kit.js", () => !!window.FDEAI); } catch (e) { /* AI notice is optional */ }
-    if (!idt || idt.role === "qc") return;
+    if (!idt || idt.role === "qc") return;   // a QC login has no alerts to show
     try {
       if (!window.FDENotifications) await loadScriptOnce(AUTH_BASE + "notifications.js", () => !!window.FDENotifications);
       window.FDENotifications.init(document);
@@ -255,7 +275,8 @@
   window.FDE_ensureSession = ensureSession;
   document.addEventListener("DOMContentLoaded", () => {
     initBatchContext();
-    // An emailed link's card comes first, even for someone already signed in here.
+    // Opened from an emailed sign-in or invite link: that card comes first, even for
+    // someone already signed in on this device.
     if (RUN && emailLinkInHash()) {
       loadEmailSignin().then(() => {
         const link = window.FDEEmailSignin.takeLink();
@@ -271,7 +292,9 @@
         .then(() => window.FDEPrivacyNotice.check())
         .catch(() => { /* the notice never blocks learning */ });
     }
-    // Not tied to the learner check above: trainers and owners have a saved identity too.
+    // Only someone with no saved identity is asked to sign in. (Trainers and owners
+    // have an identity too; tying this to the learner check above sent them back to
+    // the sign-in card on every page load.)
     if (!idt) overlay();
     initAiAndBell(idt);
   });
