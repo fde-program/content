@@ -853,6 +853,8 @@ html:not(.js) .cl-digq { pointer-events: none; }
 .cx-t a, .cx-t > span:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .cx-b { color: var(--text-muted); font-size: 12px; }
 .cx-row .btn { flex: none; min-height: 36px; }
+.cx-row .wst { flex: none; }
+#pg-codex .cx-row .wst[data-on="watch"] { color: var(--degraded); }
 /* Tickets: one row per ticket number, its verdict, and what to fix when it was sent back. */
 .sim-dl { margin-bottom: 10px; }
 .sim-dl li span { white-space: nowrap; }
