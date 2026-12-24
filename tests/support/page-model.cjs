@@ -566,7 +566,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     atob: (text) => Buffer.from(text, "base64").toString("binary"),
     async fetch(target, init = {}) {
       requests.push({ url: String(target), init });
-      const body = String(target).startsWith(SERVICE) ? answer(String(target).slice(SERVICE.length)) : undefined;
+      const body = String(target).startsWith(SERVICE + "/") ? answer(String(target).slice(SERVICE.length)) : undefined;
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
     },
   };
