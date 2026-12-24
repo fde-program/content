@@ -9,7 +9,7 @@
   var PATHS = ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment",
     "/session", "/interview/start", "/judge", "/interview/finish",
     "/collab/start", "/collab/message", "/collab/finish",
-    "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"];
+    "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup", "/design/resume"];
 
   function ident() {
     try { return window.FDE_getIdentity ? window.FDE_getIdentity() : JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { return null; }

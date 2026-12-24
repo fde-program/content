@@ -43,7 +43,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   const calls = js.match(/fetch\(([^,)]*)/g) || [];
   assert.deepEqual(calls, ["fetch(RUN + path"], "one fetch, to the service");
   assert.match(js, /if \(PATHS\.indexOf\(path\) < 0\) return Promise\.reject/, "unlisted paths are refused");
-  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"], "listed paths");
+  assert.deepEqual(JSON.parse((js.match(/var PATHS = (\[[^\]]*\]);/) || [])[1]), ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment", "/session", "/interview/start", "/judge", "/interview/finish", "/collab/start", "/collab/message", "/collab/finish", "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup", "/design/resume"], "listed paths");
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
