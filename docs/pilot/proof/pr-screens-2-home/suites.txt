@@ -1,0 +1,16 @@
+$ python3 -m unittest discover -s tests   (clean export)
+Ran 194 tests in 45.700s
+
+OK (skipped=1)
+
+$ node --test tests/*.test.cjs
+ℹ tests 710
+ℹ pass 709
+ℹ fail 0
+ℹ skipped 1
+
+$ node tools/lint/run.cjs
+ok   eslint: 34 problems, all in the baseline: yes
+ok   stylelint: 56 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
