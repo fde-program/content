@@ -410,7 +410,7 @@
       "id": "fork-link",
       "decision": "template",
       "files": ["next/fork-link.js", "next/learner.css"],
-      "shows": "Your fork: one field for the fork's GitHub link or owner/name in the brownfield popup's dialog (.bf), checked on the page (owner fde-program, name ending in -<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "shows": "Link your fork: one box for the fork's GitHub link or owner/name, one button, and a line that says what is right or wrong with the link as it is typed (owner fde-program, not the starter itself), then the answer as linked, not found, not a fork of the starter, or private. The same form is the last of Week 1's four setup steps on the client page, and the workspace shows a one-line prompt until a fork is linked.",
       "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
       "used_in": ["avatar menu", "client lead page"],
       "could_apply": ["the trainer desk's learner detail, read-only"]

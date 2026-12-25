@@ -41,7 +41,7 @@
     },
     "next/client-lead.css": {
       "font-size": 30,
-      "radius": 8
+      "radius": 7
     },
     "next/client-lead.html": {
       "color": 1
@@ -80,8 +80,7 @@
       "motion": 2
     },
     "next/learner.css": {
-      "radius": 1,
-      "uppercase": 1
+      "radius": 1
     },
     "next/lesson.css": {
       "motion": 8,

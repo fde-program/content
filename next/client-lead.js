@@ -6,7 +6,7 @@
    The page: the client bar (week picker, due date, Workspace / Requirements / Architecture tabs), the workspace (rail
    with the client's weeks or the email inbox, the chat with its pinned ask or the open email, the week's notes column),
    and the Requirements view, which is static HTML that tools/build-client-lead.cjs writes and this file shows one week
-   at a time.
+   at a time. In Week 1 the setup steps can come first (Setup, below).
 
    Reads the client lead service (the program's backend):
      GET  /leads/state          week, client, lead, ask, tasks, messages, signoffs, limits
@@ -25,7 +25,7 @@
 (function (root) {
   "use strict";
 
-  var REFRESH_MS = 120000, MAX_CHAT = 4000, MAX_EMAIL = 8000, GROUP_MS = 5 * 60000;
+  var REFRESH_MS = 120000, HOLD_MS = 5000, MAX_CHAT = 4000, MAX_EMAIL = 8000, GROUP_MS = 5 * 60000;
   var DECISIONS = {
     approved: { w: "Approved", kind: "agreed" },
     approved_with_conditions: { w: "Approved with conditions", kind: "agreed" },
@@ -36,7 +36,7 @@
   var PROMPTS = ["What does done look like by Monday?", "Who will use this first, and what do they do today?", "Can I play the ask back to check I’ve got it?"];
   var TASK_KIND = { requirement: "Requirement", user_story: "User story" };
   var SVG = "http://www.w3.org/2000/svg";
-  var KEYS = { tab: "fde-lead:client-tab", reacts: "fde-lead:reacts-v1", drafts: "fde-lead:drafts-v1", check: "fde-lead:check-v1", notes: "fde-lead:notes-v1" };
+  var KEYS = { tab: "fde-lead:client-tab", reacts: "fde-lead:reacts-v1", drafts: "fde-lead:drafts-v1", check: "fde-lead:check-v1", notes: "fde-lead:notes-v1", setup: "fde-lead:setup-v1" };
 
   /* the mockup's icons, sim.js lines 29-58, client.js lines 25-32, client-notify.js lines 14-22 */
   var REACTS = [
@@ -66,6 +66,7 @@
     fwd: '<path d="M7.5 4l6 6-6 6" />',
     ok: '<circle cx="10" cy="10" r="7.5" /><path d="M6.7 10.4l2.2 2.2L13.3 8" />',
     sentback: '<path d="M7.5 12L3.5 8l4-4" /><path d="M3.5 8H12a4.5 4.5 0 0 1 0 9H9.5" />',
+    todo: '<circle cx="10" cy="10" r="7.5" stroke-dasharray="2.7 2.5" />',
     wait: '<circle cx="10" cy="10" r="7.5" stroke-dasharray="2.7 2.5" /><path d="M10 6.5V10l2 1.3" />'
   };
   var NOTE = { stop: ["Refused, now on record", I.stop], cited: ["Decision on record", I.rec], agreed: ["Agreed, on record", I.check], backlog: ["Backlogged, on record", I.box], email: ["Email", I.mail] };
@@ -224,7 +225,10 @@
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
     seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0,
     own: 0,       // the learner's week; 0 until known
-    gate: ""      // "", loading, ready, signin, closed or error
+    gate: "",     // "", loading, ready, signin, closed or error
+    learner: false,
+    hold: null,
+    late: false   // still loading after HOLD_MS
   };
   var chatText = "", typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
@@ -1050,7 +1054,12 @@
     if (e.detail && e.detail.fork && S.data) { S.data.fork = { repo: e.detail.fork }; forkPrompt(S.data); }
   }
   async function load(quiet) {
-    if (!quiet) showGate("loading");
+    if (!quiet) {
+      S.late = false;
+      root.clearTimeout(S.hold);
+      S.hold = root.setTimeout(function () { if (S.gate === "loading") { S.late = true; Bar.sync(); } }, HOLD_MS);
+      showGate("loading");
+    }
     var calls = [call("/leads/state")];
     if (!S.marked) calls.push(call("/leads/unread"));
     // The learner's cohort, for its holiday weeks. Without an answer the usual days stay, and the next load asks again.
@@ -1059,6 +1068,7 @@
     }) : null;
     var rs = await Promise.all(calls), r = rs[0];
     await mine;
+    root.clearTimeout(S.hold);
     if (r.ok) {
       var first = !S.marked;
       if (first) {
@@ -1324,8 +1334,8 @@
         t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; panel.hidden = !on;
       });
       D.body.setAttribute("data-cl-view", name);
+      if (name === "requirements") syncReq(true);
       drawBar();
-      if (name === "requirements") syncReq();
       if (name === "workspace" && S.data) markSeen(S.view);
       store(KEYS.tab, name);
       if (root.history && root.history.replaceState) try { root.history.replaceState(null, "", root.location.pathname + root.location.search + "#" + name); } catch (e) { /* file: URLs */ }
@@ -1336,9 +1346,9 @@
     function hashView() { var v = (root.location.hash || "").slice(1); return v === "starter" ? "workspace" : v; }   // #starter: old bookmarks
     function projLabel(w) { var p = projInfo(w); return p.label || projOf(w); }
     function drawBar() {
-      var w = week(), x = CW(w), work = !$("#cl-p-work").hidden, load = S.gate === "loading";
+      var w = week(), x = CW(w), work = !$("#cl-p-work").hidden, load = S.gate === "loading" && (work || !S.late);
       if (!x) return;
-      if (!S.own && work && S.sel !== S.want) {
+      if (!S.own && (work || Setup.front(w) === "wait") && S.sel !== S.want) {
         $("#cl-sw-p").textContent = "Client workspace"; $("#cl-sw-w").replaceChildren(load ? bone("m") : D.createTextNode("Choose a week"));
         swb.setAttribute("aria-label", "Choose a week");
         due.hidden = !load; due.replaceChildren(bone("l"));
@@ -1347,12 +1357,13 @@
       $("#cl-sw-p").textContent = projLabel(w);
       $("#cl-sw-w").textContent = "Week " + w + ", " + x.label;
       swb.setAttribute("aria-label", projLabel(w) + ", Week " + w + ". Change week");
-      // A holiday week moves this date, so wait for the cohort.
-      var known = S.cohort != null || S.gate === "ready" || !work;
+      var known = datesKnown(work);
       due.hidden = !known && !load;
       if (isCur(w)) due.removeAttribute("data-other"); else due.setAttribute("data-other", "");
       due.replaceChildren(ico(IC.clock, "cl-ico"), known ? h("span", null, ["Due ", h("span", { class: "cl-due-l", text: dueLabel() }), h("span", { class: "cl-due-s", text: shortDay(rhythm(null, w).due) })]) : bone("l"));
     }
+    // A holiday week moves the dates, so they wait for the learner's cohort.
+    function datesKnown(work) { return S.cohort != null || S.gate === "ready" || (!work && (S.gate !== "loading" || S.late)); }
     function drawMenu() {
       var w = week(), by = {}, order = [];
       openWeeks().forEach(function (x) { var e = projOf(x); if (!by[e]) { by[e] = []; order.push(e); } by[e].push(x); });
@@ -1370,8 +1381,8 @@
       if (open) { drawMenu(); menu.hidden = false; swb.setAttribute("aria-expanded", "true"); var c = $("[aria-current]", menu) || $(".cl-menu-i", menu); if (c) c.focus(); D.dispatchEvent(new CustomEvent("fde:popover", { detail: "menu" })); }
       else { menu.hidden = true; swb.setAttribute("aria-expanded", "false"); }
     }
-    function setWeek(w) { S.want = w; if (w === S.sel) return; if (S.data) select(w, false); else { S.sel = w; sync(); } }
-    function sync() { drawBar(); if (!menu.hidden) drawMenu(); if (!$("#cl-p-req").hidden) syncReq(); }
+    function setWeek(w) { S.want = w; if (!S.data) { S.sel = w; sync(); } else if (w !== S.sel) select(w, false); }
+    function sync() { if (!$("#cl-p-req").hidden) syncReq(); drawBar(); if (!menu.hidden) drawMenu(); }
     function check(w, i, v) {
       CHECK[w] = CHECK[w] || {};
       if (v !== undefined) { CHECK[w][i] = v; store(KEYS.check, CHECK); }
@@ -1404,19 +1415,31 @@
       if (old) old.replaceWith(el);
       else { var slot = $(".cl-wait-slot", art); if (slot) slot.after(el); }
     }
-    function syncReq() {
-      var w = week(), r = rhythm(null, w), order = ["ask", "check", "due"];
-      $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w; });
+    function syncDates(w, art) {
+      var r = rhythm(null, w), known = datesKnown(false), now = Date.now();
+      function mid(n) { return new Date(r.ask + n * 864e5).toLocaleDateString([], { weekday: "short" }); }
+      var first = r.on.tickets + 1, last = r.on.pr - 1;
+      var day = {
+        ask: fmtDay(r.ask), check: fmtDay(r.check), build: first < last ? mid(first) + " and " + mid(last) : mid(first),
+        due: fmtDay(r.due) + ", noon", fix: new Date(r.fix).toLocaleDateString([], { weekday: "short" }) + ", about 2 PM", demo: fmtDay(r.demo) + ", 10:30 AM"
+      };
+      var next = deadlines(r, "", now).filter(function (x) { return x.s === "now"; })[0];
+      var cur = now > r.demo ? "" : r.step === "ask" ? "ask" : next && $('.cl-dates [data-step="' + next.key + '"]', art) ? next.key : "due";
+      var del = $("#cl-w" + w + "-del").lastChild;
+      del.textContent = known ? "Deliver by " + r.on.prDay + " noon" : "Deliver";
+      $$(".cl-dates li", art).forEach(function (li) {
+        var k = li.getAttribute("data-step");
+        $(".cl-dates-d", li).replaceChildren(known ? D.createTextNode(day[k]) : bone("s"));
+        if (known && k === cur) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+      });
+      var before = $("[data-cs-day]", art); if (before) before.textContent = r.on.ticketsDay;
+    }
+    function syncReq(entered) {
+      var w = week(), front = Setup.draw(w, entered);
+      $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w || front === "wait"; });
       var art = $("#cl-w" + w); if (!art) return;
       if (S.data) syncTeam(w, art);
-      var del = $("#cl-w" + w + "-del");
-      if (del) del.lastChild.textContent = "Deliver by " + r.on.prDay + " noon";
-      $$(".cl-time li", art).forEach(function (li) {
-        var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
-        if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);
-        li.setAttribute("data-s", k === r.step ? "now" : order.indexOf(k) < order.indexOf(r.step) ? "past" : "next");
-        if (k === r.step) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
-      });
+      syncDates(w, art);
       $$('.cl-check[data-check="' + w + '"] > li', art).forEach(function (li) {
         var i = li.getAttribute("data-i"), st = check(w, i), lab = STATUS.filter(function (s) { return s[0] === st; })[0][1], t = $(".cl-check-t", li);
         li.setAttribute("data-st", st);
@@ -1504,6 +1527,99 @@
     return { init: init, sync: sync, show: show };
   })();
 
+  /* ======================================================================== Week 1's setup steps
+     In front of the requirements only for a learner in Week 1 with no fork linked. The first three are the learner's own
+     word, kept in this browser. fork-link.js checks the fourth; the service keeps the link, not the check's result, so a
+     failed link counts as linked on the next visit. */
+  var Setup = (function () {
+    var said = {}, me = "", shown = "", skip = false, unlinked = "", form = null, wait = null;
+    var IDS = ["fork", "run", "rules", "link"], LOCK = '<rect x="5" y="9" width="10" height="7.5" rx="2" /><path d="M7 9V6.8a3 3 0 0 1 6 0V9" />';
+    function box() { return $("#cl-setup"); }
+    function part(k) { return $('[data-setup-step="' + k + '"]', box()); }
+    function linked() { var f = S.data.fork; return !!f && f.repo !== unlinked; }
+    function front(w) {
+      if (!S.learner || skip || !root.FDE_FORK || !box()) return "brief";
+      if (S.data) return w === 1 && curWeek() === 1 && !linked() ? "steps" : "brief";
+      if (S.gate !== "loading") return "brief";
+      if (!S.own && !S.want) return "wait";   // however late: the bar offers "Choose a week"
+      return !S.late && w === 1 && (S.own || S.want) === 1 ? "wait" : "brief";
+    }
+    function next() { return IDS.filter(function (k) { return !said[k]; })[0]; }
+    /* Requirements already on screen are not taken away; opening the tab asks again. */
+    function draw(w, entered) {
+      var f = front(w), was = shown.split(" ");
+      if (f === "steps" && !entered && was[0] === "brief" && was[1] === String(w)) f = "brief";
+      shown = f + " " + w;
+      D.documentElement.classList.remove("cl-hold");
+      if (f === "wait" && !wait) wait = $(".cl-req").insertBefore(skeleton(), $(".cl-week"));
+      if (wait) wait.hidden = f !== "wait";
+      var art = box() && box().closest(".cl-week"), steps = f === "steps";
+      if (!art || steps === art.hasAttribute("data-steps")) return f;
+      if (steps) art.setAttribute("data-steps", ""); else art.removeAttribute("data-steps");
+      $(".cl-hero", art).hidden = $(".cl-brief", art).hidden = steps;
+      art.setAttribute("aria-labelledby", steps ? "cs-h" : "cl-w1-h");
+      box().open = steps;
+      IDS.forEach(function (k) { part(k).hidden = false; });
+      if (steps) {
+        if (!form) {
+          form = root.FDE_FORK.form("cs", "Link my fork"); $(".cs-link", box()).appendChild(form.el);
+          form.set((S.data.client && S.data.client.repo) || box().getAttribute("data-starter"), "");
+        }
+        go(next());
+      }
+      return f;
+    }
+    function go(k, focus) {
+      var at = IDS.indexOf(next());
+      $(".cs-nav", box()).replaceChildren.apply($(".cs-nav", box()), IDS.map(function (id, i) {
+        var done = !!said[id], locked = !done && i > at, name = $("h4", part(id)).textContent;
+        return h("li", null, h("button", { type: "button", class: "cs-nav-b", "data-open-step": id, "data-s": done ? "done" : locked ? "later" : "now", "aria-current": id === k ? "step" : null, disabled: locked ? true : null }, [
+          ico(done ? I.ok : locked ? LOCK : I.todo, "cl-ico"),
+          h("span", null, [h("b", { text: name }), h("span", { text: done ? "You said it’s done" : locked ? "After the one above" : "Now" })])
+        ]));
+      }));
+      IDS.forEach(function (id) { part(id).hidden = id !== k; });
+      if (focus) $("h4", part(k)).focus();
+    }
+    function toBrief() {
+      Bar.sync();
+      var hd = $("#cl-w1-h"), dlg = $("dialog[open]");
+      hd.setAttribute("tabindex", "-1");
+      if (dlg) dlg.addEventListener("close", function () { hd.focus(); }, { once: true });
+      else hd.focus();
+      $("#cl-p-req").scrollTop = 0;
+    }
+    function skeleton() {
+      function col(n) { return h("div", { class: "cl-blk" }, [h("h4", null, bone("m"))].concat(Array.from({ length: n }, function () { return h("p", null, bone("l")); }))); }
+      return h("div", { class: "cl-req-wait", role: "status" }, [vh("Loading your requirements."),
+        h("div", { class: "cl-hero", "aria-hidden": "true" }, [h("p", { class: "cl-kicker" }, $$("#cl-w1 .cl-kicker span").map(function (s) { return h("span", { text: s.textContent }); }).concat(bone("l"))), h("p", { class: "cl-wait-h" }, [h("span", { text: $("#cl-w1-h").lastChild.textContent }), bone("xl")]), h("div", { class: "cl-fullask" }, h("span", { class: "cl-wait-a" }, bone("l")))]),
+        h("div", { class: "cl-brief", "aria-hidden": "true" }, h("div", { class: "cl-cols" }, [col(4), col(6), col(4)]))]);
+    }
+    // Learners can share a browser, so each has their own ticks, under a short hash and never the code itself.
+    function hash(s) { var n = 5381; for (var i = 0; i < s.length; i++) n = ((n << 5) + n + s.charCodeAt(i)) >>> 0; return n.toString(36); }
+    function init(idt) {
+      me = hash(String((idt && (idt.code || idt.email || idt.name)) || ""));
+      var old = (store(KEYS.setup) || {})[me], clone = box() && $("[data-clone]", box());
+      if (clone) clone.textContent = "git clone " + $("a[href]", part("fork")).href.replace(/[^/]+\/?$/, "") + clone.getAttribute("data-clone");
+      IDS.slice(0, 3).forEach(function (k) { if (old && old[k] === true) said[k] = true; });
+      if (!box()) return;
+      box().addEventListener("click", function (e) {
+        var b = e.target.closest("[data-said]");
+        if (b) { var all = store(KEYS.setup) || {}; said[b.getAttribute("data-said")] = true; all[me] = said; store(KEYS.setup, all); go(next(), true); return; }
+        b = e.target.closest("[data-open-step]");
+        if (b) { go(b.getAttribute("data-open-step"), true); return; }
+        if (e.target.closest("[data-read-anyway]")) { skip = true; toBrief(); }
+      });
+      D.addEventListener("fde-fork-linked", function (e) {
+        var d = e.detail || {}, wasUp = shown === "steps 1" && !$("#cl-p-req").hidden;
+        if (!d.fork) return;
+        unlinked = d.state === "linked" ? "" : d.fork;
+        if (d.state === "linked" && wasUp) toBrief();
+      });
+    }
+    return { init: init, front: front, draw: draw };
+  })();
+
   /* ======================================================================== start */
   function init(doc) {
     D = doc || root.document;
@@ -1527,8 +1643,11 @@
     wire();
     if (LAY()) LAY().mount(ws, { say: say, redraw: drawSideSafe });
     Notify.init();
-    Bar.init();
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
+    S.learner = !!idt && (!idt.role || idt.role === "learner");
+    if (S.learner) S.gate = "loading";
+    Setup.init(idt);
+    Bar.init();
     if (!idt) { showGate("signin"); return true; }
     if (idt.role === "qc") { qcMode(); return true; }
     if (idt.role === "trainer" || idt.role === "admin") ownWeek(S.ask);
