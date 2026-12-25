@@ -288,7 +288,7 @@ test("every page gets the same Client menu: shell.js loads open-weeks.js before 
   assert.match(shell, /if \(window\.FDE_OPEN_WEEKS\) \{ add\(\); return; \}/, "pages that load open-weeks.js keep their own copy");
   assert.match(shell, /w\.src = SHELL_BASE \+ "open-weeks\.js";\n\s+w\.onload = w\.onerror = add;/, "topnav.js loads only after open-weeks.js");
   // The week's ask always opens the lead page's Requirements tab, as the curriculum page's client card does (hub.js).
-  assert.match(nav, /link\("nm-item", "client-lead\.html#requirements", "This week's client ask"/);
+  assert.match(nav, /row\("client-lead\.html#requirements", "task", "This week's client ask"\)/);
   assert.doesNotMatch(nav, /: "client-delivery\.html"/, "no fallback to the old client page");
   // draft 3 (Dec 9): the curriculum page's top bar opens the ask for the week it is now, so no ?w= is needed
   assert.match(read("hub.js"), /go\.href = "client-lead\.html#requirements"/);

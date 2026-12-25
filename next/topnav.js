@@ -43,6 +43,15 @@
     if (sub) a.appendChild(el("span", "d", sub));
     return a;
   }
+  // One line per row: an icon, the name, and what is new, in words.
+  function row(href, icon, title, kind) {
+    var a = el("a", "nm-item nm-row");
+    a.href = href;
+    var i = el("span", "nm-ic"); i.innerHTML = (window.FDE && window.FDE.icons && window.FDE.icons[icon]) || "";
+    a.append(i, el("b", null, title));
+    if (kind) { var n = el("span", "nm-new"); n.setAttribute("data-new", kind); n.hidden = true; a.appendChild(n); }
+    return a;
+  }
   function srCount(kind) { var s = el("span", "sr-only"); s.setAttribute("data-count-sr", kind); return s; }
   function initials(name) { return String(name || "").trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join(""); }
   function signedIn() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.code); } catch (e) { return false; } }
@@ -86,13 +95,10 @@
     var out = [];
     if (leadOn() && !isQC()) {
       var first = state.lead ? String(state.lead.name).split(/\s+/)[0] : "";
-      var chat = link("nm-item", "client-lead.html#chat", short && first ? "Chat with " + first : "Chat", short ? null : "Questions, scope and sign-off");
-      chat.appendChild(srCount("chat"));
-      var mail = link("nm-item", "client-lead.html#email", "Email", short ? null : "Requests and updates from the client team");
-      mail.appendChild(srCount("email"));
-      out.push(chat, mail);
+      out.push(row("client-lead.html#chat", "chat", short && first ? "Chat with " + first : "Chat", "chat"),
+        row("client-lead.html#email", "mail", "Email", "email"));
     }
-    out.push(link("nm-item", "client-lead.html#requirements", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
+    out.push(row("client-lead.html#requirements", "task", "This week's client ask"), row("client-lead.html#architecture", "system", "How their system works"));
     return out;
   }
   function fillClient(p) {
@@ -159,6 +165,11 @@
     header.querySelectorAll("[data-count-sr]").forEach(function (s) {
       var v = n[s.getAttribute("data-count-sr")] || 0;
       s.textContent = v > 0 ? ", " + v + " new" : "";
+    });
+    header.querySelectorAll("[data-new]").forEach(function (s) {
+      var v = n[s.getAttribute("data-new")] || 0;
+      s.hidden = !v;
+      s.replaceChildren(el("span", "sr-only", ", "), document.createTextNode(v ? v + " new" : ""));
     });
     if (clientIcon) clientIcon.setAttribute("aria-label", "Client" + (n.total > 0 ? ", " + n.total + " new" : ""));
   }

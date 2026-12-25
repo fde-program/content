@@ -84,6 +84,7 @@
   box-shadow: var(--shadow-float);
 }
 .av-menu[hidden] { display: none; }
+@media (max-width: 359px) { .av-menu { right: -44px; } }  /* past the menu button, so it stays on the screen */
 .av-menu .nm-who { padding: 4px 10px 12px; }
 .av-menu .av-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-menu .nm-who > div { min-width: 0; }
