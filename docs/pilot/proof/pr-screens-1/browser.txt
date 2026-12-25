@@ -1,0 +1,124 @@
+# 873aa154, next/ served on 127.0.0.1, service stubbed in the browser, synthetic learner
+$ node bar.mjs
+ok   index.html 390 learner link buttons 1 right 374  class-link calls 2
+ok   index.html 320 learner link buttons 1 right 304  class-link calls 2
+ok   index.html 360 learner link buttons 1 right 344  class-link calls 2
+ok   index.html 700 learner link buttons 1 right 684  class-link calls 2
+ok   index.html 800 learner link buttons 1 right 784  class-link calls 2
+ok   index.html 1000 learner link buttons 1 right 984  class-link calls 2
+ok   index.html 1440 learner link buttons 1 right 1340  class-link calls 2
+ok   w03d2.html 320 learner link buttons 1 right 304  
+ok   w03d2.html 360 learner link buttons 1 right 344  
+ok   w03d2.html 390 learner link buttons 1 right 374  
+ok   w03d2.html 700 learner link buttons 1 right 684  
+ok   w03d2.html 800 learner link buttons 1 right 784  
+ok   w03d2.html 1000 learner link buttons 1 right 984  
+ok   news.html 320 learner link buttons 1 right 304  
+ok   news.html 360 learner link buttons 1 right 344  
+ok   w03d2.html 1440 learner link buttons 1 right 1424  
+ok   news.html 390 learner link buttons 1 right 374  
+ok   news.html 700 learner link buttons 1 right 684  
+ok   news.html 800 learner link buttons 1 right 784  
+ok   news.html 1000 learner link buttons 1 right 984  
+ok   certifications.html 360 learner link buttons 1 right 344  
+ok   certifications.html 320 learner link buttons 1 right 304  
+ok   news.html 1440 learner link buttons 1 right 1340  
+ok   certifications.html 390 learner link buttons 1 right 374  
+ok   certifications.html 800 learner link buttons 1 right 784  
+ok   certifications.html 1000 learner link buttons 1 right 984  
+ok   certifications.html 700 learner link buttons 1 right 684  
+ok   certifications.html 1440 learner link buttons 1 right 1424  
+ok   atlas.html 320 learner link buttons 1 right 304  
+ok   atlas.html 360 learner link buttons 1 right 344  
+ok   atlas.html 390 learner link buttons 1 right 374  
+ok   atlas.html 700 learner link buttons 1 right 684  
+ok   atlas.html 800 learner link buttons 1 right 784  
+ok   index.html 320 learner no link buttons 0 right 304  class-link calls 2
+ok   atlas.html 1000 learner link buttons 1 right 984  
+ok   atlas.html 1440 learner link buttons 1 right 1424  
+ok   index.html 320 signed out link buttons 0 right 304  
+ok   trainer.html 320 trainer link buttons 0 right 304  
+ok   index.html 390 learner no link buttons 0 right 374  class-link calls 2
+ok   index.html 390 signed out link buttons 0 right 374  
+ok   trainer.html 390 trainer link buttons 0 right 374  
+ok   index.html 800 learner no link buttons 0 right 784  class-link calls 2
+ok   index.html 800 signed out link buttons 0 right 784  
+ok   trainer.html 800 trainer link buttons 0 right 784  
+ok   index.html 1440 learner no link buttons 0 right 1340  class-link calls 2
+ok   index.html 1440 signed out link buttons 0 right 1340  
+ok   trainer.html 1440 trainer link buttons 0 right 1340  
+ok   index.html 1440 learner link buttons 1 right 1340  class-link calls 2
+ok   index.html 390 learner link buttons 1 right 374  class-link calls 2
+failed 0 of 49
+
+$ node menu.mjs
+ok   client 1440 light learner Chat , 2 new | Email , 1 new | This week's ask , Due Thu 12/24 | How their system works 
+ok   client 640 light learner Chat , 2 new | Email , 1 new | This week's ask , Due Thu 12/24 | How their system works 
+ok   client 1440 dark learner Chat , 2 new | Email , 1 new | This week's ask , Due Thu 12/24 | How their system works 
+ok   account 1440 light learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   client 390 light learner Chat with Dana , 2 new | Email , 1 new | This week's ask , Due Thu 12/24 | How their system works 
+ok   client 390 dark learner Chat with Dana , 2 new | Email , 1 new | This week's ask , Due Thu 12/24 | How their system works 
+ok   account 390 dark learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   account 640 light learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   account 1440 dark learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   account 360 light learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   account 320 light learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   account 390 light learner AI help today 86% of your daily limit. $0.86 of $1.00, back at midnight ET | Your progress | Your fork | Your cloud , AWS | Model key | Send feedback | Log out 
+ok   client 1440 light qc This week's ask , Due Thu 12/24 | How their system works 
+ok   account 1440 light trainer Your progress | Your fork | Send feedback | Log out 
+failed 0 of 14
+
+$ node fail.mjs
+ok   abort news.html learner {"join":0,"over":0,"rows":["Chat","Email","This week's ask","How their system works"]} 
+ok   401 news.html learner {"join":0,"over":0,"rows":["Chat","Email","This week's ask","How their system works"]} 
+ok   abort index.html learner {"join":0,"over":0,"rows":["Chat","Email","This week's ask","How their system works"]} 
+ok   ok news.html learner {"sel":"true","shown":true,"menu":true,"after":"workspace"} 
+ok   ok news.html qc {"sel":"true","shown":true,"menu":true} 
+ok   ok client-lead.html#requirements qc {"sel":"true","shown":true,"menu":true} 
+ok   ok client-lead.html#requirements learner {"sel":"true","shown":true,"menu":true,"after":"workspace"} 
+failed 0
+
+$ node polish.mjs
+ok   account 1440 light ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 1440 dark ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 1440 light near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   account 1440 light paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   client 1440 light ok 
+ok   client 1440 dark ok 
+ok   client 1440 light near 
+ok   client 1440 light paused 
+ok   account 390 light ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 1440 dark near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   account 1440 dark paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   account 390 light near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   client 390 light ok 
+ok   client 1440 dark near 
+ok   client 1440 dark paused 
+ok   client 390 light near 
+ok   account 390 dark ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 390 light paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   account 390 dark paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   account 390 dark near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   client 390 dark ok 
+ok   client 390 light paused 
+ok   client 390 dark paused 
+ok   client 390 dark near 
+ok   account 320 light near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   account 320 light ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 320 light paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   account 320 dark ok AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   client 320 light ok 
+ok   client 320 light near 
+ok   client 320 light paused 
+ok   client 320 dark ok 
+ok   account 320 dark near AI help today 95% of your daily limit. $0.95 of $1.00, back at midnight ET
+ok   account 320 dark paused AI help today 100% of your daily limit. Paused for now. Your trainer can see this.
+ok   account 1440 light ok long names AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   account 390 light ok long names AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   client 320 dark paused 
+ok   client 320 dark near 
+ok   client 1440 light ok long names 
+ok   client 390 light ok long names 
+ok   account 320 light ok long names AI help today 20% of your daily limit. $0.20 of $1.00, back at midnight ET
+ok   client 320 light ok long names 
+failed 0 of 42

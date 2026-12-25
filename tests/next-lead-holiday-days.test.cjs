@@ -61,3 +61,14 @@ test("AC-LEADHOL-5: both pages load the one rule before their own script, and ne
     assert.doesNotMatch(read(script), /2026-12-2[18]/, script);
   }
 });
+
+test("the Client menu's due date follows the cohort: the next deadline, then nothing once the pull request is past", () => {
+  const box = {};
+  vm.runInNewContext(read("cohort-days.js"), box);
+  const due = (cohort, y, m, d, h) => box.FDE_COHORT_DAYS.due(cohort, new Date(y, m - 1, d, h).getTime());
+  assert.equal(due("2480", 2026, 12, 21, 10), "Mon 12/21");
+  assert.equal(due("2480", 2026, 12, 22, 10), "Thu 12/24", "holiday week: tickets were Monday");
+  assert.equal(due("2480", 2026, 12, 24, 13), "", "past noon Thursday");
+  assert.equal(due("2510", 2026, 12, 22, 10), "Tue 12/22", "another cohort keeps the usual days");
+  assert.equal(due("2510", 2026, 12, 23, 10), "Fri 12/25");
+});

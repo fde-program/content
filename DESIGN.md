@@ -66,12 +66,17 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 ### Type
 - One family (`--font-body`), mono (`--font-mono`) only for code, data and measured values.
 - Sizes come from the `--t-*` tokens: `--t-headline` for a chapter opener, `--t-page` for a page's own title, `--t-title` for section heads, `--t-prose` for reading text, `--t-small` and `--t-label` for secondary text.
-- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout. The one uppercase label is the column head inside the top bar menus (`topnav.css`); nothing else adds one.
+- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout.
 - Prose keeps to `--measure` (40rem).
 
 ### Layout
-- One page column, `--maxw` 1240px, with `--gutter-l`/`--gutter-r` (16px or the safe area).
-- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav.
+- One page column, `--maxw`: 1240px unless the page sets its own. The curriculum page, News and lessons use 120rem, reading pages 96rem, set on `body` or `:root` so the shared top bar follows. Gutters are `--gutter-l`/`--gutter-r` (3vw, from 16px to 64px, or the safe area).
+- **Curriculum page:** the top bar for today and the client lead, the week strip, then two equal columns from 1000px: the chosen week's five days, and "Weekly deadlines" (`deadlines.js`). Below 1000px the deadlines come first. The deadlines are always this calendar week's and don't change with the week on show. The page's one solid button is the first deadline; without the panel (QC, trainers, admins) it is the day's Start button.
+- **News:** one dark lead story beside "Coming up" (the next six dates), then the filters and picture cards: two wide, four small, "Show all" for the rest. A week's bar shows how many stories touch it. Each story opens its own page (`news-story.html#<id>`): the picture on the left, what happened and Ask on the right, "Read the full detail" and one "Next" link below. Below 1100px (front page) and 1000px (story) it is one column.
+- **The deck** (`--deck*`) is a panel that stays dark in both themes, for the one lead picture on a News page. On it, orange (`--deck-mark`) marks the new way and nothing else. Pictures come from `news-pics.js`, which is the only file that draws them.
+- Deadlines say only what the site can read: a date, the learner's own ticket ticks, the pull request's state. Red "Was due" needs work known not to be done. Interview and design rows carry a date and no status.
+- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav. Join class (`class-link.js`) sits right after the logo on every page except the trainer desk, and only when the learner's class has a Zoom link. At 379px and under it takes the chat button's place, and chat stays in the menu under Client.
+- Client and account menus: one line per row, an icon then the name, with no help text under it. What is new is written in words at the right of the row ("2 new"), and so are the next due date (only once the learner's cohort is known) and the saved cloud. Log out has no icon.
 - Breakpoints: 479px (small phones), 559px (phones), 759px (tablets). Design phone first; everything holds at 320px with no sideways scroll of the page. `html` and `body` clip `overflow-x`, so a wide element is cut off silently, not scrolled: give tables and wide boards their own scroll frame (`.rd-table-wrap`).
 - Touch targets are at least 44px.
 
@@ -92,7 +97,7 @@ Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are
 - **Callout:** `.callout`, or `.callout.is-plain` for a quieter note.
 - **Tag:** `.tag`, or `.tag.is-on` for the current one.
 - **State:** `.state[data-state=not-started|in-progress|done]`, worded, glyph second.
-- **Page opener:** `.page-head > h1 + .page-sub` on reading pages and lessons. Work pages (news, progress, client delivery, model key, trainer desk) use `.page-head.is-work > div > (h1 + .page-sub)`, a smaller title with the page's control beside it.
+- **Page opener:** `.page-head > h1 + .page-sub` on reading pages and lessons. Work pages (progress, client delivery, model key, trainer desk) use `.page-head.is-work > div > (h1 + .page-sub)`, a smaller title with the page's control beside it.
 - Don't write a new switch, tab row, callout or tag. Pages that still have their own move to these as each page is redesigned.
 - **Templates:** reading guides (`reading.css`/`reading.js`), practice pages (`practice.css`/`practice.js`). Before adding a visual, check `viz/registry.json`: reuse a template or record a one-off.
 
