@@ -26,7 +26,7 @@ test("AC-LEADFIX-2: no 'sent a message' pop-up for a message already on screen",
   assert.equal(t.looking(mail, "workspace"), false, "an email while on the chat still pops up");
   t.state.view = "email";
   assert.equal(t.looking(mail, "workspace"), true);
-  assert.match(read("client-lead.js"), /toast: !first && !looking\(m\)/);
+  assert.match(read("client-lead.js"), /if \(first \|\| looking\(m\)\) return;/);
 });
 
 test("AC-LEADFIX-3: the pop-up's close button draws its X", () => {

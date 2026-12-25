@@ -19,7 +19,7 @@
 <header class="topbar material">
   <div class="wrap topbar-in">
     <a class="brand" href="index.html" aria-label="FDE program, curriculum">
-      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="brand-text">FDE program</span>
     </a>
     <nav class="topnav" aria-label="Primary">
@@ -36,63 +36,35 @@
 <main id="main" tabindex="-1">
 <div class="wrap nw" id="nw">
   <header class="nw-top">
-    <div class="nw-title">
-      <p class="nw-kick" id="nw-kick">AI news brief</p>
-      <h1>What changed in AI this week</h1>
-      <p class="nw-glance" id="nw-glance"></p>
-    </div>
-    <div class="nw-weeks" id="nw-weeks" role="tablist" aria-label="Brief week"></div>
+    <h1>AI news</h1>
+    <p id="nw-span"></p>
+    <button type="button" class="btn btn-quiet nw-js" id="nw-ask" data-ask-open data-ask-draft="What does the top story mean for me?">Ask about the top story</button>
   </header>
+  <p class="nw-late">The news didn’t load. Reload the page to try again.</p>
+  <noscript><p>News needs JavaScript to show its stories. Turn it on, then reload this page.</p></noscript>
 
-  <div class="nw-hero">
-    <div id="nw-lead" class="nw-lead-slot"></div>
-    <section class="nw-askc" aria-labelledby="nw-ah">
-      <h2 id="nw-ah" class="nw-sh">Ask the brief</h2>
-      <button type="button" class="nw-askbox" data-ask-open data-ask-q=""><span class="nw-askbox-i" aria-hidden="true"></span>Ask anything about the news</button>
-      <div class="nw-qs">
-        <button type="button" class="nw-q" data-ask-open data-ask-q="Which of my lessons does this week's news change?">Which of my lessons does it change?</button>
-        <button type="button" class="nw-q" data-ask-open data-ask-q="Which deadlines are coming up?">Which deadlines are coming up?</button>
-        <button type="button" class="nw-q" data-ask-open data-ask-q="What should I act on this week?">What should I act on this week?</button>
-        <button type="button" class="nw-q" data-ask-open data-ask-q="What's new with MCP?">What&rsquo;s new with MCP?</button>
-        <button type="button" class="nw-q" data-ask-open data-ask-q="What changed for Claude models?">What changed for Claude models?</button>
-      </div>
-      <p class="nw-askn">Answers cite these stories and nothing else.</p>
+  <div class="nw-first nw-js">
+    <div id="nw-lead"></div>
+    <section class="nw-soon" aria-labelledby="nw-dh">
+      <h2 id="nw-dh">Coming up</h2>
+      <ul id="nw-dates"></ul>
     </section>
   </div>
 
-  <section class="nw-soon" aria-labelledby="nw-dh">
-    <h2 id="nw-dh" class="nw-sh">Coming up</h2>
-    <ol class="nw-dates" id="nw-dates"></ol>
-  </section>
-
-  <section class="nw-feed" id="nw-feed" role="tabpanel" aria-labelledby="nw-t0">
-    <div class="nw-bar">
-      <div class="nw-seg" role="group" aria-label="Show stories for" id="nw-course"></div>
-      <label class="nw-you">You&rsquo;re in <select id="nw-cw" aria-label="Your current week"></select></label>
+  <section class="nw-js" aria-labelledby="nw-lt">
+    <div class="nw-picks">
+      <div class="nw-kinds" role="group" aria-label="Kind of story">
+        <button type="button" data-pick="all">All</button>
+        <button type="button" data-pick="dev">Tools and models</button>
+        <button type="button" data-pick="practice">How teams work</button>
+        <button type="button" data-pick="compliance">Rules and risk</button>
+      </div>
+      <div class="nw-weeks" id="nw-weeks" role="group" aria-label="Course week a story touches"></div>
     </div>
-    <div class="nw-topics" role="group" aria-label="Topic">
-      <button type="button" class="chip" data-f="section" data-v="all">All topics</button>
-      <button type="button" class="chip" data-f="section" data-v="dev">Dev tools</button>
-      <button type="button" class="chip" data-f="section" data-v="practice">Practice</button>
-      <button type="button" class="chip" data-f="section" data-v="compliance">Compliance</button>
-    </div>
-    <p class="nw-count" id="nw-count" aria-live="polite"></p>
-    <ol class="nw-list" id="nw-list" tabindex="-1" aria-label="Stories"></ol>
-    <details class="nw-older" id="nw-older" hidden><summary></summary><ul></ul></details>
-    <noscript><p class="nw-count">The brief needs JavaScript in this draft. The live page renders every story without it.</p></noscript>
+    <h2 id="nw-lt" aria-live="polite">More this week</h2>
+    <ul class="nw-list" id="nw-list"></ul>
+    <button type="button" class="btn btn-quiet nw-more" id="nw-more" hidden>Show all</button>
   </section>
-
-  <details class="nw-team">
-    <summary><span>For the course team</span> 5 lessons are being updated from this news</summary>
-    <ul class="nw-upd">
-      <li><b>W1 · Tue model table</b><span>Gemini 4 Argon&rsquo;s launch price ended, GPT-6.2 Astra and Sol arrived, Gemini 3.8 Flash leaves Copilot Dec 14.</span><span class="nw-st" data-st="drafted">Partly merged</span><span class="nw-vd">Video unaffected: it names Anthropic prices only</span></li>
-      <li><b>W1 · Mon, Tue, Thu, Fri code samples</b><span>Samples pass temperature 0. The lesson moves to the 0 to 1 scale and notes that some providers use other ranges.</span><span class="nw-st">Decided, fix to draft</span><span class="nw-vd" data-v="redo">Day 1 video: script fix and re-render</span></li>
-      <li><b>W3 · Wed, W4 · Tue, Thu framework versions</b><span>Newer LangGraph and CrewAI releases.</span><span class="nw-st" data-st="drafted">Merged</span><span class="nw-vd">Videos not made yet</span></li>
-      <li><b>W3 · Tue MCP</b><span>Tasks and Elicitation are generally available; the spec&rsquo;s newest revision changes the session model.</span><span class="nw-st">Flagged</span><span class="nw-vd">Video not made yet</span></li>
-      <li><b>W9 · Wed EU AI Act dates</b><span>High-risk dates moved to Dec 2027 and Aug 2028.</span><span class="nw-st">Flagged</span><span class="nw-vd">Video not made yet</span></li>
-    </ul>
-    <p class="nw-cs">Learners see only &ldquo;Being updated&rdquo; on a lesson. The full list is in the rollout plan.</p>
-  </details>
 </div>
 </main>
 
@@ -100,12 +72,16 @@
   <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
 </footer>
 
+<script src="../assets/js/roster.js"></script>
 <script src="data.js"></script>
 <script src="pages.js"></script>
 <script src="shell.js"></script>
 <script src="learner.js"></script>
 <script src="news-data.js"></script>
-<script>window.ASK_EXTRA={news:{kind:"page",page:"AI news brief",delivers:["This week\u2019s AI news for FDEs, and the lessons it touches."],questions:["Which of my lessons does this week\u2019s news change?","What should I act on this week?","Which deadlines are coming up?"]}};</script>
+<script src="news-rules.js"></script>
+<script src="news-pics.js"></script>
+<script src="news-ask.js"></script>
+<script>window.ASK_EXTRA={news:{kind:"page",page:"AI news",delivers:["This week\u2019s AI news for FDEs, and the lessons it touches."],questions:["Which of my lessons does this week\u2019s news change?","What should I act on this week?","Which deadlines are coming up?","What\u2019s new with MCP?","What changed for Claude models?"]}};</script>
 <script src="news.js"></script>
 </body>
 </html>

@@ -51,12 +51,7 @@
       <button type="button" class="cl-tab" role="tab" id="cl-t-req" aria-controls="cl-p-req" aria-selected="false" tabindex="-1" data-view="requirements"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M8 5.5h8.5M8 10h8.5M8 14.5h8.5" /><path d="M3.5 5.5l1 1 2-2M3.5 10l1 1 2-2M3.5 14.5l1 1 2-2" /></svg><span>Requirements</span></button>
       <button type="button" class="cl-tab" role="tab" id="cl-t-arch" aria-controls="cl-p-arch" aria-selected="false" tabindex="-1" data-view="architecture"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="3.5" width="5" height="4" rx="1" /><rect x="12" y="3.5" width="5" height="4" rx="1" /><rect x="7.5" y="12.5" width="5" height="4" rx="1" /><path d="M5.5 7.5v2.5h9V7.5M10 10v2.5" /></svg><span>Architecture</span></button>
     </div>
-    <div class="cl-bar-r" id="cl-bar-r" hidden>
-      <button type="button" class="cl-barbtn" id="cl-starter-open" aria-haspopup="dialog"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3.5" y="4" width="13" height="12" rx="2" /><path d="M6.5 8l2 2-2 2M10.5 12.5h3" /></svg><span>Starter prompt</span></button>
-      <button type="button" class="cl-bell" id="cl-bell" aria-haspopup="true" aria-expanded="false" aria-controls="cl-npanel"><svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 1.5h-12z" /><path d="M8.5 17h3" /></svg><span class="vh">Notifications</span><span class="cl-bell-n num" id="cl-bell-n" hidden></span></button>
-    </div>
     <div class="cl-pop cl-menu" id="cl-menu" hidden></div>
-    <div class="cl-pop cl-npanel" id="cl-npanel" role="region" aria-label="Notifications" hidden></div>
   </header>
   <noscript><p class="pr-note cl-noscript">The workspace needs JavaScript. The requirements and the architecture below work without it.</p></noscript>
 
@@ -65,8 +60,9 @@
       <h2 class="vh">Workspace</h2>
       <div class="cl-gate" id="cl-gate" aria-live="polite">
         <div class="cl-gate-box">
-          <h3 id="cl-gate-title">Loading your client lead…</h3>
+          <h3 id="cl-gate-title">Loading your client workspace…</h3>
           <p id="cl-gate-body"></p>
+          <p class="cl-gate-acts" id="cl-gate-retry" hidden><button type="button" class="btn btn-primary" id="cl-gate-retry-btn">Try again</button></p>
           <p class="cl-gate-acts" id="cl-gate-signin" hidden><button type="button" class="btn btn-primary" id="cl-gate-signin-btn">Sign in again</button></p>
           <p class="cl-gate-acts" id="cl-gate-practice" hidden><a class="btn btn-outline" href="persona-communications.html">Practise with Persona communications</a></p>
         </div>
@@ -524,15 +520,6 @@
   </div>
 
   <div class="cl-toasts" id="cl-toasts" aria-live="polite" aria-relevant="additions"></div>
-  <dialog class="cl-sheet" id="cl-starter" aria-labelledby="cl-starter-h">
-    <div class="cl-sheet-in">
-      <header class="cl-sheet-h"><h2 id="cl-starter-h">Starter prompt</h2><button type="button" class="icon-btn" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button></header>
-      <p class="cl-sheet-sub" id="cl-starter-sub">Paste it into your own Claude to plan the week.</p>
-      <label class="vh" for="cl-starter-t">Starter prompt text</label>
-      <textarea id="cl-starter-t" readonly spellcheck="false"></textarea>
-      <div class="cl-sheet-acts"><button type="button" class="btn btn-primary" id="cl-starter-copy">Copy</button><p class="cl-sheet-msg" id="cl-starter-msg" role="status"></p></div>
-    </div>
-  </dialog>
 </main>
 
 <script src="data.js"></script>

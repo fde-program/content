@@ -3,10 +3,10 @@
    service in place of the mockup's canned replies. Every class name, label and layout below is the mockup's; what
    changed, and why, is listed in fde-program/lead-workspace-d/element-map.md.
 
-   The page: the slim app bar (project and week switcher, due date, Workspace / Requirements / Architecture tabs,
-   starter prompt, bell), the workspace (rail with the Chat and Email switch, the chat with its pinned ask, the email
-   inbox, reader and compose window, the week's notes column), and the Requirements view, which is static HTML that
-   tools/build-client-lead.cjs writes and this file shows one week at a time.
+   The page: the client bar (week picker, due date, Workspace / Requirements / Architecture tabs), the workspace (rail
+   with the client's weeks or the email inbox, the chat with its pinned ask or the open email, the week's notes column),
+   and the Requirements view, which is static HTML that tools/build-client-lead.cjs writes and this file shows one week
+   at a time.
 
    Reads the client lead service (the program's backend):
      GET  /leads/state          week, client, lead, ask, tasks, messages, signoffs, limits
@@ -63,7 +63,10 @@
     // the workspace layout (client-layout.js): fold, move, hide and show a column
     chev: '<path d="M5 7.5l5 5 5-5" />',
     grip: '<circle cx="7.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="15" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="15" r="1.2" fill="currentColor" stroke="none" />',
-    fwd: '<path d="M7.5 4l6 6-6 6" />'
+    fwd: '<path d="M7.5 4l6 6-6 6" />',
+    ok: '<circle cx="10" cy="10" r="7.5" /><path d="M6.7 10.4l2.2 2.2L13.3 8" />',
+    sentback: '<path d="M7.5 12L3.5 8l4-4" /><path d="M3.5 8H12a4.5 4.5 0 0 1 0 9H9.5" />',
+    wait: '<circle cx="10" cy="10" r="7.5" stroke-dasharray="2.7 2.5" /><path d="M10 6.5V10l2 1.3" />'
   };
   var NOTE = { stop: ["Refused, now on record", I.stop], cited: ["Decision on record", I.rec], agreed: ["Agreed, on record", I.check], backlog: ["Backlogged, on record", I.box], email: ["Email", I.mail] };
   var IC = {
@@ -90,7 +93,7 @@
   function usageWord(l) {
     if (!l || !(l.chatCap > 0)) return "";
     var left = Math.max(0, l.chatCap - (l.chatToday || 0));
-    return left === 0 ? "No chat messages left today. Email still works." : left + " of " + l.chatCap + " chat messages left today.";
+    return left === 0 ? "No chat messages left today. Email still works." : left + " of " + l.chatCap + " left";
   }
   /* sim.js lines 88-99: the mockup's time words */
   function fmt(ms, now) {
@@ -174,6 +177,13 @@
       });
     return order.map(function (k) { return by[k]; }).sort(function (a, b) { return b.at - a.at; });
   }
+  function mailWeeks(list, cur) {
+    var by = {};
+    list.forEach(function (t) { var w = t.week == null ? cur : Number(t.week); (by[w] = by[w] || []).push(t); });
+    return Object.keys(by).map(Number).sort(function (a, b) { return b - a; }).map(function (w) { return { week: w, threads: by[w] }; });
+  }
+  function oneLine(body) { return splitQuote(body).text.replace(/\s+/g, " ").trim(); }
+  function shortWhen(ms, now) { var d = new Date(Number(ms)); return d.toDateString() === new Date(now || Date.now()).toDateString() ? fmt(ms, now) : d.toLocaleDateString([], { month: "short", day: "numeric" }); }
   /* Chat messages and notes -> day separators and sender groups (same sender, within five minutes), as sim.js logHtml. */
   function groupChat(messages, now) {
     var out = [], lastDay = "", g = null, today = new Date(now || Date.now()).toDateString();
@@ -212,9 +222,11 @@
   var D = null;          // the document
   var S = {
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
-    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0
+    seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0,
+    own: 0,       // the learner's week; 0 until known
+    gate: ""      // "", loading, ready, signin, closed or error
   };
-  var typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
+  var chatText = "", typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
 
   function store(k, v) {
@@ -264,8 +276,10 @@
   }
   function say(t) { if (!live) return; live.textContent = ""; root.setTimeout(function () { live.textContent = t; }, 40); }
   function mq(q) { return !!(root.matchMedia && root.matchMedia(q).matches); }
+  /* a grey block where a word goes, while the page loads */
+  function bone(size) { return h("span", { class: "bone", "data-n": size || "m", "aria-hidden": "true" }); }
+  function waiting() { return !S.data; }
   function wide() { return mq("(min-width: 768px)"); }
-  function widest() { return mq("(min-width: 1100px)"); }
   function reduced() { return mq("(prefers-reduced-motion: reduce)"); }
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function low(s) { s = String(s || ""); var m = /^(\S+)\s+(\S+)/.exec(s); if (/^[A-Z0-9]{2,}\b/.test(s) || (m && /^[A-Z][a-z]/.test(m[2]))) return s; return s.charAt(0).toLowerCase() + s.slice(1); }
@@ -284,7 +298,7 @@
   }
   function allWeeks() { return Object.keys(CL().weeks).map(Number).sort(function (a, b) { return a - b; }); }
   function openWeeks() { return S.open.slice(); }
-  function curWeek() { return S.data ? Number(S.data.week) || 1 : Math.max.apply(null, S.open); }
+  function curWeek() { return S.data ? Number(S.data.week) || 1 : S.own || Math.max.apply(null, S.open); }
   function isCur(w) { return w === curWeek(); }
   function dueLabel(w) { var r = rhythm(null, w == null ? S.sel : w); return fmtDay(r.due) + ", " + new Date(r.due).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function weekOf(m) { return m.week == null ? curWeek() : Number(m.week); }
@@ -338,7 +352,7 @@
   /* ======================================================================== the rail (sim.js 387-457) */
   function focusKey(el) {
     if (!el || !el.getAttribute) return null;
-    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-pin", "data-notes", "data-go", "data-fold", "data-grip", "data-side-hide", "data-side-show", "data-layout-reset"];
+    var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-email-tickets", "data-pin", "data-notes", "data-go", "data-fold", "data-grip", "data-side-hide", "data-side-show", "data-layout-reset"];
     for (var i = 0; i < attrs.length; i++) if (el.hasAttribute(attrs[i])) return "[" + attrs[i] + (el.getAttribute(attrs[i]) ? '="' + String(el.getAttribute(attrs[i])).replace(/"/g, "") + '"' : "") + "]";
     var m = el.closest && el.closest(".sim-msg");
     if (m) {
@@ -357,13 +371,17 @@
   function aiMark() { return root.FDEAI && root.FDEAI.mark ? root.FDEAI.mark("AI") : null; }
   function badge(n) { return n ? h("span", { class: "sim-badge num" }, [vh(", "), String(n), vh(" unread")]) : null; }
   function lastMsg(w) { var ms = chatOf(w).filter(function (m) { return !m.note && m.sender !== "system"; }); return ms[ms.length - 1] || null; }
-  function preview(w) { var m = lastMsg(w); if (!m) return ""; return (m.sender === "learner" ? "You: " : "") + splitQuote(m.body).text.replace(/\s+/g, " "); }
+  function preview(w) { var m = lastMsg(w); if (!m) return ""; return (m.sender === "learner" ? "You: " : "") + oneLine(m.body); }
   function renderRail() { keep(rail, drawRail); }
   function drawRail() {
     sw.replaceChildren.apply(sw, [["chat", "Chat", chatUnread()], ["email", "Email", mailUnread()]].map(function (v) {
       return h("button", { type: "button", class: "sim-sw", "data-view-btn": v[0], "aria-pressed": String(S.view === v[0]) }, [v[1], badge(v[2])]);
     }));
     if (S.view === "email") { list.replaceChildren(mailRail()); return; }
+    if (waiting() && !S.own) {
+      list.replaceChildren(h("div", { class: "sim-group" }, [h("h4", { class: "sim-group-h" }, h("b", null, [bone("m"), h("br"), bone("m")])), h("ul", null, [0, 1, 2].map(function () { return h("li", null, railBones()); }))]));
+      return;
+    }
     var by = {}, order = [];
     openWeeks().forEach(function (w) { var e = projOf(w); if (!by[e]) { by[e] = []; order.push(e); } by[e].push(w); });
     list.replaceChildren.apply(list, order.map(function (e) {
@@ -371,12 +389,13 @@
       return h("div", { class: "sim-group" }, [
         h("h4", { class: "sim-group-h" }, [p.label || e, h("span", { text: (p.team || "Solo") + ", Weeks " + ws0[0] + " to " + ws0[ws0.length - 1] })]),
         h("ul", null, by[e].map(function (w) {
+          if (waiting()) return h("li", null, railBones(w));
           var l = leadFor(w), m = lastMsg(w), cur = w === S.sel, u = cur && S.view === "chat" ? 0 : (isCur(w) ? chatUnread() : 0);
           return h("li", null, h("button", { type: "button", class: "sim-conv", "data-w": w, "aria-current": cur ? "true" : null, "data-unread": u ? true : null }, [
             avatar(l, "sim-av-s"),
             h("span", { class: "sim-conv-t" }, [
-              h("span", { class: "sim-conv-top" }, [h("b", { text: l.name }), m ? h("time", { class: "num", text: fmt(m.at).replace(/^[A-Z][a-z]{2} \d+, /, "") }) : null]),
-              h("span", { class: "sim-conv-pre" }, [h("span", { class: "sim-wk num" }, ["W" + w, vh("eek " + w + ", " + (CW(w) ? CW(w).label : ""))]), " ", preview(w)])
+              h("span", { class: "sim-conv-top" }, [h("b", { class: "num", text: "Week " + w }), m ? h("time", { class: "num", text: shortWhen(m.at) }) : null]),
+              h("span", { class: "sim-conv-pre", text: preview(w) || (CW(w) ? CW(w).label : "") })
             ]),
             u ? [h("span", { class: "sim-udot", "aria-hidden": "true" }), vh(", " + u + " unread")] : null
           ]));
@@ -384,23 +403,38 @@
       ]);
     }));
   }
-  var FOLDERS = [["inbox", "Inbox", I.inbox], ["sent", "Sent", I.sent]];
+  function railBones(w) {
+    return h("div", { class: "sim-conv", "data-wait": true }, [avatar({ initials: "" }, "sim-av-s"), h("span", { class: "sim-conv-t" }, [
+      h("span", { class: "sim-conv-top" }, w ? h("b", { class: "num", text: "Week " + w }) : bone("s")), h("span", { class: "sim-conv-pre" }, bone("l"))])]);
+  }
+  var FOLDERS = [["inbox", "Inbox"], ["sent", "Sent"]];
   function mailRail() {
-    var l = lead(), p = projInfo(curWeek());
-    return h("div", { class: "sim-group" }, [
-      h("p", { class: "sim-newmail" }, h("button", { type: "button", class: "btn btn-primary", "data-new-mail": true, disabled: S.data && S.data.paused ? true : null }, [ico(I.pen), "New email"])),
-      h("h4", { class: "sim-group-h", text: "Folders" }),
-      h("ul", null, FOLDERS.map(function (f) {
-        var n = f[0] === "inbox" ? badge(mailUnread()) : h("span", { class: "sim-fcount num", text: folderList("sent").length });
-        return h("li", null, h("button", { type: "button", class: "sim-folder", "data-folder": f[0], "aria-current": S.folder === f[0] ? "true" : null }, [ico(f[2]), h("span", { text: f[1] }), n]));
+    var l = lead(), p = projInfo(curWeek()), ts = folderList(S.folder);
+    return h("div", { class: "sim-group sim-box" }, [
+      h("p", { class: "sim-newmail" }, h("button", { type: "button", class: "btn " + (S.compose || replyOpen ? "btn-quiet" : "btn-primary"), "data-new-mail": true, disabled: S.data && S.data.paused ? true : null }, [ico(I.pen), "New email"])),
+      h("div", { class: "sim-seg", role: "group", "aria-label": "Folder" }, FOLDERS.map(function (f) {
+        return h("button", { type: "button", class: "sim-folder", "data-folder": f[0], "aria-pressed": String(S.folder === f[0]), text: f[1] });
       })),
+      waiting() ? h("ul", { class: "sim-mrows" }, [0, 1, 2].map(function () { return h("li", null, h("div", { class: "sim-mrow", "data-wait": true }, [bone("s"), bone("m"), bone("l")])); }))
+        : ts.length ? mailWeeks(ts, curWeek()).map(function (g) {
+          return [h("h4", { class: "sim-mweek num", id: "sim-mw-" + g.week, text: "Week " + g.week }), h("ul", { class: "sim-mrows", "aria-labelledby": "sim-mw-" + g.week }, g.threads.map(mailRow))];
+        }) : h("p", { class: "sim-empty sim-pad", text: S.folder === "sent" ? "Nothing sent yet." : "No email yet." }),
       h("h4", { class: "sim-group-h", text: "Contacts" }),
-      roster().length ? h("ul", { class: "sim-contacts" }, roster().map(function (x) {
-        var n = personNote(x);
-        return h("li", { class: "sim-person" }, [avatar(personAv(x), "sim-av-s"), h("span", null, [h("b", null, [x.name, aiMark()]), h("span", { text: (x.title || "") + (n ? ", " + n : "") })])]);
-      }))
-        : h("ul", { class: "sim-contacts" }, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: p.label || "" })])]))
+      waiting() ? h("ul", { class: "sim-contacts" }, h("li", { class: "sim-person" }, [avatar({ initials: "" }, "sim-av-s"), h("span", null, [bone("m"), bone("l")])]))
+        : roster().length ? h("ul", { class: "sim-contacts" }, roster().map(function (x) {
+          var n = personNote(x);
+          return h("li", { class: "sim-person" }, [avatar(personAv(x), "sim-av-s"), h("span", null, [h("b", null, [x.name, aiMark()]), h("span", { text: (x.title || "") + (n ? ", " + n : "") })])]);
+        }))
+          : h("ul", { class: "sim-contacts" }, h("li", { class: "sim-person" }, [avatar(l, "sim-av-s"), h("span", null, [h("b", null, [l.name, aiMark()]), h("span", { text: p.label || "" })])]))
     ]);
+  }
+  function mailRow(t) {
+    var m = t.msgs[t.msgs.length - 1], cur = S.mailSel === t.key && !S.compose, un = threadUnread(t);
+    return h("li", null, h("button", { type: "button", class: "sim-mrow", "data-t": t.key, "aria-current": cur ? "true" : null, "data-unread": un ? true : null }, [
+      h("span", { class: "sim-mrow-top" }, [un ? [h("span", { class: "sim-udot", "aria-hidden": "true" }), vh("Unread. ")] : null, h("b", { text: (S.folder === "sent" ? "To " : "") + whoOf(t).name }), h("time", { class: "num", text: shortWhen(t.at) })]),
+      h("span", { class: "sim-mrow-subj", text: t.subject }),
+      h("span", { class: "sim-conv-pre" }, [DRAFTS[t.key] ? [h("span", { class: "sim-draft-k", text: "Draft" }), " "] : null, (m.sender === "learner" ? "You: " : "") + oneLine(m.body)])
+    ]));
   }
   function arrows(e, sel, scope) {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -492,8 +526,10 @@
     var cw = c && c.weeks ? c.weeks[w] : null;
     return pinnedAsk(x, isCur(w) && S.data && S.data.ask ? S.data.ask : null, cw ? String(cw.ask || "").replace(/<\/?code>/g, "") : "");
   }
+  function weekName(w) { return "Week " + w + ", " + (CW(w) ? CW(w).label : ""); }
   function drawChat(focusHead) {
-    var w = S.sel, l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused), ask = askOf(w);
+    var w = S.sel, wait = waiting(), named = !wait || S.own, l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused), ask = askOf(w);
+    var was = $("#sim-in"), caret = was && was === D.activeElement ? [was.selectionStart, was.selectionEnd] : null;
     main.removeAttribute("aria-label"); main.setAttribute("aria-labelledby", "sim-main-h");
     var pres = paused ? "unavailable right now" : low(l.title);
     var compose = cur && !paused ? h("form", { class: "sim-compose", id: "sim-form", novalidate: true }, [
@@ -502,22 +538,22 @@
       h("div", { class: "sim-row" }, [
         h("button", { type: "button", class: "icon-btn sim-atbtn", "data-at": true, "aria-label": "Mention a lead" }, ico(I.at)),
         h("div", { class: "sim-inwrap" }, [
-          h("label", { class: "vh", for: "sim-in", text: "Message the Week " + w + " conversation" }),
-          h("textarea", { id: "sim-in", rows: "1", maxlength: String(MAX_CHAT), placeholder: "Ask a question, argue for a change, or play back what you heard…", enterkeyhint: "send", "aria-autocomplete": "list", "aria-controls": "sim-mention", "aria-expanded": "false" }),
+          h("label", { class: "vh", for: "sim-in", text: named ? "Message the Week " + w + " conversation" : "Message your client" }),
+          h("textarea", { id: "sim-in", rows: "1", value: chatText, disabled: wait ? true : null, maxlength: String(MAX_CHAT), placeholder: "Ask a question, argue for a change, or play back what you heard…", enterkeyhint: "send", "aria-autocomplete": "list", "aria-controls": "sim-mention", "aria-expanded": "false" }),
           h("ul", { class: "sim-mbox", id: "sim-mention", role: "listbox", "aria-label": "People to mention", hidden: true })
         ]),
         h("button", { type: "submit", class: "btn btn-primary sim-send", disabled: S.busy ? true : null, text: "Send" })
       ]),
-      h("p", { class: "sim-kbd", text: "Enter sends, Shift+Enter adds a line, @ mentions a lead." }),
-      h("p", { class: "sim-limit", id: "sim-limit", role: "status", text: usageWord(S.data && S.data.limits) })
+      h("div", { class: "sim-under" }, [h("p", { class: "sim-kbd", text: "Enter sends, Shift+Enter adds a line, @ mentions a lead." }),
+      h("p", { class: "sim-limit num", id: "sim-limit", role: "status" }, wait ? bone("s") : usageWord(S.data.limits) ? [vh("Chat messages today: "), usageWord(S.data.limits)] : null)])
     ]) : h("p", { class: "sim-ro", text: paused ? firstName(l.name) + " is unavailable right now. Your trainer will be in touch." : "Week " + w + " is closed. Its messages stay here to read." });
     main.replaceChildren(
       h("header", { class: "sim-th-head" }, [
         backBtn("data-back", "Back to conversations"),
-        h("span", { class: "sim-stack" }, avatar(l)),
+        avatar(wait ? { initials: "" } : l),
         h("div", { class: "sim-th-t" }, [
-          h("h3", { id: "sim-main-h", tabindex: "-1", text: "Week " + w + ", " + (CW(w) ? CW(w).label : "") }),
-          h("p", { class: "sim-th-meta" }, [h("span", { class: "sim-pres", "data-p": paused ? "away" : null, text: l.name + ", " + pres }),
+          h("h3", { id: "sim-main-h", tabindex: "-1", text: named ? weekName(w) : "Loading your week" }),
+          h("p", { class: "sim-th-meta" }, wait ? bone("l") : [h("span", { text: l.name + ", " + pres }),
             cur && approver() ? h("span", { text: "Approves tickets by email: " + approver().name }) : null])
         ]),
         h("button", { type: "button", class: "icon-btn sim-notes-btn", "data-notes": true, "aria-label": "Your notes for Week " + w }, ico(I.notes))
@@ -526,7 +562,7 @@
         ico(I.pin),
         h("div", { class: "sim-pin-t" }, [
           h("p", { class: "sim-pin-k", text: "This week’s ask" }),
-          h("p", { class: "sim-pin-line", text: ask.line }),
+          h("p", { class: "sim-pin-line" }, named ? ask.line : [bone("xl"), h("br"), bone("l")]),
           h("div", { class: "sim-pin-full", id: "sim-pin-full", hidden: pinOpen ? null : true }, [
             h("blockquote", null, h("p", { text: ask.full || ask.line })),
             h("p", { class: "sim-pin-from", text: "As written, from " + l.name + ". Due " + dueLabel() + "." })
@@ -534,14 +570,22 @@
         ]),
         h("button", { type: "button", class: "linkish sim-pin-b", "data-pin": true, "aria-expanded": String(pinOpen), "aria-controls": "sim-pin-full", text: pinOpen ? "Less" : "Full ask" })
       ]),
-      h("ol", { class: "sim-log", id: "sim-log", "aria-label": "Messages, Week " + w, tabindex: "0" }, logEls(w)),
+      h("ol", { class: "sim-log", id: "sim-log", "aria-label": "Messages, Week " + w, tabindex: "0" }, wait ? logBones() : logEls(w)),
       h("p", { class: "sim-typing", id: "sim-typing", hidden: typing && cur ? null : true }, [
         h("span", { class: "sim-dots", "aria-hidden": "true" }, [h("i"), h("i"), h("i")]), h("span", { id: "sim-typing-t", text: typing })
       ]),
       compose
     );
     renderQuote(); scrollLog(); watchCompose();
+    var inp = $("#sim-in");
+    if (inp && chatText) autoGrow(inp);
+    if (inp && caret) { inp.focus(); inp.setSelectionRange(caret[0], caret[1]); }
     if (focusHead) $("#sim-main-h").focus();
+  }
+  function logBones() {
+    return ["l", "m", "xl"].map(function (n) {
+      return h("li", { class: "sim-grp" }, [avatar({ initials: "" }), h("div", { class: "sim-grp-b" }, [h("p", { class: "sim-grp-h" }, bone("s")), h("div", { class: "sim-msg" }, [h("p", null, bone("xl")), h("p", null, bone(n))])])]);
+    });
   }
   var composeRO = null;
   function watchCompose() {
@@ -569,7 +613,7 @@
     t.hidden = !label; $("#sim-typing-t").textContent = typing;
     if (label) scrollLog();
   }
-  function autoGrow(t) { if (!t) return; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 160) + "px"; }
+  function autoGrow(t) { if (!t) return; if (t.id === "sim-in") chatText = t.value; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 160) + "px"; }
   function setLimit(text, tone) { var n = $("#sim-limit"); if (!n) return; n.textContent = text || ""; if (tone) n.setAttribute("data-tone", tone); else n.removeAttribute("data-tone"); }
 
   /* @mentions: a small listbox under the composer (sim.js 662-692) */
@@ -611,37 +655,16 @@
     }
     return threadUnread(t) ? "New" : "Replied";
   }
-  function setMpane(v) { var m = $("#sim-mail"); if (m) m.setAttribute("data-mpane", v); }
   function drawMail(focusHead) {
     main.removeAttribute("aria-labelledby"); main.setAttribute("aria-label", "Email");
-    main.replaceChildren(h("div", { class: "sim-mail", id: "sim-mail", "data-mpane": S.compose || thread(S.mailSel) ? "read" : "list" }, [
-      h("p", { class: "sim-notice" }, [ico(I.clock), h("span", null, [h("b", { text: "In real client work replies can take days." }), " Here your first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10. Ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
-      h("section", { class: "sim-mlist", id: "sim-mlist", "aria-labelledby": "sim-mlist-h" }),
-      h("section", { class: "sim-read", id: "sim-read", "aria-label": "Reading pane" })
-    ]));
-    drawMailList(); drawReader();
-    if (focusHead) { var hd = $(S.compose || thread(S.mailSel) ? "#sim-main-h" : "#sim-mlist-h"); if (hd) hd.focus(); }
+    if (!$("#sim-read")) main.replaceChildren(h("section", { class: "sim-read", id: "sim-read", "aria-label": "Reading pane" }));
+    drawReader();
+    if (focusHead) { var hd = $("#sim-main-h"); if (hd) hd.focus(); }
   }
-  function drawMailList() {
-    var box = $("#sim-mlist"); if (!box) return;
-    keep(box, function () {
-      var ts = folderList(S.folder), name = S.folder === "sent" ? "Sent" : "Inbox", p = projInfo(curWeek());
-      box.replaceChildren(
-        h("header", { class: "sim-mhead" }, [backBtn("data-back", "Back to folders"), h("h3", { id: "sim-mlist-h", tabindex: "-1" }, [name + " ", h("span", { class: "num", text: ts.length })])]),
-        ts.length ? h("ul", { class: "sim-mrows", "aria-labelledby": "sim-mlist-h" }, ts.map(function (t) {
-          var m = t.msgs[t.msgs.length - 1], cur = S.mailSel === t.key && !S.compose, un = threadUnread(t), who = whoOf(t);
-          return h("li", null, h("button", { type: "button", class: "sim-mrow", "data-t": t.key, "aria-current": cur ? "true" : null, "data-unread": un ? true : null }, [
-            avatar(who, "sim-av-s"),
-            h("span", { class: "sim-mrow-t" }, [
-              h("span", { class: "sim-mrow-top" }, [h("b", { text: (S.folder === "sent" ? "To " : "") + who.name }), h("time", { class: "num", text: fmt(t.at) })]),
-              h("span", { class: "sim-mrow-subj" }, [un ? vh("Unread. ") : null, t.subject]),
-              h("span", { class: "sim-conv-pre" }, [DRAFTS[t.key] ? [h("span", { class: "sim-draft-k", text: "Draft" }), " "] : null, (m.sender === "learner" ? "You: " : "") + String(m.body || "").replace(/\s+/g, " ")]),
-              h("span", { class: "sim-mrow-meta" }, [(p.label || "") + ", ", h("span", { "data-status": t.key, text: low(mailStatus(t)) })])
-            ])
-          ]));
-        })) : h("p", { class: "sim-empty sim-pad", text: S.folder === "sent" ? "Nothing sent yet." : "No email yet." })
-      );
-    });
+  function pickMail() {
+    if (S.view !== "email" || S.compose || !wide() || thread(S.mailSel)) return;
+    var ts = folderList(S.folder), t = ts.filter(threadUnread)[0] || ts[0];
+    S.mailSel = t ? t.key : null;
   }
   function meAv() { return h("span", { class: "sim-av sim-av-me sim-av-s", "aria-hidden": "true", text: "You" }); }
   function winEl(mode, t) {
@@ -650,8 +673,9 @@
     // From Week 2 the learner picks who an email is for: no default, so the choice is theirs (stakeholder-site-spec.md).
     // A reply goes back to the thread's person; an older thread with no person (the lead's) asks again.
     var pick = ros.length && (neu || !t.to), want = d && d.to ? d.to : "";
-    return h("form", { class: "sim-win", id: "sim-mail-form", "data-mode": mode, novalidate: true, "aria-labelledby": hid }, [
+    return h("form", { class: "sim-win", id: "sim-mail-form", "data-mode": mode, "data-key": neu ? "new" : t.key, novalidate: true, "aria-labelledby": hid }, [
       h("div", { class: "sim-win-bar" }, [
+        neu ? backBtn("data-back", "Back to your email") : null,
         h(neu ? "h3" : "h4", { id: hid, tabindex: "-1", text: neu ? "New message" : "Reply" }),
         h("button", { type: "button", class: "icon-btn", "data-discard": true, "aria-label": "Discard " + (neu ? "new message" : "reply") }, ico(I.x))
       ]),
@@ -668,6 +692,7 @@
       last ? h("details", { class: "sim-quoted" }, [h("summary", { text: "Quoted email" }), h("blockquote", null, [
         h("p", { class: "sim-quoted-h", text: "On " + fmtWhen(last.at) + ", " + (last.sender === "learner" ? "you" : last.from || who.name) + " wrote:" }), h("p", { text: last.body || "" })
       ])]) : null,
+      h("details", { class: "sim-quoted" }, [h("summary", { text: "When do replies come?" }), h("p", null, [h("b", { text: "In real client work replies can take days." }), " Here your first email of the day gets an answer in 20 to 30 minutes, and later ones come faster, down to 5 to 10. Ask early: a slow answer can still block you. Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning."])]),
       h("p", { class: "sim-err", id: "sim-err", role: "alert" }),
       h("div", { class: "sim-win-acts" }, [
         h("button", { type: "submit", class: "btn btn-primary", disabled: S.busy ? true : null, text: "Send" }),
@@ -679,36 +704,40 @@
   }
   function drawReader() {
     var box = $("#sim-read"); if (!box) return;
-    var vals = {}, act = D.activeElement, actId = box.contains(act) ? act.id : null, k = box.contains(act) ? focusKey(act) : null, sel = null;
+    // Keep typed words when the same form is redrawn.
+    var vals = {}, form = $("#sim-mail-form"), was = form && form.getAttribute("data-key"), act = D.activeElement, actId = box.contains(act) ? act.id : null, k = box.contains(act) ? focusKey(act) : null, sel = null;
     ["sim-subj", "sim-body", "sim-to"].forEach(function (id) { var e = $("#" + id); if (e) vals[id] = e.value; });
     if (actId && act.selectionStart != null) sel = [act.selectionStart, act.selectionEnd];
     var t = thread(S.mailSel), p = projInfo(curWeek()), paused = !!(S.data && S.data.paused);
-    if (S.compose) box.replaceChildren(h("div", { class: "sim-rpad" }, winEl("new")));
-    else if (!t) box.replaceChildren(h("div", { class: "sim-read-empty" }, [ico(I.inbox), h("p", { text: "Select an email to read it, or write a new one." })]));
+    if (waiting()) box.replaceChildren(h("header", { class: "sim-th-head" }, h("div", { class: "sim-th-t" }, [h("h3", null, bone("l")), h("p", { class: "sim-th-meta" }, bone("m"))])),
+      h("div", { class: "sim-rpad" }, h("ol", { class: "sim-mails" }, [0, 1].map(function () {
+        return h("li", { class: "sim-mailmsg" }, [h("div", { class: "sim-mailmsg-h" }, [avatar({ initials: "" }, "sim-av-s"), bone("m")]), h("p", null, bone("xl")), h("p", null, bone("l"))]);
+      }))));
+    else if (S.compose) box.replaceChildren(h("div", { class: "sim-rpad" }, winEl("new")));
+    else if (!t) box.replaceChildren(h("div", { class: "sim-read-empty" }, [ico(I.mail), h("p", { text: "Select an email to read it, or write a new one." })]));
     else {
-      var waiting = t.msgs[t.msgs.length - 1].sender === "learner", who = whoOf(t);
+      var who = whoOf(t);
       box.replaceChildren(
         h("header", { class: "sim-th-head" }, [
-          backBtn("data-mback", "Back to " + (S.folder === "sent" ? "Sent" : "Inbox")),
+          backBtn("data-back", "Back to " + (S.folder === "sent" ? "Sent" : "Inbox")),
           h("div", { class: "sim-th-t" }, [h("h3", { id: "sim-main-h", tabindex: "-1", text: t.subject }),
             h("p", { class: "sim-th-meta" }, [h("span", { text: (p.label || "") + (t.week ? ", Week " + t.week : "") }), h("span", { "data-status": t.key, text: mailStatus(t) })])]),
           h("button", { type: "button", class: "btn btn-outline sim-replybtn", "data-reply": true, "aria-expanded": String(replyOpen), disabled: replyOpen || paused ? true : null }, [ico(I.reply), "Reply"])
         ]),
         h("div", { class: "sim-rpad" }, [
-          h("ol", { class: "sim-mails", "aria-label": "Messages in this email" }, t.msgs.map(function (m, i) {
-            var me = m.sender === "learner", isLast = i === t.msgs.length - 1, due = S.expect[t.key];
+          h("ol", { class: "sim-mails", "aria-label": "Messages in this email" }, t.msgs.map(function (m) {
+            var me = m.sender === "learner";
             return h("li", { class: "sim-mailmsg", "data-from": me ? "me" : "sponsor" }, [
               h("div", { class: "sim-mailmsg-h" }, [me ? meAv() : avatar(m.from ? personAv({ name: m.from }) : who, "sim-av-s"), h("p", null, [h("b", null, [me ? "You" : m.from || who.name, me ? null : aiMark()]), h("span", { text: "To " + (me ? who.name : "you") })]), h("time", { class: "num", text: fmt(m.at) })]),
-              h("p", { class: "sim-mailmsg-b", text: m.body || "" }),
-              me && isLast && due ? h("p", { class: "sim-expect" }, [ico(I.clock), "Expected reply: " + span(Math.max(1, (due - (Number(m.at) || Date.now())) / 60000))]) : null
+              h("p", { class: "sim-mailmsg-b", text: m.body || "" })
             ]);
           })),
-          waiting ? h("p", { class: "sim-wait" }, h("span", { class: "num", "data-status": t.key, text: mailStatus(t) })) : null,
           replyOpen ? winEl("reply", t) : null
         ])
       );
     }
-    Object.keys(vals).forEach(function (id) { var e = $("#" + id); if (e) e.value = vals[id]; });
+    form = $("#sim-mail-form");
+    if (form && form.getAttribute("data-key") === was) Object.keys(vals).forEach(function (id) { var e = $("#" + id); if (e) e.value = vals[id]; });
     var n = actId ? $("#" + actId) : k ? box.querySelector(k) : null;
     if (n) { n.focus(); if (sel) try { n.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not a text field */ } }
   }
@@ -717,14 +746,18 @@
     S.mailSel = key; S.compose = false; replyOpen = false;
     if (folderList(S.folder).indexOf(t) < 0 && !folderList(S.folder).some(function (x) { return x.key === key; })) S.folder = t.fromLead ? "inbox" : "sent";
     markSeen("email");
-    renderRail(); drawMailList(); drawReader(); setMpane("read");
-    if (user) { setPane("main"); if (!widest()) $("#sim-main-h").focus(); else { var r = $('.sim-mrow[data-t="' + key.replace(/"/g, "") + '"]', main); if (r) r.focus(); } }
+    renderRail(); drawReader();
+    if (user) {
+      setPane("main");
+      var row = wide() ? $('.sim-mrow[data-t="' + key.replace(/"/g, "") + '"]', list) : null;
+      if (row && ws.getAttribute("data-rail") !== "closed") row.focus(); else $("#sim-main-h").focus();
+    }
   }
   function startCompose() {
     if (S.data && S.data.paused) return;
     S.compose = true; replyOpen = false;
-    if (S.view !== "email") { S.view = "email"; renderRail(); drawMail(false); } else drawReader();
-    setMpane("read"); setPane("main"); var s = $("#sim-subj"); if (s) s.focus();
+    S.view = "email"; renderRail(); drawMail(false);
+    setPane("main"); var s = $("#sim-subj"); if (s) s.focus();
   }
   // The Sign-off card's button: a new email to whoever approves this week's tickets (the approver stakeholder from
   // Week 2, the lead in Week 1), with a subject. A draft the learner already started is kept as it is.
@@ -741,14 +774,14 @@
   }
   function openReply() {
     if (!thread(S.mailSel)) return;
-    replyOpen = true; drawReader();
+    replyOpen = true; renderRail(); drawReader();
     var b = $("#sim-body"); if (b) { b.focus(); try { b.setSelectionRange(b.value.length, b.value.length); } catch (er) { /* fine */ } }
   }
   function saveDraft() {
     var key = S.compose ? "new" : S.mailSel, b = $("#sim-body"), s = $("#sim-subj");
     var to = $("#sim-to");
     DRAFTS[key] = { body: b ? b.value : "", subj: s ? s.value : "", to: to && to.value !== "lead" ? to.value : "", at: Date.now() };
-    store(KEYS.drafts, DRAFTS); drawMailList();
+    store(KEYS.drafts, DRAFTS); renderRail();
     var sv = $("#sim-saved"); if (sv) sv.textContent = "Draft saved " + fmt(DRAFTS[key].at);
   }
 
@@ -762,7 +795,18 @@
   // Order: Code review, Tickets (with the deadlines), Decisions and questions, People, the foot. The task list and the
   // This week card are no longer shown; their data is untouched.
   function shortDay(ms) { var d = new Date(Number(ms)); return d.toLocaleDateString([], { weekday: "short" }) + " " + (d.getMonth() + 1) + "/" + d.getDate(); }
-  var TWORD = { approved: "Approved", changes_requested: "Sent back" };
+  var TSTATE = { ok: ["Approved", I.ok], back: ["Sent back", I.sentback], none: ["No verdict yet", I.wait] };
+  function ticketRow(x) {
+    var v = x.verdict === "approved" ? "ok" : x.verdict ? "back" : "none", st = TSTATE[v];
+    return h("li", { "data-v": v }, [
+      h("span", { class: "sim-tn num", text: x.key || "" }), h("span", { class: "sim-tt", text: x.title || x.file || "" }),
+      h("span", { class: "sim-ts", title: st[0] }, [ico(st[1]), vh(st[0])]),
+      x.note && v === "back" ? h("span", { class: "sim-tnote", text: x.note }) : null
+    ]);
+  }
+  function dateRow(x) {
+    return h("li", { "data-s": x.s }, [h("b", { text: x.label }), h("span", { class: "num" }, S.cohort == null && waiting() ? bone("s") : shortDay(x.at)), x.s === "now" ? vh(", now") : null]);
+  }
   // One row per ticket: /leads/state tickets (fde-backend, by number) when the backend sends it, else the newest verdict
   // per ticket from ticketReviews.
   function ticketRows(d) {
@@ -796,27 +840,18 @@
   function grip(key, label) {
     return h("button", { type: "button", class: "nc-grip", "data-grip": key, "aria-label": "Move " + label + ". Up and down arrow keys move it; you can also drag it.", title: "Drag to move" }, ico(I.grip, "sim-ico"));
   }
-  // Code review: codex-review.js fills #pg-codex (open pull requests in the learner's fork, Ask Codex once a day, the
-  // week's final review). The node is built once and moved into each redraw, so what the script drew stays. Until a
-  // pull request is open (or reviews aren't switched on), only the one line shows (client-lead.css .sim-cx).
+  // codex-review.js draws into this node, so redraws move it instead of rebuilding it.
   var cxBox = null, cxBooted = false;
   function codexBox() {
-    if (cxBox) return cxBox;
     var f = folded("codex");
-    cxBox = h("div", { class: "sim-cx nc", "data-card": "codex", "data-name": "Codex review" }, [
-      h("p", { class: "sim-cx-line" }, [h("span", null, [h("b", { text: "Codex review" }), h("span", { text: "Open a pull request in your fork to ask Codex for a review." })]), grip("codex-line", "Codex review")]),
-      h("section", { class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true }, [
-        h("div", { class: "wl-top nc-head" }, [
-          h("h4", { id: "pg-codex-h" }, h("button", { type: "button", class: "nc-fold", "data-fold": "codex", "aria-expanded": String(!f), "aria-controls": "nc-b-codex" }, [
-            ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "Codex review" }), h("span", { class: "wst nc-sum", id: "pg-codex-state" })])),
-          grip("codex", "Codex review")
-        ]),
-        h("div", { class: "nc-body", id: "nc-b-codex", hidden: f }, [
-          h("ul", { class: "cx-l", id: "pg-codex-list" }),
-          h("p", { class: "sim-small", id: "pg-codex-note" })
-        ])
-      ])
-    ]);
+    if (!cxBox) {
+      cxBox = h("section", { class: "sim-card nc", id: "pg-codex", "data-card": "codex", "data-name": "Codex review", "data-picker": true, "aria-labelledby": "pg-codex-h" }, [
+        h("div", { class: "nc-head" }, [h("h4", { id: "pg-codex-h" }, foldBtn("codex", "Codex review", "")), grip("codex", "Codex review")]),
+        h("div", { class: "nc-body", id: "nc-b-codex" }, [h("div", { class: "cx-cs", id: "pg-codex-list" }), h("p", { class: "sim-small", id: "pg-codex-note", role: "status" })])
+      ]);
+      if (root.FDE_CODEX_REVIEW && root.FDE_CODEX_REVIEW.mount) root.FDE_CODEX_REVIEW.mount(cxBox);
+    }
+    $("[data-fold]", cxBox).setAttribute("aria-expanded", String(!f)); $(".nc-body", cxBox).hidden = f;
     return cxBox;
   }
   function bootCodex() {
@@ -825,7 +860,7 @@
     root.FDE_CODEX_REVIEW.boot();
   }
   function drawSide() {
-    var w = S.sel, r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
+    var w = S.sel, wait = waiting(), r = rhythm(null, w), l = leadFor(w), cur = isCur(w), paused = !!(S.data && S.data.paused);
     var who = firstName(ticketsByName(l));
     var qs = chatOf(w).filter(function (m) { return m.sender === "learner" && m.id !== "pending" && isQuestion(splitQuote(m.body).text); });
     var decs = signoffsOf(w).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
@@ -838,29 +873,21 @@
       { id: "tickets", node: cur ? h("section", { class: "sim-card nc", "data-card": "tickets", "data-name": "Tickets", "aria-labelledby": "sim-tix-h" }, [
         h("div", { class: "nc-head" }, [h("h4", { id: "sim-tix-h" }, foldBtn("tickets", "Tickets", tix.length ? okN + " of " + tix.length + " approved" : "")), grip("tickets", "Tickets")]),
         h("div", { class: "nc-body", id: "nc-b-tickets", hidden: fT }, [
-        h("ol", { class: "sim-steps sim-dl", "aria-label": "Deadlines" }, deadlines(r, who, Date.now()).map(function (x) {
-          return h("li", { "data-s": x.s }, [h("b", { text: x.label }), h("span", { class: "num", text: shortDay(x.at) }), x.s === "now" ? vh(", now") : null]);
-        })),
-        tix.length ? h("ul", { class: "sim-tix" }, tix.map(function (x) {
-          var v = x.verdict === "approved" ? "ok" : x.verdict ? "back" : "none";
-          return h("li", { "data-v": v }, [
-            h("span", { class: "sim-tn num", text: x.key || "" }), h("span", { class: "sim-tt", text: x.title || x.file || "" }),
-            h("span", { class: "sim-ts", text: TWORD[x.verdict] || "No verdict yet" }),
-            x.note && v === "back" ? h("span", { class: "sim-tnote", text: x.note }) : null
-          ]);
-        })) : h("p", { class: "sim-empty", text: "No tickets yet. Put one markdown file per ticket under docs/tickets/ in your fork." }),
-        h("p", { class: "sim-small", text: "Email " + who + " the link to docs/tickets/ in your fork, or a fixed ticket. The reply updates this list." }),
-        h("div", { class: "sim-sign-acts" }, h("button", { type: "button", class: "btn btn-primary", "data-email-tickets": true, disabled: paused ? true : null, text: "Email " + who }))
+        h("ol", { class: "sim-dl", "aria-label": "Deadlines" }, deadlines(r, wait ? "client" : who, Date.now()).map(dateRow)),
+        wait ? h("ul", { class: "sim-tix", "aria-hidden": "true" }, [0, 1, 2].map(function () { return h("li", null, [bone("xs"), h("span", { class: "sim-tt" }, [bone("l"), h("br"), bone("m")])]); }))
+          : tix.length ? h("ul", { class: "sim-tix" }, tix.map(ticketRow)) : null,
+        h("p", { class: "sim-hint" }, [wait || tix.length ? "" : "No tickets yet. ", "Put your tickets in ", h("code", { text: "docs/tickets/" }), " in your fork."]),
+        h("button", { type: "button", class: "btn btn-quiet sim-mailtix", "data-email-tickets": true, disabled: paused ? true : null, "aria-label": wait ? null : "Email your tickets to " + who, text: "Email your tickets" })
       ])]) : null },
       { id: "decisions", node: h("section", { class: "sim-card nc", "data-card": "decisions", "data-name": "Decisions and questions", "aria-labelledby": "sim-dq-h" }, [
-        h("div", { class: "nc-head" }, [h("h4", { id: "sim-dq-h" }, foldBtn("decisions", "Decisions and questions", String(decs.length + Math.min(qs.length, 3)))), grip("decisions", "Decisions and questions")]),
+        h("div", { class: "nc-head" }, [h("h4", { id: "sim-dq-h" }, foldBtn("decisions", "Decisions and questions", wait ? "" : String(decs.length + Math.min(qs.length, 3)))), grip("decisions", "Decisions and questions")]),
         h("div", { class: "nc-body", id: "nc-b-decisions", hidden: fD }, [
         decs.length ? h("ol", { class: "sim-decs" }, decs.map(function (d) {
           var dc = decisionOf(d.decision);
           return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: fmtWhen(d.at) })]);
         })) : null,
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
-          : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by Monday?" })
+          : h("p", { class: "sim-empty" }, wait ? bone("l") : "None yet. A good first one: what does done look like by Monday?")
       ])]) },
       { id: "people", node: h("details", { class: "sim-card sim-people nc", id: "sim-people", "data-card": "people", "data-name": "People on this project", open: !folded("people") }, [
         h("summary", null, [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "People on this project" }), h("span", { class: "num", text: "1" }), grip("people", "People on this project")]),
@@ -868,7 +895,7 @@
       ]) }
     ];
     fill(side, [
-      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: "Week " + w + " notes" }),
+      h("header", { class: "sim-side-head" }, [backBtn("data-sback", "Back to the conversation"), h("h3", { id: "sim-side-h", tabindex: "-1", text: wait && !S.own ? "Notes" : "Week " + w + " notes" }),
         h("button", { type: "button", class: "icon-btn ws-hide", "data-side-hide": true, "aria-label": "Hide notes", title: "Hide notes" }, ico(I.fwd))]),
       arranged(cards),
       h("div", { class: "sim-foot" }, [
@@ -885,16 +912,17 @@
       ]),
       h("div", { class: "ws-strip" }, [h("button", { type: "button", class: "icon-btn", "data-side-show": true, "aria-label": "Show notes", title: "Show notes" }, ico(I.back)), h("span", { "aria-hidden": "true", text: "Notes" })])
     ]);
-    if (cur) bootCodex();
+    if (cur && !wait) bootCodex();
   }
 
   /* ======================================================================== views and selection (sim.js 1152-1170) */
   function setPane(v) { ws.setAttribute("data-pane", v); ws.setAttribute("data-view", S.view); }
   function renderMain(focusHead) { if (S.view === "email") drawMail(focusHead); else drawChat(focusHead); }
-  function renderAll() { renderRail(); renderMain(); drawSideSafe(); }
+  function startPane() { setPane(wide() || S.view === "chat" ? "main" : "list"); }
+  function renderAll() { pickMail(); renderRail(); renderMain(); drawSideSafe(); }
   function setView(v) {
     if (S.view === v) return;
-    S.view = v; S.compose = false; replyOpen = false;
+    S.view = v; S.compose = false; replyOpen = false; pickMail();
     renderRail(); renderMain(); drawSideSafe(); setPane(wide() ? "main" : "list");
     markSeen(v);
     var b = $('[data-view-btn="' + v + '"]', sw); if (b) b.focus();
@@ -903,7 +931,7 @@
     if (w !== S.sel) { quote = null; pinOpen = false; }
     S.sel = w;
     if (S.view === "email") S.view = "chat";
-    renderRail(); renderMain(user && !wide()); drawSideSafe();
+    renderRail(); renderMain(user && S.data && !wide()); drawSideSafe();
     if (user) setPane("main");
     markSeen("chat");
     Bar.sync();
@@ -948,19 +976,35 @@
     call("/leads/seen", { channel: ch }).then(function () { try { D.dispatchEvent(new CustomEvent("fde-lead-seen")); } catch (e) { /* old browser */ } });
   }
   function showGate(kind) {
-    var g = $("#cl-gate"), sim = $("#sim");
-    g.hidden = kind === "ready"; sim.hidden = kind !== "ready";
+    var g = $("#cl-gate"), sim = $("#sim"), load = kind === "loading";
+    S.gate = kind;
+    g.hidden = kind === "ready" || load; sim.hidden = !g.hidden;
+    if (load) { ws.setAttribute("inert", ""); ws.setAttribute("aria-busy", "true"); startPane(); renderAll(); say("Loading " + (S.own ? "Week " + S.own : "your week") + "."); }
+    else { ws.removeAttribute("inert"); ws.removeAttribute("aria-busy"); }
+    Bar.sync();
     var words = {
-      loading: ["Loading your client lead…", ""],
       signin: ["Sign in to talk to your client lead", "Use the access code from your trainer to see the requirements and the architecture and to talk to your client lead."],
       closed: ["Your client lead isn’t open yet", "Your trainer opens the client lead for your cohort. Until then, practise with Persona communications."],
-      error: ["Your client lead couldn’t load", "Check your connection and reload the page. If it keeps happening, tell your trainer."]
+      error: [(S.own ? "Week " + S.own : "Your week") + " couldn’t load", "Check your connection, then try again. If it keeps happening, tell your trainer."]
     }[kind];
     if (!words) return;
     $("#cl-gate-title").textContent = words[0];
     $("#cl-gate-body").textContent = words[1];
     $("#cl-gate-practice").hidden = kind !== "closed";
     $("#cl-gate-signin").hidden = kind !== "signin";
+    $("#cl-gate-retry").hidden = kind !== "error";
+  }
+  /* ai-ring.js sends fde-work-known from /me/progress; the week in /leads/state wins. */
+  function onWork(e) {
+    var w = Number(e && e.detail ? e.detail.week : root.FDE_WORK && root.FDE_WORK.week);
+    if (S.data || !CW(w)) return;
+    ownWeek(w);
+    S.sel = S.open.indexOf(S.want) >= 0 ? S.want : w;
+    if (S.gate === "loading" || S.gate === "error") showGate(S.gate); else Bar.sync();
+  }
+  function ownWeek(w) {
+    S.own = w;
+    S.open = allWeeks().filter(function (x) { return x <= w; });
   }
   /* The learner already has this message on screen: the workspace tab is up, on the chat of its week or on email. */
   function looking(m, tab) {
@@ -968,17 +1012,16 @@
     if (tab !== "workspace") return false;
     return m.channel === "email" ? S.view === "email" : S.view === "chat" && weekOf(m) === S.sel;
   }
-  /* new lead messages since the last look become bell notifications (client-notify.js) */
+  /* A new lead message pops up once, unless it is already on screen. */
   function nudge(d, first) {
     var newest = S.lastLeadAt, name = firstName(lead().name);
     (d.messages || []).forEach(function (m) {
       var at = Number(m.at) || 0;
       if (m.sender !== "lead" || at <= S.lastLeadAt) return;
       newest = Math.max(newest, at);
-      var unseen = at > S.seen[m.channel === "email" ? "email" : "chat"];
-      if (first && !unseen) return;
-      Notify.push({
-        id: "msg-" + m.id, kind: m.channel === "email" ? "mail" : "lead", at: at, toast: !first && !looking(m),
+      if (first || looking(m)) return;
+      Notify.toast({
+        kind: m.channel === "email" ? "mail" : "lead",
         title: m.channel === "email" ? (m.from ? firstName(m.from) : name) + " replied by email" : name + " sent a message",
         body: m.channel === "email" ? m.subject || "" : splitQuote(m.body).text.slice(0, 140),
         act: m.channel === "email" ? { label: "Open email", go: "mail:" + mailKey(m.to, m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
@@ -988,8 +1031,9 @@
   }
   function apply(d, first) {
     S.data = d;
-    var cw = Number(d.week) || 1, ws0 = allWeeks().filter(function (w) { return w <= cw; });
-    S.open = ws0.length ? ws0 : [cw];
+    var cw = Number(d.week) || 1;
+    ownWeek(cw);
+    if (!S.open.length) S.open = [cw];
     if (first) S.sel = S.open.indexOf(S.want) >= 0 ? S.want : cw;
     else if (S.open.indexOf(S.sel) < 0) S.sel = cw;
     nudge(d, first);
@@ -1025,7 +1069,7 @@
       }
       apply(r.body, first);
       showGate("ready");
-      if (first) setPane(wide() ? "main" : "list");
+      if (first) startPane();
       renderAll(); Bar.sync();
       markSeen(S.view);
       return true;
@@ -1098,7 +1142,7 @@
     delete DRAFTS[mode === "new" ? "new" : S.mailSel]; store(KEYS.drafts, DRAFTS);
     S.compose = false; replyOpen = false; S.mailSel = key; if (mode === "new") S.folder = "sent";
     await load(true);
-    if (S.view === "email") { drawMail(false); setMpane("read"); }
+    if (S.view === "email") drawMail(false);
     var hd = $("#sim-main-h"); if (hd) hd.focus();
     var tt = thread(key);
     say("Email sent" + (mode === "new" ? ", filed in Sent" : "") + ". " + (tt ? mailStatus(tt) : "Sent") + ".");
@@ -1132,13 +1176,13 @@
       if (f) {
         S.folder = f.getAttribute("data-folder"); S.compose = false; replyOpen = false;
         if (S.mailSel && !folderList(S.folder).some(function (t) { return t.key === S.mailSel; })) S.mailSel = null;
-        renderRail(); drawMail(false); setMpane("list"); setPane("main");
-        if (!wide()) $("#sim-mlist-h").focus();
+        pickMail(); renderRail(); drawMail(false);
         return;
       }
+      var tr = e.target.closest("[data-t]"); if (tr) { openMail(tr.getAttribute("data-t"), true); return; }
       if (e.target.closest("[data-new-mail]")) startCompose();
     });
-    list.addEventListener("keydown", function (e) { arrows(e, ".sim-conv, .sim-folder", list); });
+    list.addEventListener("keydown", function (e) { arrows(e, ".sim-conv, .sim-mrow", list); });
     main.addEventListener("input", function (e) { if (e.target.id === "sim-in") { autoGrow(e.target); updateMention(); } });
     main.addEventListener("mousedown", function (e) { if (e.target.closest("[data-mo]")) e.preventDefault(); });
     main.addEventListener("focusout", function (e) { if (e.target.id === "sim-in") root.setTimeout(function () { if (D.activeElement && D.activeElement.id !== "sim-in") closeMention(); }, 120); });
@@ -1151,7 +1195,6 @@
         }
         if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); return; }
       }
-      if (e.target.classList && e.target.classList.contains("sim-mrow")) arrows(e, ".sim-mrow", main);
     });
     main.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -1167,20 +1210,19 @@
         inp0.value = pre + ins + inp0.value.slice(p0); inp0.focus(); inp0.setSelectionRange(p0 + ins.length, p0 + ins.length); updateMention();
         return;
       }
-      if (t.closest("[data-back]")) { setPane("list"); var cur = $(".sim-conv[aria-current], .sim-folder[aria-current]", list); if (cur) cur.focus(); return; }
+      if (t.closest("[data-back]")) { setPane("list"); var cur = $(".sim-conv[aria-current], .sim-mrow[aria-current]", list) || $("button", list); if (cur) cur.focus(); return; }
       if (t.closest("[data-notes]")) { setPane("side"); var sh = $("#sim-side-h"); if (sh) sh.focus(); return; }
-      if (t.closest("[data-mback]")) { setMpane("list"); var row = $(".sim-mrow[aria-current]", main) || $("#sim-mlist-h"); if (row) row.focus(); return; }
       var pin = t.closest("[data-pin]");
       if (pin) { pinOpen = !pinOpen; $("#sim-pin-full").hidden = !pinOpen; pin.setAttribute("aria-expanded", String(pinOpen)); pin.textContent = pinOpen ? "Less" : "Full ask"; return; }
-      var tr = t.closest("[data-t]"); if (tr) { openMail(tr.getAttribute("data-t"), true); return; }
       if (t.closest("[data-reply]")) { openReply(); return; }
       if (t.closest("[data-save-draft]")) { saveDraft(); return; }
       if (t.closest("[data-discard]")) {
         var key = S.compose ? "new" : S.mailSel; if (DRAFTS[key]) { delete DRAFTS[key]; store(KEYS.drafts, DRAFTS); }
         if (S.compose) {
-          S.compose = false; drawMailList(); drawReader(); setMpane(thread(S.mailSel) ? "read" : "list");
+          S.compose = false; pickMail(); renderRail(); drawReader();
+          if (!thread(S.mailSel)) setPane(wide() ? "main" : "list");
           var nb = thread(S.mailSel) ? $("#sim-main-h") : $("[data-new-mail]", rail); if (nb) nb.focus();
-        } else { replyOpen = false; drawMailList(); drawReader(); var rb2 = $("[data-reply]", main); if (rb2) rb2.focus(); }
+        } else { replyOpen = false; renderRail(); drawReader(); var rb2 = $("[data-reply]", main); if (rb2) rb2.focus(); }
         say("Discarded.");
         return;
       }
@@ -1212,71 +1254,29 @@
     });
     side.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-task")) tick(e.target); });
     var wasWide = wide();
-    root.addEventListener("resize", function () { var n = wide(); if (n !== wasWide) { wasWide = n; if (n && ws.getAttribute("data-pane") !== "main") setPane("main"); } });
+    root.addEventListener("resize", function () { var n = wide(); if (n !== wasWide) { wasWide = n; if (n && ws.getAttribute("data-pane") !== "main") setPane("main"); if (n && S.data && S.view === "email") { pickMail(); renderRail(); drawMail(false); } } });
     D.addEventListener("visibilitychange", function () { if (!D.hidden && S.data) markSeen(S.view); });
+    $("#cl-gate-retry-btn").addEventListener("click", async function () {
+      $("#cl-p-work").focus();
+      if (!await load(false) && S.gate === "error") $("#cl-gate-retry-btn").focus();
+    });
     $("#cl-gate-signin-btn").addEventListener("click", function () {
       try { root.localStorage.removeItem("fde_identity"); root.localStorage.removeItem("fde_session"); } catch (e) { /* storage blocked */ }
       root.location.reload();
     });
   }
 
-  /* ======================================================================== the bell and toasts (client-notify.js, without the demo clock) */
+  /* ======================================================================== toasts (client-notify.js) */
   var Notify = (function () {
-    var KEY = "fde-lead:client-notes-v1", MAX_TOASTS = 2, TOAST_MS = 9000;
-    var bell, count, panel, toasts, N = { list: [] }, shown = [], lastFocus = null;
-    function save() { store(KEY, N); }
-    function when(ms) {
-      var d = new Date(ms), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      return d.toDateString() === new Date().toDateString() ? t : d.toLocaleDateString([], { weekday: "short" }) + " " + t;
-    }
-    function unread() { return N.list.filter(function (n) { return !n.read; }).length; }
-    function drawCount() {
-      if (!count) return;
-      var u = unread();
-      count.hidden = !u; count.textContent = u > 9 ? "9+" : String(u);
-      bell.setAttribute("aria-label", "Notifications" + (u ? ", " + u + " new" : ""));
-    }
-    function xBtn(cls, label, attr) {
-      var a = { type: "button", class: "icon-btn " + cls, "aria-label": label }; if (attr) a[attr[0]] = attr[1];
-      return h("button", a, ico('<path d="M6 6l8 8M14 6l-8 8" />', "cl-x"));
-    }
-    function actBtn(n, cls) { return n.act ? h("button", { type: "button", class: cls, "data-go": n.act.go, "data-nid": n.id, text: n.act.label }) : null; }
-    function drawPanel() {
-      if (!panel) return;
-      var l = N.list.slice().sort(function (a, b) { return b.at - a.at; });
-      panel.replaceChildren(
-        h("div", { class: "cl-np-h" }, [h("h2", { id: "cl-np-title", tabindex: "-1", text: "Notifications" }), l.length ? h("button", { type: "button", class: "linkish", "data-clear": true, text: "Clear all" }) : null]),
-        l.length ? h("ul", { class: "cl-np-list", "aria-labelledby": "cl-np-title" }, l.map(function (n) {
-          return h("li", { class: "cl-note", "data-kind": n.kind, "data-unread": n.read ? null : true }, [
-            ico(BELL[n.kind] || BELL.info, "cl-ico"),
-            h("div", { class: "cl-note-b" }, [h("p", null, [h("b", { text: n.title }), n.read ? null : vh(", new")]), n.body ? h("p", { text: n.body }) : null,
-              h("p", { class: "cl-note-m" }, [h("time", { class: "num", text: when(n.at) }), actBtn(n, "cl-note-act")])]),
-            xBtn("cl-note-x", "Dismiss: " + n.title, ["data-drop", n.id])
-          ]);
-        })) : h("p", { class: "cl-np-empty", text: "Nothing new. Nudges show up here when a lead is waiting on you, a reply lands, or Monday gets close." })
-      );
-    }
-    function openPanel(open) {
-      if (!panel || !bell) return;
-      if (open) {
-        lastFocus = D.activeElement;
-        drawPanel(); panel.hidden = false; bell.setAttribute("aria-expanded", "true");
-        N.list.forEach(function (n) { n.read = true; }); save(); drawCount();
-        var hd = D.getElementById("cl-np-title"); if (hd) hd.focus();
-        D.dispatchEvent(new CustomEvent("fde:popover", { detail: "notes" }));
-      } else if (!panel.hidden) {
-        panel.hidden = true; bell.setAttribute("aria-expanded", "false");
-        if (lastFocus && panel.contains(D.activeElement)) bell.focus();
-      }
-    }
-    function route(go) { D.dispatchEvent(new CustomEvent("fde:go", { detail: go })); }
+    var MAX_TOASTS = 2, TOAST_MS = 9000;
+    var toasts, shown = [];
     function removeToast(t, now) {
       var i = shown.indexOf(t); if (i < 0) return;
       shown.splice(i, 1); root.clearTimeout(t.timer);
       var hadFocus = t.el.contains(D.activeElement);
       if (now || reduced()) t.el.remove();
       else { t.el.setAttribute("data-out", ""); root.setTimeout(function () { t.el.remove(); }, 220); }
-      if (hadFocus && bell) bell.focus();
+      if (hadFocus) $("#main").focus();
     }
     function arm(t) {
       root.clearTimeout(t.timer);
@@ -1286,63 +1286,33 @@
       }, TOAST_MS);
     }
     function toast(n) {
-      if (!toasts || (panel && !panel.hidden)) return;
+      if (!toasts) return;
       while (shown.length >= MAX_TOASTS) removeToast(shown[0], true);
       var el = h("div", { class: "cl-toast", "data-kind": n.kind }, [
         ico(BELL[n.kind] || BELL.info, "cl-ico"),
-        h("div", { class: "cl-toast-b" }, [h("p", null, h("b", { text: n.title })), n.body ? h("p", { text: n.body }) : null, n.act ? h("p", { class: "cl-toast-a" }, actBtn(n, "cl-toast-act")) : null]),
-        xBtn("cl-toast-x", "Dismiss notification")
+        h("div", { class: "cl-toast-b" }, [h("p", null, h("b", { text: n.title })), n.body ? h("p", { text: n.body }) : null,
+          n.act ? h("p", { class: "cl-toast-a" }, h("button", { type: "button", class: "cl-toast-act", "data-go": n.act.go, text: n.act.label })) : null]),
+        h("button", { type: "button", class: "icon-btn cl-toast-x", "aria-label": "Dismiss notification" }, ico('<path d="M6 6l8 8M14 6l-8 8" />', "cl-x"))
       ]);
-      var t = { id: n.id, el: el, timer: 0 };
+      var t = { el: el, timer: 0 };
       el.addEventListener("click", function (e) {
         if (e.target.closest(".cl-toast-x")) { removeToast(t); return; }
         var go = e.target.closest("[data-go]");
-        if (go) { var x = N.list.filter(function (m) { return m.id === n.id; })[0]; if (x) { x.read = true; save(); drawCount(); } removeToast(t, true); route(go.getAttribute("data-go")); }
+        if (go) { removeToast(t, true); D.dispatchEvent(new CustomEvent("fde:go", { detail: go.getAttribute("data-go") })); }
       });
       el.addEventListener("focusout", function () { arm(t); });
       toasts.appendChild(el); shown.push(t); arm(t);
     }
-    function push(n) {
-      if (!n || !n.id || N.list.some(function (m) { return m.id === n.id; }) || (N.gone || []).indexOf(n.id) >= 0) return false;
-      var item = { id: n.id, kind: n.kind || "info", title: n.title, body: n.body || "", at: n.at || Date.now(), act: n.act || null, read: false };
-      N.list.push(item);
-      if (N.list.length > 30) N.list = N.list.slice(-30);
-      save(); drawCount();
-      if (panel && !panel.hidden) drawPanel();
-      if (n.toast !== false) toast(item);
-      return true;
-    }
     function init() {
-      bell = D.getElementById("cl-bell"); count = D.getElementById("cl-bell-n");
-      panel = D.getElementById("cl-npanel"); toasts = D.getElementById("cl-toasts");
-      var saved = store(KEY); if (saved && Array.isArray(saved.list)) N = saved;
-      if (bell) bell.addEventListener("click", function () { openPanel(panel.hidden); });
-      D.addEventListener("fde:popover", function (e) { if (e.detail !== "notes") openPanel(false); });
-      D.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel && !panel.hidden) { openPanel(false); bell.focus(); } });
-      D.addEventListener("pointerdown", function (e) { if (panel && !panel.hidden && !panel.contains(e.target) && !bell.contains(e.target)) openPanel(false); });
-      if (panel) panel.addEventListener("click", function (e) {
-        var t = e.target, drop = t.closest("[data-drop]");
-        if (drop) {
-          var id = drop.getAttribute("data-drop"), li = drop.closest("li"), next = li && (li.nextElementSibling || li.previousElementSibling);
-          var nextId = next ? next.querySelector("[data-drop]").getAttribute("data-drop") : null;
-          N.list = N.list.filter(function (n) { return n.id !== id; }); N.gone = (N.gone || []).concat(id).slice(-200); save(); drawPanel(); drawCount();
-          var f = nextId ? panel.querySelector('[data-drop="' + nextId.replace(/"/g, "") + '"]') : null;
-          (f || D.getElementById("cl-np-title")).focus();
-          return;
-        }
-        if (t.closest("[data-clear]")) { N.gone = (N.gone || []).concat(N.list.map(function (n) { return n.id; })).slice(-200); N.list = []; save(); drawPanel(); drawCount(); D.getElementById("cl-np-title").focus(); return; }
-        var go = t.closest("[data-go]");
-        if (go) { openPanel(false); route(go.getAttribute("data-go")); }
-      });
-      drawCount();
+      toasts = D.getElementById("cl-toasts");
     }
-    return { init: init, push: push, open: function () { openPanel(true); } };
+    return { init: init, toast: toast };
   })();
 
-  /* ======================================================================== the app bar, tabs, requirements and starter prompt (client.js) */
+  /* ======================================================================== the client bar, tabs and requirements (client.js) */
   var Bar = (function () {
     var NAMES = { workspace: "cl-t-work", requirements: "cl-t-req", architecture: "cl-t-arch" };
-    var tablist, tabs, swb, menu, due, sheet, ta, smsg, opener = null;
+    var tablist, tabs, swb, menu, due;
     var STATUS = [["todo", "To do"], ["doing", "Doing"], ["done", "Done"]];
     function week() { return S.sel; }
     function nameOf(id) { return Object.keys(NAMES).filter(function (k) { return NAMES[k] === id; })[0]; }
@@ -1354,6 +1324,7 @@
         t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; panel.hidden = !on;
       });
       D.body.setAttribute("data-cl-view", name);
+      drawBar();
       if (name === "requirements") syncReq();
       if (name === "workspace" && S.data) markSeen(S.view);
       store(KEYS.tab, name);
@@ -1362,15 +1333,25 @@
       if (focus === "tab") $("#" + NAMES[name]).focus();
       else if (focus === "panel") $("#" + $("#" + NAMES[name]).getAttribute("aria-controls")).focus();
     }
+    function hashView() { var v = (root.location.hash || "").slice(1); return v === "starter" ? "workspace" : v; }   // #starter: old bookmarks
     function projLabel(w) { var p = projInfo(w); return p.label || projOf(w); }
     function drawBar() {
-      var w = week(), x = CW(w);
+      var w = week(), x = CW(w), work = !$("#cl-p-work").hidden, load = S.gate === "loading";
       if (!x) return;
+      if (!S.own && work && S.sel !== S.want) {
+        $("#cl-sw-p").textContent = "Client workspace"; $("#cl-sw-w").replaceChildren(load ? bone("m") : D.createTextNode("Choose a week"));
+        swb.setAttribute("aria-label", "Choose a week");
+        due.hidden = !load; due.replaceChildren(bone("l"));
+        return;
+      }
       $("#cl-sw-p").textContent = projLabel(w);
       $("#cl-sw-w").textContent = "Week " + w + ", " + x.label;
       swb.setAttribute("aria-label", projLabel(w) + ", Week " + w + ". Change week");
-      due.hidden = false;
-      due.replaceChildren(ico(IC.clock, "cl-ico"), h("span", null, [h("span", { class: "cl-due-k", text: "Due" }), " " + dueLabel()]));
+      // A holiday week moves this date, so wait for the cohort.
+      var known = S.cohort != null || S.gate === "ready" || !work;
+      due.hidden = !known && !load;
+      if (isCur(w)) due.removeAttribute("data-other"); else due.setAttribute("data-other", "");
+      due.replaceChildren(ico(IC.clock, "cl-ico"), known ? h("span", null, ["Due ", h("span", { class: "cl-due-l", text: dueLabel() }), h("span", { class: "cl-due-s", text: shortDay(rhythm(null, w).due) })]) : bone("l"));
     }
     function drawMenu() {
       var w = week(), by = {}, order = [];
@@ -1389,7 +1370,7 @@
       if (open) { drawMenu(); menu.hidden = false; swb.setAttribute("aria-expanded", "true"); var c = $("[aria-current]", menu) || $(".cl-menu-i", menu); if (c) c.focus(); D.dispatchEvent(new CustomEvent("fde:popover", { detail: "menu" })); }
       else { menu.hidden = true; swb.setAttribute("aria-expanded", "false"); }
     }
-    function setWeek(w) { if (w === S.sel) return; if (S.data) select(w, false); else { S.sel = w; sync(); } }
+    function setWeek(w) { S.want = w; if (w === S.sel) return; if (S.data) select(w, false); else { S.sel = w; sync(); } }
     function sync() { drawBar(); if (!menu.hidden) drawMenu(); if (!$("#cl-p-req").hidden) syncReq(); }
     function check(w, i, v) {
       CHECK[w] = CHECK[w] || {};
@@ -1446,35 +1427,6 @@
         b.setAttribute("aria-label", "Status " + lab + ": " + (t ? t.textContent : "") + ". Change status");
       });
     }
-    function bullets(l) { return l.map(function (s) { return "- " + s; }).join("\n"); }
-    function starterText(w) {
-      var x = CW(w), p = projInfo(w), c = root.CLIENT && p.client ? root.CLIENT[p.client] : null, cur = isCur(w);
-      var ask = cur && S.data && S.data.ask ? S.data.ask : null;
-      var open = cur && S.data && Array.isArray(S.data.tasks) ? S.data.tasks.filter(function (t) { return !(t.done || t.status === "done"); }).map(function (t) { return t.text || t.title || ""; }).filter(Boolean) : [];
-      var conds = [];
-      signoffsOf(w).forEach(function (s) { (s.conditions || []).forEach(function (c0) { if (typeof c0 === "string") conds.push(c0); }); });
-      var out = [
-        "I am a forward-deployed engineer on " + (p.label || x.e) + ", Week " + w + ": " + x.label + ". Help me plan and build this week's delivery. Ask me before you assume anything about the client's system.",
-        "", "Goal: " + pinnedAsk(x, ask, "").line,
-        "", "Requirements:", bullets(x.deliverParts && x.deliverParts.length ? x.deliverParts : [x.deliverHead || x.askLine])
-      ];
-      if (open.length) out.push("", "Still open on my task list with the client:", bullets(open));
-      if (conds.length) out.push("", "Conditions from the client's sign-off:", bullets(conds));
-      if (x.deliverParts && x.deliverParts.length) out.push("", "Must land by " + dueLabel() + ":", bullets(x.deliverParts));
-      if (c && c.starter) out.push("", "Setup: " + String(c.starter).replace(/<\/?code>/g, ""));
-      out.push("", "Start by listing what you would build first and what you need from me.");
-      return out.join("\n");
-    }
-    function openSheet() {
-      var w = week();
-      opener = D.activeElement;
-      $("#cl-starter-h").textContent = "Starter prompt, Week " + w;
-      $("#cl-starter-sub").textContent = "Built from this week’s requirements and what your client lead has on record. Paste it into your own coding assistant.";
-      ta.value = starterText(w); smsg.textContent = "";
-      if (sheet.showModal) { try { sheet.showModal(); } catch (e) { sheet.setAttribute("open", ""); } } else sheet.setAttribute("open", "");
-      $("#cl-starter-copy").focus();
-    }
-    function closeSheet() { if (sheet.close) sheet.close(); else sheet.removeAttribute("open"); }
     function compose(text) {
       if (S.view !== "chat") { S.view = "chat"; renderRail(); renderMain(); drawSideSafe(); }
       if (S.sel !== curWeek()) select(curWeek(), false);
@@ -1486,7 +1438,6 @@
     function init() {
       tablist = $(".cl-tabs"); tabs = $$(".cl-tab", tablist);
       swb = $("#cl-switch"); menu = $("#cl-menu"); due = $("#cl-due");
-      sheet = $("#cl-starter"); ta = $("#cl-starter-t"); smsg = $("#cl-starter-msg");
       var top = $(".topbar"), rootEl = D.documentElement;
       function measure() { rootEl.style.setProperty("--cl-top", (top ? Math.round(top.getBoundingClientRect().height) : 52) + "px"); }
       measure();
@@ -1502,7 +1453,6 @@
         e.preventDefault(); show(nameOf(tabs[(n + tabs.length) % tabs.length].id), "tab");
       });
       swb.hidden = false; swb.removeAttribute("aria-haspopup");
-      $("#cl-bar-r").hidden = false;
       swb.addEventListener("click", function () { openMenu(menu.hidden); });
       menu.addEventListener("click", function (e) { var b = e.target.closest("[data-week]"); if (!b) return; setWeek(+b.getAttribute("data-week")); openMenu(false); swb.focus(); });
       menu.addEventListener("keydown", function (e) {
@@ -1523,22 +1473,8 @@
         var dq = e.target.closest(".cl-digq");
         if (dq) { show("workspace"); if (S.data && !S.data.paused) compose(dq.textContent.trim()); }
       });
-      sheet.addEventListener("close", function () { if (opener && opener.focus && D.contains(opener)) opener.focus(); });
-      sheet.addEventListener("click", function (e) { if (e.target.closest("[data-close]") || e.target === sheet) closeSheet(); });
-      $("#cl-starter-open").addEventListener("click", openSheet);
-      $("#cl-starter-copy").addEventListener("click", function () {
-        function fallback() {
-          ta.focus(); ta.select();
-          var ok = false; try { ok = D.execCommand && D.execCommand("copy"); } catch (e) { ok = false; }
-          smsg.textContent = ok ? "Copied." : "Selected. Press Ctrl+C, or Cmd+C on a Mac, to copy.";
-        }
-        var nav = root.navigator;
-        if (nav && nav.clipboard && nav.clipboard.writeText) nav.clipboard.writeText(ta.value).then(function () { smsg.textContent = "Copied. Paste it into your coding assistant."; }, fallback);
-        else fallback();
-      });
       D.addEventListener("fde:go", function (e) {
         var g = String(e.detail || "").split(":");
-        if (g[0] === "starter") { openSheet(); return; }
         if (g[0] === "req") {
           var w = +g[1]; if (CW(w)) setWeek(w);
           show("requirements");
@@ -1554,9 +1490,16 @@
       root.setInterval(function () { if (!$("#cl-p-req").hidden) syncReq(); }, 30000);
       drawBar();
       /* #chat and #email (the site's menu) open the workspace on that view; #requirements and #architecture their tabs */
-      var hs = (root.location.hash || "").slice(1);
+      var hs = hashView();
       if (hs === "chat" || hs === "email") { S.view = hs; show("workspace"); }
       else show(NAMES[hs] ? hs : store(KEYS.tab) || "workspace");
+      // show() calls history.replaceState, which never fires hashchange.
+      root.addEventListener("hashchange", function () {
+        var to = hashView(), mail = to === "chat" || to === "email";
+        if (!mail && !NAMES[to]) return;
+        if (mail && !S.qc) { if (S.data) setView(to); else S.view = to; }
+        show(mail ? "workspace" : to, "tab");
+      });
     }
     return { init: init, sync: sync, show: show };
   })();
@@ -1588,6 +1531,8 @@
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
     if (!idt) { showGate("signin"); return true; }
     if (idt.role === "qc") { qcMode(); return true; }
+    if (idt.role === "trainer" || idt.role === "admin") ownWeek(S.ask);
+    else { D.addEventListener("fde-work-known", onWork); onWork(); }
     load(false);
     // Emails land 5 to 30 minutes after sending; pick them up while the page is open.
     S.timer = root.setInterval(function () { if (!D.hidden && S.data && !S.busy) load(true); }, REFRESH_MS);
@@ -1595,15 +1540,14 @@
   }
 
   /* A QC auditor's login (role "qc") sees the client briefs and nothing else here (owner, Dec 18: "Lessons and
-     briefs only"): the Requirements and Architecture tabs stay; the workspace (chat and email), the starter
-     prompt, the bell, the status ticks and the "ask the lead" questions are hidden. Nothing is loaded from the
+     briefs only"): the Requirements and Architecture tabs stay; the workspace (chat and email), the status ticks and the "ask the lead" questions are hidden. Nothing is loaded from the
      server, which refuses a QC login on every lead route anyway. */
   function qcMode() {
     S.qc = true;
     D.documentElement.classList.add("cl-qc");
-    ["#cl-t-work", "#cl-starter-open", "#cl-bell", "#cl-p-work"].forEach(function (sel) { var n = $(sel); if (n) n.hidden = true; });
+    ["#cl-t-work", "#cl-p-work"].forEach(function (sel) { var n = $(sel); if (n) n.hidden = true; });
     $$(".cl-digq, .cl-st").forEach(function (n) { n.hidden = true; });
-    Bar.show("requirements");
+    Bar.show(root.location && root.location.hash === "#architecture" ? "architecture" : "requirements");
   }
 
   root.FDELeadWorkspace = {
@@ -1611,7 +1555,7 @@
     _test: {
       firstName: firstName, initials: initials, decisionOf: decisionOf, usageWord: usageWord, ticketsDraft: ticketsDraft, failWords: failWords, shortDay: shortDay, ticketRows: ticketRows, deadlines: deadlines,
       threadKey: threadKey, mailKey: mailKey, mailRoster: mailRoster, personLabel: personLabel, latestTickets: latestTickets, reviewLine: reviewLine, groupThreads: groupThreads, groupChat: groupChat, markFromCount: markFromCount, splitQuote: splitQuote,
-      isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, leadFor: leadFor, state: S
+      mailWeeks: mailWeeks, isQuestion: isQuestion, span: span, rhythm: rhythm, looking: looking, dueLabel: dueLabel, pinnedAsk: pinnedAsk, wantedWeek: wantedWeek, weekParam: weekParam, leadFor: leadFor, state: S
     }
   };
   if (root.document) {
