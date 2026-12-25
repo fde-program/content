@@ -1,7 +1,6 @@
-/* One GET /me/progress per five minutes in a tab, for three readers: the ring (its ai part), learner.js (the saved cloud)
-   and hub.js (this week's tickets and pull request, as window.FDE_WORK and "fde-work-known").
-   The ai part: { metered, today: { usd, n, byFeature }, limit, paused, trend }. The limit
-   is dollars per Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
+/* One GET /me/progress per five minutes in a tab, for three readers: the ring (its ai part), learner.js (the saved cloud,
+   "fde-cloud-known") and hub.js (this week's work, window.FDE_WORK and "fde-work-known"). The ai limit is dollars per
+   Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
 (function (root) {
   "use strict";
   var D = root.document, SVGNS = "http://www.w3.org/2000/svg";
@@ -42,12 +41,11 @@
     try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && "work" in c && Date.now() - c.at < TTL ? c : undefined; }
     catch (e) { return undefined; }
   }
-  // work left undefined stays out of the entry, so the next page asks again.
+  // JSON drops an undefined work, so cached() misses and the next page asks again.
   function keep(ai, cloud, work) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "", work: work })); } catch (e) { /* private mode */ } }
   function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) { } }
 
-  // This week's work in that answer, or null when it can't be read. Inside it, null means "can't tell": no pull request
-  // counts as "none" only when the service says it read that client's fork.
+  // A null field means "can't tell". pr is "none" only when the service says it read that client's fork.
   function count(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; }
   function work(body) {
     var week = Number(body && body.week);
@@ -63,7 +61,7 @@
       pr: state === "merged" || state === "open" || state === "closed" ? state : !x.pr && read ? "none" : null
     };
   }
-  // On window too, because the event can fire before hub.js listens. An answer without it never erases a known one.
+  // Also on window: the event can fire before hub.js listens.
   function tellWork(w) {
     if (!w) return;
     root.FDE_WORK = w;

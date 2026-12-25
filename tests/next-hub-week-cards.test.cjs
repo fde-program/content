@@ -121,8 +121,7 @@ test("AC-HUBBAR-2480-load: the page asks for the learner's class once, in class-
   assert.doesNotMatch(read("class-link.js"), /setItem|method:\s*"(POST|PUT|DELETE)"/, "reads only");
 });
 
-// class-link.js and the curriculum page's lead half on one stand-in window: storage, a run URL and a fetch that answers
-// as given. ask() is what class-link.js does when the page loads.
+// ask() runs the load that class-link.js does by itself on a real page.
 function cohortBox({ store, answer, throws }) {
   const nodes = { "lead-line": null, "lead-sub": { textContent: "" }, "hub-lead-go": null };
   const text = (t) => ({ textContent: t });

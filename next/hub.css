@@ -1,11 +1,10 @@
 /* hub.css: the curriculum page (next/index.html), ported from the approved hub draft (direction D, pass 4).
    Top (draft 3, Charles Dec 9): one full-width bar, the day to resume with its percent on the left and this week's
    client lead with the ticket and pull request dates on the right. Then a strip of Week 1 to Week 10 tabs, grouped
-   under light phase labels. Then the selected week's five days beside "Weekly deadlines", this calendar week's work.
-   Then one compact row of pages outside the daily lessons.
+   under light phase labels, the selected week beside "Weekly deadlines", and one compact row of other pages.
    Every colour comes from shell.css; each phase's colour arrives from data.js as --pc, set by hub.js. */
 
-/* ---------- page column: two columns of work, so as wide as a lesson; the shared top bar reads --maxw too ---------- */
+/* ---------- page column: as wide as a lesson; the shared top bar reads --maxw too ---------- */
 .hub { --maxw: 120rem; --hub-max: var(--maxw); }
 .hub-wrap {
   width: 100%;
@@ -68,7 +67,7 @@
   margin: -8px -8px 0;
 }
 .wk-tabs { display: flex; gap: 12px; }
-/* A wide tab takes three shares of the free width and a locked one a single share; a narrow tab keeps its own width. */
+/* hub.js sets --grow (a wide tab counts as 3, matching flex-grow below) and --small (how many narrow tabs). */
 .ph-grp {
   --tab-small: 64px;
   flex: var(--grow, 1) 1 calc(var(--small, 0) * (var(--tab-small) + 4px)); min-width: max-content;
@@ -130,10 +129,9 @@
 
 .wk-title { margin: 0; padding-block: 20px 16px; font-size: clamp(1.375rem, 1.15rem + 0.6vw, 1.625rem); line-height: 1.15; }
 
-/* The week's title, its days and the deadlines share one grid: the title crosses both columns, and the two panels
-   under it start on one line and end together. The deadlines come first in one column. Without subgrid the parts stack. */
+/* One shared subgrid, so the days and the deadlines start and end on the same lines. Without subgrid the parts stack. */
 .due { --row: 64px; display: flex; flex-direction: column; padding: 12px; border-radius: var(--r-panel); background: var(--surface-1);
-  margin-top: 16px; position: relative; z-index: 1;     /* above the week's own box, which spans both columns */
+  margin-top: 16px; position: relative; z-index: 1; /* above #wk-panels, which overlaps it */
 }
 @supports (grid-template-rows: subgrid) {
   .hub-cols { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr); }
@@ -201,8 +199,7 @@ a.day-link:active { transform: scale(0.99); }
 .mat-note:has(> .mat-cert) { margin: 0; }
 .mat-cert { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* ---------- weekly deadlines ----------
-   The list keeps room for all four rows, so a row leaving when its work is known to be done moves nothing below it. */
+/* ---------- weekly deadlines: the list keeps room for all four rows, so a finished row leaving moves nothing below ---------- */
 .due-h { padding: 4px 12px 8px; font-size: var(--t-body); font-weight: 650; }
 .due-wk { margin-left: 4px; font-weight: 400; color: var(--text-muted); }
 .due-list, .due-done { list-style: none; margin: 0; padding: 0; }
@@ -224,7 +221,7 @@ a.day-link:active { transform: scale(0.99); }
 .due-done { display: flex; flex-wrap: wrap; gap: 0 24px; min-height: 32px; padding: 8px 12px 0; font-size: var(--t-small); color: var(--healthy); }
 .due-done li { display: inline-flex; align-items: center; gap: 8px; }
 .due-done svg { width: 18px; height: 18px; flex: none; }
-/* Room for the longest status in each width, so it fills in without the row growing. */
+/* --row fits the longest status at each width, so a row never grows when its status arrives. */
 @media (min-width: 1000px) and (max-width: 1199px) {
   .due-s { font-size: var(--t-label); }
   .due-row .btn { min-width: 0; padding-inline: 12px; }
@@ -233,7 +230,7 @@ a.day-link:active { transform: scale(0.99); }
   .due { --row: 104px; padding: 8px; }
   .due-row { padding-inline: 8px; }
   .due-row .btn { min-width: 0; padding-inline: 16px; }
-  .due-s > span { display: block; }          /* the date, then the status, a line each */
+  .due-s > span { display: block; }
 }
 @media (max-width: 379px) {
   .due { --row: 124px; }

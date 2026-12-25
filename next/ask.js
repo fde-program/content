@@ -239,7 +239,7 @@
     document.querySelectorAll('[data-ask-open][aria-controls="ask-panel"]').forEach(function (b) { b.setAttribute("aria-expanded", String(on)); });
   }
 
-  // The curriculum page names the week on show (body[data-ask-week]): its question leads the list, sent only when picked.
+  // hub.js sets body[data-ask-week] to the week on show.
   function suggestWeek() {
     var wk = +document.body.getAttribute("data-ask-week"), own = sugg.querySelector("[data-week-q]");
     if (!wk) return;

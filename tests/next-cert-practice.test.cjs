@@ -107,7 +107,6 @@ test("AC-CERT-4: the curriculum page links the cert review for each open week th
   assert.deepEqual(weeks, [1]);
   const doc = page();
   for (const w of weeks) assert.ok(doc.getElementById("review-w" + w), "certifications.html has #review-w" + w);
-  // An open week with a review ends in its link; a locked week keeps its "opens soon" line.
   assert.match(hub, /\+ note\(wk\.w, isOpen\) \+/);
   const fn = hub.match(/function note\(w, isOpen\) \{[\s\S]*?\n  \}/)[0];
   const note = vm.runInNewContext("var CERT_REVIEW_WEEKS = [1];" + fn + "; note", {});

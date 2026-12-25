@@ -1,6 +1,4 @@
 "use strict";
-// "Weekly deadlines" on the curriculum page: the rules (next/deadlines.js), the work they read (GET /me/progress through
-// next/ai-ring.js, shared by next/progress-data.js) and who sees the panel (next/hub.js).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openPage } = require("./support/page-model.cjs");
@@ -76,7 +74,6 @@ test("late rows come first, then the nearest deadline", () => {
   assert.deepEqual(keys(rows(work(HALF, "open"), at(12, 11, 13))), ["tickets", "pr", "interview", "design"]);
 });
 
-/* ---------- the work, from GET /me/progress ---------- */
 const LEARNER = { name: "Avery Quinn", role: "learner" };
 const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = at(12, 9);
@@ -150,7 +147,6 @@ test("the Your progress page passes its answer on, work included, and an answer 
   assert.equal(JSON.parse(later.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 4);
 });
 
-/* ---------- the panel ---------- */
 test("learners and signed-out visitors get the panel and its one solid button; QC, trainers and admins get only the days", async () => {
   const solid = (hub) => hub.doc.querySelectorAll("main .btn-primary, main .due-next").map((a) => a.id || a.closest(".due-row").getAttribute("data-due"));
   for (const identity of [LEARNER, null]) {

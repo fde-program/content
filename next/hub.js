@@ -2,10 +2,9 @@
    Draws, from data.js (WEEKS, PHASES), hub-core.js (HUB_CORE):
      - the top bar (draft 3, Charles Dec 9): left half is the next open day with its percent and one Start or Resume
        button (#hub-continue); right half is this week's client lead with the ticket and pull request dates;
-     - a strip of ten week tabs grouped by phase (a real tablist: arrow keys, Home, End): the open weeks near the
-       learner's own are wide with five progress ticks, the other open weeks are narrow, locked weeks are their number;
+     - a strip of ten week tabs grouped by phase (a real tablist: arrow keys, Home, End);
      - one week at a time: its five days;
-     - beside them, "Weekly deadlines" (deadlines.js): always this calendar week's work, whichever week is on show.
+     - "Weekly deadlines" (deadlines.js): always this calendar week's work, whichever week is on show.
    Open weeks (open-weeks.js) link their days; a locked week's tab says it opens soon and its days show unlinked.
    Day states come from the shell (and, when signed in, the server's progress via learner.js, which fires
    "fde-learner-progress"). Links: #week-3 or #w3 opens a week; #w03d2 opens its week and focuses the day. */
@@ -21,7 +20,7 @@
   var open = window.FDE_weekOpen || function (w) { return w === 1; };
   var have = {};
   (window.PAGES || []).forEach(function (p) { have[p.file] = true; });
-  var selected = 0, picked = false;      // until the learner picks a week, the page follows their next day
+  var selected = 0, picked = false;
 
   function id(w, d) { return "w" + String(w).padStart(2, "0") + "d" + d; }
   function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
@@ -105,9 +104,8 @@
   }
 
   /* ---------- the week strip ---------- */
-  // The visible name of a phase that is one week long, so its label fits on one line over one tab.
+  // Short enough for one line over a single tab.
   var SHORT_PHASE = { obs: "Observe", sec: "Security", cap: "Delivery" };
-  // "wide" shows the five ticks, "small" only the week and a tick once it is finished, "locked" only its number.
   function tabSize(w, nd) {
     if (!open(w)) return "locked";
     var at = nd ? nd.w : 1;
@@ -174,8 +172,8 @@
   // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
-  var COHORT = (typeof window !== "undefined" && window.FDE_COHORT) || "";   // set by class-link.js, here or in the event below
-  // Null for a browser that still holds an older cohort-days.js: the page then keeps its own words and hides the panel.
+  var COHORT = (typeof window !== "undefined" && window.FDE_COHORT) || "";
+  // Null when the browser still caches a cohort-days.js without week().
   function weekDates(now) {
     var DAYS = (typeof window !== "undefined" ? window : globalThis).FDE_COHORT_DAYS;
     return DAYS && DAYS.week ? DAYS.week(COHORT, now) : null;
@@ -208,7 +206,6 @@
     leadHalf();
   });
 
-  // "Weekly deadlines": learners, and signed out with dates only. QC, trainers and admins get the days at full width.
   var STAFF = { qc: 1, trainer: 1, admin: 1, owner: 1 };
   var DUE_ICON = { tickets: "task", design: "system" };
   function dueRow(r, first) {
@@ -222,7 +219,7 @@
     var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");
     if (!box || !D) return;
     var me = null;
-    try { me = JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { /* storage blocked: signed out */ }
+    try { me = JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) {  }
     var w = weekDates(), show = !!w && !(me && STAFF[me.role]);
     box.hidden = !show;
     if (go) { go.classList.toggle("btn-primary", !show); go.classList.toggle("btn-quiet", show); }
@@ -240,7 +237,7 @@
   }
   document.addEventListener("fde-work-known", drawDue);
 
-  // class-link.js reads the learner's cohort once for the whole page. Until it does, or signed out: Tuesday and Friday.
+  // class-link.js asks for the cohort once for the whole page and sets FDE_COHORT.
   document.addEventListener("fde-cohort", function () {
     COHORT = window.FDE_COHORT || "";
     leadHalf();
@@ -295,7 +292,7 @@
       p.classList.remove("is-entering");
       if (on) panel = p;
     });
-    document.body.setAttribute("data-ask-week", w);          // ask.js offers this week's question first
+    document.body.setAttribute("data-ask-week", w);
     drawDue();
     if (changed && opts.animate && panel) { void panel.offsetWidth; panel.classList.add("is-entering"); }
     var tab = document.getElementById("tab-w" + w);

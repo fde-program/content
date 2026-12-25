@@ -1,10 +1,7 @@
-/* The curriculum page's "Weekly deadlines" rows, worked out from what the site can read and nothing else.
-     FDE_DEADLINES.rows(work, on, dates, now) -> [{ key, title, when, state, status, action, href, ai }], in list order
-   work   FDE_AI_RING.work(): { week, tickets: { total, done } | null, pr: "merged" | "open" | "closed" | "none" | null },
-          or null. A null inside it is "can't tell"; "none" is "we looked and there is no pull request".
-   on     FDE_COHORT_DAYS.days(): the weekday names. dates { tix, pr, last } are those days at midnight; last is null in
-          a holiday week, which has no class calendar here.
-   state  "late" only for work known not to be done. With nothing known, a past date is only said to be past.
+/* The curriculum page's "Weekly deadlines" rows: FDE_DEADLINES.rows(work, on, dates, now).
+   work   FDE_AI_RING.work(), or null. A null field means "can't tell"; pr "none" means there is no pull request.
+   on     FDE_COHORT_DAYS.days(). dates { tix, pr, last } are those days at midnight; last is null in a holiday week.
+   "late" is only for work known not to be done; otherwise a past date is only said to be past.
    The site can't read past interview or design attempts, so those two rows never carry a status. */
 (function (root) {
   "use strict";
