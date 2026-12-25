@@ -25,9 +25,6 @@
     "next/dayvideo.js": {
       "no-useless-assignment": 1
     },
-    "next/hub.js": {
-      "no-useless-assignment": 1
-    },
     "next/lesson.js": {
       "no-unused-vars": 1,
       "no-useless-assignment": 2

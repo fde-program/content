@@ -14,7 +14,7 @@
                 --accent-ink (orange used as text) --accent-wash (pale note background). Spend it on one thing per screen.
      State      --healthy --degraded --fault --advisor
      Type       --font-body --font-mono; sizes --t-display --t-headline --t-page --t-title --t-body --t-prose --t-small --t-label
-     Space      --gutter-l --gutter-r (16px or the safe area) --maxw --measure --header-h
+     Space      --gutter-l --gutter-r (16px on a phone to 64px on a wide screen) --maxw --measure --header-h
      Shape      --r-panel, --r-card, --r-media (12px: panels, cards, video, dialogs) --r-ctl (8px: anything inside them)
                 --r-pill (buttons that act, and on/off tracks, nothing else)
      Motion     --ease-out --ease-in-out --ease-sheet; --dur-press 120ms, --dur-ui 220ms, --dur-swap 300ms
@@ -99,9 +99,9 @@
   --t-label: 0.8125rem;
 
   /* Space and shape */
-  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
-  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  --maxw: 1240px;  /* one column width for every page, the curriculum page included */
+  --gutter-l: max(clamp(16px, 3vw, 64px), env(safe-area-inset-left, 0px));
+  --gutter-r: max(clamp(16px, 3vw, 64px), env(safe-area-inset-right, 0px));
+  --maxw: 1240px;  /* one column width, unless the page sets its own on body or :root */
   --measure: 40rem;
   --header-h: 52px;
   --r-ctl: 8px;

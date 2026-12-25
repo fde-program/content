@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openPage } = require("./support/page-model.cjs");
 
-const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "open-weeks.js", "topnav.js", "hub-core.js", "hub.js"];
+const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "open-weeks.js", "topnav.js", "cohort-days.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = new Date(2026, 11, 9, 10).getTime();
 const LEARNER = { name: "Avery Quinn", role: "learner" };
 const DAYS = [1, 2, 3, 4, 5];

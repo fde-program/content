@@ -18,17 +18,22 @@
     }
     return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" };
   }
-  function due(cohort, now) {
+  // The deadlines of the week that holds `now`, as days at midnight, and whether each has passed: tickets when their day
+  // is over, the pull request at its noon.
+  function week(cohort, now) {
     var t = now || Date.now(), mon = new Date(t);
     mon.setHours(0, 0, 0, 0);
     mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    function at(n, hour) { var d = new Date(mon); d.setDate(mon.getDate() + n); d.setHours(hour || 0); return d; }
     var on = days(cohort, mon);
-    function at(n) { var d = new Date(mon); d.setDate(mon.getDate() + n); return d; }
-    var tixEnd = at(on.tickets + 1), pr = at(on.pr), prEnd = new Date(pr);
-    prEnd.setHours(12);
-    if (t < tixEnd.getTime()) return on.ticketsDay.slice(0, 3) + " " + md(at(on.tickets));
-    return t < prEnd.getTime() ? on.prDay.slice(0, 3) + " " + md(pr) : "";
+    return { on: on, tix: at(on.tickets), pr: at(on.pr), last: on.last == null ? null : at(on.last), ticketsPast: t >= at(on.tickets + 1).getTime(), prPast: t >= at(on.pr, 12).getTime() };
+  }
+  // The next deadline as "Thu 12/24", or "" once the pull request's has passed.
+  function due(cohort, now) {
+    var w = week(cohort, now);
+    if (!w.ticketsPast) return w.on.ticketsDay.slice(0, 3) + " " + md(w.tix);
+    return w.prPast ? "" : w.on.prDay.slice(0, 3) + " " + md(w.pr);
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
-  root.FDE_COHORT_DAYS = { days: days, due: due };
+  root.FDE_COHORT_DAYS = { days: days, week: week, due: due, md: md };
 })(typeof window !== "undefined" ? window : globalThis);

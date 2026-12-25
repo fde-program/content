@@ -174,27 +174,18 @@
   // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
-  var COHORT = "";                                                  // the signed-in learner's cohort name, once known
-  // The usual days, for a browser that still holds a page from before cohort-days.js.
-  var USUAL = { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" };
+  var COHORT = (typeof window !== "undefined" && window.FDE_COHORT) || "";   // set by class-link.js, here or in the event below
+  // Null for a browser that still holds an older cohort-days.js: the page then keeps its own words and hides the panel.
   function weekDates(now) {
     var DAYS = (typeof window !== "undefined" ? window : globalThis).FDE_COHORT_DAYS;
-    var t = now || Date.now();
-    var d = new Date(t); d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
-    var on = DAYS ? DAYS.days(COHORT, d) : USUAL;
-    var tix = new Date(d); tix.setDate(d.getDate() + on.tickets);
-    var pr = new Date(d); pr.setDate(d.getDate() + on.pr);
-    var last = null;
-    if (on.last != null) { last = new Date(d); last.setDate(d.getDate() + on.last); }
-    return { on: on, tix: tix, pr: pr, last: last, ticketsPast: t >= tix.getTime() + 864e5, prPast: t >= pr.getTime() + 12 * 36e5 };
+    return DAYS && DAYS.week ? DAYS.week(COHORT, now) : null;
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
   function leadHalf(now) {
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
+    if (w) sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
@@ -232,11 +223,11 @@
     if (!box || !D) return;
     var me = null;
     try { me = JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { /* storage blocked: signed out */ }
-    var show = !(me && STAFF[me.role]);
+    var w = weekDates(), show = !!w && !(me && STAFF[me.role]);
     box.hidden = !show;
     if (go) { go.classList.toggle("btn-primary", !show); go.classList.toggle("btn-quiet", show); }
     if (!show) return;
-    var w = weekDates(), work = me && window.FDE_WORK || null, focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-due]");
+    var work = me && window.FDE_WORK || null, focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-due]");
     var rows = D.rows(work, w.on, w), todo = rows.filter(function (r) { return r.state !== "done"; });
     var key = focus && focus.getAttribute("data-due");
     document.getElementById("due-week").textContent = work && work.week !== selected ? "Week " + work.week : "";
@@ -249,30 +240,12 @@
   }
   document.addEventListener("fde-work-known", drawDue);
 
-  // The learner's cohort, for its holiday weeks (cohort-days.js): the same guard and answer as class-link.js (GET /me/class-link,
-  // whose cohort the backend picks from the login). One fetch, no retry, nothing written. It reads the answer's top-level
-  // cohort first, so a cohort with no class link saved still gets its dates; this never draws a Zoom button (class-link.js
-  // does that, only for a checked link). Signed out, a trainer or an error: no name, so Tuesday and Friday stay.
-  function loadCohort() {
-    var root = typeof window !== "undefined" ? window : null;
-    if (!root || typeof root.fetch !== "function") return;
-    var run = String(root.FDE_RUN_URL || "").replace(/\/$/, "");
-    var signed = false;
-    try { signed = !!(root.localStorage.getItem("fde_identity") || root.localStorage.getItem("fde_session")); } catch (e) { signed = false; }
-    if (!run || !signed) return;
-    var tok = typeof root.FDE_ensureSession === "function" ? root.FDE_ensureSession(false) : Promise.resolve((function () { try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; } })());
-    Promise.resolve(tok).then(function (t) {
-      if (!t) return null;
-      return root.fetch(run + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" });
-    }).then(function (res) { return res && res.ok ? res.json() : null; }).then(function (body) {
-      // The top-level cohort (fde-backend, Dec 17) comes even when no Zoom link is saved; link.cohort is the older answer.
-      var c = body && body.ok && (body.cohort || (body.link && body.link.cohort));
-      if (!c) return;
-      COHORT = String(c).slice(0, 40);
-      leadHalf();
-      drawDue();
-    }).catch(function () {});
-  }
+  // class-link.js reads the learner's cohort once for the whole page. Until it does, or signed out: Tuesday and Friday.
+  document.addEventListener("fde-cohort", function () {
+    COHORT = window.FDE_COHORT || "";
+    leadHalf();
+    drawDue();
+  });
 
   /* ---------- render ---------- */
   function render() {
@@ -450,7 +423,6 @@
     wireTabs();
     wireAllResources();
     render();
-    loadCohort();
     if (location.hash === "#resources") { var r = document.getElementById("resources"); if (r) r.scrollIntoView(); }
     else fromHash(false);
     window.addEventListener("hashchange", function () { fromHash(true); });

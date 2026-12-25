@@ -206,9 +206,10 @@ a.day-link:active { transform: scale(0.99); }
 .due-h { padding: 4px 12px 8px; font-size: var(--t-body); font-weight: 650; }
 .due-wk { margin-left: 4px; font-weight: 400; color: var(--text-muted); }
 .due-list, .due-done { list-style: none; margin: 0; padding: 0; }
-.due-list { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: calc(4 * var(--row) + 12px); }
+.due-list { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: calc(2 * var(--row) + 140px); }
 .due-list:has(> :nth-child(4)) { justify-content: space-between; }
 .due-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; min-height: var(--row); padding: 8px 12px; border-radius: var(--r-ctl); }
+.due-row[data-due="interview"], .due-row[data-due="design"] { min-height: 64px; }   /* never a status, so no room kept for one */
 .due-row:first-child { background: var(--surface-2); }
 .due-row > svg { width: 20px; height: 20px; }
 .due-t { min-width: 0; line-height: 1.35; }
@@ -226,7 +227,7 @@ a.day-link:active { transform: scale(0.99); }
 /* Room for the longest status in each width, so it fills in without the row growing. */
 @media (min-width: 1000px) and (max-width: 1199px) {
   .due-s { font-size: var(--t-label); }
-  .due-row .btn { min-width: 0; }
+  .due-row .btn { min-width: 0; padding-inline: 12px; }
 }
 @media (max-width: 559px) {
   .due { --row: 104px; padding: 8px; }

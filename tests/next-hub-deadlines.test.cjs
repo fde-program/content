@@ -181,10 +181,15 @@ test("the list stays on this week's work while another week is on show, and says
 });
 
 test("a holiday week reads the cohort's own dates once they are known", async () => {
-  const hub = await openHub(route(HALF, null), { now: at(12, 22), answer: (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "2480", link: null } })[path] });
-  await hub.settle(); await hub.settle();
-  assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 done");
-  assert.equal(line(hub, "interview"), "Due the week's last class day");
+  const answer = (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "2480", link: null } })[path];
+  const late = SCRIPTS.concat("class-link.js"), early = SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js");
+  for (const run of [late, early]) {
+    const hub = await openHub(undefined, { now: at(12, 22), answer, run });
+    await hub.settle(); await hub.settle();
+    assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 done");
+    assert.equal(line(hub, "interview"), "Due the week's last class day");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+  }
 });
 
 test("the strip: weeks near the learner's own show ticks, other open weeks are narrow, locked weeks are a named number", async () => {

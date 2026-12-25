@@ -70,7 +70,7 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 - Prose keeps to `--measure` (40rem).
 
 ### Layout
-- One page column, `--maxw`: 1240px unless the page sets its own. The curriculum page and lessons use 120rem, reading pages 96rem, set on `body` or `:root` so the shared top bar follows. Gutters are `--gutter-l`/`--gutter-r` (16px or the safe area).
+- One page column, `--maxw`: 1240px unless the page sets its own. The curriculum page and lessons use 120rem, reading pages 96rem, set on `body` or `:root` so the shared top bar follows. Gutters are `--gutter-l`/`--gutter-r` (3vw, from 16px to 64px, or the safe area).
 - **Curriculum page:** the top bar for today and the client lead, the week strip, then two equal columns from 1000px: the chosen week's five days, and "Weekly deadlines" (`deadlines.js`). Below 1000px the deadlines come first. The deadlines are always this calendar week's and don't change with the week on show. The page's one solid button is the first deadline; without the panel (QC, trainers, admins) it is the day's Start button.
 - Deadlines say only what the site can read: a date, the learner's own ticket ticks, the pull request's state. Red "Was due" needs work known not to be done. Interview and design rows carry a date and no status.
 - The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav. Join class (`class-link.js`) sits right after the logo on every page except the trainer desk, and only when the learner's class has a Zoom link. At 379px and under it takes the chat button's place, and chat stays in the menu under Client.

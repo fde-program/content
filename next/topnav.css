@@ -35,7 +35,7 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px;
 }
 .nav-menu.mega[hidden], .nav-menu.small[hidden] { display: none; }
-.nav-menu.small { right: max(16px, calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }
+.nav-menu.small { right: max(var(--gutter-r), calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }
 .nm-col { display: grid; gap: 2px; align-content: start; min-width: 0; }
 .nav-menu h3, .nm-sheet h3 { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); margin: 4px 10px 6px; }
 .nm-item {
