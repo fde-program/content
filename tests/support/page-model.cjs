@@ -75,6 +75,7 @@ class Node {
   set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+  get isConnected() { return this.ownerDocument.root.contains(this); }
   get tabIndex() { const value = this.getAttribute("tabindex"); return value === null ? 0 : Number(value); }
   set tabIndex(value) { this.setAttribute("tabindex", value); }
   get textContent() { return this.nodeType === 3 ? this.data : this.childNodes.map((child) => child.textContent).join(""); }
@@ -144,6 +145,7 @@ class Node {
   focus() { this.ownerDocument.activeElement = this; }
   remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
+  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   scrollIntoView() {}
   showModal() { this.open = true; }
@@ -258,7 +260,7 @@ function parseCompound(text) {
 
 function parseComplex(text) {
   const parts = [];
-  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+/);
+  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/);   // a space in a quoted value isn't a combinator
   let combinator = " ";
   for (const token of tokens) {
     if ([">", "+", "~"].includes(token)) { combinator = token; continue; }
@@ -518,8 +520,13 @@ function blockedStorage() {
 }
 
 class Clock {
-  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; }
+  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; this.repeats = new Map(); }
   after(ms, run) { this.lastId += 1; this.timers.push({ id: this.lastId, at: this.now + (ms || 0), run }); return this.lastId; }
+  every(ms, run) {
+    const id = this.after(ms, () => { run(); this.timers.push({ id, at: this.now + ms, run: this.repeats.get(id) }); });
+    this.repeats.set(id, this.timers[this.timers.length - 1].run);
+    return id;
+  }
   cancel(id) { this.timers = this.timers.filter((timer) => timer.id !== id); }
   async advance(ms) {
     const end = this.now + ms;
@@ -563,6 +570,8 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     setTimeout: (task, ms) => clock.after(ms, task),
     clearTimeout: (id) => clock.cancel(id),
+    setInterval: (task, ms) => clock.every(ms, task),
+    clearInterval: (id) => clock.cancel(id),
     requestAnimationFrame: (task) => clock.after(16, task),
     cancelAnimationFrame: (id) => clock.cancel(id),
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },

@@ -13,8 +13,7 @@
       "no-useless-assignment": 1
     },
     "next/client-lead.js": {
-      "no-unused-vars": 1,
-      "no-useless-assignment": 1
+      "no-unused-vars": 1
     },
     "next/codex-review.js": {
       "no-useless-assignment": 1
@@ -74,7 +73,7 @@
     },
     "next/client-lead.css": {
       "no-duplicate-selectors": 7,
-      "property-no-deprecated": 2
+      "property-no-deprecated": 1
     },
     "next/feedback.css": {
       "property-no-deprecated": 1

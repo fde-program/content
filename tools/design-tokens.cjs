@@ -23,7 +23,7 @@ const PILLS = {
   "next/shell.css": { ".btn": "button", ".search-btn": "button", ".class-link": "button" },
   "next/ask.css": { ".ask-fab": "button" },
   "next/feedback.css": { ".fb-open": "button" },
-  "next/client-lead.css": { ".cl-barbtn": "button", ".ca-sw": "on/off track" },
+  "next/client-lead.css": { ".ca-sw": "on/off track" },
   "next/interview.css": { ".mode-track": "on/off track" },
   "next/lesson.css": { ".dv-play": "button", ".dv-fab": "button", ".mode-track": "on/off track", ".dv-auto input": "on/off track" },
   "next/trainer.css": { ".tr-reset": "button", ".tr-revoke": "button", ".tr-hold": "button", ".hold": "button" },
