@@ -36,6 +36,7 @@ class ClassList {
 
 class InlineStyle {
   setProperty(name, value) { this[name] = value; }
+  removeProperty(name) { delete this[name]; }
 }
 
 class Node {
@@ -543,13 +544,14 @@ class Clock {
 
 function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
 
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light" }) {
+// files: { "news-data.js": "script text" } runs that text in place of the real file.
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {} }) {
   const url = new URL(relative, SITE);
   const doc = new Document(readRepo(relative));
   const clock = new Clock(now);
   const loaded = [], requests = [], listeners = new Map();
   const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
-  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {} };
+  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
   const window = {
     document: doc, location, console, URL, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
@@ -587,7 +589,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
       loaded.push(file);
       if (run.includes(path.basename(file))) {
         doc.currentScript = { src: SITE + file };
-        vm.runInContext(readRepo(file), window, { filename: file });
+        vm.runInContext(files[path.basename(file)] ?? readRepo(file), window, { filename: file });
         doc.currentScript = null;
       }
       if (script.onload) script.onload();

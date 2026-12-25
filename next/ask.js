@@ -3,7 +3,8 @@
    which d/tools/build-ask.cjs generates. Each context says what the page delivers, what Ask can
    help with, and, on a lesson day, what is coming later in the week, so Ask can point ahead.
    Signed in on a lesson day, answers come from the study assistant the current lessons use (see "live answers").
-   Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it. */
+   Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it: data-ask-q asks its question
+   at once, data-ask-draft only writes it in the box for the learner to send. */
 (function () {
   "use strict";
   // ASK_EXTRA: contexts a page adds itself (the news page); FDE_ASK_HOOK: a page-level answerer tried first (briefs)
@@ -305,6 +306,7 @@
     e.preventDefault();
     var wk = +t.getAttribute("data-ask-week");
     open(t.getAttribute("data-ask-q") || (wk ? "What does Week " + wk + " cover?" : ""));
+    if (t.hasAttribute("data-ask-draft")) input.value = t.getAttribute("data-ask-draft");
   });
 
   window.FDE_ASK = { open: open, close: close, context: ctx };
