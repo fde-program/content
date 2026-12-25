@@ -72,7 +72,7 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 ### Layout
 - One page column, `--maxw` 1240px, with `--gutter-l`/`--gutter-r` (16px or the safe area).
 - The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav. Join class (`class-link.js`) sits right after the logo on every page except the trainer desk, and only when the learner's class has a Zoom link.
-- Client and account menus: one line per row, an icon then the name, with no help text under it. What is new is written in words at the right of the row ("2 new"). Log out has no icon.
+- Client and account menus: one line per row, an icon then the name, with no help text under it. What is new is written in words at the right of the row ("2 new"), and so are the next due date (only once the learner's cohort is known) and the saved cloud. Log out has no icon.
 - Breakpoints: 479px (small phones), 559px (phones), 759px (tablets). Design phone first; everything holds at 320px with no sideways scroll of the page. `html` and `body` clip `overflow-x`, so a wide element is cut off silently, not scrolled: give tables and wide boards their own scroll frame (`.rd-table-wrap`).
 - Touch targets are at least 44px.
 

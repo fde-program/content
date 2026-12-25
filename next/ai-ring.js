@@ -41,14 +41,17 @@
     try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && Date.now() - c.at < TTL ? c.ai : undefined; }
     catch (e) { return undefined; }
   }
-  function keep(ai) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null })); } catch (e) { /* private mode */ } }
+  function keep(ai, cloud) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "" })); } catch (e) { /* private mode */ } }
+  // The same answer holds the learner's saved cloud; learner.js shows it beside "Your cloud".
+  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) { /* old browser */ } }
+  function cachedCloud() { try { return (JSON.parse(root.sessionStorage.getItem(KEY) || "null") || {}).cloud || ""; } catch (e) { return ""; } }
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   async function load(force, retried) {
     var c = force ? undefined : cached();
-    if (c !== undefined) return c;
+    if (c !== undefined) { tellCloud(cachedCloud()); return c; }
     if (!run() || typeof root.fetch !== "function") return null;
     var t = await token(retried);
     if (!t) return null;
@@ -57,7 +60,7 @@
     if (res.status === 401 && !retried) return load(true, true);
     try { body = await res.json(); } catch (e) { return null; }
     var ai = res.ok && body && body.ok ? body.ai || null : null;
-    if (res.ok) keep(ai);
+    if (res.ok) { keep(ai, body && body.cloud); tellCloud(body && body.cloud); }
     return ai;
   }
 
@@ -101,7 +104,9 @@
     row.hidden = true;
     refresh(false);
     // The Your progress page loads the same route; take its answer instead of asking again.
-    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud); tellCloud(e.detail.cloud); apply(e.detail.ai || null); } });
+    // A new pick: drop the kept answer, so the next page asks again.
+    D.addEventListener("fde-cloud-saved", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } });
   }
 
   root.FDE_AI_RING = { mount: mount, refresh: refresh, _test: { state: state, words: words, apply: apply, C: C } };

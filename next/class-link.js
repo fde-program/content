@@ -37,7 +37,15 @@
     try { res = await root.fetch(run() + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" }); } catch (e) { return null; }
     if (!res.ok) return null;
     try { body = await res.json(); } catch (e) { return null; }
+    tellCohort(body);
     return pick(body);
+  }
+  // The top bar's Client menu (topnav.js) shows this cohort's next due date. The cohort comes with or without a link.
+  function tellCohort(body) {
+    var c = body && body.ok && (body.cohort || (body.link && body.link.cohort));
+    if (!c) return;
+    root.FDE_COHORT = String(c).slice(0, 40);
+    try { D.dispatchEvent(new root.CustomEvent("fde-cohort")); } catch (e) { /* no page */ }
   }
 
   var ZOOM = '<svg class="zoom-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle class="zm-bg" cx="12" cy="12" r="12"/><path class="zm-fg" d="M5.5 9c0-.6.5-1.1 1.1-1.1h6.6c1 0 1.9.9 1.9 1.9v5.1c0 .6-.5 1.1-1.1 1.1H7.4c-1 0-1.9-.9-1.9-1.9V9zm10.3 1.8 2.8-2c.3-.2.7 0 .7.4v6.3c0 .4-.4.6-.7.4l-2.8-2v-3.1z"/></svg>';

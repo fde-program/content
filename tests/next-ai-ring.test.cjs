@@ -106,7 +106,7 @@ test("AC-AIRING-4: no ring for trainers, when the route fails, or when AI isn't 
 });
 
 test("AC-AIRING-5: the Your progress page shares its answer, and the colours come from the shell", () => {
-  assert.match(read("progress-data.js"), /new root\.CustomEvent\("fde-ai-today", \{ detail: \{ ai: route\.ai \|\| null \} \}\)/);
+  assert.match(read("progress-data.js"), /new root\.CustomEvent\("fde-ai-today", \{ detail: \{ ai: route\.ai \|\| null, cloud: route\.cloud \|\| "" \} \}\)/);
   assert.match(ringSrc, /D\.addEventListener\("fde-ai-today"/);
   assert.match(ringSrc, /var NEAR = 0\.8;\s+\/\/ fde-backend wrangler\.toml:72 AI_NEAR_PCT/);
   assert.doesNotMatch(ringSrc, /innerHTML|XMLHttpRequest|sendBeacon/);

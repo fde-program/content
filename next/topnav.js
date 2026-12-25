@@ -44,12 +44,13 @@
     return a;
   }
   // One line per row: an icon, the name, and what is new, in words.
-  function row(href, icon, title, kind) {
+  function row(href, icon, title, kind, note) {
     var a = el("a", "nm-item nm-row");
     a.href = href;
     var i = el("span", "nm-ic"); i.innerHTML = (window.FDE && window.FDE.icons && window.FDE.icons[icon]) || "";
     a.append(i, el("b", null, title));
     if (kind) { var n = el("span", "nm-new"); n.setAttribute("data-new", kind); n.hidden = true; a.appendChild(n); }
+    if (note) { var d = el("span", "nm-note"); d.append(el("span", "sr-only", ", "), document.createTextNode(note)); a.appendChild(d); }
     return a;
   }
   function srCount(kind) { var s = el("span", "sr-only"); s.setAttribute("data-count-sr", kind); return s; }
@@ -91,6 +92,11 @@
     return p;
   }
 
+  // Only once the learner's cohort is known (class-link.js): a guessed date could be wrong in a holiday week.
+  function dueNote() {
+    var days = window.FDE_COHORT_DAYS, on = window.FDE_COHORT && days && days.due ? days.due(window.FDE_COHORT) : "";
+    return on ? "Due " + on : "";
+  }
   function clientItems(short) {
     var out = [];
     if (leadOn() && !isQC()) {
@@ -98,7 +104,7 @@
       out.push(row("client-lead.html#chat", "chat", short && first ? "Chat with " + first : "Chat", "chat"),
         row("client-lead.html#email", "mail", "Email", "email"));
     }
-    out.push(row("client-lead.html#requirements", "task", "This week's client ask"), row("client-lead.html#architecture", "system", "How their system works"));
+    out.push(row("client-lead.html#requirements", "task", "This week's ask", "", dueNote()), row("client-lead.html#architecture", "system", "How their system works"));
     return out;
   }
   function fillClient(p) {
@@ -113,6 +119,7 @@
       p.appendChild(who);
     }
     clientItems(false).forEach(function (n) { p.appendChild(n); });
+    paint();
   }
 
   function buildSheet() {
@@ -281,6 +288,11 @@
     bar.appendChild(menuBtn);
     header.appendChild(buildSheet());
     paint();
+
+    document.addEventListener("fde-cohort", function () {
+      if (panels.client) fillClient(panels.client);
+      fillSheet();
+    });
 
     // Links other scripts add later (Trainer desk, the lead link) show in the sheet too.
     if (window.MutationObserver) new MutationObserver(function () {

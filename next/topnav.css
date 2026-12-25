@@ -48,6 +48,7 @@
 @media (hover: hover) and (pointer: fine) { .nm-item:hover { background: var(--surface-2); } }
 .nm-row { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; }
 .nm-ic { display: grid; width: 20px; height: 20px; color: var(--text-muted); }
+.nm-note { font-size: var(--t-small); color: var(--text-muted); }
 .nm-new { font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
 .nm-foot {
   grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px;

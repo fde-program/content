@@ -17,5 +17,19 @@
     }
     return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
   }
-  root.FDE_COHORT_DAYS = { days: days };
+  // This week's next deadline as "Thu 12/24": tickets until their day is over, then the pull request until its noon,
+  // then "". The same cut-offs as hub.js weekDates().
+  function due(cohort, now) {
+    var t = now || Date.now(), mon = new Date(t);
+    mon.setHours(0, 0, 0, 0);
+    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    var on = days(cohort, mon);
+    function at(n) { var d = new Date(mon); d.setDate(mon.getDate() + n); return d; }
+    var tixEnd = at(on.tickets + 1), pr = at(on.pr), prEnd = new Date(pr);
+    prEnd.setHours(12);
+    if (t < tixEnd.getTime()) return on.ticketsDay.slice(0, 3) + " " + md(at(on.tickets));
+    return t < prEnd.getTime() ? on.prDay.slice(0, 3) + " " + md(pr) : "";
+  }
+  function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  root.FDE_COHORT_DAYS = { days: days, due: due };
 })(typeof window !== "undefined" ? window : globalThis);

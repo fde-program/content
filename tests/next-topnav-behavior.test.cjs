@@ -53,7 +53,7 @@ test("one menu is open at a time, and Escape, a second click or a click elsewher
 
 test("signed out, the Client menu works and nothing is fetched, even with an old session left behind", async () => {
   const page = await open("index.html", { stored: { fde_session: "left-over" }, answer: service(UNREAD) });
-  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's client ask", "How their system works"]);
+  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
   assert.deepEqual(links(menu(page, "client")), ["client-lead.html#chat", "client-lead.html#email", "client-lead.html#requirements", "client-lead.html#architecture"]);
   assert.equal(clean(button(page, "client")), "Client");
   assert.deepEqual(page.requests, []);
@@ -84,7 +84,7 @@ test("with the service down, the Client menu keeps its links and claims nothing 
   const page = await open("news.html", { identity: LEARNER });
   assert.equal(page.requests.length, 1);
   assert.equal(clean(button(page, "client")), "Client");
-  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's client ask", "How their system works"]);
+  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
 });
 
 test("a QC auditor sees the brief and the reading, not the lead chat or the practice interview", async () => {
