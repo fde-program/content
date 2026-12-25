@@ -362,6 +362,7 @@
     mountPalette();
     initTopbar();
     loadTopnav();
+    loadClassLink();
     loadAsk();
     footPrivacy();
     loadFeedback();
@@ -391,6 +392,10 @@
     var w = document.createElement("script"); w.src = SHELL_BASE + "open-weeks.js";
     w.onload = w.onerror = add;
     document.body.appendChild(w);
+  }
+  function loadClassLink() {
+    if (document.body.getAttribute("data-page") === "trainer" || !document.querySelector("header.topbar .brand")) return;
+    var s = document.createElement("script"); s.src = SHELL_BASE + "class-link.js"; document.body.appendChild(s);
   }
   function loadAsk() {
     if (document.querySelector(".ask-fab") || document.body.hasAttribute("data-no-ask")) return;

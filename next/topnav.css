@@ -117,4 +117,8 @@
   .is-signed-in .topbar-in > .id-badge { margin-left: 0; }
   .topbar-in > .icon-btn, .topbar-in > .search-btn { flex: none; }
 }
+/* Signed out at 320px the logo's words would push the menu button off the screen. */
+@media (max-width: 359px) { .nm .topbar-in .brand-text { display: none; } }
+/* The narrowest phones can't hold seven 44px buttons beside Join class, so chat waits in the menu, under Client. */
+@media (max-width: 379px) { .nm .has-class .client-icon { display: none; } }
 @media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }

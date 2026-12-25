@@ -71,7 +71,7 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 
 ### Layout
 - One page column, `--maxw` 1240px, with `--gutter-l`/`--gutter-r` (16px or the safe area).
-- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav.
+- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav. Join class (`class-link.js`) sits right after the logo on every page except the trainer desk, and only when the learner's class has a Zoom link.
 - Breakpoints: 479px (small phones), 559px (phones), 759px (tablets). Design phone first; everything holds at 320px with no sideways scroll of the page. `html` and `body` clip `overflow-x`, so a wide element is cut off silently, not scrolled: give tables and wide boards their own scroll frame (`.rd-table-wrap`).
 - Touch targets are at least 44px.
 
