@@ -20,10 +20,9 @@ const LAYOUT_MOTION = /(?<![\w-])(?:all|width|height|top|left|right|bottom|margi
 // The three shape rules with no baseline (DESIGN.md, Type and Shapes). Pills are allowed only here, each with its reason.
 const MAX_RADIUS = 12;
 const PILLS = {
-  "next/shell.css": { ".btn": "button", ".search-btn": "button" },
+  "next/shell.css": { ".btn": "button", ".search-btn": "button", ".class-link": "button" },
   "next/ask.css": { ".ask-fab": "button" },
   "next/feedback.css": { ".fb-open": "button" },
-  "next/hub.css": { ".class-link": "button" },
   "next/news.css": { ".nw-askbox": "button" },
   "next/client-lead.css": { ".cl-barbtn": "button", ".ca-sw": "on/off track" },
   "next/interview.css": { ".mode-track": "on/off track" },

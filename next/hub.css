@@ -133,16 +133,7 @@
 }
 .wk-hgroup { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .wk-title { margin: 0; font-size: clamp(1.375rem, 1.15rem + 0.6vw, 1.625rem); line-height: 1.15; }
-/* Dec 9 review of PR 202: the week's actions, "Join class on Zoom" (class-link.js, only for a signed-in learner whose
-   cohort has a link) then "Ask about this week", both quiet buttons. The Zoom mark is Zoom's blue circle
-   (--zoom / --on-zoom in shell.css, used nowhere else) so it reads as Zoom at a glance. */
 .wk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.wk-zoom { display: contents; }
-.wk-zoom[hidden] { display: none; }
-.wk-zoombtn { gap: 8px; text-decoration: none; }
-.wk-zoombtn .zoom-mark { width: 20px; height: 20px; flex: none; }
-.zoom-mark .zm-bg { fill: var(--zoom); }
-.zoom-mark .zm-fg { fill: var(--on-zoom); }
 @media (min-width: 640px) {
   .wk-hgroup { flex: 1 1 0; }       /* a long week title wraps, so the actions stay on the right */
   .wk-acts { flex: none; }
@@ -198,7 +189,7 @@ a.day-link:active { transform: scale(0.99); }
 @media (max-width: 639px) {
   .wk-head { padding-block: 12px; }
   .wk-acts { width: 100%; }
-  .wk-askbtn, .wk-zoombtn { flex: 1 1 100%; }
+  .wk-askbtn { flex: 1 1 100%; }
   .day-link { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; }
   .day-side { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 12px; text-align: start; }
   .day-mile { margin-left: 4px; }
@@ -232,20 +223,4 @@ a.day-link:active { transform: scale(0.99); }
 @media print {
   .wk-strip, .wk-acts { display: none; }
   .wk-sec[hidden] { display: block; }
-}
-
-/* Join class (class-link.js): the signed-in learner's cohort Zoom link, in the top bar before Search.
-   Same pill as .search-btn (shell.css), quiet, not the orange action; icon only on narrow screens. */
-.class-link {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 12px;
-  border: 1px solid var(--hairline); border-radius: var(--r-pill); background: var(--surface-1);
-  color: var(--text); font-size: var(--t-small); font-weight: 600; text-decoration: none; white-space: nowrap; flex: none;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.class-link svg { width: 18px; height: 18px; flex: none; }
-.class-link:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) { .class-link:hover { border-color: var(--control-line); background: var(--surface-2); } }
-@media (max-width: 559px) {
-  .class-link { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
-  .class-link .lbl { display: none; }
 }

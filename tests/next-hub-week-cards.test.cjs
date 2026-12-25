@@ -174,8 +174,6 @@ test("AC-HUBBAR-2480-nolink-others: other cohorts, signed-out visitors and error
   const js = read("hub.js");
   const fn = js.slice(js.indexOf("  function loadCohort()"), js.indexOf("  /* ---------- render ---------- */"));
   assert.doesNotMatch(fn.replace(/\/\/.*$/gm, ""), /wk-zoom|zoom|innerHTML|createElement|link\.url/i, "the cohort read never draws a Zoom button");
-  assert.match(js, /<span class="wk-zoom" hidden><\/span>/, "the Zoom slot starts hidden");
-  assert.match(read("hub.css"), /\.wk-zoom\[hidden\] \{ display: none; \}/);
   const cl = read("class-link.js");
   assert.match(cl, /if \(!l \|\| !zoomOk\(l\.url\)\) return null;/, "class-link.js draws only a checked link, never for link:null");
 });

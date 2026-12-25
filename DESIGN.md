@@ -66,12 +66,13 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 ### Type
 - One family (`--font-body`), mono (`--font-mono`) only for code, data and measured values.
 - Sizes come from the `--t-*` tokens: `--t-headline` for a chapter opener, `--t-page` for a page's own title, `--t-title` for section heads, `--t-prose` for reading text, `--t-small` and `--t-label` for secondary text.
-- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout. The one uppercase label is the column head inside the top bar menus (`topnav.css`); nothing else adds one.
+- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout.
 - Prose keeps to `--measure` (40rem).
 
 ### Layout
 - One page column, `--maxw` 1240px, with `--gutter-l`/`--gutter-r` (16px or the safe area).
-- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav.
+- The shared top bar (`topnav.js`, `topnav.css`) is on every page: Curriculum, Client menu, Resources menu. Pages don't build their own nav. Join class (`class-link.js`) sits right after the logo on every page except the trainer desk, and only when the learner's class has a Zoom link. At 379px and under it takes the chat button's place, and chat stays in the menu under Client.
+- Client and account menus: one line per row, an icon then the name, with no help text under it. What is new is written in words at the right of the row ("2 new"), and so are the next due date (only once the learner's cohort is known) and the saved cloud. Log out has no icon.
 - Breakpoints: 479px (small phones), 559px (phones), 759px (tablets). Design phone first; everything holds at 320px with no sideways scroll of the page. `html` and `body` clip `overflow-x`, so a wide element is cut off silently, not scrolled: give tables and wide boards their own scroll frame (`.rd-table-wrap`).
 - Touch targets are at least 44px.
 

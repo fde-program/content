@@ -30,10 +30,9 @@
     };
   }
   function words(s) {
-    var head = "AI today: " + s.pct + "% of your daily limit";
     var sub = s.paused ? (PAUSE[s.paused.reason] || "Paused for now. Your trainer can see this.")
-      : money(s.usd) + " of " + money(s.limit) + ". Resets at midnight Eastern.";
-    return { head: head, sub: sub, label: "AI use today " + s.pct + "% of your daily limit" + (s.paused ? ", paused" : "") };
+      : money(s.usd) + " of " + money(s.limit) + ", back at midnight ET";
+    return { sub: sub, label: "AI use today " + s.pct + "% of your daily limit" + (s.paused ? ", paused" : "") };
   }
 
   function run() { return String(root.FDE_RUN_URL || "").replace(/\/$/, ""); }
@@ -41,14 +40,16 @@
     try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && Date.now() - c.at < TTL ? c.ai : undefined; }
     catch (e) { return undefined; }
   }
-  function keep(ai) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null })); } catch (e) { /* private mode */ } }
+  function keep(ai, cloud) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "" })); } catch (e) { /* private mode */ } }
+  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) {} }
+  function cachedCloud() { try { return (JSON.parse(root.sessionStorage.getItem(KEY) || "null") || {}).cloud || ""; } catch (e) { return ""; } }
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   async function load(force, retried) {
     var c = force ? undefined : cached();
-    if (c !== undefined) return c;
+    if (c !== undefined) { tellCloud(cachedCloud()); return c; }
     if (!run() || typeof root.fetch !== "function") return null;
     var t = await token(retried);
     if (!t) return null;
@@ -57,7 +58,7 @@
     if (res.status === 401 && !retried) return load(true, true);
     try { body = await res.json(); } catch (e) { return null; }
     var ai = res.ok && body && body.ok ? body.ai || null : null;
-    if (res.ok) keep(ai);
+    if (res.ok) { keep(ai, body && body.cloud); tellCloud(body && body.cloud); }
     return ai;
   }
 
@@ -84,13 +85,12 @@
     ring.setAttribute("data-paused", s.paused ? "true" : "false");
     arc.setAttribute("stroke-dashoffset", (C * (1 - s.fill)).toFixed(2));
     var w = words(s);
-    row.textContent = "";
     row.setAttribute("data-tone", s.tone);
-    var b = D.createElement("b"); b.textContent = w.head;
+    row.querySelectorAll(".av-ai-pct, .d").forEach(function (n) { n.remove(); });
+    var pct = D.createElement("span"); pct.className = "av-ai-pct"; pct.textContent = s.pct + "%";
+    var of = D.createElement("span"); of.className = "sr-only"; of.textContent = " of your daily limit. "; pct.appendChild(of);
     var d = D.createElement("span"); d.className = "d"; d.textContent = w.sub;
-    var bar = D.createElement("span"); bar.className = "av-ai-bar"; bar.setAttribute("aria-hidden", "true");
-    var fill = D.createElement("i"); fill.style.width = Math.round(s.fill * 100) + "%"; bar.appendChild(fill);
-    row.appendChild(b); row.appendChild(bar); row.appendChild(d);
+    row.appendChild(pct); row.appendChild(d);
     row.hidden = false;
     btn.setAttribute("aria-label", baseLabel + ". " + w.label);
     return s;
@@ -101,7 +101,8 @@
     row.hidden = true;
     refresh(false);
     // The Your progress page loads the same route; take its answer instead of asking again.
-    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud); tellCloud(e.detail.cloud); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-cloud-saved", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } });
   }
 
   root.FDE_AI_RING = { mount: mount, refresh: refresh, _test: { state: state, words: words, apply: apply, C: C } };

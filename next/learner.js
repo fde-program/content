@@ -93,6 +93,11 @@
     s.async = true; s.setAttribute("data-ai-ring", "");
     document.head.appendChild(s);
   }
+  function iconRow(item, icon, title) {
+    item.classList.add("nm-row");
+    var i = el("span", "nm-ic"); i.innerHTML = (window.FDE && window.FDE.icons && window.FDE.icons[icon]) || "";
+    item.appendChild(i); item.appendChild(el("b", null, title));
+  }
   function logOut() {
     try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
     location.reload();
@@ -128,30 +133,36 @@
     var aiRow = null;
     if (!ROLE_WORD[idt.role]) {
       aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
+      iconRow(aiRow, "ai", "AI help today");
       menu.appendChild(aiRow);
     }
     var prog = el("a", "nm-item av-prog");
     prog.setAttribute("href", "progress.html");
-    prog.appendChild(el("b", null, "Your progress"));
-    prog.appendChild(el("span", "d", "Your work, week by week"));
+    iconRow(prog, "progress", "Your progress");
     menu.appendChild(prog);
     var fork = el("button", "nm-item av-fork");
     fork.type = "button";
-    fork.appendChild(el("b", null, "Your fork"));
-    fork.appendChild(el("span", "d", "Paste your fork's link"));
+    iconRow(fork, "fork", "Your fork");
     fork.addEventListener("click", function () { setOpen(false); openFork(); });
     menu.appendChild(fork);
     if (!ROLE_WORD[idt.role]) {                                  // learners pick a cloud; trainers and admins don't
       var cloud = el("button", "nm-item av-cloud");
       cloud.type = "button";
-      cloud.appendChild(el("b", null, "Your cloud"));
-      cloud.appendChild(el("span", "d", "AWS or Google Cloud"));
+      iconRow(cloud, "cloud", "Your cloud");
       cloud.addEventListener("click", function () { setOpen(false); openCloud(); });
+      var mine = el("span", "nm-note"); mine.hidden = true;
+      cloud.appendChild(mine);
+      ["fde-cloud-known", "fde-cloud-saved"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          var word = { aws: "AWS", gcp: "Google Cloud" }[e && e.detail && e.detail.cloud] || "";
+          mine.hidden = !word;
+          mine.replaceChildren(el("span", "sr-only", ", "), document.createTextNode(word));
+        });
+      });
       menu.appendChild(cloud);
       var mkey = el("button", "nm-item av-key");
       mkey.type = "button";
-      mkey.appendChild(el("b", null, "Model key"));
-      mkey.appendChild(el("span", "d", "For your own apps' AI calls"));
+      iconRow(mkey, "key", "Model key");
       mkey.addEventListener("click", function () { setOpen(false); openModelKey(); });
       menu.appendChild(mkey);
     }
@@ -159,8 +170,7 @@
     fb.type = "button";
     fb.setAttribute("data-fb-trigger", "");
     fb.hidden = true;
-    fb.appendChild(el("b", null, "Send feedback"));
-    fb.appendChild(el("span", "d", "Something broken or confusing"));
+    iconRow(fb, "feedback", "Send feedback");
     fb.addEventListener("click", function () { setOpen(false); if (window.FDE_feedback) window.FDE_feedback.open(); });
     menu.appendChild(fb);
     function showFb() { fb.hidden = !window.FDE_feedback; }
@@ -168,7 +178,7 @@
     document.addEventListener("fde-feedback-ready", showFb);
     var out = el("button", "nm-item av-out");
     out.type = "button";
-    out.appendChild(el("b", null, "Log out"));
+    iconRow(out, "", "Log out");
     out.addEventListener("click", logOut);
     menu.appendChild(out);
     wrap.appendChild(menu);

@@ -68,7 +68,7 @@
   --fault: #c22a2a;
   --advisor: #5f3dc4;
   --on-accent: #ffffff;             /* text on a --text filled control (board play button) */
-  --zoom: #0b5cff;                  /* Zoom's own blue: only the Join class on Zoom mark (class-link.js, hub.css .zoom-mark), both themes */
+  --zoom: #0b5cff;                  /* Zoom's own blue: only the mark on Join class (.class-link), both themes */
   --on-zoom: #ffffff;
 
   /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
@@ -289,6 +289,26 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 }
 .brand-mark { width: 22px; height: 22px; flex: none; }
 .brand-mark rect { fill: var(--accent); }
+.class-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; flex: none;
+  border-radius: var(--r-pill); background: var(--surface-2); color: var(--text);
+  font-size: var(--t-small); font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.class-link .zoom-mark { width: 22px; height: 22px; flex: none; }
+.zoom-mark .zm-bg { fill: var(--zoom); }
+.zoom-mark .zm-fg { fill: var(--on-zoom); }
+.class-link:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .class-link:hover { background: var(--surface-3); } }
+@media (max-width: 1023px) {
+  .class-link { width: 44px; padding: 0; justify-content: center; border-radius: 50%; background: transparent; }
+  .class-link .lbl { display: none; }
+}
+@media (max-width: 859px) {
+  .topbar .topbar-in.has-class > .brand { margin-right: 0; }
+  .class-link { margin-right: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .class-link:active { transform: none; } }
 .topnav { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
 .topnav a, .topnav span {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;

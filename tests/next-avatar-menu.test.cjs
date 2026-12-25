@@ -148,7 +148,8 @@ test("AC-AVATAR-6: every new-design page with a top bar gets the menu (learner.j
     assert.match(s, /<link rel="stylesheet" href="learner\.css">/, f);
   }
   const css = read("learner.css");
-  assert.match(css, /\.av-menu \{\s*position: absolute; top: calc\(100% \+ 4px\); right: 0; z-index: 46; width: 280px; max-width: calc\(100vw - 32px\);/);
+  assert.match(css, /\.av-menu \{\s*position: absolute; top: calc\(100% \+ 4px\); right: 0; z-index: 46; width: 320px; max-width: calc\(100vw - 32px\);/);
+  assert.match(css.slice(css.indexOf(".av-menu {")), /^[^}]*grid-template-columns: minmax\(0, 1fr\)/, "a long name can't push the row values past the edge");
   assert.match(css, /\.av-btn \{\s*display: inline-grid; place-items: center; width: 44px; height: 44px;/, "a 44px tap target");
   assert.doesNotMatch(read("topnav.css"), /\.av-menu/, "topnav.css's phone rule that hides .nav-menu does not touch it");
 });
