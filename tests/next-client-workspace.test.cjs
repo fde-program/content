@@ -22,9 +22,9 @@ const pull = (number, extra = {}) => ({ number, title: "Change " + number, base:
 const CODEX = { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [pull(4), pull(3), pull(5, { base: "main", head: "dev", final: true })] };
 const STATE = { ok: true, week: 3, paused: false, fork: { repo: "example/learner-a" }, lead: { name: "Agnes Holt", title: "Claims operations lead" }, messages: MESSAGES, tasks: [], signoffs: [], tickets: [], limits: { chatCap: 40, chatToday: 1 } };
 
-async function open({ hash = "", state = () => STATE, codex = CODEX, cohort = "2480", now = NOW, width = 1280, stored } = {}) {
+async function open({ hash = "", state = () => STATE, codex = CODEX, cohort = "2480", now = NOW, width = 1280, stored, role = "learner" } = {}) {
   const page = await openPage("next/client-lead.html", {
-    run: RUN, identity: { role: "learner", name: "Avery Example" }, hash, now, width, stored, files: { "auth.js": SIGNED_IN },
+    run: RUN, identity: { role, name: "Avery Example" }, hash, now, width, stored, files: { "auth.js": SIGNED_IN },
     answer: (path) => {
       const route = path.split("?")[0];
       if (route === "/leads/state") return state();
@@ -222,4 +222,37 @@ test("AC-WORK-MAIL: one solid action at a time: New email gives way to Send whil
   assert.deepEqual(solid(), ["New email"]);
   await page.click(page.$("[data-reply]"));
   assert.deepEqual(solid(), ["Send"]);
+});
+
+test("AC-WORK-LOAD: learner progress doesn't change a trainer's week", async () => {
+  const offline = () => { throw new Error("offline"); };
+  const page = await open({ role: "trainer", state: offline });
+  const before = words(page.$("#cl-gate-title"));
+  assert.match(before, /^Week \d+ couldn’t load/);
+  page.doc.dispatchEvent({ type: "fde-work-known", detail: { week: 1 } });
+  assert.equal(words(page.$("#cl-gate-title")), before);
+});
+
+test("AC-WORK-CHAT: a new chat message pops up once, and none of it is saved in the browser", async () => {
+  let messages = MESSAGES;
+  const page = await open({ hash: "#email", state: () => ({ ...STATE, messages }) });
+  assert.equal(page.$$(".cl-toast").length, 0, "messages already there don't pop up");
+  messages = [...MESSAGES, { id: "c2", channel: "chat", sender: "lead", week: 3, at: NOW + 60000, body: "One more thing." }];
+  await page.wait(121000);
+  for (let i = 0; i < 4; i++) await page.settle();
+  assert.match(words(page.$(".cl-toast")), /Agnes sent a message.*One more thing\./);
+  assert.equal(page.window.localStorage.getItem("fde-lead:client-notes-v1"), null);
+});
+
+test("AC-WORK-LOAD: a workspace that isn't open yet names no week until the learner's is known or one is picked", async () => {
+  const closed = () => undefined;
+  const page = await open({ state: closed });
+  assert.equal(words(page.$("#cl-gate-title")), "Your client lead isn’t open yet");
+  assert.doesNotMatch(words(page.$("#cl-switch")), /Week \d/);
+  page.doc.dispatchEvent({ type: "fde-work-known", detail: { week: 3 } });
+  assert.match(words(page.$("#cl-switch")), /Week 3/);
+  const picked = await open({ state: closed });
+  await picked.click(picked.$("#cl-switch"));
+  await picked.click(picked.$('[data-week="2"]'));
+  assert.match(words(picked.$("#cl-switch")), /Week 2/);
 });

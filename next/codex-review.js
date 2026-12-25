@@ -6,8 +6,7 @@
    block only links to the PR. The branch decides (Charles, Dec 24): into dev, the daily review; dev into
    main, the week's final one; any other branch into main gets no button and a notice to open it from dev. Hidden when the backend has no route yet, no review token, or no linked fork.
    Everything is built with text nodes.
-   The client workspace marks its #pg-codex with data-picker and gets two buttons instead of a row per pull request:
-   Codex opens the list to pick one from, Final Codex asks on its second press. */
+   With data-picker (the client workspace) it is two buttons and a picker, and it says why instead of hiding. */
 (function (root) {
   "use strict";
   var D = root.document;
@@ -136,9 +135,9 @@
 
   /* ---------- the client workspace: two buttons and a picker ---------- */
   var ARM_WAIT = 450, ARM_MS = 6000;   // a double-click can't confirm, and a forgotten confirm puts itself back
-  var NONE = "No open pull requests in your fork yet. Opened one just now? It shows here within 15 minutes.";
+  var NONE = "No open pull requests in your fork yet. A new one can take 15 minutes; then reload this page.";
   var ABOUT = "Codex comments on it in about 4 minutes. It points out problems; you make the fixes.";
-  var ui = null;   // { box, s, daily, final, note, live, dlg, pick, busy, arm: { pr, at, timer } }
+  var ui = null;
 
   function spark() {
     var NS = "http://www.w3.org/2000/svg", v = D.createElementNS(NS, "svg");
@@ -157,7 +156,7 @@
     return b;
   }
   function caption(b, text, off) { b.querySelector(".cx-b").textContent = text; b.disabled = !!off; }
-  /* Draws the buttons in their waiting state, before any answer; boot() asks the service. */
+  /* Draws the buttons disabled; boot() loads their state. */
   function mount(box) {
     if (ui && ui.box === box) return;
     var list = box.querySelector("#pg-codex-list");
@@ -279,8 +278,7 @@
     if (can.length) { var go = el("button", "btn cx-go", "Ask Codex about #" + ui.pick); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
     d.replaceChildren.apply(d, [h, ul].concat(can.length ? [el("p", "cx-b", ABOUT)] : [], [acts]));
     d.showModal();
-    // Beside the button that opened it where there is room; phones get a sheet at the bottom edge (client-lead.css).
-    d.style.top = root.matchMedia && root.matchMedia("(min-width: 768px)").matches ? Math.max(16, Math.min(ui.daily.getBoundingClientRect().bottom + 8, root.innerHeight - d.getBoundingClientRect().height - 16)) + "px" : "";
+    d.style.setProperty("--cx-top", Math.max(16, Math.min(ui.daily.getBoundingClientRect().bottom + 8, root.innerHeight - d.getBoundingClientRect().height - 16)) + "px");
     var first = d.querySelector("input:not([disabled])"); if (first) first.focus();
   }
 

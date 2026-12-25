@@ -83,7 +83,7 @@ test("NOTES-7: Codex review uses codex-review.js on #pg-codex, as two buttons it
 });
 
 test("NOTES-8: the new column styles use no opacity fades and no rules between rows", () => {
-  const block = css.slice(css.indexOf("/* The notes column's Codex review"), css.indexOf(".sim-tnote"));
+  const block = css.slice(css.indexOf(".cx-cs {"), css.indexOf(".sim-tnote"));
   assert.ok(block.length > 1000, "the block is there to check");
   assert.doesNotMatch(block, /opacity|border-top|gradient|text-transform|font-style: italic/);
 });

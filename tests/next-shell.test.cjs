@@ -352,7 +352,6 @@ test("the client lead page is the direction D client workspace (d/client.html), 
     // this page's own sign-in and not-open-yet gate, over the workspace only
     "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
-  // Dec 25: the starter prompt went, and so did the page's own bell (the top bar has one)
   for (const gone of ["cl-starter", "cl-bell", "cl-npanel", "cl-bar-r"]) assert.ok(!html.includes(gone), gone + " is gone from the page");
   assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host is the mockup's");
   assert.match(html, /<body data-page="client-lead"/);
@@ -374,7 +373,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
-    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js)
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side", "--cx-top"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js, --cx-top: codex-review.js)
     assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
   }
   // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px

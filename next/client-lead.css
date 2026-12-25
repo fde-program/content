@@ -115,7 +115,7 @@ html:not(.js) .cl-js-only { display: none; }
 
 /* ======================================================================== workspace */
 .sim { position: relative; }
-/* a word that has not arrived yet: its line keeps its height, so nothing moves when the word lands */
+/* 0.8em fits inside the line, so nothing moves when the text lands */
 .bone { display: inline-block; width: 8em; max-width: 100%; height: 0.8em; border-radius: var(--r-ctl); background: var(--surface-3); vertical-align: middle; }
 .bone[data-n="xs"] { width: 1.5em; } .bone[data-n="s"] { width: 4em; } .bone[data-n="l"] { width: 13em; } .bone[data-n="xl"] { width: 34em; }
 .sim-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -392,7 +392,6 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-side-head h3:focus { outline: none; }
 .sim-side-head .sim-back { display: inline-grid; margin-left: -4px; }
 .sim-card { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); color: var(--text); }
-/* The notes are one flat column: headings and space part them, no boxes. */
 .sim-side .sim-card { margin-top: 12px; padding: 0; border: 0; }
 .sim-card h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--t-small); }
 .sim-card h4 .num { color: var(--text-muted); font-weight: 500; font-size: var(--t-label); }
@@ -783,7 +782,7 @@ html:not(.js) .cl-digq { pointer-events: none; }
 #pg-codex-note:focus { outline: none; }
 #pg-codex-note a, #pg-codex-note .linkish { display: inline-flex; align-items: center; min-height: 44px; }
 .cx-pick {
-  inset: auto 16px auto auto; margin: 0; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
+  inset: var(--cx-top, 16px) 16px auto auto; margin: 0; width: min(440px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto;
   border: 0; border-radius: var(--r-card); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-sheet); font-size: var(--t-small);
 }
 .cx-pick::backdrop { background: transparent; }

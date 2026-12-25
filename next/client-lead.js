@@ -64,7 +64,6 @@
     chev: '<path d="M5 7.5l5 5 5-5" />',
     grip: '<circle cx="7.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="5" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="10" r="1.2" fill="currentColor" stroke="none" /><circle cx="7.5" cy="15" r="1.2" fill="currentColor" stroke="none" /><circle cx="12.5" cy="15" r="1.2" fill="currentColor" stroke="none" />',
     fwd: '<path d="M7.5 4l6 6-6 6" />',
-    // a ticket's state
     ok: '<circle cx="10" cy="10" r="7.5" /><path d="M6.7 10.4l2.2 2.2L13.3 8" />',
     sentback: '<path d="M7.5 12L3.5 8l4-4" /><path d="M3.5 8H12a4.5 4.5 0 0 1 0 9H9.5" />',
     wait: '<circle cx="10" cy="10" r="7.5" stroke-dasharray="2.7 2.5" /><path d="M10 6.5V10l2 1.3" />'
@@ -178,7 +177,6 @@
       });
     return order.map(function (k) { return by[k]; }).sort(function (a, b) { return b.at - a.at; });
   }
-  /* Threads, newest first -> the inbox's weeks, newest week first; a thread with no week belongs to this one. */
   function mailWeeks(list, cur) {
     var by = {};
     list.forEach(function (t) { var w = t.week == null ? cur : Number(t.week); (by[w] = by[w] || []).push(t); });
@@ -225,8 +223,8 @@
   var S = {
     data: null, sel: 1, view: "chat", folder: "inbox", mailSel: null, compose: false, busy: false, timer: null,
     seen: { chat: 0, email: 0 }, marked: false, expect: {}, pending: null, notes: {}, lastLeadAt: 0, open: [1], want: 0, ask: 0,
-    own: 0,       // the learner's week before /leads/state answers; 0 while nothing has said which one it is
-    gate: ""      // showGate's last word: loading, ready, signin, closed or error
+    own: 0,       // the learner's week; 0 until known
+    gate: ""      // "", loading, ready, signin, closed or error
   };
   var chatText = "", typing = "", quote = null, replyOpen = false, pinOpen = false, mention = null;
   var ws, rail, sw, list, main, side, live;
@@ -409,8 +407,6 @@
     return h("div", { class: "sim-conv", "data-wait": true }, [avatar({ initials: "" }, "sim-av-s"), h("span", { class: "sim-conv-t" }, [
       h("span", { class: "sim-conv-top" }, w ? h("b", { class: "num", text: "Week " + w }) : bone("s")), h("span", { class: "sim-conv-pre" }, bone("l"))])]);
   }
-  /* The inbox: folders, then each week's threads, then who can be written to. New email is the view's solid button
-     until something is being written; then Send is. */
   var FOLDERS = [["inbox", "Inbox"], ["sent", "Sent"]];
   function mailRail() {
     var l = lead(), p = projInfo(curWeek()), ts = folderList(S.folder);
@@ -665,7 +661,6 @@
     drawReader();
     if (focusHead) { var hd = $("#sim-main-h"); if (hd) hd.focus(); }
   }
-  /* Where the inbox and the open email share the screen, one is always open: the newest unread, else the newest. */
   function pickMail() {
     if (S.view !== "email" || S.compose || !wide() || thread(S.mailSel)) return;
     var ts = folderList(S.folder), t = ts.filter(threadUnread)[0] || ts[0];
@@ -709,7 +704,7 @@
   }
   function drawReader() {
     var box = $("#sim-read"); if (!box) return;
-    // Words being typed survive a refresh, in the same window only.
+    // Keep typed words when the same form is redrawn.
     var vals = {}, form = $("#sim-mail-form"), was = form && form.getAttribute("data-key"), act = D.activeElement, actId = box.contains(act) ? act.id : null, k = box.contains(act) ? focusKey(act) : null, sel = null;
     ["sim-subj", "sim-body", "sim-to"].forEach(function (id) { var e = $("#" + id); if (e) vals[id] = e.value; });
     if (actId && act.selectionStart != null) sel = [act.selectionStart, act.selectionEnd];
@@ -845,8 +840,7 @@
   function grip(key, label) {
     return h("button", { type: "button", class: "nc-grip", "data-grip": key, "aria-label": "Move " + label + ". Up and down arrow keys move it; you can also drag it.", title: "Drag to move" }, ico(I.grip, "sim-ico"));
   }
-  // Codex review: codex-review.js draws into #pg-codex (data-picker: two buttons, one picker) and asks the service. The
-  // node is built once and moved into each redraw, so what that script drew stays.
+  // codex-review.js draws into this node, so redraws move it instead of rebuilding it.
   var cxBox = null, cxBooted = false;
   function codexBox() {
     var f = folded("codex");
@@ -924,7 +918,6 @@
   /* ======================================================================== views and selection (sim.js 1152-1170) */
   function setPane(v) { ws.setAttribute("data-pane", v); ws.setAttribute("data-view", S.view); }
   function renderMain(focusHead) { if (S.view === "email") drawMail(focusHead); else drawChat(focusHead); }
-  /* A phone opens on the chat, or on the inbox when the link asked for email. */
   function startPane() { setPane(wide() || S.view === "chat" ? "main" : "list"); }
   function renderAll() { pickMail(); renderRail(); renderMain(); drawSideSafe(); }
   function setView(v) {
@@ -1001,14 +994,13 @@
     $("#cl-gate-signin").hidden = kind !== "signin";
     $("#cl-gate-retry").hidden = kind !== "error";
   }
-  /* The learner's week, from an answer the page already gets: ai-ring.js reads /me/progress and says it in
-     fde-work-known. It can come before or after /leads/state, whose own week always wins. */
+  /* ai-ring.js sends fde-work-known from /me/progress; the week in /leads/state wins. */
   function onWork(e) {
     var w = Number(e && e.detail ? e.detail.week : root.FDE_WORK && root.FDE_WORK.week);
-    if (S.data || S.qc || !CW(w)) return;
+    if (S.data || !CW(w)) return;
     ownWeek(w);
     S.sel = S.open.indexOf(S.want) >= 0 ? S.want : w;
-    if (S.gate === "loading" || S.gate === "error") showGate(S.gate);
+    if (S.gate === "loading" || S.gate === "error") showGate(S.gate); else Bar.sync();
   }
   function ownWeek(w) {
     S.own = w;
@@ -1020,17 +1012,16 @@
     if (tab !== "workspace") return false;
     return m.channel === "email" ? S.view === "email" : S.view === "chat" && weekOf(m) === S.sel;
   }
-  /* new lead messages since the last look become bell notifications (client-notify.js) */
+  /* A new lead message pops up once, unless it is already on screen. */
   function nudge(d, first) {
     var newest = S.lastLeadAt, name = firstName(lead().name);
     (d.messages || []).forEach(function (m) {
       var at = Number(m.at) || 0;
       if (m.sender !== "lead" || at <= S.lastLeadAt) return;
       newest = Math.max(newest, at);
-      var unseen = at > S.seen[m.channel === "email" ? "email" : "chat"];
-      if (first && !unseen) return;
-      Notify.push({
-        id: "msg-" + m.id, kind: m.channel === "email" ? "mail" : "lead", at: at, toast: !first && !looking(m),
+      if (first || looking(m)) return;
+      Notify.toast({
+        kind: m.channel === "email" ? "mail" : "lead",
         title: m.channel === "email" ? (m.from ? firstName(m.from) : name) + " replied by email" : name + " sent a message",
         body: m.channel === "email" ? m.subject || "" : splitQuote(m.body).text.slice(0, 140),
         act: m.channel === "email" ? { label: "Open email", go: "mail:" + mailKey(m.to, m.subject) } : { label: "Open chat", go: "chat:" + weekOf(m) }
@@ -1263,7 +1254,7 @@
     });
     side.addEventListener("change", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-task")) tick(e.target); });
     var wasWide = wide();
-    root.addEventListener("resize", function () { var n = wide(); if (n !== wasWide) { wasWide = n; if (n && ws.getAttribute("data-pane") !== "main") setPane("main"); } });
+    root.addEventListener("resize", function () { var n = wide(); if (n !== wasWide) { wasWide = n; if (n && ws.getAttribute("data-pane") !== "main") setPane("main"); if (n && S.data && S.view === "email") { pickMail(); renderRail(); drawMail(false); } } });
     D.addEventListener("visibilitychange", function () { if (!D.hidden && S.data) markSeen(S.view); });
     $("#cl-gate-retry-btn").addEventListener("click", async function () {
       $("#cl-p-work").focus();
@@ -1275,11 +1266,10 @@
     });
   }
 
-  /* ======================================================================== toasts (client-notify.js)
-     What the page has already told the learner stays in this browser under its first key, so a reload never says it twice. */
+  /* ======================================================================== toasts (client-notify.js) */
   var Notify = (function () {
-    var KEY = "fde-lead:client-notes-v1", MAX_TOASTS = 2, TOAST_MS = 9000;
-    var toasts, N = { list: [] }, shown = [];
+    var MAX_TOASTS = 2, TOAST_MS = 9000;
+    var toasts, shown = [];
     function removeToast(t, now) {
       var i = shown.indexOf(t); if (i < 0) return;
       shown.splice(i, 1); root.clearTimeout(t.timer);
@@ -1304,29 +1294,19 @@
           n.act ? h("p", { class: "cl-toast-a" }, h("button", { type: "button", class: "cl-toast-act", "data-go": n.act.go, text: n.act.label })) : null]),
         h("button", { type: "button", class: "icon-btn cl-toast-x", "aria-label": "Dismiss notification" }, ico('<path d="M6 6l8 8M14 6l-8 8" />', "cl-x"))
       ]);
-      var t = { id: n.id, el: el, timer: 0 };
+      var t = { el: el, timer: 0 };
       el.addEventListener("click", function (e) {
         if (e.target.closest(".cl-toast-x")) { removeToast(t); return; }
         var go = e.target.closest("[data-go]");
-        if (go) { n.read = true; store(KEY, N); removeToast(t, true); D.dispatchEvent(new CustomEvent("fde:go", { detail: go.getAttribute("data-go") })); }
+        if (go) { removeToast(t, true); D.dispatchEvent(new CustomEvent("fde:go", { detail: go.getAttribute("data-go") })); }
       });
       el.addEventListener("focusout", function () { arm(t); });
       toasts.appendChild(el); shown.push(t); arm(t);
     }
-    function push(n) {
-      if (!n || !n.id || N.list.some(function (m) { return m.id === n.id; }) || (N.gone || []).indexOf(n.id) >= 0) return false;
-      var item = { id: n.id, kind: n.kind || "info", title: n.title, body: n.body || "", at: n.at || Date.now(), act: n.act || null, read: false };
-      N.list.push(item);
-      if (N.list.length > 30) N.list = N.list.slice(-30);
-      store(KEY, N);
-      if (n.toast !== false) toast(item);
-      return true;
-    }
     function init() {
       toasts = D.getElementById("cl-toasts");
-      var saved = store(KEY); if (saved && Array.isArray(saved.list)) N = saved;
     }
-    return { init: init, push: push };
+    return { init: init, toast: toast };
   })();
 
   /* ======================================================================== the client bar, tabs and requirements (client.js) */
@@ -1353,12 +1333,12 @@
       if (focus === "tab") $("#" + NAMES[name]).focus();
       else if (focus === "panel") $("#" + $("#" + NAMES[name]).getAttribute("aria-controls")).focus();
     }
+    function hashView() { var v = (root.location.hash || "").slice(1); return v === "starter" ? "workspace" : v; }   // #starter: old bookmarks
     function projLabel(w) { var p = projInfo(w); return p.label || projOf(w); }
     function drawBar() {
       var w = week(), x = CW(w), work = !$("#cl-p-work").hidden, load = S.gate === "loading";
       if (!x) return;
-      // Until something says which week is the learner's, the workspace names none.
-      if (!S.own && work && (load || S.gate === "error")) {
+      if (!S.own && work && S.sel !== S.want) {
         $("#cl-sw-p").textContent = "Client workspace"; $("#cl-sw-w").replaceChildren(load ? bone("m") : D.createTextNode("Choose a week"));
         swb.setAttribute("aria-label", "Choose a week");
         due.hidden = !load; due.replaceChildren(bone("l"));
@@ -1367,7 +1347,7 @@
       $("#cl-sw-p").textContent = projLabel(w);
       $("#cl-sw-w").textContent = "Week " + w + ", " + x.label;
       swb.setAttribute("aria-label", projLabel(w) + ", Week " + w + ". Change week");
-      // The cohort moves this date in a holiday week, so it waits for the cohort (load() asks for it once).
+      // A holiday week moves this date, so wait for the cohort.
       var known = S.cohort != null || S.gate === "ready" || !work;
       due.hidden = !known && !load;
       if (isCur(w)) due.removeAttribute("data-other"); else due.setAttribute("data-other", "");
@@ -1510,14 +1490,12 @@
       root.setInterval(function () { if (!$("#cl-p-req").hidden) syncReq(); }, 30000);
       drawBar();
       /* #chat and #email (the site's menu) open the workspace on that view; #requirements and #architecture their tabs */
-      var hs = (root.location.hash || "").slice(1);
+      var hs = hashView();
       if (hs === "chat" || hs === "email") { S.view = hs; show("workspace"); }
-      else if (hs === "starter") show("workspace");   // an old link to the starter prompt, which is gone
       else show(NAMES[hs] ? hs : store(KEYS.tab) || "workspace");
       // show() calls history.replaceState, which never fires hashchange.
       root.addEventListener("hashchange", function () {
-        var to = (root.location.hash || "").slice(1), mail = to === "chat" || to === "email";
-        if (to === "starter") { show("workspace", "tab"); return; }
+        var to = hashView(), mail = to === "chat" || to === "email";
         if (!mail && !NAMES[to]) return;
         if (mail && !S.qc) { if (S.data) setView(to); else S.view = to; }
         show(mail ? "workspace" : to, "tab");
@@ -1530,7 +1508,6 @@
   function init(doc) {
     D = doc || root.document;
     D.addEventListener("fde-fork-linked", onForkLinked);
-    D.addEventListener("fde-work-known", onWork);
     ws = $("#sim-ws");
     if (!ws || !$(".cl-tabs")) return false;
     REACT = store(KEYS.reacts) || {}; DRAFTS = store(KEYS.drafts) || {}; CHECK = store(KEYS.check) || {};
@@ -1554,8 +1531,8 @@
     var idt = typeof root.FDE_getIdentity === "function" ? root.FDE_getIdentity() : null;
     if (!idt) { showGate("signin"); return true; }
     if (idt.role === "qc") { qcMode(); return true; }
-    if (idt.role === "trainer" || idt.role === "admin") ownWeek(S.ask);   // the week weekParam() asks the service for
-    else onWork();
+    if (idt.role === "trainer" || idt.role === "admin") ownWeek(S.ask);
+    else { D.addEventListener("fde-work-known", onWork); onWork(); }
     load(false);
     // Emails land 5 to 30 minutes after sending; pick them up while the page is open.
     S.timer = root.setInterval(function () { if (!D.hidden && S.data && !S.busy) load(true); }, REFRESH_MS);
