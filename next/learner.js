@@ -133,6 +133,7 @@
     var aiRow = null;
     if (!ROLE_WORD[idt.role]) {
       aiRow = el("div", "av-ai"); aiRow.setAttribute("role", "status"); aiRow.hidden = true;
+      iconRow(aiRow, "ai", "AI help today");
       menu.appendChild(aiRow);
     }
     var prog = el("a", "nm-item av-prog");

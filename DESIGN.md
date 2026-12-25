@@ -66,7 +66,7 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 ### Type
 - One family (`--font-body`), mono (`--font-mono`) only for code, data and measured values.
 - Sizes come from the `--t-*` tokens: `--t-headline` for a chapter opener, `--t-page` for a page's own title, `--t-title` for section heads, `--t-prose` for reading text, `--t-small` and `--t-label` for secondary text.
-- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout. The one uppercase label is the column head inside the top bar menus (`topnav.css`); nothing else adds one.
+- No negative letter-spacing, on headlines or anywhere else. Sentence case throughout.
 - Prose keeps to `--measure` (40rem).
 
 ### Layout
