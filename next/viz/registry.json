@@ -337,10 +337,20 @@
       "id": "week-tabs",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css"],
-      "shows": "Ten week tabs grouped under phase labels, each with five progress ticks (done, in progress, not started) or Opens soon, as a real tablist with arrow keys; scrolls sideways inside itself under 1024px.",
+      "shows": "Ten week tabs grouped under phase labels, as a real tablist with arrow keys: the learner's week and the two before it are wide with five progress ticks, other open weeks are narrow with a tick once finished, locked weeks show only their number. Scrolls sideways inside itself under 1024px.",
       "inputs": "WEEKS and PHASES from data.js, day states from the shell, FDE_weekOpen for locked weeks.",
       "used_in": ["index"],
       "could_apply": ["trainer desk week picker"]
+    },
+    {
+      "id": "weekly-deadlines",
+      "decision": "one-off",
+      "files": ["next/deadlines.js", "next/hub.js", "next/hub.css"],
+      "shows": "This calendar week's four deadlines (tickets, pull request, AI interview, system design), late first then by date, each with one button; finished work as ticked words under the list.",
+      "inputs": "Dates from cohort-days.js; tickets and pull request from GET /me/progress through ai-ring.js (window.FDE_WORK). Interview and design attempts can't be read, so those rows have no status.",
+      "used_in": ["index"],
+      "could_apply": ["the Client menu's due date"],
+      "why_one_off": "One place lists the week's deadlines; the Client page shows its own dates beside the chat."
     },
     {
       "id": "client-week-card",
@@ -355,7 +365,7 @@
       "id": "day-row",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css", "next/hub-core.js", "next/tools/build-hub-core.cjs"],
-      "shows": "A compact day row: weekday and program day, title with a milestone flag, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
+      "shows": "A compact day row: weekday and program day, title with a milestone flag, Interview and System design marks on the week's last day, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
       "inputs": "WEEKS days, the shell's rituals and day states, Core 30 minutes from hub-core.js (built from each lesson page's Core 30 line), FDE_weekOpen (a locked week's days show unlinked and say Opens soon).",
       "used_in": ["index"],
       "could_apply": ["the lesson page's week outline", "search results for a day"]

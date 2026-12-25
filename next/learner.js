@@ -100,6 +100,7 @@
   }
   function logOut() {
     try { localStorage.removeItem("fde_identity"); localStorage.removeItem("fde_session"); } catch (e) {}
+    try { sessionStorage.removeItem("fde_ai_today"); } catch (e) {}   // ai-ring.js: the next login in this tab asks for its own
     location.reload();
   }
 

@@ -239,11 +239,20 @@
     document.querySelectorAll('[data-ask-open][aria-controls="ask-panel"]').forEach(function (b) { b.setAttribute("aria-expanded", String(on)); });
   }
 
+  // The curriculum page names the week on show (body[data-ask-week]): its question leads the list, sent only when picked.
+  function suggestWeek() {
+    var wk = +document.body.getAttribute("data-ask-week"), own = sugg.querySelector("[data-week-q]");
+    if (!wk) return;
+    if (!own) { own = document.createElement("li"); own.setAttribute("data-week-q", ""); sugg.insertBefore(own, sugg.firstChild); }
+    own.innerHTML = '<button type="button" class="sugg">What does Week ' + wk + " cover?</button>";
+  }
+
   /* ---------- open and close ---------- */
   var lastFocus = null;
   function open(prefill) {
     if (!panel.hidden) { if (prefill) ask(prefill); input.focus(); return; }
     lastFocus = document.activeElement;
+    suggestWeek();
     panel.hidden = false;
     place();
     syncTriggers(true);

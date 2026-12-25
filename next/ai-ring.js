@@ -1,4 +1,6 @@
-/* Reads the ai part of GET /me/progress: { metered, today: { usd, n, byFeature }, limit, paused, trend }. The limit
+/* One GET /me/progress per five minutes in a tab, for three readers: the ring (its ai part), learner.js (the saved cloud)
+   and hub.js (this week's tickets and pull request, as window.FDE_WORK and "fde-work-known").
+   The ai part: { metered, today: { usd, n, byFeature }, limit, paused, trend }. The limit
    is dollars per Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
 (function (root) {
   "use strict";
@@ -37,19 +39,43 @@
 
   function run() { return String(root.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function cached() {
-    try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && Date.now() - c.at < TTL ? c.ai : undefined; }
+    try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && "work" in c && Date.now() - c.at < TTL ? c : undefined; }
     catch (e) { return undefined; }
   }
-  function keep(ai, cloud) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "" })); } catch (e) { /* private mode */ } }
-  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) {} }
-  function cachedCloud() { try { return (JSON.parse(root.sessionStorage.getItem(KEY) || "null") || {}).cloud || ""; } catch (e) { return ""; } }
+  // work left undefined stays out of the entry, so the next page asks again.
+  function keep(ai, cloud, work) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "", work: work })); } catch (e) { /* private mode */ } }
+  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) { } }
+
+  // This week's work in that answer, or null when it can't be read. Inside it, null means "can't tell": no pull request
+  // counts as "none" only when the service says it read that client's fork.
+  function count(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; }
+  function work(body) {
+    var week = Number(body && body.week);
+    if (!body || !Array.isArray(body.weeks) || !(week >= 1 && week <= 10)) return null;
+    var x = body.weeks.filter(function (w) { return w && Number(w.week) === week; })[0];
+    if (!x) return null;
+    var t = x.tickets || {}, total = count(t.total), done = count(t.done), client = x.client && x.client.key;
+    var read = !!client && (Array.isArray(body.forks) ? body.forks : []).some(function (f) { return f && f.client === client && f.read === true; });
+    var state = x.pr && x.pr.state;
+    return {
+      week: week,
+      tickets: total === null || done === null ? null : { total: total, done: done },
+      pr: state === "merged" || state === "open" || state === "closed" ? state : !x.pr && read ? "none" : null
+    };
+  }
+  // On window too, because the event can fire before hub.js listens. An answer without it never erases a known one.
+  function tellWork(w) {
+    if (!w) return;
+    root.FDE_WORK = w;
+    try { D.dispatchEvent(new CustomEvent("fde-work-known", { detail: w })); } catch (e) { }
+  }
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   async function load(force, retried) {
     var c = force ? undefined : cached();
-    if (c !== undefined) { tellCloud(cachedCloud()); return c; }
+    if (c !== undefined) { tellCloud(c.cloud); tellWork(c.work); return c.ai; }
     if (!run() || typeof root.fetch !== "function") return null;
     var t = await token(retried);
     if (!t) return null;
@@ -58,7 +84,7 @@
     if (res.status === 401 && !retried) return load(true, true);
     try { body = await res.json(); } catch (e) { return null; }
     var ai = res.ok && body && body.ok ? body.ai || null : null;
-    if (res.ok) { keep(ai, body && body.cloud); tellCloud(body && body.cloud); }
+    if (res.ok) { var w = work(body && body.ok ? body : null); keep(ai, body && body.cloud, w); tellCloud(body && body.cloud); tellWork(w); }
     return ai;
   }
 
@@ -101,10 +127,10 @@
     row.hidden = true;
     refresh(false);
     // The Your progress page loads the same route; take its answer instead of asking again.
-    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud); tellCloud(e.detail.cloud); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud, e.detail.work || root.FDE_WORK || e.detail.work); tellCloud(e.detail.cloud); tellWork(e.detail.work); apply(e.detail.ai || null); } });
     D.addEventListener("fde-cloud-saved", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } });
   }
 
-  root.FDE_AI_RING = { mount: mount, refresh: refresh, _test: { state: state, words: words, apply: apply, C: C } };
+  root.FDE_AI_RING = { mount: mount, refresh: refresh, work: work, _test: { state: state, words: words, apply: apply, C: C } };
   try { D.dispatchEvent(new CustomEvent("fde-ai-ring-ready")); } catch (e) { /* old browser */ }
 })(typeof window !== "undefined" ? window : this);

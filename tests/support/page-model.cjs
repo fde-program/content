@@ -171,6 +171,7 @@ class Document {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
   }
+  removeEventListener(type, listener) { this.listeners.set(type, (this.listeners.get(type) || []).filter((one) => one !== listener)); }
   dispatch(type, init = {}) {
     const event = Object.assign({ type, target: this }, init);
     (this.listeners.get(type) || []).forEach((listener) => listener.call(this, event));

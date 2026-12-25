@@ -1,12 +1,12 @@
 /* hub.css: the curriculum page (next/index.html), ported from the approved hub draft (direction D, pass 4).
    Top (draft 3, Charles Dec 9): one full-width bar, the day to resume with its percent on the left and this week's
    client lead with the ticket and pull request dates on the right. Then a strip of Week 1 to Week 10 tabs, grouped
-   under light phase labels, with five progress ticks each. The selected week shows its five days. Then one compact
-   row of pages outside the daily lessons.
+   under light phase labels. Then the selected week's five days beside "Weekly deadlines", this calendar week's work.
+   Then one compact row of pages outside the daily lessons.
    Every colour comes from shell.css; each phase's colour arrives from data.js as --pc, set by hub.js. */
 
-/* ---------- page column: calm, centred, never stretched ---------- */
-.hub { --hub-max: var(--maxw); }  /* the same column and top bar as every other page */
+/* ---------- page column: two columns of work, so as wide as a lesson; the shared top bar reads --maxw too ---------- */
+.hub { --maxw: 120rem; --hub-max: var(--maxw); }
 .hub-wrap {
   width: 100%;
   max-width: calc(var(--hub-max) + var(--gutter-l) + var(--gutter-r));
@@ -68,28 +68,28 @@
   margin: -8px -8px 0;
 }
 .wk-tabs { display: flex; gap: 12px; }
+/* A wide tab takes three shares of the free width and a locked one a single share; a narrow tab keeps its own width. */
 .ph-grp {
-  flex: var(--n, 1) 1 0; min-width: 0;
+  --tab-small: 64px;
+  flex: var(--grow, 1) 1 calc(var(--small, 0) * (var(--tab-small) + 4px)); min-width: max-content;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
 }
-.ph-lbl {
-  display: flex; align-items: center; gap: 8px; padding-inline: 2px;
-  font-size: 12px; line-height: 1.25; color: var(--text-muted); text-wrap: balance;
-  /* as the approved draft: a one-week phase's long name wraps instead of being cut; the group's flex-end keeps every tab level */
-}
-.ph-lbl .pm { flex: none; }
-.ph-lbl .pm { width: 8px; height: 8px; }
+.ph-lbl { padding-inline: 2px; font-size: var(--t-label); line-height: 1.25; color: var(--text-muted); white-space: nowrap; }
 .ph-tabs { display: flex; gap: 4px; }
 .wk-tab {
-  position: relative; flex: 1 1 0; min-width: 0; min-height: 52px;
+  position: relative; flex: 1 1 0; min-width: 0; height: 56px;
   display: grid; align-content: center; justify-items: start; gap: 8px;
   padding: 8px 12px; border: 0; border-radius: var(--r-ctl); white-space: nowrap;
   background: transparent; color: var(--text-muted); text-align: left; font: inherit;
   box-shadow: inset 0 0 0 1px var(--hairline); cursor: pointer;
   transition: transform var(--dur-press) var(--ease-out);
 }
+.wk-tab[data-size="wide"] { flex-grow: 3; }
+.wk-tab[data-size="small"] { flex: 0 0 var(--tab-small); }
+.wk-tab[data-size="small"], .wk-tab[data-size="locked"] { justify-items: center; gap: 2px; padding: 4px; }
 .wk-tab:active { transform: scale(0.97); }
-.tab-n { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.tab-n { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-small); font-weight: 600; white-space: nowrap; }
+.wk-tab[data-locked] .tab-n { font-weight: 500; }
 .wk-tab[data-now] .tab-n::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .tab-ticks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; max-width: 64px; }
 .tab-ticks i { height: 4px; border-radius: 2px; background: var(--hairline); }
@@ -97,7 +97,8 @@
 .tab-ticks i[data-state="in-progress"] { background: var(--accent); }
 /* Part of a day read (owner, Dec 9): the tick fills left to right by the percent the lesson page measured. */
 .tab-ticks i[data-state="in-progress"][style] { background: linear-gradient(to right, var(--accent) calc(var(--p, 1) * 100%), var(--hairline) 0); }
-.tab-soon { font-size: 11.5px; line-height: 1; font-weight: 600; color: var(--text-muted); }
+.tab-ok { color: var(--healthy); }
+.tab-ok svg { width: 18px; height: 18px; }
 .wk-tab[aria-selected="true"] {
   background: var(--surface-1); color: var(--text);
   box-shadow: inset 0 0 0 1px var(--control-line), inset 0 -3px 0 var(--pc, var(--accent));
@@ -117,8 +118,8 @@
   }
   .wk-tabs { width: max-content; }
   .ph-grp { flex: none; }
-  .ph-lbl { max-width: calc(var(--n, 1) * 92px - 4px); }
-  .wk-tab { flex: none; width: 88px; scroll-snap-align: start; }
+  .wk-tab, .wk-tab[data-size="wide"] { flex: none; width: 88px; scroll-snap-align: start; }
+  .wk-tab[data-size="locked"] { flex: 1 0 44px; }
 }
 
 /* ---------- the selected week ---------- */
@@ -127,26 +128,36 @@
 .wk-sec.is-entering { animation: wk-in var(--dur-ui) var(--ease-out); }
 @keyframes wk-in { from { opacity: 0; transform: translateY(6px); } }
 
-.wk-head {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px;
-  padding-block: 16px 12px;
-}
-.wk-hgroup { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.wk-title { margin: 0; font-size: clamp(1.375rem, 1.15rem + 0.6vw, 1.625rem); line-height: 1.15; }
-.wk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-@media (min-width: 640px) {
-  .wk-hgroup { flex: 1 1 0; }       /* a long week title wraps, so the actions stay on the right */
-  .wk-acts { flex: none; }
-}
+.wk-title { margin: 0; padding-block: 20px 16px; font-size: clamp(1.375rem, 1.15rem + 0.6vw, 1.625rem); line-height: 1.15; }
 
-.wk-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* The week's title, its days and the deadlines share one grid: the title crosses both columns, and the two panels
+   under it start on one line and end together. The deadlines come first in one column. Without subgrid the parts stack. */
+.due { --row: 64px; display: flex; flex-direction: column; padding: 12px; border-radius: var(--r-panel); background: var(--surface-1);
+  margin-top: 16px; position: relative; z-index: 1;     /* above the week's own box, which spans both columns */
+}
+@supports (grid-template-rows: subgrid) {
+  .hub-cols { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr); }
+  .due { grid-area: 2 / 1; margin: 0 0 16px; }
+  #wk-panels { grid-area: 1 / 1 / -1 / -1; min-width: 0; }
+  #wk-panels, .wk-sec { display: grid; grid-template: subgrid / subgrid; }
+  .wk-sec { grid-area: 1 / 1 / -1 / -1; }
+  .wk-title { grid-area: 1 / 1 / 2 / -1; }
+  .wk-body { grid-area: 3 / 1; }
+  @media (min-width: 1000px) {
+    .hub-cols { grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; }
+    .due { grid-area: 2 / 2; margin: 0; }
+    .wk-body { grid-area: 2 / 1; }
+    .due[hidden] + #wk-panels .wk-body { grid-column: 1 / -1; }
+  }
+}
 
 /* ---------- this week's material ---------- */
-.mat-h { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 1.0625rem; font-weight: 650; }
-.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.day { min-width: 0; scroll-margin-top: calc(var(--header-h) + 16px); }
+.wk-body, .mat { display: flex; flex-direction: column; min-width: 0; }
+.mat, .days { flex: 1; }
+.days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.day { flex: 1 0 auto; display: flex; min-width: 0; scroll-margin-top: calc(var(--header-h) + 16px); }
 .day-link {
-  position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 16px; align-items: start;
+  position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 16px; align-items: center;
   padding: 8px 12px; border-radius: var(--r-ctl); text-decoration: none; color: inherit;
   background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
   transition: transform var(--dur-press) var(--ease-out);
@@ -162,11 +173,14 @@ a.day-link:active { transform: scale(0.99); }
 .day-when { display: grid; font-size: var(--t-label); line-height: 1.35; }
 .day-when b { font-weight: 650; }
 .day-when .num { color: var(--text-muted); font-size: 12.5px; }
-.day-main { display: block; min-width: 0; }
+.day-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
 .day-t { font-size: 1rem; font-weight: 600; line-height: 1.25; }
-.day-mile { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; vertical-align: 1px; }
+.day-mile { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-label); font-weight: 600; color: var(--text); white-space: nowrap; }
 .day-mile svg { width: 12px; height: 12px; flex: none; }
-.day-s { display: block; margin-top: 2px; font-size: var(--t-label); line-height: 1.35; color: var(--text-muted); }
+.day-also { display: inline-flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--t-label); color: var(--text-muted); white-space: nowrap; }
+.day-also > span:not(.sr-only) { display: inline-flex; align-items: center; gap: 4px; }
+.day-also svg { width: 16px; height: 16px; flex: none; color: var(--accent-ink); }
+.day-s { flex: 0 0 100%; font-size: var(--t-label); line-height: 1.35; color: var(--text-muted); }
 .day-side { display: grid; justify-items: end; gap: 2px; text-align: end; font-size: 12.5px; }
 .day-st { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 .day-st svg { width: 14px; height: 14px; flex: none; }
@@ -183,16 +197,54 @@ a.day-link:active { transform: scale(0.99); }
   a.day-link:hover { box-shadow: 0 0 0 1px var(--control-line); }
   a.day-link:hover .day-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control-line); }
 }
-.mat-note { margin: 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
+.mat-note { margin: 8px 0 0; font-size: var(--t-label); color: var(--text-muted); }
+.mat-note:has(> .mat-cert) { margin: 0; }
+.mat-cert { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- weekly deadlines ----------
+   The list keeps room for all four rows, so a row leaving when its work is known to be done moves nothing below it. */
+.due-h { padding: 4px 12px 8px; font-size: var(--t-body); font-weight: 650; }
+.due-wk { margin-left: 4px; font-weight: 400; color: var(--text-muted); }
+.due-list, .due-done { list-style: none; margin: 0; padding: 0; }
+.due-list { flex: 1; display: flex; flex-direction: column; gap: 4px; min-height: calc(4 * var(--row) + 12px); }
+.due-list:has(> :nth-child(4)) { justify-content: space-between; }
+.due-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; min-height: var(--row); padding: 8px 12px; border-radius: var(--r-ctl); }
+.due-row:first-child { background: var(--surface-2); }
+.due-row > svg { width: 20px; height: 20px; }
+.due-t { min-width: 0; line-height: 1.35; }
+.due-t b { display: block; font-weight: 650; }
+.due-ai { display: inline-block; vertical-align: -2px; color: var(--accent-ink); }
+.due-ai svg { width: 16px; height: 16px; }
+.due-s { font-size: var(--t-small); color: var(--text-muted); }
+.due-row[data-state="late"] .due-when { font-weight: 600; color: var(--fault); }
+.due-row .btn { min-width: 144px; }
+.due-next { background: var(--text); color: var(--bg); }
+@media (hover: hover) and (pointer: fine) { .due-next:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
+.due-done { display: flex; flex-wrap: wrap; gap: 0 24px; min-height: 32px; padding: 8px 12px 0; font-size: var(--t-small); color: var(--healthy); }
+.due-done li { display: inline-flex; align-items: center; gap: 8px; }
+.due-done svg { width: 18px; height: 18px; flex: none; }
+/* Room for the longest status in each width, so it fills in without the row growing. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .due-s { font-size: var(--t-label); }
+  .due-row .btn { min-width: 0; }
+}
+@media (max-width: 559px) {
+  .due { --row: 104px; padding: 8px; }
+  .due-row { padding-inline: 8px; }
+  .due-row .btn { min-width: 0; padding-inline: 16px; }
+  .due-s > span { display: block; }          /* the date, then the status, a line each */
+}
+@media (max-width: 379px) {
+  .due { --row: 124px; }
+  .due-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .due-row > svg { display: none; }
+  .due-done { min-height: 56px; }
+}
 
 /* ---------- phones ---------- */
 @media (max-width: 639px) {
-  .wk-head { padding-block: 12px; }
-  .wk-acts { width: 100%; }
-  .wk-askbtn { flex: 1 1 100%; }
   .day-link { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; }
   .day-side { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 12px; text-align: start; }
-  .day-mile { margin-left: 4px; }
 }
 
 /* ---------- outside the daily lessons: one compact row ---------- */
@@ -221,6 +273,6 @@ a.day-link:active { transform: scale(0.99); }
   .wk-tab[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--text), inset 0 -3px 0 var(--pc, var(--accent)); }
 }
 @media print {
-  .wk-strip, .wk-acts { display: none; }
-  .wk-sec[hidden] { display: block; }
+  .wk-strip { display: none; }
+  .hub-cols, #wk-panels, .wk-sec, .wk-sec[hidden] { display: block; }
 }

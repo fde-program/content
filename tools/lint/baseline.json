@@ -82,9 +82,6 @@
     "next/feedback.css": {
       "property-no-deprecated": 1
     },
-    "next/hub.css": {
-      "no-duplicate-selectors": 1
-    },
     "next/interview.css": {
       "no-duplicate-selectors": 1
     },

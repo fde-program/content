@@ -474,8 +474,10 @@ test("the curriculum page follows hub draft 3: one top bar, week tabs, one compa
   // draft 3 (Dec 9): the client column went; the top bar's right half links the lead page (tests/next-hub-week-cards.test.cjs)
   assert.match(hub, /client-lead\.html#requirements/);
   assert.doesNotMatch(hub, /client-delivery\.html/, "no link to the old client page");
-  for (const s of ["Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress", "fde-lead-info"]) assert.ok(hub.includes(s), s);
-  // one uniform look: shell tokens only, and the same 1240px column as every page
+  assert.doesNotMatch(hub, /Ask about this week/, "the Ask bubble carries the week on show instead");
+  assert.match(read("ask.js"), /document\.body\.getAttribute\("data-ask-week"\)/);
+  for (const s of ["data-ask-week", "Milestone", "fde-learner-progress", "fde-lead-info"]) assert.ok(hub.includes(s), s);
+  // one uniform look: shell tokens only, and one column width that the top bar reads too
   assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   assert.match(hcss, /--hub-max: var\(--maxw\)/);
   assert.match(read("shell.css"), /--maxw: 1240px/);

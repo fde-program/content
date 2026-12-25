@@ -107,12 +107,13 @@ test("AC-CERT-4: the curriculum page links the cert review for each open week th
   assert.deepEqual(weeks, [1]);
   const doc = page();
   for (const w of weeks) assert.ok(doc.getElementById("review-w" + w), "certifications.html has #review-w" + w);
-  // certReview only adds to an open week's note; a locked week keeps its "opens soon" line.
-  assert.match(hub, /\(isOpen \? \(wk\.w === 1 \? "AI interview every day from Tuesday\." : "AI interview every day\."\) \+ certReview\(wk\.w\)/);
-  const fn = hub.match(/function certReview\(w\) \{[\s\S]*?\n  \}/)[0];
-  const certReview = vm.runInNewContext("var CERT_REVIEW_WEEKS = [1];" + fn + "; certReview", {});
-  assert.equal(certReview(1), ' <a class="mat-cert" href="certifications.html#review-w1">Cert review: about 20 minutes</a>');
-  assert.equal(certReview(2), "");
+  // An open week with a review ends in its link; a locked week keeps its "opens soon" line.
+  assert.match(hub, /\+ note\(wk\.w, isOpen\) \+/);
+  const fn = hub.match(/function note\(w, isOpen\) \{[\s\S]*?\n  \}/)[0];
+  const note = vm.runInNewContext("var CERT_REVIEW_WEEKS = [1];" + fn + "; note", {});
+  assert.equal(note(1, true), '<p class="mat-note"><a class="mat-cert" href="certifications.html#review-w1">Cert review: about 20 minutes</a></p>');
+  assert.equal(note(2, true), "");
+  assert.equal(note(1, false), '<p class="mat-note">This week opens soon. Its days are listed so you can see what is coming.</p>');
 });
 
 test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the rail lists every step in order", () => {

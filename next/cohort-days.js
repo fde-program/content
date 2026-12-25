@@ -10,12 +10,13 @@
     return new RegExp("(^|[^0-9A-Za-z])" + want + "([^0-9A-Za-z]|$)").test(String(name || ""));
   }
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  // Days after Monday for each deadline, and the weekday's name.
+  // Days after Monday for each deadline and for the week's last class day, and the weekday's name. A holiday week's last
+  // class day isn't kept here, so last is null.
   function days(cohort, monday) {
     for (var c in HOLIDAY_WEEKS) {
-      if (inCohort(cohort, c) && HOLIDAY_WEEKS[c].indexOf(ymd(monday)) !== -1) return { tickets: 0, pr: 3, ticketsDay: "Monday", prDay: "Thursday" };
+      if (inCohort(cohort, c) && HOLIDAY_WEEKS[c].indexOf(ymd(monday)) !== -1) return { tickets: 0, pr: 3, ticketsDay: "Monday", prDay: "Thursday", last: null, lastDay: "" };
     }
-    return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
+    return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" };
   }
   function due(cohort, now) {
     var t = now || Date.now(), mon = new Date(t);

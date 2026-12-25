@@ -1,0 +1,220 @@
+"use strict";
+// "Weekly deadlines" on the curriculum page: the rules (next/deadlines.js), the work they read (GET /me/progress through
+// next/ai-ring.js, shared by next/progress-data.js) and who sees the panel (next/hub.js).
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { openPage } = require("./support/page-model.cjs");
+require("../next/cohort-days.js");
+require("../next/deadlines.js");
+
+const at = (month, day, hour = 10, minute = 0) => new Date(2026, month - 1, day, hour, minute).getTime();
+const NORMAL = { cohort: "2510", monday: [12, 7] }, HOLIDAY = { cohort: "2480", monday: [12, 21] };
+function rows(work, now, { cohort, monday: [m, d] } = NORMAL) {
+  const on = globalThis.FDE_COHORT_DAYS.days(cohort, new Date(2026, m - 1, d));
+  const day = (n) => (n == null ? null : new Date(2026, m - 1, d + n));
+  return globalThis.FDE_DEADLINES.rows(work, on, { tix: day(on.tickets), pr: day(on.pr), last: day(on.last) }, now);
+}
+const row = (list, key) => list.find((r) => r.key === key);
+const keys = (list) => list.map((r) => r.key);
+const work = (tickets, pr) => ({ week: 4, tickets, pr });
+const HALF = { total: 4, done: 2 }, ALL = { total: 4, done: 4 };
+
+test("a normal week: tickets by the end of Tuesday, the pull request by Friday noon, both practices by the end of Friday", () => {
+  const list = rows(null, at(12, 7));
+  assert.deepEqual(list.map((r) => [r.key, r.title, r.when, r.action, r.href, r.ai]), [
+    ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
+    ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
+    ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+  ]);
+  const undone = work({ total: 0, done: 0 }, "none");
+  assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
+  assert.equal(row(rows(undone, at(12, 9, 0, 0)), "tickets").state, "late");
+  assert.equal(row(rows(undone, at(12, 11, 11, 59)), "pr").state, "open");
+  assert.equal(row(rows(undone, at(12, 11, 12, 0)), "pr").state, "late");
+  assert.equal(row(rows(undone, at(12, 11, 23, 59)), "interview").when, "Due Fri 12/11");
+  assert.equal(row(rows(undone, at(12, 12, 9)), "interview").when, "Was due Fri 12/11");
+});
+
+test("a holiday week: Monday and Thursday noon, and no made-up date for the last class day", () => {
+  const list = rows(work({ total: 3, done: 1 }, "none"), at(12, 22), HOLIDAY);
+  assert.deepEqual(list.map((r) => [r.key, r.when, r.state]), [
+    ["tickets", "Was due Mon 12/21", "late"],
+    ["pr", "Due Thu 12/24, noon", "open"],
+    ["interview", "Due the week's last class day", "open"],
+    ["design", "Due the week's last class day", "open"],
+  ]);
+  const over = rows(null, at(12, 26), HOLIDAY);
+  assert.equal(row(over, "pr").when, "Was due Thu 12/24, noon");
+  assert.equal(row(over, "design").when, "Due the week's last class day", "undated, so never past");
+});
+
+test("each status says only what the service told us", () => {
+  const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
+  assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
+  assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets done", "done"]);
+  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["", "open"], "none written isn't all done");
+  assert.deepEqual([pr("merged").status, pr("merged").state], ["Pull request merged", "done"]);
+  assert.deepEqual([pr("open").title, pr("open").status, pr("open").state], ["Merge your pull request", "Open, not merged yet", "open"]);
+  assert.deepEqual([pr("closed").title, pr("closed").status, pr("closed").state], ["Open your pull request", "Closed without merging", "open"]);
+  assert.deepEqual([pr("none").status, pr(null).status], ["", ""]);
+});
+
+test("late needs work known not to be done; the two practices are never late and never have a status", () => {
+  const now = at(12, 13);
+  assert.deepEqual(rows(null, now).map((r) => [r.when.slice(0, 7), r.state, r.status]), Array(4).fill(["Was due", "open", ""]));
+  const half = rows(work(HALF, null), now);
+  assert.deepEqual([row(half, "tickets").state, row(half, "pr").state], ["late", "open"], "a fork nobody could read isn't a missing pull request");
+  for (const p of ["open", "closed", "none"]) assert.equal(row(rows(work(ALL, p), now), "pr").state, "late", p);
+  for (const list of [half, rows(work(ALL, "merged"), now)]) {
+    for (const key of ["interview", "design"]) assert.deepEqual([row(list, key).state, row(list, key).status], ["open", ""], key);
+  }
+});
+
+test("late rows come first, then the nearest deadline", () => {
+  assert.deepEqual(keys(rows(work(null, "none"), at(12, 11, 13))), ["pr", "tickets", "interview", "design"], "a late pull request goes above tickets we can't read");
+  assert.deepEqual(keys(rows(work(HALF, "open"), at(12, 11, 13))), ["tickets", "pr", "interview", "design"]);
+});
+
+/* ---------- the work, from GET /me/progress ---------- */
+const LEARNER = { name: "Avery Quinn", role: "learner" };
+const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
+const WEDNESDAY = at(12, 9);
+const route = (tickets, pr, read = true) => ({
+  ok: true, week: 4, cloud: "aws", ai: { metered: true, today: { usd: 0.4 }, limit: 1 },
+  weeks: [{ week: 3, client: { key: "sample" }, pr: { state: "merged" }, tickets: { total: 9, done: 9 } }, { week: 4, client: { key: "sample" }, pr: pr && { state: pr }, tickets }],
+  forks: [{ client: "sample", read }],
+});
+const openHub = (body, options = {}) => openPage("next/index.html", {
+  run: SCRIPTS, now: WEDNESDAY, identity: LEARNER, answer: (path) => (path === "/me/progress" ? body : undefined), ...options,
+});
+const list = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) => [li.getAttribute("data-due"), li.getAttribute("data-state")]);
+const line = (hub, key) => hub.doc.querySelector(`[data-due="${key}"] .due-s`).textContent;
+const asked = (hub) => hub.requests.filter((r) => r.url.endsWith("/me/progress")).length;
+
+test("the learner's work reaches the list from the one request the page already makes", async () => {
+  const hub = await openHub(route(HALF, "merged"));
+  await hub.settle();
+  assert.equal(asked(hub), 1);
+  assert.deepEqual({ ...hub.window.FDE_WORK, tickets: { ...hub.window.FDE_WORK.tickets } }, { week: 4, tickets: HALF, pr: "merged" });
+  assert.deepEqual(list(hub), [["tickets", "late"], ["interview", "open"], ["design", "open"]]);
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.deepEqual(hub.doc.querySelectorAll("#due-done li").map((li) => li.textContent), ["Pull request merged"]);
+});
+
+test("what the service couldn't read stays unknown", async () => {
+  const workOf = (await openHub(route(HALF, null))).window.FDE_AI_RING.work;
+  assert.equal(workOf(route(HALF, null)).pr, "none", "the fork was read and holds no pull request");
+  assert.equal(workOf(route(HALF, null, false)).pr, null, "the fork wasn't read");
+  assert.equal(workOf({ ...route(HALF, null), forks: undefined }).pr, null);
+  assert.equal(workOf(route({}, "open")).tickets, null);
+  for (const bad of [null, {}, { week: 4 }, { ...route(HALF, null), week: 9 }, { ...route(HALF, null), week: 0 }]) assert.equal(workOf(bad), null);
+});
+
+test("an answer kept from before this change is asked for again; a new one is reused; a failure claims nothing", async () => {
+  const hub = await openHub(route(ALL, "open"));
+  await hub.settle();
+  const kept = JSON.parse(hub.window.sessionStorage.getItem("fde_ai_today"));
+  await hub.window.FDE_AI_RING.refresh(false);
+  assert.equal(asked(hub), 1, "reused");
+  delete kept.work;
+  hub.window.sessionStorage.setItem("fde_ai_today", JSON.stringify(kept));
+  await hub.window.FDE_AI_RING.refresh(false);
+  assert.equal(asked(hub), 2, "an older entry has no work in it");
+  const down = await openHub(undefined);
+  await down.settle();
+  assert.equal(down.window.FDE_WORK, undefined);
+  assert.equal(line(down, "tickets"), "Was due Tue 12/8");
+  assert.deepEqual(list(down).map((r) => r[1]), Array(4).fill("open"));
+});
+
+test("the Your progress page passes its answer on, work included, and an answer without work never erases a known one", async () => {
+  const hub = await openHub(route(HALF, null), { run: [...SCRIPTS, "progress-data.js"] });
+  await hub.settle();
+  const tell = (detail) => hub.doc.dispatch("fde-ai-today", { detail });
+  tell({ ai: null, cloud: "aws" });
+  assert.equal(line(hub, "tickets"), "Was due Tue 12/8. 2 of 4 done");
+  assert.equal(JSON.parse(hub.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 2);
+
+  hub.window.FDE_WORK = undefined;
+  tell({ ai: null, cloud: "aws", work: null });
+  assert.equal(JSON.parse(hub.window.sessionStorage.getItem("fde_ai_today")).work, null, "work nobody could read is kept as such, so the next page doesn't ask again");
+
+  const later = await openPage("next/progress.html", {
+    run: ["shell.js", "learner.js", "ai-ring.js", "progress-data.js"], now: WEDNESDAY, identity: LEARNER,
+    answer: (path) => (path === "/me/progress" ? route(ALL, "merged") : undefined),
+  });
+  later.window.FDE_WORK = undefined;
+  await later.window.FDE_PROGRESS_DATA.load();
+  assert.equal(later.window.FDE_WORK.pr, "merged");
+  assert.equal(JSON.parse(later.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 4);
+});
+
+/* ---------- the panel ---------- */
+test("learners and signed-out visitors get the panel and its one solid button; QC, trainers and admins get only the days", async () => {
+  const solid = (hub) => hub.doc.querySelectorAll("main .btn-primary, main .due-next").map((a) => a.id || a.closest(".due-row").getAttribute("data-due"));
+  for (const identity of [LEARNER, null]) {
+    const hub = await openHub(route(HALF, null), { identity });
+    await hub.settle();
+    assert.equal(hub.doc.getElementById("hub-due").hidden, false);
+    assert.deepEqual(solid(hub), ["tickets"]);
+    if (!identity) { assert.equal(asked(hub), 0); assert.equal(line(hub, "tickets"), "Was due Tue 12/8"); }
+  }
+  for (const role of ["qc", "trainer", "admin"]) {
+    const hub = await openHub(route(HALF, null), { identity: { name: "Staff Test", role } });
+    await hub.settle();
+    assert.equal(hub.doc.getElementById("hub-due").hidden, true, role);
+    assert.deepEqual(solid(hub), ["hub-continue"], role);
+    assert.deepEqual(list(hub), [], role);
+  }
+});
+
+test("the list stays on this week's work while another week is on show, and says which week it is", async () => {
+  const hub = await openHub(route(HALF, null), { hash: "#week-4" });
+  await hub.settle();
+  const week = () => hub.doc.getElementById("due-week").textContent, before = list(hub);
+  assert.equal(week(), "");
+  hub.doc.getElementById("tab-w2").click();
+  assert.equal(week(), "Week 4");
+  assert.deepEqual(list(hub), before);
+  assert.equal(hub.doc.body.getAttribute("data-ask-week"), "2", "Ask offers the week on show");
+});
+
+test("a holiday week reads the cohort's own dates once they are known", async () => {
+  const hub = await openHub(route(HALF, null), { now: at(12, 22), answer: (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "2480", link: null } })[path] });
+  await hub.settle(); await hub.settle();
+  assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 done");
+  assert.equal(line(hub, "interview"), "Due the week's last class day");
+});
+
+test("the strip: weeks near the learner's own show ticks, other open weeks are narrow, locked weeks are a named number", async () => {
+  const done = Object.fromEntries([1, 2, 3].flatMap((w) => [1, 2, 3, 4, 5].map((d) => [`w0${w}d${d}`, "done"])));
+  const hub = await openHub(undefined, { identity: null, stored: { "fde-d:v1": JSON.stringify({ days: done }) } });
+  const sizes = () => hub.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size"));
+  assert.deepEqual(sizes(), ["small", "wide", "wide", "wide", ...Array(6).fill("locked")]);
+  assert.ok(hub.doc.querySelector("#tab-w1 .tab-ok"), "a finished narrow week has its tick");
+  assert.match(hub.doc.getElementById("tab-w5").textContent, /^Week 5, opens soon/);
+  assert.equal(hub.doc.getElementById("tab-w5").getAttribute("title"), "Week 5, opens soon");
+  assert.match(hub.doc.getElementById("tab-w8").textContent, /AI Observability$/, "the full phase name stays for screen readers");
+  const fresh = await openHub(undefined, { identity: null });
+  assert.deepEqual(fresh.doc.querySelectorAll("#wk-tabs .wk-tab").map((t) => t.getAttribute("data-size")).slice(0, 5), ["wide", "small", "small", "small", "locked"]);
+  assert.equal(fresh.doc.querySelector("#tab-w2 .tab-ok"), null, "an unfinished one has none");
+});
+
+test("the page follows the learner's next day until they pick a week", async () => {
+  const hub = await openHub(undefined);
+  const shown = () => hub.doc.querySelector('#wk-tabs [aria-selected="true"]').getAttribute("data-w");
+  assert.equal(shown(), "1", "nothing known yet");
+  const finish = (on, weeks) => {
+    for (let w = 1; w <= weeks; w++) for (let d = 1; d <= 5; d++) on.window.FDE.setDayState(`w0${w}d${d}`, "done");
+    on.doc.dispatch("fde-learner-progress");
+  };
+  finish(hub, 2);
+  assert.equal(shown(), "3", "saved progress arrived");
+  hub.doc.getElementById("tab-w1").click();
+  finish(hub, 3);
+  assert.equal(shown(), "1", "a picked week stays");
+  const linked = await openHub(undefined, { hash: "#week-2" });
+  finish(linked, 3);
+  assert.equal(linked.doc.querySelector('#wk-tabs [aria-selected="true"]').getAttribute("data-w"), "2", "a linked week stays");
+});

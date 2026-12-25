@@ -63,7 +63,14 @@
     <section class="weeks" id="hub-weeks" tabindex="-1" aria-labelledby="weeks-h">
       <h2 class="sr-only" id="weeks-h">Weeks</h2>
       <div class="wk-strip" id="wk-strip"><div class="wk-tabs" id="wk-tabs" role="tablist" aria-label="Weeks"></div></div>
-      <div id="wk-panels"></div>
+      <div class="hub-cols">
+        <aside class="due" id="hub-due" aria-labelledby="due-h" hidden>
+          <h2 class="due-h" id="due-h">Weekly deadlines <span class="due-wk" id="due-week"></span></h2>
+          <ul class="due-list" id="due-list"></ul>
+          <ul class="due-done" id="due-done" aria-label="Done this week"></ul>
+        </aside>
+        <div id="wk-panels"></div>
+      </div>
       <noscript><p class="mat-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
     </section>
 
@@ -101,6 +108,7 @@
 <script src="open-weeks.js"></script>
 <script src="viz/walkthrough.js"></script>
 <script src="cohort-days.js"></script>
+<script src="deadlines.js"></script>
 <script src="hub-core.js"></script>
 <script src="hub.js"></script>
 </body>
