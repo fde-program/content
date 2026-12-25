@@ -1,11 +1,12 @@
-/* AI news: the front page (nw-), one story (ns-), and the pictures both draw (np-, and nr- for the two-way one).
-   Shell tokens only. */
+/* AI news: the front page (nw-), one story (ns-), and the pictures both draw (np-, and nr- for the two-way one). */
 body[data-page="news"], body[data-page="news-story"] { --maxw: 120rem; }
 .brand-mark { color: var(--on-zoom); }
 .nw, .ns { padding-block: 24px 0; }
 html:not(.js) .nw-js { display: none; }
-/* The scripts fill the page as it loads; nothing half drawn shows. */
-.js :is(.nw, .ns):not(.is-ready) { visibility: hidden; }
+/* Hidden until its script has drawn it. If that never happens, .nw-late says so. */
+.js :is(.nw, .ns):not(.is-ready) { visibility: hidden; animation: nw-late 0s calc(var(--dur-swap) * 10) forwards; }
+.js .nw:not(.is-ready) .nw-js, .nw.is-ready .nw-late, html:not(.js) .nw-late { display: none; }
+@keyframes nw-late { to { visibility: visible; } }
 .nw :is(h1, h2, h3, p, ul), .ns :is(h1, h2, h3, p, ul) { margin: 0; }
 .nw ul, .ns ul { padding: 0; list-style: none; }
 

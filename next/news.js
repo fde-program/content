@@ -1,4 +1,3 @@
-/* The AI news front page. news-rules.js decides what shows and in what order; news-pics.js draws. */
 (function () {
   "use strict";
   var N = window.FDE_NEWS, P = window.FDE_NEWS_PICS, weeks = window.NEWS || [], esc = N.esc;

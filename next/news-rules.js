@@ -1,8 +1,8 @@
 /* AI news, the rules both pages share: FDE_NEWS. No page access except ownWeek().
-   weeks  window.NEWS, newest brief first. today  "YYYY-MM-DD" on the visitor's own calendar.
+   weeks  window.NEWS, newest brief first. now  "YYYY-MM-DD" on the visitor's own calendar.
    A story may carry one optional object, story.lines, with short words written for the page:
      { head, why, act, pic: { kind, words }, steps: [{ date, title, say, shut, tag }], road: { from, old, now, to: [] } }
-   Any part that is missing or malformed is ignored on its own (news-pics.js checks pic). */
+   A missing or malformed part is ignored on its own, but road and steps are used together or not at all. news-pics.js checks pic. */
 (function (root) {
   "use strict";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -23,25 +23,21 @@
   function month(date) { return MON[+date.slice(5, 7) - 1]; }
   function md(date) { return month(date) + " " + (+date.slice(8, 10)); }
   function full(date) { return md(date) + ", " + date.slice(0, 4); }
-  // The year shows only when "Dec 11" alone could be read as the wrong one.
   function soon(date, now) { return Math.abs(daysTo(date, now)) > 180 ? full(date) : md(date); }
   function span(week) { return md(week.from) + " to " + (week.from.slice(0, 7) === week.to.slice(0, 7) ? +week.to.slice(8, 10) : md(week.to)); }
   function byDate(a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }
-  // A story's dates that can be read as dates.
   function dates(story) { return (story.dates || []).filter(function (k) { return isDate(k.date); }); }
   function nextDate(story, now) { return dates(story).filter(function (k) { return daysTo(k.date, now) >= 0; }).sort(byDate)[0] || null; }
   function lastDate(story) { return dates(story).sort(byDate).pop() || null; }
 
   /* ---------- order and picks ---------- */
   function touches(story, w) { return story.links.some(function (l) { return l.w === w; }); }
-  // What to act on first, then the learner's own week, then the newest.
   function order(stories, own) {
     return stories.slice().sort(function (a, b) {
       return BADGE[a.badge] - BADGE[b.badge] || (own ? touches(b, own) - touches(a, own) : 0) ||
         (String(b.published || "") < String(a.published || "") ? -1 : String(b.published || "") > String(a.published || "") ? 1 : 0);
     });
   }
-  // Every story, newest brief first: the order "Next" follows.
   function all(weeks) { return weeks.reduce(function (list, w) { return list.concat(order(w.items, 0)); }, []); }
   function lead(weeks) {
     var w = weeks[0];
@@ -57,7 +53,6 @@
   function inSection(weeks, section) { return all(weeks).filter(function (s) { return s.section === section; }); }
   function inWeek(weeks, w) { return all(weeks).filter(function (s) { return touches(s, w); }); }
 
-  // Dates still ahead, soonest first: [{ date, label, story }], one entry per date and label.
   function upcoming(weeks, now) {
     var seen = {}, list = [];
     all(weeks).forEach(function (s) {
@@ -71,8 +66,6 @@
     return list.sort(byDate);
   }
 
-  // The front page before any filter: { lead, rest, shown, title }. rest is this week without the lead.
-  // hasPicture(story) says whether a story has more to draw than its source's name.
   function home(weeks, now, own, hasPicture) {
     var top = lead(weeks), rest = weeks[0] ? order(weeks[0].items.filter(function (s) { return s !== top; }), own) : [];
     var shown = rest.filter(hasPicture), title = "More this week";
@@ -88,19 +81,17 @@
   }
 
   /* ---------- words ---------- */
-  // A stop ends a sentence only before a space, and not after an abbreviation or an initial.
-  var SHORT = /^(?:(?:[a-z]\.)+[a-z]?|mr|mrs|ms|dr|prof|st|vs|etc|inc|ltd|corp|co|no|nos|approx|est|fig|sec|art|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)$/i;
+  var ABBREVIATION = /^(?:(?:[a-z]\.)+[a-z]?|mr|mrs|ms|dr|prof|st|vs|etc|inc|ltd|corp|co|no|nos|approx|est|fig|sec|art|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)$/i;
   function firstSentence(text) {
     var s = String(text || "").trim(), stop = /([.!?])["'”’)\]]*\s+(?=\S)/g, m;
     while ((m = stop.exec(s))) {
       var word = s.slice(0, m.index).split(/\s/).pop().replace(/^["'“‘([]+/, "");
-      if (m[1] !== "." || !(SHORT.test(word) || /^[A-Za-z]$/.test(word))) return s.slice(0, m.index + m[0].length).trim();
+      if (m[1] !== "." || !(ABBREVIATION.test(word) || /^[A-Za-z]$/.test(word))) return s.slice(0, m.index + m[0].length).trim();
     }
     return s;
   }
   function str(v) { return typeof v === "string" ? v.trim() : ""; }
   function obj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
-  // The two-way picture needs both road and steps, whole; otherwise null.
   function roadOf(l) {
     var r = obj(l.road), steps = Array.isArray(l.steps) ? l.steps.map(obj) : [], to = Array.isArray(r.to) ? r.to.map(str) : [];
     var ok = str(r.from) && str(r.old) && str(r.now) && to.length >= 1 && to.length <= 3 && to.every(Boolean) &&
@@ -114,7 +105,6 @@
     return { head: str(l.head), why: str(l.why), act: str(l.act), road: roadOf(l) };
   }
   function headline(story) { return lines(story).head || story.headline; }
-  // The step the picture rests on: the next change still ahead, or the last one.
   function restStep(steps, now) {
     var i = steps.findIndex(function (s) { return daysTo(s.date, now) >= 0; });
     return i < 0 ? steps.length - 1 : i;
@@ -134,8 +124,7 @@
   function isId(id) { return /^\d{4}-w\d{2}-[a-z]+-\d+$/.test(id); }
   function hrefOf(story) { return "news-story.html#" + encodeURIComponent(story.id); }
 
-  // 0 when unknown. The shell answers "Week 1" for a browser that has never seen this learner's progress, so that
-  // answer counts only once some day is on record here.
+  // 0 when unknown. With no progress stored, the shell's currentDay() says Week 1, so trust it only once a day is on record.
   function ownWeek(win) {
     var F = win.FDE, me;
     try { me = win.FDE_getIdentity ? win.FDE_getIdentity() : JSON.parse(win.localStorage.getItem("fde_identity") || "null"); } catch (e) { return 0; }

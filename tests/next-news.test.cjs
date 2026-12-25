@@ -138,7 +138,7 @@ test("the picture by date needs a whole road and 2 to 4 whole steps", () => {
 });
 
 /* ---------- front page ---------- */
-test("the front page shows the lead, six dates that open their stories, and six cards", async () => {
+test("AC-NEWS-FRONT the front page shows the lead, six dates that open their stories, and six cards", async () => {
   const page = await front(), { doc } = page;
   assert.deepEqual(storyIds(page, "#nw-lead a"), ["2026-w49-dev-01"]);
   assert.equal(words(doc.querySelector("#nw-span")), "Brief of Nov 23 to 29");
@@ -212,7 +212,7 @@ test("the front page says so when every date has passed or the news is missing",
 });
 
 /* ---------- one story ---------- */
-test("every stored story opens with its facts: sources, dates, lessons, flags and updates", async () => {
+test("AC-NEWS-STORY every stored story opens with its facts: sources, dates, lessons, flags and updates", async () => {
   let linked = 0, unlinked = 0;
   for (const s of ALL) {
     const { doc, requests } = await detail(s.id), text = words(doc.querySelector("main")), has = (t) => assert.ok(text.includes(t.replace(/\s+/g, " ").trim()), s.id + " shows " + t);

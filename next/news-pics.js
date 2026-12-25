@@ -6,7 +6,7 @@
      swap  [old, new]                          send   [from, what, to]
      steps [2 to 4 words]                      path   the same, numbered
      route [[from, to], [from, to]]            bars   [[label, number, shown, open], [...]] (open: the bar has no end yet)
-     word  [big, small]                        date   [month, day, note]
+     word  [big] or [big, small]               date   [month, day, note]
    A kind that isn't here, words of the wrong shape, or words too long to read fall back to the plain picture. */
 (function (root) {
   "use strict";
@@ -19,7 +19,6 @@
       return lines;
     }, []);
   }
-  // The biggest size at which the words fit the box, then the fewest lines.
   function fit(s, w, h, max) {
     var best = null;
     for (var n = 1; n <= s.length; n++) {
@@ -29,7 +28,7 @@
     }
     return best;
   }
-  // A pen writes words into boxes centred on x, y and remembers its smallest size.
+  // write: x, y is the box's centre; with anchor "start", x is its left edge.
   function pen() {
     var p = { least: Infinity };
     p.write = function (s, x, y, w, h, max, cls, anchor) {
@@ -121,12 +120,12 @@
   }
 
   /* ---------- the two-way picture ---------- */
-  // Something reaches its goal by an old way and a new way; the step decides whether the old one is shut.
+  // gateAt is how far along the old way its gate sits, so the dots stop there: move it with gate.
   var WIDE = { cls: "is-wide", w: 900, h: 350, old: "M196 175C270 175 250 84 330 84H580C660 84 640 175 706 175", now: "M196 175C270 175 250 266 330 266H580C660 266 640 175 706 175",
-    from: [20, 125, 176, 100], pill: [260, 56, 22], oldAt: [455, 84], nowAt: [455, 266], gate: [312, 84], r: 22, shut: [312, 42, 220, 24, 19], tag: [455, 322, 320, 28, 20],
+    from: [20, 125, 176, 100], pill: [260, 56, 22], oldAt: [455, 84], nowAt: [455, 266], gate: [312, 84], gateAt: 0.17, r: 22, shut: [312, 42, 220, 24, 19], tag: [455, 322, 320, 28, 20],
     to: function (j, n) { return [708, 175 - n * 46 + j * 92 + 5, 172, 82]; }, group: function (n) { return [698, 175 - n * 46 - 7, 192, n * 92 + 14]; } };
   var TALL = { cls: "is-tall", w: 340, h: 430, old: "M170 92C170 130 80 120 80 160V275C80 320 170 310 170 344", now: "M170 92C170 130 260 120 260 160V275C260 320 170 310 170 344",
-    from: [95, 28, 150, 66], pill: [124, 72, 18], oldAt: [80, 222], nowAt: [260, 222], gate: [80, 150], r: 17, shut: [68, 113, 132, 34, 14], tag: [260, 288, 130, 40, 15],
+    from: [95, 28, 150, 66], pill: [124, 72, 18], oldAt: [80, 222], nowAt: [260, 222], gate: [80, 150], gateAt: 0.17, r: 17, shut: [68, 113, 132, 34, 14], tag: [260, 288, 130, 40, 15],
     to: function (j, n) { return [170 - n * 54 + j * 108 + 3, 346, 102, 54]; }, group: function (n) { return [170 - n * 54 - 5, 336, n * 108 + 10, 74]; } };
   function rect(cls, r, round) { return '<rect class="' + cls + '" x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '" rx="' + round + '"/>'; }
   function drawRoad(g, road, step) {
@@ -139,7 +138,7 @@
     }
     return '<svg class="nr ' + g.cls + '" viewBox="0 0 ' + g.w + " " + g.h + '" role="img" aria-label="' + esc(s.say) + '">' +
       '<path class="nr-road' + (s.shut ? " is-shut" : "") + '" d="' + g.old + '"/><path class="nr-road is-new" d="' + g.now + '"/>' +
-      '<path class="nr-lane" data-lane="old" d="' + g.old + '"/><path class="nr-lane" data-lane="new" d="' + g.now + '"/><g class="nr-dots"></g>' +
+      '<path class="nr-lane" data-gate="' + g.gateAt + '" d="' + g.old + '"/><path class="nr-lane" d="' + g.now + '"/><g class="nr-dots"></g>' +
       (n > 1 ? rect("nr-group", g.group(n), 12) : "") + place(g.from, road.from, 24) + road.to.map(function (t, j) { return place(g.to(j, n), t, 22); }).join("") +
       pill(g.oldAt, road.old, "nr-box", s.shut ? "np-old nr-cut" : "np-ink") + pill(g.nowAt, road.now, "nr-box is-new", "nr-on") +
       (s.shut ? '<g transform="translate(' + g.gate + ')"><circle class="nr-stop" r="' + g.r + '"/><path class="nr-x" d="M-7-7L7 7M7-7L-7 7"/></g>' +

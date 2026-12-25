@@ -11,8 +11,8 @@
   var BUILT = {};
   (window.PAGES || []).forEach(function (p) { BUILT[p.file] = true; });
 
-  // Ask reads its page's context once, when it loads, so another story is a fresh page. Any other address change
-  // (the skip link) keeps this story's.
+  // Ask reads the page's context once, on load, so another story needs a reload.
+  // The skip link's #main must not replace this story's id.
   window.addEventListener("hashchange", function () {
     var to = location.hash.slice(1);
     if (to === id) return;
@@ -72,13 +72,12 @@
   function still() { return !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function beat() { return parseFloat(token("--dur-swap")) || 300; }
-  // Dots travel both ways; on a shut road they stop at the gate.
   function traffic(shut) {
     var time = beat() * 5;
     root.querySelectorAll(".ns-pic svg").forEach(function (svg) {
       if (!svg.animate || !svg.getBoundingClientRect().width) return;
       svg.querySelectorAll(".nr-lane").forEach(function (lane, k) {
-        var length = lane.getTotalLength() * (shut && lane.getAttribute("data-lane") === "old" ? 0.17 : 1);
+        var length = lane.getTotalLength() * (shut && +lane.getAttribute("data-gate") || 1);
         for (var j = 0; j < 3; j++) {
           var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"), frames = [];
           for (var i = 0; i <= 24; i++) {

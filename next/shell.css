@@ -79,8 +79,8 @@
   --deck-dim: #a9afb8;
   --deck-mark: #f2782f;             /* its one orange, with --on-deck-mark over it */
   --on-deck-mark: #17191d;
-  --deck-stop: #c22a2a;             /* a closed way, under --deck-ink */
-  --deck-bad: #ff7676;              /* the same in words */
+  --deck-stop: #c22a2a;             /* red as a fill, under --deck-ink */
+  --deck-bad: #ff7676;              /* red as text */
 
   /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
      desk's viewer has the same set as --sx-* in trainer-desk.css. One change for reading: the second bracket green is
