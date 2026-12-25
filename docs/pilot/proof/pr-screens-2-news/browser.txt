@@ -1,0 +1,14 @@
+requests: GET /leads/unread, GET /me/class-link, GET /me/progress
+failed 0 of 251 in 21s
+
+ok   news.html rules
+ok   news.html pics
+ok   news.html reduced
+ok   news.html nojs
+ok   news.html fine
+ok   news-story.html#2026-w49-dev-01 rules
+ok   news-story.html#2026-w49-dev-01 pics
+ok   news-story.html#2026-w49-dev-01 reduced
+ok   news-story.html#2026-w49-dev-01 nojs
+ok   news-story.html#2026-w49-dev-01 fine
+failed 0 of 10
