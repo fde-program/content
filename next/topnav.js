@@ -303,6 +303,10 @@
     document.addEventListener("click", function (e) {
       if (open && !header.contains(e.target)) setOpen(null);
     });
+    // A link to a part of this same page loads nothing, so the menu has to close itself.
+    header.addEventListener("click", function (e) {
+      if (open && e.target.closest && e.target.closest("#tn-client a, #tn-res a, #tn-sheet a")) setOpen(null);
+    });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape" || !open) return;
       var back = open === "sheet" ? menuBtn : triggers[open];
