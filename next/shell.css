@@ -289,7 +289,6 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 }
 .brand-mark { width: 22px; height: 22px; flex: none; }
 .brand-mark rect { fill: var(--accent); }
-/* Join class (class-link.js): the learner's class on Zoom, always beside the logo. No class link, no button. */
 .class-link {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; flex: none;
   border-radius: var(--r-pill); background: var(--surface-2); color: var(--text);
@@ -305,7 +304,7 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
   .class-link { width: 44px; padding: 0; justify-content: center; border-radius: 50%; background: transparent; }
   .class-link .lbl { display: none; }
 }
-@media (max-width: 859px) {  /* the links are on their own row or in the menu, so this button holds the gap */
+@media (max-width: 859px) {
   .topbar .topbar-in.has-class > .brand { margin-right: 0; }
   .class-link { margin-right: auto; }
 }

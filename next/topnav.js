@@ -43,7 +43,6 @@
     if (sub) a.appendChild(el("span", "d", sub));
     return a;
   }
-  // One line per row: an icon, the name, and what is new, in words.
   function row(href, icon, title, kind, note) {
     var a = el("a", "nm-item nm-row");
     a.href = href;
@@ -58,7 +57,7 @@
   function signedIn() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.code); } catch (e) { return false; } }
   function leadOn() { return !!window.FDE_LEAD_PAGE; }
 
-  var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, open = null, state = { chat: 0, email: 0, lead: null, client: null };
+  var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, sheetFrom, open = null, state = { chat: 0, email: 0, lead: null, client: null };
 
   function trigger(key, label) {
     var b = el("button", "nav-trigger");
@@ -92,7 +91,6 @@
     return p;
   }
 
-  // Only once the learner's cohort is known (class-link.js): a guessed date could be wrong in a holiday week.
   function dueNote() {
     var days = window.FDE_COHORT_DAYS, on = window.FDE_COHORT && days && days.due ? days.due(window.FDE_COHORT) : "";
     return on ? "Due " + on : "";
@@ -219,6 +217,14 @@
     panels[key].hidden = false;
     if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
   }
+  // The panels sit after the whole bar in the page, so Tab is sent into the open one and back out to its button.
+  function tabThrough(e) {
+    if (!panels[open]) return;
+    var btn = triggers[open], items = panels[open].querySelectorAll("a, button"), at = document.activeElement;
+    if (!e.shiftKey && at === btn) { e.preventDefault(); items[0].focus(); }
+    else if (e.shiftKey && at === items[0]) { e.preventDefault(); btn.focus(); }
+    else if (!e.shiftKey && at === items[items.length - 1]) { btn.focus(); setOpen(null); }
+  }
   function placeUnder(p, btn) {
     var hb = header.getBoundingClientRect(), bb = btn.getBoundingClientRect();
     var w = p.offsetWidth, max = hb.width - 16 - w;
@@ -235,6 +241,7 @@
   function openSheetAt(sec) {
     if (open === "sheet" && !sec) { setOpen(null); return; }
     setOpen("sheet");
+    sheetFrom = sec ? clientIcon : menuBtn;
     sheet.querySelectorAll("details").forEach(function (d) { d.open = d.getAttribute("data-sec") === sec; });
     if (sec === "client") refresh(false);
     var f = sheet.querySelector(sec ? 'details[data-sec="' + sec + '"] summary' : "a, summary");
@@ -303,13 +310,10 @@
     document.addEventListener("click", function (e) {
       if (open && !header.contains(e.target)) setOpen(null);
     });
-    // A link to a part of this same page loads nothing, so the menu has to close itself.
-    header.addEventListener("click", function (e) {
-      if (open && e.target.closest && e.target.closest("#tn-client a, #tn-res a, #tn-sheet a")) setOpen(null);
-    });
     document.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") { tabThrough(e); return; }
       if (e.key !== "Escape" || !open) return;
-      var back = open === "sheet" ? menuBtn : triggers[open];
+      var back = open === "sheet" ? sheetFrom : triggers[open];
       setOpen(null);
       if (back) back.focus();
     });

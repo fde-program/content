@@ -51,6 +51,22 @@ test("one menu is open at a time, and Escape, a second click or a click elsewher
   assert.deepEqual(openMenus(page), []);
 });
 
+test("AC-MENU-1: Tab goes from an open menu's button into its links, back with Shift, and out past the last one", async () => {
+  const page = await open("index.html");
+  const client = button(page, "client");
+  const items = menu(page, "client").querySelectorAll("a");
+  client.focus();
+  client.click();
+  page.press("Tab");
+  assert.equal(page.doc.activeElement, items[0]);
+  page.press("Tab", { shiftKey: true });
+  assert.equal(page.doc.activeElement, client);
+  items[items.length - 1].focus();
+  page.press("Tab");
+  assert.deepEqual(openMenus(page), []);
+  assert.equal(page.doc.activeElement, client, "the browser's own Tab then moves on from the button");
+});
+
 test("signed out, the Client menu works and nothing is fetched, even with an old session left behind", async () => {
   const page = await open("index.html", { stored: { fde_session: "left-over" }, answer: service(UNREAD) });
   assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
@@ -118,6 +134,9 @@ test("on a phone, one button opens every link and the chat button opens the clie
   }
   assert.ok(names(sheet).includes("Trainer desk"));
   page.press("Escape");
+  assert.equal(page.doc.activeElement, page.doc.querySelector(".menu-btn"));
   page.doc.querySelector(".client-icon").click();
   assert.deepEqual([openMenus(page), openSections()], [["sheet"], ["client"]]);
+  page.press("Escape");
+  assert.equal(page.doc.activeElement, page.doc.querySelector(".client-icon"), "focus returns to the button that opened it");
 });

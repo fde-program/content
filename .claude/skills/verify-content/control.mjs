@@ -140,7 +140,6 @@ async function drive() {
               body: JSON.stringify({ ok: true, name: "Synthetic Learner", role: "learner", token: "synthetic-session-token" }) })
           : route.fulfill({ status: 401, contentType: "application/json", body: '{"ok":false}' });
       }
-      // A made-up class link, so a drive can prove the Join class button.
       if (u.pathname === "/me/class-link") return route.fulfill({ status: 200, contentType: "application/json",
         body: JSON.stringify({ ok: true, cohort: "SYNTHETIC", link: { url: "https://example.zoom.us/j/0", cohort: "SYNTHETIC" } }) });
       return route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
@@ -157,7 +156,6 @@ async function drive() {
     steps.push(`goto path="${opt.path}"`,
       `fill label="Access code" value="${SYNTHETIC_CODE}"`,
       `click role=button name="Sign in"`,
-      // The new pages (index.html forwards to them) keep the name in the account menu, behind the avatar button.
       /^(next\/|index\.html)/.test(opt.path) ? `expect role=button name="Your account: Synthetic Learner"` : `expect text="Synthetic Learner"`);
   } else steps.push(`goto path="${opt.path}"`);
   steps.push(...opt.step);

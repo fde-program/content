@@ -152,7 +152,6 @@
       cloud.addEventListener("click", function () { setOpen(false); openCloud(); });
       var mine = el("span", "nm-note"); mine.hidden = true;
       cloud.appendChild(mine);
-      // ai-ring.js passes on the saved pick; cloud-pick.js says when it changes.
       ["fde-cloud-known", "fde-cloud-saved"].forEach(function (type) {
         document.addEventListener(type, function (e) {
           var word = { aws: "AWS", gcp: "Google Cloud" }[e && e.detail && e.detail.cloud] || "";

@@ -406,7 +406,7 @@
   function loadClassLink() {
     if (document.body.getAttribute("data-page") === "trainer" || !document.querySelector("header.topbar .brand")) return;
     ["cohort-days.js", "class-link.js"].forEach(function (file, i) {
-      if (!i && window.FDE_COHORT_DAYS) return;                      // the page already loads the dates
+      if (!i && window.FDE_COHORT_DAYS) return;
       var s = document.createElement("script"); s.src = SHELL_BASE + file; s.async = false; document.body.appendChild(s);
     });
   }

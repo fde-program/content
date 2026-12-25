@@ -17,8 +17,6 @@
     }
     return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
   }
-  // This week's next deadline as "Thu 12/24": tickets until their day is over, then the pull request until its noon,
-  // then "". The same cut-offs as hub.js weekDates().
   function due(cohort, now) {
     var t = now || Date.now(), mon = new Date(t);
     mon.setHours(0, 0, 0, 0);

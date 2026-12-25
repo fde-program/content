@@ -1557,7 +1557,7 @@
       var hs = (root.location.hash || "").slice(1);
       if (hs === "chat" || hs === "email") { S.view = hs; show("workspace"); }
       else show(NAMES[hs] ? hs : store(KEYS.tab) || "workspace");
-      // The same links used from this page change only the hash. show() replaces it without firing this again.
+      // show() calls history.replaceState, which never fires hashchange.
       root.addEventListener("hashchange", function () {
         var to = (root.location.hash || "").slice(1), mail = to === "chat" || to === "email";
         if (!mail && !NAMES[to]) return;
@@ -1610,7 +1610,6 @@
     D.documentElement.classList.add("cl-qc");
     ["#cl-t-work", "#cl-starter-open", "#cl-bell", "#cl-p-work"].forEach(function (sel) { var n = $(sel); if (n) n.hidden = true; });
     $$(".cl-digq, .cl-st").forEach(function (n) { n.hidden = true; });
-    // The menu's "How their system works" links to #architecture; anything else opens the briefs.
     Bar.show(root.location && root.location.hash === "#architecture" ? "architecture" : "requirements");
   }
 

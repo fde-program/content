@@ -90,7 +90,7 @@
     var days = wk.days.map(function (_, i) { return dayRow(wk, i, nd, isOpen); }).join("");
     return '<section class="wk-sec" id="week-' + wk.w + '" role="tabpanel" aria-labelledby="tab-w' + wk.w + '" data-w="' + wk.w + '"' + pcStyle(wk) + ">" +
       // Dec 9 review of PR 202 (Charles): no "Week N of 10, phase, N of 5 done" line under the title (the tab strip
-      // already shows the week, phase and ticks). Join class is in the top bar (class-link.js).
+      // already shows the week, phase and ticks).
       '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2></div>" +
       '<div class="wk-acts"><button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div></div>' +
       '<div class="wk-body">' +

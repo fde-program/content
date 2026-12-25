@@ -77,12 +77,12 @@
 @media (hover: hover) and (pointer: fine) { .av-btn:hover .av-pic { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--hairline); } }
 .av-menu {
   position: absolute; top: calc(100% + 4px); right: 0; z-index: 46; width: 320px; max-width: calc(100vw - 32px);
-  display: grid; gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
   background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: var(--shadow-float);
 }
 .av-menu[hidden] { display: none; }
-@media (max-width: 639px) { .av-menu { right: -44px; } }  /* past the menu button, so it stays on the screen */
+@media (max-width: 639px) { .av-menu { right: -44px; } }
 .av-menu .nm-who { padding: 4px 10px 12px; }
 .av-menu .av-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-menu .nm-who > div { min-width: 0; }

@@ -41,8 +41,7 @@
     catch (e) { return undefined; }
   }
   function keep(ai, cloud) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "" })); } catch (e) { /* private mode */ } }
-  // The same answer holds the learner's saved cloud; learner.js shows it beside "Your cloud".
-  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) { /* old browser */ } }
+  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) {} }
   function cachedCloud() { try { return (JSON.parse(root.sessionStorage.getItem(KEY) || "null") || {}).cloud || ""; } catch (e) { return ""; } }
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
@@ -103,7 +102,6 @@
     refresh(false);
     // The Your progress page loads the same route; take its answer instead of asking again.
     D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud); tellCloud(e.detail.cloud); apply(e.detail.ai || null); } });
-    // A new pick: drop the kept answer, so the next page asks again.
     D.addEventListener("fde-cloud-saved", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } });
   }
 
