@@ -1,0 +1,142 @@
+Clean copy of the tree committed as ecced5be
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 59.407s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-KEY-STATES a working key: until when, today's spend, the old keys beside it and the .env lines under both (32.581292ms)
+✔ AC-KEY-STATES every state has at most one solid button, and only a usable key shows the .env lines (26.432708ms)
+✔ AC-KEY-STATES signed out, switched off, refused and ended each say so (24.885208ms)
+✔ AC-KEY-STATES with no key working, old keys still show beside the card, and the reason box says who reads it (10.385708ms)
+✔ AC-KEY-STATES once the trainer has the note the key still works, so the lines, the example code and Your keys show (5.665625ms)
+✔ AC-KEY-ONCE pressing twice while the first is on its way makes one key and replaces one key (8.262792ms)
+✔ AC-KEY-ONCE a key shows until it is copied, then never again (32.283416ms)
+✔ AC-KEY-ONCE closing the window before copying takes the key out of the page, and so does one that arrives after (21.312291ms)
+✔ AC-KEY-ONCE a copy that finishes late, or an older list, never replaces what came after it (7.927458ms)
+✔ AC-KEY-ONCE a double press on a replacement with no reason, and on End, is sent once (11.068666ms)
+✔ AC-KEY-ONCE a blocked clipboard says so and leaves the key to select (4.873041ms)
+✔ AC-KEY-ONCE an older status answer never wipes a key that was just made (9.461875ms)
+✔ AC-KEY-KEEP a press that may have worked never reads as nothing happened, says only what is known, and is never sent again on its own (239.853916ms)
+✔ AC-KEY-KEEP focus isn't pulled back from someone who has moved on while it was sending (7.814417ms)
+✔ AC-KEY-KEEP a read that began before the answer was lost doesn't clear the warning (12.166625ms)
+✔ AC-KEY-KEEP a new key ends the doubt about an earlier press (5.40175ms)
+✔ AC-KEY-KEEP going back after an unsure answer reads the keys again and shows what is there (376.833292ms)
+✔ AC-KEY-KEEP going back with nothing sent, or after a clear no, asks for nothing about the key (12.287917ms)
+✔ AC-KEY-KEEP a clear no after a lost answer doesn't make the lost one safe (5.401833ms)
+✔ AC-KEY-KEEP told a key already works, the page reads the keys again and shows it (8.095416ms)
+✔ AC-KEY-KEEP each flow asks the service what it always asked, and keeps nothing in the browser (50.027583ms)
+✔ AC-MKW-1 the dialog is the wide window: the key beside Your keys, the .env card under both, no kicker (18.045959ms)
+✔ AC-MK-1 the Model key page opens with the shared work-page title, and the Back button has no drawn arrow (3.163292ms)
+✔ AC-MKW-2 See example code swaps the same window to four examples and back, without reloading the key (76.172916ms)
+✔ AC-MKW-3 the examples are short, read the .env lines only, and reach Nova through the gateway's Bedrock address (16.141917ms)
+✔ AC-MKW-4 Copy lines copies the .env lines, which hold only the placeholder (30.330875ms)
+✔ AC-MKW-6 the examples that call the messages address set max_tokens inside the gateway's limit (0.879041ms)
+✔ AC-MKW-5 on the Model key page, See example code opens the window on the examples (36.004125ms)
+✔ AC-MKPHONE-1 the page's cards may shrink to a phone and the .env lines wrap, in the window and on the page (0.641209ms)
+✔ AC-SIGNIN-LOOK one solid button, the other way in under it, then the privacy notice (22.881958ms)
+✔ AC-SIGNIN-LOOK the picture of Home is a small background, light and dark, that a phone is never asked to fetch (10.380417ms)
+✔ AC-SIGNIN-STATES email switched off, or no answer, leaves the access code (12.278333ms)
+✔ AC-SIGNIN-STATES a late answer never swaps a card someone has started on (37.575917ms)
+✔ AC-SIGNIN-STATES a late answer leaves a sign-in that is on its way alone (4.857083ms)
+✔ AC-SIGNIN-STATES the second button's kept place goes when email sign-in can't load, or an older copy of it does (7.784875ms)
+✔ AC-SIGNIN-STATES a slow email send changes nothing once the person has gone to their access code (27.065833ms)
+✔ AC-SIGNIN-STATES a slow second try on a dead invite changes nothing once the person has gone to their email (9.296875ms)
+✔ AC-SIGNIN-STATES Enter sends from every field, once, and the button is off until the answer (43.867958ms)
+✔ AC-SIGNIN-STATES Tab stays in every card, whatever loads behind it later (106.737792ms)
+✔ AC-SIGNIN-LOOK the emailed-link and invite cards wear each page's own look, and every card can be seen (128.484667ms)
+✔ AC-SIGNIN-STATES each refusal says what happened and keeps what was typed (22.21325ms)
+✔ AC-SIGNIN-STATES a login the service turns away reads as it did, and every role signs in the same way (23.560416ms)
+✔ AC-SIGNIN-STATES the code step names the address as plain text, keeps it nowhere else, and drops it with the card (53.630708ms)
+✔ AC-SIGNIN-STATES the code step fills on a phone, and takes a code pasted with its gap (10.357208ms)
+✔ AC-SIGNIN-STATES a dead link offers a new email, and a dead invite offers the email way in (10.282917ms)
+✔ AC-SIGNIN-KEEP each way in sends what it always sent, and leaves what it always left (11.994416ms)
+✔ AC-SIGNIN-KEEP a link does nothing until the press, and its token is out of the address bar, off the page and out of the console (8.636375ms)
+✔ AC-SIGNIN-KEEP the older pages keep their card: access code first, the same words (10.505917ms)
+✔ AC-SIGNINCSS-1: each next page that loads auth.js loads learner.css (22.845666ms)
+✔ AC-SIGNINCSS-2: the client lead's signed-out text promises nothing the sign-in card blocks (0.78025ms)
+ℹ tests 1375
+ℹ pass 1374
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+CALLS: 204 flows, before against after, every differing line
+--- before
++++ after
+@@ -655 +654,0 @@
+-  POST /auth/login {"code":"EXAMPLE-CODE"}
+@@ -660 +658,0 @@
+-  POST /auth/email/start {"email":"avery@example.com"}
+@@ -666 +663,0 @@
+-  POST /auth/email/verify {"email":"avery@example.com","code":"482913"}
+@@ -675 +671,0 @@
+-  POST /auth/login {"code":"EXAMPLE-CODE"}
+@@ -680 +675,0 @@
+-  POST /auth/email/start {"email":"avery@example.com"}
+@@ -686 +680,0 @@
+-  POST /auth/email/verify {"email":"avery@example.com","code":"482913"}
+@@ -694,0 +689,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -707,0 +704,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -733,0 +732,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -747,3 +747,6 @@
+-  GET /gateway/keys [signed]
+-  GET /leads/unread [signed]
+-  GET /me/class-link [signed]
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
++  GET /gateway/keys [signed]
++  GET /leads/unread [signed]
++  GET /me/class-link [signed]
++  GET /me/progress [signed]
+@@ -759,0 +763,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -1447 +1451,0 @@
+-  POST /auth/login {"code":"EXAMPLE-CODE"}
+@@ -1452 +1455,0 @@
+-  POST /auth/email/start {"email":"avery@example.com"}
+@@ -1458 +1460,0 @@
+-  POST /auth/email/verify {"email":"avery@example.com","code":"482913"}
+@@ -1467 +1468,0 @@
+-  POST /auth/login {"code":"EXAMPLE-CODE"}
+@@ -1472 +1472,0 @@
+-  POST /auth/email/start {"email":"avery@example.com"}
+@@ -1478 +1477,0 @@
+-  POST /auth/email/verify {"email":"avery@example.com","code":"482913"}
+@@ -1486,0 +1486,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -1499,0 +1501,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -1525,0 +1529,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+@@ -1539,3 +1544,6 @@
+-  GET /gateway/keys [signed]
+-  GET /leads/unread [signed]
+-  GET /me/class-link [signed]
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
++  GET /gateway/keys [signed]
++  GET /leads/unread [signed]
++  GET /me/class-link [signed]
++  GET /me/progress [signed]
+@@ -1551,0 +1560,2 @@
++  GET /gateway/key [signed]
++  GET /gateway/keys [signed]
+
+STORE: 204 flows, before against after, every differing line
+no difference

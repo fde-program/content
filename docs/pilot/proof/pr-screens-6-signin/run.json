@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52058/next/model-key.html?batch=2567",
+  "rev": "ecced5be",
+  "path": "next/model-key.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/model-key.html\"",
+      "url": "http://127.0.0.1:52058/next/model-key.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "expect css=.lc-input",
+      "seen": "",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-sign-in",
+      "file": "docs/pilot/proof/pr-screens-6-signin/01-sign-in.png",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "press key=Enter",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-signed-in",
+      "file": "docs/pilot/proof/pr-screens-6-signin/02-signed-in.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "GET /gateway/key",
+      "GET /gateway/keys",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-6-signin"
+}
