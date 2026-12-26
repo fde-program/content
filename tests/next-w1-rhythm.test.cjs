@@ -69,8 +69,8 @@ test("AC-W1RHY-4: Week 1 names Dana as the only contact; stakeholders review tic
 test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, and the rhythm's check is Tuesday", () => {
   const html = read("next/client-lead.html");
   assert.doesNotMatch(html, /Mid-week check-in/);
-  assert.equal((html.match(/Tickets to your lead by email/g) || []).length, 1, "Week 1 sends tickets to the lead");
-  assert.ok((html.match(/Tickets to your stakeholders by email/g) || []).length >= 9, "Weeks 2-10 send tickets to stakeholders");
+  assert.equal((html.match(/<li data-step="check"><span class="cl-dates-d num">Tuesday<\/span><span><b>Email your user stories and tickets to your lead</g) || []).length, 1, "Week 1 sends tickets to the lead");
+  assert.ok((html.match(/<li data-step="check"><span class="cl-dates-d num">Tuesday<\/span><span><b>Email your tickets to your stakeholders</g) || []).length === 9, "Weeks 2-10 send tickets to stakeholders");
   const js = read("next/client-lead.js");
   const box = {};
   vm.runInNewContext(fs.readFileSync(path.join(root, "next/client-lead.js"), "utf8"), box);

@@ -39,7 +39,7 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap">
-    <div id="tr-app" tabindex="-1"><div class="page-head is-work"><div><h1>Trainer desk</h1></div></div></div>
+    <div id="tr-app" tabindex="-1"><h1 class="vh">Trainer desk</h1></div>
     <noscript>
       <section class="tr-denied" role="status" aria-labelledby="trainer-js-title">
         <h2 id="trainer-js-title">JavaScript is required for the private trainer dashboard</h2>
@@ -66,6 +66,7 @@
 <script src="model-key.js"></script>
 <script src="code-colors.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
+<script src="cohort-days.js"></script>
 <script src="day-part-core.js"></script>
 <script src="day-parts.js"></script>
 <script src="../assets/js/trainer-desk.js"></script>
@@ -125,37 +126,58 @@
       '</div></div>';
   }
 
+  // Words go with every mark, so none is read by shape or color alone.
+  const MARKS = {
+    done: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.8-5.2"/>',
+    wait: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.2"/><path d="M12 7.8V12l2.6 1.8"/>',
+    back: '<path d="M9 5 4.5 9.5 9 14"/><path d="M4.5 9.5h9a5 5 0 0 1 0 10H11"/>',
+    none: '<path d="M7 12h10"/>'
+  };
+  function mark(k) { return '<svg class="dk-mk" data-m="' + k + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + MARKS[k] + '</svg>'; }
+  function waitRows() { return ('<tr>' + '<td><span class="bone" data-n="s"></span></td>'.repeat(7) + '</tr>').repeat(8); }
+
   function renderApp() {
     app.innerHTML =
       '<div class="tr-app">' +
-        '<section class="tr-desk" id="tr-desk" aria-labelledby="dk-title"><div class="page-head is-work"><div><h1 id="dk-title">Trainer desk</h1></div></div><p class="tr-msg">Loading the pace map…</p></section>' +
+        '<h1 class="vh" id="dk-title">Trainer desk</h1>' +
+        '<p class="vh" id="dk-said" role="status"></p>' +
+        '<div class="dk-bar">' +
         '<div class="tabrow tr-tabs" role="tablist" aria-label="Trainer dashboard sections">' +
           '<button class="tr-tab on" id="tab-reports" role="tab" aria-selected="true" aria-controls="panel-reports" data-tab="reports" tabindex="0" type="button">Roster</button>' +
-          '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
-          '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">AI</button>' +
+          '<button class="tr-tab" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-tab="ai" tabindex="-1" type="button">Usage</button>' +
           '<button class="tr-tab" id="tab-facts" role="tab" aria-selected="false" aria-controls="panel-facts" data-tab="facts" tabindex="-1" type="button">Working assumptions <span class="num tab-n" id="tab-facts-n"></span></button>' +
+          '<button class="tr-tab" id="tab-logins" role="tab" aria-selected="false" aria-controls="panel-logins" data-tab="logins" tabindex="-1" type="button">Logins</button>' +
           '<button class="tr-tab" id="tab-admin" role="tab" aria-selected="false" aria-controls="panel-admin" data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin</button>' +
+        '</div>' +
+        '<div class="dk-tools" id="dk-tools"></div>' +
         '</div>' +
         // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
         // (fde-program/site-redesign-d). The cards the mockup has no page for follow the drafts approved on Dec 7,
         // d/trainer-additions.html (sections 1-8) and d/learner-panel-draft.html; each one names its section below.
         // ----- Roster panel (mockup sec-roster) -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
-          // Filter section (roster-cleanup draft 4, Dec 9: "could we add a like filter section?"), built from the
-          // mockup's .fl selects. The header's cohort picker still picks the cohort (trainer-additions.html section 8).
+          '<div class="dk-head"><div class="dk-week-row" id="dk-week"></div><div class="dk-flt">' +
+          '<button type="button" class="btn" id="ov-clear" hidden>Clear</button>' +
+          '<button type="button" class="btn" id="ov-flt" aria-expanded="false" aria-controls="ov-pop">Filter</button>' +
+          '<div class="dk-pop" id="ov-pop" hidden>' +
           '<div class="filt" role="search" aria-label="Filter the roster">' +
             '<label class="fl">Pace<select id="ovf-pace"><option value="all">Any pace</option><option value="on">On pace or ahead</option><option value="behind">Behind or inactive</option><option value="stuck">Inactive 2+ days</option></select></label>' +
             '<label class="fl">Last active<select id="ovf-act"><option value="any">Any time</option><option value="quiet">Not in the last 60 days</option></select></label>' +
             '<label class="fl">AI interview<select id="ovf-iv"><option value="any">Any</option><option value="due">Not done this week</option></select></label>' +
             '<label class="fl">Tickets<select id="ovf-work"><option value="any">Any</option><option value="back">A ticket sent back</option><option value="none">No tickets yet</option></select></label>' +
             '<label class="chk"><input type="checkbox" id="ovf-hid"> Show hidden learners</label>' +
-            '<span class="filt-n" id="ov-count" role="status"></span>' +
-          '</div>' +
+          '</div></div></div></div>' +
+          '<section class="tr-desk" id="tr-desk" aria-labelledby="dk-title"></section>' +
+          '<div id="ov-part" role="group" aria-label="Learners" tabindex="-1">' +
+          '<div class="dk-key"><span class="filt-n" id="ov-count" role="status"></span>' +
+            '<span class="dk-key-m">' + mark("done") + 'Done</span><span class="dk-key-m">' + mark("wait") + 'Waiting</span><span class="dk-key-m">' + mark("back") + 'Sent back</span>' +
+            '<span class="dk-key-m">' + mark("none") + 'Nothing yet</span><span class="dk-key-m"><b>+2</b>Lessons opened ahead</span></div>' +
           '<div class="tbl-wrap">' +
-            '<table class="rt" id="ov-tbl" style="display:none"><thead><tr>' +
-              '<th scope="col">Learner</th><th scope="col" id="ov-sec-h">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview, this week</th><th scope="col" id="ov-tk-h">Tickets, this week</th><th scope="col">Pull request</th>' +
-            '</tr></thead><tbody id="ov-body"></tbody></table>' +
-            '<p id="ov-msg" class="empty">Loading…</p>' +
+            '<table class="rt" id="ov-tbl"><thead><tr>' +
+              '<th scope="col">Learner</th><th scope="col" id="ov-sec-h">This section</th><th scope="col">Pace</th><th scope="col">Last active</th><th scope="col" id="ov-iv-h">AI interview<span class="vh">, this week</span></th><th scope="col" id="ov-tk-h">Tickets<span class="vh">, this week</span></th><th scope="col">Pull request</th>' +
+            '</tr></thead><tbody id="ov-body">' + waitRows() + '</tbody></table>' +
+            '<p id="ov-msg" class="empty" hidden></p>' +
+          '</div>' +
           '</div>' +
           '<p class="privacy">Hidden learners keep their login and all their work. Only the desk stops listing them.</p>' +
           // AI use today moved to the AI tab (desk-ai-tab draft, approved Dec 15). The weekly report is in the learner
@@ -180,7 +202,7 @@
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
           // Logins cleanup (roster-cleanup draft 4, Dec 9: "it should just be a table ... new code, email for sign in, new cohort"):
           // a filter section and four buttons; Add a login, Invite by email, Revoked and Cohorts open as pop-ups.
-          // The table follows the header's cohort; trainer logins always show.
+          // The table follows the bar's cohort; trainer logins always show.
           '<div class="rtools">' +
           '<div class="filt" role="search" aria-label="Filter logins">' +
             '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC, view only</option><option value="trainer">Trainer</option></select></label>' +
@@ -304,6 +326,7 @@
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
     document.getElementById("ovf-hid").addEventListener("change", e => { OV_FILTER.hid = e.currentTarget.checked; renderOverview(); });
+    bindFilter();
     [["lgf-role", "role"], ["lgf-act", "act"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { LG_FILTER[k] = e.currentTarget.value; renderLogins(); }));
     document.getElementById("lgf-hid").addEventListener("change", e => { LG_FILTER.hid = e.currentTarget.checked; renderLogins(); });
@@ -329,11 +352,13 @@
   // ---- trainer desk (assets/js/trainer-desk.js): board with Needs you marks, learner dialog ----
   let OV_TODAY = "";
   let OV_LOAD = "loading"; // the roster read: loading, ready or error
+  let OV_WHY = "";
+  let NO_COHORTS = false;  // the cohorts read failed and there are none to show
   function showTab(name, target) {
     const tab = document.getElementById("tab-" + name);
     if (tab) window.FDETrainerUI.activateTab(app, tab, false);
     const el = target && document.getElementById(target);
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "start" });
   }
   function deskCohort() { return window.FDETrainerDesk && window.FDETrainerDesk.cohort ? window.FDETrainerDesk.cohort() : "__all"; }
   async function deskApi(path, opts) {
@@ -346,18 +371,27 @@
     if (!el || !window.FDETrainerDesk) { if (el) el.remove(); return; }
     window.FDETrainerDesk.mount(el, {
       api: deskApi,
+      tools: document.getElementById("dk-tools"),
+      week: document.getElementById("dk-week"),
+      again: async function () {
+        if (OV_LOAD === "loading") return;
+        ovWaits();
+        if (!COHORTS.length) await loadCohorts();
+        loadOverview();
+      },
       reloadCohorts: loadCohorts,
       reloadLearners: loadOverview,
-      // The board's "still owe this week's mock interview" link: the roster already follows the header's cohort.
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
         renderOverview();
-        showTab("reports", "tab-reports");
+        showTab("reports", "ov-part");
+        document.getElementById("ov-part").focus({ preventScroll: true });
       },
-      // The header's cohort picker drives the roster and the AI use card too (trainer-additions.html section 8).
+      // The bar's cohort picker drives the roster and the AI use card too (trainer-additions.html section 8).
       // Only the picked cohort is loaded, so a new pick loads that cohort. After "All cohorts" everyone is here already.
       onCohort: function () {
         if (OV_SCOPE === "__all") renderOverview(); else loadOverview();
+        if (OV_SCOPE === "__all") loadFinals(deskCohort(), OV_SEQ);
         renderLogins();
         if (window.FDETrainerAI) window.FDETrainerAI.renderRoster();
         if (window.FDETrainerDayUse) window.FDETrainerDayUse.onCohort();
@@ -374,17 +408,19 @@
     });
   }
   function deskUpdate() {
-    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY, load: OV_LOAD });
+    if (window.FDETrainerDesk && document.getElementById("tr-desk")) window.FDETrainerDesk.update({ learners: OV_LEARNERS, cohorts: COHORTS, counts: OV_COUNTS, today: OV_TODAY, load: OV_LOAD, why: OV_WHY, noCohorts: NO_COHORTS });
     if (window.FDETrainerDayUse) window.FDETrainerDayUse.render();
   }
 
   // ---- cohorts ----
   async function loadCohorts() {
+    let ok = false;
     try {
       const r = await fetch(RUN + "/trainer/cohorts", { headers: authHeaders() });
       const data = await r.json();
-      if (r.ok && data && data.ok && Array.isArray(data.cohorts)) COHORTS = data.cohorts;
+      if (r.ok && data && data.ok && Array.isArray(data.cohorts)) { COHORTS = data.cohorts; ok = true; }
     } catch (e) { /* keep whatever we had — don't clobber optimistic state on a blip */ }
+    NO_COHORTS = !ok && !COHORTS.length;
     syncCohortUI();
   }
 
@@ -406,7 +442,7 @@
   }
 
   // Cohorts card (trainer-additions.html section 3): each cohort with its learner count, its first class day and
-  // whether its Zoom link is set; then UAT. Dates and Zoom are set in the header's "Dates, holidays and Zoom".
+  // whether its Zoom link is set; then UAT. Dates and Zoom are set in the bar's "Configure cohort".
   function shortDate(iso) {
     const p = String(iso || "").split("-");
     return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
@@ -475,19 +511,28 @@
     document.getElementById("bk-start").focus({ preventScroll: true });
   }
 
+  function ovWaits() {
+    OV_LOAD = "loading"; OV_WHY = "";
+    if (window.FDETrainerDesk) window.FDETrainerDesk.redraw("loading");
+    // Rows already here stay up during a reload.
+    if (!OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort())) {
+      document.getElementById("ov-part").hidden = false;
+      ovSays("");
+      document.getElementById("ov-body").innerHTML = waitRows();
+      document.getElementById("ov-count").textContent = "";
+    }
+  }
   async function loadOverview() {
-    const msg = document.getElementById("ov-msg");
-    const tbl = document.getElementById("ov-tbl");
-    msg.style.display = ""; msg.textContent = "Loading…"; tbl.style.display = "none";
-    OV_LOAD = "loading";
+    ovWaits();
     // The desk's cohort (newest started one by default): the Worker reads only those learners.
     const want = deskCohort(), seq = ++OV_SEQ;
     try {
       const r = await fetch(RUN + "/trainer/overview" + (want && want !== "__all" ? "?cohort=" + encodeURIComponent(want) : ""), { headers: authHeaders() });
       const data = await r.json();
       if (seq !== OV_SEQ) return;
-      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster could not be loaded. Your curriculum links still work; reload the page to try again."; ovFailed(); return; }
+      if (!(r.ok && data && data.ok)) { ovFailed(r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster service answered with an error. Nothing was changed."); return; }
       OV_LOAD = "ready";
+      document.getElementById("ov-part").hidden = false;
       OV_LEARNERS = data.learners || [];
       OV_SCOPE = data.cohort || "__all"; // an older Worker ignores ?cohort= and sends everyone
       OV_COUNTS = data.counts && typeof data.counts === "object" ? data.counts : null;
@@ -495,21 +540,26 @@
       deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
       renderLogins();     // Last active in the logins table comes from these rows
-      loadFinals(want, seq);
+      loadFinals(deskCohort(), seq); // "All cohorts" may have turned out to be one
       renderCohortList(); // learner counts per cohort
       mountAiCard();
       mountDayUseCard();
       mountFacts();
     } catch (e) {
       if (seq !== OV_SEQ) return;
-      msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
-      ovFailed();
+      ovFailed("Check your connection and try again.");
     }
   }
-  // The board and the day card say the read failed, not "no learners" or "Loading…".
-  function ovFailed() {
-    OV_LOAD = "error";
+  function ovSays(words) {
+    const msg = document.getElementById("ov-msg");
+    msg.textContent = words; msg.hidden = !words;
+    document.getElementById("ov-tbl").hidden = !!words;
+  }
+  // The table hides on an error unless it already has rows.
+  function ovFailed(why) {
+    OV_LOAD = "error"; OV_WHY = why;
     deskUpdate();
+    document.getElementById("ov-part").hidden = !OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort());
     if (!DU_MOUNTED) { const p = document.querySelector("#du-card .muted"); if (p) p.textContent = "This couldn’t be loaded. Reload the page to try again."; }
   }
 
@@ -519,13 +569,14 @@
     const FP = window.FDETrainerFinalPR, D = window.FDETrainerDesk;
     const day = D && D.classDay ? D.classDay() : 0;
     if (!FP || !day || !want || want === "__all") return;
-    FP.load(deskApi, want, Math.ceil(day / 5)).then(ok => { if (ok && seq === OV_SEQ) renderOverview(); });
+    FP.load(deskApi, want, Math.ceil(day / 5)).then(() => { if (seq === OV_SEQ && want === deskCohort()) { renderOverview(); D.redraw(); } });
+    D.redraw(); // the list says it is still checking
     loadTickets(want, Math.ceil(day / 5), seq);
   }
   // Ticket counts for the Client work column: how many tickets the week's approver reviewed, approved and sent back.
   async function loadTickets(cohort, week, seq) {
     const r = await deskApi("/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(week));
-    if (seq !== OV_SEQ || !r.ok || !Array.isArray(r.data.learners)) return;
+    if (seq !== OV_SEQ || cohort !== deskCohort() || !r.ok || !Array.isArray(r.data.learners)) return;
     const next = {};
     r.data.learners.forEach(t => { if (t && t.id) next[t.id] = t; });
     TICKETS = next;
@@ -534,10 +585,12 @@
   function ticketWord(l) {
     const t = TICKETS[l.id];
     // Draft 4 roster (roster-cleanup Main.dc.html:138, :355): its own "Tickets, week N" column, in the draft's words.
-    if (!t) return '<span class="muted">—</span>';
-    if (!t.reviewed) return '<span class="muted">No tickets yet</span>';
-    return t.approved + " of " + t.reviewed + " signed off" + (t.sentBack ? ", " + t.sentBack + " sent back" : "");
+    if (!t) return nothing("No count yet");
+    if (!t.reviewed) return nothing("No tickets yet");
+    return mark(t.sentBack ? "back" : t.approved < t.reviewed ? "wait" : "done") + t.approved + " of " + t.reviewed + '<span class="vh"> signed off</span>' + (t.sentBack ? ", " + t.sentBack + " sent back" : "");
   }
+  function nothing(words) { return mark("none") + '<span class="vh">' + words + '</span>'; }
+  function prCell(i) { return (i.pr === "merged" ? mark("done") : i.pr === "open" ? mark("wait") : "") + i.work; }
   // Days since a YYYY-MM-DD date, by the desk's own today (OV_TODAY); null when never active.
   function daysSince(s) {
     if (!s || !OV_TODAY) return null;
@@ -545,10 +598,7 @@
     return isFinite(a) && isFinite(b) ? Math.round((b - a) / 864e5) : null;
   }
   function quiet(lastActive) { const n = daysSince(lastActive); return n == null || n >= 60; }
-  // Renders OV_LEARNERS through the header's cohort (the desk's picker) and the roster chips.
   function renderOverview() {
-    const msg = document.getElementById("ov-msg");
-    const tbl = document.getElementById("ov-tbl");
     const body = document.getElementById("ov-body");
     const count = document.getElementById("ov-count");
     const filter = deskCohort();
@@ -567,7 +617,8 @@
       if (F.pace === "stuck" && k !== "stuck") return false;
       if (F.act === "quiet" && !quiet(l.lastActive)) return false;
       // Mockup "Weekly work missing" (trainer.js:245) counts this week's interview.
-      if (F.iv === "due" && l.weeklyInterviewDone) return false;
+      // Across cohorts it leaves out those that haven't started, as the count over the board does.
+      if (F.iv === "due" && (l.weeklyInterviewDone || (filter === "__all" && !i))) return false;
       const t = TICKETS[l.id];
       if (F.work === "back" && !(t && t.sentBack)) return false;
       if (F.work === "none" && t && t.reviewed) return false;
@@ -576,13 +627,15 @@
       const ka = a.i ? ORDER[a.i.pace.k] : 9, kb = b.i ? ORDER[b.i.pace.k] : 9;
       return ka - kb || (a.l.furthestDay || 0) - (b.l.furthestDay || 0);
     });
-    if (!OV_LEARNERS.length) { msg.style.display = ""; msg.textContent = "No learners yet."; tbl.style.display = "none"; count.textContent = ""; return; }
-    if (!inCohort.length) { msg.style.display = ""; msg.textContent = "No learners in this cohort."; tbl.style.display = "none"; count.textContent = ""; return; }
-    if (!rows.length) { msg.style.display = ""; msg.textContent = "No one matches."; tbl.style.display = "none"; count.textContent = ""; return; }
+    showFilter();
+    if (OV_LOAD === "loading" && !inCohort.length) return; // the waiting rows are up
+    if (!OV_LEARNERS.length) { ovSays("No learners yet."); count.textContent = ""; return; }
+    if (!inCohort.length) { ovSays(OV_LEARNERS.some(l => (filter === "__all" || l.cohort === filter) && HIDDEN.has(l.id)) ? "Every learner here is hidden." : "No learners in this cohort."); count.textContent = ""; return; }
+    if (!rows.length) { ovSays("No one matches."); count.textContent = "Showing 0 of " + inCohort.length; return; }
     const many = filter === "__all";
     body.innerHTML = rows.map(({ l, i }) => {
       // Weekly interview cadence (Feature 1). Practice identities are never nagged.
-      const weekly = l.role === "practice" ? '<span class="muted">—</span>' : (l.weeklyInterviewDone ? '<b>Done</b>' : '<span class="muted">Not yet</span>');
+      const weekly = l.role === "practice" ? '<span class="muted">—</span>' : (l.weeklyInterviewDone ? mark("done") + '<span class="vh">Done</span>' : nothing("Not yet"));
       const na = '<span class="muted">—</span>';
       const under = [many ? l.cohort : "", l.role === "learner" ? "" : l.role, HIDDEN.has(l.id) ? "hidden" : ""].filter(Boolean).join(", ");
       return '<tr><th scope="row"><button type="button" class="linkish rname" data-open="' + esc(l.id) + '">' + esc(l.name) + '</button>' + (under ? '<span class="rco">' + esc(under) + '</span>' : "") + '</th>' +
@@ -591,23 +644,23 @@
         '<td>' + (i ? esc(i.last) : na) + '</td>' +
         '<td>' + weekly + '</td>' +
         '<td>' + (l.role === "practice" ? na : ticketWord(l)) + '</td>' +
-        '<td>' + (i ? i.work : na) + '</td></tr>';
+        '<td>' + (i ? prCell(i) : na) + '</td></tr>';
     }).join("");
     const wk = rows.map(r => r.i && r.i.week).find(Boolean);
     const ivh = document.getElementById("ov-iv-h");
-    if (ivh) ivh.textContent = wk && filter !== "__all" ? "AI interview, week " + wk : "AI interview, this week";
+    if (ivh) ivh.innerHTML = 'AI interview<span class="vh">, ' + (wk && filter !== "__all" ? "week " + wk : "this week") + "</span>";
     const sec = rows.map(r => r.i && r.i.sec).find(Boolean), sech = document.getElementById("ov-sec-h");
     if (sech) sech.textContent = sec && filter !== "__all" ? sec : "This section";
     const tkh = document.getElementById("ov-tk-h");
-    if (tkh) tkh.textContent = wk && filter !== "__all" ? "Tickets, week " + wk : "Tickets, this week";
+    if (tkh) tkh.innerHTML = 'Tickets<span class="vh">, ' + (wk && filter !== "__all" ? "week " + wk : "this week") + "</span>";
     body.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b, null, b.getAttribute("data-tab") || null);
     }));
-    msg.style.display = "none"; tbl.style.display = "table";
+    ovSays("");
     count.textContent = "Showing " + rows.length + " of " + inCohort.length;
   }
   // AI use today (trainer-additions.html section 1): assets/js/trainer-ai-use.js draws it from GET /trainer/burn,
-  // filtered by the header's cohort; a name opens that learner's panel on its AI use tab.
+  // filtered by the bar's cohort; a name opens that learner's panel on its AI use tab.
   let AI_MOUNTED = false;
   function mountAiCard() {
     const el = document.getElementById("ai-card");
@@ -651,7 +704,19 @@
       classDay: () => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay() : 0
     });
   }
-  // The board's "still owe" link sets one filter and clears the others, then the selects show it.
+  function showFilter() {
+    const F = OV_FILTER, n = [F.pace !== "all", F.act !== "any", F.iv !== "any", F.work !== "any", F.hid].filter(Boolean).length;
+    document.getElementById("ov-flt").textContent = n ? "Filter, " + n + " on" : "Filter";
+    document.getElementById("ov-clear").hidden = !n;
+  }
+  function bindFilter() {
+    const btn = document.getElementById("ov-flt"), pop = document.getElementById("ov-pop"), box = btn.parentNode;
+    const open = on => { pop.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); };
+    btn.addEventListener("click", () => open(pop.hidden));
+    box.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { open(false); btn.focus(); } });
+    document.addEventListener("click", e => { if (!pop.hidden && !box.contains(e.target)) open(false); });
+    document.getElementById("ov-clear").addEventListener("click", () => { setOvFilter({}); renderOverview(); btn.focus(); });
+  }
   function setOvFilter(f) {
     OV_FILTER = Object.assign({ pace: "all", act: "any", iv: "any", work: "any", hid: false }, f);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) => {
@@ -776,7 +841,7 @@
     }
   }
 
-  // Logins table (roster-cleanup draft 4): Name, Role, Email, Last active, Access. It follows the header's cohort;
+  // Logins table (roster-cleanup draft 4): Name, Role, Email, Last active, Access. It follows the bar's cohort;
   // trainer logins always show. Last active comes from the roster (/trainer/overview) for learners.
   function renderLogins() {
     const msg = document.getElementById("list-msg");

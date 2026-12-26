@@ -50,6 +50,8 @@ test('summary keeps only well-formed rows and groups them by learner', async () 
   };
   const s = await L.summary(api);
   assert.equal(s.leadsOn, true);
+  assert.equal(s.changesOn, true);
+  assert.equal(s.escalationsOn, true);
   assert.equal(s.bellOn, false);
   assert.equal(s.changes.length, 1);
   assert.equal(L.forLearner(s, A).scope, true);

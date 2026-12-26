@@ -1,4 +1,4 @@
-/* Trainer desk: the "Where everyone is" board (who needs you is marked on the circles) for one cohort, plus the
+/* Trainer desk: the "Where everyone is" board and the "need you" list for one cohort, plus the
    learner detail and holidays dialogs. It reads only what the trainer page
    already loads (/trainer/overview + /trainer/cohorts) and writes only the
    cohort schedule (/trainer/cohort/schedule). Everything that has no service
@@ -19,7 +19,9 @@
     alert: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
-    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    sliders: '<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/>',
+    back: '<path d="M14.5 6 8.5 12l6 6"/>',
+    fwd: '<path d="m9.5 6 6 6-6 6"/>',
     git: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 8.2v7.6M18 11.2c0 3-3 3.8-9.8 5.6"/>',
     scope: '<path d="M4 7h11M4 12h7M4 17h9"/><path d="m15 15 2.5 2.5L21 13"/>',
     flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
@@ -51,7 +53,7 @@
   function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
 
   /* ---- state ---- */
-  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, pending: null, counts: null };
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "" };
   function TL() { return root.FDETrainerLeads || null; }
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
@@ -63,7 +65,7 @@
   /* Hidden learners (roster-cleanup draft 4) leave the pace map and Needs you; their records stay as they are. */
   function isHidden(id) { return !!(S.bridge && S.bridge.hidden && S.bridge.hidden(id)); }
   function cohortLearners() { return S.learners.filter(function (l) { return (S.cohort === ALL || l.cohort === S.cohort) && l.role !== "practice" && !isHidden(l.id); }); }
-  /* One cohort picker (trainer-additions.html section 8): the header select drives the pace map,
+  /* One cohort picker (trainer-additions.html section 8): the bar's select drives the pace map,
      Needs you and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
   var ALL = "__all", UAT = "UAT";
   /* Learners per cohort. The overview can load one cohort only (GET /trainer/overview?cohort=), so its
@@ -76,12 +78,12 @@
   }
   function hasUat() { return (countsOf()[UAT] || 0) > 0 || S.learners.some(function (l) { return l.cohort === UAT && l.role !== "practice"; }); }
   function validCohort(v) { return v === ALL || (v === UAT && hasUat()) || S.cohorts.some(function (c) { return c.slug === v; }); }
-  /* What each pace map and Needs you reads: one group per cohort shown. */
+  /* What each pace map and Needs you reads: one group per cohort shown. hid holds its hidden learners. */
   function groups() {
     var slugs = S.cohort === ALL ? S.cohorts.map(function (c) { return c.slug; }) : [S.cohort];
     return slugs.map(function (slug) {
-      var c = S.cohorts.find(function (x) { return x.slug === slug; }) || null, sch = schedOf(c);
-      return { c: c, sch: sch, t: sch ? todayDay(sch) : 0, ls: S.learners.filter(function (l) { return l.cohort === slug && l.role !== "practice"; }) };
+      var c = S.cohorts.find(function (x) { return x.slug === slug; }) || null, sch = schedOf(c), inIt = S.learners.filter(function (l) { return l.cohort === slug && l.role !== "practice"; });
+      return { c: c, sch: sch, t: sch ? todayDay(sch) : 0, ls: inIt.filter(function (l) { return !isHidden(l.id); }), hid: inIt.filter(function (l) { return isHidden(l.id); }) };
     });
   }
   /* Class days since the learner last finished anything: weekends and holidays don't count. */
@@ -176,15 +178,18 @@
     if (wk < cur) return { s: "missing", w: "Not in" };
     return null; // this week's isn't due until Friday
   }
-  function workCell(l) {
-    var sch = schedFor(l.cohort), cur = sch ? weekOf(todayDay(sch)) : 0;
-    if (!cur || !l || l.role === "practice") return '<span class="muted">—</span>';
-    var FP = root.FDETrainerFinalPR, fp = FP ? FP.cellHTML(l, cur) : null;
-    if (fp) return fp; // the dev-to-main PR, once /trainer/final-prs has answered
+  function prDay(slug) {
+    var mon = parse(S.today);
+    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    return root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(cohortWord(slug) + " " + slug, mon).prDay : "Friday";
+  }
+  function workCell(l, cur) {
+    var FP = root.FDETrainerFinalPR, due = prDay(l.cohort), fp = FP ? FP.cellHTML(l, cur, due) : null;
+    if (fp) return { html: fp, state: FP.weekState(l.id, FP.cellWeek(l, cur), cur).state }; // the dev-to-main PR, once /trainer/final-prs has answered
     var prs = l.weekPrs || {}, wk = prs[cur] ? cur : cur - 1;
-    if (wk < 1) return '<span class="muted">Due Friday</span>';
+    if (wk < 1) return { html: '<span class="muted">Due ' + due + "</span>", state: "" };
     var st = workState(prs, wk, cur);
-    return '<span class="wst" data-s="' + st.s + '">W' + wk + ": " + esc(st.w) + "</span>";
+    return { html: '<span class="wst" data-s="' + st.s + '">W' + wk + ": " + esc(st.w) + "</span>", state: prs[wk] || "" };
   }
   function prMap(prog) {
     var m = {};
@@ -251,7 +256,8 @@
     if (!l || l.role === "practice") return null;
     var sch = schedFor(l.cohort), t = sch ? todayDay(sch) : 0;
     if (!t) return null;
-    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: workCell(l), week: weekOf(t), sec: (function (s) { return s.name + ", " + wks(s); })(sectionOf(weekOf(t))) };
+    var work = workCell(l, weekOf(t));
+    return { pace: pace(l, sch, t), ticks: ticksHTML(l, t), last: lastWord(l.lastActive), work: work.html, pr: work.state, week: weekOf(t), sec: (function (s) { return s.name + ", " + wks(s).replace("–", " to "); })(sectionOf(weekOf(t))) };
   }
 
   /* ---- render ---- */
@@ -277,44 +283,109 @@
     return known.length ? known[0].slug : (S.cohorts[0] ? S.cohorts[0].slug : "");
   }
 
+  /* Draws into bridge.tools, bridge.week and S.el. */
   function render() {
     if (!S.el) return;
     if (!S.cohort || !validCohort(S.cohort)) S.cohort = defaultCohort();
-    var c = cohortRec(), sch = sched(), all = S.cohort === ALL;
-    /* The shared work-page head (next/shell.css .page-head.is-work): the title, today under it, then the cohort and actions.
-       The select gains "All cohorts" (and UAT when someone is in no cohort): trainer-additions.html section 8. */
-    var opt = function (v, w) { return '<option value="' + esc(v) + '"' + (v === S.cohort ? " selected" : "") + ">" + esc(w) + "</option>"; };
-    var head = '<div class="page-head is-work"><div><h1 id="dk-title">Trainer desk</h1><p class="page-sub" id="dk-today">' + esc(fmt(S.today, true)) + "." +
-      (all ? " All cohorts." : S.cohort === UAT ? " UAT logins." : c && sch ? " " + esc(c.label || c.slug) + " is on " + esc(dayName(Math.max(1, todayDay(sch)))) + "." : "") + "</p></div>" +
-      '<div class="dk-tools">' + (S.cohorts.length ? '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' + opt(ALL, "All cohorts") +
-        S.cohorts.map(function (x) { return opt(x.slug, x.label || x.slug); }).join("") + (hasUat() ? opt(UAT, "UAT") : "") + "</select></div>" : "") +
-      // Dates and Announce act on one cohort, so they show once one is picked.
-      (c ? '<button type="button" class="btn btn-quiet" id="dk-sched">' + ic("cal") + "Dates, holidays and Zoom</button>" : "") +
-      (c && TL() ? '<button type="button" class="btn btn-primary" id="dk-banner">' + ic("banner") + "Announce</button>" : "") + "</div></div>";
-    if (all) { S.el.innerHTML = head + allHTML(); bind(); return; }
-    if (S.cohort === UAT) { S.el.innerHTML = head + '<p class="tr-msg">UAT logins aren’t in a cohort, so there’s no pace map.</p>' + undatedHTML(); bind(); return; }
-    if (!c) { S.el.innerHTML = head + '<p class="tr-msg">Add a cohort in Logins to see its pace map.</p>'; bind(); return; }
-    if (!sch) {
-      S.el.innerHTML = head + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
-      bind(); return;
-    }
-    var t = todayDay(sch);
-    // Draft 4 (roster-cleanup Main.dc.html:95) goes from the head straight to "Where everyone is": no section strip.
-    S.el.innerHTML = head + boardHTML(groups()[0], "");
+    // One cohort has no picker, so a remembered "All cohorts" would be a dead end.
+    if (S.cohort === ALL && S.load !== "loading" && S.cohorts.length === 1 && !hasUat()) S.cohort = S.cohorts[0].slug;
+    var v = view(), b = S.bridge || {}, focus = focused();
+    tipHide();
+    if (b.tools) b.tools.innerHTML = v.tools;
+    if (b.week) b.week.innerHTML = v.week;
+    S.el.innerHTML = v.main;
     bind();
+    if (focus) focusBack(focus);
   }
-  // An empty board says why: still loading, couldn't load, or no learners.
-  function noneHTML(words) {
-    return '<p class="tr-msg">' + (S.load === "loading" ? "Loading learners…" : S.load === "error" ? "Learners couldn’t be loaded. Reload the page to try again." : words) + "</p>";
+  function places() { var b = S.bridge || {}; return [b.tools, b.week, S.el].filter(Boolean); }
+  function all(q) { return places().reduce(function (list, p) { return list.concat(Array.from(p.querySelectorAll(q) || [])); }, []); }
+  // A redraw replaces the buttons, so focus is found again.
+  function focused() {
+    var doc = S.el.ownerDocument, a = doc && doc.activeElement;
+    return a && a.closest && a !== S.el && places().some(function (p) { return p.contains(a); }) ? a : null;
   }
-  /* All cohorts: one board per cohort with dates; each marks who needs you on its own circles. */
-  function allHTML() {
-    var gs = groups().filter(function (g) { return g.ls.length; });
-    if (!gs.length) return noneHTML("No learners in your cohorts yet.");
+  function focusBack(old) {
+    var key = ["id", "data-roster", "data-go", "data-open"].find(function (k) { return old.hasAttribute(k); }), inList = !!old.closest(".dk-nd");
+    var on = function (list) { return list.find(function (x) { return !x.hasAttribute("disabled") && x.getAttribute("data-slug") === old.getAttribute("data-slug"); }); };
+    var n = key && on(all("[" + key + "]").filter(function (x) { return x.getAttribute(key) === old.getAttribute(key) && !!x.closest(".dk-nd") === inList; }));
+    (n || on(all(".icon-btn[data-go]")) || desk()).focus({ preventScroll: true });
+  }
+  function desk() { S.el.tabIndex = -1; return S.el; }
+
+  function view() {
+    var c = cohortRec(), sch = sched(), many = S.cohort === ALL;
+    var gs = many ? groups().filter(function (g) { return g.ls.length || g.hid.length; }) : groups();
+    var ls = [].concat.apply([], gs.map(function (g) { return g.ls; }));
+    var wait = S.load === "loading" && !ls.length, fail = S.load === "error" || (S.noCohorts && S.load !== "loading") ? failHTML() : "";
+    var row = function (title) { return '<h2 class="dk-wk-h">' + title + "</h2>"; };
+    var one = gs[0], week = many ? row("All cohorts") : S.cohort === UAT ? row("UAT logins") : one && one.t ? weekHTML(one, "h2") : row(sch ? "Not started" : "No dates yet");
+    if (!S.cohorts.length) week = row(wait ? bone("s") : fail ? "Roster" : "No cohorts yet");
+    if (one && one.sch && !one.t) wait = false; // nothing to wait for before the first class day
+    if (gs.some(function (g) { return g.t; }) || wait) week += countHTML(gs, wait);
+    var main;
+    if (wait) main = topHTML(waitHTML(one), needsWaitHTML());
+    else if (many) main = fail + (S.cohorts.length || ls.length ? (gs.length ? topHTML(allHTML(gs), needsHTML(gs), true) : fail ? "" : noneHTML("No learners in your cohorts yet.")) : fail ? "" : '<p class="tr-msg">Add a cohort in Logins to see its board.</p>');
+    else if (S.cohort === UAT) main = fail + '<p class="tr-msg">UAT logins aren’t in a cohort, so there’s no board.</p>' + undatedHTML();
+    else if (!c) main = fail || '<p class="tr-msg">Add a cohort in Logins to see its board.</p>';
+    else if (!sch) main = fail + '<div class="dk-empty"><p><b>Set this cohort’s start date</b> to see who is on pace. Lesson days skip weekends and any holidays you mark.</p><button type="button" class="btn" id="dk-sched2">Set start date</button></div>' + undatedHTML();
+    else if (!one.t) main = fail + startsHTML(one, "");
+    else if (!ls.length && !one.hid.length) main = fail || boardHTML(one, "", "");
+    else main = fail + topHTML(boardHTML(one, "", ""), needsHTML(gs));
+    return { tools: toolsHTML(c, wait), week: week, main: main };
+  }
+  function bone(n) { return '<span class="bone" data-n="' + n + '"></span>'; }
+  function toolsHTML(c, wait) {
+    var opt = function (v, w) { return '<option value="' + esc(v) + '"' + (v === S.cohort ? " selected" : "") + ">" + esc(w) + "</option>"; };
+    if (!S.cohorts.length) return wait ? bone("s") : "";
+    return (S.cohorts.length === 1 && !hasUat() ? '<b class="dk-co" id="dk-co">' + esc(S.cohorts[0].label || S.cohorts[0].slug) + "</b>" :
+      '<div class="tr-field"><label for="dk-cohort">Cohort</label><select id="dk-cohort">' + opt(ALL, "All cohorts") +
+        S.cohorts.map(function (x) { return opt(x.slug, x.label || x.slug); }).join("") + (hasUat() ? opt(UAT, "UAT") : "") + "</select></div>") +
+      (c ? '<button type="button" class="btn" id="dk-sched">' + ic("sliders") + "Configure cohort</button>" : "") +
+      (c && TL() ? '<button type="button" class="btn" id="dk-banner">' + ic("banner") + "Announce</button>" : "");
+  }
+  function topHTML(board, needs, many) { return '<div class="dk-top' + (many ? " is-many" : "") + '">' + needs + '<div class="dk-boards">' + board + "</div></div>"; }
+  function failHTML() {
+    return '<div class="dk-fail" role="alert"><p><b>The ' + (S.cohorts.length ? "learners" : "cohorts") + ' couldn’t be loaded.</b> ' + esc(S.why || "Check your connection and try again.") + '</p><button type="button" class="btn" data-again>Try again</button></div>';
+  }
+  /* From Day 3 the count opens the table on who still owes one. */
+  function countHTML(gs, wait) {
+    if (wait) return '<p class="dk-sum">' + bone("l") + "</p>";
+    var on = gs.filter(function (g) { return g.t; }), ls = [].concat.apply([], on.map(function (g) { return g.ls; }));
+    if (!ls.length) return "";
+    var done = ls.filter(function (l) { return l.weeklyInterviewDone; }).length, owe = on.some(function (g) { return dIn(g.t) >= 3; }) ? ls.length - done : 0;
+    var back = gs.length === 1 && shownWeek(gs[0]) !== wk(gs[0].t), words = done + " of " + ls.length + " AI interviews done" + (back ? " this week" : "");
+    return '<p class="dk-sum">' + (owe ? '<button type="button" class="dk-link" data-roster="due">' + words + '<span class="vh">, show the ' + owe + " who still owe this week’s AI interview</span></button>" : words) + "</p>";
+  }
+
+  function slugOf(g) { return (g.c && g.c.slug) || ""; }
+  function firstWeek(g) { return Math.min(2, wk(g.t)); } // Weeks 1 and 2 share the first board
+  function shownWeek(g) { var w = wk(g.t), n = S.week[slugOf(g)] || w; return Math.max(firstWeek(g), Math.min(w, n)); }
+  function weekHTML(g, tag, title) {
+    var w = shownWeek(g), slug = esc(slugOf(g));
+    var arrow = function (to, on, icon, word) {
+      return '<button type="button" class="icon-btn" data-go="' + (icon === "back" ? "-1" : "1") + '" data-to="' + to + '" data-slug="' + slug + '" aria-label="' + (on ? word + " week, Week " + to : "No " + word.toLowerCase() + " week") + '"' + (on ? "" : " disabled") + ">" + ic(icon) + "</button>";
+    };
+    return '<div class="dk-wk">' + arrow(w - 1, w > firstWeek(g), "back", "Earlier") + "<" + tag + ' class="dk-wk-h">' + (title ? title + ", " : "") + "Week " + w + "</" + tag + ">" + arrow(w + 1, w < wk(g.t), "fwd", "Later") + "</div>";
+  }
+  function goWeek(b) {
+    var slug = b.getAttribute("data-slug"), to = Number(b.getAttribute("data-to")), first = to === 1 ? 1 : to - 1;
+    var g = groups().find(function (x) { return slugOf(x) === slug; });
+    // The current week isn't kept as a pick, so the board follows the class into the next one.
+    if (g && to >= wk(g.t)) delete S.week[slug]; else S.week[slug] = to;
+    render();
+    say("Showing Weeks " + first + " and " + (first + 1) + ".");
+  }
+  function say(words) { var doc = S.el.ownerDocument, n = doc && doc.getElementById && doc.getElementById("dk-said"); if (n) n.textContent = words; }
+
+  function noneHTML(words) { return '<p class="tr-msg">' + words + "</p>"; }
+  function emptyHTML(g, title) {
+    return noneHTML(g.hid && g.hid.length ? "Everyone in " + (title || "this cohort") + " is hidden. To see them, open Filter and tick Show hidden learners." : "No learners in this cohort yet.");
+  }
+  function allHTML(gs) {
     return gs.map(function (g, i) {
       var name = esc(g.c.label || g.c.slug);
       if (!g.sch) return '<p class="tr-msg"><b>' + name + "</b> has no start date yet. Pick it above to set one.</p>";
-      return boardHTML(g, String(i + 1), name + (g.t ? ", " + esc(dayName(Math.max(1, g.t))) : ""));
+      return (g.t && g.ls.length ? weekHTML(g, "h3", name) : "") + boardHTML(g, String(i + 1), name);
     }).join("");
   }
 
@@ -322,7 +393,7 @@
   // a past cohort and open anyone's details. No pace colours without dates.
   function undatedHTML() {
     var ls = cohortLearners();
-    if (!ls.length) return noneHTML("No learners in this cohort yet.");
+    if (!ls.length) return emptyHTML(groups()[0], "");
     return '<h3 class="dk-h3" id="dk-undated-h">Learners</h3><div class="dk-stack dk-undated" role="group" aria-labelledby="dk-undated-h">' + ls.map(function (l) {
       var nm = String(l.name || "").trim().split(/\s+/);
       return '<button type="button" class="dk-lc" data-tone="none" data-open="' + esc(l.id) + '" aria-label="' + esc(l.name) + ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + '">' +
@@ -333,66 +404,145 @@
   /* Needs you, on the circle (Charles, Dec 10: "applied it as a symbol over the top panel with the circles?
      then we click and it'll show their progress page"). A learner needs you when their first reason is one
      Needs you used to card: client lead flag, behind (inactive 2+ class days ranks first), or client scope change. */
+  // The reasons that need a person, worst first: the circle, the list and the panel all name the first one.
+  function asks(l, sch, t) { return reasons(l, sch, t).filter(function (r) { return RANK[r.k] != null; }).sort(function (a, b) { return weight(a) - weight(b); }); }
   function needOf(l, sch, t) {
     if (!t || l.role === "practice") return null;
-    var r = reasons(l, sch, t), top = r[0];
-    if (!top || RANK[top.k] == null) return null;
-    var f = top.focus;
-    return { top: top, also: r[1] || null, urgent: top.tone === "fault", focus: f ? (f.change ? "change:" + f.change : "escalation:" + f.escalation) : "",
-      words: top.t + (top.d ? ". " + top.d : "") + "." };
+    var r = asks(l, sch, t), top = r[0];
+    if (!top) return null;
+    return { top: top, also: r[1] || null, urgent: top.tone === "fault", words: top.t + (top.d ? ". " + top.d : "") + "." };
+  }
+  function opensHTML(r) {
+    var f = r && r.focus;
+    return (f ? ' data-focus="' + esc(f.change ? "change:" + f.change : "escalation:" + f.escalation) + '"' : "") + (r && r.tab ? ' data-tab="' + r.tab + '"' : "");
   }
   function chip(l, sch, t) {
     var p = pace(l, sch, t), nm = String(l.name || "").trim().split(/\s+/), iv = l.role === "practice" ? null : !!l.weeklyInterviewDone, sc = leadOf(l.id).scope;
     var x = l.daysOpened == null ? 0 : aheadOf(l), r = reachOf(l), nd = needOf(l, sch, t);
     return '<button type="button" class="dk-lc" data-tone="' + p.tone + '" data-k="' + p.k + '"' + (sc ? ' data-sc="1"' : "") + ' data-open="' + esc(l.id) + '"' +
-      (nd ? ' data-need="' + (nd.urgent ? "urgent" : "soon") + '" data-tip="' + esc(l.name + ": " + nd.words) + '"' + (nd.focus ? ' data-focus="' + esc(nd.focus) + '"' : "") : "") +
+      (nd ? ' data-need="' + (nd.urgent ? "urgent" : "soon") + '"' : "") + ' data-tip="' + esc(l.name + ": " + (nd ? nd.words : p.w + ".")) + '"' + opensHTML(nd && nd.top) +
       ' aria-label="' + esc(l.name) + (nd ? ", needs you: " + esc(nd.words) : "") + ", " + esc(p.w) +
       ", furthest " + (l.furthestDay ? esc(dayName(l.furthestDay)) : "none yet") + (x ? ", opened up to " + esc(dayName(r)) : "") + ", this week’s mock interview " + (iv ? "done" : "not yet") + (sc ? ", client scope changed, needs review" : "") + '">' +
       (x ? '<span class="dk-lc-x" aria-hidden="true">+' + x + "</span>" : "") +
       (nd ? '<span class="dk-lc-nd" aria-hidden="true">!</span>' : sc ? '<span class="dk-lc-sc" aria-hidden="true"></span>' : "") +
-      '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + '</span><span class="dk-lc-p" aria-hidden="true"><b class="' + (iv ? "on" : "") + '">I</b></span></button>';
+      '<span class="dk-lc-n">' + esc(nm[0]) + '</span><span class="dk-lc-i">' + esc(nm[1] ? nm[1][0] + "." : "") + "</span></button>";
   }
 
+  function dateWord(s) { return parse(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function colHTML(cls, stack, said, name, date, across) {
+    return '<div class="dk-col' + cls + '"' + (across > 1 ? ' data-x="' + across + '"' : "") + '><div class="dk-stack">' + stack + '</div><div class="dk-dh">' + (said ? '<span class="vh">' + said + "</span>" : "") + "<b>" + name + "</b><span>" + date + "</span></div></div>";
+  }
+  function startsHTML(g, title) { return noneHTML((title ? "<b>" + title + "</b> starts " : "This cohort starts ") + esc(fmt(g.sch[0], true)) + "."); }
   function boardHTML(g, key, title) {
-    var ls = g.ls, sch = g.sch, t = g.t, hid = "dk-board-h" + (key ? "-" + key : "");
-    if (!ls.length) return noneHTML("No learners in this cohort yet.");
-    if (!t) return '<p class="tr-msg">' + (title ? "<b>" + title + "</b> starts " : "This cohort starts ") + esc(fmt(sch[0], true)) + ".</p>";
-    var w = wk(t), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5;
-    var hol = ((g.c && g.c.holidays) || []);
-    var below = ls.filter(function (l) { return (l.furthestDay || 0) < lo; });
-    var needs = ls.map(function (l) { return needOf(l, sch, t); }).filter(Boolean), urgent = needs.some(function (n) { return n.urgent; });
-    var h = '<h3 class="dk-h3" id="' + hid + '">Where everyone is' + (title ? ": " + title : "") +
-      (needs.length ? ' <span class="dk-need-n" data-need="' + (urgent ? "urgent" : "soon") + '">' + needs.length + (needs.length === 1 ? " needs" : " need") + " you</span>" : "") + '</h3><div class="dk-bd-scroll" role="region" aria-labelledby="' + hid + '" tabindex="0"><div class="dk-bd">';
-    // Weeks 1 and 2: everyone in this column has no day finished yet, so it is a plain column, not "behind".
-    var early = weeks[0] === 1;
-    if (below.length) h += '<div class="dk-col ' + (early ? "dk-none" : "dk-below") + '"><div class="dk-stack">' + below.map(function (l) { return chip(l, sch, t); }).join("") + '</div><div class="dk-dh">' +
-      (early ? "<b>No day finished</b><span>Opened or not</span>" : "<b>Over a week behind</b><span>Before " + shortDay(lo) + "</span>") + "</div></div>";
-    weeks.forEach(function (wn) {
-      h += '<div class="dk-week"><div class="dk-wl">Week ' + wn + (wn === w ? ", this week" : wn < w ? ", last week" : ", next week") + '</div><div class="dk-days">';
+    var ls = g.ls, sch = g.sch, t = g.t, wait = !!g.wait;
+    if (!ls.length && !wait) return emptyHTML(g, title);
+    if (!t) return startsHTML(g, title);
+    var now = wk(t), w = shownWeek(g), weeks = w === 1 ? [1, 2] : [w - 1, w], lo = (weeks[0] - 1) * 5 + 1, hi = weeks[1] * 5, early = weeks[0] === 1;
+    var hol = ((g.c && g.c.holidays) || []), off = [], daysOff = function (from, to) { return hol.filter(function (x) { return x > from && x < to && parse(x).getDay() % 6 !== 0; }).sort(); }, chips = function (list) { return list.map(function (l) { return chip(l, sch, t); }).join(""); };
+    var before = ls.filter(function (l) { return (l.furthestDay || 0) < lo; }), after = w < now ? ls.filter(function (l) { return (l.furthestDay || 0) > hi; }) : [];
+    var jump = function (list, to, back) {
+      return list.length ? '<button type="button" class="btn dk-far" data-go="' + (back ? "far" : "near") + '" data-to="' + to + '" data-slug="' + esc(slugOf(g)) + '"' + (back ? ' data-tone="fault"' : "") + ">" + (back ? ic("back") : "") + list.length + (back ? " further back" : " further on") + '<span class="vh">, show Week ' + to + "</span>" + (back ? "" : ic("fwd")) + "</button>" : "";
+    };
+    var nearest = wk(Math.max.apply(null, before.map(function (l) { return l.furthestDay || 1; }).concat(1)));
+    var h = '<div class="dk-bd-scroll" id="dk-board' + (key ? "-" + key : "") + '" role="region" aria-label="Where everyone is' + (title ? ": " + title : "") + ", Weeks " + weeks[0] + " and " + weeks[1] + '" tabindex="0"' + (wait ? ' aria-busy="true"' : "") + '><p class="vh">Each learner is on the furthest day they finished.</p><div class="dk-bd">';
+    weeks.forEach(function (wn, i) {
+      h += '<div class="dk-week"' + (wn === now ? ' data-now="1"' : "") + '><div class="dk-wl">Week ' + wn + (wn === now ? ", this week" : wn === now - 1 ? ", last week" : wn === now + 1 ? ", next week" : "") + "</div>" +
+        (i ? jump(after, Math.min(now, w + 1), false) : early ? "" : jump(before, Math.max(2, nearest), true)) + '<div class="dk-days">';
+      // Weeks 1 and 2: no day finished yet is a plain column, not "behind".
+      if (!i && early && before.length) h += colHTML(" dk-none", chips(before), "", "No day finished", "Opened or not", across(before.length));
       for (var d = (wn - 1) * 5 + 1; d <= wn * 5; d++) {
-        var prev = d > 1 ? sch[d - 2] : null;
-        if (prev) hol.filter(function (x) { return x > prev && x < sch[d - 1] && parse(x).getDay() % 6 !== 0; }).forEach(function (x) {
-          h += '<div class="dk-col dk-hol"><div class="dk-stack"><span class="dk-hol-t">Holiday</span></div><div class="dk-dh"><b>No class</b><span>' + esc(fmt(x)) + "</span></div></div>";
-        });
-        var here = ls.filter(function (l) { var f = l.furthestDay || 0; return f === d || (d === hi && f > hi); });
-        h += '<div class="dk-col' + (d === t ? " is-today" : "") + (d > t ? " is-future" : "") + '"><div class="dk-stack">' + here.map(function (l) { return chip(l, sch, t); }).join("") +
-          '</div><div class="dk-dh"><b>' + (d === t ? "Today" : "Day " + dIn(d)) + "</b><span>" + esc(fmt(sch[d - 1])) + "</span></div></div>";
+        off = d > 1 ? daysOff(sch[d - 2], sch[d - 1]) : [];
+        if (off.length) h += offHTML(off);
+        var here = wait ? [] : ls.filter(function (l) { var f = l.furthestDay || 0; return f === d || (w === now && d === hi && f > hi); });
+        h += colHTML((sch[d - 1] === S.today ? " is-today" : "") + (d > t ? " is-future" : ""), wait ? circles(d - lo) : chips(here), "Week " + wn + ", Day " + dIn(d) + ": ",
+          sch[d - 1] === S.today ? "Today" : parse(sch[d - 1]).toLocaleDateString("en-US", { weekday: "short" }), esc(dateWord(sch[d - 1])), across(here.length));
       }
+      // A day off after the last class day on show belongs to no week yet; on that day the board still marks today.
+      off = i && sch[hi] ? daysOff(sch[hi - 1], sch[hi]) : [];
+      if (off.indexOf(S.today) > -1) h += offHTML(off);
       h += "</div></div>";
     });
-    var ivn = ls.filter(function (l) { return l.weeklyInterviewDone; }).length;
-    h += '</div></div><div class="dk-foot"><div class="dk-legend"><span><i data-tone="healthy"></i>On pace or ahead</span><span><i data-tone="degraded"></i>Behind</span><span><i class="hollow" data-tone="fault"></i>Behind and inactive 2+ class days</span><span><b class="dk-pip">I</b>This week’s mock interview done</span>' + (ls.some(function (l) { return leadOf(l.id).scope; }) ? '<span><i class="dk-sc-dot"></i>Client scope changed</span>' : "") +
-      (ls.some(function (l) { return l.daysOpened != null && aheadOf(l); }) ? '<span><b class="dk-lg-x">+2</b>Opened two days past the last one finished</span>' : "") + '<span>Each circle sits on the furthest day that learner finished</span></div>' +
-      '<p class="dk-sum">' + ic("mic") + '<b>' + ivn + "/" + ls.length + "</b> mock interviews this week</p></div>";
-    // Cohort-wide, so it stays a line under the board rather than a mark on one circle.
-    var owe = dIn(t) >= 3 ? ls.filter(function (l) { return l.role !== "practice" && !l.weeklyInterviewDone; }).length : 0;
-    if (owe) h += '<p class="dk-later"><button type="button" class="dk-link" data-roster="due">' + ic("mic") + owe + " still owe this week’s mock interview</button></p>";
-    return h;
+    return h + "</div></div>";
+  }
+  function offHTML(off) {
+    var now = off.indexOf(S.today) > -1;
+    return colHTML(" dk-hol" + (now ? " is-today" : ""), "", now ? "Today, " : "", "No class", esc(dateWord(off[0]) + (off.length > 1 ? " to " + dateWord(off[off.length - 1]) : "")), 1);
+  }
+  // Circles side by side in a crowded day, so the board stays about four rows tall.
+  function across(n) { return Math.max(1, Math.min(4, Math.ceil(n / 4))); }
+
+  function circles(i) { return new Array([1, 0, 1, 1, 0, 1, 3, 2, 1, 0][i] || 0).fill('<span class="bone dk-lc-w"></span>').join(""); }
+  function waitHTML(g) {
+    if (g && g.sch && g.t) return boardHTML(Object.assign({ wait: true }, g), "", "");
+    var days = function (from) { return [0, 1, 2, 3, 4].map(function (i) { return colHTML("", circles(from + i), "", bone("xs"), bone("xs"), 1); }).join(""); };
+    return '<div class="dk-bd-scroll" aria-busy="true"><div class="dk-bd">' + [0, 5].map(function (from) { return '<div class="dk-week"><div class="dk-wl">' + bone("s") + '</div><div class="dk-days">' + days(from) + "</div></div>"; }).join("") + "</div></div>";
+  }
+  function needsWaitHTML() {
+    return '<section class="dk-nd" aria-busy="true"><div class="dk-nd-in"><p class="vh">Loading who needs you.</p><div class="dk-nd-h">' + bone("s") + "</div>" + "<ul>" + new Array(9).fill('<li class="dk-nd-r">' + bone("s") + bone("l") + "</li>").join("") + "</ul></div></section>";
+  }
+
+  /* Pull requests waiting for review are listed but put no mark on the circle. */
+  function prWaiting(l, t) {
+    var FP = root.FDETrainerFinalPR, cur = wk(t);
+    return !!FP && [cur, cur - 1].some(function (w) { var s = w > 0 && FP.weekState(l.id, w, cur); return !!s && s.state === "open"; });
+  }
+  // How bad a row is. An urgent flag comes before someone who stopped, any other flag after.
+  function weight(r) { return r.k === "esc" ? (r.tone === "fault" ? 0 : 2) : { stuck: 1, scope: 3, behind: 4, pr: 5 }[r.k]; }
+  function needRows(gs) {
+    var rows = [], add = function (l, list, more) {
+      if (!list.length) return;
+      rows.push(Object.assign({ l: l, list: list, w: weight(list[0]), size: 0, at: "" }, more));
+    };
+    gs.forEach(function (g) {
+      if (!g.t) return;
+      g.ls.forEach(function (l) {
+        var list = asks(l, g.sch, g.t), p = pace(l, g.sch, g.t);
+        if (S.cohort !== ALL && prWaiting(l, g.t)) list.push({ k: "pr", t: "Pull request to review", tab: "work" });
+        add(l, list, { size: p.k === "stuck" && !p.gone ? 999 : p.gone || g.t - paceDay(l),
+          at: l.furthestDay && list.some(function (r) { return r.k === "stuck" || r.k === "behind"; }) ? ", at " + shortDay(l.furthestDay) : "" });
+      });
+      // Hidden learners stay off the desk, but a flag their client lead raised still needs a person.
+      g.hid.forEach(function (l) { add(l, asks(l, g.sch, g.t).filter(function (r) { return r.k === "esc"; }), { at: ", hidden from the desk" }); });
+    });
+    return rows.sort(function (a, b) { return a.w - b.w || b.size - a.size || String(a.l.name).localeCompare(String(b.l.name)); });
+  }
+  /* The reads the list speaks for, each "ok", "wait", "failed" or, for pull requests, "none" (never asked) or "all"
+     (All cohorts, which doesn't load them). */
+  function reads(g) {
+    var lead = function (on) { return !TL() ? "ok" : S.leadWait || !S.lead ? "wait" : S.lead[on] === false ? "failed" : "ok"; }, FP = root.FDETrainerFinalPR;
+    return [
+      { name: "learners", is: { loading: "wait", error: "failed" }[S.load] || "ok" },
+      { name: "client lead flags", is: lead("escalationsOn") },
+      { name: "scope changes", is: lead("changesOn") },
+      { name: "pull requests", is: !FP ? "ok" : S.cohort === ALL ? "all" : FP.readState(slugOf(g), wk(g.t)) }];
+  }
+  function andWords(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
+  function needsHTML(gs) {
+    var on = gs.filter(function (g) { return g.t; });
+    if (!on.length) return "";
+    var rows = needRows(on), many = gs.length > 1, rd = reads(on[0]), named = function (is) { return andWords(rd.filter(function (r) { return r.is === is; }).map(function (r) { return r.name; })); };
+    var wait = named("wait"), failed = named("failed"), pr = rd[3].is, all = rd.every(function (r) { return r.is === "ok"; });
+    var note = (failed ? failed.charAt(0).toUpperCase() + failed.slice(1) + " couldn’t be checked just now. " : "") +
+      (pr === "all" ? "Pull requests aren’t checked for all cohorts at once. Pick one cohort to see its pull requests." : pr === "none" ? "Pull requests haven’t been checked. Reload the page to check them." : "");
+    if (!rows.length && all) note = on.some(function (g) { return g.ls.length; }) ? "Everyone is on pace, with nothing waiting on you." : "No hidden learner has an open client lead flag.";
+    return '<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">' +
+      (rows.length ? rows.length + (rows.length === 1 ? " needs" : " need") + " you" : all ? "No one needs you" : wait ? "Checking who needs you" : "Not everything was checked") + "</h2>" +
+      (note ? '<p class="dk-nd-note">' + note.trim() + "</p>" : "") +
+      (rows.length ? "<ul>" + rows.map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
+      (wait ? '<p class="' + (rows.length ? "dk-nd-wait" : "dk-nd-note") + '">Still checking<span' + (rows.length ? ' class="vh"' : "") + "> " + wait + "</span></p>" : "") + "</div></section>";
+  }
+  /* The row stays short; every reason's detail is in its spoken label, and shown on hover or focus. */
+  function needHTML(r, many) {
+    var top = r.list[0], who = r.l.name + (many ? ", " + cohortWord(r.l.cohort) : ""), low = function (x, i) { return i ? x.t.charAt(0).toLowerCase() + x.t.slice(1) : x.t; };
+    var more = r.list.filter(function (x) { return x.d; }).map(function (x) { return " " + x.d + "."; }).join(""), tip = aheadOf(r.l) || r.list.some(function (x) { return x.tab === "lead"; });
+    var label = who + ": " + r.list.map(low).join(", ") + r.at + "." + more;
+    return '<li><button type="button" class="dk-nd-r" data-open="' + esc(r.l.id) + '"' + opensHTML(top) + (tip ? ' data-tip="' + esc(label) + '"' : "") + ' aria-label="' + esc(label) + '"><b>' + esc(r.l.name) + (many ? ' <span class="dk-nd-at">' + esc(cohortWord(r.l.cohort)) + "</span>" : "") + "</b> <span>" +
+      r.list.map(function (x, i) { return x.tone === "fault" ? '<span class="dk-nd-bad">' + esc(low(x, i)) + "</span>" : esc(low(x, i)); }).join(", ") + (r.at ? '<span class="dk-nd-at">' + r.at + "</span>" : "") + "</span></button></li>";
   }
 
   /* Needs you: only what needs an action now. A circle gets the mark when a learner is behind (and
      inactive 2+ class days ranks above plain behind), flagged by the client lead or has a client scope change. This week's
-     interview stays in the line under the board. */
+     interview stays in the count over the board. */
   var RANK = { esc: 0, stuck: 1, scope: 2, behind: 3 };
   /* "N days behind" is today's class day minus the last day that counts for pace (paceDay), as in the approved
      day-pct and days-opened drafts ("2 days behind" with "Finished W1 D1" on Day 3). So the second line names
@@ -405,13 +555,13 @@
     var p = pace(l, sch, t), r = [], ld = leadOf(l.id);
     if (ld.escalations.length) {
       var e = ld.escalations.slice().sort(function (a, b) { return (TL().urgent(b.reason) ? 1 : 0) - (TL().urgent(a.reason) ? 1 : 0); })[0];
-      r.push({ k: "esc", icon: "flag", tone: TL().urgent(e.reason) ? "fault" : "degraded", t: TL().reasonWord(e.reason), d: "Client lead, week " + String(e.week) + (ld.escalations.length > 1 ? ", " + ld.escalations.length + " open" : ""), focus: { escalation: e.esc_id } });
+      r.push({ k: "esc", icon: "flag", tone: TL().urgent(e.reason) ? "fault" : "degraded", t: TL().reasonWord(e.reason), d: "Client lead, week " + String(e.week) + (ld.escalations.length > 1 ? ", " + ld.escalations.length + " open" : ""), focus: { escalation: e.esc_id }, tab: "lead" });
     }
     // Second line names the furthest day opened when the overview has it (days-opened-draft.html, section 2).
     var ow = l.daysOpened == null ? "" : openedWords(l);
     if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: ow || (l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet") });
     else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: ow || behindWords(l, t) });
-    if (ld.scope) r.push({ k: "scope", icon: "scope", tone: "scope", t: "Client scope changed", d: ld.changes.length ? String(ld.changes[0].summary || "").slice(0, 140) : "Review it in their client lead", focus: ld.changes.length ? { change: ld.changes[0].change_id } : null });
+    if (ld.scope) r.push({ k: "scope", icon: "scope", tone: "scope", t: "Client scope changed", d: ld.changes.length ? String(ld.changes[0].summary || "").slice(0, 140) : "Review it in their client lead", focus: ld.changes.length ? { change: ld.changes[0].change_id } : null, tab: "lead" });
     if (!l.weeklyInterviewDone && dIn(t) >= 3) r.push({ k: "iv", icon: "mic", tone: "degraded", t: "This week’s mock interview not done", d: "" });
     return r.sort(function (a, b) { return (RANK[a.k] == null ? 9 : RANK[a.k]) - (RANK[b.k] == null ? 9 : RANK[b.k]); });
   }
@@ -436,10 +586,12 @@
   }
 
   function bind() {
-    var sel = S.el.querySelector("#dk-cohort");
+    var sel = all("#dk-cohort")[0];
     if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
-    ["#dk-sched", "#dk-sched2"].forEach(function (id) { var b = S.el.querySelector(id); if (b) b.addEventListener("click", function () { openSchedule(b); }); });
-    S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus"))); }); });
+    all("#dk-sched, #dk-sched2").forEach(function (b) { b.addEventListener("click", function () { openSchedule(b); }); });
+    all("[data-go]").forEach(function (b) { b.addEventListener("click", function () { goWeek(b); }); });
+    all("[data-again]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.again) S.bridge.again(); }); });
+    S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
     // Charles, Dec 10: "it hovers the short details then when you click it opens their panel like it would on the
     // name in the roster". Hover or keyboard focus shows the reason beside the circle; a click goes through
     // openLearner, the same call the roster's names make.
@@ -451,23 +603,30 @@
       b.addEventListener("click", tipHide);
     });
     tipEscape();
-    var bn = S.el.querySelector("#dk-banner");
+    var bn = all("#dk-banner")[0];
     if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
-    S.el.querySelectorAll("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
+    all("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
   }
 
   /* ---- dialogs ---- */
   function dialog(id, label) {
     var d = document.getElementById(id);
-    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { var t = returnTo(S.lastFocus, S.el, S.lastId); if (t && t.focus) t.focus(); }); }
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { var t = returnTo(S.lastFocus, S.el, S.lastId); if (!t || (t.closest && t.closest("[hidden]"))) t = rosterSpot(); if (t && t.focus) t.focus(); }); }
     return d;
   }
   /* Where focus goes when a dialog closes: the button that opened it, or, when the desk
-     redrew while the dialog was open, that learner's new button. */
+     redrew while the dialog was open, that learner's new button in the same place (list, board or table). */
   function returnTo(last, deskEl, id) {
     if (last && last.isConnected !== false) return last;
     if (!deskEl || !/^[0-9a-f]{32}$/.test(String(id || ""))) return null;
-    return deskEl.querySelector('[data-open="' + id + '"]');
+    var its = '[data-open="' + id + '"]', table = last && last.closest && last.closest("tr") && deskEl.ownerDocument.getElementById("ov-body");
+    var place = last && last.closest ? [".dk-nd ", ".dk-boards "].find(function (p) { return last.closest(p.trim()); }) : "";
+    return (table && table.querySelector(its)) || (place && deskEl.querySelector(place + its)) || deskEl.querySelector(its);
+  }
+  // The learner is off the Roster, or another tab is up.
+  function rosterSpot() {
+    if (!S.el || !S.el.closest) return null;
+    return S.el.closest("[hidden]") ? S.el.ownerDocument.querySelector('[role="tab"][aria-selected="true"]') : desk();
   }
   function show(d) { if (typeof d.showModal === "function") { if (!d.open) d.showModal(); } else d.setAttribute("open", ""); }
   function hide(d) { if (typeof d.close === "function") d.close(); else d.removeAttribute("open"); }
@@ -912,8 +1071,14 @@
   async function refreshLead(force) {
     if (!TL() || !S.bridge || !S.bridge.api) return;
     if (!force && Date.now() - S.leadAt < 60000) return;
-    S.leadAt = Date.now();
-    try { S.lead = await TL().summary(S.bridge.api); } catch (e) { return; }
+    S.leadAt = Date.now(); S.leadWait = true;
+    var seq = ++S.leadSeq, was = S.lead, now;
+    try { now = await TL().summary(S.bridge.api); } catch (e) { now = { changesOn: false, escalationsOn: false, changes: [], escalations: [], markers: [] }; }
+    if (seq !== S.leadSeq) return;
+    // A read that failed this time keeps the flags it found last time.
+    if (was && now.changesOn === false) now.changes = was.changes;
+    if (was && now.escalationsOn === false) now.escalations = was.escalations;
+    S.lead = now; S.leadWait = false;
     render();
   }
   /* trainer.html?learner=<id>&change=<id> (or &escalation=) opens that learner, as
@@ -1061,23 +1226,26 @@
 
   root.FDETrainerDesk = {
     mount: function (el, bridge) { S.el = el; S.bridge = bridge; S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(bridge.api); render(); refreshLead(true); },
-    /* The header's cohort: a slug, "__all" or "UAT". The roster and the AI use card follow it. */
+    /* The bar's cohort: a slug, "__all" or "UAT". The roster and the AI use card follow it. */
     cohort: function () { return S.cohort || ALL; },
+    /* Draws again with no request. */
+    redraw: function (load) { if (load) S.load = load; render(); },
     update: function (data) {
       if (data.learners) S.learners = data.learners;
       if (data.cohorts) S.cohorts = data.cohorts;
       if ("counts" in data) S.counts = data.counts || null;
       if (data.today && ISO.test(data.today)) S.today = data.today;
       if (data.load) S.load = data.load;
+      S.why = data.why || ""; S.noCohorts = !!data.noCohorts;
+      refreshLead(false);
       render();
       openPending();
-      refreshLead(false);
     },
     /* The selected cohort's class day today (1 to 50), or 0 for "All cohorts", UAT or no start date. */
     classDay: function () { var sch = S.cohort && S.cohort !== ALL ? sched() : null; return sch ? todayDay(sch) : 0; },
     openLearner: openLearner,
     openErase: openErase,
     rosterInfo: rosterInfo,
-    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, reportWeek: reportWeek, eraseBlockHTML: eraseBlockHTML, groups: groups, allHTML: allHTML, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, readDeepLink: readDeepLink, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessHTML: accessHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, pctOf: pctOf, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, openedWords: openedWords, aheadOf: aheadOf, weeksHTML: weeksHTML, delivHTML: delivHTML, workCell: workCell, workState: workState }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, eraseBlockHTML: eraseBlockHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, tabFor: tabFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML, delivHTML: delivHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

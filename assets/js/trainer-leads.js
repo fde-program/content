@@ -232,9 +232,12 @@
       call(api, "/trainer/leads/escalations?status=open"),
       call(api, "/trainer/notifications/markers")
     ]);
-    var arr = function (res, key) { return res && res.ok && res.data && Array.isArray(res.data[key]) ? res.data[key] : []; };
+    var read = function (res, key) { return !!(res && res.ok && res.data && Array.isArray(res.data[key])); };
+    var arr = function (res, key) { return read(res, key) ? res.data[key] : []; };
     return {
       leadsOn: !!(r[0].ok || r[1].ok),
+      changesOn: read(r[0], "changes"),
+      escalationsOn: read(r[1], "escalations"),
       bellOn: !!r[2].ok,
       changes: arr(r[0], "changes").filter(function (c) { return c && HEX.test(String(c.learner_id || "")); }),
       escalations: arr(r[1], "escalations").filter(function (e) { return e && HEX.test(String(e.learner_id || "")); }),

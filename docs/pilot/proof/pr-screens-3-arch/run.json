@@ -1,0 +1,149 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:62071/next/client-lead.html?w=1&batch=2567#architecture",
+  "rev": "3dbb2bab",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:62071/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/client-lead.html?w=1#architecture\"",
+      "url": "http://127.0.0.1:62071/next/client-lead.html?w=1&batch=2567#architecture",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"9 steps. Press Play, or go one at a time.\"",
+      "seen": "9 steps. Press Play, or go one at a time.",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Next step\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Step 1 of 9, morning review\"",
+      "seen": "Step 1 of 9, morning review",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-step",
+      "file": "docs/pilot/proof/pr-screens-3-arch/01-step.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"About this system\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".cl-arch-text\"",
+      "seen": "How the Loss Desk system fits together\n\nThe system the last contractor left, as the Week 1 handover describes it.\n\nThe starter repository, from the Week 1 handover\n\nOne FastAPI modular monolith (polic",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Back to the walk-through\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Step 1 of 9, morning review\"",
+      "seen": "Step 1 of 9, morning review",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"A claim from before the move\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"7 steps. Press Play, or go one at a time.\"",
+      "seen": "7 steps. Press Play, or go one at a time.",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-second-walk",
+      "file": "docs/pilot/proof/pr-screens-3-arch/02-second-walk.png",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde-d-client-arch",
+      "value": "{\"s\":\"gen1\",\"v\":\"only\"}",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Read it as a list\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".ca-list-body\"",
+      "seen": "The blocks\n\nClaims supervisor. Reads every evidence note on every open claim before handing out work. The client’s ask: after a wind event that queue doubles.\nClaims. Each claim and its detail screen,",
+      "ok": true
+    },
+    {
+      "step": "shot name=03-list",
+      "file": "docs/pilot/proof/pr-screens-3-arch/03-list.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Show the board\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"7 steps. Press Play, or go one at a time.\"",
+      "seen": "7 steps. Press Play, or go one at a time.",
+      "ok": true
+    },
+    {
+      "step": "shot name=04-board-again",
+      "file": "docs/pilot/proof/pr-screens-3-arch/04-board-again.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /me/progress",
+      "GET /auth/privacy",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog/get",
+      "GET /leads/state",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /me/codex-review",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-3-arch"
+}

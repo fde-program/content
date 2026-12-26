@@ -13,8 +13,7 @@
       "no-useless-assignment": 1
     },
     "next/client-lead.js": {
-      "no-unused-vars": 1,
-      "no-useless-assignment": 1
+      "no-unused-vars": 1
     },
     "next/codex-review.js": {
       "no-useless-assignment": 1
@@ -23,9 +22,6 @@
       "no-useless-assignment": 1
     },
     "next/dayvideo.js": {
-      "no-useless-assignment": 1
-    },
-    "next/hub.js": {
       "no-useless-assignment": 1
     },
     "next/lesson.js": {
@@ -76,14 +72,11 @@
       "property-no-deprecated": 1
     },
     "next/client-lead.css": {
-      "no-duplicate-selectors": 7,
-      "property-no-deprecated": 2
+      "no-duplicate-selectors": 4,
+      "property-no-deprecated": 1
     },
     "next/feedback.css": {
       "property-no-deprecated": 1
-    },
-    "next/hub.css": {
-      "no-duplicate-selectors": 1
     },
     "next/interview.css": {
       "no-duplicate-selectors": 1
@@ -103,7 +96,7 @@
       "property-no-deprecated": 1
     },
     "next/trainer.css": {
-      "no-duplicate-selectors": 13,
+      "no-duplicate-selectors": 12,
       "property-no-deprecated": 1
     },
     "next/viz/figkit.css": {
