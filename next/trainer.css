@@ -55,9 +55,14 @@ body[data-page="trainer"] {
 .tr-app { padding-bottom: 48px; }
 .tr-denied { max-width: 520px; margin: 80px auto; text-align: center; }
 
-/* head: the shared .page-head.is-work (next/shell.css), then cohort, Dates and Announce */
-.tr-desk .page-head { padding-bottom: 20px; }
-.dk-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+body[data-page="trainer"] { --maxw: 120rem; }
+.dk-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 12px 0 18px; border-bottom: 1px solid var(--hairline); }
+.dk-bar .tabrow > button { font-size: var(--t-body); padding: 0 12px; min-height: 48px; }
+.dk-bar .tabrow > [aria-selected="true"]::after { bottom: 0; }
+.dk-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-height: 52px; padding-bottom: 8px; }
+.dk-tools .btn { background: var(--surface-3); }
+.dk-tools select { font-weight: 600; max-width: 16rem; }
+.dk-co { margin-right: 4px; overflow-wrap: anywhere; }
 .dk-tools .tr-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* controls (d/trainer.css) */
@@ -70,57 +75,156 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .btn.secondary { background: transparent; color: var(--text); border-color: var(--control-line); }
 .btn-sm { min-height: 44px; padding: 0 14px; font-size: var(--t-small); }
 
-/* sections strip and pace map (d/trainer.css .sp, .board, .lc) */
 .dk-sp-bar { height: 6px; border-radius: 3px; background: var(--surface-3); }
-.dk-bd-scroll { background: var(--surface-1); border: 0; border-radius: var(--r-panel); padding: 14px; }
-.dk-bd { gap: 8px; min-height: 0; width: auto; min-width: min-content; }
-.dk-week { border-left: 0; gap: 6px; }
-.dk-wl { font-size: var(--t-label); text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--text-muted); padding: 0; }
-.dk-week { flex: 1 1 auto; }
-.dk-days { gap: 4px; background: var(--surface-2); border-radius: var(--r-ctl); padding: 4px; }
-.dk-col { flex: 1 1 90px; width: auto; min-width: 90px; border-left: 0; gap: 6px; padding: 6px 4px; border-radius: var(--r-ctl); min-height: 200px; }
-.dk-col.is-today { background: var(--surface-1); box-shadow: inset 0 0 0 2px var(--accent); }
-.dk-below { align-self: end; background: color-mix(in srgb, var(--fault) 8%, var(--surface-2)); border-right: 0; border-radius: var(--r-ctl); }
-.dk-hol { background: repeating-linear-gradient(135deg, var(--surface-3) 0 6px, transparent 6px 12px); }
-.dk-hol-t { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); background: var(--surface-2); padding: 2px 8px; border-radius: var(--r-ctl); }
-.dk-stack { padding: 0; }
-.dk-dh { font-size: var(--t-label); padding-top: 6px; border-top: 1px solid var(--hairline); }
-.dk-lc { width: 64px; height: 64px; border: 2px solid var(--hairline); background: var(--surface-1); color: var(--text); line-height: 1.05; transition: transform var(--dur-press) var(--ease-out); }
+
+.dk-head { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.dk-week-row { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; min-width: 0; min-height: 44px; }
+.dk-wk .icon-btn { flex: none; }
+.dk-wk { display: flex; align-items: center; gap: 12px; margin-left: -8px; }
+.dk-wk-h { margin: 0; font-size: var(--t-title); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dk-sum { display: flex; align-items: center; min-height: 44px; margin: 0; font-size: var(--t-small); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.dk-link { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--control-line); text-underline-offset: 3px; cursor: pointer; }
+.dk-flt { position: relative; display: flex; gap: 8px; align-self: flex-start; }
+.dk-pop { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: min(320px, calc(100vw - var(--gutter-l) - var(--gutter-r))); padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: var(--shadow-float); }
+.dk-pop .filt { display: grid; padding: 0; }
+
+/* Both keep one height while they load, so nothing below moves. */
+.dk-top { display: grid; gap: 12px; }
+.dk-boards { min-width: 0; }
+.dk-boards > .dk-wk { margin-top: 4px; }
+.dk-boards > .dk-bd-scroll + .dk-wk { margin-top: 20px; }
+.dk-fail, .dk-empty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 12px; padding: 16px 20px; border: 0; border-radius: var(--r-panel); background: var(--surface-1); }
+.dk-fail p, .dk-empty p { margin: 0; }
+.dk-fail .btn { background: var(--surface-3); }
+.dk-bd-scroll { overflow-x: auto; padding: 12px; border-radius: var(--r-panel); background: var(--surface-1); }
+.dk-bd-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dk-bd, .dk-days { display: flex; }
+.dk-bd { gap: 8px; }
+.dk-week { flex: 5 1 0; display: flex; flex-direction: column; }
+.dk-week:has(.dk-hol), .dk-week:has(.dk-none) { flex-grow: 6; }
+.dk-week + .dk-week { padding-left: 8px; border-left: 1px solid var(--hairline); }
+.dk-wl { padding: 6px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-weight: 650; }
+.dk-week[data-now] .dk-wl { background: var(--text); color: var(--bg); }
+.dk-far { align-self: flex-start; margin-top: 12px; padding: 0 16px; font-size: var(--t-small); font-weight: 650; }
+.dk-far[data-go="near"] { align-self: flex-end; }
+.dk-far[data-tone="fault"] { background: var(--fault); color: var(--surface-1); }
+.dk-days { flex: 1; }
+.dk-col { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; min-width: 58px; padding-top: 14px; border-bottom: 3px solid transparent; }
+.dk-col:has(.dk-lc), .dk-col:has(.dk-lc-w) { min-width: 70px; }
+.dk-col[data-x="2"] { min-width: 140px; }
+.dk-col[data-x="3"] { min-width: 210px; }
+.dk-col[data-x="4"] { min-width: 280px; }
+.dk-col.is-today { background: var(--surface-2); border-bottom-color: var(--accent); border-radius: 0 0 var(--r-ctl) var(--r-ctl); }
+.dk-col.dk-hol { min-width: 66px; }
+.dk-hol b { color: var(--text-muted); white-space: nowrap; }
+.dk-stack { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 8px 6px; }
+.dk-dh { display: grid; gap: 2px; padding: 10px 0 8px; text-align: center; font-size: var(--t-small); line-height: 1.35; }
+h3.dk-wk-h { font-size: var(--t-body); }
+.dk-dh b { font-weight: 650; }
+.dk-dh span { color: var(--text-muted); }
+.dk-col:not(.dk-none):not(.dk-hol) .dk-dh span { white-space: nowrap; }
+.dk-lc { position: relative; display: grid; place-content: center; width: 64px; height: 64px; padding: 0; border-radius: 50%; border: 2px solid var(--hairline); background: var(--surface-1); color: var(--text); font: inherit; line-height: 1.05; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.dk-lc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dk-lc:active { transform: scale(0.94); }
+@media (prefers-reduced-motion: reduce) { .dk-lc { transition: none; } }
 .dk-lc[data-tone="healthy"] { border-color: var(--healthy); }
 .dk-lc[data-tone="degraded"] { border-color: var(--degraded); background: color-mix(in srgb, var(--degraded) 10%, var(--surface-1)); }
 .dk-lc[data-tone="fault"] { border: 2px dashed var(--fault); }
-.dk-lc-n { font-size: var(--t-label); max-width: 56px; }
+.dk-lc-n { max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-label); font-weight: 650; }
 .dk-lc-i { font-size: var(--t-label); color: var(--text-muted); font-weight: 600; }
-.dk-lc-p b, .dk-pip { width: 18px; height: 18px; border-radius: 4px; font-size: var(--t-label); border: 0; background: var(--surface-2); color: var(--text-muted); font-weight: 700; box-shadow: 0 0 0 1.5px var(--surface-1); }
-.dk-lc-p b.on, .dk-pip { background: var(--text); color: var(--bg); }
-.dk-foot { margin-top: 12px; font-size: var(--t-label); color: var(--text-muted); }
-.dk-legend i { width: 10px; height: 10px; }
-/* days opened (fde-program site-redesign-d/d/days-opened-draft.html): "+N" tab = days opened past the last one finished;
-   a plain first column for "no day finished" in Weeks 1-2 */
-.dk-lc-x, .dk-lg-x { min-width: 24px; height: 20px; padding: 0 4px; border-radius: var(--r-ctl); display: inline-grid; place-items: center; font-size: var(--t-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-1); box-shadow: inset 0 0 0 1.5px var(--text-muted); }
-.dk-lc-x { position: absolute; top: -6px; left: -7px; box-shadow: inset 0 0 0 1.5px var(--text-muted), 0 0 0 2px var(--surface-2); }
-.dk-lg-x { background: transparent; }
-.dk-none { align-self: end; background: var(--surface-2); border-right: 0; border-radius: var(--r-ctl); }
-.dk-sum { font-size: var(--t-small); color: var(--text); }
-
-/* Needs you on the board (Charles, Dec 10): a "!" mark on the circle, red when urgent, amber otherwise;
-   the count sits beside the board title and the reason opens Quick view */
+/* "+N" tab: days opened past the last one finished */
+.dk-lc-x { position: absolute; top: -6px; left: 0; display: inline-grid; place-items: center; min-width: 24px; height: 20px; padding: 0 4px; border-radius: var(--r-ctl); font-size: var(--t-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--surface-1); box-shadow: inset 0 0 0 1.5px var(--text-muted), 0 0 0 2px var(--surface-1); }
+/* "!": this learner is in the "need you" list, red when urgent, amber otherwise */
 .dk-lc[data-need] { --nd: var(--degraded); }
 .dk-lc[data-need="urgent"] { --nd: var(--fault); }
-.dk-lc-nd { position: absolute; top: -6px; right: -7px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-label); font-weight: 800; line-height: 1; color: var(--surface-1); background: var(--nd); box-shadow: 0 0 0 2px var(--surface-2); }
-.dk-need-n { font-weight: 600; color: var(--degraded); }
-.dk-need-n[data-need="urgent"] { color: var(--fault); }
+.dk-lc-nd { position: absolute; top: -6px; right: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-label); font-weight: 800; line-height: 1; color: var(--surface-1); background: var(--nd); box-shadow: 0 0 0 2px var(--surface-1); }
 .dk-tipbox { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: var(--r-ctl); background: var(--text); color: var(--bg); font-size: var(--t-label); line-height: 1.35; pointer-events: none; box-shadow: var(--shadow-2, 0 2px 8px rgba(0,0,0,.18)); }
 .dk-tipbox[hidden] { display: none; }
 .ld-need { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; font-size: var(--t-small); color: var(--text); }
 .ld-need .dk-ic { flex: none; margin-top: 2px; color: var(--degraded); }
 .ld-need[data-need="urgent"] .dk-ic { color: var(--fault); }
-.dk-later { font-size: var(--t-small); gap: 4px 20px; margin-top: 12px; }
-.dk-link { color: var(--text); font-size: var(--t-small); text-decoration-color: var(--control-line); min-height: 44px; }
 
-/* tabs: the shared .tabrow (next/shell.css); the desk only sets the space around it */
-.tr-tabs { margin: 28px 0 20px; }
+.dk-nd { min-width: 0; border-radius: var(--r-panel); background: var(--surface-1); }
+.dk-nd-in { position: relative; padding: 8px; }
+.dk-nd-h { display: flex; align-items: center; min-height: 36px; margin: 0; padding: 0 12px; font-size: var(--t-body); font-weight: 650; }
+.dk-nd ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.dk-nd-r { display: flex; align-items: center; gap: 4px 14px; width: 100%; min-height: 44px; padding: 4px 12px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text); font: inherit; font-size: var(--t-small); line-height: 1.35; text-align: left; cursor: pointer; }
+.dk-nd-r > b { flex: none; max-width: 45%; overflow-wrap: anywhere; font-weight: 650; }
+.dk-nd-r > span { min-width: 0; }
+.dk-nd-r:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { button.dk-nd-r:hover, .dk-link:hover { background: var(--surface-2); } }
+.dk-nd-bad { color: var(--fault); }
+.dk-nd-at { color: var(--text-muted); font-weight: 400; }
+.dk-nd-note { margin: 0; padding: 4px 12px 8px; font-size: var(--t-small); color: var(--text-muted); }
+.dk-nd-wait { position: absolute; top: 8px; right: 20px; margin: 0; font-size: var(--t-label); line-height: 36px; color: var(--text-muted); }
+li.dk-nd-r { cursor: default; }
+
+.dk-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; min-height: 44px; padding: 4px 8px 4px 20px; font-size: var(--t-label); color: var(--text-muted); }
+.dk-key .filt-n { margin: 0 auto 0 0; font-size: var(--t-label); }
+.dk-key-m { display: inline-flex; align-items: center; gap: 8px; }
+.dk-key-m b { color: var(--text); }
+#ov-part { scroll-margin-top: calc(var(--header-h) + 8px); }
+.dk-mk { display: inline-block; width: 20px; height: 20px; flex: none; vertical-align: -5px; margin-right: 6px; color: var(--text-muted); }
+.dk-key .dk-mk { margin: 0; }
+.dk-mk[data-m="done"] { color: var(--healthy); }
+.dk-mk[data-m="back"] { color: var(--degraded); }
+#ov-tbl { border-collapse: separate; border-spacing: 0; }
+#ov-tbl th, #ov-tbl td { height: 46px; padding-block: 6px; border-top: 0; }
+#ov-tbl tbody th { min-width: 7rem; max-width: 16rem; white-space: normal; overflow-wrap: break-word; }
+#ov-tbl tbody tr:nth-child(odd) > * { background: var(--bg); }
+#ov-tbl tbody tr > :first-child { border-radius: var(--r-ctl) 0 0 var(--r-ctl); }
+#ov-tbl tbody tr > :last-child { border-radius: 0 var(--r-ctl) var(--r-ctl) 0; }
+[data-panel="reports"] .tbl-wrap { padding: 0 8px 8px; }
+#ov-msg[hidden], #ov-tbl[hidden] { display: none; }
+
+.bone { display: inline-block; width: 5em; max-width: 100%; height: 0.9em; border-radius: var(--r-ctl); background: var(--surface-3); vertical-align: middle; }
+.bone[data-n="xs"] { width: 2em; justify-self: center; } .bone[data-n="l"] { width: 11em; }
+.bone.dk-lc-w { width: 64px; height: 64px; border-radius: 50%; }
+
+@media (min-width: 1200px) {
+  .dk-top { grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr); gap: 20px; }
+  .dk-boards { grid-column: 1; grid-row: 1; }
+  .dk-nd { position: relative; grid-column: 2; grid-row: 1; }
+  .dk-nd ul { grid-template-columns: minmax(0, 1fr); }
+  .dk-boards > .dk-bd-scroll { display: grid; min-height: 30.5rem; }
+  /* Several boards: the list stays in view beside them. */
+  .dk-top.is-many .dk-nd { position: sticky; top: calc(var(--header-h) + 12px); align-self: start; }
+  .dk-top.is-many .dk-nd-in { max-height: calc(100dvh - var(--header-h) - 24px); }
+  .dk-top:not(.is-many):has(.dk-bd) .dk-nd-in { position: absolute; inset: 0; }
+  .dk-nd-in { overflow-y: auto; overscroll-behavior: contain; }
+  #ov-tbl .was { display: inline; margin-left: 8px; }
+}
+/* Under 900px the ten days don't fit side by side, so each day is a row and its learners run along it. */
+@media (max-width: 899px) {
+  .dk-bd, .dk-days { flex-direction: column; }
+  .dk-col, .dk-col:has(.dk-lc), .dk-col:has(.dk-lc-w), .dk-col[data-x] { flex: none; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 12px; min-width: 0; min-height: 44px; padding: 0 8px; border-bottom: 0; }
+  .dk-col.is-today { border-radius: 0; border-top: 2px solid var(--accent); }
+  .dk-col + .dk-col:not(.is-today) { border-top: 1px solid var(--hairline); }
+  .dk-week, .dk-week:has(.dk-hol), .dk-week:has(.dk-none) { flex: none; }
+  .dk-week + .dk-week { padding-left: 0; border-left: 0; }
+  .dk-stack { flex: 1 1 0; flex-wrap: wrap; justify-content: flex-start; min-width: 0; }
+  .dk-stack:not(:empty) { padding: 10px 8px; }
+  .dk-dh { flex: none; width: 5.5rem; text-align: left; padding: 6px 0; }
+  .bone[data-n="xs"] { justify-self: start; }
+}
+@media (min-width: 560px) { .dk-tools:has(.bone) { justify-content: flex-end; min-width: 26rem; } }
+@media (max-width: 1199px) { [data-panel="reports"] .tbl-wrap { padding-inline: 2px; } #ov-tbl th, #ov-tbl td { padding-inline: 8px; } #ov-tbl tbody th { max-width: 12rem; } .dk-bar .tabrow { gap: 0 8px; } .dk-bar .tabrow > button, .dk-tools .btn { font-size: var(--t-small); } .dk-tools .btn { padding: 0 14px; } }
+@media (max-width: 359px) { .dk-tools .btn svg { display: none; } }
+@media (max-width: 559px) {
+  .dk-bar .tabrow { display: flex; }
+  .dk-bar .tabrow > button { min-height: 44px; padding: 0 10px; }
+  .dk-tools, .dk-tools .tr-field { width: 100%; }
+  .dk-tools { min-height: 104px; align-content: flex-start; }
+  .dk-tools .btn { flex: 1 1 auto; gap: 6px; padding: 0 8px; }
+  .dk-sum { flex-basis: 100%; }
+  .dk-wk-h { min-height: 44px; align-content: center; }
+  .dk-co { display: flex; align-items: center; width: 100%; min-height: 44px; margin: 0; }
+  .dk-head { flex-wrap: wrap; }
+  .dk-week-row { flex-basis: 180px; }
+  .dk-flt { margin-left: auto; }
+  .dk-key { gap: 4px 16px; padding-inline: 4px; }
+  .dk-key .filt-n { width: 100%; }
+}
 
 /* cards and tables (d/trainer.css .card, .rt) */
 .tr-card { min-width: 0; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 18px; margin: 0 0 16px; box-shadow: none; }
@@ -411,9 +515,6 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 @media (max-width: 559px) { .rt .tr-pace { white-space: normal; min-width: 7rem; max-width: 9rem; } }
 /* The key card (next/model-key.js) keeps to the desk's column on a phone. */
 .ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
-/* A day's date stays on one line. */
-.dk-dh { padding-inline: 0; }
-.dk-col:not(.dk-below) .dk-dh span { white-space: nowrap; }
 /* Links and file names that stand alone get a full press area. */
 .fp8 .fr-name { min-height: 44px; }
 .dk-repo-n a, .tl-lead .dk-repo a { display: inline-flex; align-items: center; min-height: 44px; }

@@ -1,9 +1,9 @@
 {
   "styles": {
     "assets/css/trainer-desk.css": {
-      "font-size": 32,
+      "font-size": 25,
       "radius": 9,
-      "color": 63,
+      "color": 62,
       "motion": 2
     },
     "next/ai-interview.html": {
@@ -162,13 +162,13 @@
     },
     "next/trainer.css": {
       "font-size": 11,
-      "radius": 6,
+      "radius": 5,
       "color": 1,
       "motion": 2
     },
     "next/trainer.html": {
       "color": 1,
-      "inline-style": 7
+      "inline-style": 6
     },
     "next/viz/cloudpath.css": {
       "font-size": 1

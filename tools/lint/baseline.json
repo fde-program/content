@@ -96,7 +96,7 @@
       "property-no-deprecated": 1
     },
     "next/trainer.css": {
-      "no-duplicate-selectors": 13,
+      "no-duplicate-selectors": 12,
       "property-no-deprecated": 1
     },
     "next/viz/figkit.css": {

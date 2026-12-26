@@ -71,6 +71,8 @@ Near-white and graphite with a slight cool bias, one orange signal, and type fro
 
 ### Layout
 - One page column, `--maxw`: 1240px unless the page sets its own. The curriculum page, News and lessons use 120rem, reading pages 96rem, set on `body` or `:root` so the shared top bar follows. Gutters are `--gutter-l`/`--gutter-r` (3vw, from 16px to 64px, or the safe area).
+- **Trainer desk:** one bar like the client workspace's: tabs, then the cohort, Configure cohort and Announce, on every tab. No heading shows; the h1 is `.vh`. Text runs to 120rem.
+- **Trainer desk, Roster:** the week row (arrows, interviews done, Filter), then the two-week board and the "need you" list, then the table. From 1200px the list sits beside the board at the board's height; below that it comes first. Under 900px each day is a row, so the board never scrolls sideways. A learner's reason is always in words in the list; the circle only marks it. The list says no one needs you only when every read behind it has answered; until then it names what is still being checked, or couldn't be. A hidden learner is listed only for an open client lead flag. The page has no solid button.
 - **Curriculum page:** the top bar for today and the client lead, the week strip, then two equal columns from 1000px: the chosen week's five days, and "Weekly deadlines" (`deadlines.js`). Below 1000px the deadlines come first. The deadlines are always this calendar week's and don't change with the week on show. The page's one solid button is the first deadline; without the panel (QC, trainers, admins) it is the day's Start button.
 - **News:** one dark lead story beside "Coming up" (the next six dates), then the filters and picture cards: two wide, four small, "Show all" for the rest. A week's bar shows how many stories touch it. Each story opens its own page (`news-story.html#<id>`): the picture on the left, what happened and Ask on the right, "Read the full detail" and one "Next" link below. Below 1100px (front page) and 1000px (story) it is one column.
 - **Client workspace** (`client-lead.*`): one bar holds the week picker, the due date and the three tabs. Below it are three columns: weeks or inbox, the conversation or the open email, and the notes. Phones show one at a time and open on the chat. The notes column is flat (lines, not cards) and its parts still fold and move. "Put your tickets", the dates and Codex are said once, here. While it loads the same columns show with `.bone` blocks, and no week is named until the learner's own is known.
@@ -98,11 +100,11 @@ Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are
 - **Buttons:** `.btn` with `.btn-primary` (the one orange action), `.btn-quiet`, `.btn-outline`; `.icon-btn`; respond on pointer-down (`scale(0.97)`).
 - **Chips:** `.chip[aria-pressed]`, for filters.
 - **Switch:** `.switcher > button`, for 2 to 4 short choices. `.is-tall` gives each choice a title and a line.
-- **Tabs:** `.tabrow > button`, for more choices or longer names. On phones it becomes a list.
+- **Tabs:** `.tabrow > button`, for more choices or longer names. On phones it becomes a list; on the trainer desk it wraps instead.
 - **Callout:** `.callout`, or `.callout.is-plain` for a quieter note.
 - **Tag:** `.tag`, or `.tag.is-on` for the current one.
 - **State:** `.state[data-state=not-started|in-progress|done]`, worded, glyph second.
-- **Page opener:** `.page-head > h1 + .page-sub` on reading pages and lessons. Work pages (progress, client delivery, model key, trainer desk) use `.page-head.is-work > div > (h1 + .page-sub)`, a smaller title with the page's control beside it.
+- **Page opener:** `.page-head > h1 + .page-sub` on reading pages and lessons. Work pages (progress, client delivery, model key) use `.page-head.is-work > div > (h1 + .page-sub)`, a smaller title with the page's control beside it.
 - Don't write a new switch, tab row, callout or tag. Pages that still have their own move to these as each page is redesigned.
 - **Templates:** reading guides (`reading.css`/`reading.js`), practice pages (`practice.css`/`practice.js`). Before adding a visual, check `viz/registry.json`: reuse a template or record a one-off.
 

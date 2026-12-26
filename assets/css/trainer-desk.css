@@ -1,11 +1,8 @@
 /* Trainer desk (trainer.html): section strip, pace map, Needs you, dialogs.
    Colors come from the style.css token layer so both themes follow; the six
    section colors only draw bars and borders, never text. */
-.tr-desk { margin: 18px 0; }
 .dk-h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 22px 0 10px; }
 .dk-sub { margin: 4px 0 0; color: var(--ink-soft); }
-.dk-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
-.dk-tools .tr-field { margin: 0; }
 .dk-ic { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
 .btn .dk-ic { margin-right: 6px; }
 .dk-muted { color: var(--dim); }
@@ -16,48 +13,11 @@
 .dk-sp-bar { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .dk-sp-bar i { display: block; height: 100%; background: var(--pc); }
 
-/* pace map */
-.dk-bd-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
-.dk-bd-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dk-bd { display: flex; align-items: stretch; min-height: 230px; width: max-content; min-width: 100%; }
-.dk-week { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
-.dk-week:first-child { border-left: 0; }
-.dk-wl { font-size: var(--label-size); color: var(--ink-soft); padding: 8px 10px 0; }
-.dk-days { display: flex; flex: 1; }
-.dk-col { width: 116px; display: grid; grid-template-rows: 1fr auto; border-left: 1px dashed var(--line); }
-.dk-days .dk-col:first-child { border-left: 0; }
-.dk-col.is-today { background: var(--accent-soft); }
-.dk-col.is-future .dk-dh { color: var(--dim); }
-.dk-below { background: var(--bad-soft); border-left: 0; border-right: 1px solid var(--line); }
-.dk-hol { background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, var(--surface) 8px 16px); }
-.dk-hol-t { margin: auto; font-size: 12px; color: var(--ink-soft); }
-.dk-stack { display: flex; flex-wrap: wrap-reverse; align-content: flex-start; justify-content: center; gap: 6px; padding: 10px 6px; }
-.dk-dh { display: grid; text-align: center; gap: 2px; padding: 6px 4px 8px; border-top: 1px solid var(--line); font-size: 12px; }
-.dk-dh span { color: var(--ink-soft); }
-.dk-lc { position: relative; width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--tone); background: var(--surface); color: var(--ink); display: grid; place-content: center; padding: 0; cursor: pointer; line-height: 1.05; font: inherit; }
-.dk-lc[data-k="stuck"] { border-style: dashed; }
-.dk-lc:hover { box-shadow: var(--shadow-2); }
-.dk-lc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.dk-lc-n { font-size: 11px; font-weight: 650; max-width: 42px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dk-lc-i { font-size: 10px; color: var(--ink-soft); }
-.dk-lc-p { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); }
-.dk-lc-p b, .dk-pip { display: inline-grid; place-content: center; width: 14px; height: 14px; border-radius: 50%; font-size: 9px; background: var(--surface-2); color: var(--dim); border: 1px solid var(--line); }
-.dk-lc-p b.on, .dk-pip { background: var(--good); color: #fff; border-color: var(--good); }
 .tr-desk [data-tone="healthy"], .dk-dlg [data-tone="healthy"] { --tone: var(--good); }
 .tr-desk [data-tone="degraded"], .dk-dlg [data-tone="degraded"] { --tone: var(--warn-ink); }
 .tr-desk [data-tone="fault"], .dk-dlg [data-tone="fault"] { --tone: var(--bad); }
 .tr-desk [data-tone="none"] { --tone: var(--line); }
 .dk-undated { justify-content: flex-start; flex-wrap: wrap; padding: 4px 0 12px; }
-.dk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
-.dk-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.dk-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.dk-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
-.dk-legend i.hollow { background: transparent; border: 2px dashed var(--tone); }
-.dk-sum { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
-
-/* needs you */
-.dk-later { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; }
-.dk-link { background: none; border: 0; padding: 4px 0; min-height: 24px; color: var(--accent-ink); font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; gap: 6px; }
 
 /* dialogs */
 .dk-dlg { border: 1px solid var(--line); border-radius: var(--r-card); padding: 0; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-3); }
@@ -75,14 +35,12 @@
 .dk-hd-d[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .dk-hd-d:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dk-eff { font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .dk-lc { transition: none; } }
 @media print { .dk-dlg, .dk-tools { display: none; } }
 
 /* client lead in the learner dialog, scope-change markers, banner composer
    (assets/js/trainer-leads.js). "scope" is the green scope-change state, always worded. */
 .tr-desk [data-tone="scope"], .dk-dlg [data-tone="scope"] { --tone: var(--good); }
 .dk-lc-sc { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
-.dk-sc-dot { background: var(--ink) !important; }
 .dk-dlg.dk-wide { width: min(780px, calc(100vw - 32px)); }
 .tl-box { display: grid; gap: 4px; }
 .tl-status { margin: 0; font-size: 14px; color: var(--ink-soft); }
