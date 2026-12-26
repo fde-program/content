@@ -10,12 +10,12 @@ const LINK = 'https://example.zoom.us/j/0';
 
 function fakeBar() {
   const kids = [];
-  const search = { className: 'search-btn' };
+  const nav = { className: 'topnav' }, brand = { className: 'brand' };
   return {
-    kids, search,
+    kids, nav, children: [brand, nav], classList: { add() {} },
     querySelector(sel) {
       if (sel === '.class-link') return kids.find((k) => k.className === 'class-link') || null;
-      if (sel === '.search-btn') return search;
+      if (sel === '.brand') return brand;
       return null;
     },
     insertBefore(node, before) { node.before = before; kids.push(node); },
@@ -39,7 +39,6 @@ function load({ store = {}, fetchImpl, ensure } = {}) {
   globalThis.document = {
     readyState: 'complete',
     querySelector: (sel) => (sel === '.topbar-in' ? bar : null),
-    querySelectorAll: () => [],   // a page with no week headers (no .wk-zoom slots): the bar pill is the fallback
     createElement: fakeEl,
   };
   require('../next/class-link.js');
@@ -67,7 +66,7 @@ test('signed in with no cohort (link:null), a 401 or a failed call: no button', 
   assert.equal(await thrown.api.load(), null);
 });
 
-test('signed in with an assigned cohort that has a link: one Join class link before Search', async () => {
+test('signed in with an assigned cohort that has a link: one Join class link right after the logo', async () => {
   const { api, bar, calls } = load({ store: SIGNED_IN, fetchImpl: async () => reply(200, { ok: true, link: { url: LINK, cohort: 'ALPHA' } }) });
   const link = await api.load();
   assert.deepEqual(link, { url: LINK, cohort: 'ALPHA' });
@@ -78,7 +77,7 @@ test('signed in with an assigned cohort that has a link: one Join class link bef
   assert.equal(a.href, LINK);
   assert.equal(a.target, '_blank');
   assert.equal(a.rel, 'noopener noreferrer');
-  assert.equal(a.before, bar.search);
+  assert.equal(a.before, bar.nav);
   assert.match(a.attrs['aria-label'], /^Join class on Zoom, ALPHA/);
   assert.match(a.innerHTML, /Join class/);
   api.draw(link);
@@ -95,10 +94,18 @@ test('a link that is not https on zoom.us is never drawn', async () => {
   assert.ok(api.zoomOk('https://zoom.us/j/1'));
 });
 
-test('the curriculum page loads the module, and no real Zoom link is in the site', () => {
+test('every page but the trainer desk loads the module once, from shell.js, and no real Zoom link is in the site', () => {
   const root = path.join(__dirname, '..');
-  const hub = fs.readFileSync(path.join(root, 'next/index.html'), 'utf8');
-  assert.match(hub, /<script src="class-link\.js"><\/script>/);
+  const next = path.join(root, 'next');
+  const shell = fs.readFileSync(path.join(next, 'shell.js'), 'utf8');
+  assert.match(shell, /getAttribute\("data-page"\) === "trainer"[^\n]*return;\s*[^\n]*"class-link\.js"/);
+  assert.match(fs.readFileSync(path.join(next, 'trainer.html'), 'utf8'), /<body data-page="trainer"/);
+  for (const f of fs.readdirSync(next).filter((n) => n.endsWith('.html'))) {
+    const page = fs.readFileSync(path.join(next, f), 'utf8');
+    assert.doesNotMatch(page, /class-link\.js/, f + ' would load it twice');
+    // shell.html is the style reference; without roster.js a page has no service address, so no Join class
+    if (f !== 'shell.html' && /class="topbar/.test(page)) assert.match(page, /assets\/js\/roster\.js/, f);
+  }
   const src = fs.readFileSync(path.join(root, 'next/class-link.js'), 'utf8') + fs.readFileSync(path.join(root, 'assets/js/trainer-desk.js'), 'utf8');
   assert.doesNotMatch(src, /zoom\.us\/j\/\d{6,}/, 'a meeting id in the code');
   assert.doesNotMatch(src, /pwd=/, 'a passcode in the code');

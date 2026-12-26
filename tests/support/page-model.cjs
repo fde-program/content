@@ -36,6 +36,7 @@ class ClassList {
 
 class InlineStyle {
   setProperty(name, value) { this[name] = value; }
+  removeProperty(name) { delete this[name]; }
 }
 
 class Node {
@@ -74,6 +75,9 @@ class Node {
   set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+  get nextSibling() { const list = this.parentNode ? this.parentNode.childNodes : []; return list[list.indexOf(this) + 1] || null; }
+  get nextElementSibling() { const list = this.parentNode ? this.parentNode.children : []; return list[list.indexOf(this) + 1] || null; }
+  get isConnected() { return this.ownerDocument.root.contains(this); }
   get tabIndex() { const value = this.getAttribute("tabindex"); return value === null ? 0 : Number(value); }
   set tabIndex(value) { this.setAttribute("tabindex", value); }
   get textContent() { return this.nodeType === 3 ? this.data : this.childNodes.map((child) => child.textContent).join(""); }
@@ -90,13 +94,14 @@ class Node {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   removeAttribute(name) { this.attributes.delete(name); }
   hasAttribute(name) { return this.attributes.has(name); }
+  toggleAttribute(name, force = !this.hasAttribute(name)) { if (force) this.setAttribute(name, ""); else this.removeAttribute(name); return force; }
   appendChild(node) {
     if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
     node.parentNode = this;
     this.childNodes.push(node);
     return node;
   }
-  append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
+  append(...nodes) { nodes.forEach((node) => this.appendChild(node instanceof Node ? node : this.ownerDocument.createTextNode(node))); }
   insertBefore(node, reference) {
     if (node.parentNode) node.remove();
     if (!reference) return this.appendChild(node);
@@ -104,6 +109,7 @@ class Node {
     node.parentNode = this;
     return node;
   }
+  removeChild(node) { if (node.parentNode !== this) throw new Error("not a child of this node"); node.remove(); return node; }
   replaceWith(node) {
     this.parentNode.insertBefore(node, this);
     this.remove();
@@ -116,7 +122,7 @@ class Node {
   replaceChildren(...nodes) {
     this.childNodes.forEach((child) => { child.parentNode = null; });
     this.childNodes = [];
-    nodes.forEach((node) => this.appendChild(node));
+    this.append(...nodes);
   }
   descendants() { return this.children.flatMap((child) => [child, ...child.descendants()]); }
   ancestors() { const list = []; for (let node = this.parentNode; node && node.nodeType === 1 && node.tagName !== "#ROOT"; node = node.parentNode) list.push(node); return list; }
@@ -141,8 +147,10 @@ class Node {
   dispatchEvent(event) { return this.dispatch(event.type, event); }
   click() { return this.dispatch("click"); }
   focus() { this.ownerDocument.activeElement = this; }
+  blur() { if (this.ownerDocument.activeElement === this) { this.ownerDocument.activeElement = this.ownerDocument.body; this.dispatch("blur"); } }
   remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
+  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   scrollIntoView() {}
   showModal() { this.open = true; }
@@ -171,6 +179,7 @@ class Document {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
   }
+  removeEventListener(type, listener) { this.listeners.set(type, (this.listeners.get(type) || []).filter((one) => one !== listener)); }
   dispatch(type, init = {}) {
     const event = Object.assign({ type, target: this }, init);
     (this.listeners.get(type) || []).forEach((listener) => listener.call(this, event));
@@ -256,7 +265,7 @@ function parseCompound(text) {
 
 function parseComplex(text) {
   const parts = [];
-  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+/);
+  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/);   // a space in a quoted value isn't a combinator
   let combinator = " ";
   for (const token of tokens) {
     if ([">", "+", "~"].includes(token)) { combinator = token; continue; }
@@ -516,8 +525,13 @@ function blockedStorage() {
 }
 
 class Clock {
-  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; }
+  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; this.repeats = new Map(); }
   after(ms, run) { this.lastId += 1; this.timers.push({ id: this.lastId, at: this.now + (ms || 0), run }); return this.lastId; }
+  every(ms, run) {
+    const id = this.after(ms, () => { run(); this.timers.push({ id, at: this.now + ms, run: this.repeats.get(id) }); });
+    this.repeats.set(id, this.timers[this.timers.length - 1].run);
+    return id;
+  }
   cancel(id) { this.timers = this.timers.filter((timer) => timer.id !== id); }
   async advance(ms) {
     const end = this.now + ms;
@@ -542,13 +556,16 @@ class Clock {
 
 function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
 
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light" }) {
+// answer may return a body (200), a promise of one, or { status, body } for an error.
+// files: { "news-data.js": "script text" } runs that text in place of the real file.
+// imports: (url, window) => module answers the page scripts' own import() calls; without it they reject.
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
   const url = new URL(relative, SITE);
   const doc = new Document(readRepo(relative));
   const clock = new Clock(now);
   const loaded = [], requests = [], listeners = new Map();
   const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
-  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {} };
+  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
   const window = {
     document: doc, location, console, URL, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
@@ -560,17 +577,21 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     setTimeout: (task, ms) => clock.after(ms, task),
     clearTimeout: (id) => clock.cancel(id),
+    setInterval: (task, ms) => clock.every(ms, task),
+    clearInterval: (id) => clock.cancel(id),
     requestAnimationFrame: (task) => clock.after(16, task),
     cancelAnimationFrame: (id) => clock.cancel(id),
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
     atob: (text) => Buffer.from(text, "base64").toString("binary"),
     async fetch(target, init = {}) {
       requests.push({ url: String(target), init });
-      const body = String(target).startsWith(SERVICE + "/") ? answer(String(target).slice(SERVICE.length)) : undefined;
+      const body = String(target).startsWith(SERVICE + "/") ? await answer(String(target).slice(SERVICE.length), init) : undefined;
+      if (body && typeof body.status === "number" && "body" in body) return { ok: body.status < 300, status: body.status, json: async () => body.body };
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
     },
   };
   window.window = window;
+  window.__import = async (target) => imports(String(target), window);
   vm.createContext(window);
 
   const seen = new Set();
@@ -586,7 +607,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
       loaded.push(file);
       if (run.includes(path.basename(file))) {
         doc.currentScript = { src: SITE + file };
-        vm.runInContext(readRepo(file), window, { filename: file });
+        vm.runInContext((files[path.basename(file)] ?? readRepo(file)).replace(/\bimport\(/g, "__import("), window, { filename: file });
         doc.currentScript = null;
       }
       if (script.onload) script.onload();

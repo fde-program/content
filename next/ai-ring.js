@@ -1,5 +1,6 @@
-/* Reads the ai part of GET /me/progress: { metered, today: { usd, n, byFeature }, limit, paused, trend }. The limit
-   is dollars per Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
+/* One GET /me/progress per five minutes in a tab, for three readers: the ring (its ai part), learner.js (the saved cloud,
+   "fde-cloud-known") and hub.js (this week's work, window.FDE_WORK and "fde-work-known"). The ai limit is dollars per
+   Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
 (function (root) {
   "use strict";
   var D = root.document, SVGNS = "http://www.w3.org/2000/svg";
@@ -30,25 +31,49 @@
     };
   }
   function words(s) {
-    var head = "AI today: " + s.pct + "% of your daily limit";
     var sub = s.paused ? (PAUSE[s.paused.reason] || "Paused for now. Your trainer can see this.")
-      : money(s.usd) + " of " + money(s.limit) + ". Resets at midnight Eastern.";
-    return { head: head, sub: sub, label: "AI use today " + s.pct + "% of your daily limit" + (s.paused ? ", paused" : "") };
+      : money(s.usd) + " of " + money(s.limit) + ", back at midnight ET";
+    return { sub: sub, label: "AI use today " + s.pct + "% of your daily limit" + (s.paused ? ", paused" : "") };
   }
 
   function run() { return String(root.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function cached() {
-    try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && Date.now() - c.at < TTL ? c.ai : undefined; }
+    try { var c = JSON.parse(root.sessionStorage.getItem(KEY) || "null"); return c && "work" in c && Date.now() - c.at < TTL ? c : undefined; }
     catch (e) { return undefined; }
   }
-  function keep(ai) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null })); } catch (e) { /* private mode */ } }
+  // JSON drops an undefined work, so cached() misses and the next page asks again.
+  function keep(ai, cloud, work) { try { root.sessionStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ai: ai || null, cloud: cloud || "", work: work })); } catch (e) { /* private mode */ } }
+  function tellCloud(v) { try { D.dispatchEvent(new CustomEvent("fde-cloud-known", { detail: { cloud: v || "" } })); } catch (e) { } }
+
+  // A null field means "can't tell". pr is "none" only when the service says it read that client's fork.
+  function count(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; }
+  function work(body) {
+    var week = Number(body && body.week);
+    if (!body || !Array.isArray(body.weeks) || !(week >= 1 && week <= 10)) return null;
+    var x = body.weeks.filter(function (w) { return w && Number(w.week) === week; })[0];
+    if (!x) return null;
+    var t = x.tickets || {}, total = count(t.total), done = count(t.done), client = x.client && x.client.key;
+    var read = !!client && (Array.isArray(body.forks) ? body.forks : []).some(function (f) { return f && f.client === client && f.read === true; });
+    var state = x.pr && x.pr.state;
+    return {
+      week: week,
+      tickets: total === null || done === null ? null : { total: total, done: done },
+      pr: state === "merged" || state === "open" || state === "closed" ? state : !x.pr && read ? "none" : null
+    };
+  }
+  // Also on window: the event can fire before hub.js listens.
+  function tellWork(w) {
+    if (!w) return;
+    root.FDE_WORK = w;
+    try { D.dispatchEvent(new CustomEvent("fde-work-known", { detail: w })); } catch (e) { }
+  }
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   async function load(force, retried) {
     var c = force ? undefined : cached();
-    if (c !== undefined) return c;
+    if (c !== undefined) { tellCloud(c.cloud); tellWork(c.work); return c.ai; }
     if (!run() || typeof root.fetch !== "function") return null;
     var t = await token(retried);
     if (!t) return null;
@@ -57,7 +82,7 @@
     if (res.status === 401 && !retried) return load(true, true);
     try { body = await res.json(); } catch (e) { return null; }
     var ai = res.ok && body && body.ok ? body.ai || null : null;
-    if (res.ok) keep(ai);
+    if (res.ok) { var w = work(body && body.ok ? body : null); keep(ai, body && body.cloud, w); tellCloud(body && body.cloud); tellWork(w); }
     return ai;
   }
 
@@ -84,13 +109,12 @@
     ring.setAttribute("data-paused", s.paused ? "true" : "false");
     arc.setAttribute("stroke-dashoffset", (C * (1 - s.fill)).toFixed(2));
     var w = words(s);
-    row.textContent = "";
     row.setAttribute("data-tone", s.tone);
-    var b = D.createElement("b"); b.textContent = w.head;
+    row.querySelectorAll(".av-ai-pct, .d").forEach(function (n) { n.remove(); });
+    var pct = D.createElement("span"); pct.className = "av-ai-pct"; pct.textContent = s.pct + "%";
+    var of = D.createElement("span"); of.className = "sr-only"; of.textContent = " of your daily limit. "; pct.appendChild(of);
     var d = D.createElement("span"); d.className = "d"; d.textContent = w.sub;
-    var bar = D.createElement("span"); bar.className = "av-ai-bar"; bar.setAttribute("aria-hidden", "true");
-    var fill = D.createElement("i"); fill.style.width = Math.round(s.fill * 100) + "%"; bar.appendChild(fill);
-    row.appendChild(b); row.appendChild(bar); row.appendChild(d);
+    row.appendChild(pct); row.appendChild(d);
     row.hidden = false;
     btn.setAttribute("aria-label", baseLabel + ". " + w.label);
     return s;
@@ -101,9 +125,10 @@
     row.hidden = true;
     refresh(false);
     // The Your progress page loads the same route; take its answer instead of asking again.
-    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-ai-today", function (e) { if (e && e.detail) { keep(e.detail.ai || null, e.detail.cloud, e.detail.work || root.FDE_WORK || e.detail.work); tellCloud(e.detail.cloud); tellWork(e.detail.work); apply(e.detail.ai || null); } });
+    D.addEventListener("fde-cloud-saved", function () { try { root.sessionStorage.removeItem(KEY); } catch (e) { /* private mode */ } });
   }
 
-  root.FDE_AI_RING = { mount: mount, refresh: refresh, _test: { state: state, words: words, apply: apply, C: C } };
+  root.FDE_AI_RING = { mount: mount, refresh: refresh, work: work, _test: { state: state, words: words, apply: apply, C: C } };
   try { D.dispatchEvent(new CustomEvent("fde-ai-ring-ready")); } catch (e) { /* old browser */ }
 })(typeof window !== "undefined" ? window : this);

@@ -156,8 +156,9 @@
     var route = signedIn ? await remote() : null;
     var rep = signedIn ? await report() : null;           // after /me/progress, which refreshes a stale session first
     var mine = fromRoute(route);
-    // ai-ring.js takes this answer instead of asking again
-    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null } })); } catch (e) { /* no page */ } }
+    // ai-ring.js takes this answer instead of asking again.
+    var ring = root.FDE_AI_RING;
+    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null, cloud: route.cloud || "", work: ring && ring.work ? ring.work(route) : undefined } })); } catch (e) { /* no page */ } }
     var codex = section(mine.codex, "codex");
     if (route && mine.codexOff) codex.notConnected = true;
     var cloud = !signedIn ? { source: "example", value: EXAMPLE.cloud }

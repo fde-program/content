@@ -1,0 +1,8 @@
+57c57
+<   then  GET /trainer/overview | GET /trainer/day-use?day=w03d2&cohort=C-A
+---
+>   then  GET /trainer/overview | GET /trainer/ticket-counts?cohort=C-A&week=3 | GET /trainer/day-use?day=w03d2&cohort=C-A | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/final-prs?cohort=C-A&week=2
+120c120
+<   then  GET /trainer/overview | GET /trainer/day-use?day=w03d2&cohort=C-A
+---
+>   then  GET /trainer/overview | GET /trainer/ticket-counts?cohort=C-A&week=3 | GET /trainer/day-use?day=w03d2&cohort=C-A | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/final-prs?cohort=C-A&week=2

@@ -51,10 +51,26 @@ test("one menu is open at a time, and Escape, a second click or a click elsewher
   assert.deepEqual(openMenus(page), []);
 });
 
+test("AC-MENU-1: Tab goes from an open menu's button into its links, back with Shift, and out past the last one", async () => {
+  const page = await open("index.html");
+  const client = button(page, "client");
+  const items = menu(page, "client").querySelectorAll("a");
+  client.focus();
+  client.click();
+  page.press("Tab");
+  assert.equal(page.doc.activeElement, items[0]);
+  page.press("Tab", { shiftKey: true });
+  assert.equal(page.doc.activeElement, client);
+  items[items.length - 1].focus();
+  page.press("Tab");
+  assert.deepEqual(openMenus(page), []);
+  assert.equal(page.doc.activeElement, client, "the browser's own Tab then moves on from the button");
+});
+
 test("signed out, the Client menu works and nothing is fetched, even with an old session left behind", async () => {
   const page = await open("index.html", { stored: { fde_session: "left-over" }, answer: service(UNREAD) });
-  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's client ask"]);
-  assert.deepEqual(links(menu(page, "client")), ["client-lead.html#chat", "client-lead.html#email", "client-lead.html#requirements"]);
+  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
+  assert.deepEqual(links(menu(page, "client")), ["client-lead.html#chat", "client-lead.html#email", "client-lead.html#requirements", "client-lead.html#architecture"]);
   assert.equal(clean(button(page, "client")), "Client");
   assert.deepEqual(page.requests, []);
 });
@@ -66,6 +82,7 @@ test("signed in, the Client menu names the lead and reads out what is new", asyn
   assert.match(clean(menu(page, "client")), /Dana Okafor ?Your client lead, Juniper Vale/);
   assert.match(clean(button(page, "client")), /, 3 new$/);
   assert.match(clean(menu(page, "client")), /, 2 new.*, 1 new/);
+  assert.deepEqual(menu(page, "client").querySelectorAll(".nm-new").map((node) => [node.hidden, clean(node)]), [[false, ", 2 new"], [false, ", 1 new"]], "the rows show what is new in words");
 });
 
 test("reading the messages clears what is new", async () => {
@@ -76,18 +93,19 @@ test("reading the messages clears what is new", async () => {
   page.doc.dispatch("fde-lead-seen");
   await page.settle();
   assert.equal(clean(button(page, "client")), "Client");
+  assert.ok(menu(page, "client").querySelectorAll(".nm-new").every((node) => node.hidden));
 });
 
 test("with the service down, the Client menu keeps its links and claims nothing is new", async () => {
   const page = await open("news.html", { identity: LEARNER });
   assert.equal(page.requests.length, 1);
   assert.equal(clean(button(page, "client")), "Client");
-  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's client ask"]);
+  assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
 });
 
 test("a QC auditor sees the brief and the reading, not the lead chat or the practice interview", async () => {
   const page = await open("index.html", { identity: { name: "QC Test", role: "qc" }, answer: service(UNREAD) });
-  assert.deepEqual(links(menu(page, "client")), ["client-lead.html#requirements"]);
+  assert.deepEqual(links(menu(page, "client")), ["client-lead.html#requirements", "client-lead.html#architecture"]);
   assert.ok(!links(menu(page, "res")).includes("ai-interview.html"));
   assert.ok(links(menu(page, "res")).includes("system-design.html"));
   assert.deepEqual(page.requests, []);
@@ -116,6 +134,9 @@ test("on a phone, one button opens every link and the chat button opens the clie
   }
   assert.ok(names(sheet).includes("Trainer desk"));
   page.press("Escape");
+  assert.equal(page.doc.activeElement, page.doc.querySelector(".menu-btn"));
   page.doc.querySelector(".client-icon").click();
   assert.deepEqual([openMenus(page), openSections()], [["sheet"], ["client"]]);
+  page.press("Escape");
+  assert.equal(page.doc.activeElement, page.doc.querySelector(".client-icon"), "focus returns to the button that opened it");
 });

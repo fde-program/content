@@ -43,12 +43,21 @@
     if (sub) a.appendChild(el("span", "d", sub));
     return a;
   }
+  function row(href, icon, title, kind, note) {
+    var a = el("a", "nm-item nm-row");
+    a.href = href;
+    var i = el("span", "nm-ic"); i.innerHTML = (window.FDE && window.FDE.icons && window.FDE.icons[icon]) || "";
+    a.append(i, el("b", null, title));
+    if (kind) { var n = el("span", "nm-new"); n.setAttribute("data-new", kind); n.hidden = true; a.appendChild(n); }
+    if (note) { var d = el("span", "nm-note"); d.append(el("span", "sr-only", ", "), document.createTextNode(note)); a.appendChild(d); }
+    return a;
+  }
   function srCount(kind) { var s = el("span", "sr-only"); s.setAttribute("data-count-sr", kind); return s; }
   function initials(name) { return String(name || "").trim().split(/\s+/).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join(""); }
   function signedIn() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.code); } catch (e) { return false; } }
   function leadOn() { return !!window.FDE_LEAD_PAGE; }
 
-  var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, open = null, state = { chat: 0, email: 0, lead: null, client: null };
+  var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, sheetFrom, open = null, state = { chat: 0, email: 0, lead: null, client: null };
 
   function trigger(key, label) {
     var b = el("button", "nav-trigger");
@@ -82,17 +91,18 @@
     return p;
   }
 
+  function dueNote() {
+    var days = window.FDE_COHORT_DAYS, on = window.FDE_COHORT && days && days.due ? days.due(window.FDE_COHORT) : "";
+    return on ? "Due " + on : "";
+  }
   function clientItems(short) {
     var out = [];
     if (leadOn() && !isQC()) {
       var first = state.lead ? String(state.lead.name).split(/\s+/)[0] : "";
-      var chat = link("nm-item", "client-lead.html#chat", short && first ? "Chat with " + first : "Chat", short ? null : "Questions, scope and sign-off");
-      chat.appendChild(srCount("chat"));
-      var mail = link("nm-item", "client-lead.html#email", "Email", short ? null : "Requests and updates from the client team");
-      mail.appendChild(srCount("email"));
-      out.push(chat, mail);
+      out.push(row("client-lead.html#chat", "chat", short && first ? "Chat with " + first : "Chat", "chat"),
+        row("client-lead.html#email", "mail", "Email", "email"));
     }
-    out.push(link("nm-item", "client-lead.html#requirements", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
+    out.push(row("client-lead.html#requirements", "task", "This week's ask", "", dueNote()), row("client-lead.html#architecture", "system", "How their system works"));
     return out;
   }
   function fillClient(p) {
@@ -107,6 +117,7 @@
       p.appendChild(who);
     }
     clientItems(false).forEach(function (n) { p.appendChild(n); });
+    paint();
   }
 
   function buildSheet() {
@@ -160,6 +171,11 @@
       var v = n[s.getAttribute("data-count-sr")] || 0;
       s.textContent = v > 0 ? ", " + v + " new" : "";
     });
+    header.querySelectorAll("[data-new]").forEach(function (s) {
+      var v = n[s.getAttribute("data-new")] || 0;
+      s.hidden = !v;
+      s.replaceChildren(el("span", "sr-only", ", "), document.createTextNode(v ? v + " new" : ""));
+    });
     if (clientIcon) clientIcon.setAttribute("aria-label", "Client" + (n.total > 0 ? ", " + n.total + " new" : ""));
   }
 
@@ -201,6 +217,14 @@
     panels[key].hidden = false;
     if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
   }
+  // The panels sit after the whole bar in the page, so Tab is sent into the open one and back out to its button.
+  function tabThrough(e) {
+    if (!panels[open]) return;
+    var btn = triggers[open], items = panels[open].querySelectorAll("a, button"), at = document.activeElement;
+    if (!e.shiftKey && at === btn) { e.preventDefault(); items[0].focus(); }
+    else if (e.shiftKey && at === items[0]) { e.preventDefault(); btn.focus(); }
+    else if (!e.shiftKey && at === items[items.length - 1]) { btn.focus(); setOpen(null); }
+  }
   function placeUnder(p, btn) {
     var hb = header.getBoundingClientRect(), bb = btn.getBoundingClientRect();
     var w = p.offsetWidth, max = hb.width - 16 - w;
@@ -217,6 +241,7 @@
   function openSheetAt(sec) {
     if (open === "sheet" && !sec) { setOpen(null); return; }
     setOpen("sheet");
+    sheetFrom = sec ? clientIcon : menuBtn;
     sheet.querySelectorAll("details").forEach(function (d) { d.open = d.getAttribute("data-sec") === sec; });
     if (sec === "client") refresh(false);
     var f = sheet.querySelector(sec ? 'details[data-sec="' + sec + '"] summary' : "a, summary");
@@ -271,6 +296,11 @@
     header.appendChild(buildSheet());
     paint();
 
+    document.addEventListener("fde-cohort", function () {
+      if (panels.client) fillClient(panels.client);
+      fillSheet();
+    });
+
     // Links other scripts add later (Trainer desk, the lead link) show in the sheet too.
     if (window.MutationObserver) new MutationObserver(function () {
       var d = nav.querySelector(".lead-nav"); if (d && triggers.client) d.remove();
@@ -281,8 +311,9 @@
       if (open && !header.contains(e.target)) setOpen(null);
     });
     document.addEventListener("keydown", function (e) {
+      if (e.key === "Tab") { tabThrough(e); return; }
       if (e.key !== "Escape" || !open) return;
-      var back = open === "sheet" ? menuBtn : triggers[open];
+      var back = open === "sheet" ? sheetFrom : triggers[open];
       setOpen(null);
       if (back) back.focus();
     });
