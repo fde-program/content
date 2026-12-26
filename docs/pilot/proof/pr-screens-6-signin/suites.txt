@@ -140,3 +140,5 @@ CALLS: 204 flows, before against after, every differing line
 
 STORE: 204 flows, before against after, every differing line
 no difference
+The older pages, their sign-in card drawn before and after
+old card pictures 32, byte-equal 32
