@@ -1,0 +1,54 @@
+Clean export of 39261e57
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 43.889s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-WORK-CHAT: an old #starter link lands on the workspace, on first load and in an open page (490.369833ms)
+✔ AC-WORK-MAIL: the inbox groups threads by week, newest first, with one line of each and markup kept as words (164.338834ms)
+✔ AC-WORK-MAIL: Sent keeps only threads the learner wrote in, under the same week headings (172.917833ms)
+✔ AC-WORK-CODEX: the Codex picker sends only the pull request that was picked, and only on Ask (153.069ms)
+✔ AC-WORK-CODEX: Cancel in the picker sends nothing (143.111667ms)
+✔ AC-WORK-CODEX: the final review needs two presses; the first, and a double-click, send nothing (150.736333ms)
+✔ AC-WORK-CODEX: an armed final review puts itself back on blur, on Escape and after a few seconds (91.640667ms)
+✔ AC-WORK-CODEX: Codex says why when none open (60.566292ms)
+✔ AC-WORK-CODEX: Codex says why when already asked today (92.90075ms)
+✔ AC-WORK-CODEX: Codex says why when final used (63.72625ms)
+✔ AC-WORK-CODEX: Codex says why when usage limit (51.583125ms)
+✔ AC-WORK-CODEX: Codex says why when not linked (51.547583ms)
+✔ AC-WORK-CODEX: Codex says why when not switched on (50.179625ms)
+✔ AC-WORK-CODEX: a Codex list that can't be read offers Try again, which reads it (50.187667ms)
+✔ AC-WORK-LOAD: the error names the learner's own week, and Try again loads it (80.286417ms)
+✔ AC-WORK-LOAD: while it loads, the page's own shape shows with the learner's week, never a default one (70.851416ms)
+✔ AC-WORK-LOAD: a holiday week's dates come from the cohort's own days, in the bar and in the notes (100.015291ms)
+✔ AC-WORK-CHAT: words typed in the chat box survive the page's own refresh (71.8815ms)
+✔ AC-WORK-CHAT: a phone opens on the chat with its composer, and #email opens the inbox (95.437916ms)
+✔ AC-WORK-MAIL: one solid action at a time: New email gives way to Send while an email is being written (55.013167ms)
+✔ AC-WORK-LOAD: learner progress doesn't change a trainer's week (44.552625ms)
+✔ AC-WORK-CHAT: a new chat message pops up once, and none of it is saved in the browser (70.582041ms)
+✔ AC-WORK-LOAD: a workspace that isn't open yet names no week until the learner's is known or one is picked (95.952458ms)
+ℹ tests 763
+ℹ pass 762
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 55 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Earlier pages, same export
+news: failed 0 of 251 in 24s
+home: failed 0 of 160 in 18s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+
+Requests each flow makes, base 4f5398df against this branch: identical (100 lines)

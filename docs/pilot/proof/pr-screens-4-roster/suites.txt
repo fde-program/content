@@ -1,0 +1,78 @@
+Clean copy of the tree committed as b5bdfa39
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 48.932s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-DESK-SHELL: one h1 for screen readers, the tabs in the approved order, and the cohort's name with its two buttons (146.949708ms)
+✔ AC-DESK-SHELL: each tab keeps its id and panel, and the bar stays on every one of them (225.476292ms)
+✔ AC-DESK-SHELL: several cohorts are one picker, and All cohorts puts Configure cohort and Announce away (108.874042ms)
+✔ AC-DESK-SHELL: while it loads the board and table show their shape, with the cohort's real days (128.765417ms)
+✔ AC-DESK-SHELL: an error names what failed, and Try again asks the same question again (144.562959ms)
+✔ AC-DESK-SHELL: when the cohorts fail the error says so, and Try again reads them first (111.609667ms)
+✔ AC-DESK-NEEDS: one list, worst first, with every reason in words (104.821625ms)
+✔ AC-DESK-NEEDS: the circles and the list agree, and a pull request alone puts no mark on the board (45.894ms)
+✔ AC-DESK-NEEDS: pressing a name opens the learner panel the roster's own names open (139.98225ms)
+✔ AC-DESK-NEEDS: nobody waiting is said in words, and unread client leads are not taken for none (205.873417ms)
+✔ AC-DESK-NEEDS: a hidden learner is off the list, the board and the counts (62.113709ms)
+✔ AC-DESK-BOARD: each learner is on the furthest day finished, today and the day off are marked in words (151.578291ms)
+✔ AC-DESK-BOARD: learners before the board are counted, and one press shows them (65.153417ms)
+✔ AC-DESK-BOARD: the arrows move through past weeks with no request, stop at the current one, and keep focus (57.928959ms)
+✔ AC-DESK-BOARD: on a day off the board marks that day, and a first week starts at Week 1 (83.435125ms)
+✔ AC-DESK-BOARD: the table's due day is the cohort's own, holiday weeks included (32.943208ms)
+✔ AC-DESK-FILTER: the filters sit behind one button; Escape closes them and gives focus back (97.162708ms)
+✔ AC-DESK-FILTER: the button counts what is on, and one press clears it all (70.079792ms)
+✔ AC-DESK-FILTER: the interview count shows who still owes one (52.180458ms)
+✔ AC-DESK-NEEDS: one failed read is named, and the list never says nobody needs you (320.245375ms)
+✔ AC-DESK-NEEDS: one of the two weeks of pull requests failing is a failed check (76.409917ms)
+✔ AC-DESK-NEEDS: while a read is running the list says it is still checking (177.808875ms)
+✔ AC-DESK-NEEDS: All cohorts says pull requests aren't checked, and picking one loads its pull requests and tickets (119.625208ms)
+✔ AC-DESK-NEEDS: one cohort with All cohorts remembered still loads its pull requests (43.026166ms)
+✔ AC-DESK-NEEDS: an answer for the cohort before is never read as this one's (80.098916ms)
+✔ AC-DESK-SHELL: picking a cohort loads that cohort (52.750083ms)
+✔ AC-DESK-SHELL: when only the cohorts fail the page says so and Try again brings them (65.232334ms)
+✔ AC-DESK-SHELL: Try again keeps focus on the page, and a second press sends nothing (124.185625ms)
+✔ AC-DESK-SHELL: Configure cohort and Announce open their dialogs (40.669333ms)
+✔ AC-DESK-NEEDS: the first reason named decides what a row opens (95.858959ms)
+✔ AC-DESK-NEEDS: going to All cohorts leaves out the last cohort's pull requests, as the note says (50.040125ms)
+✔ AC-DESK-NEEDS: a lead read that fails later keeps the flags it found, and says it failed (68.809167ms)
+✔ AC-DESK-SHELL: when the pull request read fails, the older column keeps its marks (32.334791ms)
+✔ AC-DESK-NEEDS: a hidden learner's open lead flag stays in the list, says so, and opens at the flag (39.266083ms)
+✔ AC-DESK-NEEDS: a cohort whose learners are all hidden says so, and still lists an open flag (103.864708ms)
+✔ AC-DESK-NEEDS: everything a circle says is in the list too, further-back learners included (36.914541ms)
+✔ AC-DESK-BOARD: a client scope change is marked on the circle, in words too (35.702375ms)
+✔ AC-DESK-BOARD: a weekend and the days after the program mark no class day as today (135.143417ms)
+✔ AC-DESK-BOARD: a day off between two class weeks is marked as today (35.055875ms)
+✔ AC-DESK-BOARD: back on the current week, the board follows the class into the next one (84.735375ms)
+✔ AC-DESK-BOARD: after an arrow, focus stays in that cohort (31.235916ms)
+✔ AC-DESK-FILTER: under All cohorts the interview count and its list are the same people (64.488208ms)
+✔ AC-DESK-FILTER: a redraw while the interview count has focus gives focus to its new button (36.074041ms)
+✔ AC-DESK-NEEDS: closing the panel returns to what opened it, or to the Roster when that is gone (106.996ms)
+✔ AC-DESK-SHELL: a late pull request that is still open is marked as waiting, a merged one as done (36.726209ms)
+✔ AC-DESK-FILTER: Show hidden learners counts, and Clear unticks it (44.580666ms)
+✔ AC-DESK-FILTER: pressing outside closes it, pressing inside doesn't (36.479125ms)
+ℹ tests 867
+ℹ pass 866
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 51 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts for the earlier parts, same copy
+brief: failed 0 of 296 in 58s
+work: failed 0 of 462 in 106s
+news: failed 0 of 251 in 26s
+home: failed 0 of 160 in 22s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42

@@ -58,9 +58,9 @@ function setup(data, opts) {
   return { doc, calls, sent, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
 }
 
-test('AC-DESKAI-1 AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
+test('AC-DESKAI-1 AI tab: a tab of its own, Usage, after Roster, holding the chart, Today, Your model key and the privacy line', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
-  assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'facts', 'admin'], 'Working assumptions sits after AI (cohort fact log, Dec 15)');
+  assert.deepEqual(tabs, ['reports', 'ai', 'facts', 'logins', 'admin'], 'the approved order: Roster, Usage, Working assumptions, Logins, Admin');
   const panel = PAGE.slice(PAGE.indexOf('id="panel-ai"'), PAGE.indexOf('// ----- Logins panel'));
   assert.match(panel, /id="ai-chart"/);
   assert.match(panel, /id="ai-card"/);

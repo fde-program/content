@@ -35,9 +35,9 @@
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px;
 }
 .nav-menu.mega[hidden], .nav-menu.small[hidden] { display: none; }
-.nav-menu.small { right: max(16px, calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }
+.nav-menu.small { right: max(var(--gutter-r), calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }
 .nm-col { display: grid; gap: 2px; align-content: start; min-width: 0; }
-.nav-menu h3, .nm-sheet h3 { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; margin: 4px 10px 6px; }
+.nav-menu h3, .nm-sheet h3 { font-size: var(--t-label); font-weight: 600; color: var(--text-muted); margin: 4px 10px 6px; }
 .nm-item {
   display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; align-items: center; padding: 9px 10px;
   border-radius: var(--r-ctl); color: var(--text); text-decoration: none; min-height: 44px; box-sizing: border-box;
@@ -45,7 +45,12 @@
 .nm-item b { font-size: var(--t-small); font-weight: 600; }
 .nm-item span.d { grid-column: 1; font-size: var(--t-label); color: var(--text-muted); line-height: 1.35; }
 .nm-item .count { grid-row: 1 / span 2; grid-column: 2; }
+.nm-item:active { background: var(--surface-2); }
 @media (hover: hover) and (pointer: fine) { .nm-item:hover { background: var(--surface-2); } }
+.nm-row { grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; }
+.nm-ic { display: grid; width: 20px; height: 20px; color: var(--text-muted); }
+.nm-note { font-size: var(--t-small); color: var(--text-muted); }
+.nm-new { font-size: var(--t-small); font-weight: 600; color: var(--accent-ink); }
 .nm-foot {
   grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px;
   border-top: 1px solid var(--hairline); padding: 12px 10px 0; margin-top: 6px; font-size: var(--t-small); color: var(--text-muted);
@@ -117,4 +122,6 @@
   .is-signed-in .topbar-in > .id-badge { margin-left: 0; }
   .topbar-in > .icon-btn, .topbar-in > .search-btn { flex: none; }
 }
+@media (max-width: 359px) { .nm .topbar-in .brand-text { display: none; } }
+@media (max-width: 379px) { .nm .has-class .client-icon { display: none; } }
 @media print { .nav-menu, .nm-sheet, .menu-btn, .client-icon { display: none !important; } }

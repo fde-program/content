@@ -346,13 +346,13 @@ test("lessons carry one position marker: the step row, with no clashing counters
 
 test("the client lead page is the direction D client workspace (d/client.html), wired to the lead service", () => {
   const html = read("client-lead.html");
-  // the mockup's app bar, tabs, workspace host, requirements, architecture, toasts and starter sheet (d/client.html lines 37-572)
-  const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch", "cl-bar-r", "cl-starter-open", "cl-bell", "cl-bell-n",
-    "cl-menu", "cl-npanel", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "cl-starter", "cl-starter-h", "cl-starter-sub",
-    "cl-starter-t", "cl-starter-copy", "cl-starter-msg", "client-arch",
+  // the client bar, tabs, workspace host, requirements, architecture and toasts
+  const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch",
+    "cl-menu", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "client-arch",
     // this page's own sign-in and not-open-yet gate, over the workspace only
-    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn"];
+    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
+  for (const gone of ["cl-starter", "cl-bell", "cl-npanel", "cl-bar-r"]) assert.ok(!html.includes(gone), gone + " is gone from the page");
   assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host is the mockup's");
   assert.match(html, /<body data-page="client-lead"/);
   for (let w = 1; w <= 10; w++) assert.ok(html.includes(`<article class="cl-week" id="cl-w${w}" data-week="${w}"`), "requirements for Week " + w);
@@ -373,7 +373,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   const lcss = read("client-lead.css");
   assert.doesNotMatch(lcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   for (const tok of new Set(lcss.match(/var\(--[a-z0-9-]+/g).map((v) => v.slice(4)))) {
-    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js)
+    if (["--cl-compose-h", "--cl-top", "--cl-bar", "--cl-tabbar", "--cl-tabbar-lift", "--header-h", "--ask-lift", "--ws-rail", "--ws-side", "--cx-top"].includes(tok)) continue; // set by the page itself (--ws-*: client-layout.js, --cx-top: codex-review.js)
     assert.ok(css.includes(tok + ":"), "client-lead.css uses a shell token: " + tok);
   }
   // the design's three layouts: one pane on phones, rail and main from 768px, three columns from 1100px
@@ -381,7 +381,8 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   // Dec 18 (Charles approved the movable workspace): the learner can resize the two side columns; 288px and 300px stay the
   // usual widths when nothing is set (tests/next-client-layout.test.cjs pins the rest).
   assert.match(lcss, /@media \(min-width: 1100px\) \{\s*\.sim-ws \{ grid-template-columns: var\(--ws-rail, 288px\) minmax\(0, 1fr\) var\(--ws-side, 300px\); \}/);
-  assert.match(lcss, /@container \(min-width: 640px\)/, "mail list and reading pane side by side when there is room");
+  assert.match(lcss, /@container \(min-width: 640px\)/, "the open email gets wider margins when there is room");
+  assert.doesNotMatch(lcss, /\.cl-(?:starter|sheet|barbtn|bell|npanel)|#cl-starter/, "no styles left from the starter prompt or the bell");
   assert.match(lcss, /prefers-reduced-motion/);
   assert.match(lcss, /forced-colors/);
 });
@@ -415,7 +416,7 @@ test("the client lead workspace groups chat and email the way the design shows t
   // the unread mark from the server's count: with one unread lead email, the mark sits before it
   assert.equal(t.markFromCount(msgs, "email", 0), now - 9e6);
   assert.equal(t.markFromCount(msgs, "email", 1), 0);
-  assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 chat messages left today.");
+  assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 left");
   assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
   // the mockup's own helpers (d/sim.js): question detection, reply-time words, and the week's rhythm, now
   // Charles's (Dec 7): Monday plan, tickets by Tuesday, Wednesday on toward Friday's delivery
@@ -474,8 +475,9 @@ test("the curriculum page follows hub draft 3: one top bar, week tabs, one compa
   // draft 3 (Dec 9): the client column went; the top bar's right half links the lead page (tests/next-hub-week-cards.test.cjs)
   assert.match(hub, /client-lead\.html#requirements/);
   assert.doesNotMatch(hub, /client-delivery\.html/, "no link to the old client page");
-  for (const s of ["Ask about this week", "data-ask-week", "Milestone", "fde-learner-progress", "fde-lead-info"]) assert.ok(hub.includes(s), s);
-  // one uniform look: shell tokens only, and the same 1240px column as every page
+  assert.doesNotMatch(hub, /Ask about this week/, "the Ask bubble carries the week on show instead");
+  assert.match(read("ask.js"), /document\.body\.getAttribute\("data-ask-week"\)/);
+  for (const s of ["data-ask-week", "Milestone", "fde-learner-progress", "fde-lead-info"]) assert.ok(hub.includes(s), s);
   assert.doesNotMatch(hcss, /#[0-9a-f]{3,8}\b/i, "colours come from shell tokens only");
   assert.match(hcss, /--hub-max: var\(--maxw\)/);
   assert.match(read("shell.css"), /--maxw: 1240px/);

@@ -69,9 +69,9 @@ test("AC-AIRING-2: opening the menu shows the exact percent, dollars and when it
   const row = p.doc.querySelector(".av-menu .av-ai");
   assert.equal(row.hidden, false);
   assert.equal(row.getAttribute("role"), "status");
-  assert.equal(row.querySelector("b").textContent, "AI today: 42% of your daily limit");
-  assert.equal(row.querySelector(".d").textContent, "$0.42 of $1.00. Resets at midnight Eastern.");
-  assert.equal(row.querySelector(".av-ai-bar i").style.width, "42%");
+  assert.equal(row.querySelector("b").textContent, "AI help today");
+  assert.equal(row.querySelector(".av-ai-pct").textContent, "42% of your daily limit. ", "the words after the percent are for screen readers");
+  assert.equal(row.querySelector(".d").textContent, "$0.42 of $1.00, back at midnight ET");
   assert.equal(p.calls.length, 1, "opening the menu reuses the answer kept in this tab");
 });
 
@@ -106,7 +106,7 @@ test("AC-AIRING-4: no ring for trainers, when the route fails, or when AI isn't 
 });
 
 test("AC-AIRING-5: the Your progress page shares its answer, and the colours come from the shell", () => {
-  assert.match(read("progress-data.js"), /new root\.CustomEvent\("fde-ai-today", \{ detail: \{ ai: route\.ai \|\| null \} \}\)/);
+  assert.match(read("progress-data.js"), /new root\.CustomEvent\("fde-ai-today", \{ detail: \{ ai: route\.ai \|\| null, cloud: route\.cloud \|\| "", work: ring && ring\.work \? ring\.work\(route\) : undefined \} \}\)/);
   assert.match(ringSrc, /D\.addEventListener\("fde-ai-today"/);
   assert.match(ringSrc, /var NEAR = 0\.8;\s+\/\/ fde-backend wrangler\.toml:72 AI_NEAR_PCT/);
   assert.doesNotMatch(ringSrc, /innerHTML|XMLHttpRequest|sendBeacon/);

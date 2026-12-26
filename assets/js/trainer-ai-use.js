@@ -8,7 +8,7 @@
 (function (root) {
   "use strict";
 
-  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "", keys: {}, tries: {} };
+  var S = { api: null, data: null, at: 0, err: "", el: null, opts: null, loading: null, scope: "", tried: "", keys: {}, tries: {}, next: null, sending: {}, open: null };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel's use is counted as "reading".
   var ASK_FEATURE = "reading";
@@ -17,7 +17,6 @@
   // Trainers' own model keys: their own budget, shown to owners only.
   var TK_FEATURE = "trainer-gateway";
   var PAUSE_WORD = { daily_cap: "Paused at limit", loop: "Paused, same message repeated", burst: "Cooling down" };
-  var LEAD_FLAG = { break_attempt: "Break attempt", pressing_hard_stop: "Pressed a hard stop", distress: "Distress", needs_trainer: "Needs trainer", scope_change: "Scope change" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function usd(v) { var n = Number(v); return "$" + (isFinite(n) ? n : 0).toFixed(2); }
@@ -119,7 +118,11 @@
     if (!S.api) return null;
     var c = cohortNow();
     if (!force && covers(c) && Date.now() - S.at < 60000) return S.data;
-    if (S.loading) return S.loading;
+    if (S.loading) {
+      if (!force) return S.loading;
+      if (!S.next) S.next = S.loading.then(function () { S.next = null; return load(true); });
+      return S.next;
+    }
     S.tried = c;
     S.loading = (async function () {
       var r;
@@ -146,17 +149,35 @@
     // The last action's message survives the redraw that follows it.
     var say = function (t) { S.msg = t; var m = S.el.querySelector("#ai-msg"); if (m) m.textContent = t; };
     S.el.querySelectorAll("[data-ai-limit]").forEach(function (b) {
-      b.addEventListener("click", function () { setLimit(b.getAttribute("data-ai-limit"), say, function () { load(true).then(renderRoster); }); });
+      b.addEventListener("click", function () { setLimit(b.getAttribute("data-ai-limit"), say, function () { return after(b.getAttribute("data-ai-limit")); }); });
     });
     S.el.querySelectorAll("[data-ai-endkey]").forEach(function (b) {
       b.addEventListener("click", function () { endKey(b.getAttribute("data-ai-endkey"), say, function () { delete S.keys[b.getAttribute("data-ai-endkey")]; renderRoster(); }); });
     });
     S.el.querySelectorAll("[data-ai-unpause]").forEach(function (b) {
-      b.addEventListener("click", function () { unpause(b.getAttribute("data-ai-unpause"), say, function () { load(true).then(renderRoster); }); });
+      b.addEventListener("click", function () { unpause(b.getAttribute("data-ai-unpause"), say, function () { return after(b.getAttribute("data-ai-unpause")); }); });
     });
+    lock();
     renderChart();
     var shown = ((S.data && S.data.metered && S.data.learners) || []).filter(function (r) { return r && HEX.test(String(r.id || "")) && (c === "__all" || !c || r.cohort === c); });
     if (shown.some(function (r) { var k = S.keys[r.id]; return !k || Date.now() - k.at > 60000; })) loadKeys(shown).then(renderRoster);
+  }
+  function readFor(c) {
+    if (S.err) return "failed";
+    if (covers(c)) return S.data.metered === false ? "off" : "ok";
+    return S.data && !S.loading ? "failed" : "wait";
+  }
+  function uses(t) {
+    if (!t) return false;
+    var by = t.byFeature || {};
+    return num(t.n) > 0 || num(t.usd) > 0 || Object.keys(by).some(function (k) { return num(by[k] && by[k].n) > 0 || num(by[k] && by[k].req) > 0; });
+  }
+  function anyUse(x) { return !!x && (uses(x.today) || (x.trend || []).some(uses)); }
+  function used(l, ai) {
+    var row = rowFor(l.id), t = S.tries[l.id], kinds = t && t.data && t.data.kinds;
+    if (l.role === "practice") kinds = kinds || [];
+    if (anyUse(row) || anyUse(ai) || injectionEvents(S.data, l.id).length || (row && flagCount(row, S.data)) || (kinds || []).some(function (k) { return num(k.used) > 0; })) return "yes";
+    return ai && ai.metered && readFor(l.cohort) === "ok" && Array.isArray(kinds) ? "no" : "unknown";
   }
   function rowFor(id) { return ((S.data && S.data.learners) || []).find(function (r) { return r && r.id === id; }) || null; }
   function nameFor(id) { var r = rowFor(id); return r ? String(r.name || "this learner") : "this learner"; }
@@ -168,64 +189,134 @@
     var n = Number(s);
     return isFinite(n) && n >= 0 ? { ok: true, usd: Math.round(n * 100) / 100 } : { ok: false };
   }
-  async function setLimit(id, say, done) {
+  var ACTIONS = { "data-ai-limit": "limit", "data-ai-unpause": "unpause", "data-ai-endkey": "endkey", "data-try-add": "try" };
+  function actionOf(b) { return Object.keys(ACTIONS).find(function (k) { return b && b.hasAttribute && b.hasAttribute(k); }); }
+  function spotOf(b) { var k = actionOf(b); return k ? "[" + k + '="' + b.getAttribute(k) + '"]' : ""; }
+  function lock() {
+    [S.el, S.open && S.open.box].forEach(function (at) {
+      if (!at) return;
+      Object.keys(ACTIONS).forEach(function (k) {
+        at.querySelectorAll("[" + k + "]").forEach(function (b) { b.disabled = !!S.sending[ACTIONS[k] + " " + (k === "data-try-add" ? S.open.l.id : b.getAttribute(k))]; });
+      });
+    });
+    refocus();
+  }
+  function refocus() {
+    var o = S.open, doc = o && o.box.ownerDocument, a = doc && doc.activeElement;
+    if (!o || !o.spot || o.box.isConnected === false) return;
+    if (a && a !== doc.body && a.tagName !== "DIALOG" && a.isConnected !== false && !a.disabled) { o.spot = ""; return; }
+    var b = o.box.querySelector(o.spot);
+    if (b && b.disabled) return;
+    o.spot = "";
+    (b || o.box).focus({ preventScroll: true });
+  }
+  async function once(what, id, run) {
+    var key = what + " " + id, o = S.open;
+    if (S.sending[key]) return;
+    S.sending[key] = true;
+    if (o && o.l.id === id) o.spot = spotOf(o.box.ownerDocument && o.box.ownerDocument.activeElement);
+    lock();
+    try { await run(); } finally { delete S.sending[key]; lock(); }
+  }
+  async function post(path, body) {
+    var none = { ok: false, status: 0, data: null };
+    try { return (await S.api(path, { method: "POST", body: JSON.stringify(body) })) || none; } catch (e) { return none; }
+  }
+  function unsure(what) { S.at = 0; return "This couldn’t be confirmed. Check " + what + " before you try again."; }
+  async function after(id) {
+    await load(true);
+    renderRoster();
+    if (S.open && S.open.l.id === id && S.open.refresh) S.open.refresh();
+  }
+  function setLimit(id, say, done) { return once("limit", id, function () { return sendLimit(id, say, done); }); }
+  function endKey(id, say, done) { return once("endkey", id, function () { return sendEndKey(id, say, done); }); }
+  function unpause(id, say, done) { return once("unpause", id, function () { return sendUnpause(id, say, done); }); }
+  async function sendLimit(id, say, done) {
     if (typeof root.prompt !== "function") return;
     var v = root.prompt("Daily AI limit for " + nameFor(id) + ", in dollars. 0 turns their AI off. Leave it empty to go back to the default.");
     if (v == null) return;
     var p = parseLimit(v);
     if (!p.ok) { say("Enter a dollar amount like 0.50, or leave it empty for the default."); return; }
     say("Saving…");
-    var r = await S.api("/trainer/burn/limit", { method: "POST", body: JSON.stringify({ id: id, usd: p.usd }) });
-    if (!r.ok) { say(r.status === 403 ? "You can only change learners in cohorts you train." : "The limit didn’t save. Nothing changed."); return; }
+    var r = await post("/trainer/burn/limit", { id: id, usd: p.usd });
+    if (!r.ok) { say(r.status === 0 ? unsure("their limit") : r.status === 403 ? "You can only change learners in cohorts you train." : "The limit didn’t save. Nothing changed."); return; }
     say(r.data && typeof r.data.limit === "number" ? "Saved. " + nameFor(id) + "’s limit is " + usd(r.data.limit) + " a day." : "Saved. " + nameFor(id) + " is back on the default limit.");
-    if (done) done();
+    if (done) await done();
   }
   /* Their access code and progress stay as they are, and their next key is free. */
-  async function endKey(id, say, done) {
+  async function sendEndKey(id, say, done) {
     if (typeof root.confirm === "function" && !root.confirm("End " + nameFor(id) + "’s model key now? Their apps stop working until they make a new key, which doesn’t count as a rotation.")) return;
     say("Ending…");
-    var r = await S.api("/trainer/gateway/revoke", { method: "POST", body: JSON.stringify({ id: id }) });
-    if (!r.ok) { say(r.status === 403 ? "You can only change learners in cohorts you train." : "The key didn’t end. Nothing changed."); return; }
+    var r = await post("/trainer/gateway/revoke", { id: id });
+    if (!r.ok) { say(r.status === 0 ? unsure("their key") : r.status === 403 ? "You can only change learners in cohorts you train." : "The key didn’t end. Nothing changed."); return; }
     say("Ended. " + nameFor(id) + " can make a new key from their Model key page.");
-    if (done) done();
+    if (done) await done();
   }
-  async function unpause(id, say, done) {
+  async function sendUnpause(id, say, done) {
     if (typeof root.confirm === "function" && !root.confirm("Unpause " + nameFor(id) + "’s AI? Over their daily limit, this gives them one more day’s allowance today.")) return;
     say("Saving…");
-    var r = await S.api("/trainer/burn/unpause", { method: "POST", body: JSON.stringify({ id: id }) });
+    var r = await post("/trainer/burn/unpause", { id: id }), row = rowFor(id);
     if (!r.ok) {
       say(r.data && r.data.error === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them. Nothing changed." :
-        r.status === 403 ? "You can only change learners in cohorts you train." : "Couldn’t unpause. Nothing changed.");
+        r.status === 0 ? unsure("whether they’re paused") : r.status === 403 ? "You can only change learners in cohorts you train." : "Couldn’t unpause. Nothing changed.");
       return;
     }
+    if (row) row.paused = null;
     say("Unpaused. Their AI tools work again.");
-    if (done) done();
+    if (done) await done();
   }
 
-  /* Injection flags and flagged lead messages: when and where only, never the words. */
-  function flagList(id, leadFlags) {
-    var out = injectionEvents(S.data, id).map(function (e) {
+  function flagList(id) {
+    return injectionEvents(S.data, id).map(function (e) {
       return { at: Date.parse(e.at) || 0, kind: "Injection try", where: e.feature === ASK_FEATURE ? "In Ask." : "In an AI tool on the site." };
-    });
-    (leadFlags || []).forEach(function (f) {
-      if (!f || !LEAD_FLAG[f.flag]) return;
-      out.push({ at: num(f.at), kind: LEAD_FLAG[f.flag], where: (f.sender === "lead" ? "From the client lead" : "In a message to the client lead") + (f.channel === "email" ? " by email." : " in chat.") });
-    });
-    return out.sort(function (a, b) { return b.at - a.at; });
+    }).sort(function (a, b) { return b.at - a.at; });
   }
-  function aiTabHTML(ai, l, leadCount, leadFlags) {
-    if (!ai) return '<p class="dk-muted">Loading their AI use…</p>' + TRIES_SLOT;
-    if (ai.fail) return '<p class="dk-muted">' + esc(ai.fail) + "</p>" + TRIES_SLOT;
-    if (!ai.metered) return '<p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p>' + TRIES_SLOT;
+  var NO_FLAGS = { ok: "No flags.", wait: "Loading their AI flags…", failed: "Their AI flags couldn’t be read right now.", off: "The AI meter isn’t switched on, so there are no flags to show." };
+  var MOST_EVENTS = 50;
+  function noFlags(l, row, today) {
+    var is = readFor(l.cohort), list = S.data && S.data.events;
+    if (is !== "ok") return NO_FLAGS[is];
+    if (today) return plural(today, "injection try", "injection tries") + " today.";
+    return row && Array.isArray(list) && list.length < MOST_EVENTS ? NO_FLAGS.ok : "None listed. Older flags may not show here.";
+  }
+  function aiFlagsHTML(l) {
+    var fl = flagList(l.id), week = Date.now() - 7 * 864e5, recent = fl.filter(function (f) { return f.at >= week; }).length;
+    var row = rowFor(l.id), today = row && readFor(l.cohort) === "ok" ? flagCount(row, S.data) : 0, word = today > recent ? today + " today" : fl.length ? recent + " in 7 days" : "";
+    return '<div class="ld-blk"><div class="wl-top"><h3>AI flags</h3>' + (word ? '<span class="wst" data-s="late">' + word + "</span>" : "") + "</div>" +
+      (fl.length ? '<ul class="audit">' + fl.slice(0, 12).map(function (f) {
+        return '<li><span class="num muted">' + esc(when(f.at)) + "</span><span><b>" + esc(f.kind) + "</b> " + esc(f.where) + "</span></li>";
+      }).join("") + "</ul>" : '<p class="dk-muted">' + noFlags(l, row, today) + "</p>") +
+      '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
+  }
+  function weekHTML(ai, l) {
+    var row = rowFor(l.id), src = row && (row.trend || []).length ? row : { trend: ai.trend || [] };
+    var list = src.trend.filter(function (d) { return d && d.date; }), split = list.some(function (d) { return d.byFeature; });
+    if (!list.length) return '<div class="ld-blk"><h3>Last 7 days</h3><p class="dk-muted">No AI use yet.</p></div>';
+    var pts = list.map(function (d) { return Object.assign({ date: d.date }, dayOf(src, d.date)); });
+    var sum = function (k) { return pts.reduce(function (a, p) { return a + p[k]; }, 0); };
+    var top = Math.max.apply(null, pts.map(function (p) { return p.lessonN + p.appN; }));
+    var part = function (n, s) { return n ? '<i data-s="' + s + '" style="height:' + pct(n, top) + "%;--tone:var(--ai-s" + s + ')"></i>' : ""; };
+    return '<div class="ld-blk ai-viz d7-card"><div class="wl-top"><h3>Last 7 days</h3>' + (split ? '<ul class="d7-key"><li style="--tone:var(--ai-s1)">Their own app <b class="num">' + sum("appN") + '</b></li><li style="--tone:var(--ai-s2)">Lessons <b class="num">' + sum("lessonN") + "</b></li></ul>" : "") + "</div>" +
+      '<ol class="d7">' + pts.map(function (p) {
+        return '<li><b class="num">' + (p.lessonN + p.appN) + '<span class="vh"> requests' + (split ? ", " + p.appN + " from their own app and " + p.lessonN + " on lessons" : "") + "</span></b>" +
+          '<span class="d7-bar" aria-hidden="true">' + part(p.lessonN, 2) + part(p.appN, 1) + "</span>" +
+          '<span><span aria-hidden="true">' + esc(shortDay(p.date)) + '</span><span class="vh">' + esc(dayWord(p.date)) + ", </span></span>" +
+          '<span class="num muted">' + usd(p.lessonUsd + p.appUsd) + "</span></li>";
+      }).join("") + "</ol>" +
+      '<p class="dk-muted">Requests a day and what they cost' + (split ? "." : ", on lessons only. Their own app isn’t split out here.") + "</p></div>";
+  }
+  function aiTabHTML(ai, l) {
+    if (!ai) return '<div class="ld-blk ai-wait"><h3>AI today</h3><p class="dk-muted">Loading their AI use…</p></div><div class="ld-blk ai-wait"><h3>Last 7 days</h3><p class="dk-muted">Loading…</p></div>' + aiFlagsHTML(l) + TRIES_SLOT;
+    if (ai.fail) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">' + esc(ai.fail) + "</p></div>" + aiFlagsHTML(l) + TRIES_SLOT;
+    if (!ai.metered) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p></div>' + TRIES_SLOT;
     var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null ? null : num(ai.limit);
     var st = status({ today: t, paused: ai.paused, limit: lim }), tone = barTone(st);
     var ask = t.byFeature && t.byFeature[ASK_FEATURE] ? num(t.byFeature[ASK_FEATURE].n) : 0;
     var gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
-    var today = '<div class="ld-blk"><div class="wl-top"><h3>Today</h3><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></div>" +
+    var today = '<div class="ld-blk"><div class="wl-top"><h3>AI today</h3><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></div>" +
       '<div class="meter"><span><b class="num">' + usd(u) + "</b> " + (lim == null ? "" : '<span class="muted">of their ' + usd(lim) + " daily limit</span>") + '</span><span class="sp-bar"><i style="width:' + (lim == null ? 0 : pct(u, lim)) + "%" + (tone ? ";--pc:" + tone : "") + '"></i></span></div>' +
       '<dl class="kv"><div><dt>Requests</dt><dd class="num">' + num(t.n) + "</dd></div>" +
       '<div><dt>Ask requests</dt><dd class="num">' + ask + "</dd></div>" +
-      '<div><dt>Lead messages this week</dt><dd class="num">' + (leadCount == null ? "—" : num(leadCount)) + "</dd></div>" +
       '<div><dt>App spend (model key)</dt><dd class="num">' + appUsd(gw.usd) + "</dd></div>" +
       '<div><dt>App requests</dt><dd class="num">' + num(gw.req) + "</dd></div>" +
       '<div><dt>App answers</dt><dd class="num">' + num(gw.n) + "</dd></div>" +
@@ -234,27 +325,17 @@
       '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
       '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +
       '<p class="dk-muted" id="dk-ai-msg" role="status" aria-live="polite"></p></div>';
-    var fl = flagList(l.id, leadFlags), week = Date.now() - 7 * 864e5, recent = fl.filter(function (f) { return f.at >= week; }).length;
-    var flags = '<div class="ld-blk"><div class="wl-top"><h3>Flags</h3>' + (fl.length ? '<span class="wst" data-s="late">' + recent + " in 7 days</span>" : "") + "</div>" +
-      (fl.length ? '<ul class="audit">' + fl.slice(0, 12).map(function (f) {
-        return '<li><span class="num muted">' + esc(when(f.at)) + "</span><span><b>" + esc(f.kind) + "</b> " + esc(f.where) + "</span></li>";
-      }).join("") + "</ul>" : '<p class="dk-muted">No flags.</p>') +
-      '<p class="note">You see when and where a message was flagged, never what it said.</p></div>';
-    var trend = (ai.trend || []).slice().reverse();
-    var days = '<div class="ld-blk"><h3>Last 7 days</h3>' + (trend.length ? '<div class="tbl-wrap"><table class="rt"><thead><tr><th scope="col">Day</th><th scope="col" class="num-r">Spent</th><th scope="col" class="num-r">Requests</th></tr></thead><tbody>' +
-      trend.map(function (d) { return '<tr><th scope="row">' + esc(dayWord(d.date)) + '</th><td class="num-r">' + usd(d.usd) + '</td><td class="num-r">' + num(d.n) + "</td></tr>"; }).join("") +
-      "</tbody></table></div>" : '<p class="dk-muted">No AI use yet.</p>') + "</div>";
-    return '<div class="ld-grid">' + today + flags + "</div>" + TRIES_SLOT + days;
+    return today + weekHTML(ai, l) + aiFlagsHTML(l) + TRIES_SLOT;
   }
 
   /* Adding a try only raises today's allowance: past attempts, scores and reports stay as they are. The block has
      its own slot, so the meter's redraws keep it. */
   var TRIES_SLOT = '<div class="ld-blk" id="dk-tries" aria-labelledby="dk-tries-h"></div>';
-  var TRY_WORD = { iv: "Mock interview", sd: "System design" };
+  var TRY_WORD = { iv: "AI interview", sd: "System design" }, TRY_LOW = { iv: "AI interview", sd: "system design" };
   function clock(iso) { var d = new Date(String(iso || "")); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
   function triesHTML(t, l) {
     var h = '<h3 id="dk-tries-h">Practice tries today</h3>';
-    if (!t || t.pending) return h + '<p class="dk-muted">Loading their tries…</p>';
+    if (!t || (t.pending && !t.data)) return h + '<p class="dk-muted">Loading their tries…</p>';
     if (t.fail) return h + '<p class="dk-muted">' + esc(t.fail) + "</p>";
     var kinds = (t.data && t.data.kinds) || [];
     if (t.data && t.data.practice) return h + '<p class="dk-muted">Practice logins have no daily limit.</p>';
@@ -262,7 +343,7 @@
     var rows = kinds.filter(function (k) { return TRY_WORD[k.kind]; }).map(function (k) {
       var word = TRY_WORD[k.kind];
       var nums = num(k.used) + " of " + num(k.allowed) + " used" + (num(k.extra) ? " (" + num(k.extra) + " added)" : "") + ", " + num(k.left) + " left";
-      var act = k.canAdd ? '<button type="button" class="btn btn-quiet btn-sm" data-try-add="' + esc(k.kind) + '" aria-label="Add a ' + esc(word.toLowerCase()) + " try for " + esc(l.name) + '">Add a try</button>' :
+      var act = k.canAdd ? '<button type="button" class="btn btn-quiet btn-sm" data-try-add="' + esc(k.kind) + '" aria-label="Add ' + (k.kind === "iv" ? "an " : "a ") + esc(TRY_LOW[k.kind]) + " try for " + esc(l.name) + '">Add a try</button>' :
         '<span class="dk-muted">Most for one day</span>';
       return '<li><span><b>' + esc(word) + '</b> <span class="tries-n">' + esc(nums) + "</span></span>" + act + "</li>";
     }).join("");
@@ -275,51 +356,64 @@
   }
   async function loadTries(id, force) {
     var c = S.tries[id];
-    if (c && !force && (c.pending || Date.now() - c.at < 30000)) return c;
-    S.tries[id] = { at: Date.now(), pending: true };
-    var r;
+    if (c && !force && (c.pending || Date.now() - c.at < 30000)) return c.wait || c;
+    var landed, r, mine = S.tries[id] = { at: Date.now(), pending: true, data: c && c.data, wait: new Promise(function (ok) { landed = ok; }) };
     try { r = await S.api("/trainer/attempts?id=" + encodeURIComponent(id)); } catch (e) { r = { ok: false, status: 0 }; }
-    S.tries[id] = r && r.ok && r.data ? { at: Date.now(), data: r.data } :
+    var whole = r && r.ok && r.data && (r.data.practice || Array.isArray(r.data.kinds));
+    if (S.tries[id] === mine) S.tries[id] = whole ? { at: Date.now(), data: r.data } :
       { at: Date.now(), fail: r && r.status === 403 ? "You can only see tries for learners in cohorts you train." : "Their tries didn’t load. Reopen this learner to try again." };
+    landed(S.tries[id]);
     return S.tries[id];
   }
   function drawTries(box, l) {
     var slot = box && box.querySelector("#dk-tries");
     if (!slot) return;
     if (l.role === "practice") { slot.hidden = true; return; }    // practice logins have no daily cap
-    slot.innerHTML = triesHTML(S.tries[l.id], l);
+    paint(slot, triesHTML(S.tries[l.id], l));
+    show("tries");
     slot.querySelectorAll("[data-try-add]").forEach(function (b) {
-      b.addEventListener("click", function () { addTry(box, l, b.getAttribute("data-try-add"), b); });
+      b.addEventListener("click", function () { addTry(l, b.getAttribute("data-try-add")); });
     });
+    lock();
   }
-  async function addTry(box, l, kind, btn) {
-    var say = function (t) { var m = box.querySelector("#dk-tries-msg"); if (m) m.textContent = t; };
-    if (btn) btn.disabled = true;
+  function paint(at, html) {
+    var a = at.ownerDocument && at.ownerDocument.activeElement;
+    if (S.open && a && at.contains(a)) S.open.spot = spotOf(a) || S.open.spot;
+    at.innerHTML = html;
+  }
+  var SAY_AT = { ai: "#dk-ai-msg", tries: "#dk-tries-msg" };
+  function show(where) { var o = S.open, m = o && o.said[where] ? o.box.querySelector(SAY_AT[where]) : null; if (m) m.textContent = o.said[where]; }
+  function sayIn(id, where) { return function (t) { if (S.open && S.open.l.id === id) { S.open.said[where] = t; show(where); } }; }
+  function addTry(l, kind) { return once("try", l.id, function () { return sendTry(l, kind); }); }
+  async function sendTry(l, kind) {
+    var say = sayIn(l.id, "tries");
     say("Adding…");
-    var r;
-    try { r = await S.api("/trainer/attempts/grant", { method: "POST", body: JSON.stringify({ id: l.id, kind: kind }) }); } catch (e) { r = { ok: false, status: 0 }; }
-    if (!r || !r.ok) {
-      if (btn) btn.disabled = false;
-      say(r && r.data && r.data.error === "grant_limit" ? "That’s the most extra tries for one day. Nothing changed." :
-        r && r.status === 403 ? "You can only change learners in cohorts you train." : "The try wasn’t added. Nothing changed.");
+    var r = await post("/trainer/attempts/grant", { id: l.id, kind: kind });
+    if (!r.ok) {
+      if (r.status === 0 && S.tries[l.id]) S.tries[l.id].at = 0;
+      say(r.data && r.data.error === "grant_limit" ? "That’s the most extra tries for one day. Nothing changed." :
+        r.status === 0 ? unsure("their tries") : r.status === 403 ? "You can only change learners in cohorts you train." : "The try wasn’t added. Nothing changed.");
       return;
     }
-    S.tries[l.id] = { at: Date.now(), data: r.data };
-    drawTries(box, l);
-    var k = ((r.data && r.data.kinds) || []).find(function (x) { return x.kind === kind; });
-    say("Added. " + l.name + " has " + plural(k ? num(k.left) : 1, (TRY_WORD[kind] || "").toLowerCase() + " try", (TRY_WORD[kind] || "").toLowerCase() + " tries") + " left today.");
+    var kinds = r.data && r.data.kinds, k = Array.isArray(kinds) ? kinds.find(function (x) { return x.kind === kind; }) : null;
+    if (Array.isArray(kinds)) S.tries[l.id] = { at: Date.now(), data: r.data }; else await loadTries(l.id, true);
+    say(k ? "Added. " + l.name + " has " + plural(num(k.left), (TRY_LOW[kind] || "") + " try", (TRY_LOW[kind] || "") + " tries") + " left today." : "Added.");
+    if (S.open && S.open.l.id === l.id) drawTries(S.open.box, S.open.l);
   }
-  function renderPanel(box, ai, l, leadCount, leadFlags, refresh) {
+  function renderPanel(box, ai, l, refresh, onTries) {
     if (!box) return;
-    box.innerHTML = aiTabHTML(ai, l, leadCount, leadFlags);
+    if (!S.open || S.open.box !== box) S.open = { box: box, spot: "", said: {} };
+    S.open.l = l; S.open.refresh = refresh;
+    paint(box, aiTabHTML(ai, l));
+    show("ai");
     drawTries(box, l);
     var tc = S.tries[l.id];
-    if (S.api && l.role !== "practice" && (!tc || (!tc.pending && Date.now() - tc.at >= 30000))) loadTries(l.id, false).then(function () { drawTries(box, l); });
-    var say = function (t) { var m = box.querySelector("#dk-ai-msg"); if (m) m.textContent = t; };
-    var after = function () { load(true).then(function () { renderRoster(); if (refresh) refresh(); }); };
+    if (S.api && l.role !== "practice" && (!tc || tc.pending || Date.now() - tc.at >= 30000)) loadTries(l.id, false).then(function () { drawTries(box, l); if (onTries) onTries(); });
     var lb = box.querySelector("[data-ai-limit]"), ub = box.querySelector("[data-ai-unpause]");
-    if (lb) lb.addEventListener("click", function () { setLimit(l.id, say, after); });
-    if (ub) ub.addEventListener("click", function () { unpause(l.id, say, after); });
+    var on = function (b, run) { if (b) b.addEventListener("click", function () { run(l.id, sayIn(l.id, "ai"), function () { return after(l.id); }); }); };
+    on(lb, setLimit);
+    on(ub, unpause);
+    lock();
   }
 
   /* Lesson spend (today.usd) and app spend (byFeature["learner-gateway"]) are separate budgets, added here for the
@@ -523,8 +617,8 @@
   }
 
   root.FDETrainerAI = {
-    mountRoster: function (el, opts) { S.el = el; S.opts = opts || {}; S.api = S.opts.api || S.api; renderRoster(); return load(false).then(renderRoster); },
-    mountChart: function (el, opts) { C.el = el; if (!S.opts) S.opts = opts || {}; S.api = (opts && opts.api) || S.api; renderChart(); return load(false).then(renderChart); },
+    mountRoster: function (el, opts) { S.el = el; S.opts = opts || {}; S.api = S.api || S.opts.api; renderRoster(); return load(false).then(renderRoster); },
+    mountChart: function (el, opts) { C.el = el; if (!S.opts) S.opts = opts || {}; S.api = S.api || (opts && opts.api); renderChart(); return load(false).then(renderChart); },
     renderChart: renderChart,
     drawChart: drawChart,
     use: function (api) { S.api = api; },
@@ -532,6 +626,7 @@
     renderRoster: renderRoster,
     renderPanel: renderPanel,
     row: rowFor,
+    used: used,
     lastAlert: lastAlert,
     _test: { endKey: endKey, triesHTML: triesHTML, addTry: addTry, loadTries: loadTries, state: S, chart: C, chartLines: chartLines, lastDays: lastDays, siteHTML: siteHTML, keyWord: keyWord, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, status: status, flagList: flagList, flagCount: flagCount, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
   };
