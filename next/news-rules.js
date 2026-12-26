@@ -1,8 +1,15 @@
 /* AI news, the rules both pages share: FDE_NEWS. No page access except ownWeek().
    weeks  window.NEWS, newest brief first. now  "YYYY-MM-DD" on the visitor's own calendar.
    A story may carry one optional object, story.lines, with short words written for the page:
-     { head, why, act, pic: { kind, words }, steps: [{ date, title, say, shut, tag }], road: { from, old, now, to: [] } }
-   A missing or malformed part is ignored on its own, but road and steps are used together or not at all. news-pics.js checks pic. */
+     { head, why, act, pic: { kind, words, thing, gate }, steps: [{ title, say }], road: { from, old, now, to: [] } }
+   head, why, act  the headline, why it matters, and what to do now
+   pic             the small picture on a card, and what the story's page plays. news-pics.js lists the kinds and how many steps each takes
+   steps           what a reader presses: title is the button, say is the one sentence under the picture. Some kinds read more from a step (news-pics.js)
+   road            an old way and a new way, for a change with dates. Its steps are 2 to 4 of { date, title, say, shut, tag }, each on a later date than the last.
+                   shut: true from the step that closes the old way, and on every step after it. The page plays the road, and pic stays the card's picture
+   shut, back and stay are true, false or left out. One bad step, or one bad date, and none of the steps are used: the picture stands still.
+   Every line must be backed by the story's own summary, headline or dates. A new story needs these words only, no code; tests/next-news.test.cjs
+   fails if they don't play. On the page, any other missing or malformed part is ignored on its own. */
 (function (root) {
   "use strict";
   var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -14,7 +21,11 @@
 
   /* ---------- dates ---------- */
   function today(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-  function isDate(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)); }
+  // Date.parse turns 2026-02-30 into March 2, so the day must come back as it went in.
+  function isDate(s) {
+    var t = typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s) : NaN;
+    return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+  }
   function daysTo(date, now) { return Math.round((Date.parse(date) - Date.parse(now)) / 864e5); }
   function daysLeft(date, now) {
     var n = daysTo(date, now);
@@ -92,17 +103,27 @@
   }
   function str(v) { return typeof v === "string" ? v.trim() : ""; }
   function obj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
-  function roadOf(l) {
-    var r = obj(l.road), steps = Array.isArray(l.steps) ? l.steps.map(obj) : [], to = Array.isArray(r.to) ? r.to.map(str) : [];
-    var ok = str(r.from) && str(r.old) && str(r.now) && to.length >= 1 && to.length <= 3 && to.every(Boolean) &&
-      steps.length >= 2 && steps.length <= 4 && steps.every(function (s) { return isDate(s.date) && str(s.title) && str(s.say); });
-    return ok ? { from: str(r.from), old: str(r.old), now: str(r.now), to: to, steps: steps.map(function (s) {
-      return { date: s.date, title: str(s.title), say: str(s.say), shut: s.shut === true, tag: str(s.tag) };
-    }).sort(byDate) } : null;
+  function isFlag(v) { return v === undefined || typeof v === "boolean"; }
+  function stepsOf(l) {
+    var steps = Array.isArray(l.steps) ? l.steps.map(obj) : [];
+    var ok = steps.length >= 1 && steps.length <= 4 && steps.every(function (s) { return str(s.title) && str(s.say) && isFlag(s.shut) && isFlag(s.back) && isFlag(s.stay); });
+    return ok ? steps.map(function (s) {
+      return { date: s.date, title: str(s.title), say: str(s.say), shut: !!s.shut, tag: str(s.tag), what: str(s.what), back: !!s.back, stay: !!s.stay };
+    }) : null;
   }
+  function roadOf(l) {
+    var r = obj(l.road), steps = stepsOf(l), to = Array.isArray(r.to) ? r.to.map(str) : [];
+    var ok = str(r.from) && str(r.old) && str(r.now) && to.length >= 1 && to.length <= 3 && to.every(Boolean) &&
+      steps && steps.length >= 2 && steps.every(function (s, i) {
+        var before = steps[i - 1];
+        return isDate(s.date) && (!before || (before.date < s.date && (s.shut || !before.shut)));
+      });
+    return ok ? { from: str(r.from), old: str(r.old), now: str(r.now), to: to, steps: steps } : null;
+  }
+  // steps belong to the road when there is one, so a broken road leaves none for the picture.
   function lines(story) {
-    var l = obj(story.lines);
-    return { head: str(l.head), why: str(l.why), act: str(l.act), road: roadOf(l) };
+    var l = obj(story.lines), road = roadOf(l);
+    return { head: str(l.head), why: str(l.why), act: str(l.act), road: road, steps: road ? road.steps : l.road == null ? stepsOf(l) : null };
   }
   function headline(story) { return lines(story).head || story.headline; }
   function restStep(steps, now) {

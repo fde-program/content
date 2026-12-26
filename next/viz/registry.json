@@ -317,7 +317,7 @@
       "id": "news-brief",
       "decision": "one-off",
       "files": ["next/news.css", "next/news.js", "next/news-story.js", "next/news-rules.js", "next/news-pics.js", "next/news-ask.js", "next/news-data.js"],
-      "shows": "AI news. The front page has one lead story, the next six dates, filters by kind of story and by course week, and picture cards. Each story has its own page: a picture that can play by date, what happened or why it matters, the lessons it touches, Ask, and the full detail.",
+      "shows": "AI news. The front page has one lead story, the next six dates, filters by kind of story and by course week, and picture cards. Each story has its own page: a picture that plays by date or by step, what happened or why it matters, the lessons it touches, Ask, and the full detail.",
       "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline). A story may carry one optional lines object with short words and a picture; the shape is at the top of news-rules.js and news-pics.js. Without it, a story shows its next date or its source's name.",
       "used_in": ["news", "news-story"],
       "could_apply": [],

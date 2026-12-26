@@ -64,7 +64,56 @@
         "details": { "type": "array", "items": { "type": "string" } },
         "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
         "topic_key": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Stable key for the ongoing story. A later item with the same key supersedes earlier ones." },
-        "retrieved_at": { "type": "string", "format": "date", "description": "Day the source page was read." }
+        "retrieved_at": { "type": "string", "format": "date", "description": "Day the source page was read." },
+        "lines": { "$ref": "#/$defs/lines" }
+      }
+    },
+    "lines": {
+      "type": "object",
+      "description": "Optional short words and a picture for the story's own page. The full shape, and what each kind of picture takes, is written down in next/news-rules.js and next/news-pics.js. Every line must be backed by this item's own headline, summary or dates.",
+      "properties": {
+        "head": { "type": "string" },
+        "why": { "type": "string" },
+        "act": { "type": "string" },
+        "pic": {
+          "type": "object",
+          "required": ["kind", "words"],
+          "properties": {
+            "kind": { "enum": ["send", "steps", "path", "route", "bars", "word", "swap", "date"] },
+            "words": { "type": "array", "minItems": 1, "maxItems": 4 },
+            "thing": { "type": "string", "description": "What moves, for steps, path and route." },
+            "gate": { "type": "string", "description": "What every trip passes through, for send." }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["title", "say"],
+            "properties": {
+              "date": { "type": "string", "format": "date", "description": "Needed when the story has a road." },
+              "title": { "type": "string" },
+              "say": { "type": "string", "description": "One sentence, shown under the picture." },
+              "shut": { "type": "boolean" },
+              "tag": { "type": "string" },
+              "what": { "type": "string" },
+              "back": { "type": "boolean" },
+              "stay": { "type": "boolean" }
+            }
+          }
+        },
+        "road": {
+          "type": "object",
+          "required": ["from", "old", "now", "to"],
+          "properties": {
+            "from": { "type": "string" },
+            "old": { "type": "string" },
+            "now": { "type": "string" },
+            "to": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "string" } }
+          }
+        }
       }
     }
   }
