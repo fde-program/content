@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52077/next/progress.html?batch=2567",
+  "rev": "4cbceb1a",
+  "path": "next/progress.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/progress.html\"",
+      "url": "http://127.0.0.1:52077/next/progress.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect css=#pg-body",
+      "seen": "Work on this next\n\nLLM fundamentals\n\nWeek 1, Day 1\nOpen the lesson\n\nYour weekly report's next steps show here once you have one.\n\nThis week with your client\nWas due Fri 12/25, noon\nYour tickets\nCouldn",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-signed-in",
+      "file": "docs/pilot/proof/pr-screens-6-progress/01-signed-in.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=#pg-retry",
+      "seen": "Try again",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-no-example-work",
+      "file": "docs/pilot/proof/pr-screens-6-progress/02-no-example-work.png",
+      "ok": true
+    },
+    {
+      "step": "click css=#pg-sections>summary",
+      "ok": true
+    },
+    {
+      "step": "expect css=#pg-sp",
+      "seen": "Foundation AI Engineering Weeks 1–2\n0 of 10\nAgentic Systems Weeks 3–5\n0 of 15\nProduction AI Systems Weeks 6–7\n0 of 10\nAI Observability Week 8\n0 of 5\nProduction and Security Week 9\n0 of 5\nDelivery and ",
+      "ok": true
+    },
+    {
+      "step": "shot name=03-days-open",
+      "file": "docs/pilot/proof/pr-screens-6-progress/03-days-open.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /me/progress",
+      "GET /me/codex-review",
+      "GET /me/report",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-6-progress"
+}
