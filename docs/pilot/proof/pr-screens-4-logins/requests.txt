@@ -1,0 +1,90 @@
+CALLS review: 462 lines, 0 differ, flows failed new 0 old 0
+CALLS panel: 248 lines, 0 differ, flows failed new 0 old 0
+CALLS desk: 126 lines, 0 differ, flows failed new 0 old 0
+CALLS setup: 104 lines, 0 differ, flows failed new 0 old 0
+CALLS logins: 150 lines, 48 differ, flows failed new 0 old 0
+STORE review: 258 lines, 0 differ, flows failed new 0 old 0
+STORE panel: 186 lines, 0 differ, flows failed new 0 old 0
+STORE desk: 126 lines, 0 differ, flows failed new 0 old 0
+STORE setup: 78 lines, 0 differ, flows failed new 0 old 0
+STORE logins: 90 lines, 0 differ, flows failed new 0 old 0
+
+Every line compares this pull request with the page just before it.
+The 48 logins lines are the browser boxes that are gone, and extra reads of the lists. No write differs.
+
+29,30c29,30
+<   boxes DIALOG confirm Send a sign-in link to 1 person? /  / Blake Learner  <blake@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort A. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+34,35c34,35
+<   boxes DIALOG confirm Send a sign-in link to 2 people? /  / Blake Learner  <blake@example.com> / Drew Learner  <drew@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort B. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+39,40c39,40
+<   boxes DIALOG confirm Send a sign-in link to 1 person? /  / Avery Example  <avery@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort A. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+44,45c44,45
+<   boxes DIALOG confirm Send Learner X (x…@example.com) a sign-in link? It works once, within 48 hours, and signs them in with no access code. The old link stops working. / If they have no login yet, one is added in cohort Cohort A.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+49c49
+<   boxes DIALOG confirm Cancel Learner X's invite? The link stops working.
+---
+>   boxes 
+54c54
+<   boxes DIALOG prompt Email for Avery Example. Use this when an invite can't be used (for example two learners share a name). They can sign in with it straight away.
+---
+>   boxes 
+59,60c59,60
+<   boxes DIALOG confirm Remove Jordan Sample's email? Email sign-in stops for them at once, including any sign-in link already sent. Their access code keeps working. /  / If you think their inbox was taken over, also use Reset code, or Revoke to end every session.
+<   reads  GET /auth/list
+---
+>   boxes 
+>   reads  GET /auth/list | GET /trainer/attempts?id=02020202020202020202020202020202 | GET /trainer/leads/learner?id=02020202020202020202020202020202 | GET /trainer/learner/final-pr/file?id=02020202020202020202020202020202&week=3&path=src%2Fintake%2Fform.py&view=changes | GET /trainer/learner/final-pr/file?id=02020202020202020202020202020202&week=3&path=src%2Fintake%2Fform.py&view=whole | GET /trainer/learner/final-pr?id=02020202020202020202020202020202&week=3 | GET /trainer/learner/progress?id=02020202020202020202020202020202 | GET /trainer/learner/snapshots?id=02020202020202020202020202020202 | GET /trainer/report?id=02020202020202020202020202020202 | GET /trainer/ticket-counts?cohort=C-A&week=3
+104,105c104,105
+<   boxes DIALOG confirm Send a sign-in link to 1 person? /  / Blake Learner  <blake@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort A. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+109,110c109,110
+<   boxes DIALOG confirm Send a sign-in link to 2 people? /  / Blake Learner  <blake@example.com> / Drew Learner  <drew@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort B. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+114,115c114,115
+<   boxes DIALOG confirm Send a sign-in link to 1 person? /  / Avery Example  <avery@example.com> /  / Whoever opens a link is signed in as that learner, so check each address. / Anyone without a login gets one in cohort Cohort A. / Each link works once, within 48 hours.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+119,120c119,120
+<   boxes DIALOG confirm Send Learner X (x…@example.com) a sign-in link? It works once, within 48 hours, and signs them in with no access code. The old link stops working. / If they have no login yet, one is added in cohort Cohort A.
+<   reads  GET /auth/email/invites
+---
+>   boxes 
+>   reads  GET /auth/email/invites | GET /auth/list
+124c124
+<   boxes DIALOG confirm Cancel Learner X's invite? The link stops working.
+---
+>   boxes 
+129c129
+<   boxes DIALOG prompt Email for Avery Example. Use this when an invite can't be used (for example two learners share a name). They can sign in with it straight away.
+---
+>   boxes 
+134,135c134,135
+<   boxes DIALOG confirm Remove Jordan Sample's email? Email sign-in stops for them at once, including any sign-in link already sent. Their access code keeps working. /  / If you think their inbox was taken over, also use Reset code, or Revoke to end every session.
+<   reads  GET /auth/list
+---
+>   boxes 
+>   reads  GET /auth/list | GET /trainer/attempts?id=02020202020202020202020202020202 | GET /trainer/leads/learner?id=02020202020202020202020202020202 | GET /trainer/learner/final-pr/file?id=02020202020202020202020202020202&week=3&path=src%2Fintake%2Fform.py&view=changes | GET /trainer/learner/final-pr/file?id=02020202020202020202020202020202&week=3&path=src%2Fintake%2Fform.py&view=whole | GET /trainer/learner/final-pr?id=02020202020202020202020202020202&week=3 | GET /trainer/learner/progress?id=02020202020202020202020202020202 | GET /trainer/learner/snapshots?id=02020202020202020202020202020202 | GET /trainer/report?id=02020202020202020202020202020202 | GET /trainer/ticket-counts?cohort=C-A&week=3
