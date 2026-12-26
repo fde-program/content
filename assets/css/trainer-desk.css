@@ -397,7 +397,6 @@
 .ai-viz .ai-head h2 { margin: 0; }
 .ai-viz .chart-sub { margin: 0 0 8px; font-size: var(--t-small); color: var(--text-muted); }
 .ai-chart { position: relative; touch-action: pan-y; }
-.ai-chart[hidden] { display: none; }
 .ai-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
 .ai-chart:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .ai-chart .grid { stroke: var(--hairline); stroke-width: 1; }
@@ -407,29 +406,28 @@
 .ai-chart .lbl { fill: var(--text); font-size: var(--t-label); font-weight: 600; }
 .ai-chart .xh { stroke: var(--control-line); stroke-width: 1; }
 .ai-tip { position: absolute; top: 0; pointer-events: none; background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-float);
-  border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-label); min-width: 13rem; opacity: 0; transition: opacity 140ms var(--ease-out); }
+  border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-label); min-width: 13rem; max-width: min(100%, 22rem); opacity: 0; transition: opacity var(--dur-press) var(--ease-out); }
 .ai-tip.on { opacity: 1; }
 .ai-tip b { display: block; font-size: var(--t-small); margin-bottom: 4px; }
 .ai-tip ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .ai-tip li { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; }
-.ai-tip .sw, .ai-legend .sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.ai-tip li > span, .ai-ends li > span { min-width: 0; overflow-wrap: anywhere; }
+.ai-tip .sw, .ai-ends .sw { flex: none; width: 12px; height: 3px; background: var(--tone); display: inline-block; }
 .ai-tip .split { grid-column: 2 / 4; color: var(--text-muted); margin-top: -2px; }
-.ai-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--t-small); }
-.ai-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.ai-chart .ld { stroke-width: 1; }
+/* The names, when the chart is too narrow to hold them at the ends of its lines. */
+.ai-ends { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--t-small); }
+.ai-ends:empty { display: none; }
+.ai-ends li { display: flex; align-items: center; gap: 8px; }
+.ai-viz .ai-bone { display: block; width: auto; height: 260px; }
 .ai-more { margin: 10px 0 0; }
 #aic-tbl { margin-top: 10px; }
-#aic-tbl[hidden], .ai-site[hidden] { display: none; }
 .ai-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px 24px; margin: 18px 0 0; }
 .ai-site div { display: grid; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
-#ai-card .spend { grid-template-columns: 1fr; gap: 4px; min-width: 9.5rem; }
-#ai-card .spend .sub { color: var(--text-muted); font-size: var(--t-label); }
 .ai-key { max-width: 640px; }
 .kp-desk { margin: 0; max-width: none; gap: 0; }
 .kp-desk .kp-card { box-shadow: none; padding: 14px 0; border-radius: 0; background: transparent; }
 .kp-desk .kp-card + .kp-card { border-top: 1px solid var(--hairline); }
 .kp-desk .kp-card h2 { font-size: var(--t-body, 1rem); }
-@media (max-width: 599px) { .ai-chart svg { height: 220px; } }
+@media (max-width: 599px) { .ai-chart svg, .ai-viz .ai-bone { height: 220px; } }
 @media (prefers-reduced-motion: reduce) { .ai-tip { transition: none; } }
-
-/* Today table: Set limit and End key side by side in the Actions cell (End key, Dec 15). */
-#ai-card td .row-acts { margin-top: 0; gap: 6px; flex-wrap: nowrap; }

@@ -519,11 +519,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }                                              /* [104] */
 @media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }                                                    /* [148] */
 /* trainer-additions.html <style> */
-.spend { display: grid; grid-template-columns: 7rem 1fr; gap: 8px; align-items: center; min-width: 11rem; }
-.spend .sp-bar { width: 100%; }
 .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cards2.one { grid-template-columns: minmax(0, 560px); }
-.site-meter { display: grid; gap: 6px; margin: 4px 0 14px; max-width: 420px; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
 .kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
 .wl-top + .kv { margin-top: 12px; }

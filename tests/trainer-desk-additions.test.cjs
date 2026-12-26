@@ -42,7 +42,7 @@ function burn() {
 test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
-  assert.match(h, /<h2 class="sub-h">Today<\/h2>/);
+  assert.match(h, /<caption class="vh">AI use today, by learner<\/caption>/);
   assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
   assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
   assert.equal(T.siteHTML(null), '', 'trainers do not');
@@ -55,7 +55,9 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   assert.match(h, /2 injection tries/);
   assert.match(h, /data-ai-limit="a{32}">Set limit<\/button>/);
   assert.match(h, /data-ai-unpause="b{32}">Unpause<\/button>/);
-  assert.match(h, /never what they wrote/);
+  assert.doesNotMatch(h, /never/, 'the tab says once that chats are private');
+  const tab = page.slice(page.indexOf('id="panel-ai"'), page.indexOf('// ----- Logins panel'));
+  assert.equal(tab.split('You never see what a learner wrote to the AI').length, 2, 'in the line under the table');
   assert.deepEqual({ ...T.parseLimit('') }, { ok: true, usd: null }, 'empty goes back to the default limit');
   assert.deepEqual({ ...T.parseLimit('$2.5') }, { ok: true, usd: 2.5 });
   assert.equal(T.parseLimit('-1').ok, false);

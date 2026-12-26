@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="trainer.css">
 <link rel="stylesheet" href="trainer-facts.css">
 <link rel="stylesheet" href="trainer-logins.css">
+<link rel="stylesheet" href="trainer-usage.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -198,12 +199,13 @@
         '</div>' +
         // ----- AI panel (fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on
         // the training desk to represent each of the learners on a graph plus their other information for AI usage.
-        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The chart and
-        // Today are drawn by assets/js/trainer-ai-use.js; Your model key is next/model-key.js, the same cards learners use,
-        // where a key shows once and is then hidden for good. Counts, dollars, flags and key dates only. -----
+        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The line on
+        // top, the chart and the table are drawn by assets/js/trainer-ai-use.js (approved Dec 23); Your model key is
+        // next/model-key.js, the same cards learners use. -----
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
-          '<div class="card ai-viz" id="ai-chart"><h2 class="sub-h">AI use, last 7 days</h2><p class="muted">Loading…</p></div>' +
-          '<div class="card" id="ai-card"><h2 class="sub-h">Today</h2><p class="muted">Loading…</p></div>' +
+          '<div id="ai-top"></div>' +
+          '<div class="card ai-viz" id="ai-chart"></div>' +
+          '<div class="card" id="ai-card"></div>' +
           '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
             '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
           '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
@@ -331,6 +333,7 @@
     // movement, and selection synchronized with the visible panel.
     window.FDETrainerUI.bindTabs(app);
     mountDesk();
+    drawAi(true);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
     document.getElementById("ovf-hid").addEventListener("change", e => { OV_FILTER.hid = e.currentTarget.checked; renderOverview(); });
@@ -588,6 +591,7 @@
     deskUpdate();
     renderLogins();
     document.getElementById("ov-part").hidden = !OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort());
+    mountAiCard();
     if (!DU_MOUNTED) { const p = document.querySelector("#du-card .muted"); if (p) p.textContent = "This couldn’t be loaded. Reload the page to try again."; }
   }
 
@@ -687,24 +691,25 @@
     ovSays("");
     count.textContent = "Showing " + rows.length + " of " + inCohort.length;
   }
-  // AI use today (trainer-additions.html section 1): assets/js/trainer-ai-use.js draws it from GET /trainer/burn,
-  // filtered by the bar's cohort; a name opens that learner's panel on its AI use tab.
+  // The Usage tab: assets/js/trainer-ai-use.js, for the bar's cohort. Its loading shape is drawn with the page; it reads
+  // once the roster has answered, either way, because the bar's cohort is known by then.
   let AI_MOUNTED = false;
-  function mountAiCard() {
-    const el = document.getElementById("ai-card");
-    if (!el || !window.FDETrainerAI || AI_MOUNTED) return;
-    AI_MOUNTED = true;
-    const opts = {
-      api: deskApi,
-      cohort: deskCohort,
+  function drawAi(wait) {
+    const AI = window.FDETrainerAI, opts = {
+      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), owner: () => YOU.owner,
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "practice"); }
     };
-    window.FDETrainerAI.mountRoster(el, opts);
-    const chart = document.getElementById("ai-chart");
-    if (chart && window.FDETrainerAI.mountChart) window.FDETrainerAI.mountChart(chart, opts);
+    if (!AI) return;
+    AI.mountRoster(document.getElementById("ai-card"), opts);
+    AI.mountChart(document.getElementById("ai-chart"), opts);
+  }
+  function mountAiCard() {
+    if (!window.FDETrainerAI) return;
+    if (AI_MOUNTED) { window.FDETrainerAI.renderRoster(); return; } // a retry may have named the cohort
+    AI_MOUNTED = true;
+    drawAi(false);
     // The chart needs its width, so it draws again when the AI tab opens.
-    const tab = document.getElementById("tab-ai");
-    if (tab) tab.addEventListener("click", () => { if (window.FDETrainerAI.drawChart) window.FDETrainerAI.drawChart(); });
+    document.getElementById("tab-ai").addEventListener("click", () => window.FDETrainerAI.drawChart());
     // Your model key: the same cards learners see (next/model-key.js), for this trainer's own key.
     const mk = document.getElementById("mk-root");
     if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);

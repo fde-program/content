@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { Document } = require('./support/page-model.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
@@ -106,16 +107,16 @@ test('an older Worker that ignores ?cohort= counts as everyone loaded', async ()
 });
 
 test('over the daily limit, a trainer is told only the owner can unpause', async () => {
-  const said = [];
-  const msg = { set textContent(t) { said.push(t); } };
-  const btn = { getAttribute: () => 'b'.repeat(32), addEventListener: (_e, fn) => { btn.fire = fn; } };
-  const host = { innerHTML: '', querySelectorAll: (q) => (q === '[data-ai-unpause]' ? [btn] : []), querySelector: (q) => (q === '#ai-msg' ? msg : null) };
-  const { ctx, api } = aiCtx((p) => (p.startsWith('/trainer/burn/unpause')
+  const host = new Document('<html><body><div id="ai-card"></div></body></html>').getElementById('ai-card');
+  const paused = { id: 'b'.repeat(32), name: 'Avery Example', cohort: 'NEW', today: { usd: 1, n: 9 }, limit: 1, paused: { reason: 'daily_cap' }, trend: [] };
+  const { ctx, api, calls } = aiCtx((p) => (p.startsWith('/trainer/burn/unpause')
     ? { ok: false, status: 403, data: { ok: false, error: 'owner_only_over_limit' } }
-    : { ok: true, status: 200, data: { metered: true, site: null, learners: [], events: [], cohort: '__all' } }));
-  ctx.confirm = () => true;
+    : { ok: true, status: 200, data: { metered: true, site: null, learners: [paused], events: [], cohort: '__all' } }));
+  ctx.confirm = () => assert.fail('no browser box');
   await ctx.FDETrainerAI.mountRoster(host, { api, cohort: () => '__all', open() {} });
-  btn.fire();
+  host.querySelector('[data-ai-unpause]').click();
+  host.querySelector('[data-us="go"]').click();
   await new Promise((r) => setImmediate(r));
-  assert.match(said[said.length - 1], /only the program owner can unpause them\. Nothing changed\./);
+  assert.equal(calls.filter((c) => c.opts && c.opts.method === 'POST').length, 1);
+  assert.match(host.querySelector('.us-said').textContent, /only the program owner can unpause them\. Nothing changed\./);
 });
