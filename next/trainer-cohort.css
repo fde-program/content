@@ -77,6 +77,7 @@
 .dk-cf-w { position: absolute; top: 8px; right: 8px; color: var(--text-muted); font-size: var(--t-label); }
 .dk-cf-kd, .dk-cf-pr { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-label); white-space: nowrap; }
 .dk-cf-kd { font-weight: 600; }
+.dk-cf-two { align-self: end; }
 .dk-cf-pr { grid-row: 3; color: var(--text-muted); }
 .dk-cf-cal [data-k="off"] .dk-cf-pr { color: inherit; }
 .dk-cf-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--text-muted); font-size: var(--t-label); }
@@ -94,6 +95,22 @@
 .dk-cf-ty { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; margin-top: 16px; }
 .dk-cf-ty label { grid-column: 1 / -1; font-weight: 600; font-size: var(--t-small); }
 .dk-cf-day .dk-cf-x:not(:empty) { margin-top: 6px; }
+
+/* Make up the day: Crunch or Shift for the day off that is open. */
+.dk-cf-day[data-mk-on] .dk-cf-r { min-height: 0; }
+.dk-cf-mu { margin-top: 12px; font-size: var(--t-small); }
+.dk-cf-mu h4 { margin: 0 0 8px; font-size: var(--t-small); }
+.dk-cf-mu-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: var(--r-card); background: var(--surface-1); }
+.dk-cf-mu-sw button { min-height: 44px; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); font-weight: 600; font-size: var(--t-small); }
+.dk-cf-mu-sw button[aria-pressed="true"] { background: var(--text); color: var(--surface-1); }
+.dk-cf-mu-sw button[aria-disabled="true"] { color: var(--text-muted); font-weight: 400; cursor: not-allowed; }
+.dk-cf-mu table { width: 100%; margin-top: 12px; border-collapse: collapse; table-layout: fixed; font-size: var(--t-label); }
+.dk-cf-mu thead th:first-child { width: 36%; }
+.dk-cf-mu th, .dk-cf-mu td { padding: 6px 0 6px 8px; border-top: 1px solid var(--hairline); color: var(--text-muted); font-weight: 400; text-align: left; vertical-align: top; }
+.dk-cf-mu th:first-child { padding-left: 0; }
+.dk-cf-mu thead th { border-top: 0; }
+.dk-cf-mu td { font-variant-numeric: tabular-nums; }
+.dk-cf-mu [data-on] { color: var(--text); font-weight: 600; }
 
 .dk-cf-f { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 16px; padding: 14px 0; background: var(--bg); }
 .dk-cf-f > p { flex: 1 1 18rem; min-width: 0; color: var(--text-muted); font-size: var(--t-small); overflow-wrap: anywhere; }

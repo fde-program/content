@@ -12,6 +12,7 @@
     bad: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     fix: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.3"/>',
     due: '<path d="M6 21V4h12l-3 4.5 3 4.500H6"/>',
+    two: '<rect x="4" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M8.5 5.5a1.5 1.5 0 0 1 1.5-1.500h8.500a1.5 1.5 0 0 1 1.500 1.500V14a1.5 1.5 0 0 1-1.500 1.500"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>"; }
@@ -36,7 +37,11 @@
     return list.length ? "Adding " + and(list) + " couldn’t be confirmed. To check, enter " + (list.length === 1 ? "it" : "each") + " again as a new cohort: the list is read before anything is sent." : "";
   }
 
-  function skeleton(kit, rec, start, zoom) {
+  var MAKE_UP = '<div class="dk-cf-mu" role="group" aria-labelledby="dk-cf-mu-h" hidden><h4 id="dk-cf-mu-h">Make up the day</h4>' +
+    '<div class="dk-cf-mu-sw"><button type="button" data-mk="crunch" aria-pressed="false">Crunch</button><button type="button" data-mk="shift" aria-pressed="false" aria-describedby="dk-cf-mu-by">Shift</button></div>' +
+    '<p class="dk-cf-mu-say" role="status"></p><div class="dk-cf-mu-t"></div><p class="dk-cf-h" id="dk-cf-mu-by"></p></div>';
+
+  function skeleton(kit, rec, start, zoom, keeps) {
     var esc = kit.esc, st = function (k) { return '<span class="dk-cf-st" data-st="' + k + '"></span>'; };
     var entry = function (k, name, id, field, help) {
       return '<div class="dk-cf-e" data-e="' + k + '"><div class="dk-cf-l">' + (field ? '<label for="' + id + '">' + name + "</label>" : "<span>" + name + "</span>") + st(k) + "</div>" +
@@ -59,7 +64,7 @@
         '<div class="dk-cf-cols" hidden><div class="dk-cf-cal"></div><div class="dk-cf-day" role="group" aria-label="Picked days">' +
           '<div class="dk-cf-now" role="status"></div><div class="dk-cf-k" role="group" aria-label="What kind of day">' +
           KINDS.map(function (k) { return '<button type="button" data-t="' + k.k + '" aria-pressed="false">' + ic(k.i) + k.w + "</button>"; }).join("") + "</div>" +
-          '<p class="dk-cf-r" role="status"></p>' +
+          '<p class="dk-cf-r" role="status"></p>' + (keeps ? MAKE_UP : "") +
           '<div class="dk-cf-ty"><label for="dk-type">Or type dates</label><input id="dk-type" type="text" placeholder="Jan 18, Feb 2 to Feb 4" autocomplete="off" spellcheck="false" aria-describedby="dk-type-x"><button type="button" class="btn" data-pick>Pick</button></div>' +
           '<p class="dk-cf-x" id="dk-type-x" role="status"></p></div></div></section></div>' +
       '<div class="dk-cf-f"><p class="dk-cf-line" id="dk-s-line" role="status"></p><p class="tr-err" id="dk-s-err" role="status" aria-live="polite" aria-atomic="true"></p>' +
@@ -75,15 +80,17 @@
   function open(kit, o) {
     var rec = o.c || null, fresh = !rec, today = kit.today;
     var num = "", start = (rec && rec.start) || "", zoom = (rec && rec.zoom) || "", off = rec && Array.isArray(rec.holidays) ? rec.holidays.slice() : [], none = false;
+    /* A record with a shiftedDays list can keep how each day off is made up. Without one, everything below works as if there were no choice. */
+    var MU = root.FDEMakeUp, keeps = !!(MU && rec && Array.isArray(rec.shiftedDays)), shifted = keeps ? rec.shiftedDays.slice() : [];
     var cal = null, picked = [], over = true, focus = "", anchor = "", view = "", several = false, from = "", dragged = false;
     var tried = false, busy = false, asked = "", back = null, held = [];
     var typedDays = ""; // days picked by typing with no kind yet: "new", then "told" once Save has stopped for them
-    var was = plan(), last = rec && saves.get(rec.slug);
-    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); }
+    var was = plan(), had = choices(was), last = rec && saves.get(rec.slug);
+    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; }
 
     var d = kit.dialog("dk-sched-dlg", "dk-s-h dk-s-sub");
     d.classList.add("dk-setup");
-    d.innerHTML = skeleton(kit, rec, start, zoom);
+    d.innerHTML = skeleton(kit, rec, start, zoom, keeps);
     var form = d.querySelector("#dk-s-form"), $ = function (q) { return form.querySelector(q); };
     var first = now();
 
@@ -92,16 +99,48 @@
     function nth(s) { return (kit.parse(s).getDay() + 6) % 7; }
     function weekend(s) { return nth(s) > 4; }
     function short(s) { return MONTHS[Number(s.slice(5, 7)) - 1].slice(0, 3) + " " + Number(s.slice(8)); }
+    /* Every class day worked out once. at(date) is all the calendar, the side column and the labels read about a day:
+       its words, the week that starts there (or 0), whether a pull request is due, whether it has two lessons, and
+       whether lessons already taught in its week leave open which one it has. A week that can't hold its lessons shows none. */
     function plan() {
-      if (!real(start)) return null;
-      var sch = kit.schedule(start, off), no = {}, a = start;
-      if (!sch.length) return null;
+      var p = real(start) ? keeps ? madeUp(upPlan(shifted)) : counted(kit.schedule(start, off)) : null, a = start;
+      if (!p || !p.first) return null;
       while (weekend(a)) a = add(a, 1);
-      sch.forEach(function (s, i) { no[s] = i + 1; });
-      return { sch: sch, no: no, from: a, first: sch[0], last: sch[sch.length - 1] };
+      p.from = a; p.start = start;
+      return p;
     }
+    function counted(sch) {
+      var no = {}, p = { first: sch[0], last: sch[sch.length - 1] };
+      sch.forEach(function (s, i) { no[s] = i + 1; });
+      p.at = function (s) {
+        var n = no[s];
+        /* The calendar weeks class runs in: each has a pull request day, whether or not that day is off. */
+        return { words: n ? kit.dayName(n) : "No class", week: n % 5 === 1 ? Math.ceil(n / 5) : 0, due: due(s) === s && add(s, 6 - nth(s)) >= p.first && add(s, -nth(s)) <= p.last };
+      };
+      p.dues = function () { var out = {}; sch.forEach(function (s) { var at = due(s); out[at] = Math.ceil(sch.filter(function (x) { return x <= at; }).length / 5); }); return JSON.stringify(out); };
+      return p;
+    }
+    function madeUp(up) {
+      return { first: up.first, last: up.last, up: up,
+        at: function (s) {
+          if (!up.on[s]) return { words: "No class", week: 0 };
+          /* A passed day keeps what the saved plan had: marking a day off now can't have doubled it. */
+          var kept = was && was.up && was.start === start ? was.up : up, src = s <= today && kept.on[s] ? kept : up, w = up.weekOf[s], week = up.weeks[w], n = src.on[s];
+          var taught = s > today && week.days.some(function (x) { return x <= today && String(kept.on[x]) !== String(up.on[x]); });
+          var full = src.weeks[w].left > 0;
+          return { words: !n.length ? weekName(w) + ", " + (s === up.last ? "final delivery" : "spare day") : full || taught ? weekName(w) : kit.dayName(n[0]) + (n[1] ? " and Day " + ((n[1] - 1) % 5 + 1) : ""),
+            week: week.days[0] === s ? w : 0, due: week.pr === s && !week.left, two: n.length === 2 && !full, taught: taught };
+        },
+        dues: function () { return JSON.stringify(weeksOf(up).map(function (w) { return up.weeks[w].pr; })); } };
+    }
+    function weeksOf(up) { return Object.keys(up.weeks).map(Number); }
+    function upPlan(list, days) { return MU.plan(start, days || off, list, MU.RULES.ltm); }
+    function shiftedOff() { return shifted.filter(function (s, i) { return off.indexOf(s) > -1 && shifted.indexOf(s) === i; }).sort(); }
+    /* The shifts to save, without those the plan p can't give. */
+    function standing(p) { return shiftedOff().filter(function (s) { return !p || !p.up.how[s] || p.up.how[s] === "shift"; }); }
+    function choices(p) { return keeps ? JSON.stringify([off.slice().sort(), standing(p)]) : ""; }
     function typing() { return $("#dk-type").value.trim(); }
-    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays]); }
+    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff()]); }
     function inside(s) { return !!cal && !weekend(s) && s >= cal.from && s <= cal.last; }
     function can(s) { return inside(s) && s > today; }
     function kindOf(s) { return off.indexOf(s) > -1 ? "off" : ""; }
@@ -109,9 +148,6 @@
     function outside() { return off.filter(function (s, i) { return real(s) && !inside(s) && off.indexOf(s) === i; }).sort(); }
     function range(a, b) { var out = []; if (a > b) { var c = a; a = b; b = c; } for (var s = a; s <= b; s = add(s, 1)) if (can(s)) out.push(s); return out; }
     function due(s) { return kit.dueOn(rec ? (rec.label || rec.slug) + " " + rec.slug : num, s); }
-    /* The calendar weeks class runs in: each has a pull request day, whether or not that day is off. */
-    function isDue(s) { return due(s) === s && add(s, 6 - nth(s)) >= cal.first && add(s, -nth(s)) <= cal.last; }
-    function dueWeeks(p) { var out = {}; p.sch.forEach(function (s) { var at = due(s); out[at] = Math.ceil(p.sch.filter(function (x) { return x <= at; }).length / 5); }); return JSON.stringify(out); }
 
     function missing() {
       var out = [];
@@ -151,17 +187,31 @@
       $("#dk-start-h").textContent = cal && cal.first !== start ? "No class that day, so class starts " + kit.fmt(cal.first) + "." : "Every lesson and due date counts from here.";
       $(".dk-cf-oh .chk").hidden = !fresh || !cal || !!marked().length;
       $("#dk-s-sub").textContent = rec ? kit.about(rec) : "New cohort";
-      var line = miss.length ? "Before you save: " + and(miss.map(function (k) { return NAMES[k]; })) + "." : effect();
+      var line = miss.length ? "Before you save: " + and(miss.map(function (k) { return NAMES[k]; })) + "." : (cal && keeps ? undone() : "") + effect();
       if ($("#dk-s-line").textContent !== line) $("#dk-s-line").textContent = line;
       $("#dk-s-line").toggleAttribute("data-miss", !!miss.length);
       if (asked && asked !== now()) ask(false);
     }
+    /* Every day off this plan makes up in another way than the trainer was told, with the reason. */
+    function undone() {
+      var up = cal.up, plain = upPlan([]), asked = function (s) { return shifted.indexOf(s) > -1; }, say = function (why, how, of) {
+        var list = marked().sort().filter(function (s) { return up.how[s] === how && of(s); });
+        return list.length ? and(list.map(short)) + (list.length === 1 ? " is now " : " are now ") + why + ". " : "";
+      };
+      return say("crunched, because Shift opens after " + kit.fmt(up.opens), "crunch", function (s) { return asked(s) && s <= up.opens; }) +
+        say("crunched, because Week 10 has no spare days left", "crunch", function (s) { return asked(s) && s > up.opens; }) +
+        say("covered by Week 10’s spare days, because no lesson falls then", "spare", asked) +
+        say("crunched, because a Week 9 lesson falls then", "crunch", function (s) { return !asked(s) && plain.how[s] === "spare" && (!was || was.up.how[s] !== "crunch"); });
+    }
     function effect() {
       if (!cal) return "The first class day is still missing. You can save the rest without it.";
+      if (keeps && !cal.up.final) return "The end date stays " + kit.fmt(cal.last) + ", but that final delivery day is marked off.";
+      var full = keeps ? stuck(cal.up) : [];
+      if (full.length) return and(full.map(weekName)) + " can’t hold all " + (full.length === 1 ? "its" : "their") + " lessons. The last class day stays " + kit.fmt(cal.last) + ".";
       if (!was) return "The last class day will be " + kit.fmt(cal.last) + ".";
       var last = was.last === cal.last ? "the last class day stays " + kit.fmt(cal.last) : "the last class day moves from " + kit.fmt(was.last) + " to " + kit.fmt(cal.last);
       if (was.first === cal.first) return last.charAt(0).toUpperCase() + last.slice(1) + ".";
-      return (was.first <= today ? "This cohort has started, so saving moves its lessons" + (dueWeeks(was) !== dueWeeks(cal) ? " and pull request dates" : "") + ". " : "") +
+      return (was.first <= today ? "This cohort has started, so saving moves its lessons" + (was.dues() !== cal.dues() ? " and pull request dates" : "") + ". " : "") +
         "The first class day moves from " + kit.fmt(was.first) + " to " + kit.fmt(cal.first) + ", and " + last + ".";
     }
     function tell(words) { $("#dk-s-err").textContent = words; $("#dk-s-line").classList.toggle("vh", !!words); }
@@ -185,16 +235,15 @@
       drawOutside(); paint();
     }
     function months() { var out = [], m = cal.from.slice(0, 7), end = cal.last.slice(0, 7); for (; m <= end; m = add(m + "-28", 7).slice(0, 7)) out.push(m); return out; }
-    function label(s) {
-      var n = cal.no[s];
-      return kit.fmt(s, true) + ". " + (n ? kit.dayName(n) : "No class") + (isDue(s) ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
+    function label(s, at) {
+      return kit.fmt(s, true) + ". " + at.words + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
     }
     function dayHTML(s) {
-      var i = Number(s.slice(8)), flag = isDue(s) ? '<span class="dk-cf-pr">' + ic("due") + "<span>PR due</span></span>" : "";
+      var i = Number(s.slice(8)), at = cal.at(s), flag = at.due ? '<span class="dk-cf-pr">' + ic("due") + "<span>PR due</span></span>" : "";
       if (!inside(s)) return "<td><span>" + i + "</span>" + (flag && '<span class="vh">, pull request due at noon</span>' + flag.replace("<span>PR", '<span aria-hidden="true">PR')) + "</td>";
-      var n = cal.no[s], k = KINDS.find(function (x) { return x.k === kindOf(s); }), wk = n && n % 5 === 1 ? '<span class="dk-cf-w">W<span>eek </span>' + Math.ceil(n / 5) + "</span>" : "";
-      return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s) + '"' + (k.k ? ' data-k="' + k.k + '"' : "") +
-        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + (k.k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span></span>" : "") + flag + "</button></td>";
+      var k = KINDS.find(function (x) { return x.k === kindOf(s); }), wk = at.week ? '<span class="dk-cf-w">W<span>eek </span>' + at.week + "</span>" : "", two = at.two ? '<span class="dk-cf-kd dk-cf-two">' + ic("two") + "<span>2 lessons</span></span>" : "";
+      return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s, at) + '"' + (k.k ? ' data-k="' + k.k + '"' : "") +
+        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + (k.k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span></span>" : two) + flag + "</button></td>";
     }
     function drawMonth() {
       var ms = months();
@@ -211,7 +260,7 @@
         return '<button type="button" data-m="' + m + '" aria-pressed="' + (m === view) + '"><b>' + MONTHS[Number(m.slice(5)) - 1] + "</b><span>" + (n ? n + " marked" : "None marked") + "</span></button>";
       }).join("") + '</div><button type="button" data-several aria-pressed="' + several + '">Pick several</button></div>' +
         '<table role="grid" aria-label="' + title + '" aria-multiselectable="true" aria-describedby="dk-keys"><thead><tr>' + WEEKDAYS.map(function (w, i) { return '<th scope="col" abbr="' + w + (i > 4 ? '" class="dk-cf-we' : "") + '">' + w.slice(0, 3) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table>" +
-        '<p class="dk-cf-key"><span>' + ic("due") + "Pull request due at noon</span><span>" + ic("x") + 'No class</span><span class="dk-cf-tip" id="dk-keys">Drag, or hold Shift, to pick days in a row.</span></p>';
+        '<p class="dk-cf-key"><span>' + ic("due") + "Pull request due at noon</span><span>" + (keeps ? ic("two") + "Two lessons</span><span>" : "") + ic("x") + 'No class</span><span class="dk-cf-tip" id="dk-keys">Drag, or hold Shift, to pick days in a row.</span></p>';
     }
     function paintPicked() {
       form.querySelectorAll("[data-d]").forEach(function (b) {
@@ -230,18 +279,140 @@
       return out.map(function (r) { return r[0] === r[1] ? short(r[0]) : short(r[0]) + " to " + short(r[1]); }).join(", ");
     }
     function drawDay() {
-      var list = picked.slice().sort(), one = list.length === 1, s = list[0], locked = !list.some(can), n = one && cal.no[s];
+      var list = picked.slice().sort(), one = list.length === 1, s = list[0], locked = !list.some(can);
       var kinds = list.map(kindOf), k = kinds.length && kinds.every(function (x) { return x === kinds[0]; }) ? kinds[0] : null;
       var title = one ? kit.fmt(s, true) : list.length ? list.length + " days picked" : "No days picked";
-      var sub = one ? (n ? kit.dayName(n) : "No class") + (s === today ? ", today" : "") : list.length ? runs(list) : "Pick them in the calendar.";
+      var sub = one ? cal.at(s).words + (s === today ? ", today" : "") : list.length ? runs(list) : "Pick them in the calendar.";
       var html = "<h4>" + title + "</h4><p>" + sub + "</p>", now = $(".dk-cf-now");
       if (now._was !== html) { now.innerHTML = html; now._was = html; }
       form.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-t") === k)); b.disabled = locked; });
-      var dues = k === "off" ? list.filter(isDue) : [];
+      var dues = k === "off" ? list.filter(function (x) { return cal.at(x).due; }) : [];
       var rule = !list.length ? "" : locked ? (s === today ? "Only days after today can change." : "This day has passed, so it can’t change.") :
-        k === "off" ? "Lessons after " + (one ? "it move one class day later." : "these move " + list.length + " class days later.") + (dues.length ? " The pull request is still due " + (one ? "that day" : and(dues.map(function (x) { return kit.fmt(x); }))) + " at noon." : "") :
-        k === "" ? (one ? "A normal class day." : "Normal class days.") : "Some of these are days off. Pick one to set them all.";
+        k === "off" ? keeps ? "" : "Lessons after " + (one ? "it move one class day later." : "these move " + list.length + " class days later.") + (dues.length ? " The pull request is still due " + (one ? "that day" : and(dues.map(function (x) { return kit.fmt(x); }))) + " at noon." : "") :
+        k === "" ? (one ? "A normal class day." : "Normal class days.") + (list.some(function (x) { return cal.at(x).taught; }) ? " The days already taught this week don’t change." : "") : "Some of these are days off. Pick one to set them all.";
       if ($(".dk-cf-r").textContent !== rule) $(".dk-cf-r").textContent = rule;
+      if (keeps) drawMakeUp(k === "off" ? list : []);
+    }
+
+    function weekName(w) { return "Week " + w; }
+    function stuck(up) { return weeksOf(up).filter(function (w) { return up.weeks[w].left; }); }
+    /* Past noon on that Thursday. Day and hour are both this browser's, read each time, so a page left open doesn't miss it. */
+    function closed(s) { var at = cal.up.closes[s], t = new Date(), day = kit.iso(t); return day > at || (day === at && t.getHours() >= 12); }
+    function closedWords(list) {
+      return each(list, function (s) { return cal.up.closes[s]; }).map(function (at) {
+        return "The choice for " + and(list.filter(function (s) { return cal.up.closes[s] === at; }).map(short)) + " closed at noon on " + kit.fmt(at) + ".";
+      }).join(" ");
+    }
+    /* A choice changed here but not sent by its noon goes back to the last one sent. Returns what to say about it, or "". */
+    function catchUp() {
+      if (!keeps || !cal || !real(start)) return "";
+      var sent = (saves.get(rec.slug) || {}).shifted || rec.shiftedDays, how = cal.up.how, back = [], s;
+      var late = function (x) { return closed(x) && (sent.indexOf(x) > -1) !== (shifted.indexOf(x) > -1); };
+      while ((s = off.find(late))) {
+        shifted = shifted.filter(function (x) { return x !== s; }).concat(sent.indexOf(s) > -1 ? s : []);
+        back.push(s);
+        cal = plan();
+      }
+      back = back.filter(function (x) { return cal.up.how[x] !== how[x]; }).sort();
+      if (back.length) drawDates(); else drawDay();
+      return back.length ? closedWords(back) + " " + each(back, function (x) { return makeUp([x]).say; }).join(" ") : "";
+    }
+    /* The same at a press, which also says when the switch on screen has closed. */
+    function pressedLate() {
+      var open = keeps && !$(".dk-cf-mu").hidden && !$(".dk-cf-mu-sw").hidden;
+      return catchUp() || (open ? closedWords(picked.filter(closed).sort()) : "");
+    }
+    function each(list, of) { return list.map(of).filter(function (x, i, all) { return all.indexOf(x) === i; }); }
+    function spares(n) { return n ? plural(n, "spare day", "spare days") : "no spare days"; }
+    function noRoom(up, w) {
+      var n = up.weeks[w].days.length, over = up.weeks[w].left;
+      return weekName(w) + (n ? " has " + plural(n, "class day", "class days") + " left. At two lessons a day, " + over + " of its 5 lessons " + (over === 1 ? "doesn’t" : "don’t") + " fit." : " has no class days left, so its 5 lessons don’t fit.");
+    }
+    /* What to say and show for the days off that are open: { say, pick, cols, weeks, before, by, choose, noShift }. */
+    function makeUp(list) {
+      var up = cal.up, kindAt = function (s) { return !up.closes[s] ? up.how[s] : closed(s) ? "closed" : "open"; }, kinds = each(list, kindAt);
+      if (kinds.length > 1) return { say: "These days can’t share one choice: " + and(kinds.map(function (k) {
+        var its = and(list.filter(function (s) { return kindAt(s) === k; }).map(short));
+        return its + { final: " is the final delivery", spare: " takes from Week 10’s spare days", closed: " is past its deadline", open: " can still change" }[k];
+      })) + ". Pick them separately." };
+      if (kinds[0] === "final") return { say: kit.fmt(list[0]) + " is the final delivery day, and this page can’t pick another. Agree one with the client, or keep it a class day." };
+      if (kinds[0] === "spare") return { say: "Week 10 gives up " + (list.length === 1 ? "a day" : list.length + " days") + ", with " + spares(up.spare) + " left. There are no lessons to make up." + movedBy(list) };
+
+      var others = shifted.filter(function (s) { return list.indexOf(s) < 0; }), crunch = upPlan(others), shift = upPlan(others.concat(list));
+      var early = list.some(function (s) { return s <= crunch.opens; }), fits = crunch.spare >= list.length;
+      var hows = each(list, function (s) { return up.how[s]; }), pick = hows.length === 1 ? hows[0] : "", shut = kinds[0] === "closed";
+      var weeks = each(list, function (s) { return crunch.weekOf[s]; }), late = [];
+      weeks.forEach(function (w) { late = late.concat(up.weeks[w].two.filter(function (s) { return s <= today && !cal.at(s).two; })); });
+      var works = function (p) { return !weeks.some(function (w) { return p.weeks[w].left; }); }, can = !early && fits;
+      var cols = [];
+      if (works(crunch) && !(late.length && pick === "crunch") && (!shut || pick === "crunch")) cols.push({ k: "crunch", w: "Crunch", up: crunch });
+      if (works(shift) && (shut ? pick === "shift" : can)) cols.push({ k: "shift", w: "Shift", up: shift });
+
+      var by = early ? "Shift opens for days after " + kit.fmt(crunch.opens) + ", when " + MU.RULES.ltm.delivers + " is delivered. A shift before then would push work past that date." :
+        shut ? "This choice closed at noon on " + kit.fmt(each(list, function (s) { return up.closes[s]; }).sort()[0]) + (pick === "crunch" ? ", so " + and(weeks.map(weekName)) + (weeks.length === 1 ? " is" : " are") + " crunched." : ".") :
+        !crunch.spare ? "Week 10 has no spare days left, so a shift would move the end date." :
+        !fits ? "Shift needs " + spares(list.length) + " and Week 10 has " + crunch.spare + ". Pick fewer days to shift them." :
+        "You can change this until noon on " + kit.fmt(list.map(function (s) { return up.closes[s]; }).sort()[0]) + ".";
+      return { say: pick ? sayOf(up, pick, list, weeks, late, !shut && can && stuck(shift).every(function (w) { return weeks.indexOf(w) < 0 && crunch.weeks[w].left; })) : "These days are made up in different ways. " + (shut ? "Pick one to see it." : "Pick one way to set them all."),
+        pick: pick, cols: !pick && shut ? [] : cols, weeks: weeks, before: without(list), by: by, choose: !shut, noShift: !can };
+    }
+    function sayOf(up, pick, list, weeks, late, roomInShift) {
+      var full = weeks.filter(function (w) { return up.weeks[w].left; }), fit = weeks.filter(function (w) { return !up.weeks[w].left; }), out = [], two = [], n = list.length;
+      fit.forEach(function (w) { two = two.concat(up.weeks[w].two); });
+      if (pick === "shift") {
+        out.push("Everything after " + (n === 1 ? short(list[0]) : "these days") + " moves " + (n === 1 ? "one class day" : n + " class days") + ". Week 10 gives up " + (n === 1 ? "a day" : n + " days") + ", with " + spares(up.spare) + " left.");
+        if (two.length) out.push("Another day off still puts two lessons on " + and(two.map(function (s) { return kit.fmt(s); })) + ".");
+      } else if (fit.length && !late.length) out.push("Two lessons on " + and(two.map(function (s) { return kit.fmt(s); })) + ". The rest of " + and(fit.map(weekName)) + (fit.length === 1 ? " keeps its days." : " keep their days."));
+      if (full.length) out.push(full.map(function (w) { return noRoom(up, w); }).join(" ") + (pick === "crunch" && roomInShift ? " Shift makes room." : " You have to decide what to drop or move."));
+      else if (late.length) out.push(and(late.map(function (s) { return kit.fmt(s); })) + (late.length === 1 ? " would take two lessons, but it’s too late to change that day." : " would take two lessons each, but it’s too late to change those days.") + " You have to decide where the extra " + (late.length === 1 ? "lesson goes." : "lessons go."));
+      return out.join(" ");
+    }
+    /* A day off with no lesson on it can still move the demo of the week before. */
+    function movedBy(list) {
+      var before = without(list);
+      return weeksOf(before).map(function (w) { var at = cal.up.weeks[w].demo; return at && at !== before.weeks[w].demo ? " " + weekName(w) + "’s demo moves to " + kit.fmt(at) + "." : ""; }).join("");
+    }
+    function without(list) { return upPlan(shifted, off.filter(function (s) { return list.indexOf(s) < 0; })); }
+    function dateTable(v) {
+      if (!v.cols || !v.cols.length) return "";
+      var one = v.weeks.length === 1, rows = [], at = function (up, w, k) { return up.weeks[w].left ? "" : up.weeks[w][k]; };
+      v.weeks.forEach(function (w) { rows.push([one ? "Tickets due" : weekName(w) + " tickets", w, "tickets"], [one ? "Pull request due" : weekName(w) + " pull request", w, "pr"], [weekName(w) + " demo", w, "demo"]); });
+      weeksOf(v.before).forEach(function (w) {
+        if (w === v.weeks[0] - 1 || (!one && v.weeks.indexOf(w) < 0 && v.cols.some(function (c) { return at(c.up, w, "demo") !== at(v.before, w, "demo"); }))) rows.push([weekName(w) + " demo", w, "demo"]);
+      });
+      return '<table aria-label="Dates for each choice"><thead><tr><th scope="col">Dates</th>' + v.cols.map(function (c) { return '<th scope="col"' + (c.k === v.pick ? ' data-on aria-label="' + c.w + ', picked"' : "") + ">" + c.w + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) {
+        return '<tr><th scope="row">' + r[0] + "</th>" + v.cols.map(function (c) { var day = at(c.up, r[1], r[2]); return "<td" + (c.k === v.pick ? " data-on" : "") + ">" + (day ? kit.fmt(day) : "Not set") + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+    }
+    function drawMakeUp(list) {
+      var box = $(".dk-cf-mu"), v = list.length ? makeUp(list) : null;
+      $(".dk-cf-day").toggleAttribute("data-mk-on", !!v);
+      box.hidden = !v;
+      stepAside();
+      if (!v) return;
+      $(".dk-cf-mu-sw").hidden = !v.choose;
+      form.querySelectorAll("[data-mk]").forEach(function (b) {
+        var k = b.getAttribute("data-mk");
+        b.setAttribute("aria-pressed", String(k === v.pick));
+        if (k === "shift" && v.noShift) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+      });
+      if ($(".dk-cf-mu-say").textContent !== v.say) $(".dk-cf-mu-say").textContent = v.say;
+      $(".dk-cf-mu-t").innerHTML = dateTable(v);
+      $("#dk-cf-mu-by").textContent = v.by || "";
+    }
+    function setMakeUp(how) {
+      var days = picked.filter(can);
+      if (days.some(closed)) { $('[data-t="off"]').focus(); return; }
+      shifted = shifted.filter(function (s) { return days.indexOf(s) < 0; }).concat(how === "shift" ? days : []);
+      over = true;
+      cal = plan();
+      drawDates();
+    }
+    /* "Or type dates" gives its place to an open day off, unless something is still typed in it. True when it's away. */
+    function stepAside() {
+      var away = keeps && !$(".dk-cf-mu").hidden && !typing();
+      $(".dk-cf-ty").hidden = away;
+      return away;
     }
     function drawOutside() {
       var out = outside(), box = $("#dk-left"), old = out.filter(function (s) { return s <= today; }), later = out.filter(function (s) { return s > today; });
@@ -276,11 +447,13 @@
       var days = picked.filter(can);
       off = off.filter(function (s) { return days.indexOf(s) < 0; });
       if (k === "off") off = off.concat(days);
+      else if (keeps) shifted = shifted.filter(function (s) { return days.indexOf(s) < 0 || rec.shiftedDays.indexOf(s) > -1; });
       if (off.length && none) { $("#dk-none").checked = false; setNone(false); }
       over = true; typedDays = ""; typed("");
       cal = plan();
       picked = picked.filter(inside);
       drawDates();
+      if (keeps && k === "off") $(".dk-cf-mu").scrollIntoView({ block: "nearest" });
     }
     /* Days off left outside the class days go when "No days off" is ticked, and come back when it isn't. */
     function setNone(on) {
@@ -309,7 +482,7 @@
       if (good.length) { picked = good; typedDays = "new"; anchor = focus = good[0]; view = focus.slice(0, 7); over = false; drawMonth(); drawDay(); }
       if (!bad.length && good.length) input.value = "";
       typed(bad.length ? "Couldn’t use " + bad.join(", ") + ". Type weekdays after today, up to " + short(cal.last) + ", like Jan 18." + (saving ? " Or clear the box." : "") : good.length ? "" : "Type a date first, like Jan 18.");
-      input.focus(); $("#dk-type-x").scrollIntoView({ block: "nearest" }); paint();
+      (stepAside() ? $('[data-t="off"]') : input).focus(); $("#dk-type-x").scrollIntoView({ block: "nearest" }); paint();
       return !!good.length && !bad.length;
     }
     /* Typed dates would be lost by a save, so it stops for them. True when it stopped. */
@@ -373,12 +546,15 @@
         ({ num: $("#dk-num"), start: $("#dk-start"), zoom: $("#dk-zoom"), dates: $("#dk-none") }[miss[0]]).focus();
         return;
       }
+      var late = catchUp();
+      if (late) { tell(late + " Press Save again to send that."); return; }
       lock(true); tell("Saving…");
       $('[type="submit"]').focus(); // a field that had focus is inert now
       var why = rec ? "" : await addIt(again);
       if (why) { lock(false); paint(); tell(why); return; }
       var before = saves.get(rec.slug), body = kit.body(rec, start, off.slice().sort(), zoom, !!before && before.sentZoom);
-      saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body });
+      if (choices(cal) !== had || (before && before.sentChoices)) body.shiftedDays = standing(cal);
+      saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body, shifted: keeps ? standing(cal) : null, sentChoices: "shiftedDays" in body });
       var res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) }), unsure = !res.ok && !refused(res);
       if (unsure) first = now(); // it opens again with these, so closing loses nothing
       else if (!res.ok && before) saves.set(rec.slug, before);
@@ -412,19 +588,22 @@
       start = e.target.value; tell("");
       // The date box reports each digit of the year, so an unfinished date only closes the calendar once focus leaves.
       if (real(start) || !cal) restart(); else paint();
+      tell(catchUp());
     });
     form.addEventListener("focusout", function (e) { if (e.target.id === "dk-start" && cal && !real(start)) restart(); });
     form.addEventListener("click", function (e) {
-      var hit = function (q) { var b = e.target.closest(q); return b && b.getAttribute("aria-disabled") !== "true" ? b : null; }, b;
+      var late = e.target.closest(".dk-cf-b") ? pressedLate() : "", hit = function (q) { var b = e.target.closest(q); return b && b.getAttribute("aria-disabled") !== "true" ? b : null; }, b;
       if ((b = hit("[data-d]"))) { var swallow = dragged && e.detail; dragged = false; if (!swallow) pick(b.getAttribute("data-d"), { shift: e.shiftKey, more: e.metaKey || e.ctrlKey }); }
       else if ((b = hit("[data-m]"))) { view = b.getAttribute("data-m"); drawMonth(); $('[data-m="' + view + '"]').focus(); }
-      else if ((b = hit("[data-several]"))) { several = !several; b.setAttribute("aria-pressed", String(several)); }
+      else if ((b = hit("[data-several]"))) { several = !several; b = $("[data-several]"); b.setAttribute("aria-pressed", String(several)); if (late) b.focus(); }
       else if ((b = hit("[data-t]"))) { if (!b.disabled) { tell(""); setKind(b.getAttribute("data-t")); } }
+      else if ((b = hit("[data-mk]"))) { tell(""); setMakeUp(b.getAttribute("data-mk")); }
       else if (hit("[data-pick]")) pickTyped();
       else if (hit("[data-clear]")) { off = off.filter(function (s) { return !real(s) || inside(s) || s <= today; }); tell(""); drawDates(); $("#dk-off-h").focus(); }
       else if (hit("[data-again]")) save(true);
       else if (hit("[data-keep]")) { ask(false); (form.contains(back) ? back : $("#dk-s-h")).focus(); }
       else if (hit("[data-x], [data-drop]") && !(e.detail > 1) && mayClose()) kit.hide(d);
+      if (late) tell(late);
     });
     form.addEventListener("pointerdown", function (e) {
       var b = e.target.closest("[data-d]");

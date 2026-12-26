@@ -1376,7 +1376,7 @@
   }
   function cohortSaved(slug, body, got) {
     var c = S.cohorts.find(function (x) { return x.slug === slug; });
-    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; }
+    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; if ("shiftedDays" in body) c.shiftedDays = body.shiftedDays; }
     render();
     say(cohortWord(slug) + " saved.");
     if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
