@@ -162,20 +162,22 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
 
 test('AC-FPR-6: Overview week rows show the final PR and open its review (Charles, Dec 9 3:16 PM: tabs missing the PR)', () => {
   T.S.weeks = { 2: { a: { final: { state: 'open', late: false, number: 9 }, devPrs: 3 } }, 1: { a: { final: null, devPrs: 0 } } };
+  Object.assign(T.S, { cohort: 'C12', reads: { 1: 'ok', 2: 'ok' } });
   assert.deepEqual(FP.weekState('a', 2, 2), { s: 'open', w: 'Open', number: 9, state: 'open' });
   assert.deepEqual(FP.weekState('a', 1, 2), { s: 'missing', w: 'No dev to main PR', number: 0, state: 'missing' });
   assert.equal(FP.weekState('a', 3, 2), null, 'week not loaded');
   require('../assets/js/trainer-desk.js');
   const D = globalThis.FDETrainerDesk._test;
   const prog = { week: 2, weeks: [{ week: 1, tickets: {}, ai: {} }, { week: 2, tickets: {}, ai: {}, pr: { state: 'open', number: 4, url: 'https://github.com/fde-program/ada-fork/pull/4' } }] };
-  const h = D.weeksHTML(prog, { id: 'a' });
+  const h = D.weeksHTML(prog, { id: 'a', cohort: 'C12' });
   assert.match(h, /Pull request into main<\/h4><p><span class="wst" data-s="open">Open<\/span> #9 <button type="button" class="linkish" data-go-pr="2">Review the PR<\/button>/);
   assert.match(h, /data-s="missing">No dev to main PR<\/span> <button type="button" class="linkish" data-go-pr="1">/);
   assert.doesNotMatch(h, /pull\/4/, 'the any-PR link gives way to the final PR');
+  assert.doesNotMatch(D.weeksHTML(prog, { id: 'a', cohort: 'C13' }), /No dev to main PR/, 'a read for one cohort says nothing about a learner in another');
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /closest\("\[data-go-pr\]"\)/);
   assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
-  T.S.weeks = {};
+  Object.assign(T.S, { weeks: {}, cohort: '', reads: {} });
 });
 
 test('AC-FPR-7: draft 8 right column: tickets signed off, scores, Codex beside your review, then privacy', () => {

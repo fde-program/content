@@ -44,7 +44,6 @@
 .dk-dlg.dk-wide { width: min(780px, calc(100vw - 32px)); }
 .tl-box { display: grid; gap: 4px; }
 .tl-status { margin: 0; font-size: 14px; color: var(--ink-soft); }
-.tl-status:empty { display: none; }
 .tl-status[data-tone="bad"] { color: var(--bad-ink); }
 .tl-status[data-tone="good"] { color: var(--good-ink); }
 .tl-top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }

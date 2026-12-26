@@ -258,55 +258,105 @@
     await call(api, "/notifications/read", { ids: ids });
   }
 
-  /* ---- one learner's lead, inside the learner dialog ---- */
+  /* ---- one learner's lead, inside the learner dialog ----
+     opts.look is the box for what is still open: flags and scope changes. opts.onData gets each answer as
+     { is, data }: "ready" (both lists came back), "none" (no client lead), or "failed", whose data may hold one of the
+     lists. Only a list that came back may say an item is gone. Returns { ready, again }: again() reads the lead again. */
   function renderLearner(box, learner, api, opts) {
     opts = opts || {};
     var doc = box.ownerDocument;
     var id = learner && learner.id, name = firstName(learner && learner.name);
     box.textContent = "";
-    if (!HEX.test(String(id || ""))) { box.appendChild(el(doc, "p", "dk-muted", "This login can't have a client lead.")); return Promise.resolve(); }
-    var status = el(doc, "p", "tl-status");
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-    var body = el(doc, "div", "tl-body");
-    body.appendChild(el(doc, "p", "dk-muted", "Loading the client lead…"));
-    box.append(status, body);
+    if (!HEX.test(String(id || ""))) { box.appendChild(el(doc, "p", "dk-muted", "This login can't have a client lead.")); return { ready: Promise.resolve(), again: function () { return Promise.resolve(); } }; }
+    function part(into, wait) {
+      var status = el(doc, "p", "tl-status"), body = el(doc, "div", "tl-body");
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      body.appendChild(el(doc, "p", "dk-muted", wait));
+      into.textContent = "";
+      into.append(status, body);
+      return { body: body, say: function (msg, tone) { status.textContent = msg || ""; if (tone) status.setAttribute("data-tone", tone); else status.removeAttribute("data-tone"); } };
+    }
+    var leadBox = el(doc, "div");
+    box.appendChild(leadBox);
+    var look = part(opts.look, "Checking client lead flags…"), lead = part(leadBox, "Loading the client lead…");
+    var body = lead.body, say = lead.say;
+    var asked = 0, sending = {}, verdicts;
 
-    function say(msg, tone) { status.textContent = msg || ""; if (tone) status.setAttribute("data-tone", tone); else status.removeAttribute("data-tone"); }
-    async function act(path, payload, done, btn) {
+    // What is being typed or held open outlives a redraw, even one after a read that failed.
+    var held = {};
+    function redraw(paint) {
+      var was = held, key = Object.keys(was).find(function (k) { return was[k] === doc.activeElement; }), old = key && was[key];
+      held = {};
+      paint();
+      Object.keys(was).forEach(function (k) {
+        var n = held[k], o = was[k];
+        if (!n) { held[k] = o; return; }
+        if (n.tagName === "DETAILS") n.open = o.open; else if (n.type === "checkbox") n.checked = o.checked; else n.value = o.value;
+      });
+      if (!key || held[key] === old) return;
+      held[key].focus({ preventScroll: true });
+      if (old.setSelectionRange && old.selectionStart != null) held[key].setSelectionRange(old.selectionStart, old.selectionEnd);
+    }
+    function hold(key, n) { held[key] = n; return n; }
+    // Once sent, a note is cleared, unless it was changed while it was on its way.
+    function sentNote(key, more) {
+      var was = held[key].value;
+      return function () {
+        if (held[key].value !== was) return;
+        held[key].value = "";
+        (more || []).forEach(function (k) { var x = held[k]; if (x.tagName === "DETAILS") x.open = false; else if (x.type === "checkbox") x.checked = false; else x.value = x.children[0].value; });
+      };
+    }
+
+    async function act(path, payload, done, btn, at, sent) {
+      var tell = (at || lead).say, key = path + " " + JSON.stringify(payload.id);
+      if (sending[key]) return false; // a redraw while it saves brings the button back live
+      sending[key] = true;
       if (btn) btn.disabled = true;
-      say("Saving…");
+      tell("Saving…");
       var res = await call(api, path, payload);
-      if (!res.ok) { say(failWord(res, "That didn't save. Nothing changed."), "bad"); if (btn) btn.disabled = false; return false; }
-      say(done, "good");
-      await load(true);
+      delete sending[key];
+      if (!res.ok) { tell(failWord(res, "That didn't save. Nothing changed."), "bad"); if (btn) btn.disabled = false; return false; }
+      tell(done, "good");
+      if (sent) sent();
+      try { await load(true); } catch (e) { tell(done + " The rest couldn't be shown again. Reopen this learner.", "good"); }
       if (typeof opts.onChange === "function") opts.onChange(id);
       return true;
     }
 
+    function tell(is, data) { if (typeof opts.onData === "function") opts.onData({ is: is, data: data }); }
+    // Resolves once the lead is drawn; the ticket counts fill in after.
     async function load(keepStatus) {
-      var res = await call(api, "/trainer/leads/learner?id=" + encodeURIComponent(id));
-      body.textContent = "";
-      if (!keepStatus) say("");
+      var mine = ++asked, res = await call(api, "/trainer/leads/learner?id=" + encodeURIComponent(id));
+      if (mine !== asked) return;
+      if (!keepStatus) { say(""); look.say(""); }
       if (!res.ok) {
-        body.appendChild(el(doc, "p", "dk-muted", res.status === 404 ? "No client lead to show for this learner yet." : failWord(res, "Couldn't load the client lead.")));
-        if (typeof opts.onData === "function") opts.onData(null);
+        var none = res.status === 404, why = none ? "No client lead to show for this learner yet." : failWord(res, "Couldn't load the client lead.");
+        redraw(function () {
+          body.textContent = look.body.textContent = "";
+          body.appendChild(el(doc, "p", "dk-muted", why));
+          if (!none) look.body.appendChild(el(doc, "p", "dk-muted", "Client lead flags: " + why));
+        });
+        tell(none ? "none" : "failed", null);
         return;
       }
-      var d = res.data || {};
-      var wk = counts(d, opts.week).week, cohort = d.learner && d.learner.cohort;
-      d.verdicts = null;
-      if (wk && cohort) {
-        var tc = await call(api, "/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(wk));
-        if (tc && tc.ok) d.verdicts = verdictRow(tc.data, id);
-      }
-      draw(d);
-      if (typeof opts.onData === "function") opts.onData(d);
+      var d = res.data || {}, wk = counts(d, opts.week).week, cohort = d.learner && d.learner.cohort, count = !!(wk && cohort);
+      if (!count) verdicts = null;
+      var tiles, whole = Array.isArray(d.escalations) && Array.isArray(d.scopeChanges);
+      redraw(function () { tiles = draw(d); if (!whole) look.body.appendChild(el(doc, "p", "dk-muted", "Client lead flags: Couldn't load all of them.")); });
+      tell(whole ? "ready" : "failed", d);
+      if (count) counted = fillCounts(mine, d, cohort, wk, tiles);
+    }
+    var counted = null;
+    async function fillCounts(mine, d, cohort, wk, tiles) {
+      var tc = await call(api, "/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(wk));
+      if (mine !== asked) return;
+      verdicts = tc && tc.ok ? verdictRow(tc.data, id) : null;
+      tiles();
     }
 
-    /* The client lead block, D look (trainer-additions.html section 2; learner-panel-draft.html,
-       Client work, "Client lead"): counts and decisions, never the chat itself. The trainer's
-       controls (pause, escalations, scope changes, sign-off override, notes to the lead) stay. */
+    /* Counts and decisions, never the chat itself. Open flags and scope changes go to the look box. */
     function h4(parent, text) { parent.appendChild(el(doc, "h4", "", text)); }
     function btn(cls, text) { var b = el(doc, "button", cls || "btn btn-quiet btn-sm", text); b.type = "button"; return b; }
     function pill(word, attr, val) { var p = el(doc, "span", "wst", word); p.setAttribute(attr, val); return p; }
@@ -327,6 +377,7 @@
       var changes = Array.isArray(d.scopeChanges) ? d.scopeChanges : [];
       var escs = Array.isArray(d.escalations) ? d.escalations : [];
       var blk = el(doc, "div", "ld-blk tl-lead");
+      body.textContent = look.body.textContent = "";
       body.appendChild(blk);
 
       /* head: Client lead · Dana, and the week the counts are for */
@@ -337,9 +388,16 @@
 
       /* counts (draft: Messages this week, Emails this week, Tickets sent, Signed off x of y) */
       var kv = el(doc, "dl", "kv");
-      [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)]].concat(ticketTiles(items, c.week, d.verdicts)).forEach(function (p) {
-        var w = el(doc, "div"); w.append(el(doc, "dt", "", p[0]), el(doc, "dd", "num", p[1])); kv.appendChild(w);
-      });
+      var tiles = function () {
+        var waiting = verdicts === undefined;
+        kv.textContent = "";
+        [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)]].concat(waiting ? [["Tickets reviewed"], ["Signed off"]] : ticketTiles(items, c.week, verdicts)).forEach(function (p) {
+          var w = el(doc, "div"), v = el(doc, "dd", "num", p[1]);
+          if (p[1] == null) v.appendChild(el(doc, "span", "bone"));
+          w.append(el(doc, "dt", "", p[0]), v); kv.appendChild(w);
+        });
+      };
+      tiles();
       blk.appendChild(kv);
 
       /* pause */
@@ -386,11 +444,10 @@
          after the trainer presses "Show the message" (escalationMessages below) */
       var openEsc = escs.filter(function (e) { return e && e.status === "open"; });
       if (openEsc.length) {
-        h4(blk, "Asked for a trainer (" + openEsc.length + ")");
         var ue = el(doc, "ul", "audit");
         openEsc.forEach(function (e) {
           var a = auditRow(ue, e.created_at);
-          if (opts.focus && opts.focus.escalation === e.esc_id) a.parentNode.id = "tl-focus";
+          if (opts.focus && opts.focus.escalation === e.esc_id) mark(a);
           var p = el(doc, "p", "tl-line");
           p.appendChild(el(doc, "b", "", reasonWord(e.reason) + " "));
           p.appendChild(pill(URGENT[e.reason] ? "Urgent" : "Open", "data-s", URGENT[e.reason] ? "missing" : "late"));
@@ -410,11 +467,17 @@
             acts.appendChild(showBtn);
           }
           var b = btn(null, "Mark handled");
-          b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", b); });
+          b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", b, look); });
           acts.appendChild(b);
           a.append(acts, shown);
         });
-        blk.appendChild(ue);
+        look.body.appendChild(ue);
+      }
+      var openCh = changes.filter(function (ch) { return ch && ch.status === "open"; });
+      if (openCh.length) {
+        var uc = el(doc, "ul", "audit");
+        openCh.forEach(function (ch) { changeRow(uc, ch); });
+        look.body.appendChild(uc);
       }
 
       /* flagged messages: when, the kind and where; never what was said */
@@ -430,19 +493,19 @@
         blk.appendChild(uf);
       }
 
-      /* scope changes and sign-offs, newest first, with the trainer's controls on each */
       var log = [];
-      changes.forEach(function (ch) { if (ch) log.push({ at: Number(ch.status === "open" ? ch.created_at : (ch.reviewed_at || ch.created_at)) || 0, ch: ch }); });
+      changes.forEach(function (ch) { if (ch && ch.status !== "open") log.push({ at: Number(ch.reviewed_at || ch.created_at) || 0, ch: ch }); });
       signoffs.slice(0, 10).forEach(function (s) { if (s) log.push({ at: Number(s.created_at) || 0, so: s }); });
-      log.sort(function (a, b) { return (b.ch && b.ch.status === "open" ? 1 : 0) - (a.ch && a.ch.status === "open" ? 1 : 0) || b.at - a.at; });
+      log.sort(function (a, b) { return b.at - a.at; });
       if (log.length) {
+        h4(blk, "Past decisions");
         var ul = el(doc, "ul", "audit");
         log.slice(0, 15).forEach(function (x) { if (x.ch) changeRow(ul, x.ch); else signoffRow(ul, x.so); });
         blk.appendChild(ul);
-      } else blk.appendChild(el(doc, "p", "muted", "No scope changes or sign-offs yet."));
+      } else blk.appendChild(el(doc, "p", "muted", Array.isArray(d.scopeChanges) && Array.isArray(d.signoffs) ? "No past decisions yet." : "Past decisions couldn't be loaded."));
 
       /* the trainer's notes to the lead */
-      var more = el(doc, "details", "tl-more");
+      var more = hold("notes", el(doc, "details", "tl-more"));
       more.appendChild(el(doc, "summary", "", "Notes to the lead" + (notes.length ? " (" + notes.length + ")" : "")));
       more.appendChild(el(doc, "p", "muted", "The lead reads these before its next reply. " + name + " doesn't see them."));
       if (notes.length) {
@@ -457,28 +520,34 @@
       }
       var cid = "tl-note-" + id;
       var l3 = el(doc, "label", "fl", "Add a note for the lead"); l3.setAttribute("for", cid);
-      var ta3 = el(doc, "textarea", "tl-input"); ta3.id = cid; ta3.rows = 2; ta3.maxLength = 2000;
+      var ta3 = hold(cid, el(doc, "textarea", "tl-input")); ta3.id = cid; ta3.rows = 2; ta3.maxLength = 2000;
       var cbw = el(doc, "label", "tl-check");
-      var cb = el(doc, "input"); cb.type = "checkbox";
+      var cb = hold("overrule", el(doc, "input")); cb.type = "checkbox";
       cbw.append(cb, doc.createTextNode(" Make it an overrule the lead must follow"));
       var send = btn(null, "Send to the lead");
       send.addEventListener("click", function () {
         if (!ta3.value.trim()) { say("Write the note first.", "bad"); ta3.focus(); return; }
-        act("/trainer/leads/comment", { id: id, body: ta3.value.trim(), kind: cb.checked ? "overrule" : "comment" }, "Sent. The lead reads it before its next reply.", send);
+        act("/trainer/leads/comment", { id: id, body: ta3.value.trim(), kind: cb.checked ? "overrule" : "comment" }, "Sent. The lead reads it before its next reply.", send, lead, sentNote(cid, ["overrule", "notes"]));
       });
       var r3 = el(doc, "div", "row-acts"); r3.appendChild(send);
       more.append(l3, ta3, cbw, r3);
       blk.appendChild(more);
-      if (opts.openLog && !openEsc.length && !changes.some(function (ch) { return ch && ch.status === "open"; })) more.open = true;
 
+      if (!opts.focus || opts._focused) return tiles;
       var f = doc.getElementById("tl-focus");
-      if (f && opts.focus && !opts._focused) { opts._focused = true; if (f.scrollIntoView) f.scrollIntoView({ block: "center" }); }
+      if (!f && !Array.isArray(opts.focus.change ? d.scopeChanges : d.escalations)) return tiles;
+      opts._focused = true;
+      if (!f) { look.body.appendChild(el(doc, "p", "dk-muted", opts.focus.change ? "The scope change you opened was already reviewed. It’s under past decisions." : "The flag you opened was already handled.")); return tiles; }
+      if (f.scrollIntoView) f.scrollIntoView({ block: "start" });
+      if (typeof opts.onFocus === "function") opts.onFocus(f);
+      return tiles;
     }
+    function mark(a) { a.parentNode.id = "tl-focus"; a.parentNode.tabIndex = -1; }
 
     function changeRow(ul, ch) {
       var open = ch.status === "open";
       var a = auditRow(ul, open ? ch.created_at : (ch.reviewed_at || ch.created_at));
-      if (open && opts.focus && opts.focus.change === ch.change_id) a.parentNode.id = "tl-focus";
+      if (open && opts.focus && opts.focus.change === ch.change_id) mark(a);
       var p = el(doc, "p", "tl-line");
       p.appendChild(el(doc, "b", "", "Scope change "));
       p.appendChild(pill(open ? "Needs review" : ch.status === "overruled" ? "Overruled" : "Kept", "data-s", open ? "submitted" : ch.status === "overruled" ? "late" : "reviewed"));
@@ -488,13 +557,13 @@
       if (!open) { if (ch.review_note) a.appendChild(el(doc, "p", "muted", "Your note: " + str(ch.review_note, 2000))); return; }
       var nid = "tl-sc-" + str(ch.change_id, 32);
       var lab = el(doc, "label", "fl", "Note (needed to overrule; the lead follows it)"); lab.setAttribute("for", nid);
-      var ta = el(doc, "textarea", "tl-input"); ta.id = nid; ta.rows = 2; ta.maxLength = 2000;
+      var ta = hold(nid, el(doc, "textarea", "tl-input")); ta.id = nid; ta.rows = 2; ta.maxLength = 2000;
       var row = el(doc, "div", "row-acts");
       var ok = btn(null, "Keep the change"), no = btn(null, "Overrule");
-      ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", ok); });
+      ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", ok, look, sentNote(nid)); });
       no.addEventListener("click", function () {
-        if (!ta.value.trim()) { say("Add a note to overrule, so the lead knows what to say instead.", "bad"); ta.focus(); return; }
-        act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", no);
+        if (!ta.value.trim()) { look.say("Add a note to overrule, so the lead knows what to say instead.", "bad"); ta.focus(); return; }
+        act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", no, look, sentNote(nid));
       });
       row.append(ok, no);
       a.append(lab, ta, row);
@@ -514,25 +583,24 @@
         a.appendChild(cl);
       }
       if (s.override_note) a.appendChild(el(doc, "p", "muted", "Trainer note: " + str(s.override_note, 2000)));
-      var more = el(doc, "details", "tl-more");
+      var fid = "tl-so-" + str(s.signoff_id, 32), more = hold(fid, el(doc, "details", "tl-more"));
       more.appendChild(el(doc, "summary", "", "Change this decision"));
-      var fid = "tl-so-" + str(s.signoff_id, 32);
       var l1 = el(doc, "label", "fl", "New decision"); l1.setAttribute("for", fid + "-d");
-      var sel = el(doc, "select", "tl-input"); sel.id = fid + "-d";
+      var sel = hold(fid + "-d", el(doc, "select", "tl-input")); sel.id = fid + "-d";
       OVERRIDES.forEach(function (k) { var o = el(doc, "option", "", decisionOf(k).w); o.value = k; sel.appendChild(o); });
       var l2 = el(doc, "label", "fl", "Note (required; " + name + " sees it in their chat)"); l2.setAttribute("for", fid + "-n");
-      var ta2 = el(doc, "textarea", "tl-input"); ta2.id = fid + "-n"; ta2.rows = 2; ta2.maxLength = 2000;
+      var ta2 = hold(fid + "-n", el(doc, "textarea", "tl-input")); ta2.id = fid + "-n"; ta2.rows = 2; ta2.maxLength = 2000;
       var go = btn("btn btn-quiet btn-sm", "Save the new decision");
       go.addEventListener("click", function () {
         if (!ta2.value.trim()) { say("Add a note. " + name + " sees it with the new decision.", "bad"); ta2.focus(); return; }
-        act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", go);
+        act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", go, lead, sentNote(fid + "-n", [fid + "-d", fid]));
       });
       var r2 = el(doc, "div", "row-acts"); r2.appendChild(go);
       more.append(l1, sel, l2, ta2, r2);
       a.appendChild(more);
     }
 
-    return load(false);
+    return { ready: load(false).then(function () { return counted; }), again: function () { look.say("Checking client lead flags…"); return load(false); } };
   }
 
   /* ---- banner composer ---- */

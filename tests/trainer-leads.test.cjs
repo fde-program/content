@@ -157,7 +157,7 @@ test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, ol
   ]) {
     const doc = fakeDoc(), box = doc.createElement('div');
     let seen = null;
-    await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, async () => ok(data), { week: 2, onData: (d) => { seen = d; } });
+    await lead(L, box, { id: A, name: 'Synthetic Learner Alpha' }, async () => ok(data), { week: 2, onData: (d) => { seen = d; } });
     const text = allText(box);
     for (const secret of [BODY, SUBJECT, LEARNER_SAID, 'adjuster', 'gateway', 'Synthetic ticket title']) assert.ok(!text.includes(secret), 'never shown: ' + secret);
     assert.ok(box.all((n) => /\btl-lead\b/.test(n.className)).length === 1, 'one client lead block');
@@ -167,7 +167,7 @@ test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, ol
     assert.match(text, /Tickets sent\s*2/);
     assert.match(text, /Signed off\s*1 of 2/);
     assert.match(text, /Break attempt From Synthetic in chat, week 2\./, 'a flag is its time, kind and where');
-    assert.ok(seen, 'the raw data still reaches the panel for counting');
+    assert.ok(seen.is && seen.data.items === data.items, 'the raw data still reaches the panel for counting');
     assert.equal(box.all((n) => /\btl-msg\b|\btl-quote\b|\btl-convo\b/.test(n.className)).length, 0, 'no conversation log');
   }
 });
@@ -188,7 +188,7 @@ test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit l
   const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
   const doc = fakeDoc(), box = doc.createElement('div');
   const api = async () => ok(leadData({ escalations: [{ esc_id: C, status: 'open', reason: 'distress', week: 1, created_at: 1 }, { esc_id: B, status: 'open', reason: 'learner_flag', week: 1, created_at: 2 }] }));
-  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, {});
+  await lead(L, box, { id: A, name: 'Synthetic Learner Alpha' }, api, {});
   const pills = box.all((n) => /\bwst\b/.test(n.className)).map((n) => n.textContent);
   assert.ok(pills.includes('Urgent'), pills.join('|'));
   assert.ok(pills.includes('Open'), pills.join('|'));
@@ -197,28 +197,29 @@ test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit l
   assert.equal(handled.length, 2, 'the trainer can still close each one');
 });
 
-test('AC-TL-TABS: the learner dialog opens on Overview, Client work or Client lead; Client work is the PR review alone, the lead lives in Client lead (Charles, Dec 10)', () => {
+test('AC-TL-TABS: the learner dialog opens on Overview or the tab asked for; Client work is the PR review then their repo, and the lead box is on Practice and AI', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
   const over = D.learnerHTML(l, null, 'overview', true);
   assert.match(over, /role="tablist"/);
-  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Quick view</);
+  assert.match(over, /role="tab"[^>]*data-tab="overview"[^>]*aria-selected="true"[^>]*>Overview</);
   assert.match(over, /role="tab"[^>]*data-tab="work"[^>]*aria-selected="false"[^>]*>Client work</);
-  assert.match(over, /role="tab"[^>]*data-tab="lead"[^>]*aria-selected="false"[^>]*>Client lead</);
+  assert.match(over, /role="tab"[^>]*data-tab="practice"[^>]*aria-selected="false"[^>]*>Practice and AI</);
+  assert.doesNotMatch(over, /Quick view|data-tab="(lead|ai|interviews|designs)"/);
   assert.match(over, /id="dk-tab-overview"[^>]*role="tabpanel"/);
   assert.match(over, /id="dk-tab-work"[^>]*role="tabpanel"[^>]*hidden/);
   const work = D.learnerHTML(l, null, 'work', true);
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
-  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'), work.indexOf('id="dk-tab-lead"'));
+  const workPanel = work.slice(work.indexOf('id="dk-tab-work"'), work.indexOf('id="dk-tab-practice"'));
   assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work');
-  assert.ok(!workPanel.includes('id="dk-lead"') && !workPanel.includes('Their repo'), 'nothing else sits in Client work, so nothing jumps when the review loads');
-  const leadPanel = work.slice(work.indexOf('id="dk-tab-lead"'), work.indexOf('id="dk-tab-ai"'));
-  assert.ok(leadPanel.includes('id="dk-lead"'), 'the lead box sits in Client lead');
-  assert.ok(leadPanel.includes('Their repo'), 'Their repo sits in Client lead');
+  assert.ok(workPanel.indexOf('Their repo') > workPanel.indexOf('id="dk-final"'), 'Their repo sits below the review, so nothing above the review moves it');
+  const leadPanel = work.slice(work.indexOf('id="dk-tab-practice"'), work.indexOf('id="dk-tab-access"'));
+  assert.ok(leadPanel.includes('id="dk-lead"') && !workPanel.includes('id="dk-lead"'), 'the lead box sits on Practice and AI');
+  assert.ok(!leadPanel.includes('Their repo'), 'and the repo is in one place');
+  assert.match(over.slice(over.indexOf('id="dk-tab-overview"'), over.indexOf('id="dk-tab-work"')), /<div class="tl-lead" id="dk-flags">/, 'open flags and scope changes are answered on Overview');
   assert.ok(!workPanel.includes('Weekly code review'), 'the old code review slot is gone; Codex sits inside the PR review');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
-  assert.equal(D.tabFor({ change: C }), 'lead', 'a bell link about a scope change opens on the lead box');
-  assert.equal(D.tabFor(null), 'overview');
+  assert.match(D.learnerHTML(l, null, null, true), /data-tab="overview"[^>]*aria-selected="true"/, 'a bell link names no tab, so it opens where the flags are');
 });
 
 test('AC-TL-ANNOUNCE: the banner composer is the Announce dialog', () => {
@@ -278,7 +279,7 @@ test('AC-TL-VERDICTS: Signed off counts the ticket verdicts the roster counts, n
     return ok(leadData({ items: [], learner: { id: A, name: 'Synthetic Learner Alpha', cohort: 'c12' } }));
   };
   const doc = fakeDoc(), box = doc.createElement('div');
-  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
+  await lead(L, box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
   const text = allText(box);
   assert.match(text, /Tickets reviewed\s*6/);
   assert.match(text, /Signed off\s*5 of 6/);
@@ -305,6 +306,12 @@ function escContext() {
     after: [{ at: 1765100200000, channel: 'email', from: 'lead', who: 'Dana Whitfield', subject: 'Re: tickets', body: ESC_AFTER }],
   };
 }
+// The open items go in the look box, the rest of the lead in its own.
+async function lead(L, box, l, api, opts) {
+  const look = box.ownerDocument.createElement('div'), rest = box.ownerDocument.createElement('div');
+  box.append(look, rest);
+  await L.renderLearner(rest, l, api, { ...opts, look }).ready;
+}
 async function escBox(escRes) {
   const L = load(['assets/js/trainer-leads.js']).FDETrainerLeads;
   const doc = fakeDoc(), box = doc.createElement('div');
@@ -314,7 +321,7 @@ async function escBox(escRes) {
     if (p.startsWith('/trainer/leads/escalation?')) return typeof escRes === 'function' ? escRes(calls) : escRes;
     return ok(leadData({ escalations: [{ esc_id: C, status: 'open', reason: 'needs_trainer', week: 2, created_at: 1765100100000, detail: 'The learner asked for something only program staff can give.' }] }));
   };
-  await L.renderLearner(box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
+  await lead(L, box, { id: A, name: 'Synthetic Learner Alpha' }, api, { week: 2 });
   const show = box.all((n) => n.tagName === 'BUTTON' && n.textContent === 'Show the message')[0];
   const region = box.all((n) => /\btl-esc\b/.test(n.className))[0];
   return { box, calls, show, region, press: () => show.listeners.click[0]() };

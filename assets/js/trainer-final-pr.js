@@ -45,6 +45,7 @@
     return { s: final.state, w: w };
   }
 
+  function otherWord(n) { return plural(n, "other PR", "other PRs") + " into main not counted"; }
   /* Roster column. Uses the newest week with a dev-to-main PR: this week, else last week. */
   function cellWeek(l, cur) {
     if (!l || !cur) return 0;
@@ -61,7 +62,7 @@
     var st = stateOf(use.r.final, use.wk, cur, due), f = use.r.final, dev = use.r.devPrs || 0;
     var bits = [];
     if (f && f.number) bits.push("#" + f.number);
-    if (f && f.otherMain) bits.push(plural(f.otherMain, "other PR", "other PRs") + " into main not counted");
+    if (f && f.otherMain) bits.push(otherWord(f.otherMain));
     bits.push(plural(dev, "PR", "PRs") + " into dev");
     return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + ": " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
   }
@@ -72,13 +73,16 @@
     var m = S.weeks[week];
     if (!m || !id) return null;
     var r = m[id] || { final: null }, st = stateOf(r.final, week, cur || week);
-    return { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0, state: (r.final && r.final.state) || "missing" };
+    var out = { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0, state: (r.final && r.final.state) || "missing" };
+    if (r.final && r.final.otherMain) out.otherMain = Number(r.final.otherMain) || 0;
+    return out;
   }
 
   function weeksFor(cur) { return cur > 1 ? [cur, cur - 1] : [cur]; }
+  function weekRead(cohort, w) { return (S.cohort === cohort && S.reads[w]) || "none"; }
   /* What became of the read for one cohort: "wait", "ok", "failed" (either week), or "none" when it was never asked. */
   function readState(cohort, cur) {
-    var got = weeksFor(cur).map(function (w) { return (S.cohort === cohort && S.reads[w]) || "none"; });
+    var got = weeksFor(cur).map(function (w) { return weekRead(cohort, w); });
     return ["wait", "failed", "none"].find(function (k) { return got.indexOf(k) > -1; }) || "ok";
   }
   /* Fetch this week's and last week's column for one cohort. Resolves true if either loaded. */
@@ -1358,7 +1362,7 @@
   root.FDETrainerFinalPR = {
     shown: shown,
     loadingHTML: loadingHTML,
-    load: load, readState: readState, cellWeek: cellWeek, cellHTML: cellHTML, mount: mount, weekState: weekState,
+    load: load, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, choicesHTML: choicesHTML, wireChoices: wireChoices, skipConfirm: skipConfirm, startConfirm: startConfirm, canSkip: canSkip, roundWord: roundWord }
   };

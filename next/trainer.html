@@ -115,8 +115,6 @@
     if (opts.uat) h += '<option value="UAT"' + (selected === "UAT" ? " selected" : "") + ">UAT (unassigned)</option>";
     return h;
   }
-  // A stored login cohort is only "selected" if it's still a registered cohort.
-  function knownCohort(slug) { return COHORTS.some(c => c.slug === slug) ? slug : ""; }
 
   function renderDenied() {
     app.innerHTML =
@@ -399,7 +397,6 @@
       // Access tab of the learner panel (mockup drawLearner, Access)
       you: function () { return YOU; },
       loginOf: function (id) { return LOGINS.find(l => l.id === id) || null; },
-      cohortOptions: function (cur) { return cohortOptions(knownCohort(cur), { none: true }); },
       reloadLogins: loadList,
       // Hide from the desk (roster-cleanup draft 4): never deletes; Unhide brings the learner back as they were.
       hideOk: function () { return HIDE_OK; },
@@ -669,7 +666,7 @@
     const opts = {
       api: deskApi,
       cohort: deskCohort,
-      open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "ai"); }
+      open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "practice"); }
     };
     window.FDETrainerAI.mountRoster(el, opts);
     const chart = document.getElementById("ai-chart");

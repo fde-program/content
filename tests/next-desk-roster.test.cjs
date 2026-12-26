@@ -388,9 +388,9 @@ test("AC-DESK-NEEDS: the first reason named decides what a row opens", async () 
   const page = await open({ escalations: [flag(4, "other"), { ...flag(6), esc_id: id("f") }], changes: [scope(2)], finals: [pull(1)] });
   const opens = async (n) => { page.need(n).click(); await page.settleAll(); const at = page.tab(), hit = page.$("#tl-focus"); const seen = hit ? words(hit) : ""; await page.shut(); return [at, seen]; };
   assert.match(page.needs().find((w) => /^Riley/.test(w)), /^Riley Test Gone 10 class days, needs a trainer/);
-  assert.equal((await opens(4))[0], "Quick view");
+  assert.equal((await opens(4))[0], "Overview");
   const [tab, seen] = await opens(6);
-  assert.equal(tab, "Client lead");
+  assert.equal(tab, "Overview");
   assert.match(seen, /A message may show distress/, "at the flag itself");
   assert.match((await opens(2))[1], /Add a second intake channel/);
   assert.equal((await opens(1))[0], "Client work");
@@ -437,7 +437,7 @@ test("AC-DESK-NEEDS: a hidden learner's open lead flag stays in the list, says s
   assert.match(words(page.$(".dk-sum")), /^1 of 4 /);
   page.need(6).click();
   await page.settleAll();
-  assert.equal(page.tab(), "Client lead");
+  assert.equal(page.tab(), "Overview");
   assert.match(words(page.$("#tl-focus")), /A message may show distress/);
 });
 
