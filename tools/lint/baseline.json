@@ -72,7 +72,7 @@
       "property-no-deprecated": 1
     },
     "next/client-lead.css": {
-      "no-duplicate-selectors": 7,
+      "no-duplicate-selectors": 4,
       "property-no-deprecated": 1
     },
     "next/feedback.css": {

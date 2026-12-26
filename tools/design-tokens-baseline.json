@@ -40,8 +40,8 @@
       "font-size": 2
     },
     "next/client-lead.css": {
-      "font-size": 30,
-      "radius": 7
+      "font-size": 29,
+      "radius": 4
     },
     "next/client-lead.html": {
       "color": 1

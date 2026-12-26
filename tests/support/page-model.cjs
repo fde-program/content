@@ -92,13 +92,14 @@ class Node {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   removeAttribute(name) { this.attributes.delete(name); }
   hasAttribute(name) { return this.attributes.has(name); }
+  toggleAttribute(name, force = !this.hasAttribute(name)) { if (force) this.setAttribute(name, ""); else this.removeAttribute(name); return force; }
   appendChild(node) {
     if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
     node.parentNode = this;
     this.childNodes.push(node);
     return node;
   }
-  append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
+  append(...nodes) { nodes.forEach((node) => this.appendChild(node instanceof Node ? node : this.ownerDocument.createTextNode(node))); }
   insertBefore(node, reference) {
     if (node.parentNode) node.remove();
     if (!reference) return this.appendChild(node);
@@ -118,7 +119,7 @@ class Node {
   replaceChildren(...nodes) {
     this.childNodes.forEach((child) => { child.parentNode = null; });
     this.childNodes = [];
-    nodes.forEach((node) => this.appendChild(node));
+    this.append(...nodes);
   }
   descendants() { return this.children.flatMap((child) => [child, ...child.descendants()]); }
   ancestors() { const list = []; for (let node = this.parentNode; node && node.nodeType === 1 && node.tagName !== "#ROOT"; node = node.parentNode) list.push(node); return list; }
@@ -553,7 +554,8 @@ function settle() { return new Promise((resolve) => { setImmediate(resolve); });
 
 // answer may return a body (200), a promise of one, or { status, body } for an error.
 // files: { "news-data.js": "script text" } runs that text in place of the real file.
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {} }) {
+// imports: (url, window) => module answers the page scripts' own import() calls; without it they reject.
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
   const url = new URL(relative, SITE);
   const doc = new Document(readRepo(relative));
   const clock = new Clock(now);
@@ -585,6 +587,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     },
   };
   window.window = window;
+  window.__import = async (target) => imports(String(target), window);
   vm.createContext(window);
 
   const seen = new Set();
@@ -600,7 +603,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
       loaded.push(file);
       if (run.includes(path.basename(file))) {
         doc.currentScript = { src: SITE + file };
-        vm.runInContext(files[path.basename(file)] ?? readRepo(file), window, { filename: file });
+        vm.runInContext((files[path.basename(file)] ?? readRepo(file)).replace(/\bimport\(/g, "__import("), window, { filename: file });
         doc.currentScript = null;
       }
       if (script.onload) script.onload();
