@@ -222,10 +222,6 @@ html:not(.js) .pr-pips { display: none; }
 .iv-est { display: inline-grid; padding: 8px 14px; border-radius: var(--r-panel); background: var(--surface-2); }
 .iv-est b { font-size: var(--t-title); }
 .iv-how { padding-left: 20px; display: grid; gap: 8px; font-size: var(--t-small); }
-.iv-ticks { display: flex; gap: 4px; }
-.iv-ticks i { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); }
-.iv-ticks i[data-done] { background: var(--text); }
-.iv-ticks i[data-cur] { background: var(--accent); }
 .iv-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .iv-clock { font-size: var(--t-title); font-weight: 650; }
 .iv-recdot { width: 10px; height: 10px; border-radius: 50%; background: var(--fault); }

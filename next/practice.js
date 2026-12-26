@@ -116,7 +116,7 @@
       design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } },
       collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
     };
-    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
+    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
     var cb = { week: 1, days: [], id: null, who: "", left: 0, canFinish: false, closed: false, busy: false, log: [], res: null };
     var timers = [];
@@ -132,6 +132,7 @@
       hush();
       var el = screen(name);
       if (RENDER[name]) RENDER[name](el);
+      document.body.setAttribute("data-iv", name); // interview.css gives the running interview the whole window
       if (sd && sd.id && !sd.res && (name === "design" || name === "explain" || name === "adapt")) sessRun(true);
       // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
       $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
@@ -385,55 +386,74 @@
       var w = words(text), ms = spoken && t0 && t1 > t0 ? t1 - t0 : null, f = fillers(text);
       return { durationMs: ms, words: w, wpm: ms ? Math.round(w / (ms / 60000)) : null, fillerCount: f, fillerRate: Math.round(f / Math.max(w, 1) * 1000) / 1000, mode: spoken ? "speech" : "typed" };
     }
-    /* ivp: the scored interview's own look (a big Record button and clock); the design screens keep theirs */
+    /* ivp: the scored interview's answer half; the design screens keep their own box */
     /* keep (optional): { text, onInput } — text written before a pause opens straight in the box, and onInput
        hears every change so the page can save it */
     function answerBox(host, capMs, submitLabel, onSubmit, ivp, keep) {
-      var rec = null, t0 = 0, t1 = 0, spoken = false, canSpeak = !!(STT && STT.supported());
+      var rec = null, t0 = 0, t1 = 0, spoken = false, tried = false, last = null, canSpeak = !!(STT && STT.supported());
       var lim = (keep && keep.max) || { w: 300, c: MAXC }; // a 10-minute walkthrough needs more room than a 2-minute answer
+      /* One frame for every step of an answer, so the words and the buttons stay in one place. */
+      function half(st, label, body, count, hint, acts) {
+        host.setAttribute("data-st", st);
+        host.innerHTML = '<div class="ivq-top"><h3>' + label + "</h3>" + (canSpeak && st !== "edit" ? '<span class="num" id="iv-clock" role="timer" aria-live="off"><span class="vh">Time left </span><b>' + clockText(capMs) + "</b></span>" : "") + "</div>" +
+          (canSpeak ? bars(17) : "") + body + '<p class="ivq-note"><span class="num" id="iv-wc" aria-live="off">' + count + '</span><span id="iv-ans-h">' + esc(hint) + '</span></p><div class="ivq-acts">' + acts + "</div>";
+      }
       function ready() {
         if (keep && keep.text) { var k = keep.text; keep.text = ""; review(k, "Picked up where you left off. Check it, then submit."); return; }
         if (ivp) {
-          host.innerHTML = "<h3>Your answer</h3><div class=\"ivp-acts\">" + (canSpeak ? '<button type="button" class="btn btn-primary ivp-rec" data-rec>' + icon("mic") + "Record answer</button>" : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
-            '<p class="pr-hint">' + (canSpeak ? "Up to " + Math.round(capMs / 60000) + " minutes. Your speech turns into text in this browser, and you check it before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
+          half("ready", "Your turn", '<p class="ivq-words" data-empty>' + (canSpeak ? "Your words show up here" : "") + "</p>", "",
+            canSpeak ? "You have up to " + Math.round(capMs / 60000) + " minutes. You can fix the words before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.",
+            (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>' + icon("mic") + "Record answer</button>" : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>' + (canSpeak ? "Type instead" : "Type your answer") + "</button>");
           return;
         }
         host.innerHTML = '<div class="iv-rec">' + (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>Record</button>' : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
           '<p class="pr-hint">' + (canSpeak ? "Record turns your speech into text in this browser, for up to " + Math.round(capMs / 60000) + " minutes. You review the text before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
       }
       function recording() {
-        spoken = true; t0 = Date.now(); t1 = 0;
-        host.innerHTML = ivp
-          ? '<h3>Your answer</h3><div class="ivp-live"><span class="iv-recdot" aria-hidden="true"></span><span>Recording</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>'
-          : '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
-        rec = STT.createRecorder({
-          onUpdate: function (t) { var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > lim.w * 0.9 ? ", nearly at the limit" : ""); if (words(t) >= lim.w) stop(); },
-          onError: function (e) { if (e && e.error !== "no-speech" && e.error !== "aborted") { var r0 = rec; rec = null; curRec = null; try { if (r0) r0.stop(); } catch (x) { /* gone */ } say("Speech capture stopped. Type your answer instead."); spoken = false; review("", "Speech capture isn't working in this browser right now, so type your answer."); } }
+        var box = $("#iv-ans", host), mine;
+        last = box && box.value.trim() ? { text: box.value, t0: t0, t1: t1, spoken: spoken } : null;
+        spoken = tried = true; t0 = Date.now(); t1 = 0;
+        STT.tts.cancel(); // or the microphone hears the question
+        if (ivp) half("rec", "Listening", '<p class="ivq-words"></p>', "0 words", "Say it the way you\u2019d tell a client\u2019s engineer.", '<button type="button" class="btn ivq-stop" data-stop>Stop and check</button>');
+        else host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
+        var heard = 0;
+        // the browser can still send words or an error after Stop; only the recording that is running counts
+        mine = rec = STT.createRecorder({
+          onUpdate: function (t) { if (curRec !== mine) return; if (ivp) { heard = Date.now(); var live = $(".ivq-words", host); if (live) { live.textContent = t; live.scrollTop = live.scrollHeight; $(".ivq-bars", host).setAttribute("data-on", ""); } } var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > lim.w * 0.9 ? ", nearly at the limit" : ""); if (words(t) >= lim.w) stop(); },
+          onError: function (e) { if (curRec === mine && e && e.error !== "no-speech" && e.error !== "aborted") stop(true); }
         });
         curRec = rec; rec.start();
         say("Recording. " + Math.round(capMs / 60000) + " minutes.");
         var t = setInterval(function () {
-          var left = capMs - (Date.now() - t0), c = $("#iv-clock", host);
+          var left = capMs - (Date.now() - t0), c = $(ivp ? "#iv-clock b" : "#iv-clock", host);
+          if (ivp && Date.now() - heard > 700) $(".ivq-bars", host).removeAttribute("data-on");
           if (c) c.textContent = clockText(left);
           if (left <= 0) { stop(); say("Time is up."); }
         }, 250);
         timers.push(t);
         $("[data-stop]", host).focus();
       }
-      function stop() {
+      function stop(failed) {
         if (!rec) return;
-        var r = rec; rec = null; curRec = null; t1 = Date.now();
+        var r = rec, broken = "Speech capture isn't working in this browser right now, so "; rec = null; curRec = null; t1 = Date.now();
         try { r.stop(); } catch (e) { /* already stopped */ }
         var got = r.getTranscript();
-        if (!got) { spoken = false; review("", "Nothing was picked up. Type your answer, or record again."); }
-        else review(got, "");
+        if (failed) say("Speech capture stopped. " + (got || last ? "Check your answer." : "Type your answer instead."));
+        if (got) { review(got, failed ? "Speech capture stopped early. Check the words it heard, type the rest, then submit." : ""); return; }
+        if (last) {
+          t0 = last.t0; t1 = last.t1; spoken = last.spoken;
+          review(last.text, (failed ? broken : "Nothing new was heard, so ") + "your last answer is back.");
+          return;
+        }
+        spoken = false;
+        review("", failed ? broken + "type your answer." : "Nothing was picked up. Type your answer, or record again.");
       }
       function review(text, note) {
         clearTimers();
-        host.innerHTML = ivp
-          ? '<div class="pr-field"><label for="iv-ans" class="ivp-lab">Your answer</label><p class="pr-hint" id="iv-ans-h">' + esc(note || (spoken ? "Fix any words the transcript got wrong, then submit." : "Type what you would say, then submit.")) + '</p><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
-            '<div class="ivp-acts"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</div>"
-          : '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+        if (ivp) half("edit", spoken ? "Check your words" : "Type your answer", '<label for="iv-ans" class="vh">Your answer</label><textarea id="iv-ans" class="ivq-words" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea>', "",
+          note || (spoken ? "Fix anything it heard wrong, then submit." : "Submit it when it reads right."),
+          '<button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>' + (tried ? "Record again" : "Record instead") + "</button>" : ""));
+        else host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
           '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</p>";
         var ta = $("#iv-ans", host);
         ta.value = String(text || "").slice(0, lim.c);
@@ -441,6 +461,12 @@
         ta.oninput = function () { count(); if (keep && keep.onInput) keep.onInput(ta.value); }; count(); ta.focus();
         if (keep && keep.onInput && ta.value) keep.onInput(ta.value);
       }
+      // Enter held on a button presses it once: the focus moves on, and the repeats would press or type there
+      var held = false;
+      if (ivp) host.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        if (!e.repeat) held = !!e.target.closest("button"); else if (held) e.preventDefault();
+      });
       host.onclick = function (e) {
         var b = e.target.closest("button"); if (!b || b.disabled) return;
         if (b.hasAttribute("data-rec")) recording();
@@ -448,7 +474,7 @@
         else if (b.hasAttribute("data-type")) { spoken = false; review("", ""); }
         else if (b.hasAttribute("data-submit")) {
           var text = (($("#iv-ans", host) || {}).value || "").trim();
-          if (!text) { say("Write or record an answer first."); $("#iv-ans", host).focus(); return; }
+          if (!text) { say("Write or record an answer first."); if (ivp) $("#iv-ans-h", host).textContent = "Write or record an answer first."; $("#iv-ans", host).focus(); return; }
           b.disabled = true;
           onSubmit(text, delivery(text, t0, t1, spoken));
         }
@@ -465,6 +491,20 @@
       function once() { return L.post("/judge", body).then(function (x) { if (!x.ok || !x.data || !x.data.ok) throw new Error("judge"); return x.data; }); }
       return once().catch(function () { return once(); }).then(function (d) { r.fb = d; }, function () { r.fb = null; });
     }
+    /* What the wait after the last answer says. end is "failed" when the call for the overall score didn't come back. */
+    function waitView(left, failed, total, end) {
+      var graded = total - left - failed, first = graded ? "done" : "bad";
+      var lost = failed ? failed + " answer" + (failed > 1 ? "s" : "") + " couldn\u2019t be graded." : "";
+      if (left) {
+        var count = graded ? graded + " of " + total + (graded > 1 ? " are" : " is") + " graded." : "";
+        return { head: left > 1 ? "Grading your last " + left + " answers" : "Grading your final answer", line: (count + " " + lost).trim(), steps: ["now", "next", "next"] };
+      }
+      if (end === "failed") {
+        var so = lost ? "Your answers are in. " + lost + " The overall score is missing too." : "Your answers are in and graded, but the overall score is missing.";
+        return { head: "Your score didn\u2019t come back", line: so + " Trying again asks for the score only.", steps: [first, "bad", "next"] };
+      }
+      return { head: "Working out your overall score", line: !lost ? "Grading is finished." : graded ? lost + " The rest are in." : lost, steps: [first, "now", "next"] };
+    }
     /* chat text: ``` fences become code blocks with a Copy button, `ticks` become inline code, the rest is escaped prose */
     function rich(t) {
       var s = String(t == null ? "" : t), out = "", last = 0, m, re = /```([\w+-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
@@ -478,9 +518,9 @@
       }
       return out + prose(s.slice(last));
     }
-    var tts = ls("iv-tts", true);
+    var tts = ls("iv-tts", true), talk = 0;
     function speak(t) { if (STT && STT.tts) STT.tts.speak(t, tts); }
-    function hush() { if (STT && STT.tts) STT.tts.cancel(); }
+    function hush() { clearInterval(talk); if (STT && STT.tts) STT.tts.cancel(); }
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
@@ -497,6 +537,7 @@
       strong: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
       mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
     };
+    function bars(n) { return '<div class="ivq-bars" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>"; }
     function icon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + "</svg>"; }
     function weekChip(w) {
       var n = w.w, open = OPEN.indexOf(n) >= 0;
@@ -507,7 +548,8 @@
     }
     function joinWeeks(a) { a = a.map(String); return !a.length ? "" : a.length < 2 ? "Week " + a[0] : "Weeks " + a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
     function weekLabel(w) { return typeof w !== "number" ? "" : w ? "Week " + w : "General"; }
-    function qWeek(q) { return weekLabel(q && q.week); }
+    function runTitle() { return "AI interview" + (iv.runWeeks.length ? ", " + joinWeeks(iv.runWeeks) : "") + (iv.runCum ? " with earlier weeks" : ""); }
+    function weekUnlessInTitle(w) { var l = weekLabel(w); return !l || (l === joinWeeks(iv.runWeeks) && !iv.runCum) ? "" : ", " + (w ? l : "general"); }
     function leftText(n) { return n == null ? "" : n ? n + " interview" + (n > 1 ? "s" : "") + " left today." : "No interviews left today. Back tomorrow."; }
     function paintLeft() {
       var a = $("#ivp-arena-left");
@@ -557,30 +599,29 @@
       }, fast ? 0 : 100);
     }
 
-    /* "Your answer" and "A strong answer" panels under a note card: hover opens on a fine pointer, a press
-       pins it, a second press or Escape closes it. One open at a time. */
-    var pk = { btn: null, pinned: false, t: 0 };
+    /* "Your answer" and "A strong answer" panels under a note card: a press opens one, a second press,
+       a press elsewhere or Escape closes it. One open at a time. */
+    var peeked = null;
     function popOf(b) { return document.getElementById(b.getAttribute("aria-controls")); }
     function closePeek(back) {
-      clearTimeout(pk.t); var b = pk.btn; if (!b) return;
+      var b = peeked; if (!b) return;
       var pop = popOf(b); b.setAttribute("aria-expanded", "false");
       var card = b.closest(".rep-card"); if (card) card.removeAttribute("data-open");
       if (pop) { pop.removeAttribute("data-on"); pop.hidden = true; }
-      pk.btn = null; pk.pinned = false;
+      peeked = null;
       if (back && document.contains(b)) b.focus();
     }
-    function openPeek(b, pinned) {
-      clearTimeout(pk.t);
-      if (pk.btn && pk.btn !== b) closePeek();
+    function openPeek(b) {
+      closePeek();
       var pop = popOf(b); if (!pop) return;
-      pk.btn = b; pk.pinned = pinned;
+      peeked = b;
       b.setAttribute("aria-expanded", "true"); b.closest(".rep-card").setAttribute("data-open", "");
       pop.hidden = false; void pop.offsetWidth; pop.setAttribute("data-on", "");
     }
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       if (tip && tip.cur) tipHide(true);
-      if (pk.btn) closePeek(true);
+      closePeek(true);
     });
     window.addEventListener("scroll", function () { if (tip && tip.cur) tipHide(true); }, { passive: true });
 
@@ -594,7 +635,7 @@
       L.post("/interview/start", { passcode: L.code(), days: days, cumulative: iv.cum, count: iv.count }).then(function (r) {
         var dd = r.data || {};
         if (r.ok && dd.ok && dd.questions && dd.questions.length) {
-          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.done = null;
+          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.graded = null; iv.done = null;
           iv.runWeeks = iv.weeks.slice(); iv.runCum = iv.cum; iv.t0 = Date.now();
           if (!iv.practice && iv.left != null) iv.left = Math.max(0, iv.left - 1);
           paintLeft();
@@ -645,12 +686,14 @@
       if (skip) notes.push(skip === 1 ? "1 question wasn\u2019t answered." : skip + " questions weren\u2019t answered.");
       if (uns) notes.push(uns === 1 ? "1 answer couldn\u2019t be scored." : uns + " answers couldn\u2019t be scored.");
       var mins = Math.max(1, Math.round((Date.now() - (iv.t0 || Date.now())) / 60000));
+      var asked = per.length + " question" + (per.length === 1 ? "" : "s");
       var day = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       return {
         total: Math.max(0, Math.min(100, d.interviewScore | 0)), best: !!d.personalBestToday,
         summary: String(ov.summary || ""), strengths: arr(ov.topStrengths), focus: arr(ov.focusAreas), soft: String(ov.softSkills || ""),
         per: per, byWeek: byWeek, gapNote: notes.length ? notes.join(" ") + (skip + uns > 1 ? " They count as 0 in the score." : " It counts as 0 in the score.") : "",
-        meta: [joinWeeks(iv.runWeeks) + (iv.runCum ? " with earlier weeks" : ""), day, per.length + " questions", mins + " minute" + (mins > 1 ? "s" : "")].filter(Boolean).join(" \u00b7 "),
+        meta: [joinWeeks(iv.runWeeks) + (iv.runCum ? " with earlier weeks" : ""), day, asked, mins + " minute" + (mins > 1 ? "s" : "")].filter(Boolean).join(" \u00b7 "),
+        title: runTitle(), when: day + ". " + asked + ", " + mins + " minute" + (mins > 1 ? "s" : "") + ".",
         file: fileName(iv.runWeeks)
       };
     }
@@ -1134,134 +1177,118 @@
         sync();
       },
       question: function (el) {
-        var n = iv.qs.length, i = iv.qi, q = iv.qs[i] || {}, lab = qWeek(q), canSay = !!(STT && STT.tts && STT.tts.supported());
-        el.innerHTML = '<h2 id="iv-q-h" class="vh">Question ' + (i + 1) + " of " + n + "</h2>" +
-          '<div class="iv-ticks ivp-ticks" aria-hidden="true">' + Array.from({ length: n }, function (_, j) { return "<i" + (j < i ? " data-done" : j === i ? " data-cur" : "") + "></i>"; }).join("") + "</div>" +
-          '<div class="ivp-qgrid"><div class="iv-panel ivp-qcard"><div class="ivp-qtop">' + (lab ? '<span class="chip">' + esc(lab) + "</span>" : "") +
-          '<span class="pr-hint num" aria-hidden="true">' + (i + 1) + " of " + n + "</span>" +
-          (canSay ? '<button type="button" class="ivp-say" id="iv-say" aria-label="Read the question aloud"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>' : "") +
-          '</div><p class="iv-q-t ivp-q-t">' + esc(q.prompt || "") + '</p></div><div class="iv-panel ivp-acard" id="iv-ans-box"></div></div>';
+        var n = iv.qs.length, i = iv.qi, q = iv.qs[i] || {}, canSay = !!(STT && STT.tts && STT.tts.supported()), where = "Question " + (i + 1) + " of " + n + weekUnlessInTitle(q.week);
+        el.innerHTML = '<div class="ivq"><div class="ivd"><div class="ivq-top"><p class="ivd-t">' + esc(runTitle()) + '</p><ol class="ivq-strip" aria-label="' + n + " question" + (n === 1 ? "" : "s") + '">' +
+          Array.from({ length: n }, function (_, j) { return "<li" + (j < i ? " data-done" : j === i ? ' aria-current="step"' : "") + '><span class="vh">Question </span>' + (j + 1) + '<span class="vh">' + (j < i ? ", answered" : j === i ? ", you\u2019re here" : ", to come") + "</span></li>"; }).join("") + "</ol></div>" +
+          bars(13) + '<div class="ivq-ask"><p aria-hidden="true">' + where + '</p><h2 id="iv-q-h"><span class="vh">' + where + ". </span>" + esc(q.prompt || "") + "</h2></div>" +
+          (canSay ? '<button type="button" class="btn" id="iv-say"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Read it aloud</button>' : "") +
+          '</div><div class="ivq-you" id="iv-ans-box"></div></div>';
         var again = $("#iv-say", el); if (again) again.onclick = function () { STT.tts.speak(q.prompt, true); };
         speak(q.prompt);
+        if (canSay) talk = setInterval(function () { $(".ivd .ivq-bars", el).toggleAttribute("data-on", window.speechSynthesis.speaking); }, 250);
         answerBox($("#iv-ans-box", el), 120000, i + 1 < n ? "Submit answer" : "Submit and finish", function (text, dl) {
           hush();
           var r = { q: q, text: text, delivery: dl, fb: undefined };
           iv.recs.push(r);
-          iv.queue = iv.queue.then(function () { return judge(r); });
+          iv.queue = iv.queue.then(function () { return judge(r); }).then(function () { if (iv.graded) iv.graded(); });
           iv.qi++;
           if (iv.qi < n) { show("question"); say("Answer saved. Question " + (iv.qi + 1) + "."); } else show("scoring");
         }, true);
       },
-      /* Answers are scored in the background as each is submitted, so most are done when this opens: one cell
-         per answer, then the summary, which is the one call left to wait on. */
+      /* The waits after the last answer. Each stage is read from the calls themselves: the answers still being
+         graded, then the one call for the overall score. Nothing here runs on a timer. */
       scoring: function (el) {
-        var n = iv.recs.length;
-        el.innerHTML = '<div class="iv-panel ivp-wait"><h2 id="iv-s-h">Scoring your interview</h2><ol class="ivp-steps">' +
-          '<li data-st="done"><span class="ivp-dot" aria-hidden="true"></span><span>Answers saved</span></li>' +
-          '<li data-st="now"><span class="ivp-dot" aria-hidden="true"></span><span>Answers scored <b class="num" id="ivp-s-prog"></b></span></li>' +
-          '<li data-st="next"><span class="ivp-dot" aria-hidden="true"></span><span>Writing your summary</span></li></ol>' +
-          '<div class="ivp-cells" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>" +
-          '<p class="pr-hint" id="iv-s-msg" role="status">Most answers were scored while you were still answering.</p>' +
-          '<p class="iv-row" id="iv-s-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p></div>';
-        var steps = $(".ivp-steps", el).children, cells = $(".ivp-cells", el).children, prog = $("#ivp-s-prog", el), msg = $("#iv-s-msg", el), retry = $("#iv-s-retry", el);
-        function st(a, b, c) { steps[0].setAttribute("data-st", a); steps[1].setAttribute("data-st", b); steps[2].setAttribute("data-st", c); }
+        var n = iv.recs.length, end = "", told = "", names = ["Grade your answers", "Work out your overall score", "Show your results"];
+        el.innerHTML = '<div class="ivq ivw"><div class="ivd"><h2 id="iv-s-h"></h2><p id="iv-s-msg"></p>' +
+          '<div class="ivw-cells" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>" +
+          '<p id="iv-s-retry" hidden><button type="button" class="btn ivd-on">Try again</button></p></div>' +
+          '<div class="ivq-you"><ol class="ivw-steps">' + names.map(function (t, i) {
+            return '<li><span class="ivw-n" aria-hidden="true"><b>' + (i + 1) + "</b>" + icon("worked") + "<b>!</b></span><span>" + t + (i ? "" : ' <b class="num" id="ivp-s-prog"></b>') + '</span><span class="vh"></span></li>';
+          }).join("") + "</ol></div></div>";
+        var steps = $(".ivw-steps", el).children, cells = $(".ivw-cells", el).children, head = $("#iv-s-h", el), msg = $("#iv-s-msg", el), retry = $("#iv-s-retry", el);
         function paint() {
-          var d = 0;
-          iv.recs.forEach(function (r, i) { var on = r.fb !== undefined; if (on) d++; if (cells[i]) { if (on) cells[i].setAttribute("data-done", ""); else cells[i].removeAttribute("data-done"); } });
-          prog.textContent = d + " of " + n;
+          var left = iv.recs.filter(function (r) { return r.fb === undefined; }).length, failed = iv.recs.filter(function (r) { return r.fb === null; }).length;
+          var v = waitView(left, failed, n, end), now = iv.recs.findIndex(function (r) { return r.fb === undefined; });
+          iv.recs.forEach(function (r, i) { cells[i].toggleAttribute("data-done", !!r.fb); cells[i].toggleAttribute("data-now", i === now); });
+          v.steps.forEach(function (st, i) {
+            steps[i].setAttribute("data-st", st); steps[i].lastChild.textContent = { done: ", done", next: "", bad: ", failed", now: ", in progress" }[st];
+          });
+          $("#ivp-s-prog", el).textContent = n - left - failed + " of " + n;
+          head.textContent = v.head; msg.textContent = v.line;
+          var stage = v.steps.join();
+          if (stage !== told) say(told ? v.head + ". " + v.line : v.line); // a new stage is spoken, a new count isn't
+          told = stage;
         }
-        paint();
-        timers.push(setInterval(paint, 300));
+        iv.graded = paint;
         function finish() {
           retry.hidden = true;
           iv.queue.then(function () {
-            paint(); st("done", "done", "now"); msg.textContent = "All answers scored. Writing your summary.";
+            end = ""; paint();
             return live().post("/interview/finish", { interviewId: iv.id });
           }).then(function (r) {
             if (!r.ok || !r.data || !r.data.ok) throw new Error("finish");
-            iv.done = r.data; show("results");
-          }).catch(function () { msg.textContent = "Your answers are in, but the final score didn\u2019t come back."; retry.hidden = false; $("button", retry).focus(); });
+            iv.done = r.data; show("results"); say("Your results are ready.");
+          }).catch(function () { end = "failed"; paint(); retry.hidden = false; $("button", retry).focus(); });
         }
-        $("button", retry).onclick = finish;
-        finish();
+        $("button", retry).onclick = function () { finish(); head.focus(); };
+        paint(); finish();
       },
-      /* Results, laid out like a printed candidate report: score with band and bar, summary, strengths, focus
-         areas, delivery, by week, a row per question, then a note card per question. Save as PDF draws the
-         same report into a file on this device (pdfReport below). Nothing here is stored. */
+      /* Results: the score, one row per answer, and the feedback for the row that is pressed. Save as PDF draws
+         the whole report into a file on this device (pdfReport below). Nothing here is stored. */
       results: function (el) {
-        var R = iv.rep = report();
-        var per = R.per, tb = band(R.total), filled = Math.max(1, Math.floor(R.total / 10));
-        function badge(p) { return '<span class="rep-badge" data-band="' + band(p.score) + '"><b class="num">' + p.score + "</b>" + esc(p.badge) + "</span>"; }
-        function list(a) { return a.length ? a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li class="pr-hint">None this time.</li>'; }
-        function pt(k, label, text) { return "<div><dt>" + icon(k) + label + "</dt><dd>" + esc(text) + "</dd></div>"; }
-        function peek(id, k, label, title, text, n) {
-          return { b: '<button type="button" class="rep-peek-b" aria-expanded="false" aria-controls="' + id + "-" + k + '">' + icon(k) + label + "</button>",
-            p: '<div class="rep-pop" id="' + id + "-" + k + '" role="region" aria-label="' + title + ", question " + n + '" hidden><h5>' + title + "</h5><p>" + esc(text) + "</p></div>" };
+        var R = iv.rep = report(), per = R.per, tb = band(R.total), FROM = [0, 0, 30, 60, 70, 90];
+        var got = per.filter(function (p) { return p.status === "ok"; }).map(function (p) { return p.score; }), low = Math.min.apply(null, got), some = got.length > 1 && Math.max.apply(null, got) > low;
+        var first = Math.max(0, per.findIndex(function (p) { return p.status !== "ok"; })), odd = per.length && per[first].status !== "ok";
+        if (!odd) first = Math.max(0, per.findIndex(function (p) { return p.score === low; }));
+        function list(a) { return a.length ? "<ul>" + a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>None this time.</p>"; }
+        function mark(p) { return p.status === "ok" ? p.score + ", " + p.badge : p.badge.toLowerCase(); }
+        function name(p) { return "Question " + p.n + weekUnlessInTitle(p.week) + ", " + mark(p); }
+        el.innerHTML = '<div class="ivr"><header class="ivr-head"><h2 id="iv-r-h">' + esc(R.title) + "</h2><p>" + esc(R.when) + '</p><p id="ivp-dl-h" role="status">Downloads ' + esc(R.file) + '</p><button type="button" class="btn" id="iv-dl">Save as PDF</button></header>' +
+          (R.gapNote ? '<p class="ivr-gap">' + esc(R.gapNote) + "</p>" : "") +
+          '<div class="ivr-cols"><section class="ivd" aria-labelledby="ivr-band"><h3 id="ivr-band">' + BANDS[tb] + '</h3><p class="ivr-score"><b class="num">' + R.total + "</b> of 100</p>" +
+          "<p>" + (R.best ? "Your best today. " : "") + BANDS[tb] + (tb < 5 ? " is " + FROM[tb] + " to " + (FROM[tb + 1] - 1) + ". " + BANDS[tb + 1] + " starts at " + FROM[tb + 1] + "." : " starts at 90, the top band.") + "</p>" +
+          '<p class="ivr-sum">' + esc(R.summary || "No summary came back for this run.") + "</p>" +
+          "<h4>Strengths</h4>" + list(R.strengths) + "<h4>Focus areas</h4>" + list(R.focus) + "<h4>Delivery and soft skills</h4><p>" + esc(R.soft || "Not rated this time.") + "</p>" +
+          '<p class="ivr-keep">This isn\u2019t saved. Save the PDF before you leave.' + (iv.practice ? "" : " " + leftText(iv.left)) + "</p>" +
+          '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
+          '<button type="button" class="btn" data-show="lobby">Change weeks</button></div><p id="ivp-dock-msg" role="status"></p></section>' +
+          '<section class="ivr-card" aria-labelledby="ivr-ans"><h3 id="ivr-ans">Your ' + per.length + " answer" + (per.length === 1 ? "" : "s") + '</h3><ol class="ivr-rows">' + per.map(function (p, i) {
+            return '<li><button type="button" data-q="' + i + '" aria-pressed="false"' + (some && p.status === "ok" && p.score === low ? " data-low" : "") + '><span class="ivr-q"><span class="vh">Question </span>' + p.n + ". " + esc(p.prompt) + "</span>" +
+              (p.status === "ok" ? '<i aria-hidden="true" style="--w: ' + p.score / 100 + '"></i><b class="num">' + p.score + '<span class="vh">, ' + p.badge + "</span></b>" : "<b>" + p.badge + "</b>") + "</button></li>";
+          }).join("") + '</ol><p class="pr-hint">' + (some ? "Orange is your lowest. " : "") + "Press one to read its feedback.</p>" +
+          "<h3>By week</h3>" + (R.byWeek.length ? "<ul>" + R.byWeek.map(function (w) { return "<li>" + esc(w.label) + ": <b>" + w.avg + ", " + BANDS[band(w.avg)] + "</b></li>"; }).join("") + "</ul>" : '<p class="pr-hint">Not available for this run.</p>') + "</section>" +
+          '<section class="ivr-card" id="ivr-one" aria-labelledby="ivr-one-h"></section></div></div>';
+        var one = $("#ivr-one", el), dmsg = $("#ivp-dock-msg", el), pmsg = $("#ivp-dl-h", el), rows = $$("[data-q]", el);
+        function open(i) {
+          var p = per[i]; if (!p) { one.hidden = true; return; }
+          rows.forEach(function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
+          one.innerHTML = '<h3 id="ivr-one-h">' + esc(name(p)) + "</h3><p><b>" + esc(p.prompt) + '</b></p><div class="ivr-do"><h4>To improve</h4><p>' + esc(p.improve) + "</p></div>" +
+            '<div class="ivr-two"><div><h4>What worked</h4><p>' + esc(p.worked) + "</p></div><div><h4>Delivery</h4><p>" + esc(p.deliv) + "</p></div></div>" +
+            '<div class="ivr-said"><h4>Your answer</h4><p>' + esc(p.answer || "Not answered.") + "</p></div>" +
+            (p.model ? "<details><summary>Show a strong answer</summary><p>" + esc(p.model) + "</p></details>" : '<p class="pr-hint">There isn\u2019t a strong answer for this question.</p>');
         }
-        function card(p) {
-          var id = "ivp-n-" + p.n, a = peek(id, "answer", "Your answer", "Your answer", p.answer || "Not answered.", p.n),
-            s = peek(id, "strong", "Strong answer", "A strong answer", p.model || "There isn\u2019t one for this question.", p.n);
-          return '<article class="rep-card" id="' + id + '" data-band="' + band(p.score) + '"><div class="rep-card-h"><h4>Question ' + p.n + (p.wl ? " \u00b7 " + esc(p.wl) : "") + "</h4>" + badge(p) + "</div>" +
-            '<p class="rep-q">' + esc(p.prompt) + '</p><dl class="rep-pts">' + pt("worked", "What worked", p.worked) + pt("improve", "To improve", p.improve) + pt("delivery", "Delivery", p.deliv) + "</dl>" +
-            '<div class="rep-peek">' + a.b + s.b + "</div>" + a.p + s.p + "</article>";
-        }
-        el.innerHTML = '<div class="rep-layout" id="ivp-layout"' + (iv.fold ? " data-fold" : "") + '><article class="rep" aria-labelledby="iv-r-h">' +
-          '<header class="rep-head"><h2 id="iv-r-h">AI interview practice</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
-          '<div class="rep-top"><div class="rep-score" data-band="' + tb + '" data-in><p class="rep-big"><b class="num">' + R.total + '</b><span class="rep-of">/ 100</span><span class="rep-band">' + BANDS[tb] + "</span>" + (R.best ? '<span class="chip">Personal best today</span>' : "") + "</p>" +
-          '<div class="rep-bar" role="img" aria-label="' + R.total + " out of 100, in the " + BANDS[tb] + ' band">' + Array.from({ length: 10 }, function (_, i) { return i < filled ? '<i data-band="' + bandOfStep(i + 1) + '"></i>' : "<i></i>"; }).join("") + "</div>" +
-          '<div class="rep-scale" aria-hidden="true">' + BANDS.slice(1).map(function (b, i) { return "<span" + (i + 1 === tb ? ' data-on data-band="' + tb + '"' : "") + ">" + b + "</span>"; }).join("") + "</div></div>" +
-          '<section class="rep-sec rep-sumsec"><h3>Summary</h3><p class="rep-lead">' + esc(R.summary || "No summary came back for this run.") + "</p></section></div>" +
-          '<div class="rep-four"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Focus areas</h3><ul class="rep-list">' + list(R.focus) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Delivery and soft skills</h3><p>' + esc(R.soft || "Not rated this time.") + "</p></section>" +
-          '<section class="rep-sec"><h3>By week</h3>' + (R.byWeek.length ? '<dl class="rep-stand">' + R.byWeek.map(function (w) { return '<div><dt>' + esc(w.label) + '</dt><dd data-band="' + band(w.avg) + '">' + w.avg + " " + BANDS[band(w.avg)] + "</dd></div>"; }).join("") + "</dl>" : '<p class="pr-hint">Not available for this run.</p>') + "</section></div>" +
-          '<section class="rep-sec"><h3>Question scores</h3><ol class="rep-rows">' + per.map(function (p) {
-            return '<li><a href="#ivp-n-' + p.n + '" data-band="' + band(p.score) + '"><span class="rep-row-t"><b>' + p.n + "." + (p.wl ? " " + esc(p.wl) : "") + "</b> \u00b7 " + esc(p.prompt) + "</span>" + badge(p) + "</a></li>";
-          }).join("") + "</ol>" + (R.gapNote ? '<p class="rep-note">' + esc(R.gapNote) + "</p>" : "") + "</section>" +
-          '<section class="rep-sec rep-notes"><div class="rep-notes-h"><h3>Notes by question</h3></div><div class="rep-cards">' + per.map(card).join("") + "</div></section></article>" +
-          '<aside class="rep-dock" aria-labelledby="ivp-dock-h"><div class="rep-dock-in"><div class="rep-dock-top"><h3 id="ivp-dock-h">Your report</h3>' +
-          '<button type="button" class="ivp-fold" id="ivp-fold" aria-expanded="' + !iv.fold + '" aria-controls="ivp-dock-body" aria-label="' + (iv.fold ? "Expand" : "Collapse") + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
-          '<div class="rep-dock-body" id="ivp-dock-body"><p class="pr-hint">' + esc((C.notSaved || "Your feedback isn\u2019t saved anywhere.") + " Save it as a PDF before you leave." + (iv.practice ? "" : " " + leftText(iv.left))) + "</p>" +
-          '<button type="button" class="btn btn-primary" id="iv-dl">Save as PDF</button><p class="pr-hint rep-dock-h" id="ivp-dl-h">Downloads ' + esc(R.file) + "</p>" +
-          '<button type="button" class="btn btn-outline" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
-          '<button type="button" class="btn btn-quiet" data-show="lobby">Change weeks</button><p class="pr-hint" id="ivp-dock-msg" role="status"></p></div></div></aside></div>';
-        pk = { btn: null, pinned: false, t: 0 };
-        var lay = $("#ivp-layout", el), dmsg = $("#ivp-dock-msg", el);
-        $("#ivp-fold", el).onclick = function () {
-          iv.fold = !iv.fold;
-          if (iv.fold) lay.setAttribute("data-fold", ""); else lay.removeAttribute("data-fold");
-          this.setAttribute("aria-expanded", String(!iv.fold)); this.setAttribute("aria-label", iv.fold ? "Expand" : "Collapse");
-        };
+        open(first);
+        // a button that was off while it worked has lost the focus; give it back unless the learner moved on
+        function refocus(b) { if (document.activeElement === document.body) b.focus(); }
         $("#iv-dl", el).onclick = function () {
           var b = this; if (b.disabled) return;
-          b.disabled = true; dmsg.textContent = "Making your PDF\u2026";
-          loadPdf().then(function (J) { pdfReport(J, R).save(R.file); dmsg.textContent = "Saved " + R.file + " to your downloads."; },
-            function () { dmsg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
-            .then(function () { b.disabled = false; });
+          b.disabled = true; pmsg.textContent = "Making your PDF\u2026";
+          loadPdf().then(function (J) { pdfReport(J, R).save(R.file); pmsg.textContent = "Saved " + R.file + " to your downloads."; },
+            function () { pmsg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
+            .then(function () { b.disabled = false; refocus(b); });
         };
         $("#ivp-again", el).onclick = function () {
           var b = this; if (b.disabled) return;
           b.disabled = true; dmsg.textContent = "Starting\u2026"; iv.weeks = iv.runWeeks.slice();
-          startRun(function (t) { dmsg.textContent = t; b.disabled = !iv.practice && iv.left === 0; });
+          startRun(function (t) { dmsg.textContent = t; b.disabled = !iv.practice && iv.left === 0; refocus(b); });
         };
         el.onclick = function (e) {
-          var b = e.target.closest(".rep-peek-b");
-          if (b) { if (pk.btn === b && pk.pinned) closePeek(); else openPeek(b, true); return; }
-          if (pk.btn && !e.target.closest(".rep-pop")) closePeek();
+          var b = e.target.closest("[data-q]"); if (!b) return;
+          var i = +b.getAttribute("data-q"); open(i);
+          if (!window.matchMedia("(max-width: 1099px)").matches) { say(name(per[i]) + ". Its feedback is open."); return; }
+          var h = $("#ivr-one-h", one); h.tabIndex = -1; h.focus({ preventScroll: true });
+          one.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
         };
-        if (FINE) {
-          el.onpointerover = function (e) {
-            var b = e.target.closest(".rep-peek-b");
-            if (b && !(pk.btn && pk.pinned)) { clearTimeout(pk.t); if (pk.btn === b) return; pk.t = setTimeout(function () { openPeek(b, false); }, pk.btn ? 0 : 120); return; }
-            if (pk.btn && e.target.closest(".rep-pop") === popOf(pk.btn)) clearTimeout(pk.t);
-          };
-          el.onpointerout = function (e) {
-            if (pk.pinned) return;
-            var from = e.target.closest(".rep-peek-b, .rep-pop"), to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".rep-peek-b, .rep-pop");
-            if (!from || from === to || (pk.btn && to && (to === pk.btn || to === popOf(pk.btn)))) return;
-            clearTimeout(pk.t); pk.t = setTimeout(function () { if (!pk.pinned) closePeek(); }, 150);
-          };
-        }
       },
       /* System design simulator: scenarios, the client, both critics and the final score come from the program,
          through live.js. The access code goes only in the body of /design/scenarios and /design/start; the rest
@@ -1496,7 +1523,7 @@
           '<button type="button" class="btn btn-outline" data-show="track">Another scenario</button>' +
           '<button type="button" class="btn btn-quiet" data-show="arena">Back to practice</button><p class="pr-hint" id="ivp-dock-msg" role="status"></p></div></div></aside></div>' +
           (R.png ? '<dialog class="sdr-dialog" id="sdr-dialog" aria-label="Your diagram"><img src="' + R.png + '" alt="Your diagram, full size"><form method="dialog"><button class="btn btn-primary" value="close">Close</button></form></dialog>' : "");
-        pk = { btn: null, pinned: false, t: 0 };
+        peeked = null;
         var lay = $("#sdr-layout", el), dmsg = $("#ivp-dock-msg", el), dlg = $("#sdr-dialog", el);
         $("#sdr-fold", el).onclick = function () {
           iv.fold = !iv.fold;
@@ -1516,10 +1543,9 @@
         };
         el.onclick = function (e) {
           var b = e.target.closest(".rep-peek-b");
-          if (b) { if (pk.btn === b && pk.pinned) closePeek(); else openPeek(b, true); return; }
-          if (pk.btn && !e.target.closest(".rep-pop")) closePeek();
+          if (b) { if (peeked === b) closePeek(); else openPeek(b); return; }
+          if (!e.target.closest(".rep-pop")) closePeek();
         };
-        el.onpointerover = el.onpointerout = null;
       },
       /* Collaborator Chat: the teammate and the grade come from the program, through live.js. The access code goes
          only in the body of /collab/start; message and finish carry the chat's id. */

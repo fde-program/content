@@ -72,7 +72,7 @@
   --zoom: #0b5cff;                  /* Zoom's own blue: only the mark on Join class (.class-link), both themes */
   --on-zoom: #ffffff;
 
-  /* The deck: a panel that stays dark in both themes, for one lead picture on a page (news) */
+  /* The deck: a panel that stays dark in both themes, for one lead part of a page (news, the AI interview) */
   --deck: #202327;
   --deck-2: #33373e;                /* boxes on it */
   --deck-ink: #f1f3f5;
