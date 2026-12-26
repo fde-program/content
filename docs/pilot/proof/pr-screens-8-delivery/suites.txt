@@ -1,0 +1,100 @@
+Clean copy of the tree committed as 2a722944
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 54.704s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-DELIV-PAGE: five steps in order, one name, and every part one press away (321.900625ms)
+✔ AC-DELIV-PAGE: a panel opens at its own address, and closing it goes back to the link (675.781916ms)
+✔ AC-DELIV-PAGE: panels stack, Back and Escape close one at a time, and nothing typed is lost (309.095625ms)
+✔ AC-DELIV-PAGE: Escape with search open over a panel closes search first, then the panel (316.016791ms)
+✔ AC-DELIV-PAGE: a Ctrl, Cmd, Shift or Alt click on a panel link is left to the browser (232.998666ms)
+✔ AC-DELIV-PAGE: How Monday is scored starts with links to the 12-minute meeting and the weekly timetable (327.966958ms)
+✔ AC-DELIV-PAGE: search finds Delivery by the words people used for the two old pages (301.922625ms)
+✔ AC-DELIV-PAGE: Close stays in view in a long panel, and a panel prints whole (229.942583ms)
+✔ AC-DELIV-PAGE: only a press moves a panel in; the keyboard and a link from elsewhere show it at once (204.585167ms)
+✔ AC-DELIV-CALC: the marked examples answer 7 and 8, and the 12 is marked too (158.580958ms)
+✔ AC-DELIV-CALC: a row is an example until both its numbers have been changed, and a mix says so (165.7105ms)
+✔ AC-DELIV-CALC: Clear the examples empties every example, the 12 too, and nothing the learner typed (187.747208ms)
+✔ AC-DELIV-CALC: a person can type in every box, and an added row says which row it is (134.322958ms)
+✔ AC-DELIV-CALC: a learner's own tickets give a likely number and a promise that is never shorter (6551.735709ms)
+✔ AC-DELIV-CALC: one ticket, or tickets that all ran the same, say no bad case is shown (208.304458ms)
+✔ AC-DELIV-CALC: when both numbers round to the same, it says the promise has no room (155.516375ms)
+✔ AC-DELIV-CALC: every sentence is true of the numbers it names (2846.420959ms)
+✔ AC-DELIV-CALC: odd input gets a plain sentence, never NaN (729.144709ms)
+✔ AC-DELIV-CALC: what is typed there is never stored or sent, and the page says so (105.508292ms)
+✔ AC-DELIV-SAVED: the forms keep every old field and the old saved names (7.293208ms)
+✔ AC-DELIV-SAVED: answers saved by the old page are shown, and one change keeps the rest (91.371666ms)
+✔ AC-DELIV-SAVED: Copy says so inside the open panel, where it can be seen and read out (107.923167ms)
+✔ AC-DELIV-SAVED: Copy works where the browser has no clipboard, from inside the open panel (117.874333ms)
+✔ AC-DELIV-SAVED: Copied clears after four seconds (109.425583ms)
+✔ AC-DELIV-LINKS: the old addresses lead here, with ?query and #part kept (0.37575ms)
+✔ AC-DELIV-LINKS: a link to a part opens the panel that holds it now, and closing stays on the page (4330.004875ms)
+✔ AC-DELIV-KEEP: every example, prompt, source and figure of the two old pages is still here (14.12625ms)
+✔ AC-DELIV-KEEP: three lessons of the old habits list are each said once, on the day they are used (14.133542ms)
+✔ AC-DELIV-KEEP: no word or number of the teaching changes unseen (8.589458ms)
+✔ AC-DELIV-KEEP: links inside a panel exist and only lead on, so panels never stack in a circle (39.377917ms)
+✔ AC-DELIV-KEEP: without scripts every part is laid out on the page (6.573459ms)
+ℹ tests 1366
+ℹ pass 1365
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+flows.mjs, old page against new in one browser
+ok   every field typed on the old page is on the new one, then back again | 65 fields x 4 weeks
+ok   copied text is the same on both pages | 2420,439,2420,439
+ok   Clear asks first, and clears only the week and form shown
+ok   /delivery-track.html leads to the right part, and Back leaves | 16 parts
+ok   /next/delivery-track.html leads to the right part, and Back leaves | 16 parts
+ok   /estimating-delivery.html leads to the right part, and Back leaves | 21 parts
+ok   /next/estimating-delivery.html leads to the right part, and Back leaves | 21 parts
+ok   a panel opens at its address, Escape and Close shut it, focus comes back, typing stays
+ok   a link inside a panel stacks, and closing goes back to the same place
+ok   Tab stays inside an open panel
+ok   the calculator saves and sends nothing
+ok   requests and saved data, learner, against track | 3 requests, old writes rd:delivery:seen,rd:delivery:step on load, new writes nothing
+ok   requests and saved data, learner, against estimating | 3 requests, old writes rd:estimating:seen,rd:estimating:step on load, new writes nothing
+ok   requests and saved data, trainer, against track | 2 requests, old writes rd:delivery:seen,rd:delivery:step on load, new writes nothing
+ok   requests and saved data, trainer, against estimating | 2 requests, old writes rd:estimating:seen,rd:estimating:step on load, new writes nothing
+ok   requests and saved data, qc, against track | 2 requests, old writes rd:delivery:seen,rd:delivery:step on load, new writes nothing
+ok   requests and saved data, qc, against estimating | 2 requests, old writes rd:estimating:seen,rd:estimating:step on load, new writes nothing
+ok   requests and saved data, signed out, against track | 0 requests, old writes rd:delivery:seen,rd:delivery:step on load, new writes nothing
+ok   requests and saved data, signed out, against estimating | 0 requests, old writes rd:estimating:seen,rd:estimating:step on load, new writes nothing
+ok   without scripts every part can be read
+ok   a panel prints whole, without the page | 4 pages
+failed 0
+exit 0
+
+fixes.mjs
+ok   Escape closes search, then the panel: pressed, Meta+k
+ok   Escape closes search, then the panel: pressed, Control+k
+ok   Escape closes search, then the panel: pressed, / | search doesn't open with / over a panel
+ok   Escape closes search, then the panel: opened by address, Meta+k
+ok   Escape closes search, then the panel: opened by address, Control+k
+ok   Escape closes search, then the panel: opened by address, / | search doesn't open with / over a panel
+ok   Escape closes search, then the panel: put back by a reload, Meta+k
+ok   Escape closes search, then the panel: put back by a reload, Control+k
+ok   Escape closes search, then the panel: put back by a reload, / | search doesn't open with / over a panel
+ok   two panels and search: three Escapes, one each
+ok   Close in search leaves the panel
+ok   1440: Ask and the menus can't be reached over an open panel | .ask-fab covered, .menu-btn hidden, .client-icon hidden, [data-menu] covered, .search-btn covered
+ok   390: Ask and the menus can't be reached over an open panel | .ask-fab covered, .menu-btn covered, .client-icon covered, [data-menu] hidden, .search-btn covered
+ok   Ask open first, then a panel: Escape closes the panel, then Ask | Ask was closed by the press
+ok   phone menu: Escape closes it, and no panel is involved
+ok   search finds Delivery | estimate #2/2, estimating delivery #1/1, delivery track #1/2, buffer #1/1, steering #1/1, pre-mortem #1/1, scored #1/2
+ok   #habits opens on the timetable; the two links at the top work
+ok   step numbers centred in their circles at 1440, 100% text | {"dy":1,"dx":0,"ink":12,"h":32}
+ok   step numbers centred in their circles at 1440, 200% text | {"dy":2,"dx":0,"ink":24,"h":32}
+ok   step numbers centred in their circles at 640, 100% text | {"dy":0,"dx":0,"ink":12,"h":32}
+ok   step numbers centred in their circles at 640, 200% text | {"dy":2,"dx":0,"ink":24,"h":32}
+ok   step numbers centred in their circles at 390, 100% text | {"dy":1,"dx":0,"ink":12,"h":32}
+ok   step numbers centred in their circles at 390, 200% text | {"dy":2,"dx":0,"ink":24,"h":32}
+failed 0
+exit 0
