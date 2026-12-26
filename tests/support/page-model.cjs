@@ -95,8 +95,10 @@ class Node {
   removeAttribute(name) { this.attributes.delete(name); }
   hasAttribute(name) { return this.attributes.has(name); }
   toggleAttribute(name, force = !this.hasAttribute(name)) { if (force) this.setAttribute(name, ""); else this.removeAttribute(name); return force; }
+  // As in a browser: what leaves the page loses the focus, even when it is put back, and nothing outside the page can take it.
+  dropFocus() { const doc = this.ownerDocument; if (doc.activeElement && this.contains(doc.activeElement)) doc.activeElement = doc.body; }
   appendChild(node) {
-    if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
+    if (node.parentNode) node.remove();
     node.parentNode = this;
     this.childNodes.push(node);
     return node;
@@ -120,7 +122,7 @@ class Node {
   }
   contains(node) { for (let at = node; at; at = at.parentNode) if (at === this) return true; return false; }
   replaceChildren(...nodes) {
-    this.childNodes.forEach((child) => { child.parentNode = null; });
+    this.childNodes.forEach((child) => { child.dropFocus(); child.parentNode = null; });
     this.childNodes = [];
     this.append(...nodes);
   }
@@ -146,9 +148,9 @@ class Node {
   }
   dispatchEvent(event) { return this.dispatch(event.type, event); }
   click() { return this.dispatch("click"); }
-  focus() { this.ownerDocument.activeElement = this; }
+  focus() { if (this.isConnected) this.ownerDocument.activeElement = this; }
   blur() { if (this.ownerDocument.activeElement === this) { this.ownerDocument.activeElement = this.ownerDocument.body; this.dispatch("blur"); } }
-  remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
+  remove() { this.dropFocus(); if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
   setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }

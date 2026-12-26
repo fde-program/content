@@ -457,12 +457,14 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 #dk-lead:focus, #dk-ai:focus { outline: none; }
 #dk-lead:focus-visible, #dk-ai:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-panel); }
 .d7-card { display: flex; flex-direction: column; }
-.d7 { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; flex: 1; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
-.d7 li { display: grid; grid-template-rows: auto minmax(110px, 1fr) auto auto; min-width: 0; font-size: var(--t-label); }
+.d7 { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-template-rows: auto minmax(110px, 1fr) auto auto; flex: 1; gap: 0 8px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
+.d7 li { display: grid; grid-row: 1 / -1; grid-template-rows: subgrid; min-width: 0; font-size: var(--t-label); }
 .d7 li > b { font-size: var(--t-small); }
 .d7-bar { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; width: 100%; max-width: 64px; margin: 4px auto 6px; }
 .d7-bar i { display: block; min-height: 3px; background: var(--tone); }
 @media (max-width: 559px) { .d7 { gap: 0; } .d7-bar { width: 80%; } }
+/* Costs under a cent are wider than a day here, so every other one sits lower. */
+@media (max-width: 389px) { .d7[data-fine] { padding: 0 6px; } .d7[data-fine] li { grid-template-columns: minmax(0, 1fr); justify-items: center; } .d7[data-fine] li > :last-child { width: max-content; max-width: 48px; } .d7[data-fine] li:nth-child(even) > :last-child { padding-top: 2lh; } }
 .d7-key { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0; list-style: none; font-size: var(--t-label); }
 .d7-key li { display: flex; align-items: center; gap: 6px; }
 .d7-key li::before { content: ""; width: 12px; height: 12px; background: var(--tone); }

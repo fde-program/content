@@ -558,6 +558,224 @@ test("AC-USAGE-STATES: a new cohort never shows the last one's numbers, while it
   assert.match(page.say("#aic-note"), /Try again/);
 });
 
+const B7 = one(7, "Parker Example", flat(0.4), { cohort: "C-B" });
+// A meter read that began now and lands when the gate opens, with today's answer. Reads after it get `then`.
+function slowRead(page, until, then) {
+  const learners = structuredClone(page.live.people);
+  let n = 0;
+  page.live.over[BURN] = async () => { if (n++) return then && then(); await until; return { ok: true, metered: true, cohort: "C-A", site: SITE, learners, events: [] }; };
+  page.window.FDETrainerAI.load(true);
+}
+const line = (page, n) => (page.$(page.row(n) + " .us-said") ? page.say(page.row(n) + " .us-said") : "");
+const readAgain = async (page) => { await page.window.FDETrainerAI.load(true); await page.settleAll(); };
+
+test("AC-USAGE-UNSURE: asked again in the panel, a read that finds them not paused closes the question and says so", async () => {
+  const page = await open();
+  await page.panel(3);
+  page.live.over = { [UNPAUSE]: (b) => { page.live.does[UNPAUSE](b); drop(); }, [BURN]: refuse(500, "") };
+  await page.click("#dk-ai [data-ai-unpause]");
+  await page.click(GO);
+  assert.match(page.say("#dk-ai-msg"), /couldn’t be confirmed, and whether they’re paused couldn’t be read/);
+  await page.click(NO);
+  page.live.over = {};
+  await page.click("#dk-ai [data-ai-unpause]");
+  assert.ok(!page.$(".us-ask") && !page.$("#dk-ai [data-ai-unpause]"));
+  assert.equal(page.say("#dk-ai-msg"), "Casey Example isn’t paused now.");
+  assert.equal(page.say("#dk-ai .wst"), "Near limit");
+  page.at("#dk-ai [data-ai-limit]", "on what is left to press");
+  assert.equal(page.sent().length, 1);
+});
+
+test("AC-USAGE-UNPAUSE: a yes is not undone by a read that began before it, even when the next one fails", async () => {
+  const old = gate(), page = await open();
+  slowRead(page, old.until, refuse(500, ""));
+  await page.ask("unpause", 3);
+  await page.click(GO);
+  old.free();
+  await page.settleAll();
+  assert.match(line(page, 3), /^Unpaused\./);
+  assert.equal(page.cell(3, 3), "Near limit");
+  assert.equal(page.top()["Paused"], "0");
+  assert.ok(!page.$(page.opener("unpause", 3)), "nothing offers a second allowance");
+});
+
+test("AC-USAGE-UNPAUSE: a yes in the panel outlives the panel's own older read, on other tabs and when opened again", async () => {
+  const g = gate(), page = await open();
+  await page.panel(3);
+  page.live.over[BURN] = refuse(500, "");
+  await page.click("#dk-ai [data-ai-unpause]");
+  await page.click(GO);
+  const offered = () => page.$("#dk-ai [data-ai-unpause]") || page.$(page.opener("unpause", 3));
+  assert.match(page.say("#dk-ai-msg"), /^Unpaused\./);
+  assert.ok(!offered());
+  await page.click("#dk-tb-access");
+  await page.click("#dk-tb-practice");
+  await page.window.FDETrainerAI._test.state.open.refresh();
+  assert.ok(!offered());
+  page.$("#dk-learner").close();
+  page.live.over["/trainer/learner/progress"] = async () => { await g.until; };
+  await page.panel(3);
+  assert.ok(!offered());
+  g.free();
+  await page.settleAll();
+  assert.ok(!offered());
+  assert.equal(page.top()["Paused"], "0");
+});
+
+test("AC-USAGE-UNPAUSE: when the read after a yes still shows them paused, it says so and a repeat names its risk", async () => {
+  const page = await open({ over: { [UNPAUSE]: () => ({ ok: true }) } });
+  await page.ask("unpause", 3);
+  await page.click(GO);
+  assert.match(line(page, 3), /Casey Example still shows as paused\. Check it before you try again\./);
+  await page.ask("unpause", 3);
+  assert.match(page.say("#us-q"), /second extra day’s allowance/);
+  assert.equal(page.sent().length, 1);
+});
+
+test("AC-USAGE-LIMIT: a saved limit is not undone by a read that began before it", async () => {
+  const old = gate(), page = await open();
+  slowRead(page, old.until, refuse(500, ""));
+  await page.ask("limit", 1);
+  page.type("0.6");
+  await page.click(GO);
+  old.free();
+  await page.settleAll();
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$0\.60/);
+  await page.ask("limit", 1);
+  assert.equal(page.$("#us-lim").value, "0.60");
+});
+
+test("AC-USAGE-TRY: a late panel read keeps the focus in the open question, so Escape closes only that", async () => {
+  const g = gate(), page = await open({ over: { [GRANT]: drop, "/trainer/learner/progress": async () => { await g.until; } } });
+  await page.panel(1);
+  await page.click(TRY);
+  await page.click(TRY);
+  page.at(NO);
+  g.free();
+  await page.settleAll();
+  assert.match(page.say("#dk-ai"), /AI today/);
+  page.at(NO, "still in the question");
+  assert.ok(await page.key("Escape"));
+  assert.ok(!page.$(".us-ask") && page.$("#dk-learner").open);
+  page.at(TRY);
+});
+
+test("AC-USAGE-UNSURE: a read from before an unpause with no answer doesn't settle it", async () => {
+  const page = await open({ people: PEOPLE.map((l) => (l.id === id(3) ? { ...l, paused: null } : l)) });
+  page.live.people[2].paused = PAUSED;
+  page.live.over = { [BURN]: refuse(500, ""), [UNPAUSE]: drop };
+  await page.panel(3);
+  await page.click("#dk-ai [data-ai-unpause]");
+  await page.click(GO);
+  await page.click(NO);
+  for (const n of [1, 3]) { page.$("#dk-learner").close(); await page.panel(n); }
+  await page.click("#dk-ai [data-ai-unpause]");
+  assert.match(page.say("#us-q"), /second extra day’s allowance/);
+  assert.match(page.say(GO), /again anyway$/);
+});
+
+test("AC-USAGE-KEY: once it says Ended, End key is gone even when the key can't be read again", async () => {
+  const page = await open();
+  await page.ask("endkey", 1);
+  page.live.over[KEY] = refuse(500, "");
+  await page.click(GO);
+  assert.match(line(page, 1), /^Ended\./);
+  assert.ok(!page.$(page.opener("endkey", 1)));
+  assert.equal(page.cell(1, 4), "Ended by a trainer");
+});
+
+test("AC-USAGE-LIMIT: after Use the default no amount shows until one is read", async () => {
+  const page = await open({ people: [one(1, "Avery Example", flat(0.5), { limit: 5 }), PEOPLE[4]] });
+  assert.equal(page.cell(5, 3), "No limit");
+  page.live.over[BURN] = refuse(500, "");
+  await page.ask("limit", 5);
+  await page.click('[data-us="default"]');
+  assert.equal(page.cell(5, 3), "Limit not read");
+  await page.ask("limit", 1);
+  await page.click('[data-us="default"]');
+  assert.match(line(page, 1), /back on the default limit/);
+  assert.equal(page.cell(1, 1), "$0.5010 requests");
+  assert.equal(page.cell(1, 3), "Limit not read");
+  await page.ask("limit", 1);
+  assert.equal(page.$("#us-lim").value, "");
+  await page.click(NO);
+  page.live.over = {};
+  await readAgain(page);
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$1\.00/);
+});
+
+test("AC-USAGE-LIMIT: an answer with no limit in it says what was sent, not that they're on the default", async () => {
+  const page = await open();
+  page.live.over[LIMIT] = (b) => { page.live.does[LIMIT](b); return { ok: true }; };
+  await page.ask("limit", 4);
+  page.type("0.6");
+  await page.click(GO);
+  assert.equal(line(page, 4), "Saved. The limit sent for Drew Example was $0.60 a day.");
+  assert.match(page.cell(4, 1), /^\$0\.00 of \$0\.60/);
+});
+
+test("AC-USAGE-STATES: older numbers keep their line and Try again under another cohort's name", async () => {
+  const page = await open({ people: [...PEOPLE, B7] });
+  await page.pick("__all");
+  page.live.over[BURN] = refuse(500, "");
+  await readAgain(page);
+  await page.pick("C-B");
+  assert.equal(page.top()["Lessons today"], "$0.40");
+  assert.match(page.say("#ai-top .us-fail"), /can’t be read right now\. These numbers were read \w{3} \d+:\d\d [AP]M\. ?Try again$/);
+  page.live.over = {};
+  await page.click("#ai-top [data-us-again]");
+  assert.equal(page.say("#ai-top .us-fail"), "");
+});
+
+test("AC-USAGE-STATES: what came of a write goes once a later read shows otherwise, and not before", async () => {
+  const page = await open(), was = [];
+  await page.ask("unpause", 3);
+  await page.click(GO);
+  await readAgain(page);
+  was.push(line(page, 3));
+  page.live.people[2].paused = PAUSED;
+  await readAgain(page);
+  was.push(line(page, 3));
+  await page.ask("limit", 1);
+  page.type("0.6");
+  await page.click(GO);
+  await readAgain(page);
+  was.push(line(page, 1));
+  page.live.people[0].limit = 2;
+  await readAgain(page);
+  was.push(line(page, 1));
+  await page.ask("endkey", 1);
+  await page.click(GO);
+  page.live.keys[id(1)] = "on";
+  await page.wait(61000);
+  await readAgain(page);
+  was.push(line(page, 1));
+  assert.deepEqual(was, ["Unpaused. Their AI tools work again.", "", "Saved. Avery Example’s limit is $0.60 a day.", "", ""]);
+});
+
+test("AC-USAGE-TRY: a try with no answer after the panel closed is told in their row, or on top with their name", async () => {
+  for (const away of [false, true]) {
+    const g = gate(), page = await open({ people: [...PEOPLE, B7], over: { [GRANT]: async () => { await g.until; drop(); } } });
+    await page.panel(1);
+    await page.click(TRY);
+    page.$("#dk-learner").close();
+    if (away) await page.pick("C-B");
+    g.free();
+    await page.settleAll();
+    const told = away ? page.say("#ai-top > .us-said") : line(page, 1);
+    assert.match(told, away ? /^Avery Example\. This couldn’t be confirmed\. AI interview reads 2 of 3 used/ : /^This couldn’t be confirmed\. AI interview reads 2 of 3 used/);
+  }
+});
+
+test("AC-USAGE-TABLE: spend under a cent reads the same in the learner panel", async () => {
+  const page = await open({ people: [one(1, "Avery Example", flat(0.004))] });
+  assert.match(page.cell(1, 1), /^\$0\.004 of \$1\.00/);
+  await page.panel(1);
+  assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of their \$1\.00 daily limit/);
+  assert.match(page.say("#dk-ai .d7"), /\$0\.004/);
+  assert.doesNotMatch(page.say("#dk-ai .d7"), /\$0\.00(?!4)/);
+});
+
 test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", async () => {
   const page = await open({ over: { [OVER]: refuse(500, "") } });
   assert.equal(page.names().length, 6);

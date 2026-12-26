@@ -1061,11 +1061,7 @@
       var AI = root.FDETrainerAI, box = frame.querySelector("#dk-ai");
       if (!AI || !box || !here()) return;
       var ai = ctx.prog ? (ctx.prog.fail ? { fail: ctx.prog.ai } : ctx.prog.ai || { metered: false }) : null;
-      AI.renderPanel(box, ai, l, function () {
-        var r = AI.row(l.id);
-        if (r && ai && ai.metered) { ai.limit = r.limit; ai.paused = r.paused; }
-        ctx.draw();
-      }, drawOverview);
+      AI.renderPanel(box, ai, l, ctx.draw, drawOverview);
     }
     if (acc.only) return;
     S.panel = drawOverview;

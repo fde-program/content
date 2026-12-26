@@ -197,11 +197,7 @@
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
         '</div>' +
-        // ----- AI panel (fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on
-        // the training desk to represent each of the learners on a graph plus their other information for AI usage.
-        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The line on
-        // top, the chart and the table are drawn by assets/js/trainer-ai-use.js (approved Dec 23); Your model key is
-        // next/model-key.js, the same cards learners use. -----
+        // assets/js/trainer-ai-use.js draws the line on top, the chart and the table; next/model-key.js draws Your model key.
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
           '<div id="ai-top"></div>' +
           '<div class="card ai-viz" id="ai-chart"></div>' +
@@ -701,7 +697,7 @@
     };
     if (!AI) return;
     AI.mountRoster(document.getElementById("ai-card"), opts);
-    AI.mountChart(document.getElementById("ai-chart"), opts);
+    AI.mountChart(document.getElementById("ai-chart"));
   }
   function mountAiCard() {
     if (!window.FDETrainerAI) return;

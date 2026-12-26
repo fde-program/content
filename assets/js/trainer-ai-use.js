@@ -9,10 +9,8 @@
 (function (root) {
   "use strict";
 
-  /* at: when the meter was last read, 0 to read it again at the next look. read: the time of the numbers on screen.
-     ask: the one open question. sending: writes with no answer yet. risk: writes that got no clear answer, so a repeat could do it twice. */
-  var S = { api: null, data: null, at: 0, read: 0, err: "", el: null, top: null, opts: null, live: false, loading: null, scope: "", tried: "", keys: {}, tries: {}, next: null, sending: {}, open: null,
-    ask: null, risk: {}, said: {}, table: null, many: false, pick: "" };
+  var S = { api: null, data: null, dataCohort: "", readAt: 0, readAgain: false, triedCohort: "", err: "", loading: null, next: null, known: {}, turns: 0,
+    el: null, top: null, opts: null, live: false, table: null, many: false, shownCohort: "", open: null, question: null, inFlight: {}, unconfirmed: {}, said: {} };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel's use is counted as "reading".
   var ASK_FEATURE = "reading";
@@ -46,6 +44,7 @@
     var u = num(row.today && row.today.usd), lim = num(row.limit);
     if (row.paused) return { is: "paused", on: "off", w: PAUSE_WORD[row.paused.reason] || "Paused" };
     if (row.uncapped) return { is: "on", on: "on", w: "No limit" };
+    if (row.limit === undefined) return { is: "unread", on: "", w: "Limit not read" };
     if (row.limit != null && lim === 0) return { is: "zero", on: "off", w: "AI off" };
     if (lim > 0 && u >= lim * 0.8) return { is: "near", on: "watch", w: "Near limit" };
     return { is: "on", on: "on", w: "On" };
@@ -67,35 +66,50 @@
     return injectionEvents(data, row.id).filter(function (e) { return !day || e.date === day; }).length;
   }
 
-  /* ---------- What is known about the cohort in the bar ---------- */
+  /* What is known about one learner's limit, pause, key or tries, under the name of the action that changes it (ACTS).
+     from: the turn this came from. A read takes its turn when it begins and a write when it ends, so a read that began
+     before a write never replaces what is known since. A limit of undefined was changed and not read yet. */
+  function known(what, id) { var k = what + " " + id; return S.known[k] || (S.known[k] = { data: {}, from: 0, at: 0 }); }
+  function turn() { return ++S.turns; }
+  function learn(what, id, from, data) {
+    var k = known(what, id), was = k.data;
+    if (from < k.from) return;
+    k.data = data; k.from = from; k.at = Date.now(); k.fail = "";
+    if (Object.keys(was).some(function (f) { return was[f] !== undefined && JSON.stringify(was[f]) !== JSON.stringify(data[f]); })) unsay(what, id);
+  }
+  function learnMeter(r, from) {
+    learn("limit", r.id, from, { limit: r.limit == null ? null : r.limit, uncapped: r.uncapped != null ? !!r.uncapped : r.limit == null && !!known("limit", r.id).data.uncapped });
+    learn("unpause", r.id, from, { paused: r.paused ? { reason: r.paused.reason } : null });
+  }
+  function latest(r) { return Object.assign({}, r, known("limit", r.id).data, known("unpause", r.id).data); }
+
   function everyone(c) { return !c || c === "__all"; }
   function rowsOf(data, c) {
-    return ((data && data.learners) || []).filter(function (r) { return r && HEX.test(String(r.id || "")) && (everyone(c) || r.cohort === c); });
+    return ((data && data.learners) || []).filter(function (r) { return r && HEX.test(String(r.id || "")) && (everyone(c) || r.cohort === c); }).map(latest);
   }
-  /* is: wait, failed, off, empty or ok. old: the last read failed and these are the numbers from the one before. */
+  /* is: wait, failed, off, empty or ok. old: the last read failed and these are the numbers from an earlier one. */
   function viewOf(c) {
-    var failed = !!S.err && S.tried === c;
-    if (!covers(c)) return { is: failed ? "failed" : "wait", rows: [] };
+    if (!covers(c)) return { is: S.err && S.triedCohort === c ? "failed" : "wait", rows: [] };
     var rows = S.data.metered ? rowsOf(S.data, c) : [];
-    return { is: !S.data.metered ? "off" : rows.length ? "ok" : "empty", rows: rows, old: failed };
+    return { is: !S.data.metered ? "off" : rows.length ? "ok" : "empty", rows: rows, old: !!S.err };
   }
   // Only owners get the meter's own date. Its day is Eastern, wherever the trainer is.
   function dayNow(data) {
     if (data && data.site && data.site.date) return data.site.date;
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(S.read || Date.now()));
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(S.readAt || Date.now()));
   }
 
-  /* ---------- The table ---------- */
   var RANK = { paused: 0, near: 1 };
   function rankOf(r) { var k = RANK[status(r).is]; return k == null ? 2 : k; }
   function byName(a, b) { return String(a.name || "").localeCompare(String(b.name || "")); }
   function sorted(rows) { return rows.slice().sort(function (a, b) { return rankOf(a) - rankOf(b) || byName(a, b); }); }
 
   function keyWord(k) {
-    if (!k || (k.pending && k.active == null && !k.fail)) return '<span class="bone" data-n="s"></span><span class="vh">Loading</span>';
-    if (k.fail) return '<span class="muted">Not read</span>';
-    if (k.active) return '<span class="wst" data-on="on">Works until ' + esc(shortWhen(k.expiresAt)) + "</span>";
-    if (k.endedByTrainer) return '<span class="wst" data-on="off">Ended by a trainer</span>';
+    var key = k.data;
+    if (k.fail && !key.endedByTrainer) return '<span class="muted">Not read</span>';
+    if (key.active == null) return '<span class="bone" data-n="s"></span><span class="vh">Loading</span>';
+    if (key.active) return '<span class="wst" data-on="on">Works until ' + esc(shortWhen(key.expiresAt)) + "</span>";
+    if (key.endedByTrainer) return '<span class="wst" data-on="off">Ended by a trainer</span>';
     return '<span class="muted">None</span>';
   }
   function shortWhen(iso) { var d = new Date(String(iso || "")); return isNaN(d) ? "" : d.toLocaleDateString("en-US", { weekday: "short" }); }
@@ -103,8 +117,8 @@
   var COLS = [
     { head: "Learner", html: function (r, data, many) { return '<button type="button" class="linkish rname" data-open="' + esc(r.id) + '">' + esc(r.name) + "</button>" + (many && r.cohort ? '<span class="rco">' + esc(r.cohort) + "</span>" : ""); } },
     { head: "Lessons", html: function (r) {
-      var t = r.today || {}, u = num(t.usd), lim = num(r.limit);
-      return '<span class="num">' + spent(u) + (r.uncapped ? "" : " of " + usd(lim)) + "</span>" + (r.uncapped ? "" : barHTML(pct(u, lim), status(r))) + '<span class="us-sub num">' + plural(num(t.n), "request", "requests") + "</span>";
+      var t = r.today || {}, u = num(t.usd), none = r.uncapped || r.limit == null;
+      return '<span class="num">' + spent(u) + (none ? "" : " of " + usd(r.limit)) + "</span>" + (none ? "" : barHTML(pct(u, num(r.limit)), status(r))) + '<span class="us-sub num">' + plural(num(t.n), "request", "requests") + "</span>";
     } },
     { head: "Their apps", html: function (r) {
       var gw = (r.today && r.today.byFeature && r.today.byFeature[GW_FEATURE]) || {};
@@ -112,13 +126,10 @@
       return '<span class="num">' + spent(gw.usd) + '</span><span class="us-sub num">' + appReq(gw) + (num(gw.peak) ? ", busiest minute " + num(gw.peak) : "") + "</span>";
     } },
     { head: "Status", html: function (r) { var st = status(r); return '<span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span>"; } },
-    { head: "Model key", html: function (r) { return keyWord(S.keys[r.id]); } },
+    { head: "Model key", html: function (r) { return keyWord(known("endkey", r.id)); } },
     { head: "Flags", num: true, html: function (r, data) { var f = flagCount(r, data); return f ? '<span class="wst" data-s="late">' + plural(f, "injection try", "injection tries") + "</span>" : "0"; } }
   ];
-  function openersOf(r) {
-    var k = S.keys[r.id];
-    return [r.paused ? "unpause" : "limit"].concat(k && k.active ? ["endkey"] : []);
-  }
+  function openersOf(r) { return [r.paused ? "unpause" : "limit"].concat(known("endkey", r.id).data.active ? ["endkey"] : []); }
   function openerHTML(what, r) {
     var act = ACTS[what];
     return '<button type="button" class="btn btn-quiet btn-sm" aria-label="' + act.opener + " for " + esc(r.name) + '" ' + act.attr + '="' + esc(r.id) + '">' + act.opener + "</button>";
@@ -134,7 +145,6 @@
   function headHTML() {
     return "<thead><tr>" + COLS.map(function (col) { return '<th scope="col"' + (col.num ? ' class="num-r"' : "") + ">" + col.head + "</th>"; }).join("") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead>';
   }
-  /* The whole table as text. A redraw changes only the cells that differ (drawTable). */
   function rosterHTML(data, cohort) {
     var many = everyone(cohort);
     return '<table class="rt us-tbl"><caption class="vh">AI use today, by learner</caption>' + headHTML() + sorted(rowsOf(data, cohort)).map(function (r) { return rowHTML(r, data, many); }).join("") + "</table>";
@@ -175,7 +185,7 @@
     });
     Object.keys(t.rows).forEach(function (id) { if (!shown[id]) { t.rows[id].node.remove(); delete t.rows[id]; } });
     // Rows keep their places while someone is working in them.
-    if (t.node.contains(active()) || (S.ask && S.ask.at === "table")) return;
+    if (t.node.contains(active()) || (S.question && S.question.at === "table")) return;
     var now = Array.from(t.node.querySelectorAll("[data-us-row]")), want = sorted(v.rows).map(function (r) { return t.rows[r.id].node; });
     if (want.some(function (n, i) { return n !== now[i]; })) want.forEach(function (n) { t.node.appendChild(n); });
   }
@@ -201,9 +211,8 @@
     if (had && lost()) t.acts.children[0].focus({ preventScroll: true });
     drawMore(r.id);
   }
-  /* Under a learner's row: the open question, or what came of the last one. */
   function drawMore(id) {
-    var t = S.table && S.table.rows[id], a = S.ask, mine = a && a.at === "table" && a.id === id, said = S.said[id];
+    var t = S.table && S.table.rows[id], a = S.question, mine = a && a.at === "table" && a.id === id, said = S.said[id];
     if (!t) return;
     if (!mine && !said) { if (t.more) { t.more.node.remove(); t.more = null; } return; }
     if (!t.more) {
@@ -222,7 +231,6 @@
     p.toggleAttribute("data-bad", !!(said && said.bad));
   }
 
-  /* ---------- The line on top ---------- */
   function lineHTML(v) {
     var pair = function (label, value) { return "<div><dt>" + label + '</dt><dd class="num">' + value + "</dd></div>"; };
     var bone = '<span class="bone" data-n="s"></span>', heads = ["Lessons today", "Their apps today", "Paused", "Near their limit"];
@@ -244,7 +252,7 @@
       top.addEventListener("click", again);
     }
     put(top.querySelector(".us-line"), lineHTML(v));
-    put(top.querySelector(".us-fail"), v.old ? failHTML(S.err + " These numbers were read " + when(S.read) + ".") : "");
+    put(top.querySelector(".us-fail"), v.old ? failHTML(S.err + " These numbers were read " + when(S.readAt) + ".") : "");
     tell(top.querySelector(".us-said"), S.said[""]);
   }
   async function again(e) {
@@ -254,15 +262,15 @@
     if (h && lost()) h.focus({ preventScroll: true });
   }
 
-  /* ---------- Reading ---------- */
-  function keyDue(r) { var k = S.keys[r.id]; return !k || Date.now() - k.at > 60000; }
+  function keyDue(r) { return Date.now() - known("endkey", r.id).at > 60000; }
   /* Active, its end date, or ended by a trainer; never the key itself. Marked first, so a second draw while a read is out doesn't read it again. */
   async function readKey(id) {
-    var res, mine = S.keys[id] = Object.assign({}, S.keys[id], { at: Date.now(), pending: true });
+    var k = known("endkey", id), from = turn(), res;
+    k.at = Date.now();
     try { res = await S.api("/trainer/gateway?id=" + encodeURIComponent(id)); } catch (e) { res = { ok: false }; }
-    if (S.keys[id] !== mine) return;
     var b = res && res.ok && res.data, row = rowFor(id);
-    S.keys[id] = b ? { at: Date.now(), active: !!b.active, expiresAt: b.expiresAt || "", endedByTrainer: !!b.endedByTrainer } : { at: Date.now(), fail: true, active: mine.active };
+    if (b) learn("endkey", id, from, { active: !!b.active, expiresAt: b.expiresAt || "", endedByTrainer: !!b.endedByTrainer });
+    else if (from > k.from) { k.fail = true; k.at = Date.now(); }
     if (row) { settle(); drawRow(row); lock(); }
   }
   var KEY_MAX = 40;
@@ -274,26 +282,29 @@
   }
 
   /* A reply holds one cohort, or everyone when it names no cohort; one with everyone covers any pick. */
-  function covers(c) { return !!S.data && (S.scope === "__all" || S.scope === c); }
+  function covers(c) { return !!S.data && (S.dataCohort === "__all" || S.dataCohort === c); }
   async function load(force) {
     if (!S.api) return null;
     var c = cohortNow();
-    if (!force && covers(c) && Date.now() - S.at < 60000) return S.data;
+    if (!force && covers(c) && !S.readAgain && Date.now() - S.readAt < 60000) return S.data;
     if (S.loading) {
       if (!force) return S.loading;
       if (!S.next) S.next = S.loading.then(function () { S.next = null; return load(true); });
       return S.next;
     }
-    if (S.tried !== c) S.err = "";
-    S.tried = c;
+    if (S.triedCohort !== c && !covers(c)) S.err = "";
+    S.triedCohort = c;
     S.loading = (async function () {
-      var r;
+      var r, from = turn();
       try { r = await S.api("/trainer/burn" + (everyone(c) ? "" : "?cohort=" + encodeURIComponent(c))); } catch (e) { r = { ok: false, status: 0 }; }
-      if (r.ok && r.data) { S.data = r.data; S.scope = r.data.cohort || "__all"; S.err = ""; S.at = S.read = Date.now(); }
-      else S.err = r.status === 403 ? "Your trainer session has expired. Sign in again to see AI use." : "AI use can’t be read right now.";
+      if (r.ok && r.data) {
+        S.data = r.data; S.dataCohort = r.data.cohort || "__all"; S.err = ""; S.readAt = Date.now(); S.readAgain = false;
+        (r.data.learners || []).forEach(function (l) { if (l) learnMeter(l, from); });
+      } else S.err = r.status === 403 ? "Your trainer session has expired. Sign in again to see AI use." : "AI use can’t be read right now.";
       S.loading = null;
       if (typeof root.dispatchEvent === "function" && typeof root.CustomEvent === "function") root.dispatchEvent(new root.CustomEvent("fde:burn"));
       renderRoster();
+      if (S.open && S.open.refresh && panelHas(S.open.l.id)) S.open.refresh();
       return S.data;
     })();
     lock();
@@ -304,12 +315,12 @@
   function renderRoster() {
     if (!S.el) return;
     var c = cohortNow();
-    if (S.pick !== c) {
-      S.pick = c; S.table = null; S.said = {};
-      if (S.ask && S.ask.at === "table") shut(S.ask);
+    if (S.shownCohort !== c) {
+      S.shownCohort = c; S.table = null; S.said = {};
+      if (S.question && S.question.at === "table") shut(S.question);
     }
-    // Once per pick, so a failed read doesn't loop.
-    if (S.live && S.api && !covers(c) && !S.loading && S.tried !== c) load(false);
+    // A cohort whose read just failed waits for Try again, or this would loop.
+    if (S.live && S.api && !covers(c) && !S.loading && S.triedCohort !== c) load(false);
     var v = viewOf(c);
     settle();
     drawTop(v);
@@ -330,34 +341,33 @@
   }
   function anyUse(x) { return !!x && (uses(x.today) || (x.trend || []).some(uses)); }
   function used(l, ai) {
-    var row = rowFor(l.id), t = S.tries[l.id], kinds = t && t.data && t.data.kinds;
+    var row = rowFor(l.id), kinds = known("try", l.id).data.kinds;
     if (l.role === "practice") kinds = kinds || [];
     if (anyUse(row) || anyUse(ai) || injectionEvents(S.data, l.id).length || (row && flagCount(row, S.data)) || (kinds || []).some(function (k) { return num(k.used) > 0; })) return "yes";
     return ai && ai.metered && readFor(l.cohort) === "ok" && Array.isArray(kinds) ? "no" : "unknown";
   }
-  function rowFor(id) { return ((S.data && S.data.learners) || []).find(function (r) { return r && r.id === id; }) || null; }
+  function rowFor(id) { var row = ((S.data && S.data.learners) || []).find(function (r) { return r && r.id === id; }); return row ? latest(row) : null; }
 
-  /* ---------- Set limit, Unpause, End key, and Add a try ----------
-     what: a key of ACTS. at: "table" or "panel". Only a 4xx proves that nothing changed. After any other failure the page
-     reads again and says what the read shows; where a repeat could do harm, the next question names it. */
-  function meterOf(a) { var ai = a.at === "panel" && S.open && S.open.l.id === a.id && S.open.ai; return (ai && ai.metered && ai) || rowFor(a.id) || {}; }
-  function kindOf(a) { var t = S.tries[a.id]; return ((t && t.data && t.data.kinds) || []).find(function (k) { return k.kind === a.kind; }) || {}; }
+  /* An action (a) has what: a key of ACTS, and at: "table" or "panel". Only a 4xx proves that nothing changed. After any
+     other failure the page reads again and says what the read shows; where a repeat could do harm, the next question names it. */
+  function kindOf(a) { return (known("try", a.id).data.kinds || []).find(function (k) { return k.kind === a.kind; }) || {}; }
   function triesWord(k) { return num(k.used) + " of " + num(k.allowed) + " used" + (num(k.extra) ? " (" + num(k.extra) + " added)" : "") + ", " + num(k.left) + " left"; }
-  function readMeter(a) { return after(a.id).then(function () { return !S.err && !!rowFor(a.id); }); }
+  function readMeter() { return load(true); }
+  // told: what the service's yes proves, in the shape that known() keeps.
   var ACTS = {
     limit: {
       attr: "data-ai-limit", path: "/trainer/burn/limit", opener: "Set limit", go: "Save", busy: "Saving…", no: "The limit didn’t save.", look: "their limit", safe: " Saving the same limit twice does no harm.",
       ask: function (a) { return "Daily AI limit for " + a.name + ", in dollars. 0 turns their AI off."; },
-      done: function (a, r) {
-        var now = r.data && r.data.limit, row = rowFor(a.id);
-        if (row && typeof now === "number") row.limit = now;
-        return typeof now === "number" ? "Saved. " + a.name + "’s limit is " + usd(now) + " a day." : "Saved. " + a.name + " is back on the default limit.";
+      told: function (r) { var now = r.data && r.data.limit; return typeof now === "number" ? { limit: now, uncapped: false } : { limit: undefined, uncapped: undefined }; },
+      done: function (a) {
+        var now = known("limit", a.id).data.limit;
+        return "Saved. " + (now !== undefined ? a.name + "’s limit is " + usd(now) + " a day." : a.sent === null ? a.name + " is back on the default limit." : "The limit sent for " + a.name + " was " + usd(a.sent) + " a day.");
       },
       open: function () { return true; },
       read: readMeter,
-      was: function (a) { return meterOf(a).limit; },
+      was: function (a) { return known("limit", a.id).data.limit; },
       shows: function (a) {
-        var now = meterOf(a).limit;
+        var now = known("limit", a.id).data.limit;
         return { yes: a.sent === null ? now !== a.was : now === a.sent, t: now == null ? "They have no limit now." : "Their limit reads " + usd(now) + " a day now." };
       }
     },
@@ -365,46 +375,41 @@
       attr: "data-ai-unpause", path: "/trainer/burn/unpause", opener: "Unpause", go: "Unpause", again: "Unpause again anyway", busy: "Saving…", no: "They weren’t unpaused.", look: "whether they’re paused",
       ask: function (a) { return "Unpause " + a.name + "’s AI? Over their daily limit, this gives them one more day’s allowance today."; },
       risk: function (a) { return "Unpause " + a.name + "’s AI again? If the first one went through, this can give them a second extra day’s allowance today."; },
-      done: function (a) { var row = rowFor(a.id); if (row) row.paused = null; return "Unpaused. Their AI tools work again."; },
-      open: function (a) { return !!meterOf(a).paused; },
+      told: function () { return { paused: null }; },
+      done: function () { return "Unpaused. Their AI tools work again."; },
+      open: function (a) { return !!known("unpause", a.id).data.paused; },
       read: readMeter,
-      shows: function (a) { var on = !!meterOf(a).paused; return { yes: !on, t: a.name + (on ? " still shows as paused." : " isn’t paused now.") }; }
+      shows: function (a) { var on = this.open(a); return { yes: !on, t: a.name + (on ? " still shows as paused." : " isn’t paused now.") }; }
     },
     endkey: {
       attr: "data-ai-endkey", path: "/trainer/gateway/revoke", opener: "End key", go: "End key", again: "End their key again anyway", busy: "Ending…", no: "The key didn’t end.", look: "their key",
       ask: function (a) { return "End " + a.name + "’s model key now? Their apps stop working until they make a new key, which doesn’t count as a rotation."; },
       risk: function (a) { return "End " + a.name + "’s model key again? If the first one went through, this ends any new key they’ve made since."; },
+      told: function () { return { active: false, endedByTrainer: true }; },
       done: function (a) { return "Ended. " + a.name + " can make a new key from their Model key page."; },
-      open: function (a) { return !!(S.keys[a.id] && S.keys[a.id].active); },
-      read: function (a) { return readKey(a.id).then(function () { return !S.keys[a.id].fail; }); },
-      shows: function (a) { var on = !!(S.keys[a.id] && S.keys[a.id].active); return { yes: !on, t: on ? "Their key still works." : a.name + " has no working key now." }; }
+      open: function (a) { return !!known("endkey", a.id).data.active; },
+      read: function (a) { return readKey(a.id); },
+      shows: function (a) { var on = this.open(a); return { yes: !on, t: on ? "Their key still works." : a.name + " has no working key now." }; }
     },
     try: {
       attr: "data-try-add", path: "/trainer/attempts/grant", go: "Add a try", again: "Add another anyway", busy: "Adding…", no: "The try wasn’t added.", look: "their tries",
       risk: function (a) { return "Add another " + TRY_LOW[a.kind] + " try for " + a.name + "? If the first one went through, this adds a second."; },
-      done: function (a, r) {
-        var kinds = r.data && r.data.kinds;
-        if (Array.isArray(kinds)) S.tries[a.id] = { at: Date.now(), data: r.data };
-        a.fresh = Array.isArray(kinds);
+      told: function (r) { return r.data && Array.isArray(r.data.kinds) ? { kinds: r.data.kinds } : null; },
+      done: function (a, told) {
         var k = kindOf(a);
-        return a.fresh && k.kind ? "Added. " + a.name + " has " + plural(num(k.left), TRY_LOW[a.kind] + " try", TRY_LOW[a.kind] + " tries") + " left today." : "Added.";
+        return told && k.kind ? "Added. " + a.name + " has " + plural(num(k.left), TRY_LOW[a.kind] + " try", TRY_LOW[a.kind] + " tries") + " left today." : "Added.";
       },
-      open: function (a) { return !!S.risk[riskOf(a)] && !!kindOf(a).canAdd; },
-      read: function (a) {
-        return (a.fresh ? Promise.resolve() : loadTries(a.id, true)).then(function () {
-          if (S.open && S.open.l.id === a.id) drawTries(S.open.box, S.open.l);
-          return !S.tries[a.id].fail && !S.tries[a.id].missed;
-        });
-      },
+      open: function (a) { return !!S.unconfirmed[doubtOf(a)] && !!kindOf(a).canAdd; },
+      read: function (a) { return loadTries(a.id, true); },
       was: function (a) { return num(kindOf(a).extra); },
-      shows: function (a) { var k = kindOf(a); return { yes: num(k.extra) > a.was, t: TRY_WORD[a.kind] + " reads " + triesWord(k) + " now." }; }
+      shows: function (a) { var k = kindOf(a); return { yes: num(k.extra) > a.was, t: k.kind ? TRY_WORD[a.kind] + " reads " + triesWord(k) + " now." : "" }; }
     }
   };
   // Each answer about tries replaces both counts, so they go one at a time.
   function lockOf(a) { return a.what + " " + a.id; }
-  function riskOf(a) { return lockOf(a) + (a.kind ? " " + a.kind : ""); }
+  function doubtOf(a) { return lockOf(a) + (a.kind ? " " + a.kind : ""); }
+  function readSince(a) { return known(a.what, a.id).from > a.turn; }
 
-  /* Dollars a day; 0 turns their AI off. */
   function parseLimit(v) {
     var s = String(v == null ? "" : v).trim().replace(/^\$/, "");
     if (!s) return { ok: true, usd: null };
@@ -412,95 +417,104 @@
     return isFinite(n) && n >= 0 && (cents > 0 || n === 0) ? { ok: true, usd: cents } : { ok: false };
   }
   function whyNot(a, r) {
-    var act = ACTS[a.what], err = r.data && r.data.error, still = S.risk[riskOf(a)] ? " This second try changed nothing." : " Nothing changed.";
+    var act = ACTS[a.what], err = r.data && r.data.error, still = S.unconfirmed[doubtOf(a)] ? " This second try changed nothing." : " Nothing changed.";
     return (err === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them." :
       err === "grant_limit" ? "That’s the most extra tries for one day." :
       r.status === 401 ? "Your trainer session has expired. Sign in again." :
       r.status === 403 ? "You can only change learners in cohorts you train." : act.no + " The service refused it (error " + r.status + ").") + still;
   }
   function say(a, t, bad) {
-    var said = { t: t, bad: !!bad };
+    var said = { t: t, bad: !!bad, what: a.what, id: a.id };
     if (a.at === "panel" && panelHas(a.id)) { S.open.said[a.what === "try" ? "tries" : "ai"] = said; show(); return; }
-    if (a.what === "try") return;
     var on = S.table && S.table.rows[a.id];
-    S.said[on ? a.id : ""] = on ? said : { t: a.name + ". " + t, bad: said.bad };
-    if (on) drawMore(a.id); else if (S.top) drawTop(viewOf(cohortNow()));
+    if (!on) said.t = a.name + ". " + t;
+    S.said[on ? a.id : ""] = said;
+    drawSaid(a.id);
+  }
+  function drawSaid(id) { drawMore(id); if (S.top) drawTop(viewOf(cohortNow())); }
+  /* What came of a write goes when a later read changes what it was about. */
+  function unsay(what, id) {
+    var about = function (w) { return w === "unpause" ? "limit" : w; };
+    [S.said, S.open ? S.open.said : {}].forEach(function (at) {
+      Object.keys(at).forEach(function (k) { if (at[k].id === id && about(at[k].what) === about(what) && !S.inFlight[lockOf(at[k])]) delete at[k]; });
+    });
+    drawSaid(id);
+    show();
   }
   async function post(path, body) {
     var none = { ok: false, status: 0, data: null };
     try { return (await S.api(path, { method: "POST", body: JSON.stringify(body) })) || none; } catch (e) { return none; }
   }
-  async function after(id) {
-    await load(true);
-    if (S.open && S.open.l.id === id && S.open.refresh) S.open.refresh();
-  }
-  /* body: what to send besides the id. */
   async function send(a, body) {
-    var act = ACTS[a.what], risk = riskOf(a), o = S.open;
-    S.sending[lockOf(a)] = true;
+    var act = ACTS[a.what], doubt = doubtOf(a), o = S.open;
+    S.inFlight[lockOf(a)] = true;
     a.was = act.was ? act.was(a) : null;
     a.sent = body.usd;
     if (o && a.at === "panel" && !a.node) o.spot = spotOf(active());
     lock();
     say(a, act.busy);
-    var r = await post(act.path, Object.assign({ id: a.id }, body)), done = false;
+    var r = await post(act.path, Object.assign({ id: a.id }, body)), refused = !r.ok && r.status >= 400 && r.status < 500, done = r.ok;
+    if (refused) say(a, whyNot(a, r), true);
+    else a.turn = known(a.what, a.id).from = turn();
     if (r.ok) {
-      delete S.risk[risk];
-      say(a, act.done(a, r));
-      await act.read(a);
-      done = true;
-    } else if (r.status >= 400 && r.status < 500) say(a, whyNot(a, r), true);
-    else {
+      var told = act.told(r), words;
+      delete S.unconfirmed[doubt];
+      if (told) learn(a.what, a.id, a.turn, told);
+      words = act.done(a, told);
+      say(a, words);
+      if (a.kind && told) drawTries(a.id); else await act.read(a);
+      if (act.again && readSince(a) && !act.shows(a).yes) {
+        S.unconfirmed[doubt] = a;
+        say(a, words + " But the read after it disagrees. " + act.shows(a).t + " Check it before you try again.", true);
+      }
+    } else if (!refused) {
       say(a, "This couldn’t be confirmed. Reading " + act.look + " again…", true);
-      var got = await act.read(a), now = act.shows(a);
+      await act.read(a);
+      var got = readSince(a), now = act.shows(a);
       done = got && now.yes;
-      if (done) delete S.risk[risk]; else { if (act.again) S.risk[risk] = a; S.at = 0; if (a.kind) S.tries[a.id].at = 0; }
+      if (done) delete S.unconfirmed[doubt]; else { if (act.again) S.unconfirmed[doubt] = a; S.readAgain = true; if (a.kind) known("try", a.id).at = 0; }
       say(a, done ? "This couldn’t be confirmed at first. " + now.t : (got ? "This couldn’t be confirmed. " + now.t : "This couldn’t be confirmed, and " + act.look + " couldn’t be read.") + " Check it before you try again." + (act.safe || ""), true);
     }
-    delete S.sending[lockOf(a)];
-    if (S.ask === a && (done || !act.open(a))) shut(a, true);
-    else if (S.ask === a && S.risk[risk]) fill(a);
+    delete S.inFlight[lockOf(a)];
+    if (S.question === a && (done || !act.open(a))) shut(a, true);
+    else if (S.question === a && S.unconfirmed[doubt]) fill(a);
     lock();
   }
-  function known(a) {
-    var k = S.keys[a.id];
-    return a.what === "try" ? !!kindOf(a).kind : a.what === "endkey" ? !!k && !k.pending && !k.fail : "limit" in meterOf(a);
-  }
-  /* A later read can answer what a write could not. */
+  /* A later read can answer what a write could not, or leave nothing to ask. */
   function settle() {
-    Object.keys(S.risk).forEach(function (k) {
-      var a = S.risk[k];
-      if (!S.sending[lockOf(a)] && known(a) && ACTS[a.what].shows(a).yes) delete S.risk[k];
+    Object.keys(S.unconfirmed).forEach(function (k) {
+      var a = S.unconfirmed[k];
+      if (!S.inFlight[lockOf(a)] && readSince(a) && ACTS[a.what].shows(a).yes) delete S.unconfirmed[k];
     });
-    var a = S.ask;
-    if (a && !S.sending[lockOf(a)] && !ACTS[a.what].open(a)) shut(a, true);
+    var a = S.question;
+    if (a && !S.inFlight[lockOf(a)] && !ACTS[a.what].open(a)) { shut(a, true); say(a, ACTS[a.what].shows(a).t); }
   }
 
   /* The question itself is one node that is only ever moved, so a redraw keeps what is typed in it. */
   function openAsk(a) {
-    if (S.ask) shut(S.ask);
-    if (a.at === "table") { var was = S.said; S.said = {}; Object.keys(was).forEach(function (id) { if (id) drawMore(id); }); if (S.top) drawTop(viewOf(cohortNow())); }
-    else { S.open.said[a.what === "try" ? "tries" : "ai"] = null; show(); }
+    if (S.question) shut(S.question);
+    if (a.at === "table") { var was = S.said; S.said = {}; Object.keys(was).forEach(drawSaid); }
+    else { delete S.open.said[a.what === "try" ? "tries" : "ai"]; show(); }
     a.node = (S.el || S.open.box).ownerDocument.createElement("div");
     a.node.className = "us-ask";
     a.node.setAttribute("role", "group");
     a.node.setAttribute("aria-labelledby", "us-q");
     a.node.addEventListener("click", answered);
     a.node.addEventListener("keydown", typed);
-    S.ask = a;
+    S.question = a;
     place();
     fill(a, true);
     lock();
-    if (S.risk[riskOf(a)] && a.what === "unpause") load(false);
+    if (S.unconfirmed[doubtOf(a)] && a.what === "unpause") load(true);
   }
   function fill(a, fresh) {
-    var act = ACTS[a.what], risk = !!S.risk[riskOf(a)], had = fresh || a.node.contains(active()) || lost();
+    var act = ACTS[a.what], risk = !!S.unconfirmed[doubtOf(a)], had = fresh || a.node.contains(active()) || lost();
     var b = function (does, word) { return '<button type="button" class="btn btn-quiet" data-us="' + does + '">' + word + "</button>"; };
     a.go = risk ? act.again : act.go;
     a.node.innerHTML = (a.what === "limit" ? '<label for="us-lim" id="us-q">' + esc(act.ask(a)) + '</label><div class="us-field"><span aria-hidden="true">$</span><input id="us-lim" type="text" inputmode="decimal" autocomplete="off"></div>' :
       '<p id="us-q">' + esc(risk ? act.risk(a) : act.ask(a)) + "</p>") +
       '<div class="us-btns">' + b("no", "Cancel") + (a.what === "limit" ? b("default", "Use the default") : "") + b("go", a.go) + "</div>";
-    var box = a.node.querySelector("input"), now = meterOf(a);
+    var box = a.node.querySelector("input"), now = known("limit", a.id).data;
     if (box) box.value = now.limit == null || now.uncapped ? "" : num(now.limit).toFixed(2);
     if (!had) return;
     (box || a.node.querySelector('[data-us="no"]')).focus({ preventScroll: true });
@@ -508,7 +522,7 @@
     if (a.node.scrollIntoView) a.node.scrollIntoView({ block: "nearest" });
   }
   function place() {
-    var a = S.ask;
+    var a = S.question;
     if (!a || !a.node) return;
     if (a.at === "table") { drawMore(a.id); return; }
     var slot = S.open && S.open.l.id === a.id && S.open.box.querySelector(a.what === "try" ? "#dk-tries-ask" : "#dk-ai-ask");
@@ -516,23 +530,22 @@
   }
   function shut(a, back) {
     var had = a.node.contains(active());
-    if (S.ask === a) S.ask = null;
+    if (S.question === a) S.question = null;
     a.node.remove();
     if (a.at === "table") drawMore(a.id);
     lock();
     if (back && (had || lost())) home(a);
   }
-  // Back to the button that opened it, or to what took its place.
   function home(a) {
-    var t = S.table && S.table.rows[a.id], at = a.at === "table" ? t && t.acts : S.open && S.open.box;
-    if (!at) return;
-    var b = at.querySelector("[" + ACTS[a.what].attr + '="' + (a.kind || a.id) + '"]');
-    if (b && b.disabled && a.at === "panel") { S.open.spot = spotOf(b); return; }
-    (b && !b.disabled ? b : a.at === "table" ? at.children[0] : at.querySelector("[data-ai-limit]") || at).focus({ preventScroll: true });
+    var t = S.table && S.table.rows[a.id], spot = "[" + ACTS[a.what].attr + '="' + (a.kind || a.id) + '"]';
+    if (a.at === "panel") { if (S.open) { S.open.spot = spot; refocus(); } return; }
+    if (!t) return;
+    var b = t.acts.querySelector(spot);
+    (b && !b.disabled ? b : t.acts.children[0]).focus({ preventScroll: true });
   }
   function answered(e) {
-    var a = S.ask, b = e.target.closest("[data-us]");
-    if (!a || !b || e.detail > 1 || S.sending[lockOf(a)]) return;
+    var a = S.question, b = e.target.closest("[data-us]");
+    if (!a || !b || e.detail > 1 || S.inFlight[lockOf(a)]) return;
     var does = b.getAttribute("data-us");
     if (does === "no") { shut(a, true); return; }
     if (a.what !== "limit") { send(a, a.kind ? { kind: a.kind } : {}); return; }
@@ -545,11 +558,11 @@
   function held(e) { if (e.key === "Enter" && e.repeat) e.preventDefault(); }
   function typed(e) {
     held(e);
-    var a = S.ask;
+    var a = S.question;
     if (!a || e.repeat) return;
     if (e.key === "Enter" && e.target === a.node.querySelector("input")) { e.preventDefault(); a.node.querySelector('[data-us="go"]').click(); }
     // In the panel, Escape would otherwise close the whole dialog.
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!S.sending[lockOf(a)]) shut(a, true); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!S.inFlight[lockOf(a)]) shut(a, true); }
   }
   function pressed(e) {
     var b = e.target.closest("button"), what = actionOf(b);
@@ -557,10 +570,9 @@
     if (b.hasAttribute("data-open")) { if (S.opts && S.opts.open) S.opts.open(b.getAttribute("data-open"), b); return; }
     if (what) press(what, b.getAttribute(ACTS[what].attr), "table", (rowFor(b.getAttribute(ACTS[what].attr)) || {}).name);
   }
-  /* A second press of the same button puts its question away. */
   function press(what, id, at, name) {
-    var a = S.ask, key = what + " " + id;
-    if (S.sending[key]) return;
+    var a = S.question, key = what + " " + id;
+    if (S.inFlight[key]) return;
     if (a && lockOf(a) === key && a.at === at) { shut(a, true); return; }
     openAsk({ what: what, id: id, at: at, name: String(name || "this learner") });
   }
@@ -568,19 +580,19 @@
   function actionOf(b) { return Object.keys(ACTS).find(function (k) { return b && b.hasAttribute && b.hasAttribute(ACTS[k].attr); }); }
   function spotOf(b) { var k = actionOf(b); return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : ""; }
   function lock() {
-    var a = S.ask;
+    var a = S.question;
     [S.el, S.open && S.open.box].forEach(function (at) {
       if (!at) return;
       Object.keys(ACTS).forEach(function (k) {
         at.querySelectorAll("[" + ACTS[k].attr + "]").forEach(function (b) {
           var id = k === "try" ? S.open.l.id : b.getAttribute(ACTS[k].attr);
-          b.disabled = !!S.sending[k + " " + id];
+          b.disabled = !!S.inFlight[k + " " + id];
           if (k !== "try") b.setAttribute("aria-expanded", String(!!a && a.what === k && a.id === id && at.contains(a.node)));
         });
       });
     });
     if (a && a.node) {
-      var on = !!S.sending[lockOf(a)], box = a.node.querySelector("input"), go = a.node.querySelector('[data-us="go"]');
+      var on = !!S.inFlight[lockOf(a)], box = a.node.querySelector("input"), go = a.node.querySelector('[data-us="go"]');
       a.node.querySelectorAll("button").forEach(function (b) { if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); });
       if (box) box.readOnly = on;
       if (go) go.textContent = on ? ACTS[a.what].busy : a.go;
@@ -597,10 +609,9 @@
     var b = o.box.querySelector(o.spot);
     if (b && b.disabled) return;
     o.spot = "";
-    (b || o.box).focus({ preventScroll: true });
+    (b || o.box.querySelector("[data-ai-limit]") || o.box).focus({ preventScroll: true });
   }
 
-  /* ---------- The learner panel's Practice and AI tab ---------- */
   function flagList(id) {
     return injectionEvents(S.data, id).map(function (e) {
       return { at: Date.parse(e.at) || 0, kind: "Injection try", where: e.feature === ASK_FEATURE ? "In Ask." : "In an AI tool on the site." };
@@ -632,11 +643,11 @@
     var top = Math.max.apply(null, pts.map(function (p) { return p.lessonN + p.appN; }));
     var part = function (n, s) { return n ? '<i data-s="' + s + '" style="height:' + pct(n, top) + "%;--tone:var(--ai-s" + s + ')"></i>' : ""; };
     return '<div class="ld-blk ai-viz d7-card"><div class="wl-top"><h3>Last 7 days</h3>' + (split ? '<ul class="d7-key"><li style="--tone:var(--ai-s1)">Their own app <b class="num">' + sum("appN") + '</b></li><li style="--tone:var(--ai-s2)">Lessons <b class="num">' + sum("lessonN") + "</b></li></ul>" : "") + "</div>" +
-      '<ol class="d7">' + pts.map(function (p) {
+      '<ol class="d7"' + (pts.some(function (p) { return spent(p.lessonUsd + p.appUsd) !== usd(p.lessonUsd + p.appUsd); }) ? " data-fine" : "") + ">" + pts.map(function (p) {
         return '<li><b class="num">' + (p.lessonN + p.appN) + '<span class="vh"> requests' + (split ? ", " + p.appN + " from their own app and " + p.lessonN + " on lessons" : "") + "</span></b>" +
           '<span class="d7-bar" aria-hidden="true">' + part(p.lessonN, 2) + part(p.appN, 1) + "</span>" +
           '<span><span aria-hidden="true">' + esc(shortDay(p.date)) + '</span><span class="vh">' + esc(dayWord(p.date)) + ", </span></span>" +
-          '<span class="num muted">' + usd(p.lessonUsd + p.appUsd) + "</span></li>";
+          '<span class="num muted">' + spent(p.lessonUsd + p.appUsd) + "</span></li>";
       }).join("") + "</ol>" +
       '<p class="dk-muted">Requests a day and what they cost' + (split ? "." : ", on lessons only. Their own app isn’t split out here.") + "</p></div>";
   }
@@ -644,12 +655,12 @@
     if (!ai) return '<div class="ld-blk ai-wait"><h3>AI today</h3><p class="dk-muted">Loading their AI use…</p></div><div class="ld-blk ai-wait"><h3>Last 7 days</h3><p class="dk-muted">Loading…</p></div>' + aiFlagsHTML(l) + TRIES_SLOT;
     if (ai.fail) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">' + esc(ai.fail) + "</p></div>" + aiFlagsHTML(l) + TRIES_SLOT;
     if (!ai.metered) return '<div class="ld-blk"><h3>AI today</h3><p class="dk-muted">The AI meter isn’t switched on, so there’s no AI use to show.</p></div>' + TRIES_SLOT;
-    var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null ? null : num(ai.limit);
-    var st = status({ today: t, paused: ai.paused, limit: lim });
+    var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null || ai.uncapped ? null : num(ai.limit);
+    var st = status(ai);
     var ask = t.byFeature && t.byFeature[ASK_FEATURE] ? num(t.byFeature[ASK_FEATURE].n) : 0;
     var gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
     var today = '<div class="ld-blk"><div class="wl-top"><h3>AI today</h3><span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span></div>" +
-      '<div class="meter"><span><b class="num">' + usd(u) + "</b> " + (lim == null ? "" : '<span class="muted">of their ' + usd(lim) + " daily limit</span>") + "</span>" + barHTML(lim == null ? 0 : pct(u, lim), st) + "</div>" +
+      '<div class="meter"><span><b class="num">' + spent(u) + "</b> " + (lim == null ? "" : '<span class="muted">of their ' + usd(lim) + " daily limit</span>") + "</span>" + barHTML(lim == null ? 0 : pct(u, lim), st) + "</div>" +
       '<dl class="kv"><div><dt>Requests</dt><dd class="num">' + num(t.n) + "</dd></div>" +
       '<div><dt>Ask requests</dt><dd class="num">' + ask + "</dd></div>" +
       '<div><dt>App spend (model key)</dt><dd class="num">' + spent(gw.usd) + "</dd></div>" +
@@ -670,10 +681,10 @@
   function clock(iso) { var d = new Date(String(iso || "")); return isNaN(d) ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
   function triesHTML(t, l) {
     var h = '<h3 id="dk-tries-h">Practice tries today</h3>';
-    if (!t || (t.pending && !t.data)) return h + '<p class="dk-muted">Loading their tries…</p>';
+    var kinds = t.data.kinds;
     if (t.fail) return h + '<p class="dk-muted">' + esc(t.fail) + "</p>";
-    var kinds = (t.data && t.data.kinds) || [];
-    if (t.data && t.data.practice) return h + '<p class="dk-muted">Practice logins have no daily limit.</p>';
+    if (t.data.practice) return h + '<p class="dk-muted">Practice logins have no daily limit.</p>';
+    if (!kinds) return h + '<p class="dk-muted">Loading their tries…</p>';
     if (!kinds.length) return h + '<p class="dk-muted">No tries to show.</p>';
     var rows = kinds.filter(function (k) { return TRY_WORD[k.kind]; }).map(function (k) {
       var word = TRY_WORD[k.kind];
@@ -689,35 +700,42 @@
       '<p class="dk-muted">Tries reset at midnight ET. Adding one keeps their past attempts and scores as they are.</p>';
   }
   async function loadTries(id, force) {
-    var c = S.tries[id];
-    if (c && !force && (c.pending || Date.now() - c.at < 30000)) return c.wait || c;
-    var landed, r, old = c && c.data, mine = S.tries[id] = { at: Date.now(), pending: true, data: old, wait: new Promise(function (ok) { landed = ok; }) };
+    var k = known("try", id), from, landed, r;
+    if (!force && (k.wait || Date.now() - k.at < 30000)) return k.wait;
+    var wait = k.wait = new Promise(function (ok) { landed = ok; });
+    from = turn();
     try { r = await S.api("/trainer/attempts?id=" + encodeURIComponent(id)); } catch (e) { r = { ok: false, status: 0 }; }
-    var whole = r && r.ok && r.data && (r.data.practice || Array.isArray(r.data.kinds));
-    if (S.tries[id] === mine) S.tries[id] = whole ? { at: Date.now(), data: r.data } : force && old ? { at: 0, data: old, missed: true } :
-      { at: Date.now(), fail: r && r.status === 403 ? "You can only see tries for learners in cohorts you train." : "Their tries didn’t load. Reopen this learner to try again." };
-    landed(S.tries[id]);
+    if (k.wait === wait) k.wait = null;
+    if (r && r.ok && r.data && (r.data.practice || Array.isArray(r.data.kinds))) learn("try", id, from, { practice: !!r.data.practice, kinds: r.data.kinds });
+    else if (from > k.from && force && k.data.kinds) k.at = 0;
+    else if (from > k.from) {
+      k.at = Date.now(); k.data = {};
+      k.fail = r && r.status === 403 ? "You can only see tries for learners in cohorts you train." : "Their tries didn’t load. Reopen this learner to try again.";
+    }
+    landed();
     settle();
-    return S.tries[id];
+    drawTries(id);
   }
-  function drawTries(box, l) {
-    var slot = box && box.querySelector("#dk-tries");
+  function drawTries(id) { if (S.open && S.open.l.id === id) paint(fillTries); }
+  function fillTries() {
+    var l = S.open.l, slot = S.open.box.querySelector("#dk-tries");
     if (!slot) return;
     if (l.role === "practice") { slot.hidden = true; return; }    // practice logins have no daily cap
-    paint(slot, triesHTML(S.tries[l.id], l));
-    show();
+    slot.innerHTML = triesHTML(known("try", l.id), l);
     slot.querySelectorAll("[data-try-add]").forEach(function (b) {
       b.addEventListener("keydown", held);
       b.addEventListener("click", function (e) { if (!(e.detail > 1)) addTry(l, b.getAttribute("data-try-add")); });
     });
-    lock();
   }
-  function paint(at, html) {
-    var a = active(), mine = S.ask && S.ask.at === "panel" && S.ask.node.contains(a) ? a : null;
-    if (S.open && a && !mine && at.contains(a)) S.open.spot = spotOf(a) || S.open.spot;
-    at.innerHTML = html;
+  /* Every redraw of the panel. The focus goes back once, after the last part is drawn: sooner, the page is still short and the panel's scroll moves. */
+  function paint(draw) {
+    var o = S.open, a = active(), mine = S.question && S.question.at === "panel" && S.question.node.contains(a) ? a : null;
+    if (a && !mine && o.box.contains(a)) o.spot = spotOf(a) || o.spot;
+    draw();
     place();
-    if (mine && mine.isConnected !== false) mine.focus({ preventScroll: true });
+    if (mine) mine.focus({ preventScroll: true });
+    show();
+    lock();
   }
   function panelHas(id) { var o = S.open, d = o && o.box.closest("dialog"); return !!o && o.l.id === id && o.box.isConnected !== false && (!d || d.open); }
   function show() {
@@ -726,32 +744,38 @@
   }
   function addTry(l, kind) {
     var a = { what: "try", id: l.id, kind: kind, at: "panel", name: l.name };
-    if (S.risk[riskOf(a)]) openAsk(a); else return send(a, { kind: kind });
+    if (S.unconfirmed[doubtOf(a)]) openAsk(a); else return send(a, { kind: kind });
   }
   function renderPanel(box, ai, l, refresh, onTries) {
     if (!box) return;
     if (!S.open || S.open.box !== box) {
-      if (S.ask && S.ask.at === "panel") shut(S.ask);
-      S.open = { box: box, spot: "", said: {} };
+      if (S.question && S.question.at === "panel") shut(S.question);
+      // The desk draws the panel first and then asks for the learner's own meter (ai), so that read is no older than this.
+      S.open = { box: box, spot: "", said: {}, from: turn() };
     }
-    S.open.l = l; S.open.ai = ai; S.open.refresh = refresh;
+    S.open.l = l; S.open.refresh = refresh;
+    if (ai && ai.metered) {
+      ai = Object.assign({}, ai, { id: l.id });
+      learnMeter(ai, S.open.from);
+      ai = latest(ai);
+    }
     settle();
-    paint(box, aiTabHTML(ai, l));
-    drawTries(box, l);
-    var tc = S.tries[l.id];
-    if (S.api && l.role !== "practice" && (!tc || tc.pending || Date.now() - tc.at >= 30000)) loadTries(l.id, false).then(function () { drawTries(box, l); if (onTries) onTries(); });
-    ["limit", "unpause"].forEach(function (what) {
-      var b = box.querySelector("[" + ACTS[what].attr + "]");
-      if (!b) return;
-      b.addEventListener("keydown", held);
-      b.addEventListener("click", function (e) { if (!(e.detail > 1)) press(what, l.id, "panel", l.name); });
+    if (S.el) { var c = cohortNow(), v = viewOf(c); drawTop(v); drawTable(v, c); }
+    paint(function () {
+      box.innerHTML = aiTabHTML(ai, l);
+      fillTries();
+      ["limit", "unpause"].forEach(function (what) {
+        var b = box.querySelector("[" + ACTS[what].attr + "]");
+        if (!b) return;
+        b.addEventListener("keydown", held);
+        b.addEventListener("click", function (e) { if (!(e.detail > 1)) press(what, l.id, "panel", l.name); });
+      });
     });
-    show();
-    lock();
+    var tries = known("try", l.id);
+    if (S.api && l.role !== "practice" && (tries.wait || Date.now() - tries.at >= 30000)) loadTries(l.id, false).then(onTries || function () {});
   }
 
-  /* ---------- The chart ----------
-     Lesson spend (today.usd) and app spend (byFeature["learner-gateway"]) are separate budgets, added here. */
+  /* Lesson spend (today.usd) and app spend (byFeature["learner-gateway"]) are separate budgets, added here. */
   var TOP = 3;
   // slots: each learner's color, 1 to 8. A learner keeps theirs for as long as they are among the highest by either measure.
   var C = { el: null, metric: "usd", focus: 6, geo: null, days: [], lines: [], all: [], slots: {}, ro: null };
@@ -830,7 +854,6 @@
   function siteWaitHTML() { return METERS.map(function (m) { return "<div><span>" + m + ': <span class="bone" data-n="s"></span></span>' + barHTML(0) + "</div>"; }).join(""); }
 
   var GAP = 18;
-  // The widest name in the chart's own type.
   function widest(svg, names) {
     svg.innerHTML = names.map(function (n) { return '<text class="lbl">' + esc(n) + "</text>"; }).join("");
     return Math.max.apply(null, Array.from(svg.querySelectorAll(".lbl")).map(function (t) { return t.getComputedTextLength ? t.getComputedTextLength() : t.textContent.length * 7.5; }));
@@ -859,7 +882,6 @@
     var every = x(1) - x(0) < 40 ? 2 : 1;
     C.days.forEach(function (d, i) { if ((n - 1 - i) % every === 0) h += '<text class="ax" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + (endWord(i) || esc(shortDay(d))) + "</text>"; });
     h += '<line class="xh" id="aic-xh" x1="0" x2="0" y1="' + padT + '" y2="' + (H - padB) + '" visibility="hidden"/>';
-    // Drawn from the back: everyone else first.
     C.lines.slice().reverse().forEach(function (l) { h += '<polyline class="ln" points="' + l.pts.map(function (p, i) { return x(i) + "," + y(val(p)); }).join(" ") + '" stroke="' + stroke(l) + '"/>'; });
     var ends = C.lines.map(function (l) { return { l: l, y: y(val(l.pts[n - 1])) }; });
     // Lines that end level are named in the order they came in, the higher one first.
@@ -910,7 +932,6 @@
     if (xh) xh.setAttribute("visibility", "hidden");
     if (hov) hov.innerHTML = "";
   }
-  /* Every learner, not only the ones with a line. */
   function tableHTML() {
     var heads = C.days.map(function (d, i) { return endWord(i) || dayWord(d); });
     return '<table class="rt us-days"><caption class="vh">' + (C.metric === "usd" ? "Spend" : "Requests") + ', lessons and apps together, by day</caption><thead><tr><th scope="col">Learner</th>' +
@@ -984,13 +1005,12 @@
       renderRoster();
       return S.live ? load(false) : Promise.resolve(null);
     },
-    mountChart: function (el, opts) { C.el = el; if (!S.opts) S.opts = opts || {}; S.api = S.api || (opts && opts.api); renderChart(); return S.live ? load(false) : Promise.resolve(null); },
+    mountChart: function (el) { C.el = el; renderChart(); return S.live ? load(false) : Promise.resolve(null); },
     drawChart: drawChart,
     use: function (api) { S.api = api; },
     load: load,
     renderRoster: renderRoster,
     renderPanel: renderPanel,
-    row: rowFor,
     used: used,
     lastAlert: lastAlert,
     _test: { state: S, triesHTML: triesHTML, chartLines: chartLines, siteHTML: siteHTML, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
