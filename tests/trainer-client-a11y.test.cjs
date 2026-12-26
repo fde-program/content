@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const vm = require('node:vm');
-const { loadPage } = require('./support/page-model.cjs');
+const { loadPage, openPage } = require('./support/page-model.cjs');
 const ui = require('../assets/js/trainer-ui.js');
 
 function runInlineScripts(page, globals) {
@@ -90,26 +90,37 @@ test('the roster has no report picker, Cohort select or Refresh button; AI use s
   assert.ok($('ov-count'), 'the roster still says how many learners it shows');
 });
 
-test('cohort validation is announced, associated, focused, and cleared after correction', () => {
-  const { page, $ } = mountTrainer();
-  const error = $('c-err');
-  const input = $('c-num');
+// The number is typed in the New cohort pop-up, so this one runs the desk's own scripts too.
+test('cohort validation is announced, associated, focused, and cleared after correction', async () => {
+  const page = await openPage('next/trainer.html', {
+    run: ['trainer-ui.js', 'cohort-days.js', 'trainer-cohort.js', 'trainer-desk.js'],
+    identity: { name: 'Synthetic Trainer', role: 'trainer' },
+    answer: () => ({ ok: true, cohorts: [], learners: [], logins: [], you: { owner: true } }),
+  });
+  for (let i = 0; i < 20; i += 1) await page.settle();
+  const $ = (id) => page.doc.getElementById(id);
+  const save = () => $('dk-s-form').dispatch('submit', { preventDefault() {} });
+  $('c-new').click();
+  const error = $('dk-num-x');
+  const input = $('dk-num');
   assert.equal(error.getAttribute('role'), 'status');
   assert.equal(error.getAttribute('aria-live'), 'polite');
   assert.equal(error.getAttribute('aria-atomic'), 'true');
 
   input.value = '   ';
-  $('c-go').click();
+  input.dispatch('input');
+  page.doc.activeElement = page.doc.body;
+  save();
   assert.equal(error.textContent, 'Enter a cohort number.');
   assert.equal(input.getAttribute('aria-invalid'), 'true');
-  assert.ok(input.getAttribute('aria-describedby').split(/\s+/).includes('c-err'));
-  assert.equal(page.doc.activeElement, input);
+  assert.ok(input.getAttribute('aria-describedby').split(/\s+/).includes('dk-num-x'));
+  assert.ok(page.doc.activeElement === input);
 
   input.value = '2567';
   input.dispatch('input');
   assert.equal(error.textContent, '');
   assert.equal(input.getAttribute('aria-invalid'), null);
-  assert.equal(input.getAttribute('aria-describedby'), null);
+  assert.equal(input.getAttribute('aria-describedby'), 'dk-num-h', 'only its own help is left');
 });
 
 test('field error helpers preserve existing descriptions', () => {

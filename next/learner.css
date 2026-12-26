@@ -58,15 +58,13 @@
 .av-ring[data-tone="fault"] .av-ring-fill { stroke: var(--fault); }
 .av-ring[data-paused="true"] .av-ring-track { stroke: var(--fault); stroke-dasharray: 2 3; }
 .av-ring[data-tone="none"] { display: none; }
-.av-menu .av-ai { display: grid; gap: 4px; padding: 8px 10px 10px; border-bottom: 1px solid var(--hairline); margin-bottom: 4px; }
+.av-menu .av-ai { display: grid; row-gap: 2px; align-items: center; padding: 8px 10px; }
 .av-menu .av-ai[hidden] { display: none; }
-.av-menu .av-ai b { font-variant-numeric: tabular-nums; }
-.av-menu .av-ai .d { color: var(--text-muted); font-size: var(--t-small); }
-.av-ai-bar { display: block; height: 6px; border-radius: 3px; background: var(--hairline); overflow: hidden; }
-.av-ai-bar i { display: block; height: 100%; background: var(--accent); }
-.av-ai[data-tone="near"] .av-ai-bar i { background: var(--degraded); }
-.av-ai[data-tone="fault"] .av-ai-bar i { background: var(--fault); }
-.av-ai[data-tone="fault"] b { color: var(--fault); }
+.av-menu .av-ai b { font-size: var(--t-small); font-weight: 600; }
+.av-menu .av-ai .d { grid-column: 2 / -1; color: var(--text-muted); font-size: var(--t-label); line-height: 1.35; text-wrap: pretty; }
+.av-ai-pct { font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.av-ai[data-tone="near"] .av-ai-pct { color: var(--degraded); }
+.av-ai[data-tone="fault"] .av-ai-pct { color: var(--fault); }
 @media (prefers-reduced-motion: reduce) { .av-ring-fill { transition: none; } }
 .av-btn[aria-expanded="true"] .av-pic { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent); }
 .av-pic {
@@ -78,12 +76,13 @@
 .av-pic-lg { width: 40px; height: 40px; }
 @media (hover: hover) and (pointer: fine) { .av-btn:hover .av-pic { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--hairline); } }
 .av-menu {
-  position: absolute; top: calc(100% + 4px); right: 0; z-index: 46; width: 280px; max-width: calc(100vw - 32px);
-  display: grid; gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 46; width: 320px; max-width: calc(100vw - 32px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
   background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: var(--shadow-float);
 }
 .av-menu[hidden] { display: none; }
+@media (max-width: 639px) { .av-menu { right: -44px; } }
 .av-menu .nm-who { padding: 4px 10px 12px; }
 .av-menu .av-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-menu .nm-who > div { min-width: 0; }
@@ -173,8 +172,8 @@ html.week-locked body > *:not(.topbar):not(.lock-gate):not(.site-foot):not(.skip
 .privacy-check { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); font-weight: 600; cursor: pointer; min-height: 44px; }
 .privacy-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 
-/* ---------- brownfield setup popup (brownfield-setup.js): the fork steps, shown the first time a learner opens the
-   Juniper Vale starter repository. Same dialog look as today's video (lesson.css .dv). ---------- */
+/* ---------- the shared dialog (.bf): the setup pop-up (brownfield-setup.js), "Link your fork", the cloud and the model
+   key. Same look as today's video (lesson.css .dv). ---------- */
 .bf {
   width: min(600px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-panel);
   background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); overflow: auto; overscroll-behavior: contain;
@@ -189,29 +188,48 @@ html.week-locked body > *:not(.topbar):not(.lock-gate):not(.site-foot):not(.skip
 .bf-head h2 { margin: 0; font-size: var(--t-title); line-height: 1.15; text-wrap: balance; }
 .bf-body { padding: 8px 20px 4px; font-size: var(--t-small); line-height: 1.55; }
 .bf-body p { margin: 0 0 10px; max-width: var(--measure); }
-.bf-steps { margin: 0 0 12px; padding-left: 1.3em; max-width: var(--measure); }
-.bf-steps li { margin: 0 0 8px; overflow-wrap: anywhere; }
+#bf-setup { width: min(560px, 100% - 48px); background: var(--bg); }
+#bf-setup .bf-foot { background: var(--bg); text-align: center; }
+#bf-setup .bf-x { flex: none; }
+.bf-steps { list-style: none; display: grid; gap: 6px; margin: 16px 0; padding: 0; counter-reset: bf; }
+.bf-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--surface-1); counter-increment: bf; }
+.bf-steps li::before { content: counter(bf); font-size: var(--t-body); font-weight: 700; }
+.bf-steps b { display: block; font-size: var(--t-body); font-weight: 500; }
+.bf-steps span span { color: var(--text-muted); }
+.bf-later { margin-right: auto; }
 .bf-note { color: var(--text-muted); }
 .bf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px 20px;
   position: sticky; bottom: 0; background: var(--surface-1); } /* the two actions stay in view on a short screen */
 .bf-again { margin: 4px 0 16px; }
 @media (max-width: 599px) {
   .bf { width: 100%; max-height: 100dvh; border-radius: 0; margin: auto 0 0; }
+  #bf-setup, #fk-dialog { max-height: calc(100dvh - 32px); border-radius: var(--r-card); margin: auto; }
   .bf-foot .btn { flex: 1 1 100%; justify-content: center; }
 }
 
-/* ---------- "Your fork" (fork-link.js): the brownfield popup's dialog (.bf) with one field, and the client lead
-   page's prompt when no fork is linked ---------- */
-.fk-form { display: grid; gap: 6px; margin: 4px 0 12px; max-width: 22rem; }
-.fk-label { font-weight: 600; }
+/* ---------- "Link your fork" (fork-link.js): the pop-up, Week 1's last setup step and the client page's prompt ---------- */
+#fk-dialog { width: min(620px, 100% - 32px); }
+#fk-dialog .bf-head { align-items: center; padding: 24px 20px 4px 32px; }
+#fk-dialog .bf-body { padding: 8px 32px 24px; }
+.fk .fk-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 0 0 8px; }
+.fk-label { font-weight: 600; grid-column: 1 / -1; }
 .fk-input {
-  font: inherit; font-size: var(--t-body); letter-spacing: 0.08em; text-transform: uppercase; width: 8ch; min-height: 44px;
-  padding: 0 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text);
+  font: inherit; font-size: var(--t-body); width: 100%; min-width: 0; min-height: 48px;
+  padding: 0 14px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text);
 }
 .fk-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.fk-name { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--t-label); }
+.fk-input[aria-invalid] { border-color: var(--fault); }
+.bf-body .fk-line, .fk-line { grid-column: 1 / -1; min-height: 1.55em; margin: 0; font-size: var(--t-small); color: var(--text-muted); overflow-wrap: anywhere; }
+.fk-line[data-tone="ok"] { color: var(--healthy); font-weight: 600; }
+.fk-line[data-tone="bad"] { color: var(--fault); font-weight: 600; }
 .fk-err { margin: 0; min-height: 1.2em; color: var(--fault); }
-.fk-go { justify-self: start; }
+@media (max-width: 559px) {
+  #fk-dialog .bf-head { padding: 18px 12px 4px 20px; }
+  #fk-dialog .bf-body { padding: 8px 20px 20px; }
+  .fk .fk-form { grid-template-columns: minmax(0, 1fr); }
+  .cs-link .fk-go { justify-self: start; }
+}
+.cp-form .fk-go { justify-self: start; }
 .fk-state { margin: 0 0 16px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); overflow-wrap: anywhere; }
 .fk-state[data-state="linked"] .fk-state-t { color: var(--healthy); }
 .fk-state[data-state="not_found"] .fk-state-t, .fk-state[data-state="not_a_fork"] .fk-state-t, .fk-state[data-state="private"] .fk-state-t { color: var(--fault); }

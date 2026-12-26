@@ -174,7 +174,7 @@ test('an email session is used as is, and forgotten once it expires (no code to 
 });
 
 test('desk: pasted invite lists parse in the usual shapes and flag bad lines', () => {
-  const { entries, bad } = desk.parseInviteList([
+  const lines = desk.parseInviteLines([
     'Ada Synthetic, ada@example.test',
     'bea@example.test, Bea Synthetic',
     'Cy Synthetic <cy@example.test>',
@@ -183,19 +183,23 @@ test('desk: pasted invite lists parse in the usual shapes and flag bad lines', (
     'no email here',
     'ed@example.test',
   ].join('\n'));
-  assert.deepEqual(entries, [
+  assert.deepEqual(lines.filter((x) => !x.bad).map(({ name, email }) => ({ name, email })), [
     { name: 'Ada Synthetic', email: 'ada@example.test' },
     { name: 'Bea Synthetic', email: 'bea@example.test' },
     { name: 'Cy Synthetic', email: 'cy@example.test' },
     { name: 'Di Synthetic', email: 'di@example.test' },
   ]);
-  assert.deepEqual(bad, ['no email here', 'ed@example.test']);
+  assert.deepEqual(lines.filter((x) => x.bad).map((x) => x.line), ['no email here', 'ed@example.test']);
 });
 
-test('desk: the email card ships hidden and the page loads its script', () => {
+test('desk: everything about email ships hidden and the page loads its scripts', () => {
   const html = fs.readFileSync(path.join(ROOT, 'next', 'trainer.html'), 'utf8');
-  assert.match(html, /id="ei-card" hidden/);
+  const parts = html.match(/<[a-z]+ [^>]*\bei-col\b[^>]*>/g);
+  assert.ok(parts.length >= 4, 'the Email column (and its waiting rows), Bulk invite and Invites waiting');
+  for (const tag of parts) assert.match(tag, / hidden>$/, tag);
+  assert.match(html, /<div id="f-email-f" hidden>/, 'and the email box on Add a login');
   assert.match(html, /<script src="\.\.\/assets\/js\/trainer-email-signin\.js">/);
+  assert.match(html, /<script src="\.\.\/assets\/js\/trainer-logins\.js">/);
   assert.equal(desk.emailCell({ id: 'x', role: 'learner', email: 'a…@example.test' }), '', 'no email cell while off');
 });
 
@@ -218,17 +222,16 @@ test('desk: an owner can add an email to a trainer row; their own row and non-ow
   assert.match(src, /owner_code_only: "Owner logins sign in with their access code only\."/);
 });
 
-test('desk: the confirm before sending lists every name and full address, and the cohort', () => {
-  const t = desk.confirmText([{ name: 'Ada Synthetic', email: 'ada@example.test' }, { name: 'Bea Synthetic', email: 'bea@example.test' }], '2480');
-  assert.match(t, /Send a sign-in link to 2 people\?/);
-  assert.match(t, /Ada Synthetic {2}<ada@example\.test>/);
-  assert.match(t, /Bea Synthetic {2}<bea@example\.test>/);
-  assert.match(t, /cohort 2480/);
-  assert.match(t, /within 48 hours/);
-  assert.doesNotMatch(desk.confirmText([{ name: 'A', email: 'a@example.test' }], ''), /cohort/);
-  const src = fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', 'trainer-email-signin.js'), 'utf8');
-  const send = src.slice(src.indexOf('async function sendInvites'), src.indexOf('async function loadInvites'));
-  assert.ok(send.indexOf('window.confirm(confirmText(') > 0 && send.indexOf('window.confirm(confirmText(') < send.indexOf('api("/auth/email/invite"'), 'confirm comes before the send');
+// The browser's confirm box became the check step on Dec 26. AC-LOGINS-BULK in next-desk-logins.test.cjs runs it: every
+// name and full address, the cohort and the count show before anything is sent.
+test('desk: a bad invite line keeps its place and a best guess at its two parts, and no browser box is left', () => {
+  const lines = desk.parseInviteLines('Ada Synthetic, ada@example.test\n\nBea Synthetic, bea.example\ncy@example.test\nDi Synthetic');
+  assert.deepEqual(lines.map((l) => [l.at, l.name, l.email, l.bad]), [
+    [0, 'Ada Synthetic', 'ada@example.test', false], [2, 'Bea Synthetic', 'bea.example', true], [3, '', 'cy@example.test', true], [4, 'Di Synthetic', '', true],
+  ]);
+  for (const f of ['trainer-email-signin.js', 'trainer-logins.js']) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'assets', 'js', f), 'utf8'), /\b(?:confirm|alert|prompt)\(/, f);
+  }
   const html = fs.readFileSync(path.join(__dirname, '..', 'next', 'trainer.html'), 'utf8');
   assert.match(html, /<select id="ei-cohort">/);
   assert.doesNotMatch(html, /type their access code once/);

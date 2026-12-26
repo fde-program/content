@@ -1,0 +1,128 @@
+Clean copy of the tree committed as 5761eb17
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 49.365s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-REVIEW-READ: the top line names the pull request, its branches and when it is due; a press on a score says why (204.450709ms)
+✔ AC-REVIEW-READ: the list holds Codex first, then the tickets worth a comment, then the rest, and every other file (139.277333ms)
+✔ AC-REVIEW-READ: a ticket shows its change and nothing else, a finding goes to its line, and Mark reviewed moves on (335.3365ms)
+✔ AC-REVIEW-READ: a ticket with several files lists them, one with none says so, and a file no ticket names is under its own heading (249.572333ms)
+✔ AC-REVIEW-READ: the questions come with their source, split by who asks (75.896125ms)
+✔ AC-REVIEW-READ: a file that did not load says so and can be read again (272.474709ms)
+✔ AC-REVIEW-LINE: a press anywhere on a line opens the words under it, and Save keeps them in this browser only (165.055875ms)
+✔ AC-REVIEW-LINE: a suggestion can be added as it is, edited first, or dismissed and brought back (407.442ms)
+✔ AC-REVIEW-LINE: every unsent line comment is listed, can be reached and removed, and says when they pushed since (281.168334ms)
+✔ AC-REVIEW-SEND: what is missing is said before the press, and a press without it sends nothing (72.608542ms)
+✔ AC-REVIEW-SEND: the first press arms and says exactly what goes, the second sends it (125.149458ms)
+✔ AC-REVIEW-SEND: a second press right after the first sends nothing (61.599459ms)
+✔ AC-REVIEW-SEND: the second click of a double-click, however slow sends nothing (91.230875ms)
+✔ AC-REVIEW-SEND: a held Enter sends nothing (68.083584ms)
+✔ AC-REVIEW-SEND: clicking away disarms, and the next press only arms (77.725625ms)
+✔ AC-REVIEW-SEND: Escape disarms, and the next press only arms (60.260333ms)
+✔ AC-REVIEW-SEND: leaving the button disarms, and the next press only arms (53.002167ms)
+✔ AC-REVIEW-SEND: changing the words disarms, and the next press only arms (54.816333ms)
+✔ AC-REVIEW-SEND: adding a line comment disarms, and the next press only arms (58.546875ms)
+✔ AC-REVIEW-SEND: arming another button disarms, and the next press only arms (55.464875ms)
+✔ AC-REVIEW-SEND: Approve needs no words, and then the merge link shows (51.405375ms)
+✔ AC-REVIEW-SEND: a comment leaves the form open for more (71.106459ms)
+✔ AC-REVIEW-SEND: refused with pr_moved says why and keeps every word (54.24425ms)
+✔ AC-REVIEW-SEND: refused with github_rejected says why and keeps every word (54.172792ms)
+✔ AC-REVIEW-SEND: refused with bad_line says why and keeps every word (55.263709ms)
+✔ AC-REVIEW-SEND: refused with not_in_pr says why and keeps every word (53.950417ms)
+✔ AC-REVIEW-SEND: refused with review_not_configured says why and keeps every word (56.402375ms)
+✔ AC-REVIEW-SEND: refused with token_refused says why and keeps every word (56.9245ms)
+✔ AC-REVIEW-SEND: refused with rate_limited says why and keeps every word (54.674375ms)
+✔ AC-REVIEW-SEND: refused with another cohort says why and keeps every word (56.536084ms)
+✔ AC-REVIEW-SEND: refused with an unknown refusal says why and keeps every word (54.470125ms)
+✔ AC-REVIEW-SEND: a dropped connection says to check GitHub first, never that nothing was sent (53.435292ms)
+✔ AC-REVIEW-SEND: a failing service says to check GitHub first, never that nothing was sent (54.351334ms)
+✔ AC-REVIEW-SEND: no answer from GitHub says to check GitHub first, never that nothing was sent (52.7125ms)
+✔ AC-REVIEW-SEND: a review on its way stays locked through a week switch, a close and a reopen, and its answer is drawn once it is in (122.764375ms)
+✔ AC-REVIEW-SEND: asking Codex keeps its confirm step, its one post, and its lock (63.525333ms)
+✔ AC-REVIEW-SCORE: Overview never scores; Client work asks once, by itself, only while the run is open (138.112208ms)
+✔ AC-REVIEW-SCORE: nothing is called clear of comments until a run that offers them answered for this commit (183.341083ms)
+✔ AC-REVIEW-SCORE: each scoring button asks first, says what it costs, and sends its own request once (175.018666ms)
+✔ AC-REVIEW-SCORE: a failed second run keeps the scores, and one run is out at a time (110.331833ms)
+✔ AC-REVIEW-SCORE: a run whose panel was closed and opened again is drawn in the open one (85.660458ms)
+✔ AC-REVIEW-KEEP: a draft saved before this change opens whole, and one saved now has the same name and shape (51.943333ms)
+✔ AC-REVIEW-KEEP: words, and a line comment still open, outlive a week switch, a close, a failed send and a reload (141.2115ms)
+✔ AC-REVIEW-KEEP: a scoring answer that lands while the trainer types keeps the words, the place and the caret (55.912041ms)
+✔ AC-REVIEW-KEEP: a late read for one week or learner never lands in another (67.100667ms)
+✔ AC-REVIEW-KEEP: a slow read for a closed panel leaves the open one's armed button working (67.500583ms)
+✔ AC-REVIEW-KEEP: nothing else in this browser's storage is touched (55.090666ms)
+✔ AC-REVIEW-STATES: no pull request yet says so, and sends nothing (57.6775ms)
+✔ AC-REVIEW-STATES: late says so, and sends nothing (47.050625ms)
+✔ AC-REVIEW-STATES: another pull request into main says so, and sends nothing (50.8285ms)
+✔ AC-REVIEW-STATES: no commit yet says so, and sends nothing (47.491125ms)
+✔ AC-REVIEW-STATES: waiting for 2 PM Friday says so, and sends nothing (45.774959ms)
+✔ AC-REVIEW-STATES: waiting for a fix says so, and sends nothing (46.501834ms)
+✔ AC-REVIEW-STATES: a fork that isn't linked says so, and sends nothing (55.379708ms)
+✔ AC-REVIEW-STATES: a different pull request than the one scored says so, and sends nothing (45.6005ms)
+✔ AC-REVIEW-STATES: a pull request into dev says so, and sends nothing (45.969917ms)
+✔ AC-REVIEW-STATES: changes asked, no push since says so, and sends nothing (45.246542ms)
+✔ AC-REVIEW-STATES: pushed after an approval says so, and sends nothing (45.517834ms)
+✔ AC-REVIEW-STATES: no tickets says so, and sends nothing (45.020125ms)
+✔ AC-REVIEW-STATES: pull requests into dev are in a picker, and picking one reads that one (48.112833ms)
+✔ AC-REVIEW-STATES: a merged or closed pull request keeps the questions; a line comment brings back Comment alone (94.230542ms)
+✔ AC-REVIEW-STATES: a read that failed says so where it belongs, and never says there is none (191.630292ms)
+✔ AC-REVIEW-STATES: a third round is said before the send, and the round line keeps its place (47.515375ms)
+✔ AC-REVIEW-STATES: Codex already used says who and when, and offers no button (89.842792ms)
+✔ AC-REVIEW-LATE: a send answered on another week changes nothing in that week's code (68.979083ms)
+✔ AC-REVIEW-LATE: words written for a newer pull request outlive the older send, and sent words do not come back (146.164833ms)
+✔ AC-REVIEW-UNSURE: a try that may have posted still says so after a reload, with words (106.827792ms)
+✔ AC-REVIEW-UNSURE: a try that may have posted still says so after a reload, without words (98.927125ms)
+✔ AC-REVIEW-UNSURE: a reload while the send is still out warns, and the page that is still waiting does not (100.213417ms)
+✔ AC-REVIEW-UNSURE: the warning names the pull request it is about, also once a newer one is open or it is merged (141.5045ms)
+✔ AC-REVIEW-UNSURE: once the trainer has checked GitHub, one press clears the warning and keeps their words (183.561583ms)
+✔ AC-REVIEW-UNSURE: a refusal takes back its own warning and leaves an earlier one (60.003083ms)
+✔ AC-REVIEW-SEND: a refusal is about one commit of one pull request, and goes once either has changed (120.232792ms)
+✔ AC-REVIEW-SEND: emptying the words to write them again keeps the box open and the focus in it (49.207209ms)
+✔ AC-REVIEW-SEND: a comment leaves the line on where the pull request stands, and goes once they push (175.040458ms)
+✔ AC-REVIEW-SEND: the result line still says when, later on (61.074542ms)
+✔ AC-REVIEW-LINE: a half-written line comment says they pushed since, and can be removed (97.880833ms)
+✔ AC-REVIEW-LINE: a link to a line that left the change says so (RIGHT:40) (52.709666ms)
+✔ AC-REVIEW-LINE: a link to a line that left the change says so (LEFT:2) (51.512375ms)
+✔ AC-REVIEW-LINE: scrolling inside the proof keeps it open; scrolling the page or changing its size closes it (52.240875ms)
+✔ AC-REVIEW-LINE: the proof fits in the window: under its button (45.087417ms)
+✔ AC-REVIEW-LINE: the proof fits in the window: above it when that side has more room (46.132583ms)
+✔ AC-REVIEW-LINE: the proof fits in the window: cut to the larger side when neither fits (46.012ms)
+✔ AC-REVIEW-LINE: the proof fits in the window: cut on a button near the top (60.345583ms)
+✔ AC-REVIEW-LINE: Escape closes the proof from anywhere in the panel, after an armed button and before the panel (61.004833ms)
+✔ AC-REVIEW-LINE: one code line is a Tab stop, the arrow keys move it, and it stays on its line (75.907458ms)
+✔ AC-REVIEW-LINE: Whole file shows every line, and a second press goes back to the change (51.154208ms)
+✔ AC-REVIEW-LINE: Save stops at 25 line comments and keeps the words (52.53625ms)
+✔ AC-REVIEW-READ: the count of reviewed files follows each mark and each undo (56.663167ms)
+✔ AC-REVIEW-READ: the open file links to its place in the pull request, or to the commit (51.8165ms)
+✔ AC-REVIEW-READ: a ticket says what became of its suggestion: sent, dismissed, or never one (69.364583ms)
+✔ AC-REVIEW-KEEP: once new scores are drawn, the file arriving moves neither the caret nor the focus (110.421583ms)
+✔ AC-REVIEW-KEEP: an open line comment gets its focus and caret back, and no key lands on a button before that (112.415375ms)
+✔ AC-REVIEW-KEEP: first scores with no suggestion leave an open line comment alone (54.738166ms)
+✔ AC-REVIEW-STATES: merged or closed, saved words still show, and a comment posted there says so (97.299ms)
+ℹ tests 1141
+ℹ pass 1140
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 50 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts for the earlier parts, same copy
+brief: failed 0 of 296 in 66s
+work: failed 0 of 462 in 113s
+news: failed 0 of 251 in 35s
+home: failed 0 of 160 in 27s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+desk: failed 0 of 376 in 134s
+panel: failed 0 of 456 in 256s

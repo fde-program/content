@@ -1,9 +1,9 @@
 {
   "styles": {
     "assets/css/trainer-desk.css": {
-      "font-size": 32,
-      "radius": 9,
-      "color": 63,
+      "font-size": 20,
+      "radius": 3,
+      "color": 25,
       "motion": 2
     },
     "next/ai-interview.html": {
@@ -40,8 +40,8 @@
       "font-size": 2
     },
     "next/client-lead.css": {
-      "font-size": 39,
-      "radius": 9
+      "font-size": 29,
+      "radius": 4
     },
     "next/client-lead.html": {
       "color": 1
@@ -66,7 +66,7 @@
       "color": 1
     },
     "next/hub.css": {
-      "font-size": 12,
+      "font-size": 6,
       "radius": 1,
       "motion": 1
     },
@@ -80,8 +80,7 @@
       "motion": 2
     },
     "next/learner.css": {
-      "radius": 2,
-      "uppercase": 1
+      "radius": 1
     },
     "next/lesson.css": {
       "motion": 8,
@@ -99,15 +98,6 @@
     },
     "next/model-key.html": {
       "color": 1
-    },
-    "next/news.css": {
-      "font-size": 10
-    },
-    "next/news.html": {
-      "color": 1
-    },
-    "next/news.js": {
-      "inline-style": 1
     },
     "next/persona-communications.html": {
       "color": 1
@@ -165,21 +155,19 @@
     },
     "next/topnav.css": {
       "color": 4,
-      "font-size": 1,
-      "uppercase": 1
+      "font-size": 1
     },
     "next/trainer-facts.css": {
       "font-size": 1
     },
     "next/trainer.css": {
-      "font-size": 11,
-      "radius": 6,
+      "font-size": 9,
+      "radius": 5,
       "color": 1,
       "motion": 2
     },
     "next/trainer.html": {
-      "color": 1,
-      "inline-style": 7
+      "color": 1
     },
     "next/viz/cloudpath.css": {
       "font-size": 1

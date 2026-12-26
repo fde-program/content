@@ -316,12 +316,12 @@
     {
       "id": "news-brief",
       "decision": "one-off",
-      "files": ["next/news.css", "next/news.js", "next/news-data.js"],
-      "shows": "The weekly AI market brief: one week at a time, a lead story card and a grid of story cards with a drawn topic tile, filters for the learner's place in the course and topic chips, the lesson each story touches, and Ask over the briefs.",
-      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline).",
-      "used_in": ["news"],
+      "files": ["next/news.css", "next/news.js", "next/news-story.js", "next/news-rules.js", "next/news-pics.js", "next/news-ask.js", "next/news-data.js"],
+      "shows": "AI news. The front page has one lead story, the next six dates, filters by kind of story and by course week, and picture cards. Each story has its own page: a picture that can play by date, what happened or why it matters, the lessons it touches, Ask, and the full detail.",
+      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline). A story may carry one optional lines object with short words and a picture; the shape is at the top of news-rules.js and news-pics.js. Without it, a story shows its next date or its source's name.",
+      "used_in": ["news", "news-story"],
       "could_apply": [],
-      "why_one_off": "It is the only page that reads the brief data; the reading-guide template is for authored step-by-step pages."
+      "why_one_off": "These are the only pages that read the brief data; the reading-guide template is for authored step-by-step pages."
     },
     {
       "id": "hub-today-card",
@@ -337,10 +337,20 @@
       "id": "week-tabs",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css"],
-      "shows": "Ten week tabs grouped under phase labels, each with five progress ticks (done, in progress, not started) or Opens soon, as a real tablist with arrow keys; scrolls sideways inside itself under 1024px.",
+      "shows": "Ten week tabs grouped under phase labels, as a real tablist with arrow keys: the learner's week and the two before it are wide with five progress ticks, other open weeks are narrow with a tick once finished, locked weeks show only their number. Scrolls sideways inside itself under 1024px.",
       "inputs": "WEEKS and PHASES from data.js, day states from the shell, FDE_weekOpen for locked weeks.",
       "used_in": ["index"],
       "could_apply": ["trainer desk week picker"]
+    },
+    {
+      "id": "weekly-deadlines",
+      "decision": "one-off",
+      "files": ["next/deadlines.js", "next/hub.js", "next/hub.css"],
+      "shows": "This calendar week's four deadlines (tickets, pull request, AI interview, system design), late first then by date, each with one button; finished work as ticked words under the list.",
+      "inputs": "Dates from cohort-days.js; tickets and pull request from GET /me/progress through ai-ring.js (window.FDE_WORK). Interview and design attempts can't be read, so those rows have no status.",
+      "used_in": ["index"],
+      "could_apply": ["the Client menu's due date"],
+      "why_one_off": "One place lists the week's deadlines; the Client page shows its own dates beside the chat."
     },
     {
       "id": "client-week-card",
@@ -355,7 +365,7 @@
       "id": "day-row",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css", "next/hub-core.js", "next/tools/build-hub-core.cjs"],
-      "shows": "A compact day row: weekday and program day, title with a milestone flag, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
+      "shows": "A compact day row: weekday and program day, title with a milestone flag, Interview and System design marks on the week's last day, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
       "inputs": "WEEKS days, the shell's rituals and day states, Core 30 minutes from hub-core.js (built from each lesson page's Core 30 line), FDE_weekOpen (a locked week's days show unlinked and say Opens soon).",
       "used_in": ["index"],
       "could_apply": ["the lesson page's week outline", "search results for a day"]
@@ -400,7 +410,7 @@
       "id": "fork-link",
       "decision": "template",
       "files": ["next/fork-link.js", "next/learner.css"],
-      "shows": "Your fork: one field for the fork's GitHub link or owner/name in the brownfield popup's dialog (.bf), checked on the page (owner fde-program, name ending in -<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "shows": "Link your fork: one box for the fork's GitHub link or owner/name, one button, and a line that says what is right or wrong with the link as it is typed (owner fde-program, not the starter itself), then the answer as linked, not found, not a fork of the starter, or private. The same form is the last of Week 1's four setup steps on the client page, and the workspace shows a one-line prompt until a fork is linked.",
       "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
       "used_in": ["avatar menu", "client lead page"],
       "could_apply": ["the trainer desk's learner detail, read-only"]

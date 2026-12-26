@@ -1,0 +1,104 @@
+Clean copy of the tree committed as ab2bcb88
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 48.218s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-SETUP-ENTRIES: three entries and the days off each say in words whether they're filled in (396.233584ms)
+✔ AC-SETUP-ENTRIES: an existing cohort's number is words, for owners too, and nothing else can be picked (196.671167ms)
+✔ AC-SETUP-ENTRIES: with no days off an existing cohort is complete; with no first day the calendar waits (246.139459ms)
+✔ AC-SETUP-ENTRIES: a year still being typed doesn't close the calendar until focus leaves (121.595333ms)
+✔ AC-SETUP-CALENDAR: one month, Monday first, with marked counts, weeks, today, due days and plain weekends (268.074709ms)
+✔ AC-SETUP-CALENDAR: the due day comes from the desk's own rule, cohort by cohort (55.55ms)
+✔ AC-SETUP-CALENDAR: a day off says what it moves, and turning it back undoes that (147.62975ms)
+✔ AC-SETUP-CALENDAR: passed days and today are shown but can't change (82.671458ms)
+✔ AC-SETUP-CALENDAR: Shift, a drag, Pick several and the command key each pick more than one day (260.278166ms)
+✔ AC-SETUP-CALENDAR: days marked differently say so, and one press sets them all (103.065334ms)
+✔ AC-SETUP-CALENDAR: typed dates and ranges are picked in the right year, and what can't be used is named (170.882083ms)
+✔ AC-SETUP-CALENDAR: days off outside the class days are named, kept, and removed only when asked (191.531375ms)
+✔ AC-SETUP-CALENDAR: moving a started cohort's first day says what moves, and leaves its days off saved (63.39625ms)
+✔ AC-SETUP-KEYS: the grid is one Tab stop, and the keys move by day, week, week end and month (89.240875ms)
+✔ AC-SETUP-KEYS: Shift extends from where the keys stand, and other shortcuts are left alone (55.343125ms)
+✔ AC-SETUP-SAVE: the request is the one the desk always sent, and Zoom goes only when it changed (215.976167ms)
+✔ AC-SETUP-SAVE: one press sends once, and everything waits for the answer (50.30475ms)
+✔ AC-SETUP-SAVE: each refusal says nothing changed and why, and keeps what was typed (198.524875ms)
+✔ AC-SETUP-SAVE: a dropped connection couldn't be confirmed, and claims nothing else (52.3435ms)
+✔ AC-SETUP-SAVE: a bad Zoom link or a cleared first day is stopped before anything is sent (72.661834ms)
+✔ AC-SETUP-SAVE: the answer's own record is kept, and the bar's pick stays (48.964875ms)
+✔ AC-SETUP-SAVE: Escape asks once when something changed, and just closes when nothing did (76.900125ms)
+✔ AC-SETUP-NEW: it opens blank, says what is missing, and needs a day off or the tick (72.125042ms)
+✔ AC-SETUP-NEW: Save adds the cohort, then sends its dates; the tick is never sent (86.26675ms)
+✔ AC-SETUP-NEW: added but not dated says so, keeps the words, and the next Save sends only the dates (352.085916ms)
+✔ AC-SETUP-NEW: closing after it was added keeps it on the list, with its dates unconfirmed (73.717875ms)
+✔ AC-SETUP-NEW: a refused add changes nothing and says why (151.598583ms)
+✔ AC-SETUP-NEW: a dropped add is looked up before anything is sent again, and is never added twice by itself (82.352084ms)
+✔ AC-SETUP-NEW: only a press on Add it again repeats a dropped add, and a new number starts over (177.745042ms)
+✔ AC-SETUP-NEW: a cohort that is already here is never overwritten (120.214334ms)
+✔ AC-SETUP-NEW: the + beside a cohort select brings the new cohort back picked, and loses nothing typed (235.132708ms)
+✔ AC-SETUP-COHORTS: each cohort has its learners, start and Zoom link in words, then the test logins (56.347167ms)
+✔ AC-SETUP-COHORTS: Configure works for any cohort, leaves the bar's pick, and comes back to its button (83.563084ms)
+✔ AC-SETUP-COHORTS: Remove only opens the owner's typed step in Admin; it deletes nothing here (40.299417ms)
+✔ AC-SETUP-COHORTS: a trainer who isn't an owner can configure, but not add or remove (37.283083ms)
+✔ AC-SETUP-STATES: days off cross a year end, and a weekend start says when class begins (29.056292ms)
+✔ AC-SETUP-STATES: an ended cohort can be read but its days can't change; a future one can change from day one (70.439167ms)
+✔ AC-SETUP-STATES: near midnight the desk goes by the local day, in any time zone (195.726375ms)
+✔ AC-SETUP-STATES: twenty cohorts, a long name, none, and a list that failed (95.780041ms)
+✔ AC-SETUP-STATES: the 20-day list and its styles are gone (0.922708ms)
+✔ AC-SETUP-UNSURE 1: a dropped add is looked up first when its number is typed over and back, however it's written (307.09825ms)
+✔ AC-SETUP-UNSURE 1: closing says the add isn't confirmed, and a reopened pop-up looks it up before sending (90.772334ms)
+✔ AC-SETUP-UNSURE 1: a dropped add found with its own dates is left alone, and is then an ordinary cohort (73.871875ms)
+✔ AC-SETUP-UNSURE 1: after a reopen only Add it again sends another add, a confirmed one is forgotten, and a refusal proves nothing about the first (202.59975ms)
+✔ AC-SETUP-UNSURE 1: two dropped numbers are each remembered, named, and looked up (141.039417ms)
+✔ AC-SETUP-UNSURE 1: from the + beside a select, the form's own error line says it (150.914875ms)
+✔ AC-SETUP-UNSURE 2: a dropped save of an existing cohort opens again with what was sent, and goes out the same (77.293167ms)
+✔ AC-SETUP-UNSURE 2: until it's confirmed the list and the desk show what the service last said (58.783292ms)
+✔ AC-SETUP-UNSURE 2: a new cohort's dropped dates come back with Configure, days off and Zoom included (91.372083ms)
+✔ AC-SETUP-UNSURE 2: a link cleared after a dropped save goes out as cleared, here or after a reopen (255.710333ms)
+✔ AC-SETUP-UNSURE 2: a refused try after a dropped one keeps the dropped one, and a refusal alone is not kept (109.234833ms)
+✔ AC-SETUP-UNSURE 6: a server error proves nothing, for the add and for the dates (334.86225ms)
+✔ AC-SETUP-TYPED 3: Save with dates still in the box picks them, stops, and asks which kind they are (58.5765ms)
+✔ AC-SETUP-TYPED 3: a new cohort's typed dates come before the days off it still needs (101.822ms)
+✔ AC-SETUP-TYPED 3: dates that can't be used are named, stay in the box, and hold Save until they're fixed (69.616ms)
+✔ AC-SETUP-TYPED 3: days picked by typing but given no kind stop Save once; days only clicked never do (111.054334ms)
+✔ AC-SETUP-TYPED 3: text with no date in it asks for one, and typed days picked off again don't hold Save (59.441ms)
+✔ AC-SETUP-TYPED 3: typed dates survive a new first class day, and count for the close question (55.707083ms)
+✔ AC-SETUP-CLOSE 4: starting a save hides the close question, and nothing closes the pop-up under it (96.848ms)
+✔ AC-SETUP-CLOSE 4: an answer that lands late never closes the next pop-up (53.547458ms)
+✔ AC-SETUP-CLOSE 8: the cross, Cancel and Escape close when nothing changed and ask once when something did (204.843ms)
+✔ AC-SETUP-CLOSE 8: the second press of a double click doesn't answer the question (40.138291ms)
+✔ AC-SETUP-CLOSE 8: any edit after the question hides it, so the next close asks again (251.011833ms)
+✔ AC-SETUP-CLOSE 8: Keep editing puts focus back where it was (58.191166ms)
+✔ AC-SETUP-LAG 5: a new cohort stays on the desk while the list lags, until the list has it (153.024583ms)
+✔ AC-SETUP-LAG 5: a new cohort removed in Admin doesn't come back with the next list (123.755834ms)
+✔ AC-SETUP-LAG 5: the message names the cohort that was saved, whatever the list says (46.268125ms)
+✔ AC-SETUP-WORDS 7: a new cohort's leftover days are marked, not saved, and the tick takes them out and back (94.4085ms)
+✔ AC-SETUP-WORDS 7: marking a day after the tick unticks it, and the leftovers come back too (60.463791ms)
+✔ AC-SETUP-KEYS 9: with Pick several on, Shift and an arrow add to the picked days (45.12675ms)
+ℹ tests 1211
+ℹ pass 1210
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 50 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts for the earlier parts, same copy
+brief: failed 0 of 296 in 59s
+work: failed 0 of 462 in 107s
+news: failed 0 of 251 in 28s
+home: failed 0 of 160 in 21s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+desk: failed 0 of 376 in 131s
+panel: failed 0 of 456 in 252s
+review: failed 0 of 800 in 363s

@@ -1,0 +1,179 @@
+== curriculum page: 20 states, 6 widths plus dark (home.mjs)
+ok   admin 1024 light | 31,406,963,295
+ok   admin 1440 dark | 43,366,1354,295
+ok   admin 1440 light | 43,366,1354,295
+ok   admin 1920 light | 58,347,1805,295
+ok   admin 320 light | 16,652,288,726
+ok   admin 390 dark | 16,585,358,616
+ok   admin 390 light | 16,585,358,616
+ok   admin 768 light | 23,460,722,333
+ok   alldone 1024 light | 522,406,471,445 31,406,471,445
+ok   alldone 1440 dark | 730,366,667,362 43,366,667,362
+ok   alldone 1440 light | 730,366,667,362 43,366,667,362
+ok   alldone 1920 light | 970,347,892,362 58,347,892,362
+ok   alldone 320 light | 16,691,288,498 16,1205,288,726
+ok   alldone 390 dark | 16,583,358,434 16,1032,358,616
+ok   alldone 390 light | 16,583,358,434 16,1032,358,616
+ok   alldone 768 light | 23,460,722,362 23,837,722,313
+ok   closed 1024 light | 522,406,471,464 31,406,471,464
+ok   closed 1440 dark | 730,366,667,362 43,366,667,362
+ok   closed 1440 light | 730,366,667,362 43,366,667,362
+ok   closed 1920 light | 970,347,892,362 58,347,892,362
+ok   closed 320 light | 16,652,288,498 16,1166,288,726
+ok   closed 390 dark | 16,585,358,434 16,1035,358,616
+ok   closed 390 light | 16,585,358,434 16,1035,358,616
+ok   closed 768 light | 23,460,722,362 23,837,722,333
+ok   day1 1024 light | 522,387,471,401 31,387,471,401
+ok   day1 1440 dark | 730,347,667,380 43,347,667,380
+ok   day1 1440 light | 730,347,667,380 43,347,667,380
+ok   day1 1920 light | 970,347,892,362 58,347,892,362
+ok   day1 320 light | 16,630,288,498 16,1144,288,650
+ok   day1 390 dark | 16,589,358,434 16,1038,358,512
+ok   day1 390 light | 16,589,358,434 16,1038,358,512
+ok   day1 768 light | 23,460,722,362 23,837,722,360
+ok   down 1024 light | 522,406,471,484 31,406,471,484
+ok   down 1440 dark | 730,366,667,362 43,366,667,362
+ok   down 1440 light | 730,366,667,362 43,366,667,362
+ok   down 1920 light | 970,347,892,362 58,347,892,362
+ok   down 320 light | 16,652,288,498 16,1166,288,726
+ok   down 390 dark | 16,608,358,434 16,1057,358,616
+ok   down 390 light | 16,608,358,434 16,1057,358,616
+ok   down 768 light | 23,460,722,362 23,837,722,333
+ok   first 1024 light | 522,406,471,484 31,406,471,484
+ok   first 1440 dark | 730,366,667,362 43,366,667,362
+ok   first 1440 light | 730,366,667,362 43,366,667,362
+ok   first 1920 light | 970,347,892,362 58,347,892,362
+ok   first 320 light | 16,652,288,498 16,1166,288,726
+ok   first 390 dark | 16,585,358,434 16,1035,358,616
+ok   first 390 light | 16,585,358,434 16,1035,358,616
+ok   first 768 light | 23,460,722,362 23,837,722,333
+ok   fripm 1024 light | 522,406,471,464 31,406,471,464
+ok   fripm 1440 dark | 730,366,667,362 43,366,667,362
+ok   fripm 1440 light | 730,366,667,362 43,366,667,362
+ok   fripm 1920 light | 970,347,892,362 58,347,892,362
+ok   fripm 320 light | 16,652,288,498 16,1166,288,726
+ok   fripm 390 dark | 16,585,358,434 16,1035,358,616
+ok   fripm 390 light | 16,585,358,434 16,1035,358,616
+ok   fripm 768 light | 23,460,722,362 23,837,722,333
+ok   holiday 1024 light | 522,406,471,464 31,406,471,464
+ok   holiday 1440 dark | 730,366,667,403 43,366,667,403
+ok   holiday 1440 light | 730,366,667,403 43,366,667,403
+ok   holiday 1920 light | 970,347,892,362 58,347,892,362
+ok   holiday 320 light | 16,627,288,528 16,1171,288,726
+ok   holiday 390 dark | 16,563,358,434 16,1013,358,596
+ok   holiday 390 light | 16,563,358,434 16,1013,358,596
+ok   holiday 768 light | 23,460,722,362 23,837,722,295
+ok   loaddone 1024 light | 522,406,471,464 31,406,471,464
+ok   loaddone 1440 dark | 730,366,667,362 43,366,667,362
+ok   loaddone 1440 light | 730,366,667,362 43,366,667,362
+ok   loaddone 1920 light | 970,347,892,362 58,347,892,362
+ok   loaddone 320 light | 16,652,288,498 16,1166,288,726
+ok   loaddone 390 dark | 16,585,358,434 16,1035,358,616
+ok   loaddone 390 light | 16,585,358,434 16,1035,358,616
+ok   loaddone 768 light | 23,460,722,362 23,837,722,333
+ok   loading 1024 light | 522,406,471,484 31,406,471,484
+ok   loading 1440 dark | 730,366,667,362 43,366,667,362
+ok   loading 1440 light | 730,366,667,362 43,366,667,362
+ok   loading 1920 light | 970,347,892,362 58,347,892,362
+ok   loading 320 light | 16,652,288,498 16,1166,288,726
+ok   loading 390 dark | 16,585,358,434 16,1035,358,616
+ok   loading 390 light | 16,585,358,434 16,1035,358,616
+ok   loading 768 light | 23,460,722,362 23,837,722,333
+ok   loadpr 1024 light | 522,406,471,464 31,406,471,464
+ok   loadpr 1440 dark | 730,366,667,362 43,366,667,362
+ok   loadpr 1440 light | 730,366,667,362 43,366,667,362
+ok   loadpr 1920 light | 970,347,892,362 58,347,892,362
+ok   loadpr 320 light | 16,652,288,498 16,1166,288,726
+ok   loadpr 390 dark | 16,585,358,434 16,1035,358,616
+ok   loadpr 390 light | 16,585,358,434 16,1035,358,616
+ok   loadpr 768 light | 23,460,722,362 23,837,722,333
+ok   locked 1024 light | 522,406,471,400 31,406,471,400
+ok   locked 1440 dark | 730,366,667,362 43,366,667,362
+ok   locked 1440 light | 730,366,667,362 43,366,667,362
+ok   locked 1920 light | 970,347,892,362 58,347,892,362
+ok   locked 320 light | 16,627,288,498 16,1141,288,645
+ok   locked 390 dark | 16,585,358,434 16,1035,358,588
+ok   locked 390 light | 16,585,358,434 16,1035,358,588
+ok   locked 768 light | 23,460,722,362 23,837,722,343
+ok   mid 1024 light | 522,406,471,484 31,406,471,484
+ok   mid 1440 dark | 730,366,667,362 43,366,667,362
+ok   mid 1440 light | 730,366,667,362 43,366,667,362
+ok   mid 1920 light | 970,347,892,362 58,347,892,362
+ok   mid 320 light | 16,652,288,498 16,1166,288,726
+ok   mid 390 dark | 16,585,358,434 16,1035,358,616
+ok   mid 390 light | 16,585,358,434 16,1035,358,616
+ok   mid 768 light | 23,460,722,362 23,837,722,333
+ok   nofork 1024 light | 522,406,471,464 31,406,471,464
+ok   nofork 1440 dark | 730,366,667,362 43,366,667,362
+ok   nofork 1440 light | 730,366,667,362 43,366,667,362
+ok   nofork 1920 light | 970,347,892,362 58,347,892,362
+ok   nofork 320 light | 16,652,288,498 16,1166,288,726
+ok   nofork 390 dark | 16,585,358,434 16,1035,358,616
+ok   nofork 390 light | 16,585,358,434 16,1035,358,616
+ok   nofork 768 light | 23,460,722,362 23,837,722,333
+ok   other 1024 light | 522,406,471,362 31,406,471,362
+ok   other 1440 dark | 730,366,667,362 43,366,667,362
+ok   other 1440 light | 730,366,667,362 43,366,667,362
+ok   other 1920 light | 970,347,892,362 58,347,892,362
+ok   other 320 light | 16,627,288,498 16,1141,288,526
+ok   other 390 dark | 16,585,358,434 16,1035,358,468
+ok   other 390 light | 16,585,358,434 16,1035,358,468
+ok   other 768 light | 23,460,722,362 23,837,722,295
+ok   out 1024 light | 522,406,471,401 31,406,471,401
+ok   out 1440 dark | 730,366,667,380 43,366,667,380
+ok   out 1440 light | 730,366,667,380 43,366,667,380
+ok   out 1920 light | 970,347,892,362 58,347,892,362
+ok   out 320 light | 16,630,288,498 16,1144,288,650
+ok   out 390 dark | 16,611,358,434 16,1060,358,512
+ok   out 390 light | 16,611,358,434 16,1060,358,512
+ok   out 768 light | 23,460,722,362 23,837,722,360
+ok   qc 1024 light | 31,406,963,360
+ok   qc 1440 dark | 43,366,1354,360
+ok   qc 1440 light | 43,366,1354,360
+ok   qc 1920 light | 58,347,1805,360
+ok   qc 320 light | 16,630,288,650
+ok   qc 390 dark | 16,611,358,512
+ok   qc 390 light | 16,611,358,512
+ok   qc 768 light | 23,460,722,360
+ok   trainer 1024 light | 31,406,963,295
+ok   trainer 1440 dark | 43,366,1354,295
+ok   trainer 1440 light | 43,366,1354,295
+ok   trainer 1920 light | 58,347,1805,295
+ok   trainer 320 light | 16,652,288,726
+ok   trainer 390 dark | 16,585,358,616
+ok   trainer 390 light | 16,585,358,616
+ok   trainer 768 light | 23,460,722,333
+ok   weekend 1024 light | 522,406,471,445 31,406,471,445
+ok   weekend 1440 dark | 730,366,667,362 43,366,667,362
+ok   weekend 1440 light | 730,366,667,362 43,366,667,362
+ok   weekend 1920 light | 970,347,892,362 58,347,892,362
+ok   weekend 320 light | 16,691,288,498 16,1205,288,726
+ok   weekend 390 dark | 16,583,358,434 16,1032,358,616
+ok   weekend 390 light | 16,583,358,434 16,1032,358,616
+ok   weekend 768 light | 23,460,722,362 23,837,722,313
+ok   workdone 1024 light | 522,406,471,464 31,406,471,464
+ok   workdone 1440 dark | 730,366,667,362 43,366,667,362
+ok   workdone 1440 light | 730,366,667,362 43,366,667,362
+ok   workdone 1920 light | 970,347,892,362 58,347,892,362
+ok   workdone 320 light | 16,652,288,498 16,1166,288,726
+ok   workdone 390 dark | 16,585,358,434 16,1035,358,616
+ok   workdone 390 light | 16,585,358,434 16,1035,358,616
+ok   workdone 768 light | 23,460,722,362 23,837,722,333
+requests, learner: GET /auth/privacy, GET /leads/unread, GET /me/class-link, GET /me/progress, GET /notifications, GET /notifications/banners, POST /uprog/get
+requests, signed out: GET /auth/email/status
+requests, qc: GET /me/class-link, GET /me/progress
+requests, trainer: GET /leads/unread, GET /me/class-link, GET /notifications, GET /notifications/banners, POST /uprog/get
+requests, admin: GET /leads/unread, GET /me/class-link, GET /notifications, GET /notifications/banners, POST /uprog/get
+failed 0 of 160 in 15s
+
+== part 1's bar check again
+failed 0 of 49
+
+== part 1's menu check again
+failed 0 of 14
+
+== part 1's fail check again
+failed 0
+
+== part 1's polish check again
+failed 0 of 42
