@@ -1,0 +1,112 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52203/next/client-lead.html?batch=2567#requirements",
+  "rev": "a3f5fc55",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:52203/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"[data-due=tickets]\"",
+      "seen": "Write your tickets\nWas due Tue 12/22\nOpen tickets\n: Write your tickets",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"[data-due=design]\"",
+      "seen": "System design \n, uses AI\nDue Fri 12/25\nStart\n: System design",
+      "ok": true
+    },
+    {
+      "step": "shot name=home",
+      "file": "01-home.png",
+      "ok": true
+    },
+    {
+      "step": "click css=\"#tab-w2\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Week 2:\"",
+      "seen": "Week 2: RAG & Knowledge Retrieval",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"[data-due=tickets]\"",
+      "seen": "Write your tickets\nWas due Tue 12/22\nOpen tickets\n: Write your tickets",
+      "ok": true
+    },
+    {
+      "step": "wait ms=400",
+      "ok": true
+    },
+    {
+      "step": "shot name=week-2",
+      "file": "02-week-2.png",
+      "ok": true
+    },
+    {
+      "step": "click css=\"[data-due=tickets] .btn\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".cl-req\"",
+      "seen": "Juniper Vale Mutual Loss DeskSoloCurriculum: LLM Engineering for Production\n\nWeek 1: Give it a claim and its policy, ask it a few questions, and let me see what it says.\nThe full ask, from the claims ",
+      "ok": true
+    },
+    {
+      "step": "shot name=client-ask",
+      "file": "03-client-ask.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /me/progress",
+      "GET /auth/privacy",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog/get",
+      "GET /leads/state",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /me/codex-review",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "."
+}

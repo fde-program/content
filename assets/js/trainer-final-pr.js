@@ -18,7 +18,7 @@
 (function (root) {
   "use strict";
 
-  var S = { api: null, cohort: "", weeks: {}, at: 0, drafts: {} };
+  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {} };
   var GH = /^https:\/\/github\.com\/[A-Za-z0-9._\/%-]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -35,9 +35,9 @@
 
   /* The state of one week's final PR: { s: data-s, w: words }. week < cur with nothing in = missing. */
   var WORD = { merged: "Merged", open: "Open", closed: "Closed, not merged" };
-  function stateOf(final, week, cur) {
+  function stateOf(final, week, cur, due) {
     if (!final || final.state === "missing") {
-      if (week >= cur) return { s: "due", w: "Due Friday" };
+      if (week >= cur) return { s: "due", w: "Due " + (due || "Friday") };
       return { s: "missing", w: "No dev to main PR" };
     }
     var w = WORD[final.state] || String(final.state);
@@ -45,40 +45,59 @@
     return { s: final.state, w: w };
   }
 
+  function otherWord(n) { return plural(n, "other PR", "other PRs") + " into main not counted"; }
   /* Roster column. Uses the newest week with a dev-to-main PR: this week, else last week. */
-  function cellHTML(l, cur) {
-    if (!l || !cur) return null;
+  function cellWeek(l, cur) {
+    if (!l || !cur) return 0;
     var now = S.weeks[cur], prev = cur > 1 ? S.weeks[cur - 1] : null;
-    if (!now && !prev) return null; // not loaded: the desk keeps its older column
-    var a = now && now[l.id], b = prev && prev[l.id];
-    var none = { final: null, devPrs: 0 };
+    if (!now && !prev) return 0; // not loaded: the desk keeps its older column
+    var a = now && now[l.id];
     // This week's PR once it's in; until then last week's, which was due last Friday.
-    var use = (a && a.final && a.final.state !== "missing") || !prev ? { wk: cur, r: a || none } : { wk: cur - 1, r: b || none };
-    var st = stateOf(use.r.final, use.wk, cur), f = use.r.final, dev = use.r.devPrs || 0;
+    return (a && a.final && a.final.state !== "missing") || !prev ? cur : cur - 1;
+  }
+  function cellHTML(l, cur, due) {
+    var wk = cellWeek(l, cur);
+    if (!wk) return null;
+    var use = { wk: wk, r: S.weeks[wk][l.id] || { final: null, devPrs: 0 } };
+    var st = stateOf(use.r.final, use.wk, cur, due), f = use.r.final, dev = use.r.devPrs || 0;
     var bits = [];
     if (f && f.number) bits.push("#" + f.number);
-    if (f && f.otherMain) bits.push(plural(f.otherMain, "other PR", "other PRs") + " into main not counted");
+    if (f && f.otherMain) bits.push(otherWord(f.otherMain));
     bits.push(plural(dev, "PR", "PRs") + " into dev");
     return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + ": " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
   }
 
-  /* One learner's final PR for one week as the roster loaded it: { s, w, number } or null if not loaded. */
+  /* One learner's final PR for one week as the roster loaded it: { s, w, number, state } or null if not loaded.
+     state is the pull request's own: open, merged, closed or missing, late or not. */
   function weekState(id, week, cur) {
     var m = S.weeks[week];
     if (!m || !id) return null;
     var r = m[id] || { final: null }, st = stateOf(r.final, week, cur || week);
-    return { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0 };
+    var out = { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0, state: (r.final && r.final.state) || "missing" };
+    if (r.final && r.final.otherMain) out.otherMain = Number(r.final.otherMain) || 0;
+    if (r.devPrs) out.devPrs = r.devPrs;
+    return out;
   }
 
+  function weeksFor(cur) { return cur > 1 ? [cur, cur - 1] : [cur]; }
+  function weekRead(cohort, w) { return (S.cohort === cohort && S.reads[w]) || "none"; }
+  /* What became of the read for one cohort: "wait", "ok", "failed" (either week), or "none" when it was never asked. */
+  function readState(cohort, cur) {
+    var got = weeksFor(cur).map(function (w) { return weekRead(cohort, w); });
+    return ["wait", "failed", "none"].find(function (k) { return got.indexOf(k) > -1; }) || "ok";
+  }
   /* Fetch this week's and last week's column for one cohort. Resolves true if either loaded. */
   function load(api, cohort, cur) {
     S.api = api || S.api;
     if (!S.api || !cohort || cohort === "__all" || !cur) return Promise.resolve(false);
-    if (S.cohort !== cohort) { S.cohort = cohort; S.weeks = {}; }
-    var weeks = cur > 1 ? [cur, cur - 1] : [cur];
-    return Promise.all(weeks.map(function (w) {
+    if (S.cohort !== cohort) { S.cohort = cohort; S.weeks = {}; S.reads = {}; }
+    return Promise.all(weeksFor(cur).map(function (w) {
+      S.reads[w] = "wait";
       return call(S.api, "/trainer/final-prs?cohort=" + encodeURIComponent(cohort) + "&week=" + w).then(function (res) {
-        if (!res || !res.ok || !res.data || !Array.isArray(res.data.learners)) return false;
+        if (S.cohort !== cohort) return false; // another cohort was picked since
+        var ok = !!(res && res.ok && res.data && Array.isArray(res.data.learners));
+        S.reads[w] = ok ? "ok" : "failed";
+        if (!ok) return false;
         var m = {};
         res.data.learners.forEach(function (x) { if (x && x.id) m[x.id] = { final: x.final || null, devPrs: Number(x.devPrs) || 0 }; });
         S.weeks[w] = m;
@@ -1344,7 +1363,7 @@
   root.FDETrainerFinalPR = {
     shown: shown,
     loadingHTML: loadingHTML,
-    load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
+    load: load, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, choicesHTML: choicesHTML, wireChoices: wireChoices, skipConfirm: skipConfirm, startConfirm: startConfirm, canSkip: canSkip, roundWord: roundWord }
   };

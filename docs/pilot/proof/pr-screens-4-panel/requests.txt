@@ -1,0 +1,5 @@
+Requests made by the old page (claude/screens-4-roster) and the new one, in the desk's browser flows (desk.mjs, CALLS=1).
+Same requests, compared in any order: no difference, 1592 lines each.
+Saved browser data (STORE=1): no difference.
+
+Order only: the learner's practice tries are now read first when the panel opens.

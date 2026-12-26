@@ -89,6 +89,16 @@
 
   var P = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
   var ICONS = {
+    chat: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/></svg>',
+    task: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 12h6M9 16h4"/></svg>',
+    system: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="9" y="15" width="7" height="6" rx="1"/><path d="M6.5 10v2.5h11V10M12.5 12.5V15"/></svg>',
+    progress: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>',
+    fork: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5v9M18 16.5V10a4 4 0 0 0-4-4h-3M13 3l-3 3 3 3"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8 5.5 5.5 0 0 1 10.6-1.2A4.6 4.6 0 0 1 17 18z"/></svg>',
+    key: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    ai: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><path d="M11 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M19 16v5M16.5 18.5h5"/></svg>',
+    feedback: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM12 8v3M12 13.2v.1"/></svg>',
     search: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
     sun: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" ' + P + ' aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
@@ -362,6 +372,7 @@
     mountPalette();
     initTopbar();
     loadTopnav();
+    loadClassLink();
     loadAsk();
     footPrivacy();
     loadFeedback();
@@ -391,6 +402,13 @@
     var w = document.createElement("script"); w.src = SHELL_BASE + "open-weeks.js";
     w.onload = w.onerror = add;
     document.body.appendChild(w);
+  }
+  function loadClassLink() {
+    if (document.body.getAttribute("data-page") === "trainer" || !document.querySelector("header.topbar .brand")) return;
+    ["cohort-days.js", "class-link.js"].forEach(function (file, i) {
+      if (!i && window.FDE_COHORT_DAYS) return;
+      var s = document.createElement("script"); s.src = SHELL_BASE + file; s.async = false; document.body.appendChild(s);
+    });
   }
   function loadAsk() {
     if (document.querySelector(".ask-fab") || document.body.hasAttribute("data-no-ask")) return;

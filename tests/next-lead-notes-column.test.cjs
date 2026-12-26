@@ -64,25 +64,26 @@ test("NOTES-5: tickets come from state.tickets by number, else the newest verdic
 });
 
 test("NOTES-6: the Tickets card's one button emails this week's approver", () => {
-  assert.match(side, /"data-email-tickets": true, disabled: paused \? true : null, text: "Email " \+ who/);
-  assert.match(side, /The reply updates this list\./);
+  assert.match(side, /"data-email-tickets": true, disabled: paused \? true : null, "aria-label": wait \? null : "Email your tickets to " \+ who, text: "Email your tickets"/);
+  assert.match(side, /"Put your tickets in ", h\("code", \{ text: "docs\/tickets\/" \}\), " in your fork\."/);
 });
 
-test("NOTES-7: Code review uses codex-review.js on #pg-codex, one line until a pull request is open", () => {
-  assert.match(src, /h\("section", \{ class: "sim-card", id: "pg-codex", "aria-labelledby": "pg-codex-h", hidden: true \}/);
-  for (const id of ["pg-codex-state", "pg-codex-list", "pg-codex-note"]) assert.ok(src.includes('id: "' + id + '"'), id);
-  assert.match(src, /Open a pull request in your fork to ask Codex for a review\./);
+test("NOTES-7: Codex review uses codex-review.js on #pg-codex, as two buttons it draws once", () => {
+  assert.match(src, /h\("section", \{ class: "sim-card nc", id: "pg-codex", "data-card": "codex", "data-name": "Codex review", "data-picker": true, "aria-labelledby": "pg-codex-h" \}/);
+  for (const id of ["pg-codex-list", "pg-codex-note"]) assert.ok(src.includes('id: "' + id + '"'), id);
+  assert.match(read("next/codex-review.js"), /No open pull requests in your fork yet\./);
   // Charles, Dec 9: the label reads Codex review.
-  assert.equal((src.match(/text: "Codex review"/g) || []).length, 2);
+  assert.match(src, /foldBtn\("codex", "Codex review", ""\)/);
   assert.doesNotMatch(src, /text: "Code review"/);
   assert.match(src, /root\.FDE_CODEX_REVIEW\.boot\(\);/);
-  assert.match(css, /\.sim-cx:has\(\.cx-row\) \.sim-cx-line, \.sim-cx:not\(:has\(\.cx-row\)\) #pg-codex \{ display: none; \}/);
+  assert.doesNotMatch(css + src, /sim-cx|cx-row/, "no row per pull request in this column");
   const html = read("next/client-lead.html");
   const a = html.indexOf('<script src="codex-review.js"></script>'), b = html.indexOf('<script src="client-lead.js"></script>');
   assert.ok(a > 0 && a < b, "codex-review.js loads before client-lead.js, so it waits for the column to boot it");
 });
 
 test("NOTES-8: the new column styles use no opacity fades and no rules between rows", () => {
-  const block = css.slice(css.indexOf("/* The notes column's Code review"), css.indexOf(".sim-tnote"));
+  const block = css.slice(css.indexOf(".cx-cs {"), css.indexOf(".sim-tnote"));
+  assert.ok(block.length > 1000, "the block is there to check");
   assert.doesNotMatch(block, /opacity|border-top|gradient|text-transform|font-style: italic/);
 });
