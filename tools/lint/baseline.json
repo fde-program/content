@@ -105,9 +105,6 @@
     }
   },
   "html-validate": {
-    "next/delivery-track.html": {
-      "aria-label-misuse": 13
-    },
     "next/persona-communications.html": {
       "aria-label-misuse": 2
     }

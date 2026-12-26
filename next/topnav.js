@@ -10,8 +10,7 @@
 
   var RES = [
     { h: "Delivery", items: [
-      ["Estimating delivery", "estimating-delivery.html", "Sizing work you can stand behind"],
-      ["Delivery track", "delivery-track.html", "The delivery skills, week by week"],
+      ["Delivery", "delivery.html", "The five steps, a promise you can keep, and Monday's forms"],
       ["Persona communications", "persona-communications.html", "Practise talking to each kind of stakeholder"]
     ] },
     { h: "Interview prep", items: [

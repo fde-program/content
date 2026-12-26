@@ -11,8 +11,9 @@ const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
 // pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
-// client-delivery.html is retired and only forwards (tests/next-client-delivery.test.cjs checks it).
-const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && f !== "client-delivery.html");
+// Three are retired and only forward (tests/next-client-delivery.test.cjs and tests/next-delivery.test.cjs check them).
+const FORWARDERS = ["client-delivery.html", "delivery-track.html", "estimating-delivery.html"];
+const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && !FORWARDERS.includes(f));
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
 

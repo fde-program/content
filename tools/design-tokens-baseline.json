@@ -52,18 +52,12 @@
     "next/data.js": {
       "color": 7
     },
-    "next/delivery-track.html": {
-      "color": 1
-    },
     "next/demos.css": {
       "motion": 2,
       "font-size": 2
     },
     "next/demos.js": {
       "inline-style": 1
-    },
-    "next/estimating-delivery.html": {
-      "color": 1
     },
     "next/hub.css": {
       "font-size": 6,

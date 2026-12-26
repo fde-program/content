@@ -94,7 +94,6 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rd-step b, .rd-step strong { font-weight: 650; }
 .rd-step a:not(.btn):not(.chip) { color: var(--text); text-decoration-color: var(--control-line); text-underline-offset: 3px; }
 .rd-step a:not(.btn):not(.chip):hover { text-decoration-color: var(--accent); }
-.rd-sec + .rd-sec { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--hairline); }
 
 .rd-pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--hairline); max-width: 48rem; }
 .rd-pager .btn { max-width: 100%; white-space: normal; text-align: left; min-height: 48px; border-radius: var(--r-ctl); }
@@ -159,8 +158,6 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-points li + li, .rx-lessons li + li { margin-top: 8px; }
 .rx-anti li + li { margin-top: 10px; }
 .rx-srcs { font-size: var(--t-small); color: var(--text-muted); }
-.rx-habits { display: grid; gap: 10px; margin: 16px 0; }
-.rx-habit { padding: 14px 16px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); }
 .rx-paths { display: grid; gap: 8px; margin: 16px 0; }
 .rx-path { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
 
@@ -378,21 +375,16 @@ body.rd-page { --maxw: 96rem; }
 .rd-step, .rd-pager { max-width: 64rem; }
 .rd-step > p, .rd-step > ul, .rd-step > ol, .page-head .page-sub { max-width: 46rem; }
 
-/* Delivery track and estimating: a card's name is its heading, and the line under it says what it means. */
+/* Delivery: a card's name is its heading, and the line under it says what it means. */
 .rx-dk, .rx-pk, .rx-ek { font-weight: 650; color: var(--text); }
 .rx-ek { margin-bottom: 8px; }
 .rx-dl { font-size: var(--t-label); font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .rx-dd, .rx-pt { margin-top: 4px; color: var(--text); }
-.rx-ht, .rx-st, .rx-dnm { font-weight: 600; color: var(--text); }
-.rx-dw, .rx-pb, .rx-hb, .rx-ss { margin-top: 6px; color: var(--text-muted); font-size: var(--t-small); line-height: 1.55; }
+.rx-st, .rx-dnm { font-weight: 600; color: var(--text); }
+.rx-dw, .rx-pb, .rx-ss { margin-top: 6px; color: var(--text-muted); font-size: var(--t-small); line-height: 1.55; }
 .rx-pb { color: var(--text); }
-.rd-guide .rx-path { padding: 16px; border-radius: var(--r-panel); }
-.rd-guide .rx-habit { padding: 8px 0; border-radius: 0; background: none; box-shadow: none; }
 .rx-paths { display: grid; gap: 16px; margin: 16px 0; }
 .rx-mon { display: grid; gap: 8px; margin: 16px 0; }
-.rx-ladder { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0; }
-.rx-rung { display: inline-flex; align-items: baseline; gap: 8px; font-size: var(--t-small); }
-.rx-rw { font-weight: 650; font-variant-numeric: tabular-nums; }
 .rx-rubric { display: grid; gap: 12px; margin: 16px 0; max-width: 46rem; }
 
 /* The shared notes and tabs, placed inside a guide. */

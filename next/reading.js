@@ -288,11 +288,12 @@
       ta.setAttribute("readonly", "");
       ta.style.position = "fixed";
       ta.style.opacity = "0";
-      document.body.appendChild(ta);
+      var home = (live && live.parentNode) || document.body;   // under an open panel nothing outside it can be selected
+      home.appendChild(ta);
       ta.select();
       var ok = false;
       try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
+      home.removeChild(ta);
       done(ok);
     }
   }

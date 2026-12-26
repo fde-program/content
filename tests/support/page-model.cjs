@@ -71,6 +71,8 @@ class Node {
   set href(value) { this.setAttribute("href", value); }
   get src() { return this.getAttribute("src") ?? ""; }
   set src(value) { this.setAttribute("src", value); }
+  get type() { return this.localName === "input" ? this.getAttribute("type") || "text" : this.getAttribute("type") ?? undefined; }
+  set type(value) { this.setAttribute("type", value); }
   get open() { return this.hasAttribute("open"); }
   set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get firstChild() { return this.childNodes[0] || null; }
@@ -85,6 +87,10 @@ class Node {
     if (this.nodeType === 3) { this.data = String(value); return; }
     this.replaceChildren();
     if (String(value)) this.appendChild(Object.assign(new Node(this.ownerDocument, "#text"), { data: String(value) }));
+  }
+  get innerHTML() {
+    const safe = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    return this.childNodes.map((node) => (node.nodeType === 3 ? safe(node.data) : `<${node.localName}${[...node.attributes].map(([k, v]) => ` ${k}="${safe(v)}"`).join("")}>${VOID_TAGS.has(node.localName) ? "" : `${node.innerHTML}</${node.localName}>`}`)).join("");
   }
   set innerHTML(html) {
     this.replaceChildren();
@@ -142,6 +148,7 @@ class Node {
       event.currentTarget = node;
       (node.listeners.get(type) || []).forEach((listener) => listener.call(node, event));
     }
+    if (type === "click" && !stopped) this.ownerDocument.dispatch(type, event);
     return event;
   }
   dispatchEvent(event) { return this.dispatch(event.type, event); }
@@ -150,6 +157,7 @@ class Node {
   blur() { if (this.ownerDocument.activeElement === this) { this.ownerDocument.activeElement = this.ownerDocument.body; this.dispatch("blur"); } }
   remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
+  select() { this.focus(); }
   setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   scrollIntoView() {}
@@ -181,7 +189,7 @@ class Document {
   }
   removeEventListener(type, listener) { this.listeners.set(type, (this.listeners.get(type) || []).filter((one) => one !== listener)); }
   dispatch(type, init = {}) {
-    const event = Object.assign({ type, target: this }, init);
+    const event = init.type ? init : Object.assign({ type, target: this }, init);
     (this.listeners.get(type) || []).forEach((listener) => listener.call(this, event));
     return event;
   }
@@ -213,6 +221,7 @@ function parseInto(doc, parent, html) {
     }
     const element = new Node(doc, tag);
     parseAttributes(element, match[3]);
+    if (tag === "input") element.value = element.getAttribute("value") ?? "";
     top.appendChild(element);
     if (RAW_TAGS.has(tag)) {
       const close = html.toLowerCase().indexOf(`</${tag}`, pattern.lastIndex);
@@ -554,6 +563,21 @@ class Clock {
   }
 }
 
+// The page's own entries only: back() at the first one stays put. moved() is told after back() and forward().
+function pageHistory(url, location, moved) {
+  const entries = [{ state: null, hash: location.hash }];
+  let at = 0;
+  const go = (step) => { if (!entries[at + step]) return; at += step; location.hash = entries[at].hash; moved(); };
+  return {
+    get state() { return entries[at].state; },
+    get length() { return entries.length; },
+    replaceState(state, title, next) { entries[at] = { state, hash: new URL(next, url).hash }; location.hash = entries[at].hash; },
+    pushState(state, title, next) { at += 1; entries.splice(at, entries.length, { state, hash: new URL(next, url).hash }); location.hash = entries[at].hash; },
+    back() { go(-1); },
+    forward() { go(1); },
+  };
+}
+
 function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
 
 // answer may return a body (200), a promise of one, or { status, body } for an error.
@@ -570,7 +594,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     document: doc, location, console, URL, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
     sessionStorage: storage({}),
-    history: { replaceState(state, title, next) { location.hash = new URL(next, url).hash; } },
+    history: pageHistory(url, location, () => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate" }))),
     FDE_RUN_URL: SERVICE,
     addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
     matchMedia: (query) => ({ matches: mediaMatches(query, { width, colorScheme, reducedMotion: false }), addEventListener() {} }),

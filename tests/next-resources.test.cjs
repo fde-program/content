@@ -179,7 +179,7 @@ test("the curriculum page, the resource pages, News and the top bar link only to
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
   const own = ["index.html", "news.html", "news-story.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
     "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
-    "delivery-track.html", "estimating-delivery.html"];
+    "delivery.html"];
   const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
   for (const f of own) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", f)), f);
@@ -189,7 +189,7 @@ test("the curriculum page, the resource pages, News and the top bar link only to
   const nav = read("topnav.js");
   assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
   for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
-    "estimating-delivery.html", "delivery-track.html", "certifications.html", "alt-research.html"]) {
+    "delivery.html", "certifications.html", "alt-research.html"]) {
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
@@ -201,7 +201,7 @@ test("News has no placeholder Read link or its note", () => {
 });
 
 test("every resource page in next/ shows the signed-in badge (learner.js after shell.js)", () => {
-  for (const f of ["news.html", "news-story.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery-track.html", "estimating-delivery.html"]) {
+  for (const f of ["news.html", "news-story.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery.html"]) {
     assert.match(read(f), /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, f);
     assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
   }
@@ -209,7 +209,7 @@ test("every resource page in next/ shows the signed-in badge (learner.js after s
 
 test("reading pages hold up on phones: every table scrolls in a frame, tabs stack, bars and pager follow the D shapes", () => {
   const css = read("reading.css");
-  for (const f of ["alt-research-example.html", "atlas.html", "certifications.html", "delivery-track.html", "estimating-delivery.html"]) {
+  for (const f of ["alt-research-example.html", "atlas.html", "certifications.html", "delivery.html"]) {
     const html = read(f);
     const tables = html.match(/<table[\s\S]*?<\/table>/g) || [];
     for (const t of tables) {
@@ -262,18 +262,18 @@ test("the lead page's Requirements tab fills wide screens and stacks its dates o
   assert.match(css, /\.cl-rule-src \{ white-space: normal; \}/, "rule sources wrap on phones");
 });
 
-test("no page in next/ is cut short: Delivery track carries the full week and the Week 8 to 10 estimating layers", () => {
+test("no page in next/ is cut short: Delivery carries the full week and the Week 8 to 10 estimating layers", () => {
   for (const f of fs.readdirSync(path.join(__dirname, "..", "next")).filter((n) => n.endsWith(".html"))) {
     assert.doesNotMatch(read(f), /Cut short in this draft|rd-cut/, f + " has no cut-short placeholder");
   }
-  const html = read("delivery-track.html");
+  const html = read("delivery.html");
   for (const w of ["8", "9", "10"]) assert.match(html, new RegExp('<div class="rx-layer" data-from="' + w + '">'), "Week " + w + " layer is on the page");
   assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due at noon\. Codex reviews it then, and your fixes are due by about 2 PM\./, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
   assert.doesNotMatch(html, /personas\//, "no trainer-only paths on a learner page");
 });
 
-test("reading pages: worked examples open stacked in place (no carousel), tags read as one line, Delivery track has no eyebrow labels", () => {
-  const css = read("reading.css"), js = read("reading.js"), html = read("delivery-track.html");
+test("reading pages: worked examples open stacked in place (no carousel), tags read as one line, Delivery has no eyebrow labels", () => {
+  const css = read("reading.css"), js = read("reading.js"), html = read("delivery.html");
   assert.doesNotMatch(js, /initCarousel|rd-eg-head/, "no carousel code");
   assert.doesNotMatch(css, /scroll-snap-type: x mandatory/, "examples don't scroll sideways");
   assert.match(css, /\.rd-eg-track \{ display: grid;/);
