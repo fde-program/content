@@ -10,6 +10,7 @@
     x: '<path d="M6.5 6.5l11 11M17.5 6.500l-11 11"/>',
     miss: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.2"/>',
     bad: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+    fix: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.3"/>',
     due: '<path d="M6 21V4h12l-3 4.5 3 4.500H6"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4"/>'
   };
@@ -483,5 +484,5 @@
     $(fresh ? "#dk-num" : "#dk-s-h").focus();
   }
 
-  root.FDETrainerCohort = { open: open, unconfirmed: unconfirmed };
+  root.FDETrainerCohort = { open: open, unconfirmed: unconfirmed, called: called, ic: ic };
 })(typeof window !== "undefined" ? window : globalThis);

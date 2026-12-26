@@ -36,11 +36,6 @@ body[data-page="trainer"] {
 
 .tr-pill { display:inline-block; font-size:11px; font-weight:700; border-radius:var(--r-ctl); padding:2px 9px; }
 .tr-pill.role { background:var(--info-soft); color:var(--info); }
-.tr-reset { font:inherit; font-size:13px; cursor:pointer; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent); border-radius:var(--r-ctl); padding:5px 11px; margin-right:6px; }
-.tr-reset:hover { filter:brightness(.97); }
-.tr-revoke { font:inherit; font-size:13px; cursor:pointer; border:1px solid var(--bad-line); background:var(--bad-soft); color:var(--bad-ink); border-radius:var(--r-ctl); padding:5px 11px; }
-.tr-revoke:hover { background:var(--bad-soft); }
-.tr-revoke[disabled] { opacity:.4; cursor:not-allowed; }
 .tr-tabpanel[hidden] { display:none; }
 .tr-sub { font-size:13.5px; color:var(--ink-soft); margin:-4px 0 12px; }
 
@@ -66,7 +61,7 @@ body[data-page="trainer"] { --maxw: 120rem; }
 .dk-tools .tr-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* controls (d/trainer.css) */
-body[data-page="trainer"] select, body[data-page="trainer"] input[type="text"], body[data-page="trainer"] input[type="date"], body[data-page="trainer"] input:not([type]), body[data-page="trainer"] textarea {
+body[data-page="trainer"] select, body[data-page="trainer"] input[type="text"], body[data-page="trainer"] input[type="email"], body[data-page="trainer"] input[type="date"], body[data-page="trainer"] input:not([type]), body[data-page="trainer"] textarea {
   font: inherit; font-size: var(--t-small); color: var(--text); background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl); min-height: 44px; padding: 0 12px; }
 body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: vertical; width: 100%; }
 .tr-field { display: grid; gap: 6px; }
@@ -232,8 +227,6 @@ li.dk-nd-r { cursor: default; }
 .tr-err { color: var(--fault); font-size: var(--t-small); }
 .tr-pill { font-size: var(--t-label); font-weight: 600; padding: 2px 8px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text-muted); }
 .tr-pill.role { background: var(--surface-2); color: var(--text); }
-.tr-reset { font: inherit; font-size: var(--t-label); min-height: 44px; border: 1px solid var(--control-line); background: transparent; color: var(--text); border-radius: var(--r-pill); padding: 0 12px; }
-.tr-revoke { font: inherit; font-size: var(--t-label); min-height: 44px; border: 1px solid color-mix(in srgb, var(--fault) 55%, transparent); background: transparent; color: var(--fault); border-radius: var(--r-pill); padding: 0 12px; }
 
 /* dialogs (d/trainer.css .dlg) */
 .dk-dlg { border: 0; border-radius: var(--r-card); background: var(--bg); color: var(--text); box-shadow: var(--shadow-sheet); }
@@ -304,22 +297,15 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }                         /* [323] */
 
 /* Roster tools and table [84-96] */
-.rtools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 /* Filter section and logins buttons (roster-cleanup draft 4, canvas Main.dc.html:18-20, 40-43) */
-.rtools-r { display: flex; flex-wrap: wrap; gap: 8px; }
 .filt { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 0 14px; }
-.rtools .filt { padding: 0; }
 .filt .fl { min-width: 150px; }
 .filt-n { margin-left: auto; font-size: var(--t-small); color: var(--text-muted); align-self: center; font-variant-numeric: tabular-nums; }
 .chk { display: inline-flex; gap: 8px; align-items: center; font-size: var(--t-small); min-height: 44px; }
-.addco { display: flex; gap: 8px; align-items: end; }
-.addco .fl { flex: 1; }
-.addco .btn { min-width: 44px; }
 .lg-dlg { width: min(560px, calc(100vw - 32px)); }
 .lg-dlg .dk-dlg-top { margin-bottom: 12px; }
 .lg-dlg .dlg-acts { margin-top: 16px; }
-.lg-dlg h3.mt { margin-top: 20px; }
 .card .tbl-wrap, .dk-dlg .tbl-wrap { margin-bottom: 12px; border-radius: 0; background: none; }
 .tbl-wrap { position: relative; overflow-x: auto; border-radius: var(--r-panel); background: var(--surface-1); margin-bottom: 16px; }
 .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
@@ -348,8 +334,10 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 #bk-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 #bk-step code { font-family: var(--font-mono); background: var(--surface-2); padding: 2px 6px; border-radius: 6px; }
 .hold { position: relative; overflow: hidden; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--fault); background: transparent; color: var(--fault); font-weight: 650; font-size: var(--t-small); touch-action: none; user-select: none; }
-/* Nothing draws .tr-hold now. It stays until the shared pill list in tools/design-tokens.cjs drops it (AC-SHAPE-1). */
+/* Nothing draws these now. They stay until the shared pill list in tools/design-tokens.cjs drops them (AC-SHAPE-1). */
 .tr-hold { border-radius: var(--r-pill); }
+.tr-reset { border-radius: var(--r-pill); }
+.tr-revoke { border-radius: var(--r-pill); }
 .hold:disabled { border-color: var(--hairline); color: var(--text-muted); cursor: not-allowed; }
 .hold .fill { position: absolute; inset: 0; background: color-mix(in srgb, var(--fault) 22%, transparent); transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out); pointer-events: none; }
 .hold.holding .fill { transform: scaleX(1); transition: transform 10s linear; }
@@ -593,8 +581,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tries li:first-child { border-top: 0; padding-top: 0; }
 .tries-n { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
-.du .muted, .du .dk-muted, #cloud-count, .du-pick { font-size: var(--t-small); }
-#cloud-count { margin: 0 0 12px; }
+.du .muted, .du .dk-muted, .du-pick { font-size: var(--t-small); }
 /* Notes inside a card are one size, with room before the list or button that follows. */
 .card > .muted, .card > .hint { margin: 0 0 12px; font-size: var(--t-small); }
 .card [data-alert-who], .ld-blk > p + .lst, .ld-blk > p + .btn { margin-bottom: 12px; }

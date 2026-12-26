@@ -51,7 +51,7 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
   assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone; the mockup has none');
-  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-alert-test.js']) {
+  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
     assert.ok(page.includes('src="' + s + '"'), s);
   }
 });
@@ -205,34 +205,36 @@ test('AC-TDESK-12: Roster is the mockup roster: a .filt section, then a .tbl-wra
   assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
 });
 
-// AC-TDESK-13, updated Dec 9 (roster-cleanup draft 4): a filter section and four buttons; Add a login, Invite by email,
-// Revoked and Edit cohorts open as pop-ups (native dialogs), then the logins table with Access.
-test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, then the table with Access', () => {
+// AC-TDESK-13, updated Dec 26 (Logins, Add a login and Bulk invite, approved Dec 23): search and role, two buttons, then
+// the table beside a column with the other two. Each button opens a pop-up (native dialog). next-desk-logins runs them.
+test('AC-TDESK-13: Logins is a search, four buttons that open pop-ups, and the table with Access', () => {
   const at = page.indexOf('// ----- Logins panel');
   const logins = page.slice(at, page.indexOf('// ----- Admin panel'));
-  assert.match(logins, /'<div class="filt" role="search" aria-label="Filter logins">' \+/);
-  assert.match(logins, /<label class="fl">Role<select id="lgf-role">/);
-  assert.match(logins, /<label class="fl">Last active<select id="lgf-act">/);
-  assert.match(logins, /<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden<\/label>/);
-  const buttons = [...logins.matchAll(/data-lg-open="([\w-]+)"( hidden)?>([^<]+)</g)].map((m) => [m[1], m[3]]);
-  assert.deepEqual(buttons, [['lg-add', 'Add a login'], ['lg-invite', 'Invite by email'], ['lg-revoked', 'Revoked'], ['lg-cohorts', 'Edit cohorts']]);
-  assert.match(logins, /class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" hidden>/, 'Invite by email hides while email sign-in is off');
+  assert.match(logins, /'<div class="lg-find" role="search" aria-label="Find a login">' \+/);
+  assert.match(logins, /<input id="lg-q" type="text" aria-label="Find a name"/);
+  assert.match(logins, /<select id="lgf-role" aria-label="Role"><option value="all">Any role<\/option>/);
+  assert.match(logins, /<p class="lg-n" id="lg-count" role="status"><\/p>/, 'how many match is announced');
+  assert.match(logins, /<button type="button" class="linkish" id="lg-hid-b" aria-pressed="false">/, 'the hidden count is the way to see them');
+  assert.doesNotMatch(logins, /lgf-act|lgf-hid|60 days/, 'the last-active filter and the Show hidden tick are gone');
+  const buttons = [...logins.matchAll(/data-lg-open="([\w-]+)" aria-haspopup="dialog"( hidden)?>([^<]+)</g)].map((m) => [m[1], m[3]]);
+  assert.deepEqual(buttons, [['lg-add', 'Add a login'], ['lg-invite', 'Bulk invite'], ['lg-cohorts', 'Edit cohorts'], ['lg-revoked', 'Show revoked']]);
+  assert.match(logins, /class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" aria-haspopup="dialog" hidden>/, 'Bulk invite hides while email sign-in is off');
   for (const id of ['lg-add', 'lg-invite', 'lg-revoked', 'lg-cohorts']) {
     assert.match(logins, new RegExp('<dialog class="dk-dlg lg-dlg" id="' + id + '" aria-labelledby="' + id + '-h">'), id);
   }
-  assert.ok(logins.indexOf('id="list-tbl"') < logins.indexOf('<dialog'), 'the table sits right under the buttons; the cards live in pop-ups');
-  // The old cards' fields keep their ids inside the pop-ups.
-  assert.match(logins, /'<label class="fl">Name<input id="f-name"/);
-  assert.match(logins, /id="f-go" type="button">Create code<\/button>/);
+  assert.match(logins, /<dialog class="dk-dlg lg-dlg" id="lg-email" aria-labelledby="lg-email-h" aria-describedby="em-who">/, 'Add an email, from a row');
+  assert.ok(logins.indexOf('id="list-tbl"') < logins.indexOf('<dialog'), 'the table sits right under the buttons; the forms live in pop-ups');
+  assert.match(logins, /<label for="f-name">First name<\/label><input id="f-name"/);
+  assert.match(logins, /<label for="f-last">Last name <span>if they have one<\/span><\/label><input id="f-last"/);
+  assert.match(logins, /<button type="submit" class="btn go" id="f-go">Create code<\/button>/);
+  assert.equal((logins.match(/type="submit"/g) || []).length, 3, 'one button per form answers Enter: add, check the list, add an email');
   assert.match(logins, /<p id="rv-msg" class="muted">Nothing revoked\.<\/p><ul class="lst" id="rv-list"><\/ul>/);
   assert.match(logins, /<ul class="ce-list" id="c-list">/);
   assert.match(logins, /<div class="dlg-acts" data-owner-only hidden><button type="button" class="btn go" id="c-new">New cohort<\/button>/);
-  assert.match(logins, /'<div id="ei-card" hidden>' \+/);
-  assert.match(logins, /<h3 class="sub-h mt">Invites not used yet<\/h3>/);
-  assert.match(logins, /<table class="rt" id="ei-tbl"/);
-  // Owner-only "+" beside the cohort selects on Add a login and Invite by email.
-  assert.match(logins, /data-owner-only hidden data-newco="f" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
-  assert.match(logins, /data-owner-only hidden data-newco="ei" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
+  assert.match(logins, /<section class="ei-col" aria-labelledby="iv-h" hidden><h2 id="iv-h" tabindex="-1">Invites waiting<\/h2><div id="iv-list"><\/div>/, 'Invites waiting hides while email sign-in is off');
+  // Owner-only New cohort beside the cohort selects on Add a login and Bulk invite.
+  assert.match(logins, /data-owner-only hidden data-newco="f" aria-haspopup="dialog">New cohort<\/button>/);
+  assert.match(logins, /data-owner-only hidden data-newco="ei" aria-haspopup="dialog">New cohort<\/button>/);
   assert.match(page, /setupOver\(b\.closest\("dialog"\), null, \(added, saved, unsure\) => \{\s+if \(added\) sel\.value = added;\s+\(added \? sel : b\)\.focus\(\);\s+document\.getElementById\(k \+ "-err"\)\.textContent = unsure;\s+\}\);/);
   // Table: Name, Role, Email (only while email sign-in is on), Last active, Access; it follows the header's cohort.
   assert.match(logins, /<th scope="col">Name<\/th><th scope="col">Role<\/th><th scope="col" class="ei-col" hidden>Email<\/th><th scope="col">Last active<\/th><th scope="col"><span class="vh">Actions<\/span><\/th>/);

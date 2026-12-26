@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="trainer-cohort.css">
 <link rel="stylesheet" href="trainer.css">
 <link rel="stylesheet" href="trainer-facts.css">
+<link rel="stylesheet" href="trainer-logins.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -74,6 +75,7 @@
 <script src="../assets/js/trainer-desk.js"></script>
 <script src="../assets/js/trainer-day-use.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
+<script src="../assets/js/trainer-logins.js"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
    overlay if logged out); this script then checks the resolved role. Only a
@@ -93,7 +95,7 @@
   let ADDED = [];        // cohorts added on this page, kept until the list has them and their dates
   // Roster filter section (roster-cleanup draft 4): pace, last active, AI interview, client work, show hidden.
   let OV_FILTER = { pace: "all", act: "any", iv: "any", work: "any", hid: false };
-  let LG_FILTER = { role: "all", act: "any", hid: false };
+  const LG_FILTER = { q: "", role: "all", hid: false }; // hid: only the hidden people
   // Hidden learners (GET /trainer/hidden, backend draft PR 96). Hiding only takes them off the desk's lists;
   // their logins, progress and records stay. HIDE_OK stays false until the backend answers, so no Hide button shows early.
   let HIDDEN = new Set();
@@ -106,6 +108,11 @@
   let OV_SEQ = 0;        // drops an older answer when the cohort changes mid-load
   let YOU = { id: "", owner: false, cohorts: [] }; // from /auth/list: owners manage trainers + cohorts
   let LOGINS = [];       // logins this trainer may manage (each has a stable .id)
+  let REVOKED = [];
+  let LG_LOAD = "loading"; // the logins read: loading, ready or error
+  let LG_WHY = "";
+  let LG_SEQ = 0, LG_LAST = null; // an older read's answer is dropped for the newest one's
+  let LG_RETRY = false;    // Try again was pressed, so the error stays up until the answers are in
 
   // Build <option>s for a cohort <select>. opts: {all} adds "All cohorts" (value
   // __all), {uat} adds a UAT option, {none} adds an empty "none (UAT)" option.
@@ -135,7 +142,9 @@
     none: '<path d="M7 12h10"/>'
   };
   function mark(k) { return '<svg class="dk-mk" data-m="' + k + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + MARKS[k] + '</svg>'; }
+  const X_BUTTON = '<button type="button" class="icon-btn" data-lg-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>';
   function waitRows() { return ('<tr>' + '<td><span class="bone" data-n="s"></span></td>'.repeat(7) + '</tr>').repeat(8); }
+  function waitLogins() { return ('<tr aria-hidden="true"><th scope="row"><span class="bone" data-n="l"></span></th>' + '<td><span class="bone"></span></td><td class="ei-col" hidden><span class="bone" data-n="l"></span></td><td><span class="bone"></span></td><td></td></tr>').repeat(10); }
 
   function renderApp() {
     app.innerHTML =
@@ -201,68 +210,79 @@
         '</div>' +
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
-          // Logins cleanup (roster-cleanup draft 4, Dec 9: "it should just be a table ... new code, email for sign in, new cohort"):
-          // a filter section and four buttons; Add a login, Invite by email, Revoked and Edit cohorts open as pop-ups.
-          // The table follows the bar's cohort; trainer logins always show.
-          '<div class="rtools">' +
-          '<div class="filt" role="search" aria-label="Filter logins">' +
-            '<label class="fl">Role<select id="lgf-role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC, view only</option><option value="trainer">Trainer</option></select></label>' +
-            '<label class="fl">Last active<select id="lgf-act"><option value="any">Any time</option><option value="quiet">Not in the last 60 days</option></select></label>' +
-            '<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden</label>' +
-            '<span class="filt-n" id="lg-count" role="status"></span>' +
+          // Approved Dec 23 (Logins, Add a login and Bulk invite): search and role on the left, the two ways to add on the
+          // right, then the table beside a column of what goes with it. Every form opens as a pop-up; assets/js/trainer-logins.js
+          // runs them. The table follows the bar's cohort; trainer logins always show.
+          '<div class="lg-top">' +
+            '<div class="lg-find" role="search" aria-label="Find a login">' +
+              '<input id="lg-q" type="text" aria-label="Find a name" placeholder="Find a name" autocomplete="off" spellcheck="false">' +
+              '<select id="lgf-role" aria-label="Role"><option value="all">Any role</option><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC, view only</option><option value="trainer">Trainer</option></select>' +
+              '<button type="button" class="btn btn-quiet btn-sm" id="lg-clear" hidden>Clear</button>' +
+              '<p class="lg-n" id="lg-count" role="status"></p>' +
+            '</div>' +
+            '<div class="lg-acts">' +
+              '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-add" aria-haspopup="dialog">Add a login</button>' +
+              '<button type="button" class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" aria-haspopup="dialog" hidden>Bulk invite</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="rtools-r">' +
-            '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-add">Add a login</button>' +
-            '<button type="button" class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" hidden>Invite by email</button>' +
-            '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-revoked">Revoked</button>' +
-            '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-cohorts">Edit cohorts</button>' +
+          '<p class="lg-said" id="lg-said" role="status"></p>' +
+          '<div id="lg-fail"></div>' +
+          '<div class="lg-cols">' +
+          '<div class="tbl-wrap">' + '<table class="rt lg-tbl" id="list-tbl"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col" class="ei-col" hidden>Email</th><th scope="col">Last active</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="list-body">' + waitLogins() + '</tbody></table>' +
+            '<p id="list-msg" class="empty" hidden></p>' + '</div>' +
+          '<div class="card lg-side">' +
+            '<section aria-labelledby="lg-co-h"><h2 id="lg-co-h">Cohorts</h2><dl id="lg-cos"></dl><button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-cohorts" aria-haspopup="dialog">Edit cohorts</button></section>' +
+            '<section aria-labelledby="lg-cl-h"><h2 id="lg-cl-h">Clouds picked</h2><dl id="cloud-count"></dl></section>' +
+            '<section class="ei-col" aria-labelledby="iv-h" hidden><h2 id="iv-h" tabindex="-1">Invites waiting</h2><div id="iv-list"></div><p class="lg-said" id="iv-said" role="status"></p></section>' +
+            '<section aria-labelledby="lg-hr-h"><h2 id="lg-hr-h">Hidden and revoked</h2><div class="lg-hid" id="lg-hid" hidden><span>Hidden from the desk</span><button type="button" class="linkish" id="lg-hid-b" aria-pressed="false"></button></div><button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-revoked" aria-haspopup="dialog">Show revoked</button></section>' +
           '</div>' +
           '</div>' +
-          '<p id="list-msg" class="muted">Loading…</p>' +
-          '<p class="muted" id="cloud-count" role="status" hidden></p>' +
-          '<div class="tbl-wrap">' + '<table class="rt" id="list-tbl" style="display:none"><thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col" class="ei-col" hidden>Email</th><th scope="col">Last active</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="list-body"></tbody></table>' + '</div>' +
           '<dialog class="dk-dlg lg-dlg" id="lg-add" aria-labelledby="lg-add-h"><div class="dk-dlg-in">' +
-            '<div class="dk-dlg-top"><h2 id="lg-add-h">Add a login</h2></div>' +
-              '<div class="form">' +
-                '<label class="fl">Name<input id="f-name" type="text" autocomplete="off" spellcheck="false"></label>' +
-                '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="qc">QC auditor (view only, not counted as a learner)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
-                '<div class="addco"><label class="fl">Cohort<select id="f-cohort"></select></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="f" aria-haspopup="dialog" aria-label="Add a new cohort">+</button></div>' +
-                '<button class="btn btn-quiet" id="f-go" type="button">Create code</button>' +
+            '<div class="dk-dlg-top"><h2 id="lg-add-h" tabindex="-1">Add a login</h2>' + X_BUTTON + '</div>' +
+            '<form id="f-form" novalidate>' +
+              '<div class="lg-f" data-lock>' +
+                '<div class="lg-two"><div><label for="f-name">First name</label><input id="f-name" type="text" autocomplete="off" spellcheck="false"></div>' +
+                  '<div><label for="f-last">Last name <span>if they have one</span></label><input id="f-last" type="text" autocomplete="off" spellcheck="false"></div></div>' +
+                '<p class="note" id="f-note" role="status"></p>' +
+                '<div id="f-email-f" hidden><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="off" spellcheck="false" aria-describedby="f-email-h"><p class="dk-cf-h" id="f-email-h">They get a link that signs them in. It works once, for 48 hours.</p></div>' +
+                '<div><label for="f-role">Role</label><select id="f-role" aria-describedby="f-role-h"><option value="learner">Learner</option><option value="practice">Practice</option><option value="qc">QC auditor</option><option value="trainer" data-owner-only hidden>Trainer</option></select><p class="dk-cf-h" id="f-role-h"></p></div>' +
+                '<div class="addco"><div><label for="f-cohort">Cohort</label><select id="f-cohort"></select></div>' +
+                  '<button type="button" class="btn btn-quiet" data-owner-only hidden data-newco="f" aria-haspopup="dialog">New cohort</button></div>' +
               '</div>' +
               '<p class="tr-err" id="f-err" role="status" aria-live="polite"></p>' +
-              '<div class="code-out" id="f-result" style="display:none">' +
-                '<p>New access code for <b id="r-name"></b> (<span id="r-role"></span>): <b class="dk-code" id="r-code"></b></p>' +
-                '<p class="muted">Share it with them now. It can’t be shown again.</p>' +
-                '<button class="btn btn-outline btn-sm" id="r-copy" type="button">Copy</button>' +
-              '</div>' +
-            '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Close</button></div>' +
+              '<div class="lg-go"><button type="button" class="btn btn-quiet" id="f-code" hidden>Give me a code instead</button><button type="button" class="btn btn-quiet" id="f-again" hidden></button><button type="submit" class="btn go" id="f-go">Create code</button></div>' +
+            '</form>' +
+            '<div id="f-done" hidden></div>' +
           '</div></dialog>' +
           '<dialog class="dk-dlg lg-dlg" id="lg-invite" aria-labelledby="lg-invite-h"><div class="dk-dlg-in">' +
-            '<div class="dk-dlg-top"><h2 id="lg-invite-h">Invite by email</h2></div>' +
-            '<div id="ei-card" hidden>' +
-              '<div class="form">' +
-                '<label class="fl" for="ei-list">Learners, one per line as Name, email<textarea id="ei-list" rows="4" spellcheck="false" placeholder="Ada Lovelace, ada@example.com"></textarea></label>' +
-                '<div class="addco"><label class="fl" for="ei-cohort">Cohort for new logins<select id="ei-cohort"></select></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="ei" aria-haspopup="dialog" aria-label="Add a new cohort">+</button></div>' +
-                '<button class="btn btn-primary" id="ei-go" type="button">Send invites</button>' +
+            '<div class="dk-dlg-top"><h2 id="lg-invite-h" tabindex="-1">Bulk invite</h2>' + X_BUTTON + '</div>' +
+            '<form id="ei-form" novalidate>' +
+              '<div class="lg-f" data-lock>' +
+                '<div><label for="ei-list">One person per line: first name, last name, comma, email</label><textarea id="ei-list" rows="7" spellcheck="false" autocomplete="off" placeholder="Avery Example, avery@example.com"></textarea></div>' +
+                '<div class="addco"><div><label for="ei-cohort">Cohort</label><select id="ei-cohort"></select></div>' +
+                  '<button type="button" class="btn btn-quiet" data-owner-only hidden data-newco="ei" aria-haspopup="dialog">New cohort</button></div>' +
               '</div>' +
               '<p class="tr-err" id="ei-err" role="status" aria-live="polite"></p>' +
-              '<ul id="ei-results" class="lst" aria-live="polite"></ul>' +
-              '<p class="note" style="margin-top:12px">Each invite is a sign-in link that works once, within 48 hours; after that they sign in with just their email. Whoever opens the link is signed in as that learner, so you confirm each address before it sends. If a link fails or expires, use Resend.</p>' +
-              '<h3 class="sub-h mt">Invites not used yet</h3>' +
-              '<p id="ei-msg" class="muted">Loading…</p>' +
-              '<div class="tbl-wrap">' + '<table class="rt" id="ei-tbl" style="display:none"><thead><tr><th scope="col">Name</th><th scope="col">Sent</th><th scope="col">State</th><th scope="col"><span class="vh">Actions</span></th></tr></thead><tbody id="ei-body"></tbody></table>' + '</div>' +
-            '</div>' +
-            '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
+              '<div class="lg-go"><p class="dk-cf-h">Everyone here joins as a learner. Nothing sends yet: you check the list first.</p><button type="submit" class="btn go" id="ei-go">Check the list</button></div>' +
+            '</form>' +
+            '<div id="ei-check" hidden></div><div id="ei-done" hidden></div>' +
+          '</div></dialog>' +
+          '<dialog class="dk-dlg lg-dlg" id="lg-email" aria-labelledby="lg-email-h" aria-describedby="em-who"><div class="dk-dlg-in">' +
+            '<div class="dk-dlg-top"><h2 id="lg-email-h" tabindex="-1">Add an email</h2>' + X_BUTTON + '</div>' +
+            '<form id="em-form" novalidate>' +
+              '<div class="lg-f" data-lock><p id="em-who"></p><div><label for="em-email">Email</label><input id="em-email" type="email" autocomplete="off" spellcheck="false"></div></div>' +
+              '<p class="tr-err" id="em-err" role="status" aria-live="polite"></p>' +
+              '<div class="lg-go"><button type="button" class="btn btn-quiet" id="em-again" hidden>Add it again anyway</button><button type="submit" class="btn go" id="em-go">Add email</button></div>' +
+            '</form>' +
           '</div></dialog>' +
           '<dialog class="dk-dlg lg-dlg" id="lg-revoked" aria-labelledby="lg-revoked-h"><div class="dk-dlg-in">' +
-            '<div class="dk-dlg-top"><h2 id="lg-revoked-h">Revoked</h2></div>' +
+            '<div class="dk-dlg-top"><h2 id="lg-revoked-h" tabindex="-1">Revoked</h2>' + X_BUTTON + '</div>' +
               '<p id="rv-msg" class="muted">Nothing revoked.</p><ul class="lst" id="rv-list"></ul>' +
-            '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
+              '<p class="lg-said" id="rv-said" role="status"></p>' +
+            '<div class="lg-go"><button type="button" class="btn btn-quiet" id="rv-retry" hidden>Try again</button><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
           '</div></dialog>' +
           '<dialog class="dk-dlg lg-dlg" id="lg-cohorts" aria-labelledby="lg-cohorts-h"><div class="dk-dlg-in">' +
-            '<div class="dk-dlg-top"><h2 id="lg-cohorts-h">Edit cohorts</h2><button type="button" class="icon-btn" data-lg-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' +
+            '<div class="dk-dlg-top"><h2 id="lg-cohorts-h">Edit cohorts</h2>' + X_BUTTON + '</div>' +
               '<ul class="ce-list" id="c-list"><li><p>Loading…</p></li></ul>' +
               '<p class="ce-note">You see learners in your own cohorts only. Anyone without a cohort is a test login.<span data-owner-only hidden> Removing a cohort turns its learners into test logins and keeps their work.</span></p>' +
               '<p class="ce-msg" id="c-msg" role="status"></p>' +
@@ -311,15 +331,21 @@
     // movement, and selection synchronized with the visible panel.
     window.FDETrainerUI.bindTabs(app);
     mountDesk();
-    document.getElementById("f-go").addEventListener("click", addLogin);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
     document.getElementById("ovf-hid").addEventListener("change", e => { OV_FILTER.hid = e.currentTarget.checked; renderOverview(); });
     bindFilter();
-    [["lgf-role", "role"], ["lgf-act", "act"]].forEach(([id, k]) =>
-      document.getElementById(id).addEventListener("change", e => { LG_FILTER[k] = e.currentTarget.value; renderLogins(); }));
-    document.getElementById("lgf-hid").addEventListener("change", e => { LG_FILTER.hid = e.currentTarget.checked; renderLogins(); });
+    bindFind();
     bindLoginDialogs();
+    if (window.FDETrainerLogins) {
+      window.FDETrainerLogins.mount({
+        api: deskApi, esc, open: openLg, close: closeLg, said: words => { document.getElementById("lg-said").textContent = words; },
+        reload: loadList, fresh: () => LG_LOAD === "ready", failed: () => LG_LOAD === "error",
+        logins: () => LOGINS, revoked: () => REVOKED, cohorts: () => COHORTS, roleWord,
+        cohort: () => (COHORTS.some(c => c.slug === deskCohort()) ? deskCohort() : "") // the bar's cohort, when one is picked
+      });
+    }
+    renderLogins();
     loadHidden();
     document.getElementById("bk-action").addEventListener("change", resetBulk);
     document.getElementById("bk-cohort").addEventListener("change", resetBulk);
@@ -331,9 +357,13 @@
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
     if (window.FDETrainerEmail) {
-      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, reload: loadList, you: () => YOU }).then(on => {
+      window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, you: () => YOU }).then(on => {
         document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
-        if (on) loadList();
+        if (window.FDETrainerLogins) window.FDETrainerLogins.mailKnown(on);
+        if (!on) return;
+        const q = document.getElementById("lg-q");
+        q.placeholder = "Find a name or email"; q.setAttribute("aria-label", "Find a name or email");
+        loadList();
       });
     }
   }
@@ -343,6 +373,7 @@
   let OV_LOAD = "loading"; // the roster read: loading, ready or error
   let OV_WHY = "";
   let NO_COHORTS = false;  // the cohorts read failed and there are none to show
+  let CO_READ = false;     // the cohorts read has answered once
   function showTab(name, target) {
     const tab = document.getElementById("tab-" + name);
     if (tab) window.FDETrainerUI.activateTab(app, tab, false);
@@ -393,6 +424,8 @@
       // Access tab of the learner panel (mockup drawLearner, Access)
       you: function () { return YOU; },
       loginOf: function (id) { return LOGINS.find(l => l.id === id) || null; },
+      // The email hint this trainer may remove, or "".
+      emailOf: function (id) { const l = LOGINS.find(x => x.id === id); return l && l.email && emailOn() && window.FDETrainerEmail.mayEmail(l) ? l.email : ""; },
       reloadLogins: loadList,
       // Hide from the desk (roster-cleanup draft 4): never deletes; Unhide brings the learner back as they were.
       hideOk: function () { return HIDE_OK; },
@@ -418,6 +451,7 @@
       }
     } catch (e) { /* keep whatever we had — don't clobber optimistic state on a blip */ }
     NO_COHORTS = !ok && !COHORTS.length;
+    CO_READ = true;
     syncCohortUI();
     return ok;
   }
@@ -437,11 +471,12 @@
     renderCohortList();
     deskUpdate();
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
+    renderLogins();
   }
 
-  function shortDate(iso) {
+  function shortDate(iso, noDay) {
     const p = String(iso || "").split("-");
-    return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
+    return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { ...(noDay ? {} : { weekday: "short" }), month: "short", day: "numeric" }) : "";
   }
   // Learners in a cohort, or null while that isn't known.
   function peopleIn(slug) {
@@ -503,6 +538,7 @@
 
   function ovWaits() {
     OV_LOAD = "loading"; OV_WHY = "";
+    renderLogins();
     if (window.FDETrainerDesk) window.FDETrainerDesk.redraw("loading");
     // Rows already here stay up during a reload.
     if (!OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort())) {
@@ -549,6 +585,7 @@
   function ovFailed(why) {
     OV_LOAD = "error"; OV_WHY = why;
     deskUpdate();
+    renderLogins();
     document.getElementById("ov-part").hidden = !OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort());
     if (!DU_MOUNTED) { const p = document.querySelector("#du-card .muted"); if (p) p.textContent = "This couldn’t be loaded. Reload the page to try again."; }
   }
@@ -743,14 +780,15 @@
       const d = document.getElementById(b.getAttribute("data-lg-open"));
       if (!d) return;
       d._opener = b;
+      if (window.FDETrainerLogins) window.FDETrainerLogins.opening(d.id);
       if (d.id === "lg-cohorts") document.getElementById("c-msg").textContent = "";
       openLg(d);
     }));
     document.querySelectorAll(".lg-dlg").forEach(d => {
-      d.querySelectorAll("[data-lg-close]").forEach(c => c.addEventListener("click", () => closeLg(d)));
+      d.querySelectorAll("[data-lg-close]").forEach(c => c.addEventListener("click", e => { if (!(e.detail > 1) && (!d._may || d._may())) closeLg(d); }));
       d.addEventListener("close", () => { if (d._aside) { d._aside = false; return; } if (d._opener && d._opener.focus) d._opener.focus(); });
     });
-    // Owner-only "+" beside a cohort select: the new cohort comes back picked there.
+    // Owner-only New cohort beside a cohort select: the new cohort comes back picked there.
     document.querySelectorAll("[data-newco]").forEach(b => b.addEventListener("click", () => {
       const k = b.getAttribute("data-newco"), sel = document.getElementById(k + "-cohort");
       setupOver(b.closest("dialog"), null, (added, saved, unsure) => {
@@ -760,38 +798,6 @@
       });
     }));
     document.getElementById("c-new").addEventListener("click", () => setupFromList(null));
-  }
-
-  async function addLogin() {
-    const go = document.getElementById("f-go");
-    const err = document.getElementById("f-err");
-    const result = document.getElementById("f-result");
-    const name = document.getElementById("f-name").value.trim();
-    const role = document.getElementById("f-role").value;
-    const cohort = document.getElementById("f-cohort").value;
-    err.textContent = ""; result.style.display = "none";
-    if (!name) { err.textContent = "Enter a name."; return; }
-    go.disabled = true;
-    try {
-      const r = await fetch(RUN + "/auth/add", { method: "POST", headers: authHeaders(), body: JSON.stringify({ name, role, cohort }) });
-      const data = await r.json();
-      if (r.ok && data && data.ok) {
-        document.getElementById("r-name").textContent = data.name;
-        document.getElementById("r-role").textContent = data.role;
-        document.getElementById("r-code").textContent = data.code;
-        result.style.display = "block";
-        document.getElementById("f-name").value = "";
-        document.getElementById("r-copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(data.code); };
-        loadList();
-      } else if (r.status === 403) {
-        err.textContent = "Your session isn't a valid trainer session. Log out and back in with a trainer code.";
-      } else {
-        err.textContent = "Could not add login (" + (data && data.error ? data.error : r.status) + ").";
-      }
-    } catch (e) {
-      err.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
-    }
-    go.disabled = false;
   }
 
   // Owner-only controls stay hidden unless /auth/list says this session is an owner.
@@ -808,68 +814,154 @@
   let AUDIT_LOADED = false;
 
   function cohortName(slug) { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : "UAT"; }
-  async function loadList() {
-    const msg = document.getElementById("list-msg");
-    const tbl = document.getElementById("list-tbl");
-    const body = document.getElementById("list-body");
+  // True once the list is in.
+  function loadList() {
+    const seq = ++LG_SEQ;
+    LG_LAST = readList().then(got => {
+      if (seq !== LG_SEQ) return LG_LAST;
+      LG_LOAD = got.why ? "error" : "ready"; LG_WHY = got.why || "";
+      if (!got.why) {
+        YOU = got.you || { id: "", owner: false, cohorts: [] };
+        LOGINS = (got.logins || []).filter(l => l.id);
+        REVOKED = got.revoked || [];
+        applyOwnerUI();
+        if (YOU.owner) renderTrainerCohorts();
+      }
+      renderLogins();
+      if (window.FDETrainerLogins) window.FDETrainerLogins.listed();
+      return !got.why;
+    });
+    return LG_LAST;
+  }
+  async function readList() {
     try {
       const r = await fetch(RUN + "/auth/list", { headers: authHeaders() });
       const data = await r.json();
-      if (!(r.ok && data && data.ok)) { msg.textContent = r.status === 403 ? "Your trainer session has expired. Sign in again to manage logins." : "The roster store could not load logins. Nothing was changed; try again."; return; }
-      YOU = data.you || { id: "", owner: false, cohorts: [] };
-      applyOwnerUI();
-      LOGINS = (data.logins || []).filter(l => l.id);
-      renderRevoked(data.revoked || []);
-      if (YOU.owner) renderTrainerCohorts();
-      renderLogins();
-    } catch (e) {
-      msg.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again.";
-    }
+      if (r.ok && data && data.ok) return data;
+      return { why: r.status === 403 ? "Your trainer session has expired. Sign in again to manage logins." : "The service answered with an error. Try again in a moment." };
+    } catch (e) { return { why: "Check your connection and try again." }; }
   }
 
-  // Logins table (roster-cleanup draft 4): Name, Role, Email, Last active, Access. It follows the bar's cohort;
+  function roleWord(l) { const r = String(l.role || ""); return r === "qc" ? "QC" : r.charAt(0).toUpperCase() + r.slice(1); }
+
+  // Search and the role filter. An email is only a hint like a…@example.com here, so text with an @ matches its first letter and domain.
+  function plainText(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function hintMatches(l, q) {
+    const at = q.lastIndexOf("@"), hint = plainText(l.email), hat = hint.lastIndexOf("@");
+    return at >= 0 && hat > 0 && emailOn() && (at === 0 || hint[0] === q[0]) && hint.slice(hat + 1).startsWith(q.slice(at + 1));
+  }
+  function bindFind() {
+    const q = document.getElementById("lg-q"), role = document.getElementById("lgf-role");
+    q.addEventListener("input", () => { LG_FILTER.q = q.value; renderLogins(); });
+    role.addEventListener("change", () => { LG_FILTER.role = role.value; renderLogins(); });
+    document.getElementById("lg-clear").addEventListener("click", () => {
+      Object.assign(LG_FILTER, { q: "", role: "all", hid: false });
+      q.value = ""; role.value = "all"; renderLogins(); q.focus();
+    });
+    document.getElementById("lg-hid-b").addEventListener("click", () => { LG_FILTER.hid = !LG_FILTER.hid; renderLogins(); });
+  }
+
+  // Logins table: Name, Role, Email, Last active, Access. It follows the bar's cohort;
   // trainer logins always show. Last active comes from the roster (/trainer/overview) for learners.
   function renderLogins() {
     const msg = document.getElementById("list-msg");
-    const tbl = document.getElementById("list-tbl");
-    const body = document.getElementById("list-body");
-    const count = document.getElementById("lg-count");
-    if (!msg || !LOGINS.length) { if (msg && YOU.id) { msg.style.display = ""; tbl.style.display = "none"; msg.textContent = "No logins in your cohorts yet."; } return; }
+    if (!msg) return;
+    const tbl = document.getElementById("list-tbl"), body = document.getElementById("list-body");
     const want = deskCohort();
-    const seen = id => { const o = OV_LEARNERS.find(x => x.id === id); return o ? o.lastActive : ""; };
     const inScope = LOGINS.filter(l => l.role === "trainer" || want === "__all" || l.cohort === want);
-    const rows = inScope.filter(l => {
-      if (!LG_FILTER.hid && HIDDEN.has(l.id)) return false;
-      if (LG_FILTER.role !== "all" && l.role !== LG_FILTER.role) return false;
-      if (LG_FILTER.act === "quiet" && (l.role === "trainer" || !quiet(seen(l.id)))) return false;
-      return true;
-    });
-    if (count) count.textContent = "Showing " + rows.length + " of " + inScope.length;
-    if (!rows.length) { msg.style.display = ""; tbl.style.display = "none"; msg.textContent = "No one matches."; return; }
-    body.innerHTML = rows.map(l => {
+    const hidden = inScope.filter(l => HIDDEN.has(l.id));
+    if (!hidden.length) LG_FILTER.hid = false;
+    drawSide(inScope, hidden.length);
+    drawFailed();
+    const F = LG_FILTER, q = plainText(F.q), byHint = q.includes("@");
+    const pool = F.hid ? hidden : inScope.filter(l => !HIDDEN.has(l.id));
+    const rows = pool.filter(l => (F.role === "all" || l.role === F.role) && (!q || plainText(l.name).includes(q) || hintMatches(l, q)));
+    const narrowed = !!q || F.role !== "all" || F.hid;
+    document.getElementById("lg-clear").hidden = !narrowed;
+    if (LG_LOAD === "loading") return; // the waiting rows are up
+    const people = n => n + (n === 1 ? " person" : " people");
+    const count = !narrowed || !pool.length ? "" : (!rows.length ? "No one matches." : q || F.role !== "all" ? rows.length + " of " + people(pool.length) + (F.hid ? " hidden here" : "") + (rows.length === 1 ? " matches." : " match.") : people(rows.length) + " hidden from the desk.") +
+      (byHint && rows.length ? " The desk only has the first letter and the domain of an email, so check the name." : "");
+    const at = document.getElementById("lg-count");
+    if (at.textContent !== count) at.textContent = count;
+    tbl.hidden = !rows.length;
+    msg.hidden = !!rows.length || (LG_LOAD === "error" && !LOGINS.length);
+    msg.textContent = msg.hidden ? "" : pool.length ? "No one matches. Check the spelling, or press Clear to see everyone." : inScope.length ? "Everyone here is hidden from the desk." : LOGINS.length ? "No logins in this cohort yet." : "No logins in your cohorts yet.";
+    tbl.parentNode.hidden = tbl.hidden && msg.hidden;
+    const html = rows.map(l => {
       const isTrainer = l.role === "trainer";
-      // Access opens the learner panel on its Access tab: new code, revoke, move cohort, hide, saved points.
+      // Access opens the learner panel on its Access tab: new code, revoke, remove email, hide, saved points.
       const mayOpen = l.id !== YOU.id && (!isTrainer || YOU.owner);
-      const roleWord = esc(l.role === "qc" ? "QC" : String(l.role || "").charAt(0).toUpperCase() + String(l.role || "").slice(1)) + (l.owner ? ", owner" : "") + (HIDDEN.has(l.id) ? ", hidden" : "");
       const under = isTrainer ? esc((l.cohorts || []).join(", ") || "no cohorts") : (want === "__all" ? esc(cohortName(l.cohort)) : "");
-      const last = isTrainer ? '<span class="muted">—</span>' : esc(lastSeen(seen(l.id)));
-      return '<tr><th scope="row">' + esc(l.name) + (under ? '<span class="rco">' + under + '</span>' : "") + '</th>' +
-        '<td>' + roleWord + '</td>' +
+      return '<tr><th scope="row">' + esc(l.name) + (under ? ' <span class="rco">' + under + '</span>' : "") + '</th>' +
+        '<td>' + esc(roleWord(l)) + (l.owner ? ", owner" : "") + (HIDDEN.has(l.id) ? ", hidden" : "") + '</td>' +
         (emailOn() ? '<td>' + window.FDETrainerEmail.emailCell(l) + '</td>' : '') +
-        '<td>' + last + '</td>' +
-        '<td>' + (mayOpen ? '<button type="button" class="linkish" data-access="' + esc(l.id) + '">Access</button>' : '') + '</td></tr>';
+        '<td data-l="Last active">' + (isTrainer ? '<span class="muted">—</span>' : lastSeen(l.id)) + '</td>' +
+        '<td>' + (mayOpen ? '<button type="button" class="linkish" data-access="' + esc(l.id) + '">Access<span class="vh"> for ' + esc(l.name) + '</span></button>' : '') + '</td></tr>';
     }).join("");
-    cloudCount(inScope);
-    msg.style.display = "none"; tbl.style.display = "table";
+    if (body._was === html) return; // the same rows keep their buttons, and focus with them
+    const on = document.activeElement, had = on && body.contains(on) ? on.getAttribute("data-access") || on.getAttribute("data-email-add") : "";
+    const kind = had && on.hasAttribute("data-access") ? "data-access" : "data-email-add";
+    body.innerHTML = html; body._was = html;
     body.querySelectorAll("[data-access]").forEach(b => b.addEventListener("click", () => {
       const l = LOGINS.find(x => x.id === b.getAttribute("data-access"));
       if (l && window.FDETrainerDesk) window.FDETrainerDesk.openLearner(l.id, b, null, "access", l);
     }));
-    if (emailOn()) window.FDETrainerEmail.bindRows(body, nameOf);
+    if (had) (body.querySelector("[" + kind + '="' + had + '"]') || body.querySelector('[data-access="' + had + '"]') || document.getElementById("lg-q")).focus();
   }
-  function lastSeen(s) {
-    const n = daysSince(s);
-    return n == null ? "No activity yet" : n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+  // Only a roster row says when someone was last here; without one, that is not known.
+  function lastSeen(id) {
+    const o = OV_LEARNERS.find(x => x.id === id);
+    if (!o) return OV_LOAD === "loading" ? '<span class="bone"></span><span class="vh">Loading</span>' : '<span class="muted">' + (OV_LOAD === "error" ? "Couldn’t be loaded" : '—<span class="vh">Not known</span>') + '</span>';
+    if (!o.lastActive) return "Not yet";
+    const n = daysSince(o.lastActive);
+    return n == null ? esc(shortDate(o.lastActive)) : n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
+  }
+
+  // Says which read failed. Try again repeats only those.
+  function drawFailed() {
+    const box = document.getElementById("lg-fail");
+    if (LG_RETRY) return;
+    const what = [
+      LG_LOAD === "error" && "<b>The logins couldn’t be loaded.</b> " + esc(LG_WHY) + (LOGINS.length ? " What you see may be out of date." : ""),
+      NO_COHORTS && "<b>The cohorts couldn’t be loaded.</b>",
+      OV_LOAD === "error" && "<b>Last active and the learner counts couldn’t be loaded.</b>" + (LG_LOAD === "error" ? "" : " " + esc(OV_WHY))
+    ].filter(Boolean).join(" ");
+    if (box._was === what) return;
+    box._was = what;
+    box.innerHTML = what ? '<div class="dk-fail" role="alert"><p>' + what + '</p><button type="button" class="btn">Try again</button></div>' : "";
+    const b = box.querySelector("button");
+    if (b) b.addEventListener("click", () => retryLogins(b));
+  }
+  async function retryLogins(b) {
+    if (LG_RETRY) return;
+    LG_RETRY = true; b.setAttribute("aria-disabled", "true"); b.textContent = "Trying…";
+    const list = LG_LOAD === "error", over = OV_LOAD === "error";
+    if (NO_COHORTS) await loadCohorts();
+    await Promise.all([list && loadList(), over && loadOverview()]);
+    LG_RETRY = false;
+    const box = document.getElementById("lg-fail"), had = document.activeElement === b;
+    box._was = null; drawFailed();
+    if (had) (box.querySelector("button") || document.getElementById("lg-q")).focus();
+  }
+
+  const factRow = (name, value) => "<div><dt>" + esc(name) + "</dt><dd>" + value + "</dd></div>";
+  const WAIT = '<span class="bone"></span><span class="vh">Loading</span>';
+  function drawSide(inScope, hidden) {
+    const today = OV_TODAY || new Date().toLocaleDateString("en-CA"), cos = document.getElementById("lg-cos");
+    const rows = COHORTS.map(c => {
+      const start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "", n = peopleIn(c.slug);
+      return factRow(c.label || c.slug, start > today ? "Starts " + shortDate(start, true) : n == null ? (OV_LOAD === "loading" ? WAIT : OV_LOAD === "error" ? "Not known" : "") : n === 0 ? "No learners yet" : n + (n === 1 ? " learner" : " learners"));
+    });
+    const html = rows.join("") || (CO_READ ? '<div><dt class="muted">' + (NO_COHORTS ? "Couldn’t be loaded." : "No cohorts yet.") + "</dt></div>" : factRow("Loading", WAIT));
+    if (cos._was !== html) { cos.innerHTML = html; cos._was = html; }
+    cloudCount(inScope);
+    const row = document.getElementById("lg-hid"), b = document.getElementById("lg-hid-b");
+    row.hidden = !HIDE_OK || LG_LOAD === "loading" || (LG_LOAD === "error" && !LOGINS.length);
+    b.hidden = !hidden;
+    row.querySelector("span").textContent = hidden ? "Hidden from the desk" : "No one is hidden from the desk.";
+    b.setAttribute("aria-pressed", String(LG_FILTER.hid));
+    b.textContent = !hidden ? "" : LG_FILTER.hid ? "Show everyone" : "Show " + hidden;
   }
 
   // Each learner's cloud, which they pick themselves under "Your cloud" (next/cloud-pick.js); nothing is assigned here.
@@ -885,38 +977,14 @@
     return n;
   }
   function cloudCount(list) {
-    const box = document.getElementById("cloud-count");
-    if (!box) return;
-    const n = cloudCounts(list);
-    if (!(n.aws + n.gcp + n.none)) { box.hidden = true; return; }
-    box.textContent = "Clouds picked: AWS " + n.aws + ", Google Cloud " + n.gcp + ", not picked yet " + n.none + ".";
-    box.hidden = false;
+    const box = document.getElementById("cloud-count"), n = cloudCounts(list), known = LG_LOAD !== "loading" && (LOGINS.length || LG_LOAD === "ready");
+    const html = known ? factRow("AWS", n.aws) + factRow("Google Cloud", n.gcp) + factRow("Not picked yet", n.none) :
+      LG_LOAD === "loading" ? factRow("AWS", WAIT) + factRow("Google Cloud", WAIT) + factRow("Not picked yet", WAIT) : '<div><dt class="muted">Couldn’t be loaded.</dt></div>';
+    if (box._was !== html) { box.innerHTML = html; box._was = html; }
   }
 
   // Email sign-in (assets/js/trainer-email-signin.js); hidden while it's switched off.
   function emailOn() { return !!(window.FDETrainerEmail && window.FDETrainerEmail.isOn()); }
-  function nameOf(id) { const l = LOGINS.find(x => x.id === id); return l ? l.name : "this login"; }
-
-  function renderRevoked(list) {
-    const msg = document.getElementById("rv-msg"), ul = document.getElementById("rv-list");
-    if (!list.length) { msg.style.display = ""; msg.textContent = "Nothing revoked."; ul.innerHTML = ""; return; }
-    msg.style.display = "none";
-    ul.innerHTML = list.map(l =>
-      '<li><span><b>' + esc(l.name) + '</b> <span class="muted">' + esc(l.role) + (l.revokedAt ? ', ' + esc(String(l.revokedAt).slice(0, 10)) : '') + '</span></span>' +
-      '<button type="button" class="btn btn-outline btn-sm" data-restore="' + esc(l.id) + '">Restore</button></li>').join("");
-    ul.querySelectorAll("[data-restore]").forEach(b => b.addEventListener("click", () => restore(b.getAttribute("data-restore"), b)));
-  }
-
-  async function restore(id, btn) {
-    btn.disabled = true;
-    try {
-      const r = await fetch(RUN + "/auth/restore", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id }) });
-      const data = await r.json();
-      if (r.ok && data && data.ok) { loadList(); return; }
-      alert("Could not restore (" + (data && data.error ? data.error : r.status) + ").");
-    } catch (e) { alert("Roster service is temporarily unavailable. Nothing was changed. Try again."); }
-    btn.disabled = false;
-  }
 
   // ---- owner: trainer cohorts ----
   function renderTrainerCohorts() {

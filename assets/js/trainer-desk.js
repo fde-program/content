@@ -56,7 +56,7 @@
   function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
 
   /* ---- state ---- */
-  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {} };
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {}, mailUnsure: {} };
   function TL() { return root.FDETrainerLeads || null; }
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
@@ -687,7 +687,9 @@
     var b = S.bridge || {}, me = (b.you && b.you()) || {}, lg = (b.loginOf && b.loginOf(l.id)) || l;
     var trainer = lg.role === "trainer", self = !!me.id && lg.id === me.id;
     var hideOk = !!(b.hideOk && b.hideOk());
-    return { reset: !self && !(trainer && !me.owner), rollback: !trainer, only: !!l._loginOnly, hide: hideOk && !trainer && !self };
+    var acc = { reset: !self && !(trainer && !me.owner), rollback: !trainer, only: !!l._loginOnly, hide: hideOk && !trainer && !self }, mail = b.emailOf && b.emailOf(l.id);
+    if (mail) acc.email = mail;
+    return acc;
   }
   function cohortWord(slug) { var c = S.cohorts.find(function (x) { return x.slug === slug; }); return c ? (c.label || c.slug) : (slug || "UAT"); }
   var ACC_MSG = '<p class="dk-muted ac-msg" role="status" aria-live="polite"></p>';
@@ -704,6 +706,9 @@
         roles.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === lgRole ? " selected" : "") + ">" + esc(r[1]) + "</option>"; }).join("") +
         '</select><button type="button" class="btn btn-quiet" data-do="role" disabled>Change role</button></div>' + ACC_MSG + "</section>";
     }
+    if (acc.email) h += '<section class="ld-blk ac ac-wide" id="dk-mail"><div class="ac-w"><h3 tabindex="-1">Email sign-in</h3><p>They can sign in with ' + esc(acc.email) + '.</p></div>' +
+        '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="email">Remove email</button></div>' +
+        '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' + ACC_MSG + "</section>";
     if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac ac-wide"><div class="ac-w"><h3>Remove access</h3><p>' +
         [acc.hide ? "Hide takes them off the desk." : "", acc.reset ? "Revoke stops their sign-in, and Logins can restore it." : "", erase ? "Delete can’t be undone." : ""].filter(Boolean).join(" ") + "</p></div>" +
         '<div class="ac-a">' + (acc.hide ? '<button type="button" class="btn btn-quiet" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + hideWord(hid) + "</button>" : "") +
@@ -1156,6 +1161,44 @@
       });
     });
   }
+  /* Removing an email asks in the page. A try with no clear answer is checked against the logins list before it can be sent again. */
+  function wireMail(box, l, teller) {
+    if (!box) return;
+    var b = box.querySelector('[data-do="email"]'), q = box.querySelector(".dk-cf-ask"), yes = q.querySelector('[data-mail="yes"]'), no = q.querySelector('[data-mail="no"]'), say = teller(b), key = "email " + l.id;
+    function show(on) { q.hidden = !on; b.hidden = on; (on ? no : b).focus(); }
+    function gone(words) { q.hidden = true; b.hidden = true; box.querySelector(".ac-w p").textContent = "They sign in with their access code."; say(words); box.querySelector("h3").focus(); }
+    b.addEventListener("click", async function () {
+      if (taken(key, say)) return;
+      say("");
+      if (S.mailUnsure[l.id]) {
+        S.saving[key] = true; say("Checking the list…");
+        var read = await S.bridge.reloadLogins();
+        S.saving[key] = false;
+        if (read && !S.bridge.emailOf(l.id)) { delete S.mailUnsure[l.id]; return gone("The answer was lost, but the list shows no email for " + l.name + " now."); }
+        if (!read) return say("The logins couldn’t be loaded, so nothing was sent. Try again in a moment.");
+        say("");
+      }
+      box.querySelector("#dk-mail-q").textContent = (S.mailUnsure[l.id] ? "The last try couldn’t be confirmed, and the list still shows an email. " : "") + "Remove " + l.name + "’s email? Email sign-in stops for them at once, including any sign-in link already sent. Their access code keeps working. If you think their inbox was taken over, also use Issue new code, or Revoke to end every session.";
+      show(true);
+    });
+    no.addEventListener("click", function () { if (!S.saving[key]) show(false); });
+    q.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!S.saving[key]) show(false); } });
+    yes.addEventListener("click", async function (e) {
+      if (e.detail > 1 || taken(key, say)) return;
+      S.saving[key] = true; say("Removing…");
+      [yes, no].forEach(function (x) { x.setAttribute("aria-disabled", "true"); });
+      var r = await S.bridge.api("/auth/set-email", { method: "POST", body: JSON.stringify({ id: l.id, email: "" }) });
+      var no4 = r.status >= 400 && r.status < 500, read = await S.bridge.reloadLogins();
+      S.saving[key] = false;
+      [yes, no].forEach(function (x) { x.removeAttribute("aria-disabled"); });
+      if (r.ok) { delete S.mailUnsure[l.id]; return gone("Email removed."); }
+      if (!no4 && read && !S.bridge.emailOf(l.id)) { delete S.mailUnsure[l.id]; return gone("The answer was lost, but the list shows no email for " + l.name + " now."); }
+      show(false);
+      if (no4) return say(r.status === 403 ? "Your trainer session has expired. Sign in again. Nothing changed." : "Could not remove the email (" + failWord(r) + "). Nothing changed.");
+      S.mailUnsure[l.id] = true;
+      say("This couldn’t be confirmed, so the email may be removed. " + (read ? "The list still shows it, and can take a minute to catch up." : "The list couldn’t be loaded either.") + " Press Remove email to check again.");
+    });
+  }
   function wireAccess(d, l, acc, shut) {
     var teller = function (b) { return function (t) { b.closest(".ac").querySelector(".ac-msg").textContent = t; }; };
     var re = d.querySelector('[data-do="reissue"]');
@@ -1190,6 +1233,7 @@
         if (S.bridge.reloadLearners) S.bridge.reloadLearners();
       });
     }
+    wireMail(d.querySelector("#dk-mail"), l, teller);
     var rv = d.querySelector('[data-do="revoke"]');
     if (rv) rv.addEventListener("click", async function () {
       var say = teller(rv);
