@@ -43,13 +43,16 @@ test("AC-CXR-UI-1: the block follows the draft's Code review block and loads onl
   assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|\?id=|learnerId/, "text nodes only; the session names the learner");
 });
 
-test("AC-CXR-UI-2: open PRs listed with one Ask Codex button each, and a Final review button on the dev-to-main PR", async () => {
+test("AC-CXR-UI-2: open PRs listed with one Ask Codex button each, and one Final review button on the pull request row", async () => {
   const s = { status: 200, body: { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [PR(3), PR(5, { base: "main", head: "dev", final: true })] } };
   const { doc } = await render(s);
   assert.equal(doc.getElementById("pg-codex").hidden, false);
   assert.equal(doc.getElementById("pg-codex-state").textContent, "1 left today");
   const btns = doc.querySelectorAll("#pg-codex-list button");
-  assert.deepEqual(btns.map((b) => b.textContent), ["Ask Codex", "Final review"]);
+  assert.deepEqual(btns.map((b) => b.textContent), ["Ask Codex"]);
+  assert.equal(doc.getElementById("pg-final").hidden, false);
+  assert.equal(doc.getElementById("pg-final").textContent, "Final review");
+  assert.equal(doc.getElementById("pg-final-s").textContent, "#5, dev into main");
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Into dev", "Final: dev into main"]);
   assert.equal(doc.querySelectorAll("#pg-codex-list a")[0].getAttribute("href"), "https://github.com/" + FORK + "/pull/3");
 });
@@ -109,7 +112,8 @@ test("AC-CXR-UI-BRANCH: into dev, dev into main and a side branch into main each
   const side = PR(4, { base: "main", head: "week3-to-main" });
   const s = { status: 200, body: { ok: true, configured: true, usedToday: false, finalUsed: false, pulls: [PR(3), PR(7, { base: "main", head: "dev", final: true }), side] } };
   const { doc } = await render(s, () => ({ status: 409, body: { ok: false, error: "not_from_dev" } }));
-  assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => [b.getAttribute("data-pr"), b.textContent]), [["3", "Ask Codex"], ["7", "Final review"]]);
+  assert.deepEqual(doc.querySelectorAll("#pg-codex-list button").map((b) => [b.getAttribute("data-pr"), b.textContent]), [["3", "Ask Codex"]]);
+  assert.equal(doc.getElementById("pg-final-s").textContent, "#7, dev into main", "the final review is for #7 alone");
   const NOTICE = "This pull request isn't from dev, so it gets no Codex review. Open it from dev into main to get the final review.";
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list .cx-b").map((n) => n.textContent), ["Into dev", "Final: dev into main", "week3-to-main into main", NOTICE]);
   assert.deepEqual(doc.querySelectorAll("#pg-codex-list .wst").map((n) => [n.textContent, n.getAttribute("data-on")]), [["Not from dev", "watch"]]);
@@ -127,7 +131,10 @@ test("AC-CXR-UI-TWO: a second dev-into-main pull request names the one that used
 
 test("AC-CXR-UI-LIMIT: when Codex hit its usage limit, the final review is back and the page says why (Charles, Dec 24)", async () => {
   const { doc } = await render({ status: 200, body: { ok: true, configured: true, usedToday: true, finalUsed: false, final: null, finalFreed: { pr: 4 }, pulls: [PR(7, { base: "main", head: "dev", final: true })] } });
-  assert.equal(doc.querySelector('#pg-codex-list button[data-pr="7"]').textContent, "Final review");
+  assert.equal(doc.getElementById("pg-final-s").textContent, "#7, dev into main");
+  doc.getElementById("pg-final").click();
+  assert.equal(doc.querySelector("#pg-final-box [data-go]").textContent, "Ask for the final review");
+  assert.match(doc.getElementById("pg-final-box").textContent, /Codex hit its usage limit on #4, so you still have this week's final review/);
   assert.equal(doc.getElementById("pg-codex-state").textContent, "Final review left");
   assert.match(doc.getElementById("pg-codex-note").textContent, /^Codex hit its usage limit on #4, so you still have this week's final review\. Codex comments/);
 });
