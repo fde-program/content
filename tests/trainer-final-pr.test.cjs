@@ -608,7 +608,7 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(h, /<section class="fp-qa" aria-label="Scores"><div class="sc-none"><b>Not scored yet<\/b>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn" data-fp-now-go><svg[^]*?<\/svg>Score the code<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
   assert.doesNotMatch(T.blockHTML(panel(), 1), /data-fp-now/);
   // The confirm says what it does and what it uses.
-  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked.</p>');
+  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked. It takes the place of Friday’s automatic score.</p>');
   assert.match(T.scoreNowConfirm(wait('fix')), /before their fix for Codex’s findings,/);
   // Pressing: Score this PR -> confirm -> Back puts the button back with no call; Score this PR -> confirm -> Score this PR posts once with now=1.
   const el = () => ({ hidden: false, disabled: false, innerHTML: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
@@ -692,7 +692,8 @@ test('AC-FPR-SKIP: any open pull request into main can be scored while a run is 
   // A run was used and this commit has its scores: score the same commit again, or spend a round.
   const scored = none({ questions: { items: [] }, quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] }, run: { round: 1, roundsUsed: 1, open: true, canScoreNow: true } });
   assert.deepEqual(btns(scored), ['fp-re-go: Score again', 'skip-go: Score a new round']);
-  assert.match(T.skipConfirm(none()), /Codex isn’t asked\. 2 of 2 Sonnet runs are left this week, and this uses one\. It takes the place of Friday’s automatic score\.<\/p>/);
+  // The press that spends a round names the one it spends; Friday's automatic score is past by then.
+  assert.match(T.skipConfirm(scored), /Codex isn’t asked\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // A backend from before this change says canScoreMoved only.
   assert.equal(T.canSkip(none({ questions: { items: [] }, run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', canScoreMoved: true } })), true);
   // Codex can't be read: the choice stays.
@@ -702,7 +703,9 @@ test('AC-FPR-SKIP: any open pull request into main can be scored while a run is 
   // Codex already reviewed it: skips the wait for fixes.
   const rev = none({ codex: cx(), run: run({ waitingOn: 'fix' }) });
   assert.deepEqual(btns(rev), ['fp-now-go: Score the code']);
-  assert.match(T.skipConfirm(rev), /It uses Codex’s review and doesn’t wait for more fixes\./);
+  const again = Object.assign({}, scored, { codex: cx() });
+  assert.deepEqual(btns(again), ['fp-re-go: Score again', 'skip-go: Score a new round']);
+  assert.match(T.skipConfirm(again), /It uses Codex’s review and doesn’t wait for more fixes\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // Not when the backend says no, on a PR into dev, once closed, or while the page scores it by itself.
   for (const d of [none({ run: run({ canScoreNow: false }) }), none({ view: 'dev', devPr: { number: 3 } }), none({ pr: Object.assign({}, panel().pr, { state: 'merged' }) }), none({ run: run({ open: true, waitingOn: null }) })]) assert.equal(T.canSkip(d), false);
   assert.match(T.qualityHTML({ noCodex: true, early: true, scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /<p class="sc-n">Scored without a Codex review\.<\/p>/);
@@ -799,12 +802,11 @@ test('AC-FPR-SC-4: approve, edit and dismiss change only the draft in this page;
   assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2']);
   rv.approve('c1');
   assert.deepEqual(st.comments.map((c) => [c.path, c.line, c.side, c.from, c.body]), [['src/intake/form.py', 64, 'RIGHT', 'c1', 'This reads every <upload> first. I’d check the size first.']], 'approved word for word');
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c2']);
   rv.dismiss('c2');
   assert.deepEqual(rv.pending(), []);
-  rv.restore('c2');
-  assert.deepEqual(rv.pending().map((s) => s.id), ['c2']);
   rv.remove(0);
-  assert.deepEqual(rv.pending().map((s) => s.id), ['c1', 'c2'], 'removing an approved suggestion puts it back to check');
+  assert.deepEqual(rv.pending().map((s) => s.id), ['c1'], 'removing an approved suggestion puts it back to check, and the dismissed one stays dismissed');
   const plan = T.reviewPlan(st, 'COMMENT');
   assert.equal(plan.error, 'empty_review', 'a pending suggestion alone is never sent');
   const js = read('assets/js/trainer-final-pr.js');

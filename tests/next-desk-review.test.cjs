@@ -73,6 +73,10 @@ async function open({ set = () => {}, on = {}, stored = {}, tab = "work", who = 
       }[at] || {}) };
     },
   });
+  // The window the panel sizes itself against. page.win fires one of its events.
+  const heard = [];
+  page.doc.defaultView = { innerWidth: 1280, innerHeight: 600, addEventListener: (type, run) => heard.push([type, run]) };
+  page.win = (type, e) => heard.forEach(([t, run]) => { if (t === type) run(e); });
   function page_requests() { return live && live.requests; }
   var live = page;
   page.state = state;
@@ -94,7 +98,7 @@ async function open({ set = () => {}, on = {}, stored = {}, tab = "work", who = 
   page.armed = () => page.$$("[data-rv-send]").filter((b) => b.classList.contains("go")).map((b) => b.dataset.rvSend);
   page.bar = () => page.say("#fp-rv-say");
   page.hasFocus = (n, why) => assert.ok(!!n && page.doc.activeElement === n, why);
-  page.key = async (n, key, more) => { const e = n.dispatch("keydown", { key, ...more }); await page.settleAll(); return e; };
+  page.key = async (n, key, more) => { const e = page.doc.dispatch("keydown", n.dispatch("keydown", { key, ...more })); await page.settleAll(); return e; };
   page.file = () => page.$$(".rv-file .fv").filter(page.shown).map((n) => n.getAttribute("aria-label"));
   await page.settleAll();
   if (tab) { await page.open(who); if (tab === "work") await page.work(); }
@@ -506,7 +510,7 @@ test("AC-REVIEW-KEEP: words, and a line comment still open, outlive a week switc
   const again = await open({ stored: { [KEY]: page.window.localStorage.getItem(KEY) } });
   same(again, "reload");
   await again.press("[data-lc-cancel]");
-  assert.deepEqual(Object.keys(again.kept()).sort(), V1, "the extra field goes with the open comment");
+  assert.deepEqual(Object.keys(again.kept()).sort(), [...V1, "unsure"], "the extra field goes with the open comment; the send that failed is still unsure");
 });
 
 test("AC-REVIEW-KEEP: a scoring answer that lands while the trainer types keeps the words, the place and the caret", async () => {
@@ -629,4 +633,391 @@ test("AC-REVIEW-STATES: Codex already used says who and when, and offers no butt
   assert.equal(page.$$("[data-cx-go]").length, 0);
   const down = await open({ set: noCodex, on: { [CX]: () => fail(500, "stub_error") } });
   assert.match(down.say(".rv-cx"), /Couldn’t check if you can ask for it/);
+});
+
+/* ---- AC-REVIEW-LATE: an answer that comes back after the trainer moved on ---- */
+test("AC-REVIEW-LATE: a send answered on another week changes nothing in that week's code", async () => {
+  const g = gate(), page = await open({ on: { [REV]: () => g.until.then(() => undefined) } });
+  await page.press('.lnb[data-ck="RIGHT:3"]');
+  await page.write("Half a week 3 thought", ".cmt.edit textarea");
+  await page.write("Week 3 words");
+  await page.send("COMMENT");
+  await page.week(2);
+  const code = () => page.$$(".code-in").map(words).join("|"), before = code();
+  assert.match(before, /def save/);
+  g.free(); await page.settleAll();
+  assert.equal(code(), before);
+  assert.equal(page.$$(".cmt.edit").length, 0, "week 3's open comment stays in week 3");
+  await page.week(3);
+  assert.match(page.say("[data-rv-last]"), /Commented on #7/);
+  assert.equal(page.$(".cmt.edit textarea").value, "Half a week 3 thought");
+});
+
+const newer = (d) => { d.pr.number = 8; d.pr.url = GH + "/pull/8"; d.sha = "new8888"; };
+test("AC-REVIEW-LATE: words written for a newer pull request outlive the older send, and sent words do not come back", async () => {
+  const g = gate(), page = await open({ on: { [REV]: () => g.until.then(() => undefined) } });
+  await page.write("For 7");
+  await page.send("COMMENT");
+  page.state.set = newer;
+  await page.shut(); await page.open(1); await page.work();
+  page.$("#fp-rv-body").focus();
+  await page.write("New words for 8");
+  page.$("#fp-rv-body").setSelectionRange(3, 3);
+  g.free(); await page.settleAll();
+  assert.equal(page.kept().body, "New words for 8");
+  assert.equal(page.$("#fp-rv-body").textContent, "New words for 8");
+  page.hasFocus(page.$("#fp-rv-body"), "still typing");
+  assert.equal(page.$("#fp-rv-body").selectionStart, 3);
+  assert.equal(page.$$("[data-rv-last]").length, 0, "#8 was not commented on");
+
+  const h = gate(), same = await open({ on: { [REV]: () => h.until.then(() => undefined) } });
+  await same.write("For 7");
+  await same.send("COMMENT");
+  same.state.set = newer;
+  await same.shut(); await same.open(1); await same.work();
+  h.free(); await same.settleAll();
+  assert.equal(same.$("#fp-rv-body").textContent, "", "what was sent is gone from the box too, so it can't go twice");
+});
+
+/* ---- AC-REVIEW-UNSURE: "may have posted" ---- */
+const dropped = () => { throw new Error("dropped"); };
+for (const [name, ev, text] of [["with words", "COMMENT", "Fix the error text first."], ["without words", "APPROVE", ""]])
+  test("AC-REVIEW-UNSURE: a try that may have posted still says so after a reload, " + name, async () => {
+    const page = await open({ on: { [REV]: dropped } });
+    if (text) await page.write(text);
+    await page.send(ev);
+    assert.deepEqual(page.kept().unsure, { pr: 7, at: Date.parse(TODAY + "T17:00:00Z") + 450 });
+    const again = await open({ stored: { [KEY]: page.window.localStorage.getItem(KEY) } });
+    assert.match(again.say("[data-rv-unsure]"), /^The try on .*Dec 23.* may have posted\. Check #7 on GitHub before you send again\. ?I’ve checked$/);
+    assert.ok(again.shown(again.$("[data-rv-unsure]")));
+    await again.write("Sent for sure");
+    await again.send("COMMENT");
+    assert.equal(again.$$("[data-rv-unsure]").length, 0, "an answer settles it");
+    assert.ok(!("unsure" in again.kept()));
+  });
+
+test("AC-REVIEW-UNSURE: a reload while the send is still out warns, and the page that is still waiting does not", async () => {
+  const page = await open({ on: { [REV]: () => new Promise(() => {}) } });
+  await page.write("On its way");
+  await page.send("COMMENT");
+  await page.week(2); await page.week(3);
+  assert.match(page.bar(), /^Sending your comment/);
+  assert.ok(!page.shown(page.$("[data-rv-unsure]")), "nothing is unsure yet on the page that waits");
+  const again = await open({ stored: { [KEY]: page.window.localStorage.getItem(KEY) } });
+  assert.match(again.say("[data-rv-unsure]"), /may have posted\. Check #7/);
+});
+
+test("AC-REVIEW-UNSURE: the warning names the pull request it is about, also once a newer one is open or it is merged", async () => {
+  const page = await open({ on: { [REV]: dropped } });
+  await page.send("APPROVE");
+  const stored = { [KEY]: page.window.localStorage.getItem(KEY) };
+  const next = await open({ stored, set: newer });
+  assert.match(next.say("[data-rv-unsure]"), /Check #7 on GitHub/);
+  assert.doesNotMatch(next.say("[data-rv-unsure]"), /#8/);
+  assert.match((await open({ stored, set: (d) => { d.pr.state = "merged"; } })).say("[data-rv-unsure]"), /Check #7 on GitHub/);
+});
+
+test("AC-REVIEW-UNSURE: once the trainer has checked GitHub, one press clears the warning and keeps their words", async () => {
+  const page = await open({ on: { [REV]: dropped } });
+  await page.write("Fix the error text first.");
+  await page.send("COMMENT");
+  const sent = page.posts(REV).length;
+  await page.press("[data-rv-checked]");
+  assert.equal(page.$$("[data-rv-unsure]").length, 0);
+  assert.doesNotMatch(page.bar(), /may have posted/);
+  assert.equal(page.kept().body, "Fix the error text first.");
+  assert.ok(page.doc.activeElement === page.$("#fp-rv-body"));
+  assert.ok(!("unsure" in page.kept()));
+  assert.equal(page.posts(REV).length, sent, "nothing is sent");
+  // Merged since: with nothing left to say, the questions stand alone and focus stays on the page.
+  const quiet = await open({ on: { [REV]: dropped } });
+  await quiet.send("APPROVE");
+  const merged = await open({ stored: { [KEY]: quiet.window.localStorage.getItem(KEY) }, set: (d) => { d.pr.state = "merged"; } });
+  await merged.press("[data-rv-checked]");
+  assert.equal(merged.$$("[data-rv-tab]").length, 0);
+  assert.equal(merged.kept(), null);
+  assert.ok(merged.doc.querySelector("#dk-final").contains(merged.doc.activeElement), "focus is not lost to the page");
+});
+
+test("AC-REVIEW-UNSURE: a refusal takes back its own warning and leaves an earlier one", async () => {
+  let answer = () => fail(422, "bad_line");
+  const page = await open({ on: { [REV]: () => answer() } });
+  await page.send("APPROVE");
+  assert.equal(page.kept(), null, "refused for sure: nothing is kept");
+  answer = dropped;
+  await page.send("APPROVE");
+  const first = page.kept().unsure;
+  answer = () => fail(422, "bad_line");
+  await page.send("APPROVE");
+  assert.deepEqual(page.kept().unsure, first, "the first try may still have posted");
+  assert.ok(page.shown(page.$("[data-rv-unsure]")));
+});
+
+test("AC-REVIEW-SEND: a refusal is about one commit of one pull request, and goes once either has changed", async () => {
+  for (const next of [newer, (d) => { d.sha = "pushed99"; }]) {
+    const page = await open({ on: { [REV]: () => fail(409, "pr_moved") } });
+    await page.write("Fix the text.");
+    await page.send("COMMENT");
+    await page.week(2); await page.week(3);
+    assert.match(page.bar(), /^They pushed or opened/, "still true while nothing changed");
+    page.state.set = next;
+    await page.week(2); await page.week(3);
+    assert.equal(page.bar(), "Each one asks once more before it sends.");
+    assert.ok(!page.$("#fp-rv-say").hasAttribute("data-bad"));
+  }
+});
+
+test("AC-REVIEW-SEND: emptying the words to write them again keeps the box open and the focus in it", async () => {
+  const page = await open({ stored: draft({ comments: [], body: "One more thing" }), set: (d) => { d.codex.approvedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-21T15:00:00Z"; } });
+  page.$("#fp-rv-body").focus();
+  await page.write("");
+  assert.ok(page.shown(page.$("#fp-rv-body")));
+  page.hasFocus(page.$("#fp-rv-body"));
+});
+
+test("AC-REVIEW-SEND: a comment leaves the line on where the pull request stands, and goes once they push", async () => {
+  const stands = {
+    "Approved .*not merged yet": (d) => { d.codex.approvedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-21T15:00:00Z"; },
+    "Waiting on Avery’s update": (d) => { d.codex.changesRequestedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-21T15:00:00Z"; },
+    "pushed again on .*after you approved": (d) => { d.codex.approvedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-23T15:00:00Z"; },
+  };
+  for (const [says, set] of Object.entries(stands)) {
+    const page = await open({ set });
+    await page.press("[data-rv-more]");
+    await page.write("One more thing");
+    await page.send("COMMENT");
+    assert.match(page.say("[data-rv-stand]"), new RegExp(says + ".*Commented on #7 just now"));
+    page.state.set = (d) => { set(d); d.sha = "pushed99"; };
+    await page.week(2); await page.week(3);
+    assert.doesNotMatch(page.say("[data-rv-stand]"), /Commented on/);
+    assert.match(page.say("[data-rv-stand]"), new RegExp(says));
+  }
+});
+
+test("AC-REVIEW-SEND: the result line still says when, later on", async () => {
+  const page = await open();
+  await page.write("Good shape.");
+  await page.send("COMMENT");
+  await page.wait(120000);
+  await page.week(2); await page.week(3);
+  assert.match(page.say("[data-rv-last]"), /^Commented on #7 Wed, Dec 23, /);
+});
+
+/* ---- more AC-REVIEW-LINE ---- */
+const half = (key, more = {}) => draft({ comments: [], typing: { ["src/intake/form.py|" + key]: { text: "Half a thought", sid: "" } }, ...more });
+test("AC-REVIEW-LINE: a half-written line comment says they pushed since, and can be removed", async () => {
+  const page = await open({ stored: half("RIGHT:3", { sha: "old1234" }) });
+  assert.match(page.say("[data-rv-lc]"), /^1 not saved.*They pushed since you wrote these/);
+  await page.press("[data-lc-list]");
+  await page.press("[data-lc-drop]");
+  assert.equal(page.$$(".cmt.edit").length, 0, "its open box goes with it");
+  assert.equal(page.kept(), null);
+  assert.equal(page.$$("[data-lc-list]").length, 0);
+  assert.equal((await open({ stored: half("RIGHT:3") })).$$("[data-rv-lc] .need").length, 0, "same commit: no such warning");
+});
+
+for (const key of ["RIGHT:40", "LEFT:2"]) test("AC-REVIEW-LINE: a link to a line that left the change says so (" + key + ")", async () => {
+  const page = await open({ stored: half(key, { sha: "old1234" }) });
+  await page.press("[data-lc-list]");
+  await page.press("#fp-lcs [data-fp-jump]");
+  assert.match(page.say(".fv-lost"), key === "LEFT:2" ? /^Removed line 2 isn’t in the change shown here\.$/ : /^Line 40 isn’t in the change shown here\.$/);
+  assert.ok(page.shown(page.$(".fv-lost")));
+  page.hasFocus(page.$(".fv-lost"), "it is read out");
+  await page.press(page.$$(".fnd [data-fp-jump]")[0]);
+  assert.ok(!page.shown(page.$(".fv-lost")), "it goes with the next jump");
+});
+
+const opened = (page) => page.$("[data-sg-why]").getAttribute("aria-expanded") === "true" && page.$(".sgq").hasAttribute("data-open");
+test("AC-REVIEW-LINE: scrolling inside the proof keeps it open; scrolling the page or changing its size closes it", async () => {
+  const page = await open();
+  await page.press("[data-sg-why]");
+  page.win("scroll", { target: page.$(".sw") });
+  assert.ok(opened(page));
+  page.win("scroll", { target: page.$(".rv-file") });
+  assert.ok(!opened(page));
+  await page.press("[data-sg-why]");
+  page.win("scroll", { target: page.doc });
+  assert.ok(!opened(page));
+  await page.press("[data-sg-why]");
+  page.win("resize", {});
+  assert.ok(!opened(page));
+});
+
+for (const [name, top, tall] of [["under its button", 100, 300], ["above it when that side has more room", 500, 300], ["cut to the larger side when neither fits", 280, 900], ["cut on a button near the top", 60, 900]])
+  test("AC-REVIEW-LINE: the proof fits in the window: " + name, async () => {
+    const page = await open(), b = page.$("[data-sg-why]"), sw = page.$(".sw");
+    b.getBoundingClientRect = () => ({ left: 200, right: 244, top, bottom: top + 44, width: 44, height: 44 });
+    sw.offsetHeight = tall;
+    await page.press(b);
+    const at = parseFloat(sw.style.top), h = Math.min(tall, parseFloat(sw.style.maxHeight || tall));
+    assert.ok(at >= 8 && at + h <= 600 - 8, `${at} to ${at + h} in 600`);
+    assert.ok(at >= top + 44 || at + h <= top, "it never covers its own button");
+    assert.ok(h >= Math.min(tall, 200), "there is enough of it to read");
+  });
+
+test("AC-REVIEW-LINE: Escape closes the proof from anywhere in the panel, after an armed button and before the panel", async () => {
+  const page = await open(), why = page.$("[data-sg-why]");
+  await page.press(why);
+  page.doc.querySelector("#dk-tb-work").focus();
+  const e = await page.key(page.doc.querySelector("#dk-tb-work"), "Escape");
+  assert.ok(e.defaultPrevented, "the panel stays open");
+  assert.ok(!opened(page));
+  page.hasFocus(why, "back on its ?");
+  assert.ok(!(await page.key(why, "Escape")).defaultPrevented, "nothing left to close but the panel");
+  await page.press(why);
+  await page.arm("APPROVE");
+  await page.key(page.$('[data-rv-send="APPROVE"]'), "Escape");
+  assert.deepEqual([page.armed(), opened(page)], [[], true], "the armed button first");
+  await page.key(page.$('[data-rv-send="APPROVE"]'), "Escape");
+  assert.ok(!opened(page));
+  await page.press(why);
+  await page.shut();
+  assert.ok(!(await page.key(page.doc.body, "Escape")).defaultPrevented, "a closed panel holds no key back");
+});
+
+test("AC-REVIEW-LINE: one code line is a Tab stop, the arrow keys move it, and it stays on its line", async () => {
+  const page = await open(), stops = () => page.$$(".lnb[data-ck]").filter((b) => b.tabIndex === 0).map((b) => b.dataset.ck), at = (k) => page.$(`.lnb[data-ck="${k}"]`);
+  assert.deepEqual(stops(), ["RIGHT:1"]);
+  at("RIGHT:1").focus();
+  for (const [key, to] of [["ArrowDown", "RIGHT:2"], ["End", "RIGHT:5"], ["ArrowDown", "RIGHT:5"], ["ArrowUp", "RIGHT:4"], ["Home", "RIGHT:1"], ["ArrowUp", "RIGHT:1"], ["ArrowDown", "RIGHT:2"], ["ArrowDown", "RIGHT:3"]]) {
+    const e = await page.key(page.doc.activeElement, key);
+    assert.ok(e.defaultPrevented, "the page does not scroll as well");
+    page.hasFocus(at(to), key);
+    assert.deepEqual(stops(), [to], key);
+  }
+  await page.press('[data-v="whole"]');
+  assert.deepEqual(stops(), ["RIGHT:3"], "after the file is drawn again");
+  at("RIGHT:4").dispatch("focusin");
+  assert.deepEqual(stops(), ["RIGHT:4"], "a line reached another way");
+  await page.press("[data-fp-re-go]");
+  await page.press("[data-fp-re-post]");
+  assert.deepEqual(stops(), ["RIGHT:4"], "after new scores");
+});
+
+test("AC-REVIEW-LINE: Whole file shows every line, and a second press goes back to the change", async () => {
+  const long = Array.from({ length: 40 }, (_, i) => "line " + (i + 1));
+  const page = await open({ on: { [FILE]: (q) => ({ ok: true, text: q.get("view") === "whole" ? long.join("\n") + "\n" : "@@ -20,1 +20,2 @@\n " + long[19] + "\n+" + long[20] }) } });
+  const b = page.$('[data-v="whole"]'), count = () => page.$$(".ln").length;
+  assert.equal(count(), 2);
+  assert.match(page.say(".code-in"), /19 unchanged lines/);
+  await page.press(b);
+  assert.equal(count(), 40);
+  assert.equal(b.getAttribute("aria-pressed"), "true");
+  await page.press(b);
+  assert.equal(count(), 2);
+  assert.equal(b.getAttribute("aria-pressed"), "false");
+});
+
+test("AC-REVIEW-LINE: Save stops at 25 line comments and keeps the words", async () => {
+  const full = Array.from({ length: 25 }, (_, i) => ({ path: "src/x.py", key: "RIGHT:" + (i + 1), side: "RIGHT", line: i + 1, body: "b" }));
+  const page = await open({ stored: draft({ comments: full }) });
+  await page.press('.lnb[data-ck="RIGHT:3"]');
+  await page.write("Number 26", ".cmt.edit textarea");
+  await page.press("[data-lc-save]");
+  assert.equal(page.kept().comments.length, 25);
+  assert.equal(page.$(".cmt.edit textarea").value, "Number 26");
+});
+
+/* ---- more AC-REVIEW-READ ---- */
+test("AC-REVIEW-READ: the count of reviewed files follows each mark and each undo", async () => {
+  const page = await open(), count = () => words(page.$$("[data-fp-seen-n]").find(page.shown)), mark = () => page.$$(".mark").find(page.shown);
+  assert.equal(count(), "0 of 3 reviewed");
+  await page.press(mark());
+  assert.equal(count(), "1 of 3 reviewed");
+  await page.press('[data-tk="1"]');
+  assert.equal(words(mark()), "Reviewed, undo");
+  assert.equal(count(), "1 of 3 reviewed", "on the file it was marked from too");
+  await page.press(mark());
+  assert.equal(count(), "0 of 3 reviewed");
+  assert.equal(words(mark()), "Mark reviewed");
+  assert.deepEqual(page.kept("fde_fp_seen:" + A + ":3:" + SHA), []);
+});
+
+test("AC-REVIEW-READ: the open file links to its place in the pull request, or to the commit", async () => {
+  const diff = PR + "/files#diff-" + "a".repeat(64), page = await open({ set: (d) => { d.files.review[0].prUrl = diff; } }), link = () => page.$$(".fv-gh a").find(page.shown).href;
+  assert.equal(link(), diff);
+  await page.press('[data-tk="2"]');
+  assert.equal(link(), GH + "/blob/" + SHA + "/src/intake/errors.py");
+});
+
+const under = (page, title) => { let h = ""; for (const n of page.$$("[data-rv-nav] h4, [data-rv-nav] [data-tk]")) { if (n.localName === "h4") h = words(n); else if (words(n).includes(title)) return h; } return null; };
+test("AC-REVIEW-READ: a ticket says what became of its suggestion: sent, dismissed, or never one", async () => {
+  const page = await open(), at = () => ["Check the policy", "Show a clear", "Write an audit"].map((t) => under(page, t));
+  assert.deepEqual(at(), ["Worth a comment", "Worth a comment", "Nothing to add"]);
+  await page.press("[data-sg-ok]");
+  await page.press('[data-tk="2"]');
+  await page.press(page.$$("[data-sg-no]").find((b) => page.shown(b)));
+  assert.deepEqual(at(), ["Comment added", "Suggestion dismissed", "Nothing to add"]);
+  await page.send("COMMENT");
+  assert.deepEqual(at(), ["Comment sent", "Suggestion dismissed", "Nothing to add"]);
+  await page.press('[data-tk="3"]');
+  await page.press(page.$$('.lnb[data-ck="RIGHT:3"]').find(page.shown));
+  await page.write("My own words", ".cmt.edit textarea");
+  await page.press("[data-lc-save]");
+  await page.send("COMMENT");
+  assert.deepEqual(at(), ["Comment sent", "Suggestion dismissed", "Comment sent"], "a second send takes nothing back");
+  await page.press("[data-lc-list]");
+  assert.match(page.say("[data-sg-back]"), /^1 dismissed suggestion,/, "a posted one is never offered again");
+});
+
+/* ---- more AC-REVIEW-KEEP: new scores land while the trainer works ---- */
+async function rescored(first) {
+  const g = gate(), f = gate(); let hold = false;
+  const page = await open({ on: { [ASK]: () => g.until.then(() => undefined), [FILE]: () => (hold ? f.until.then(() => undefined) : undefined) } });
+  await page.press("[data-fp-re-go]");
+  await page.press("[data-fp-re-post]");
+  await first(page);
+  hold = true; g.free(); await page.settleAll();
+  assert.match(page.say(".fv-foot"), /Loading/, "the new drawing still waits for the file");
+  return { page, file: async () => { f.free(); await page.settleAll(); } };
+}
+test("AC-REVIEW-KEEP: once new scores are drawn, the file arriving moves neither the caret nor the focus", async () => {
+  const words1 = async (page) => { page.$("#fp-rv-body").focus(); await page.write("Fix the error te"); page.$("#fp-rv-body").setSelectionRange(16, 16); };
+  const typing = await rescored(words1);
+  typing.page.hasFocus(typing.page.$("#fp-rv-body"));
+  await typing.page.write("Fix the error text");
+  typing.page.$("#fp-rv-body").setSelectionRange(18, 18);
+  await typing.file();
+  assert.equal(typing.page.$("#fp-rv-body").selectionStart, 18);
+  const moved = await rescored(words1), to = moved.page.$('[data-tk="1"]');
+  to.focus();
+  await moved.file();
+  moved.page.hasFocus(to, "where the trainer went since");
+});
+
+test("AC-REVIEW-KEEP: an open line comment gets its focus and caret back, and no key lands on a button before that", async () => {
+  const at = async (page) => { await page.press('.lnb[data-ck="RIGHT:3"]'); await page.write("Half a line", ".cmt.edit textarea"); page.$(".cmt.edit textarea").setSelectionRange(4, 4); };
+  const { page, file } = await rescored(at);
+  page.hasFocus(page.$$(".fv-code").find(page.shown), "on the code, where a key does nothing");
+  await file();
+  page.hasFocus(page.$(".cmt.edit textarea"));
+  assert.equal(page.$(".cmt.edit textarea").value, "Half a line");
+  assert.equal(page.$(".cmt.edit textarea").selectionStart, 4);
+  const away = await rescored(at), to = away.page.$("#fp-rv-body");
+  to.focus();
+  await away.file();
+  away.page.hasFocus(to, "not pulled back");
+});
+
+test("AC-REVIEW-KEEP: first scores with no suggestion leave an open line comment alone", async () => {
+  const g = gate(), page = await open({ set: unscored({ open: true }), on: { [ASK]: () => g.until.then(() => undefined) } });
+  await page.press('.lnb[data-ck="RIGHT:3"]');
+  const ta = page.$(".cmt.edit textarea");
+  g.free(); await page.settleAll();
+  assert.equal(page.$$(".score").length, 5);
+  page.hasFocus(page.$(".cmt.edit textarea"));
+  assert.ok(page.$(".cmt.edit textarea") === ta, "the same box, so no key is lost");
+});
+
+test("AC-REVIEW-STATES: merged or closed, saved words still show, and a comment posted there says so", async () => {
+  for (const state of ["merged", "closed"]) {
+    const page = await open({ stored: draft({ comments: [], body: "Never sent" }), set: (d) => { noCodex(d); d.pr.state = state; } });
+    assert.ok(page.shown(page.$("#fp-rv-body")));
+    assert.equal(page.$("#fp-rv-body").textContent, "Never sent");
+    assert.deepEqual(page.$$("[data-rv-send]").map((b) => b.dataset.rvSend), ["COMMENT"]);
+    assert.equal(page.requests.filter((r) => r.url.includes(CX)).length, 0, "no new request");
+    await page.send("COMMENT");
+    assert.match(page.say("[data-rv-last]"), /^Commented on #7 just now\. Open it on GitHub$/);
+    page.hasFocus(page.$("[data-rv-last]"));
+  }
 });

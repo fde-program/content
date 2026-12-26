@@ -13,7 +13,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function when(v) {
-    var d = new Date(String(v || ""));
+    var d = new Date(typeof v === "number" ? v : String(v || ""));
     if (isNaN(d)) return "";
     return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
@@ -115,12 +115,12 @@
     spark: '<path d="M12 3.5 13.8 9 19.5 10.5 13.8 12 12 17.5 10.2 12 4.5 10.5 10.2 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>',
     say: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', ok: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.3 4.6-5"/>',
     none: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/>', back: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 5 5V18"/>',
-    out: '<path d="M9 6H5v13h13v-4"/><path d="M13 5h6v6M19 5l-8 8"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', pen: '<path d="m5 19 1-4L16 5l3 3L9 18z"/>',
+    out: '<path d="M9 6H5v13h13v-4"/><path d="M13 5h6v6M19 5l-8 8"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
     again: '<path d="M19 12a7 7 0 1 1-2-5"/><path d="M19.5 3.5V8H15"/>', why: '<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.8-1.1 1.6M12 16.4v.1"/>'
   };
   function pic(n) { return '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + PIC[n] + "</svg>"; }
   var GH_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
-  /* The file's own place on the pull request's Files changed tab (Charles, Dec 23), else at the commit. */
+  /* The file's own place on the pull request's Files changed tab, else at the commit. */
   var GH_FILE = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+\/files#diff-[0-9a-f]{64}(?:R\d+)?$/;
   function ghIcon(url, path, prUrl) {
     var inPr = GH_FILE.test(String(prUrl || "")), href = inPr ? prUrl : url;
@@ -140,21 +140,22 @@
     return list.map(function (f, i) { return [f, i, sugFor(d, f.path).length]; })
       .sort(function (a, b) { return b[2] - a[2] || a[1] - b[1]; }).map(function (x) { return x[0]; });
   }
-  /* The changed files that open here. */
   function filesOf(d) {
     var f = d.files;
     return !f || f.error ? [] : byComments(f.review && f.review.length ? f.review : f.lookFirst || [], d);
   }
   function plainOf(files) { return { also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) }; }
-  /* Each signed-off ticket with the files that name it, its suggestions still waiting and the comments written on it.
+  /* Each signed-off ticket with the files that name it, and what became of its suggestions and comments.
      A suggestion on a file two tickets share goes with the ticket it names. */
   function ticketRows(d, list, st) {
-    var sg = (st && st.sg) || {}, wait = sugItems(d).filter(function (s) { return !sg[s.id]; });
+    var sg = (st && st.sg) || {}, posted = (st && st.posted) || {}, sugs = sugItems(d);
     return (d.tickets || []).map(function (t, i) {
       var n = i + 1, fs = list.filter(function (f) { return (f.tickets || []).indexOf(n) > -1; });
       function has(p) { return fs.filter(function (f) { return f.path === p; })[0]; }
-      return { n: n, title: t.title, files: fs,
-        wait: wait.filter(function (s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && f.tickets.indexOf(own) > -1 ? own === n : true); }).length,
+      var about = sugs.filter(function (s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && f.tickets.indexOf(own) > -1 ? own === n : true); });
+      return { n: n, title: t.title, files: fs, had: about.length > 0,
+        wait: about.filter(function (s) { return !sg[s.id]; }).length,
+        sent: about.some(function (s) { return sg[s.id] === "done"; }) || fs.some(function (f) { return posted[d.sha + "|" + f.path]; }),
         mine: ((st && st.comments) || []).filter(function (c) { return has(c.path); }).length };
     });
   }
@@ -162,13 +163,13 @@
   function offers(d) {
     return !!(d.suggested && Array.isArray(d.suggested.items) && d.quality && d.quality.scores && d.quality.scores.length && !(d.run && d.run.briefOnEarlierCommit));
   }
+  var GROUPS = [["Worth a comment", "say"], ["Comment added", "say"], ["Comment sent", "ok"], ["Suggestion dismissed", "none"], ["Nothing to add", "ok"]];
   function groupsOf(d, list, st) {
     var rows = ticketRows(d, list, st);
     if (!rows.length) return [];
     if (!offers(d)) return [{ h: "Their tickets", k: "none", rows: rows }];
-    return [{ h: "Worth a comment", k: "say", rows: rows.filter(function (r) { return r.wait; }) },
-      { h: "Comment added", k: "say", rows: rows.filter(function (r) { return !r.wait && r.mine; }) },
-      { h: "Nothing to add", k: "ok", rows: rows.filter(function (r) { return !r.wait && !r.mine; }) }].filter(function (g) { return g.rows.length; });
+    function at(r) { return r.wait ? 0 : r.mine ? 1 : r.sent ? 2 : r.had ? 3 : 4; }
+    return GROUPS.map(function (g, i) { return { h: g[0], k: g[1], rows: rows.filter(function (r) { return at(r) === i; }) }; }).filter(function (g) { return g.rows.length; });
   }
   function noteHTML(fs, wait, mine, seen, read) {
     var why = fs[0] && fs[0].why && fs[0].why[0], bits = [];
@@ -287,11 +288,9 @@
     return h + (rows ? '<ul class="fnd">' + rows + "</ul>" : "");
   }
 
-  /* Where the pull request stands, from GitHub.
-     done: merged or closed, so there's nothing left to approve. While it's open the review form always shows
-     (Charles, Dec 23: "because this is still in a PR, I need to be able to approve or merge"), on any week and
-     after an approval; at says which line goes above it: first, wait (changes asked for, nothing pushed since),
-     final (they pushed after that) or approved. */
+  /* Where the pull request stands, from GitHub. done: merged or closed, so there's nothing left to approve.
+     at: first, wait (changes asked for, nothing pushed since), final (they pushed after that) or approved.
+     final: this is the last round, by that push or by the service's own count. */
   function stageOf(d) {
     var c = d.codex || {}, asked = Date.parse(c.changesRequestedAt || "") || 0, head = Date.parse(c.headAt || "") || 0;
     var ok = Date.parse(c.approvedAt || "") || 0, state = d.pr && d.pr.state;
@@ -322,7 +321,7 @@
     }
     return "";
   }
-  /* Client and technical questions (Charles, Dec 21), each under its own heading.
+  /* Client and technical questions, each under its own heading.
      Questions written before Dec 21 carry no kind and show as one list, as before. */
   var KIND_HEAD = { client: "Client questions", technical: "Technical questions" };
   function mondayHTML(d, busy, err) {
@@ -498,9 +497,9 @@
     });
   }
 
-  /* One file: its name, counts and GitHub link, Whole file and Mark reviewed, over the code. mk = { done(), toggle(), count() }. */
+  /* One file. mk = { done(), toggle(), count() } for its Reviewed mark. */
   function viewerFor(doc, api, base, pane, f, rv, mk) {
-    var view = "changes", model = null;
+    var view = "changes", model = null, stop = "";
     pane.textContent = "";
     var bar = doc.createElement("div"); bar.className = "fv-bar";
     var name = doc.createElement("h3"); name.className = "fv-p"; name.textContent = f.path;
@@ -515,29 +514,38 @@
     [seen, whole, mark].forEach(function (x) { acts.appendChild(x); });
     [name, facts, gh, acts].forEach(function (x) { bar.appendChild(x); });
     var hint = doc.createElement("p"); hint.className = "fv-hint";
+    var lost = doc.createElement("p"); lost.className = "fv-hint fv-lost"; lost.tabIndex = -1; lost.hidden = true;
     var wrap = doc.createElement("div"); wrap.className = "fv-code"; wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", f.path);
     var code = doc.createElement("div"); code.className = "code-in"; code.setAttribute("data-path", f.path);
     wrap.appendChild(code);
     var foot = doc.createElement("div"); foot.className = "fv-foot"; foot.setAttribute("role", "status");
-    [bar, hint, wrap, foot].forEach(function (x) { pane.appendChild(x); });
+    [bar, lost, hint, wrap, foot].forEach(function (x) { pane.appendChild(x); });
     whole.hidden = true; hint.hidden = true;
     var cm = rv ? { rv: rv, path: f.path } : null;
     function draw() {
       whole.setAttribute("aria-pressed", String(view === "whole"));
-      drawRows(doc, code, model, view, cm); lines()[0] && (lines()[0].tabIndex = 0);
+      drawRows(doc, code, model, view, cm);
+      var all = lines();
+      rove(all.filter(function (b) { return b.getAttribute("data-ck") === stop; })[0] || all[0]);
+      lost.hidden = true;
       if (rv) rv.paint(code, f.path);
+      tell();
+    }
+    function tell() {
       hint.hidden = !rv || !lines().length;
       hint.textContent = "Press a line in a change to comment on it." + (rv && !offers(rv.d) ? " Suggested comments show here once it’s scored." : "");
     }
-    // One stop for the Tab key; the arrow keys move between lines.
-    function lines() { var all = Array.prototype.slice.call(code.querySelectorAll("button.lnb[data-ck]")); all.forEach(function (b) { if (b.tabIndex !== 0) b.tabIndex = -1; }); return all; }
+    function lines() { return Array.prototype.slice.call(code.querySelectorAll("button.lnb[data-ck]")); }
+    // One line is the Tab stop; the arrow keys, a press or a jump move it.
+    function rove(to) { if (to) { lines().forEach(function (b) { b.tabIndex = b === to ? 0 : -1; }); stop = to.getAttribute("data-ck"); } }
     drawRows(doc, code, { rows: [] }, view, null);
     code.addEventListener("keydown", function (e) {
-      var b = e.target && e.target.closest ? e.target.closest("button.lnb") : null, all = b ? Array.prototype.slice.call(code.querySelectorAll("button.lnb[data-ck]")) : [], i = all.indexOf(b);
+      var b = e.target && e.target.closest ? e.target.closest("button.lnb") : null, all = b ? lines() : [], i = all.indexOf(b);
       var n = { ArrowDown: Math.min(i + 1, all.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: all.length - 1 }[e.key];
       if (i < 0 || n == null) return;
-      e.preventDefault(); all.forEach(function (x) { x.tabIndex = -1; }); all[n].tabIndex = 0; all[n].focus();
+      e.preventDefault(); rove(all[n]); all[n].focus();
     });
+    code.addEventListener("focusin", function (e) { rove(e.target && e.target.closest ? e.target.closest("button.lnb[data-ck]") : null); });
     /* A long file opens on its edits. Only the change's own scroll box moves, never the page. */
     function showEdits() {
       var el = code.querySelector('.ln[data-k="add"], .ln[data-k="del"]'), card = pane.parentNode;
@@ -575,12 +583,23 @@
       });
     }
     read();
-    return { mark: markWord, hint: function () { if (model) draw(); }, seen: function (w) { seen.textContent = w; },
-      // The line, or null. A line inside a fold opens the whole file.
+    return { hint: function () { if (model) tell(); }, seen: function (w) { seen.textContent = w; },
+      stop: function (key) { if (key) stop = key; return stop; },
+      // The line, or null. A key is a line in the change itself; a plain number inside a fold opens the whole file.
       line: function (line, key) {
-        function at() { return (key && code.querySelector('.ln[data-ck="' + key + '"]')) || (line ? code.querySelector('.ln[data-n="' + line + '"]') : null); }
-        if (!at() && line && model && model.whole && view !== "whole") pick("whole");
+        function at() { return key ? code.querySelector('.ln[data-ck="' + key + '"]') : line ? code.querySelector('.ln[data-n="' + line + '"]') : null; }
+        lost.hidden = true;
+        if (!at() && !key && line && model && model.whole && view !== "whole") pick("whole");
         return at();
+      },
+      // Says a line isn't here. False when the file itself didn't load, which says so already.
+      gone: function (line, key) {
+        if (!model) return false;
+        lost.textContent = lineWord(key || "RIGHT:" + line).replace(/^./, function (c) { return c.toUpperCase(); }) + " isn’t in the change shown here.";
+        lost.hidden = false; lost.focus();
+        var file = lost.closest(".rv-file");
+        if (file) file.scrollTop = 0; // clear of the file's own bar, which stays on top
+        return true;
       } };
   }
 
@@ -610,7 +629,8 @@
   function baseName(p) { return String(p).split("/").pop(); }
   /* A review being written is kept in this browser until it's posted, one per learner and week, with the commit it was
      written on. If they push, it stays and says so, since a line may have moved. Nothing here is sent anywhere.
-     typing holds a line comment that is open and not added yet; a page that doesn't know it leaves it out. */
+     typing holds a line comment that is open and not added yet. unsure is a send whose answer never came: { pr, at }.
+     A page that doesn't know either leaves it out. */
   function draftKey(id, week) { return "fde_fp_draft:" + id + ":" + week; }
   function savedDraft(id, week) {
     try {
@@ -619,24 +639,28 @@
       var ok = v.comments.filter(function (c) { return c && typeof c.path === "string" && typeof c.body === "string" && /^(LEFT|RIGHT):\d+$/.test(c.key) && Number(c.line) > 0; });
       var typing = {};
       if (v.typing && typeof v.typing === "object") Object.keys(v.typing).forEach(function (k) { var t = v.typing[k]; if (/\|(LEFT|RIGHT):\d+$/.test(k) && t && typeof t.text === "string") typing[k] = { text: t.text, sid: String(t.sid || ""), on: 1 }; });
-      return { comments: ok, body: typeof v.body === "string" ? v.body : "", event: EVENT[v.event] ? v.event : "COMMENT", sha: String(v.sha || ""), sg: v.sg && typeof v.sg === "object" ? v.sg : {}, approvedAt: v.approvedAt || null, approvedSha: String(v.approvedSha || ""), typing: typing };
+      var u = v.unsure && Number(v.unsure.pr) > 0 && Number(v.unsure.at) > 0 ? { pr: Number(v.unsure.pr), at: Number(v.unsure.at) } : null;
+      return { comments: ok, body: typeof v.body === "string" ? v.body : "", event: EVENT[v.event] ? v.event : "COMMENT", sha: String(v.sha || ""), sg: v.sg && typeof v.sg === "object" ? v.sg : {}, approvedAt: v.approvedAt || null, approvedSha: String(v.approvedSha || ""), typing: typing, unsure: u };
     } catch (e) { return null; }
   }
   function typed(st) { return Object.keys(st.typing || {}).filter(function (k) { return st.typing[k].on && st.typing[k].text.trim(); }); }
+  function written(st) { return !!(st.comments.length || st.body || typed(st).length); }
   function saveDraft(st) {
     if (!st.key) return;
     try {
       var more = typed(st), v = { comments: st.comments, body: st.body, event: st.event, sha: st.sha, sg: st.sg || {}, approvedAt: st.approvedAt || null, approvedSha: st.approvedSha || "" };
       if (more.length) { v.typing = {}; more.forEach(function (k) { v.typing[k] = { text: st.typing[k].text, sid: st.typing[k].sid || "" }; }); }
-      if (!st.comments.length && !st.body && !Object.keys(st.sg || {}).length && !st.approvedAt && !more.length) root.localStorage.removeItem(st.key);
+      if (st.unsure) v.unsure = { pr: st.unsure.pr, at: st.unsure.at };
+      if (!written(st) && !st.unsure && !Object.keys(st.sg || {}).length && !st.approvedAt) root.localStorage.removeItem(st.key);
       else root.localStorage.setItem(st.key, JSON.stringify(v));
     } catch (e) { /* private mode: the review lasts as long as this page */ }
   }
   function draftFor(id, week, sha) {
     var k = id + ":" + week, st = S.drafts[k];
     if (!st) { st = S.drafts[k] = savedDraft(id, week) || { comments: [], body: "", event: "COMMENT", sha: sha || "" }; st.key = draftKey(id, week); }
-    st.stale = !!(st.comments.length && sha && st.sha && st.sha !== sha);
-    if (!st.comments.length) st.sha = sha || "";
+    var lines = st.comments.length || typed(st).length;
+    st.stale = !!(lines && sha && st.sha && st.sha !== sha);
+    if (!lines) st.sha = sha || "";
     return st;
   }
 
@@ -666,7 +690,8 @@
   }
   /* The comment store for one mounted pull request. A comment sits under its line in the code, with Edit and Remove. */
   function makeReview(doc, st, box, d) {
-    var rv = { st: st, onChange: null, d: d || null };
+    // onChange: the comments or suggestions changed. onTyping: only the words in an open comment box did.
+    var rv = { st: st, onChange: null, onTyping: null, d: d || null };
     if (!st.sg) st.sg = {}; // suggestion id -> "ok" (added, in st.comments), "no" (dismissed) or "done" (posted)
     if (!st.typing) st.typing = {}; // path|key -> an open comment box: { text, sid, on: typed in }
     rv.sugs = sugItems(d);
@@ -692,7 +717,7 @@
       return { n: n, a: a };
     }
     rv.paint = function (code, path) {
-      Array.prototype.slice.call(code.querySelectorAll(".cmt:not(.edit)")).forEach(function (n) { n.parentNode.removeChild(n); });
+      Array.prototype.slice.call(code.querySelectorAll(".cmt")).forEach(function (n) { if (!n.classList.contains("edit") || !st.typing[path + "|" + n.getAttribute("data-ck")]) n.parentNode.removeChild(n); });
       st.comments.forEach(function (c) {
         if (c.path !== path || st.typing[path + "|" + c.key]) return;
         var ln = lnOf(code, c.key);
@@ -710,7 +735,7 @@
         var r = row("cmt sug", key, pic("spark") + "Suggested", s.body); r.n.setAttribute("data-sid", s.id);
         var hid = "sw-" + String(s.id).replace(/[^A-Za-z0-9_-]/g, ""), why = sugWhyHTML(s, rv.d);
         r.a.innerHTML = (why ? '<span class="sgq"><button type="button" class="btn btn-sm qm" data-sg-why aria-expanded="false" aria-controls="' + hid + '" aria-label="Why this comment is suggested">' + pic("why") + "</button>" +
-          '<span class="sw" id="' + hid + '" role="note">' + why + "</span></span>" : "") +
+          '<span class="sw" id="' + hid + '" role="note" tabindex="0">' + why + "</span></span>" : "") +
           '<button type="button" class="btn btn-sm" data-sg-edit>Edit</button><button type="button" class="btn btn-sm" data-sg-ok>Add to ' + esc(lineWord(key)) + '</button><button type="button" class="btn btn-sm qm" data-sg-no aria-label="Dismiss this suggestion">' + pic("x") + "</button>";
         code.insertBefore(r.n, after(ln).nextSibling);
       });
@@ -720,6 +745,7 @@
       });
     };
     rv.paintAll = function () {
+      if (box._fp && box._fp.rv !== rv) return; // the box shows another week now
       Array.prototype.forEach.call(box.querySelectorAll(".code-in[data-path]"), function (c) { rv.paint(c, c.getAttribute("data-path")); });
     };
     function changed() { saveDraft(st); rv.paintAll(); if (rv.onChange) rv.onChange(); }
@@ -732,7 +758,7 @@
       if (t.sid) f.setAttribute("data-sid", t.sid);
       var lb = doc.createElement("label"); lb.className = "vh"; lb.htmlFor = id; lb.setAttribute("for", id); lb.textContent = (find(path, key) > -1 ? "Edit comment on " : "Comment on ") + lineWord(key);
       var ta = doc.createElement("textarea"); ta.id = id; ta.rows = 2; ta.maxLength = LIM.comment; ta.value = t.text;
-      ta.addEventListener("input", function () { t.text = ta.value; t.on = 1; saveDraft(st); if (rv.onChange) rv.onChange(true); });
+      ta.addEventListener("input", function () { t.text = ta.value; t.on = 1; saveDraft(st); if (rv.onTyping) rv.onTyping(); });
       var a = doc.createElement("div"); a.className = "cmt-acts";
       a.appendChild(btn("btn btn-sm", "Save", "data-lc-save")); a.appendChild(btn("btn btn-sm", "Cancel", "data-lc-cancel"));
       f.appendChild(lb); f.appendChild(ta); f.appendChild(a);
@@ -751,12 +777,10 @@
       if (ta.value) ta.setSelectionRange(ta.value.length, ta.value.length);
     }
     function closeForm(code, path, key, focusLine) {
-      var f = formOf(code, key);
-      if (f) f.parentNode.removeChild(f);
       delete st.typing[path + "|" + key];
       saveDraft(st);
       rv.paint(code, path);
-      if (rv.onChange) rv.onChange(true);
+      if (rv.onTyping) rv.onTyping();
       var b = focusLine && code.querySelector('button.lnb[data-ck="' + key + '"]');
       if (b) b.focus();
     }
@@ -774,7 +798,7 @@
       if (b.hasAttribute("data-sg-why")) { var on = b.getAttribute("aria-expanded") !== "true", sq = b.closest(".sgq"); b.setAttribute("aria-expanded", String(on)); if (on) sq.setAttribute("data-open", ""); else sq.removeAttribute("data-open"); placeWhy(sq); return; }
       if (b.hasAttribute("data-sg-edit") && sid) return openForm(code, path, key, sid);
       if (b.hasAttribute("data-sg-no") && sid) { st.sg[sid] = "no"; rv.paint(code, path); focusNear(code, key); return changed(); }
-      if (b.hasAttribute("data-sg-ok") && sid) { approve(sugById(sid), null); focusNear(code, key); return changed(); }
+      if (b.hasAttribute("data-sg-ok") && sid) { approve(sugById(sid)); focusNear(code, key); return changed(); }
       if (b.classList.contains("lnb")) return openForm(code, path, key);
       var i = find(path, key);
       if (b.hasAttribute("data-lc-edit")) return openForm(code, path, key);
@@ -794,29 +818,30 @@
     };
     /* Approve: the suggestion becomes one of the trainer's line comments, word for word. On a line that already
        has their comment, it is added under it. */
-    function approve(s, text) {
+    function approve(s) {
       if (!s) return;
-      var key = sugKey(s), i = find(s.path, key), body = text || s.body;
-      if (i > -1) st.comments[i] = Object.assign({}, st.comments[i], { body: st.comments[i].body + "\n\n" + body, from: s.id });
-      else st.comments.push({ path: s.path, key: key, side: key.split(":")[0], line: s.line, body: body, from: s.id });
+      var key = sugKey(s), i = find(s.path, key);
+      if (i > -1) st.comments[i] = Object.assign({}, st.comments[i], { body: st.comments[i].body + "\n\n" + s.body, from: s.id });
+      else st.comments.push({ path: s.path, key: key, side: key.split(":")[0], line: s.line, body: s.body, from: s.id });
       st.sg[s.id] = "ok";
     }
     function focusNear(code, key) {
       var b = code.querySelector('.cmt[data-ck="' + key + '"] [data-lc-edit]') || code.querySelector('button.lnb[data-ck="' + key + '"]');
       if (b) b.focus();
     }
-    rv.approve = function (id) { approve(sugById(id), null); changed(); };
+    rv.approve = function (id) { approve(sugById(id)); changed(); };
     rv.dismiss = function (id) { st.sg[id] = "no"; changed(); };
-    rv.restore = function (id) { delete st.sg[id]; changed(); };
     rv.remove = function (i) { if (st.comments[i] && st.comments[i].from) delete st.sg[st.comments[i].from]; st.comments.splice(i, 1); changed(); };
-    // A posted review: its comments go, and anything added while it was on its way stays.
-    rv.clear = function (sent) {
+    rv.drop = function (k) { delete st.typing[k]; changed(); };
+    // A posted review: what was sent goes, and anything written while it was on its way stays.
+    rv.clear = function (sent, words) {
       var gone = sent || st.comments.slice(), from = {};
       gone.forEach(function (c) { if (c.from) from[c.from] = 1; });
       st.comments = st.comments.filter(function (c) { return gone.indexOf(c) < 0; });
       var kept = {}; st.comments.forEach(function (c) { if (c.from) kept[c.from] = 1; });
-      rv.sugs.forEach(function (x) { if (!kept[x.id]) st.sg[x.id] = from[x.id] || st.sg[x.id] === "ok" ? "done" : "no"; });
-      st.body = ""; st.event = "COMMENT"; st.stale = false; changed();
+      rv.sugs.forEach(function (x) { if (!kept[x.id]) st.sg[x.id] = from[x.id] || st.sg[x.id] === "ok" || st.sg[x.id] === "done" ? "done" : "no"; });
+      if (words == null || st.body === words) { st.body = ""; st.event = "COMMENT"; }
+      st.stale = false; changed();
     };
     return rv;
   }
@@ -833,21 +858,23 @@
     function list(h, rows) { return rows.length ? "<h4>" + h + '</h4><ul class="lcs">' + rows.join("") + "</ul>" : ""; }
     var said = [n ? plural(n, "line comment", "line comments") + " not on GitHub yet" : "", half.length ? half.length + " not saved" : "", p.length ? plural(p.length, "suggestion", "suggestions") + " to check" : "", !n && !p.length && !half.length ? plural(gone, "dismissed suggestion", "dismissed suggestions") : ""].filter(Boolean).join(", ");
     return '<button type="button" class="linkish lc-b" data-lc-list aria-expanded="' + !!st.list + '" aria-controls="fp-lcs">' + said + "</button>" +
-      (st.stale && n ? '<p class="need">They pushed since you wrote these. Check each line still points where you meant.</p>' : "") +
+      (st.stale && (n || half.length) ? '<p class="need">They pushed since you wrote these. Check each line still points where you meant.</p>' : "") +
       '<div class="lc-l" id="fp-lcs"' + (st.list ? "" : " hidden") + ">" +
       list("Your line comments", st.comments.map(function (c, i) {
         return "<li>" + jump(c.path, c.line, c.key) + "<span>" + esc(c.body) + '</span><button type="button" class="btn btn-sm qm" data-lc-gone="' + i + '" aria-label="Remove comment on ' + esc(baseName(c.path) + " " + lineWord(c.key)) + '">' + pic("x") + "</button></li>";
       })) +
-      list("Not saved", half.map(function (k) { var at = k.lastIndexOf("|"), key = k.slice(at + 1); return "<li>" + jump(k.slice(0, at), key.split(":")[1], key) + "<span>" + esc(st.typing[k].text) + "</span></li>"; })) +
+      list("Not saved", half.map(function (k) { var at = k.lastIndexOf("|"), key = k.slice(at + 1); return "<li>" + jump(k.slice(0, at), key.split(":")[1], key) + "<span>" + esc(st.typing[k].text) + '</span><button type="button" class="btn btn-sm qm" data-lc-drop="' + esc(k) + '" aria-label="Remove the unsaved comment on ' + esc(baseName(k.slice(0, at)) + " " + lineWord(key)) + '">' + pic("x") + "</button></li>"; })) +
       list("Suggestions to check", p.map(function (c) {
         var at = esc(baseName(c.path) + " " + c.line);
         return "<li>" + jump(c.path, c.line, (c.side === "LEFT" ? "LEFT:" : "RIGHT:") + c.line) + "<span>" + esc(c.body) + '</span><span class="lc-a"><button type="button" class="btn btn-sm" data-lc-ok="' + esc(c.id) + '" aria-label="Add the suggestion on ' + at + '">Add</button><button type="button" class="btn btn-sm qm" data-lc-no="' + esc(c.id) + '" aria-label="Dismiss the suggestion on ' + at + '">' + pic("x") + "</button></span></li>";
       })) +
       (gone ? '<button type="button" class="linkish" data-sg-back>' + plural(gone, "dismissed suggestion", "dismissed suggestions") + ", show again</button>" : "") + "</div>";
   }
-  /* Two tabs: the review and the Monday questions. Merged or closed: the questions alone, unless comments written here
-     were never posted. */
-  function tabsOf(d, st, stg) { return stg.done && !st.comments.length ? ["q"] : ["gh", "q"]; }
+  /* The last review sent from here, while this is still the commit it was about. */
+  function lastOf(d, st) { var x = st.last; return x && d.pr && x.pr === d.pr.number && x.sha === d.sha ? x : null; }
+  /* Two tabs: the review and the Monday questions. Merged or closed: the questions alone, unless something written here
+     was never posted, may have been, or was just posted as a comment. */
+  function tabsOf(d, st, stg) { return stg.done && !written(st) && !st.unsure && (lastOf(d, st) || {}).kind !== "COMMENT" ? ["q"] : ["gh", "q"]; }
   /* The line above the form: which round this is, and what changed since. */
   function standHTML(st, name, stg) {
     var who = esc(name), at = st.approvedAt || stg.approvedAt;
@@ -868,18 +895,18 @@
   }
   /* After an approval or a request for changes there's nothing left to write, so the form folds away, unless words or
      line comments are waiting. */
-  function folds(st, stg) { return !stg.done && !st.form && !st.body && !st.comments.length && !typed(st).length && (!!st.asked || stg.at === "wait" || !!(st.approvedAt || stg.approvedAt)); }
+  function folds(st, stg) { return !stg.done && !st.form && !written(st) && (!!st.asked || stg.at === "wait" || !!(st.approvedAt || stg.approvedAt)); }
   function ago(at) { return Date.now() - at < 60000 ? "just now" : when(at); }
-  /* What the last press here did, else where the pull request stands. */
+  /* What the last press here did. A comment leaves the pull request where it stood, so that line shows with it. */
   function lastHTML(d, st, name, stg) {
-    var x = st.last, num = "#" + esc(d.pr.number), link = x && RV_URL.test(String(x.url || "")) ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">Open it on GitHub</a>' : "";
-    if (!x || x.pr !== d.pr.number || (x.kind !== "COMMENT" && x.sha !== d.sha)) return stg.done ? "" : standHTML(st, name, stg);
-    return '<p class="need" data-rv-last' + (x.kind === "REQUEST_CHANGES" ? "" : " data-done") + ' tabindex="-1">' + pic(x.kind === "APPROVE" ? "ok" : x.kind === "REQUEST_CHANGES" ? "back" : "say") + "<span>" + (x.kind === "APPROVE" ? "<b data-ok>Approved " + num + " " + esc(ago(x.at)) + ".</b>" : x.kind === "REQUEST_CHANGES" ? "<b>You asked for changes on " + num + ".</b> Waiting on " + esc(name) + "’s update." : "<b data-ok>Commented on " + num + " " + esc(ago(x.at)) + ".</b>" + (stg.done ? "" : " You can still add more.")) + link + "</span></p>";
+    var x = lastOf(d, st), stand = stg.done ? "" : standHTML(st, name, stg), num = "#" + esc(d.pr.number), link = x && RV_URL.test(String(x.url || "")) ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">Open it on GitHub</a>' : "";
+    if (!x) return stand;
+    return (x.kind === "COMMENT" ? stand : "") + '<p class="need" data-rv-last' + (x.kind === "REQUEST_CHANGES" ? "" : " data-done") + ' tabindex="-1">' + pic(x.kind === "APPROVE" ? "ok" : x.kind === "REQUEST_CHANGES" ? "back" : "say") + "<span>" + (x.kind === "APPROVE" ? "<b data-ok>Approved " + num + " " + esc(ago(x.at)) + ".</b>" : x.kind === "REQUEST_CHANGES" ? "<b>You asked for changes on " + num + ".</b> Waiting on " + esc(name) + "’s update." : "<b data-ok>Commented on " + num + " " + esc(ago(x.at)) + ".</b>" + (stg.done ? "" : " You can still add more.")) + link + "</span></p>";
   }
   var ACTS = [["COMMENT", "Comment", "say", "Confirm comment"], ["REQUEST_CHANGES", "Request changes", "back", "Confirm request"], ["APPROVE", "Approve", "ok", "Confirm approval"]];
   function approvalHTML(d, st, name, stg, pend, here) {
     var fold = folds(st, stg);
-    return '<div class="rv-lines"><div data-rv-stand>' + lastHTML(d, st, name, stg) + "</div>" + (st.unsure ? '<p class="need" data-rv-unsure>The last try may have posted. Check #' + esc(d.pr.number) + " on GitHub before you send again.</p>" : "") + "<div data-rv-lc>" + reviewListHTML(st, pend, here) + "</div></div>" +
+    return '<div class="rv-lines"><div data-rv-stand>' + lastHTML(d, st, name, stg) + "</div>" + (st.unsure ? '<p class="need" data-rv-unsure>The try on ' + esc(when(st.unsure.at)) + " may have posted. Check #" + esc(st.unsure.pr) + ' on GitHub before you send again. <button type="button" class="linkish" data-rv-checked>I’ve checked</button></p>' : "") + "<div data-rv-lc>" + reviewListHTML(st, pend, here) + "</div></div>" +
       '<div class="rv-fold"' + (fold ? "" : " hidden") + '><button type="button" class="btn" data-rv-more>Write another comment</button>' + mergeHTML(d, st, stg, true) + "</div>" +
       '<div class="rv-form"' + (fold ? " hidden" : "") + '><label class="vh" for="fp-rv-body">Your words</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well, and what to fix first">' + esc(st.body) + "</textarea>" +
       '<div class="rv-acts"><div class="rv-bs">' + ACTS.filter(function (a) { return !stg.done || a[0] === "COMMENT"; }).map(function (a) {
@@ -956,11 +983,11 @@
       '<div class="conf" data-cxc-confirm hidden></div><p class="out" data-cxc-out aria-live="polite"></p></div>';
   }
   function skipConfirm(d) {
-    var c = d.codex || {}, e = c.status !== "reviewed" && c.earlier, n = runsLeft(d), auto = d.run && !d.run.roundsUsed && (d.run.waitingOn === "cutoff" || d.run.waitingOn === "fix");
+    var c = d.codex || {}, e = c.status !== "reviewed" && c.earlier, n = runsLeft(d);
     return "<p>Score #" + esc(d.pr.number) + " with Claude Sonnet now? You get the scores, suggested comments to approve and the Monday questions. " +
       (c.status === "reviewed" ? "It uses Codex’s review and doesn’t wait for more fixes." : "Codex isn’t asked" + (e ? "; Sonnet checks its findings from #" + esc(e.fromPr) + "." : ".")) +
       " " + (n === 1 ? "This uses the last of the 2 Sonnet runs this week." : n + " of 2 Sonnet runs are left this week, and this uses one.") +
-      (auto ? " It takes the place of Friday’s automatic score." : "") + (d.run && d.run.roundsUsed ? " The earlier scores are kept." : "") + "</p>" +
+      (d.run && d.run.roundsUsed ? " The earlier scores are kept." : "") + "</p>" +
       '<div class="acts"><button type="button" class="btn go" data-skip-post>Score the code</button><button type="button" class="btn" data-cxc-back>Back</button></div>';
   }
   function startHTML(st, name) {
@@ -1029,7 +1056,7 @@
   }
   // This week's scores are all from another pull request the work moved from.
   function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
-  /* The two tabs: a press or the arrow keys, as on the desk's own tabs. The pick lasts while the page is open. */
+  /* As on the desk's own tabs. The pick lasts while the page is open. */
   function wireTabs(el, st) {
     var tabs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-tab]"));
     function pick(b, focus) {
@@ -1051,27 +1078,32 @@
       });
     });
   }
-  /* Draws the review bar for the box's view, and wires it. */
   function wireReview(v) {
     var box = v.box, l = v.l, d = v.d, rv = v.rv, st = rv.st, el = box.querySelector("#fp-rv"), stg = stageOf(d), arm = null, key = busyKey(l, d, "review");
     if (!el) return;
-    // An approval made here shows at once; GitHub's own answer is read again a few minutes later.
+    // GitHub's own answer can lag, so an approval made here counts until they push.
     if (st.approvedAt && st.approvedSha && st.approvedSha !== d.sha) st.approvedAt = null;
     if (st.asked && st.last && st.last.sha !== d.sha) st.asked = false; // they pushed after the request
     el.innerHTML = reviewHTML(d, st, v.name, stg, rv.pending(), v.here);
     wireTabs(el, st);
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
-      S.disarm = null; v.bar = function () {};
-      rv.onChange = function () { v.nav(); if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(v); v.codex(); } };
+      S.disarm = null; v.bar = function () {}; rv.onTyping = null;
+      rv.onChange = function () {
+        v.nav();
+        if (!written(st) || !box.contains(el)) return;
+        st.tab = "gh"; wireReview(v);
+        if (st.comments.length) v.codex();
+      };
       return;
     }
-    var list = el.querySelector("[data-rv-lc]"), say = el.querySelector("#fp-rv-say"), form = el.querySelector(".rv-form"), fold = el.querySelector(".rv-fold");
+    var list = el.querySelector("[data-rv-lc]"), say = el.querySelector("#fp-rv-say"), warn = el.querySelector("[data-rv-unsure]"), form = el.querySelector(".rv-form"), fold = el.querySelector(".rv-fold");
     var bs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-send]"));
     /* Everything in the bar that depends on the draft, without touching the words box. */
     function sync() {
       var busy = S.busy[key], shut = !busy && folds(st, stg);
       form.hidden = shut; fold.hidden = !shut;
+      if (warn) warn.hidden = !!busy;
       ta.disabled = !!busy;
       bs.forEach(function (b, i) {
         var ev = b.getAttribute("data-rv-send"), a = ACTS.filter(function (x) { return x[0] === ev; })[0], on = !!arm && arm.ev === ev, off = !!busy || !!reviewPlan(st, ev).error;
@@ -1079,35 +1111,37 @@
         b.classList.toggle("go", on);
         b.querySelector("span").textContent = busy === ev ? "Sending…" : on ? a[3] : a[1];
       });
-      var text = busy ? "Sending your " + EVENT[busy] + " to GitHub…" : arm ? armedOf(d, st, stg, arm.ev, rv.pending().length) : st.fail || hintOf(d, st, stg);
+      var bad = st.fail && st.fail.pr === d.pr.number && st.fail.sha === d.sha ? st.fail.text : "";
+      var text = busy ? "Sending your " + EVENT[busy] + " to GitHub…" : arm ? armedOf(d, st, stg, arm.ev, rv.pending().length) : bad || hintOf(d, st, stg);
       if (say.textContent !== text) say.textContent = text;
-      if (st.fail && !arm && !busy) say.setAttribute("data-bad", ""); else say.removeAttribute("data-bad");
+      if (bad && !arm && !busy) say.setAttribute("data-bad", ""); else say.removeAttribute("data-bad");
     }
     function disarm() { if (!arm) return; arm = null; sync(); }
     function drawList() {
-      var at = box.ownerDocument.activeElement, had = at && list.contains(at) ? at : null, sel = had && (had.hasAttribute("data-lc-list") ? "[data-lc-list]" : "[data-lc-gone], [data-sg-back], [data-lc-list]");
+      var at = box.ownerDocument.activeElement, had = at && list.contains(at) ? at : null, sel = had && (had.hasAttribute("data-lc-list") ? "[data-lc-list]" : "[data-lc-gone], [data-lc-drop], [data-sg-back], [data-lc-list]");
       list.innerHTML = reviewListHTML(st, rv.pending(), v.here);
       if (had) (list.querySelector(sel) || ta).focus({ preventScroll: true });
     }
     v.bar = function () { disarm(); drawList(); sync(); };
     if (!replaced(box)) S.disarm = { away: function (t) { if (arm && !arm.btn.contains(t)) disarm(); }, esc: function () { if (!arm) return false; disarm(); return true; } };
-    // light: only words in an open comment box changed, so nothing else is drawn again under the caret.
-    rv.onChange = function (light) {
-      if (!box.contains(list)) return;
-      st.fail = "";
-      v.bar();
-      if (!light) v.nav();
-    };
+    rv.onTyping = function () { if (box.contains(list)) { st.fail = null; v.bar(); } };
+    rv.onChange = function () { if (box.contains(list)) { rv.onTyping(); v.nav(); } };
     list.addEventListener("click", function (e) {
       var b = e.target && e.target.closest ? e.target.closest("button") : null;
       if (!b) return;
       if (b.hasAttribute("data-lc-list")) { st.list = !st.list; drawList(); return; }
       if (b.hasAttribute("data-lc-gone")) { rv.remove(Number(b.getAttribute("data-lc-gone"))); return; }
+      if (b.hasAttribute("data-lc-drop")) { rv.drop(b.getAttribute("data-lc-drop")); return; }
       if (b.hasAttribute("data-lc-ok")) { rv.approve(b.getAttribute("data-lc-ok")); return; }
       if (b.hasAttribute("data-lc-no")) { rv.dismiss(b.getAttribute("data-lc-no")); return; }
       if (b.hasAttribute("data-sg-back")) { rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); saveDraft(st); rv.paintAll(); rv.onChange(); }
     });
-    ta.addEventListener("input", function () { st.body = ta.value; st.fail = ""; saveDraft(st); disarm(); sync(); });
+    ta.addEventListener("input", function () { st.body = ta.value; st.form = true; st.fail = null; saveDraft(st); disarm(); sync(); });
+    if (warn) warn.querySelector("[data-rv-checked]").addEventListener("click", function () {
+      st.unsure = null; st.fail = null; saveDraft(st); wireReview(v);
+      var to = folds(st, stg) ? "[data-rv-more]" : "#fp-rv-body";
+      (el.querySelector(to) || el.querySelector("[data-fp-jump]") || box.querySelector("[data-fp-wk], .tk")).focus({ preventScroll: true });
+    });
     el.querySelector("[data-rv-more]").addEventListener("click", function () { st.form = true; sync(); ta.focus(); });
     bs.forEach(function (b) {
       var ev = b.getAttribute("data-rv-send");
@@ -1119,42 +1153,51 @@
           var mine = arm = { ev: ev, btn: b, ready: false };
           // A double-click is one press: the second only counts after a pause.
           (root.setTimeout || setTimeout)(function () { mine.ready = true; }, 400);
-          st.fail = ""; sync(); b.focus();
+          st.fail = null; sync(); b.focus();
           return;
         }
         if (arm.ready && !(e && e.detail > 1)) send(ev);
       });
     });
     function send(ev) {
-      var s = reviewPlan(st, ev).send, sent = st.comments.slice(), orig = {};
+      var s = reviewPlan(st, ev).send, sent = st.comments.slice(), words = st.body, orig = {};
       // Counts only: how many sent comments started as suggestions.
       rv.sugs.forEach(function (x) { orig[x.id] = x.body; });
       s.pr = d.pr.number; s.sha = d.sha;
       s.suggestedOffered = rv.sugs.length;
       s.suggestedKept = st.comments.filter(function (c) { return c.from && c.body === orig[c.from]; }).length;
       s.suggestedEdited = st.comments.filter(function (c) { return c.from && orig[c.from] != null && c.body !== orig[c.from]; }).length;
-      arm = null; S.busy[key] = ev; sync();
+      // Saved before the request goes: a reload while it is out can't know whether it posted.
+      var before = st.unsure, mark = st.unsure = { pr: d.pr.number, at: Date.now() };
+      arm = null; S.busy[key] = ev; saveDraft(st); sync();
       call(v.api, "/trainer/learner/final-pr/review" + v.q + d.week, { method: "POST", body: JSON.stringify(s) }).then(function (res) {
-        var data = (res && res.data) || {}, now = viewFor(l, d), at = box.ownerDocument.activeElement, held = !!now && !!at && (at.localName === "body" || (now.box.querySelector("#fp-rv") || el).contains(at));
+        var data = (res && res.data) || {}, ok = !!(res && res.ok && data.ok), bad = ok ? null : reviewFail(res);
+        var live = S.live && S.live._fp, on = live && live.rv && live.rv.st === st ? live : null, now = on && viewFor(l, d);
+        var at = box.ownerDocument.activeElement, bar = on && on.box.querySelector("#fp-rv"), held = !!now && !!at && (at.localName === "body" || (bar || el).contains(at));
+        var was = on && !now && bar && bar.contains(at) ? placeOf(on.box) : null;
         delete S.busy[key];
-        if (res && res.ok && data.ok) {
-          st.fail = ""; st.unsure = false; st.form = false;
+        // A refusal says nothing about an earlier try that got no answer, so that one's warning comes back.
+        if (st.unsure === mark && !(bad && bad.unsure)) st.unsure = ok ? null : before;
+        if (ok) {
+          st.fail = null; st.form = false;
           if (ev === "APPROVE") { st.approvedAt = new Date().toISOString(); st.approvedSha = d.sha; st.asked = false; }
           else if (ev === "REQUEST_CHANGES") { st.asked = true; st.approvedAt = null; }
           st.last = { kind: ev, pr: d.pr.number, sha: d.sha, at: Date.now(), url: data.review && data.review.url };
-          rv.onChange = null; rv.clear(sent); // the draft goes even if the panel has closed since
-          if (!now) return;
-          now.rv.paintAll(); wireReview(now); now.nav(); now.codex();
-          var done = held && now.box.querySelector("[data-rv-last]");
-          if (done) done.focus({ preventScroll: true });
-          return;
+          st.posted = st.posted || {};
+          sent.forEach(function (c) { st.posted[d.sha + "|" + c.path] = 1; });
+          rv.onChange = null; rv.clear(sent, words); // the draft goes even if the panel has closed since
+        } else {
+          st.fail = { text: bad.text, pr: d.pr.number, sha: d.sha };
+          saveDraft(st);
         }
-        var bad = reviewFail(res);
-        st.fail = bad.text; st.unsure = !!bad.unsure || !!st.unsure;
-        if (!now) return;
-        wireReview(now);
-        var again = held && now.box.querySelector('[data-rv-send="' + ev + '"]');
-        if (again) again.focus({ preventScroll: true });
+        if (!on) return;
+        if (ok) on.rv.paintAll();
+        wireReview(on);
+        if (ok) on.nav();
+        if (ok && now) now.codex();
+        if (was && on.box.querySelector(was.at)) putBack(on, was);
+        var to = held && now.box.querySelector(ok ? "[data-rv-last]" : '[data-rv-send="' + ev + '"]');
+        if (to) to.focus({ preventScroll: true });
       });
     }
     sync();
@@ -1167,23 +1210,39 @@
   }
   /* Where the trainer is in the block, so a redraw puts them back: the file, the scroll, the focus and the caret. */
   function placeOf(box) {
-    var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list"), p = { sel: v && v.sel, file: f ? f.scrollTop : 0, list: n ? n.scrollTop : 0 };
+    var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list"), now = v && v.sel && v.panes[v.sel.path];
+    var p = { sel: v && v.sel, file: f ? f.scrollTop : 0, list: n ? n.scrollTop : 0, stop: now ? now.view.stop() : "" };
     if (!a || !box.contains(a)) return p;
     var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump"].filter(function (k) { return a.hasAttribute(k); })[0];
-    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : a.id === "fp-rv-body" ? "#fp-rv-body" : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
+    p.code = !!c || a.matches(".lnb[data-ck]");
+    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
     p.from = a.selectionStart; p.to = a.selectionEnd;
     return p;
   }
-  function putBack(v, p) {
-    var box = v.box, to = p.at && (box.querySelector(p.at) || box.querySelector('[data-fp-wk][aria-pressed="true"]')), f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list");
-    if (f) f.scrollTop = p.file;
-    if (n) n.scrollTop = p.list;
-    if (!to) return;
+  function focusAt(to, p) {
     to.focus({ preventScroll: true });
     if (p.from != null && to.localName === "textarea") to.setSelectionRange(p.from, p.to);
   }
+  function putBack(v, p) {
+    var box = v.box, pane = v.panes[v.sel.path], same = !!pane && v.sel.path === (p.sel || {}).path, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list");
+    if (f) f.scrollTop = p.file;
+    if (n) n.scrollTop = p.list;
+    // Their line isn't drawn until the file is read. Focus waits on the code, where a key does nothing.
+    var to = p.at && box.querySelector(p.at), wait = p.at && !to && p.code && same ? pane.el.querySelector(".fv-code") : null;
+    to = to || wait || (p.at && box.querySelector('[data-fp-wk][aria-pressed="true"]'));
+    if (to) focusAt(to, p);
+    if (!same) return;
+    pane.view.stop(p.stop);
+    Promise.resolve(pane.el._fpReady).then(function () {
+      if (box._fp !== v || v.panes[v.sel.path] !== pane) return;
+      if (f) f.scrollTop = p.file;
+      var there = wait && v.doc.activeElement === wait && box.querySelector(p.at);
+      if (there) focusAt(there, p);
+    });
+  }
   /* Draw the block for one learner into box. cur = the cohort's week today. again: the same pull request, read again
-     after a scoring run. What's on screen stays until the new one is in, so nothing typed is lost. */
+     after a scoring run. The old drawing stays until the answer is in; then everything is drawn new, the file is read
+     again, and the trainer is put back where they were. */
   function mount(box, l, api, cur, week, pr, focusWeek, again) {
     if (!box || !api || !l) return;
     var doc = box.ownerDocument || root.document, wk = week || cur || 1;
@@ -1219,10 +1278,10 @@
       v.first(was && was.sel);
       if (!dev) { wireScoreNow(box, l, api, d, q); wireRescore(box, l, api, d, q); }
       if (!dev) wireSkip(box, l, api, d, q);
-      if (rv) { wireReview(v); if (tabsOf(d, rv.st, stageOf(d)).length > 1) wireChoices(box, box, l, api, d, q); }
+      if (rv) { wireReview(v); if (!stageOf(d).done || rv.st.comments.length) wireChoices(box, box, l, api, d, q); }
       else if (!dev && d.pr && d.pr.state !== "missing") { var rb = box.querySelector("#fp-rv"), t0 = {}; if (rb) { rb.innerHTML = reviewHTML(d, { comments: [] }, v.name, stageOf(d), []); wireTabs(rb, t0); } }
       if (S.busy[busyKey(l, d, "score")]) scoring(box, d, S.busy[busyKey(l, d, "score")]);
-      if (was) { putBack(v, was); if (v.sel.path) Promise.resolve(v.panes[v.sel.path].el._fpReady).then(function () { if (box._fp === v && v.sel.path === (was.sel || {}).path) putBack(v, was); }); }
+      if (was) putBack(v, was);
       // First open of a pull request with no questions yet: write them once, with the scores. Only when the run is
       // open: before 2 PM or while waiting on a fix, nothing is called. The panel loads in the background when the
       // learner opens, so the write waits until Client work is on screen; opening Overview alone never calls the model.
@@ -1280,7 +1339,7 @@
         Object.keys(v.panes).forEach(function (k) { v.panes[k].view.seen(count()); });
         v.nav();
         if (!now) return;
-        var i = list.map(function (f) { return f.path; }).indexOf(p), next = null; // the next unreviewed file
+        var i = list.map(function (f) { return f.path; }).indexOf(p), next = null;
         for (var k = 1; k < list.length && !next; k++) if (!isDone(list[(i + k) % list.length].path)) next = list[(i + k) % list.length].path;
         if (!next) return;
         v.open(next, ticketOf(next));
@@ -1310,7 +1369,6 @@
     return v;
   }
   function hiddenBox(box) { for (var n = box; n && n.nodeType === 1; n = n.parentNode) if (n.hidden) return true; return false; }
-  /* Client work came on screen: run the write that waited, once. */
   function shown(box) {
     var go = box && box._fpAsk;
     if (!go) return;
@@ -1318,18 +1376,33 @@
     go();
   }
   /* The "?" proof floats over the code. The change scrolls and clips anything inside it, so the proof is placed against
-     the window (fixed), kept on screen, and closed when the page scrolls. */
+     the window (fixed), on the side of its button with room, and never taller than that room. */
   function placeWhy(q) {
     var sw = q && q.querySelector(".sw"), b = q && q.querySelector(".qm"), win = q && q.ownerDocument && q.ownerDocument.defaultView;
     if (!sw || !b || !win || !b.getBoundingClientRect) return;
-    var r = b.getBoundingClientRect(), w = Math.min(416, (win.innerWidth || 800) - 24);
+    var r = b.getBoundingClientRect(), wide = win.innerWidth || 800, w = Math.min(416, wide - 24);
     sw.style.width = w + "px";
-    sw.style.left = Math.max(12, Math.min(r.left - 12, (win.innerWidth || 800) - w - 12)) + "px";
-    var below = r.bottom + 6, h = sw.offsetHeight || 0, vh = win.innerHeight || 0;
-    sw.style.top = (vh && h && below + h > vh - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below) + "px";
+    sw.style.left = Math.max(12, Math.min(r.left - 12, wide - w - 12)) + "px";
+    sw.style.maxHeight = "";
+    var h = sw.offsetHeight || 0, over = r.top - 14, under = (win.innerHeight || 0) - r.bottom - 14, up = h > under && over > under, tall = Math.min(h, Math.max(0, up ? over : under));
+    if (tall < h) sw.style.maxHeight = tall + "px";
+    sw.style.top = (up ? r.top - 6 - tall : r.bottom + 6) + "px";
   }
+  /* Returns the "?" of the proof it closed, or null. */
   function closeWhys(box) {
-    box.querySelectorAll(".sgq[data-open]").forEach(function (q) { q.removeAttribute("data-open"); var b = q.querySelector(".qm"); if (b) b.setAttribute("aria-expanded", "false"); });
+    var b = null;
+    box.querySelectorAll(".sgq[data-open]").forEach(function (q) { q.removeAttribute("data-open"); b = q.querySelector(".qm"); if (b) b.setAttribute("aria-expanded", "false"); });
+    return b;
+  }
+  /* Escape puts one thing back at a time: an armed button, then an open proof. After that it closes the panel. */
+  function escape(e) {
+    if (e.key !== "Escape") return;
+    if (!(S.disarm && S.disarm.esc())) {
+      var box = S.live, dlg = box && box.closest("dialog"), b = !box || hiddenBox(box) || (dlg && !dlg.open) ? null : closeWhys(box);
+      if (!b) return;
+      b.focus();
+    }
+    e.preventDefault(); e.stopPropagation();
   }
   /* The picked week in view (a phone scrolls the switch sideways), and focus kept on it after a switch. */
   function showWeek(box, focus) {
@@ -1351,15 +1424,15 @@
       if (!b || !c || b.getAttribute("aria-pressed") === "true") return;
       mount(box, c.l, c.api, c.cur, Number(b.getAttribute("data-fp-wk")), undefined, true);
     });
-    ["mouseover", "focusin"].forEach(function (ev) {
-      box.addEventListener(ev, function (e) { var q = e.target && e.target.closest ? e.target.closest(".sgq") : null; if (q) placeWhy(q); });
-    });
     var win = box.ownerDocument && box.ownerDocument.defaultView;
-    if (win && win.addEventListener) win.addEventListener("scroll", function () { closeWhys(box); var a = box.ownerDocument.activeElement; if (a && a.hasAttribute && a.hasAttribute("data-sg-why")) a.blur(); }, true);
+    if (win && win.addEventListener) {
+      win.addEventListener("scroll", function (e) { if (!(e.target && e.target.closest && e.target.closest(".sw"))) closeWhys(box); }, true);
+      win.addEventListener("resize", function () { closeWhys(box); });
+    }
     // A held Enter or Space is one press, on every button here: several of them send something.
     box.addEventListener("keydown", function (e) { if (e.repeat && (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button")) e.preventDefault(); });
     var doc = box.ownerDocument;
-    if (doc && !doc._fpAway) { doc._fpAway = true; doc.addEventListener("pointerdown", function (e) { if (S.disarm) S.disarm.away(e.target); }, true); }
+    if (doc && !doc._fpAway) { doc._fpAway = true; doc.addEventListener("pointerdown", function (e) { if (S.disarm) S.disarm.away(e.target); }, true); doc.addEventListener("keydown", escape, true); }
     box.addEventListener("click", function (e) {
       var t = e.target && e.target.closest ? e.target : null;
       if (!t) return;
@@ -1375,13 +1448,6 @@
         if (out) out.textContent = on ? el.getAttribute("data-metric") + ": " + (el.getAttribute("data-why") || "No reason given.") : "";
       }
     });
-    // Escape puts one thing back at a time: an armed button, then an open proof. The panel stays open.
-    box.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") return;
-      if (S.disarm && S.disarm.esc()) { e.preventDefault(); e.stopPropagation(); return; }
-      var sq = e.target && e.target.closest ? e.target.closest(".sgq") : null;
-      if (sq) { e.preventDefault(); e.stopPropagation(); closeWhys(box); var qb = sq.querySelector(".qm"); if (qb) qb.blur(); }
-    });
   }
   /* Open a file and bring a line into view (a Codex finding, a comment, a Monday question). */
   function jumpTo(box, path, line, key) {
@@ -1391,7 +1457,9 @@
     var p = v.panes[path];
     Promise.resolve(p.el._fpReady).then(function () {
       if (v.sel.path !== path) return;
-      var ln = p.view.line(line, key), to = ln ? ln.querySelector(".lnb") : p.el.querySelector(".fv-code");
+      var ln = p.view.line(line, key);
+      if (!ln && line && p.view.gone(line, key)) return;
+      var to = ln ? ln.querySelector(".lnb") : p.el.querySelector(".fv-code");
       if (to && to.scrollIntoView) to.scrollIntoView({ block: "center" });
       if (to && !to.disabled) to.focus({ preventScroll: true }); else if (ln) { ln.tabIndex = -1; ln.focus({ preventScroll: true }); }
     });
@@ -1411,7 +1479,7 @@
   }
   function scoreNowConfirm(d) {
     var wait = d.run && d.run.waitingOn === "fix" ? "before their fix for Codex’s findings" : "before 2 PM Friday and any Codex fixes";
-    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked.</p>" +
+    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked. It takes the place of Friday’s automatic score.</p>" +
       '<div class="acts"><button type="button" class="btn go" data-fp-now-post>Score the code</button><button type="button" class="btn" data-fp-now-back>Back</button></div>';
   }
   function wireScoreNow(box, l, api, d, q) {
