@@ -50,7 +50,7 @@ class Node {
     this.data = "";
     this.listeners = new Map();
     this.value = "";
-    this.disabled = false;
+    this.off = false;
     this.classList = new ClassList(this);
     this.style = new InlineStyle();
     const element = this;
@@ -59,6 +59,8 @@ class Node {
       set(_, key, value) { element.setAttribute(`data-${String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value); return true; },
     });
   }
+  get disabled() { return this.off; }
+  set disabled(value) { this.off = Boolean(value); if (this.off && this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }   // a browser drops focus here
   get localName() { return this.tagName.toLowerCase(); }
   get children() { return this.childNodes.filter((child) => child.nodeType === 1); }
   get id() { return this.getAttribute("id") || ""; }
@@ -166,6 +168,9 @@ class Document {
     this.listeners = new Map();
     parseInto(this, this.root, html);
   }
+  // Focus on a node that has left the page falls back to the body, as in a browser.
+  get activeElement() { return this.focused && !this.focused.isConnected ? this.body : this.focused; }
+  set activeElement(node) { this.focused = node; }
   get documentElement() { return this.root.children.find((node) => node.localName === "html") || this.root; }
   get head() { return this.root.querySelector("head"); }
   get body() { return this.root.querySelector("body"); }
@@ -611,6 +616,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
         doc.currentScript = null;
       }
       if (script.onload) script.onload();
+      script.dispatch("load");
     }
   }
   runNewScripts();
