@@ -110,7 +110,7 @@
      Dec 10; the lead follows the same days, fde-backend src/leads/prompts.js dayNote). */
   /* The week shown is anchored to the cohort's current week (S.data.week from the backend): this Monday,
      moved by whole weeks for an earlier or later week. Before 9 AM on a Monday it is still that Monday's week.
-     A cohort's holiday weeks move the ticket and pull request days (cohort-days.js). */
+     A cohort's holiday weeks move the ticket and pull request days, and a Monday off moves the demo (cohort-days.js). */
   /* The usual days, for a browser that still holds a page from before cohort-days.js. */
   var USUAL = { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
   function rhythm(now, w) {
@@ -118,9 +118,11 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
     var on = root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(S.cohort, d) : USUAL;
-    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
-    return { on: on, ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
+    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + (on.demo || 7) * 864e5 + 1.5 * 36e5;
+    // ask is the week's Monday, which the other dates count from; asked is the day it's given, a day later after a Monday off.
+    return { on: on, ask: ask, asked: ask + (on.start || 0) * 864e5, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
+  function demoDay(w) { return rhythm(null, w == null ? S.sel : w).on.demoDay || "Monday"; }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
   function threadKey(subject) {
     var s = String(subject || "").trim();
@@ -498,7 +500,7 @@
     var pres = paused ? "unavailable right now" : low(l.title);
     var compose = cur && !paused ? h("form", { class: "sim-compose", id: "sim-form", novalidate: true }, [
       h("div", { class: "sim-qprev", id: "sim-qprev", hidden: true }),
-      h("div", { class: "sim-prompts", role: "group", "aria-label": "Quick prompts" }, PROMPTS.map(function (q) { return h("button", { type: "button", class: "chip sim-prompt", "data-prompt": true, text: q }); })),
+      h("div", { class: "sim-prompts", role: "group", "aria-label": "Quick prompts" }, PROMPTS.map(function (q) { return h("button", { type: "button", class: "chip sim-prompt", "data-prompt": true, text: q.replace("Monday", demoDay()) }); })),
       h("div", { class: "sim-row" }, [
         h("button", { type: "button", class: "icon-btn sim-atbtn", "data-at": true, "aria-label": "Mention a lead" }, ico(I.at)),
         h("div", { class: "sim-inwrap" }, [
@@ -860,7 +862,7 @@
           return h("li", { "data-kind": dc.kind }, [h("span", { class: "sim-dk", text: dc.w + (d.appeal ? ", on appeal" : "") }), h("p", { text: d.message || "" }), h("span", { class: "sim-qtag", text: fmtWhen(d.at) })]);
         })) : null,
         qs.length ? h("ol", { class: "sim-qs" }, qs.slice(-3).reverse().map(function (q) { return h("li", null, [h("p", { text: splitQuote(q.body).text }), h("span", { class: "sim-qtag", text: fmtWhen(q.at) })]); }))
-          : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by Monday?" })
+          : h("p", { class: "sim-empty", text: "None yet. A good first one: what does done look like by " + demoDay(w) + "?" })
       ])]) },
       { id: "people", node: h("details", { class: "sim-card sim-people nc", id: "sim-people", "data-card": "people", "data-name": "People on this project", open: !folded("people") }, [
         h("summary", null, [ico(I.chev, "sim-ico nc-chev"), h("span", { class: "nc-t", text: "People on this project" }), h("span", { class: "num", text: "1" }), grip("people", "People on this project")]),
@@ -1253,7 +1255,7 @@
               h("p", { class: "cl-note-m" }, [h("time", { class: "num", text: when(n.at) }), actBtn(n, "cl-note-act")])]),
             xBtn("cl-note-x", "Dismiss: " + n.title, ["data-drop", n.id])
           ]);
-        })) : h("p", { class: "cl-np-empty", text: "Nothing new. Nudges show up here when a lead is waiting on you, a reply lands, or Monday gets close." })
+        })) : h("p", { class: "cl-np-empty", text: "Nothing new. Nudges show up here when a lead is waiting on you, a reply lands, or " + demoDay() + " gets close." })
       );
     }
     function openPanel(open) {
@@ -1432,7 +1434,7 @@
       if (del) del.lastChild.textContent = "Deliver by " + r.on.prDay + " noon";
       $$(".cl-time li", art).forEach(function (li) {
         var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
-        if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);
+        if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(k === "ask" ? r.asked : r[k]);
         li.setAttribute("data-s", k === r.step ? "now" : order.indexOf(k) < order.indexOf(r.step) ? "past" : "next");
         if (k === r.step) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
       });

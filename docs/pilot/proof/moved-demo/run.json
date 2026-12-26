@@ -1,0 +1,214 @@
+[
+ {
+  "saved": false,
+  "errors": [],
+  "outside": [],
+  "modelCalls": 0,
+  "log": [
+   {
+    "day": "2027-01-11",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-14",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15 , now; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-15",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15 , now; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-18",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19; Pull request Fri 1/22; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-19",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19 , now; Pull request Fri 1/22; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-22",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19; Pull request Fri 1/22 , now; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-25",
+    "serverWeek": 8,
+    "week": 8,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Priya Tue 1/26; Pull request Fri 1/29; Codex fixes Fri 1/29; Demo Mon 2/1",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Mon, Jan 25 The ask arrives: plan and break it down; Tue, Jan 26 Tickets to your stakeholders by email; Fri, Jan 29, 12:00 PM Delivery: PR to your fork\u2019s main"
+   }
+  ]
+ },
+ {
+  "saved": true,
+  "errors": [],
+  "outside": [],
+  "modelCalls": 0,
+  "log": [
+   {
+    "day": "2027-01-11",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-14",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15 , now; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-15",
+    "serverWeek": 6,
+    "week": 6,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Kenji Tue 1/12; Pull request Fri 1/15 , now; Codex fixes Fri 1/15; Demo Tue 1/19",
+    "days": [
+     "What does done look like by Tuesday?",
+     "None yet. A good first one: what does done look like by Tuesday?"
+    ],
+    "req": "Mon, Jan 11 The ask arrives: plan and break it down; Tue, Jan 12 Tickets to your stakeholders by email; Fri, Jan 15, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-18",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19; Pull request Fri 1/22; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-19",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19 , now; Pull request Fri 1/22; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-22",
+    "serverWeek": 7,
+    "week": 7,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Dale Tue 1/19; Pull request Fri 1/22 , now; Codex fixes Fri 1/22; Demo Mon 1/25",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Tue, Jan 19 The ask arrives: plan and break it down; Tue, Jan 19 Tickets to your stakeholders by email; Fri, Jan 22, 12:00 PM Delivery: PR to your fork\u2019s main"
+   },
+   {
+    "day": "2027-01-25",
+    "serverWeek": 8,
+    "week": 8,
+    "demo6": "Tue Jan 19 2027 10:30",
+    "asked7": "Tue Jan 19 2027 09:00",
+    "demo7": "Mon Jan 25 2027 10:30",
+    "rows": "Tickets to Priya Tue 1/26; Pull request Fri 1/29; Codex fixes Fri 1/29; Demo Mon 2/1",
+    "days": [
+     "What does done look like by Monday?",
+     "None yet. A good first one: what does done look like by Monday?"
+    ],
+    "req": "Mon, Jan 25 The ask arrives: plan and break it down; Tue, Jan 26 Tickets to your stakeholders by email; Fri, Jan 29, 12:00 PM Delivery: PR to your fork\u2019s main"
+   }
+  ]
+ }
+]
