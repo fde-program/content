@@ -1,0 +1,10 @@
+# 873aa154, on a clean export
+$ python3 -m unittest discover -s tests
+Ran 194 tests in 46.593s
+OK (skipped=1)
+
+$ node --test tests/*.test.cjs
+ℹ tests 695
+ℹ pass 694
+ℹ fail 0
+ℹ skipped 1

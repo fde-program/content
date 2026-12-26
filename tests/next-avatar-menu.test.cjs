@@ -148,7 +148,8 @@ test("AC-AVATAR-6: every new-design page with a top bar gets the menu (learner.j
     assert.match(s, /<link rel="stylesheet" href="learner\.css">/, f);
   }
   const css = read("learner.css");
-  assert.match(css, /\.av-menu \{\s*position: absolute; top: calc\(100% \+ 4px\); right: 0; z-index: 46; width: 280px; max-width: calc\(100vw - 32px\);/);
+  assert.match(css, /\.av-menu \{\s*position: absolute; top: calc\(100% \+ 4px\); right: 0; z-index: 46; width: 320px; max-width: calc\(100vw - 32px\);/);
+  assert.match(css.slice(css.indexOf(".av-menu {")), /^[^}]*grid-template-columns: minmax\(0, 1fr\)/, "a long name can't push the row values past the edge");
   assert.match(css, /\.av-btn \{\s*display: inline-grid; place-items: center; width: 44px; height: 44px;/, "a 44px tap target");
   assert.doesNotMatch(read("topnav.css"), /\.av-menu/, "topnav.css's phone rule that hides .nav-menu does not touch it");
 });
@@ -167,7 +168,7 @@ test("AC-FORK-1: the learner pastes their fork's link; the page checks only that
   assert.deepEqual({ ...f.check("fde-program/AQ-fde-payments-service-platform", "fde-payments-service-platform") }, { fork: "fde-program/AQ-fde-payments-service-platform" }, "weeks 6 to 10 use their own starter");
   assert.match(f.check("", R).err, /Paste your fork's link, like github\.com\/fde-program\/AB-fde-pc-insurance-modernization/);
   assert.match(f.check("AQ", R).err, /Paste your fork's link/);
-  assert.match(f.check("averyq/AQ-" + R, R).err, /isn't in fde-program/, "a fork in a personal account is refused");
+  assert.match(f.check("averyq/AQ-" + R, R).err, /^This one belongs to averyq\. Your fork should be in fde-program\.$/, "a fork in a personal account is refused");
   assert.match(f.check("fde-program/" + R, R).err, /starter repository itself/);
   // no initials check, as in fde-backend PR 42: any name in fde-program goes to the backend's parent check
   assert.deepEqual({ ...f.check("fde-program/my-claims-work", R) }, { fork: "fde-program/my-claims-work" }, "no initials or name-shape check");
@@ -209,9 +210,9 @@ test("AC-FORK-3: linking sends only the fork's name to POST /leads/fork and show
   await win.FDE_FORK.open();
   const inp = doc.getElementById("fk-url");
   assert.equal(inp.value, "", "nothing saved yet, so the field starts empty");
-  assert.match(doc.getElementById("fk-name").textContent, /For example github\.com\/fde-program\/AB-fde-pc-insurance-modernization$/);
+  assert.match(doc.getElementById("fk-line").textContent, /^Looks like github\.com\/fde-program\/AB-fde-pc-insurance-modernization$/);
   inp.value = "averyq/AQ-fde-pc-insurance-modernization"; doc.querySelector(".fk-form").dispatch("submit");
-  assert.match(doc.getElementById("fk-err").textContent, /isn't in fde-program/, "checked before anything is sent");
+  assert.match(doc.getElementById("fk-line").textContent, /belongs to averyq\. Your fork should be in fde-program/, "checked before anything is sent");
   assert.equal(sent.length, 1);
   inp.value = "https://github.com/fde-program/AVQ-fde-pc-insurance-modernization"; doc.querySelector(".fk-form").dispatch("submit");
   await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
@@ -227,9 +228,9 @@ test("AC-FORK-3: linking sends only the fork's name to POST /leads/fork and show
 
 test("AC-FORK-4: the starter wording says to fork into fde-program with your initials, and the lead page prompts until a fork is linked", () => {
   for (const f of fs.readdirSync(NEXT).filter((n) => /\.(js|html)$/.test(n))) assert.doesNotMatch(read(f), /your own GitHub account/, f);
-  const w = {}; vm.runInNewContext(read("brownfield-setup.js"), { window: w, document: { readyState: "loading", addEventListener() {} } });
-  assert.match(w.FDE_BF_SETUP.intro, /^Fork it into the fde-program organization with your initials in front of its name \(for example AB-fde-pc-insurance-modernization\)/);
   const html = read("client-lead.html");
+  assert.match(html, /<dt>Owner<\/dt><dd><code>fde-program<\/code><\/dd><\/div><div><dt>Name<\/dt><dd><code>AB-fde-pc-insurance-modernization<\/code><span>Swap AB for your own initials\.<\/span>/);
+  assert.match(read("brownfield-setup.js"), /\["Fork the starter repository", "Put your initials in front of its name"\]/);
   assert.match(html, /<div class="fk-prompt" id="cl-fork" hidden>/);
   assert.ok(html.indexOf('<script src="fork-link.js"></script>') < html.indexOf('<script src="client-lead.js"></script>'), "fork-link.js loads before the lead page script");
   const lead = read("client-lead.js");

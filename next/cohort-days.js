@@ -10,12 +10,27 @@
     return new RegExp("(^|[^0-9A-Za-z])" + want + "([^0-9A-Za-z]|$)").test(String(name || ""));
   }
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  // Days after Monday for each deadline, and the weekday's name.
+  // Days after Monday. A holiday week's last class day isn't kept here, so last is null.
   function days(cohort, monday) {
     for (var c in HOLIDAY_WEEKS) {
-      if (inCohort(cohort, c) && HOLIDAY_WEEKS[c].indexOf(ymd(monday)) !== -1) return { tickets: 0, pr: 3, ticketsDay: "Monday", prDay: "Thursday" };
+      if (inCohort(cohort, c) && HOLIDAY_WEEKS[c].indexOf(ymd(monday)) !== -1) return { tickets: 0, pr: 3, ticketsDay: "Monday", prDay: "Thursday", last: null, lastDay: "" };
     }
-    return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
+    return { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" };
   }
-  root.FDE_COHORT_DAYS = { days: days };
+  function week(cohort, now) {
+    var t = now || Date.now(), mon = new Date(t);
+    mon.setHours(0, 0, 0, 0);
+    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    function at(n, hour) { var d = new Date(mon); d.setDate(mon.getDate() + n); d.setHours(hour || 0); return d; }
+    var on = days(cohort, mon);
+    return { on: on, tix: at(on.tickets), pr: at(on.pr), last: on.last == null ? null : at(on.last), ticketsPast: t >= at(on.tickets + 1).getTime(), prPast: t >= at(on.pr, 12).getTime() };
+  }
+  // The next deadline as "Thu 12/24", or "" once the pull request's has passed.
+  function due(cohort, now) {
+    var w = week(cohort, now);
+    if (!w.ticketsPast) return w.on.ticketsDay.slice(0, 3) + " " + md(w.tix);
+    return w.prPast ? "" : w.on.prDay.slice(0, 3) + " " + md(w.pr);
+  }
+  function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  root.FDE_COHORT_DAYS = { days: days, week: week, due: due, md: md };
 })(typeof window !== "undefined" ? window : globalThis);

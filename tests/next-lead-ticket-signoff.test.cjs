@@ -21,7 +21,7 @@ test("SIGNOFF-1: no Ask for sign-off or appeal button, and the page never calls 
 test("SIGNOFF-2: the Tickets card emails this week's approver, and People says tickets are approved by email", () => {
   // Charles, Dec 9 (the shorter notes column): the Sign-off card folds into Tickets as one "Email <approver>" button.
   assert.match(src, /var who = firstName\(ticketsByName\(l\)\);/);
-  assert.match(src, /"data-email-tickets": true, disabled: paused \? true : null, text: "Email " \+ who/);
+  assert.match(src, /"data-email-tickets": true, disabled: paused \? true : null, "aria-label": wait \? null : "Email your tickets to " \+ who, text: "Email your tickets"/);
   assert.match(src, /Tickets are approved by email\./);
   assert.doesNotMatch(src, /h\("h4", \{ id: "sim-sign-h", text: "Sign-off" \}\)/);
 });

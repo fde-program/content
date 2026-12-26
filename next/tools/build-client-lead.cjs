@@ -46,31 +46,76 @@ const ICO = {
 };
 function ico(k) { return '<svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' + ICO[k] + "</svg>"; }
 
-/* Week 1's "Get started" block (Charles, Dec 7: learners could not find the repository link or the steps to start and
-   submit). The repository, forking it into the fde-program organization, linking the fork, and the week's rhythm with
-   what to submit by when. Week 1 is light: tickets to the lead by email by Tuesday, the lead gives a first pass. */
-function getStarted(repo, name) {
-  if (!/^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+$/.test(repo)) return "";
-  const short = name.split("/").pop();
-  const a = [];
-  a.push('  <section class="cl-blk cl-start" aria-labelledby="cl-start-h">');
-  a.push('    <h4 id="cl-start-h">' + ico("code") + "Get started</h4>");
-  a.push('    <p class="cl-sub">Do these once, before Tuesday.</p>');
-  a.push('    <ol class="cl-steps">');
-  a.push('      <li><b>Fork the starter repository.</b> Open <a href="' + esc(repo) + '" target="_blank" rel="noopener">' + esc(name) + "</a> and press <b>Fork</b>. Choose <b>fde-program</b> as the owner and put your initials in front of the name, for example <code>AB-" + esc(short) + "</code>.</li>");
-  a.push('      <li><b>Run it and add branch rules.</b> Clone your fork and follow its README to run it locally. Then add the <code>dev</code> branch and the branch rules from <a href="w01d1.html#start">Week 1 Day 1’s launch sequence</a>.</li>');
-  a.push("      <li><b>Link your fork.</b> Open your avatar menu, choose <b>Your fork</b>, and paste your fork’s link.</li>");
-  a.push("    </ol>");
-  a.push('    <h4 class="cl-h-quiet">What to submit, and when</h4>');
-  a.push('    <ul class="cl-when">');
-  a.push("      <li><b>Tuesday:</b> email your user stories and tickets to your client lead from the Workspace tab. Your lead gives them a first pass.</li>");
-  a.push("      <li><b>Wednesday and Thursday:</b> build on a branch in your fork.</li>");
-  a.push("      <li><b>Friday by noon:</b> open a pull request into your fork’s <code>main</code> with everything under Deliver by Friday noon. Codex reviews it then. Week 1 Day 5 shows how.</li>");
-  a.push("      <li><b>Friday by about 2 PM:</b> push your fixes for what Codex found.</li>");
-  a.push("      <li><b>Monday at 10:30 AM:</b> demo that pull request to your client.</li>");
-  a.push("    </ul>");
-  a.push("  </section>");
-  return a.join("\n");
+/* client-lead.js fills in the cohort's own days; without it each row keeps its usual weekday. */
+function datesList(w) {
+  const rows = [
+    ["ask", "Monday", "Read the ask, then plan and break it down"],
+    ["check", "Tuesday", w === 1 ? "Email your user stories and tickets to your lead" : "Email your tickets to your stakeholders", w === 1 ? "From the Workspace tab. Your lead gives them a first pass." : ""],
+    w === 1 && ["build", "Wednesday and Thursday", "Build on a branch in your fork"],
+    ["due", "Friday, noon", "Open your pull request into <code>main</code>", w === 1 ? "In your fork, with everything under Deliver. Codex reviews it then. Week 1 Day 5 shows how." : ""],
+    w === 1 && ["fix", "Friday, about 2 PM", "Push your fixes for what Codex found"],
+    w === 1 && ["demo", "Monday, 10:30 AM", "Demo that pull request to your client"],
+  ].filter(Boolean);
+  return '<ol class="cl-dates">' + rows.map(([k, day, what, more]) =>
+    '<li data-step="' + k + '"><span class="cl-dates-d num">' + day + "</span><span><b>" + what + "</b>" + (more ? "<span>" + more + "</span>" : "") + "</span></li>").join("") + "</ol>";
+}
+
+/* Day 1's launch sequence is the home of the branch rules, so the setup step takes its sentences from the lesson page. */
+function branchRules(problems) {
+  const day1 = fs.readFileSync(path.join(NEXT, "w01d1.html"), "utf8");
+  const m = /<p><strong>Set up your fork\.<\/strong> ([^<]+)<\/p>\s*<ol>([\s\S]*?)<\/ol>/.exec(day1);
+  const steps = m ? [...m[2].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((x) => curly(x[1])) : [];
+  if (steps.length !== 4) problems.push("Week 1 Day 1: expected 4 branch rules under “Set up your fork.”, found " + steps.length);
+  return { lead: m ? curly(m[1]) : "", steps };
+}
+
+/* Written to read top to bottom without the script; client-lead.js shows them one at a time. */
+function setup(repo, name, problems) {
+  if (!/^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+$/.test(repo)) { problems.push("Week 1: no starter repository address"); return ""; }
+  const mine = "AB-" + name.split("/").pop(), rules = branchRules(problems), [branch, protect, turnOn, dev] = rules.steps;
+  const said = (k, label, solid) => '<p class="cs-acts"><button type="button" class="btn ' + (solid ? "btn-primary" : "btn-quiet") + '" data-said="' + k + '">' + label + "</button></p>";
+  const step = (k, title, body) => '      <section class="cs-step" data-setup-step="' + k + '" aria-labelledby="cs-' + k + '-h">\n        <h4 id="cs-' + k + '-h" tabindex="-1">' + title + "</h4>\n        " + body.join("\n        ") + "\n      </section>";
+  const box = (x, words) => '<rect x="' + x + '" y="1" width="140" height="46" rx="8" /><text x="' + (x + 70) + '" y="29">' + words + "</text>";
+  const arrow = (x) => '<path d="M' + x + " 24h80m-12-7l12 7-12 7" + '" />';
+  return [
+    '  <details class="cl-setup" id="cl-setup" data-starter="' + esc(name.split("/").pop()) + '">',
+    "    <summary>" + ico("code") + "How to set up your fork</summary>",
+    '    <header class="cs-head">',
+    '      <h3 id="cs-h" tabindex="-1">Week 1’s requirements open once your fork is linked</h3>',
+    '      <p>Four steps, once, before <span data-cs-day>Tuesday</span>. You can read the client’s messages in Workspace meanwhile.</p>',
+    "    </header>",
+    '    <ol class="cs-nav" aria-label="Setup steps"></ol>',
+    '    <div class="cs-steps">',
+    step("fork", "Fork the starter repository", [
+      "<p>Open the starter repository on GitHub and press <b>Fork</b>.</p>",
+      '<dl class="cs-dl"><div><dt>Owner</dt><dd><code>fde-program</code></dd></div><div><dt>Name</dt><dd><code>' + esc(mine) + "</code><span>Swap AB for your own initials.</span></dd></div></dl>",
+      '<p><a class="btn btn-primary" href="' + esc(repo) + '" target="_blank" rel="noopener">Open the starter repository<svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M11 4h5v5M16 4l-7 7M8 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-3" /></svg><span class="vh"> (opens in a new tab)</span></a></p>',
+      said("fork", "I made my fork")
+    ]),
+    step("run", "Run it on your laptop", [
+      "<p>Clone your fork, then follow its README to run it locally.</p>",
+      '<pre class="cs-code cl-js-only"><code data-clone="' + esc(mine) + '"></code></pre>',
+      '<p class="cl-sub">Use your own fork’s name. You add the branch rules next.</p>',
+      said("run", "It runs", true)
+    ]),
+    step("rules", "Set the branch rules", [
+      "<p>" + rules.lead + "</p>",
+      '<svg class="cs-flow" viewBox="0 0 600 48" role="img" aria-label="Your work goes from your branch into dev, then from dev into main.">' + box(1, "Your branch") + arrow(145) + box(230, "dev") + arrow(374) + box(459, "main") + "</svg>",
+      '<ol class="cs-rules">',
+      "  <li><b>Make a <code>dev</code> branch.</b> " + branch + "</li>",
+      "  <li><b>Protect <code>main</code>.</b> " + protect + '<span class="cs-on">' + turnOn + "</span></li>",
+      "  <li><b>Protect <code>dev</code>.</b> " + dev + "</li>",
+      "</ol>",
+      said("rules", "Rules are on", true)
+    ]),
+    step("link", "Link your fork", [
+      '<p class="cs-link-words">Open your avatar menu, choose <b>Your fork</b>, and paste your fork’s link.</p>',
+      '<div class="cs-link"><p>Paste your fork’s link. This opens the week’s requirements.</p></div>'
+    ]),
+    "    </div>",
+    '    <p class="cs-out"><span>Linking won’t work? Ask your trainer.</span><button type="button" class="btn btn-quiet" data-read-anyway>Read the requirements anyway</button></p>',
+    "  </details>"
+  ].join("\n");
 }
 
 function build() {
@@ -97,17 +142,8 @@ function build() {
     a.push('    <p class="cl-kicker"><span>' + esc(p.label) + "</span><span>" + esc(p.team) + "</span><span>Curriculum: " + esc(cw.title) + "</span></p>");
     a.push('    <h3 id="' + id + '-h"><span class="vh">Week ' + w + ": </span>" + esc(x.askLine) + "</h3>");
     a.push('    <details class="cl-fullask"><summary>The full ask, from the ' + esc(low(p.sponsor)) + "</summary><blockquote><p>" + rich(cw.ask) + "</p></blockquote></details>");
-    a.push('    <ol class="cl-time" aria-label="This week’s rhythm">');
-    // The week's rhythm (Charles, Dec 7): Monday plan and break the ask down, tickets by email by Tuesday
-    // (Week 1 to the lead; stakeholders from Week 2), Wednesday and Thursday build, Friday the PR to main
-    // (due at noon, Codex fixes by about 2 PM, demo Monday at 10:30 AM: Charles, Dec 10).
-    a.push('      <li data-step="ask"><span class="cl-time-d" data-date="ask">Monday</span><b>The ask arrives: plan and break it down</b></li>');
-    a.push('      <li data-step="check"><span class="cl-time-d" data-date="check">Tuesday</span><b>' + (w === 1 ? "Tickets to your lead by email" : "Tickets to your stakeholders by email") + "</b></li>");
-    a.push('      <li data-step="due"><span class="cl-time-d" data-date="due">Friday</span><b>Delivery: PR to your fork’s main</b></li>');
-    a.push("    </ol>");
     a.push("  </header>");
-    if (w === 1 && cp.repo) a.push(getStarted(cp.repo, starter ? starter[1] : ""));
-    a.push('  <div class="cl-wait-slot" data-wait="' + w + '"></div>');
+    a.push('  <div class="cl-brief">');
     a.push('  <div class="cl-cols">');
     a.push('    <section class="cl-blk" aria-labelledby="' + id + '-del">');
     a.push('      <h4 id="' + id + '-del">' + ico("deliver") + "Deliver by Friday noon</h4>");
@@ -117,7 +153,9 @@ function build() {
     a.push('      <h4 class="cl-h-quiet">' + ico("said") + "What they told you</h4>");
     a.push('      <ul class="cl-said">' + cw.stated.map((s) => "<li>" + rich(s) + "</li>").join("") + "</ul>");
     a.push("    </section>");
-    a.push('    <section class="cl-blk" aria-labelledby="' + id + '-stip">');
+    a.push('    <section class="cl-blk cl-datebox" aria-labelledby="' + id + '-dates">');
+    a.push('      <h4 id="' + id + '-dates">Dates</h4>');
+    a.push("      " + datesList(w));
     a.push('      <h4 id="' + id + '-stip">' + ico("must") + "Stipulations</h4>");
     a.push('      <ul class="cl-rules" data-rules="' + w + '">');
     a.push('        <li data-k="must">' + ico("must") + "<span><b>Must</b> Work in your fork of the public starter repository <code>" + esc(starter ? starter[1] : "") + "</code>.</span></li>");
@@ -125,17 +163,20 @@ function build() {
     if (cw.quota) a.push('        <li data-k="watch">' + ico("watch") + "<span><b>Watch</b> " + rich(cw.quota) + "</span></li>");
     a.push("      </ul>");
     a.push("    </section>");
-    a.push('    <section class="cl-blk" aria-labelledby="' + id + '-dig">');
+    a.push('    <section class="cl-blk cl-digs" aria-labelledby="' + id + '-dig">');
     a.push('      <h4 id="' + id + '-dig">' + ico("dig") + "Questions to dig into</h4>");
     a.push('      <p class="cl-sub cl-js-only">Tap one to drop it into the chat.</p>');
     a.push('      <ol class="cl-dig">' + cw.dig.map((q) => '<li><button type="button" class="cl-digq" data-dig="' + w + '">' + rich(q) + "</button></li>").join("") + "</ol>");
     a.push("    </section>");
     a.push("  </div>");
+    a.push('  <div class="cl-wait-slot" data-wait="' + w + '"></div>');
     a.push('  <section class="cl-blk cl-arts" aria-labelledby="' + id + '-art">');
     a.push('    <h4 id="' + id + '-art">' + ico("arts") + 'What they handed over <span class="num cl-count">' + cw.handover.length + "</span></h4>");
     a.push('    <ul class="cl-files">' + x.files.map((f, i) => '<li><details class="cl-file" data-kind="' + f.kind + '"><summary>' + ico(ICO[f.kind] ? f.kind : "doc") +
       '<span class="cl-file-t"><b>' + esc(f.name) + "</b><span>" + esc(f.sub) + "</span></span></summary><p>" + rich(cw.handover[i]) + "</p></details></li>").join("") + "</ul>");
     a.push("  </section>");
+    a.push("  </div>");
+    if (w === 1) a.push(setup(cp.repo || "", starter ? starter[1] : "", problems));
     a.push("</article>");
     out.push(a.join("\n"));
   });
