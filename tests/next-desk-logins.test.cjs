@@ -309,7 +309,7 @@ test("AC-LOGINS-ADD: names are checked against a loaded list, or nothing is sent
 });
 
 test("AC-LOGINS-ADD: a refusal says nothing changed and keeps what was typed", async () => {
-  for (const [over, text] of [[refuse(403, ""), /session has expired\. Sign in again in another tab/], [refuse(400, "bad_cohort"), /The email wasn’t sent: that cohort doesn't exist\. Nothing changed\./], [refuse(400, "site_url_not_set"), /site address isn't set/]]) {
+  for (const [over, text] of [[refuse(403, ""), /session has expired\. Sign in again in another tab/], [refuse(400, "bad_cohort"), /The email wasn’t sent: that cohort doesn't exist\. Nothing changed\./], [refuse(400, "site_url_not_set"), /sign-in emails aren't set up yet, and nothing was sent/]]) {
     const page = await adding({ over: { [INVITE]: over } });
     await typing(page);
     await page.submit("#f-form");
@@ -407,7 +407,7 @@ test("AC-LOGINS-BULK: the check shows every line in order, with its full address
 });
 
 test("AC-LOGINS-BULK: a fix in place changes the count, and exactly the counted lines are sent", async () => {
-  const page = await bulk(LISTED);
+  const page = await bulk(LISTED, { waiting: [] });
   const box = page.$('#ei-rows input[data-k="email"]');
   assert.match(box.getAttribute("aria-label"), /Email, line 2/);
   await page.fill(box, "casey@example.com");
@@ -435,13 +435,6 @@ test("AC-LOGINS-BULK: with nothing to send there is no send button", async () =>
   const page = await bulk("Blake Example, blake@example.com");
   assert.match(page.say("#ei-sum"), /^Nobody gets an email yet/);
   assert.deepEqual(page.buttons("#ei-check .lg-go"), ["Back to the list"]);
-  const none = await bulk("Morgan Example, morgan@example.com\nAvery Example, avery@example.com");
-  await none.press("#ei-check", "Back to the list");
-  await none.fill("#ei-cohort", "");
-  await none.submit("#ei-form");
-  assert.deepEqual(happens(none), ["No login has this name. Go back and pick a cohort to add one", "Goes to the login they already have in Cohort A."]);
-  await none.press("#ei-check", "Send 1 email");
-  assert.deepEqual(none.sent()[0][1], { entries: [{ name: "Avery Example", email: "avery@example.com" }] }, "no cohort is sent when none is picked");
 });
 
 test("AC-LOGINS-BULK: 41 lines or an empty list are stopped at the list", async () => {
@@ -720,7 +713,7 @@ test("AC-LOGINS-UNSURE: resend, cancel, an email and a restore each check before
   await page.press(".lg-ivq", "Send a new link");
   assert.match(page.say("#iv-said"), /^This couldn’t be confirmed, so a new link may have gone out\. The list still shows the invite sent yesterday\./);
   await page.press('#iv-list [data-ref="r1"]', "Resend");
-  assert.match(page.say(".lg-ivq"), /^The last try couldn’t be confirmed, so this may be a second email\./);
+  assert.match(page.say(".lg-ivq"), /^The last resend couldn’t be confirmed, so this may be a second email\./);
   assert.ok(page.buttons(".lg-ivq").includes("Send it again anyway"));
   await page.press(".lg-ivq", "Don’t send");
 
@@ -801,4 +794,435 @@ test("AC-LOGINS-OFF: with email sign-in off nothing about email shows, and the f
   await typing(page, "Morgan Example", "");
   await page.submit("#f-form");
   assert.deepEqual(page.sent(), [[ADD, { name: "Morgan Example", role: "learner", cohort: "C-A" }]]);
+});
+
+/* ---- the fix round: nobody is added or emailed twice, the button says exactly what is sent, no result is lost ---- */
+const listOf = (live) => ({ ok: true, you: { id: id(9), owner: true, cohorts: ["C-A", "C-B"] }, logins: structuredClone(live.people), revoked: structuredClone(live.revoked) });
+// Both lists keep answering with what they show now, as they do for a minute after a change. Returns what ends that.
+const lagging = (page) => {
+  const old = structuredClone({ people: page.live.people, revoked: page.live.revoked, waiting: page.live.waiting });
+  page.live.over = { ...page.live.over, [LIST]: () => listOf(old), [INVITES]: () => ({ ok: true, invites: old.waiting }) };
+  return () => { page.live.over = {}; };
+};
+// Starts a read of the logins, or of the invites, that lands only when the returned function is called.
+const lateLogins = async (page) => {
+  const hold = gate();
+  page.live.over = { [LIST]: async () => { await hold.wait; return listOf(page.live); } };
+  await page.click(page.row("Avery").querySelector("[data-email-add]"));
+  await page.fill("#em-email", "avery@example.com");
+  await page.submit("#em-form");
+  return async () => { hold.free(); await page.settleAll(); };
+};
+const lateInvites = async (page) => {
+  const hold = gate();
+  page.live.over = { [INVITES]: async () => { await hold.wait; return { ok: true, invites: structuredClone(page.live.waiting) }; } };
+  await page.press('#iv-list [data-ref="r2"]', "Cancel");
+  await page.press(".lg-ivq", "Cancel the invite");
+  return async () => { hold.free(); await page.settleAll(); };
+};
+const openBulk = async (page, text) => { await page.click('[data-lg-open="lg-invite"]'); await page.fill("#ei-list", text); await page.submit("#ei-form"); };
+const forced = async (page, dlg) => { page.$("#" + dlg).close(); await page.settleAll(); }; // what a browser may do on a second Escape
+const MORGAN = "Morgan Example, morgan@example.com";
+
+test("AC-LOGINS-ADD: an email that just went out counts as sent until the lists show it", async () => {
+  const page = await adding(), catchUp = lagging(page);
+  await typing(page);
+  await page.submit("#f-form");
+  assert.match(page.say("#f-done"), /The login email went to morgan@example\.com/);
+  await page.press("#f-done", "Add another");
+  await typing(page);
+  assert.match(page.say("#f-note"), /^An email already went to morgan@example\.com for Morgan Example, and the lists don’t show it yet\. Press “Send it again anyway” only if you’re sure: they could get two emails\./);
+  assert.deepEqual(page.buttons("#f-form .lg-go"), ["Send it again anyway", "Check the lists"]);
+  await page.submit("#f-form");
+  assert.equal(page.sent(INVITE).length, 1, "the main button and Enter only read the lists");
+  assert.match(page.say("#f-err"), /The lists don’t show it yet/);
+  await typing(page, "Someone Else", "MORGAN@example.com");
+  assert.match(page.say("#f-note"), /already went to morgan@example\.com for Morgan Example/, "the address counts too");
+  await typing(page);
+  catchUp();
+  await page.submit("#f-form");
+  assert.match(page.say("#f-err"), /The lists show that Morgan Example’s email went out\. To send another, press Resend/);
+  assert.equal(page.sent(INVITE).length, 1);
+  assert.ok(!page.buttons("#f-form .lg-go").includes("Send it again anyway"));
+});
+
+test("AC-LOGINS-ADD: the press that names the risk does send again", async () => {
+  const page = await adding(); lagging(page);
+  await typing(page);
+  await page.submit("#f-form");
+  await page.press("#f-done", "Add another");
+  await typing(page);
+  await page.click("#f-again");
+  assert.equal(page.sent(INVITE).length, 2);
+});
+
+test("AC-LOGINS-CODE: a login just made with a code isn't made twice while the list catches up", async () => {
+  const page = await adding(), catchUp = lagging(page);
+  const code = async () => { await typing(page, "Morgan Example", ""); };
+  await code();
+  await page.click("#f-code");
+  await page.press("#f-done", "Copy");
+  await page.press("#f-done", "Add another");
+  await code();
+  assert.match(page.say("#f-note"), /^Morgan Example was just added with a code, and the lists don’t show it yet\. Press “Add it again anyway” only if you’re sure: it could make two people\./);
+  assert.ok(!page.shown(page.$("#f-code")));
+  await page.submit("#f-form");
+  assert.equal(page.sent(ADD).length, 1);
+  catchUp();
+  await page.submit("#f-form");
+  assert.match(page.say("#f-note"), /Morgan Example already has a login in Cohort A/);
+  assert.equal(page.sent(ADD).length, 1);
+});
+
+test("AC-LOGINS-BULK: a list sent twice is left out line by line, before and after the lists show it", async () => {
+  const page = await open(), catchUp = lagging(page), TWO = MORGAN + "\nParker Example, parker@example.com";
+  await openBulk(page, TWO);
+  await page.press("#ei-check", "Send 2 emails");
+  await page.press("#ei-done", "Done");
+  await openBulk(page, TWO);
+  assert.deepEqual(happens(page), ["An email already went to morgan@example.com for Morgan Example, and the lists don’t show it yet", "An email already went to parker@example.com for Parker Example, and the lists don’t show it yet"]);
+  assert.deepEqual(page.buttons("#ei-check"), ["Send it again anyway", "Send it again anyway", "Back to the list"]);
+  await page.press("#ei-check", "Back to the list");
+  catchUp();
+  await page.submit("#ei-form");
+  assert.match(happens(page)[0], /^An email already went to morgan@example\.com for Morgan Example, and the invite is still waiting$/);
+  assert.deepEqual(page.buttons("#ei-check"), ["Send it again anyway", "Send it again anyway", "Back to the list"]);
+  assert.equal(page.sent(INVITE).length, 1);
+  await page.press("#ei-rows", "Send it again anyway");
+  await page.press("#ei-check", "Send 1 email");
+  assert.deepEqual(page.sent(INVITE)[1][1].entries, [{ name: "Morgan Example", email: "morgan@example.com" }]);
+});
+
+test("AC-LOGINS-BULK: an invite someone else sent, still waiting at the same address, holds the line and the form", async () => {
+  const page = await bulk("casey example, casey@example.com\nCasey Example, casey@example.org\nEmery Example, emery@example.com");
+  assert.equal(happens(page)[0], "An invite to c…@example.com, sent yesterday, is still waiting");
+  assert.match(happens(page)[1], /^Gets an email\. An invite to c…@example\.com, sent yesterday, is still waiting\. If that address is wrong, cancel it first\.$/, "another address is told, not held");
+  assert.equal(happens(page)[2], "Gets an email", "an expired invite isn't waiting");
+  const one = await adding();
+  await typing(one, "Casey Example", "casey@example.com");
+  assert.match(one.say("#f-note"), /^An invite to c…@example\.com, sent yesterday, is still waiting\. Nothing is sent\. To send another, press Resend under Invites waiting\./);
+  await one.submit("#f-form");
+  one.at("#f-name");
+  assert.deepEqual(one.sent(), []);
+});
+
+test("AC-LOGINS-BULK: when the lists change under the check, the rows and the count change before anything is sent", async () => {
+  const page = await open(), land = await lateLogins(page);
+  await openBulk(page, "Blake Example, blake@example.com\nQuinn Example, quinn@example\nParker Example, parker@example.com");
+  assert.ok(page.buttons("#ei-check").includes("Send 1 email"));
+  const box = page.$('#ei-rows input[data-k="email"]');
+  box.focus(); box.value = "quinn@example.or"; box.dispatch("input"); await page.settleAll();
+  assert.ok(page.buttons("#ei-check").includes("Send 2 emails"));
+  delete page.live.people.find((l) => l.name === "Blake Example").email;
+  await land();
+  assert.equal(happens(page)[0], "Goes to the login they already have in Cohort A.");
+  assert.ok(page.buttons("#ei-check").includes("Send 3 emails"));
+  assert.match(page.say("#ei-said"), /^The lists changed while this was open\. 3 emails will be sent now, not 2\./);
+  assert.ok(page.$('#ei-rows input[data-k="email"]') === box && box.value === "quinn@example.or");
+  page.at(box, "typing keeps its place");
+  await page.press("#ei-check", "Send 3 emails");
+  assert.deepEqual(page.sent(INVITE)[0][1].entries.map((e) => e.name), ["Blake Example", "Quinn Example", "Parker Example"]);
+});
+
+test("AC-LOGINS-BULK: a press for one reason doesn't carry over to a new one", async () => {
+  const page = await open(), land = await lateInvites(page);
+  await openBulk(page, "Riley Example, riley@example.com");
+  assert.deepEqual(page.buttons("#ei-check"), ["Send it anyway", "Back to the list"]);
+  await page.press("#ei-rows", "Send it anyway");
+  assert.ok(page.buttons("#ei-check").includes("Send 1 email"));
+  page.live.waiting.push({ ref: "r7", name: "Riley Example", email: "r…@example.com", sentAt: ago(0), state: "sent" });
+  await land();
+  assert.match(happens(page)[0], /still waiting\. A revoked login/);
+  assert.deepEqual(page.buttons("#ei-check"), ["Send it again anyway", "Back to the list"]);
+  assert.match(page.say("#ei-said"), /Nothing will be sent now, not 1 email\./);
+});
+
+const TYPO = "morgan@exmaple.com";
+test("AC-LOGINS-UNSURE: a lost send to a mistyped address never passes for the corrected one", async () => {
+  const page = await adding();
+  page.live.over = { [INVITE]: (b) => { page.live.does[INVITE](b); return drop(); } };
+  await typing(page, "Morgan Example", TYPO);
+  await page.submit("#f-form");
+  assert.match(page.say("#f-done"), /It went to morgan@exmaple\.com\./);
+  page.live.over = {};
+  await page.press("#f-done", "Add another");
+  await typing(page);
+  const said = /An email for Morgan Example went to morgan@exmaple\.com, not to this address\. Cancel that invite under Invites waiting first/;
+  assert.match(page.say("#f-note"), said);
+  await page.submit("#f-form");
+  assert.match(page.say("#f-err"), said);
+  page.at("#f-email");
+  assert.ok(!page.shown(page.$("#f-done")) && !/morgan@example\.com/.test(page.say("#lg-add")), "the new address is never called sent");
+  assert.equal(page.sent(INVITE).length, 1);
+  await page.escape("#lg-add"); await page.click("#lg-add [data-drop]");
+  await openBulk(page, MORGAN);
+  assert.match(happens(page)[0], said);
+  assert.deepEqual(page.buttons("#ei-check"), ["Back to the list"], "it can't be sent until that invite is cancelled");
+  await page.escape("#lg-invite"); await page.click("#lg-invite [data-drop]");
+  await page.press("#iv-list li:last-child", "Cancel");
+  await page.press(".lg-ivq", "Cancel the invite");
+  await page.click('[data-lg-open="lg-add"]');
+  await typing(page);
+  await page.submit("#f-form");
+  assert.match(page.say("#f-done"), /The link went to Morgan Example’s login in Cohort A\. The login email went to morgan@example\.com/);
+});
+
+test("AC-LOGINS-UNSURE: until the lists show it, a mistyped address only may have been sent to", async () => {
+  const page = await adding({ over: { [INVITE]: drop } });
+  await typing(page, "Morgan Example", TYPO);
+  await page.submit("#f-form");
+  await page.fill("#f-email", "morgan@example.com");
+  assert.match(page.say("#f-note"), /^An email for Morgan Example may have gone to morgan@exmaple\.com, not to this address\. If that invite shows under Invites waiting, cancel it there first\./);
+  await page.submit("#f-form");
+  assert.equal(page.sent(INVITE).length, 1);
+  await openBulk(page, MORGAN);
+  assert.match(happens(page)[0], /may have gone to morgan@exmaple\.com, not to this address/);
+  assert.ok(!page.buttons("#ei-check").some((b) => /^Send \d/.test(b)));
+});
+
+test("AC-LOGINS-LIST: a search that finds nobody here says where the match is", async () => {
+  const page = await open();
+  const finds = async (text, count) => { await page.fill("#lg-q", text); assert.equal(page.say("#lg-count"), count); };
+  await finds("Harper", "No one here matches. 1 match is hidden from the desk.");
+  assert.equal(page.say("#list-msg"), "No one in this table matches.");
+  await finds("Drew", "No one here matches. 1 match is in Cohort B.");
+  await finds("r", "4 of 6 people match. 1 more match is hidden from the desk. 1 more match is in Cohort B.");
+  await finds("nobody", "No one matches.");
+  assert.doesNotMatch(page.say("#list-msg"), /everyone/);
+  await page.fill("#lg-q", "Harper");
+  await page.fill("#lgf-role", "practice");
+  assert.match(page.say("#lg-count"), /^No one here matches\. 1 match is left out by the role filter\./);
+});
+
+test("AC-LOGINS-BULK: a name with a revoked login waits for its own press, in the form's words", async () => {
+  const page = await adding();
+  await typing(page, "Riley Example", "riley@example.com");
+  const words = page.say("#f-note");
+  assert.match(words, /^A revoked login is called Riley Example\. If it’s the same person, restore it with Show revoked instead\.$/);
+  await page.escape("#lg-add"); await page.click("#lg-add [data-drop]");
+  await openBulk(page, "Riley Example, riley@example.com");
+  assert.deepEqual(happens(page), [words]);
+  assert.deepEqual(page.buttons("#ei-check"), ["Send it anyway", "Back to the list"]);
+  await page.press("#ei-rows", "Send it anyway");
+  await page.press("#ei-check", "Send 1 email");
+  assert.equal(page.sent(INVITE).length, 1);
+});
+
+test("AC-LOGINS-ADD: a waiting invite is named for someone with no login, for an email and for a code", async () => {
+  const page = await adding();
+  await typing(page, "Casey Example", "");
+  assert.equal(page.say("#f-note"), "An invite to c…@example.com, sent yesterday, is still waiting.");
+  await page.fill("#f-role", "practice");
+  assert.equal(page.say("#f-note"), "An invite to c…@example.com, sent yesterday, is still waiting.");
+});
+
+test("AC-LOGINS-BULK: invites that couldn't be read are read once more, then the check says so before anything is sent", async () => {
+  const waiting = [{ ref: "r9", name: "Harper Example", email: "h…@example.com", sentAt: ago(1), state: "sent" }], over = { [INVITES]: refuse(503, "unavailable") };
+  const page = await open({ waiting, over });
+  const before = page.reads(INVITES);
+  await openBulk(page, "Harper Example, harper@example.com");
+  assert.equal(page.reads(INVITES), before + 1);
+  assert.match(page.say("#ei-sum"), /The invites waiting couldn’t be loaded, so an earlier invite can’t be ruled out\./);
+  assert.deepEqual(page.sent(), []);
+  const back = await open({ waiting, over: { ...over } });
+  back.live.over = {};
+  await openBulk(back, "Harper Example, harper@example.com");
+  assert.match(happens(back)[0], /^An invite to h…@example\.com, sent yesterday, is still waiting$/);
+  assert.doesNotMatch(back.say("#ei-sum"), /couldn’t be loaded/);
+});
+
+test("AC-LOGINS-ADD: with the invites unread, the first press sends nothing and says why", async () => {
+  const page = await adding({ over: { [INVITES]: refuse(503, "unavailable") } });
+  await typing(page);
+  await page.submit("#f-form");
+  assert.match(page.say("#f-err"), /^The invites waiting couldn’t be loaded, so an earlier invite can’t be ruled out\. Nothing was sent\. Press “Send without checking”/);
+  assert.equal(page.say("#f-note"), "", "said once");
+  assert.deepEqual(page.sent(), []);
+  assert.ok(page.buttons("#f-form .lg-go").includes("Send without checking"));
+  await page.submit("#f-form");
+  assert.equal(page.sent(INVITE).length, 1);
+});
+
+test("AC-LOGINS-REVOKED: closing during a restore is held, so its answer is read", async () => {
+  const page = await open(), hold = gate();
+  page.live.over = { [RESTORE]: async () => { await hold.wait; return refuse(409, "bad_cohort")(); } };
+  await page.click('[data-lg-open="lg-revoked"]');
+  await page.press("#rv-list", "Restore");
+  await page.click("#lg-revoked [data-lg-close]");
+  await page.escape("#lg-revoked");
+  assert.deepEqual(page.up(), ["lg-revoked"]);
+  await forced(page, "lg-revoked");
+  hold.free(); await page.settleAll();
+  assert.deepEqual(page.up(), ["lg-revoked"], "it comes back with the answer");
+  assert.match(page.say("#rv-said"), /^Could not restore Riley Example \(that cohort doesn't exist\)\. Nothing changed\./);
+  await page.x("lg-revoked");
+  assert.deepEqual(page.up(), []);
+});
+
+test("AC-LOGINS-EMAIL: a removal whose panel was closed says how it ended on the tab, with the name", async () => {
+  for (const [answer, text] of [[(b, live) => live.does[SET](b), /^Blake Example’s email was removed\.$/], [refuse(403, ""), /^Blake Example’s email: Your trainer session has expired.*Nothing changed\.$/], [refuse(502, ""), /^Blake Example’s email: This couldn’t be confirmed, so the email may be removed\./]]) {
+    const page = await open(), hold = gate();
+    page.live.over = { [SET]: async (b) => { await hold.wait; return answer(b, page.live); } };
+    await access(page, "Blake");
+    await page.click('[data-do="email"]');
+    await page.click('[data-mail="yes"]');
+    await forced(page, "dk-learner");
+    hold.free(); await page.settleAll();
+    assert.match(page.say("#lg-said"), text);
+  }
+});
+
+test("AC-LOGINS-BULK: lines left after a send aren't lost by closing", async () => {
+  for (const leave of [(p) => p.press("#ei-done", "Done"), (p) => p.x("lg-invite"), (p) => p.escape("#lg-invite")]) {
+    const page = await bulk(MORGAN + "\nParker Example, parker.example\nQuinn Example");
+    await page.press("#ei-check", "Send 1 email");
+    await leave(page);
+    assert.deepEqual(page.up(), ["lg-invite"]);
+    assert.match(page.say("#lg-invite .dk-cf-ask"), /^Close with 2 lines left\? They weren’t sent, and closing loses them\./);
+    await page.click("#lg-invite [data-keep]");
+    await page.press("#ei-done", "Fix the 2 left");
+    assert.equal(page.$("#ei-list").value, "Parker Example, parker.example\nQuinn Example");
+  }
+  const lost = await bulk(MORGAN + "\nParker Example, parker.example", { over: { [INVITE]: drop } });
+  await lost.press("#ei-check", "Send 1 email");
+  assert.match(lost.say("#ei-done"), /Parker Example was left out\. The address needs a fix\./);
+  assert.ok(lost.buttons("#ei-done").includes("Fix the one left"));
+});
+
+test("AC-LOGINS-INVITES: after a lost cancel or resend, the question names the one that got no answer", async () => {
+  for (const [first, yes, path, then, text, button] of [
+    ["Cancel", "Cancel the invite", CANCEL, "Resend", /^The last try to cancel this couldn’t be confirmed, so it may be cancelled already\. Send Casey/, "Send a new link"],
+    ["Resend", "Send a new link", RESEND, "Cancel", /^The last resend couldn’t be confirmed, so a new link may have gone out\. Cancel Casey/, "Cancel the invite"],
+  ]) {
+    const page = await open({ over: { [path]: drop } });
+    await page.press('#iv-list [data-ref="r1"]', first);
+    await page.press(".lg-ivq", yes);
+    await page.press('#iv-list [data-ref="r1"]', then);
+    assert.match(page.say("#iv-q"), text);
+    assert.equal(page.buttons(".lg-ivq")[0], button);
+  }
+});
+
+test("AC-LOGINS-ADD: someone added but not in the table is named on closing, with the reason", async () => {
+  const added = async (before, cohort) => {
+    const page = await open();
+    await before(page);
+    await page.click('[data-lg-open="lg-add"]');
+    await typing(page);
+    if (cohort) await page.fill("#f-cohort", cohort);
+    await page.submit("#f-form");
+    await page.press("#f-done", "Done");
+    return page;
+  };
+  const search = await added((p) => p.fill("#lg-q", "zoe"));
+  assert.equal(search.say("#lg-said"), "Morgan Example was added, but isn’t in the table because the search says “zoe”.");
+  assert.equal(search.$("#lg-q").value, "zoe", "the filters stay as they were");
+  assert.match((await added((p) => p.fill("#lgf-role", "practice"))).say("#lg-said"), /because the role filter is on Practice\.$/);
+  assert.match((await added(async () => {}, "C-B")).say("#lg-said"), /because the desk is on Cohort A\.$/);
+  assert.equal((await added(async () => {})).say("#lg-said"), "");
+});
+
+test("AC-LOGINS-EMAIL: an unconfirmed email is forgotten once the list shows one", async () => {
+  const page = await open();
+  page.live.over = { [SET]: (b) => { page.live.does[SET](b); page.live.over = { [LIST]: refuse(503, "unavailable") }; return drop(); } };
+  await page.click(page.row("Avery").querySelector("[data-email-add]"));
+  await page.fill("#em-email", "avery@example.com");
+  await page.submit("#em-form");
+  assert.match(page.say("#em-err"), /couldn’t be confirmed/);
+  await page.x("lg-email");
+  page.live.over = {};
+  await page.press("#lg-fail", "Try again");
+  assert.equal(words(page.row("Avery").children[2]), "a…@example.com");
+  await access(page, "Avery");
+  await page.click('[data-do="email"]');
+  await page.click('[data-mail="yes"]');
+  await page.click("#dk-learner [data-x]");
+  await page.click(page.row("Avery").querySelector("[data-email-add]"));
+  assert.deepEqual([page.say("#em-err"), page.$("#em-email").value], ["", ""]);
+  assert.deepEqual(page.buttons("#em-form"), ["Add email"]);
+});
+
+test("AC-LOGINS-UNSURE: a late answer never opens a second pop-up; it goes on the status line", async () => {
+  const page = await adding(), hold = gate();
+  page.live.over = { [INVITE]: async (b) => { await hold.wait; return page.live.does[INVITE](b); } };
+  await typing(page);
+  await page.submit("#f-form");
+  await forced(page, "lg-add");
+  await page.click('[data-lg-open="lg-revoked"]');
+  hold.free(); await page.settleAll();
+  assert.deepEqual(page.up(), ["lg-revoked"]);
+  assert.match(page.say("#lg-said"), /^Morgan Example is in Cohort A\. The login email went to morgan@example\.com\./);
+  await page.x("lg-revoked");
+  assert.deepEqual(page.up(), []);
+});
+
+test("AC-LOGINS-CODE: a code that lands behind another pop-up is announced, then shown when that one closes", async () => {
+  const page = await adding(), hold = gate();
+  page.live.over = { [ADD]: async (b) => { await hold.wait; return page.live.does[ADD](b); } };
+  await typing(page, "Morgan Example", "");
+  await page.click("#f-code");
+  await forced(page, "lg-add");
+  await access(page, "Blake");
+  hold.free(); await page.settleAll();
+  assert.deepEqual(page.up(), ["dk-learner"]);
+  assert.match(page.say("#lg-said"), /^A code for Morgan Example is ready\. It shows when you close the pop-up that’s open\./);
+  await page.click("#dk-learner [data-x]");
+  assert.deepEqual(page.up(), ["lg-add"]);
+  assert.match(page.say("#r-code"), /MADE-UP-CODE/);
+  page.at('#f-done [data-a="copy"]');
+  await page.escape("#lg-add");
+  assert.match(page.say("#lg-add .dk-cf-ask"), /can’t be shown again/);
+});
+
+test("AC-LOGINS-ADD: a name that can't get a link says why once, at the name", async () => {
+  const page = await open(), land = await lateLogins(page);
+  await page.click('[data-lg-open="lg-add"]');
+  await typing(page, "Blake Example");
+  await page.submit("#f-form");
+  const all = page.say("#f-form");
+  assert.equal(all.split("Nothing is sent.").length - 1, 1, all);
+  page.at("#f-name");
+  assert.ok(page.$("#f-name").getAttribute("aria-describedby").split(" ").includes("f-err"));
+  await land();
+  assert.equal(page.say("#f-form").split("Nothing is sent.").length - 1, 1, "a list that lands later doesn't bring the second one back");
+});
+
+test("AC-LOGINS-BULK: a cohort is always picked, and with none picked the list says so at the field", async () => {
+  const page = await bulk();
+  assert.equal(page.$("#ei-cohort").value, "C-A", "it starts on the bar's cohort");
+  assert.doesNotMatch(page.say("#ei-cohort"), /Don.t add logins/);
+  await page.x("lg-invite");
+  const pick = page.$("#dk-tools select");
+  pick.value = "__all"; pick.dispatch("change"); await page.settleAll();
+  await openBulk(page, MORGAN + "\nDrew Example, drew@example.com");
+  const empty = page.$('#ei-cohort option[value=""]');
+  assert.equal(words(empty), "Pick a cohort");
+  assert.ok(empty.hasAttribute("disabled"));
+  assert.match(page.say("#ei-err"), /^Pick a cohort/);
+  page.at("#ei-cohort");
+  assert.ok(page.shown(page.$("#ei-form")));
+  await page.fill("#ei-cohort", "C-A");
+  await page.submit("#ei-form");
+  assert.deepEqual(happens(page), ["Gets an email", "Goes to the login they already have in Cohort B."]);
+  assert.match(page.say("#ei-sum"), /1 joins Cohort A, and 1 goes to the login they already have\./);
+  const one = await bulk("", { owner: false, cohorts: [COHORTS[1]] });
+  assert.equal(one.$("#ei-cohort").value, "C-B", "with one cohort it is that one");
+});
+
+test("AC-LOGINS-BULK: a name keeps its apostrophe, and only quotes around the whole of it go", async () => {
+  const page = await bulk("Sam O'Brien, sam@example.com\n\"Dana O'Neil\", dana@example.com\n\"Lee\",\"D'Souza\",\"lee@example.com\"", { people: [...PEOPLE, { id: "ob", name: "Sam O'Brien", role: "learner", cohort: "C-A" }] });
+  assert.equal(happens(page)[0], "Goes to the login they already have in Cohort A.");
+  await page.press("#ei-check", "Send 3 emails");
+  assert.deepEqual(page.sent(INVITE)[0][1].entries, [{ name: "Sam O'Brien", email: "sam@example.com" }, { name: "Dana O'Neil", email: "dana@example.com" }, { name: "Lee D'Souza", email: "lee@example.com" }]);
+});
+
+test("AC-LOGINS-ADD: with the invites unread, the press that names the risk isn't asked for twice", async () => {
+  const page = await adding({ over: { [INVITES]: refuse(503, "unavailable") } });
+  await typing(page);
+  await page.submit("#f-form");
+  await page.submit("#f-form");
+  await page.press("#f-done", "Add another");
+  await typing(page);
+  await page.click("#f-again");
+  assert.equal(page.sent(INVITE).length, 2);
 });

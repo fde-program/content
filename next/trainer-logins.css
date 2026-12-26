@@ -89,9 +89,10 @@
 .lg-chk tr > :nth-child(2) { width: 33%; }
 .lg-chk [data-is="skip"] > * { background: var(--surface-2); }
 .lg-w { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding-right: 8px; }
-.lg-w > span { flex: 1; min-width: 0; }
+.lg-w > span { flex: 1 1 calc(100% - 28px); min-width: 0; } /* a button goes under the words, not beside them */
+.lg-w > button { margin-left: 28px; }
 [data-is="skip"] .lg-w > svg { color: var(--text-muted); }
-[data-is="fix"] .lg-w > svg, [data-is="left"] .lg-w > svg, [data-is="risk"] .lg-w > svg { color: var(--fault); }
+[data-is="fix"] .lg-w > svg, [data-is="risk"] .lg-w > svg { color: var(--fault); }
 .lg-did[data-is="bad"] .dk-ic { color: var(--fault); }
 
 /* ---------- Phones: each row of a table is two or three lines, so nothing scrolls sideways ---------- */

@@ -13,13 +13,15 @@
     return String(text || "").split(/\r?\n/).map((raw, at) => ({ line: raw.trim(), at })).filter(x => x.line).map(({ line, at }) => {
       const angle = /^(.*)<([^<>\s]+@[^<>\s]+)>\s*$/.exec(line);
       let name = "", email = "";
+      // Only quote marks around the whole of something go, so O'Brien keeps its apostrophe.
+      const bare = s => s.trim().replace(/^(["'])(.*)\1$/, "$2").trim();
       if (angle) { name = angle[1]; email = angle[2]; }
       else {
-        const parts = line.split(/[,\t;]+/).map(p => p.trim()).filter(Boolean);
+        const parts = line.split(/[,\t;]+/).map(bare).filter(Boolean);
         const found = parts.findIndex(p => /^[^\s@]+@[^\s@]+$/.test(p));
         if (found >= 0) { email = parts[found]; name = parts.filter((_, i) => i !== found).join(" "); }
       }
-      const tidy = s => s.replace(/["']/g, "").replace(/\s+/g, " ").trim();
+      const tidy = s => bare(s).replace(/\s+/g, " ");
       name = tidy(name);
       if (name && email) return { at, line, name, email, bad: false };
       if (!email) {
@@ -30,10 +32,6 @@
       }
       return { at, line, name, email, bad: true };
     });
-  }
-  function parseInviteList(text) {
-    const all = parseInviteLines(text);
-    return { entries: all.filter(x => !x.bad).map(x => ({ name: x.name, email: x.email })), bad: all.filter(x => x.bad).map(x => x.line) };
   }
   function looksLikeEmail(s) { return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(s); }
 
@@ -49,7 +47,7 @@
     login_has_email: "this login already has an email",
     bad_cohort: "that cohort doesn't exist",
     cohort_not_yours: "that cohort isn't one of yours",
-    site_url_not_set: "the site address isn't set on the backend yet (SIGNIN_SITE_URL), so links can't be made",
+    site_url_not_set: "sign-in emails aren't set up yet, and nothing was sent",
   };
   const EMAIL_TEXT = {
     bad_email: "That isn't an email address.",
@@ -88,9 +86,7 @@
   const cancel = (ref) => api("/auth/email/invite/cancel", { ref });
   const setEmail = (id, email) => api("/auth/set-email", { id, email });
 
-  // Trainers sign in by email too (fde-backend PR 98, Charles Dec 10: "we want trainer to have email sign-in too").
-  // Only an owner may set a trainer's email (canManage), and owner logins stay code-only: the backend answers
-  // owner_code_only, so your own row as an owner and every trainer row a non-owner sees say "Code only".
+  // Only an owner may set a trainer's email, and owner logins are code only.
   function mayEmail(l) {
     const you = (OPTS && OPTS.you && OPTS.you()) || {};
     return ON && !!l && !(l.role === "trainer" && (!you.owner || l.id === you.id));
@@ -113,7 +109,7 @@
     return ON;
   }
 
-  const api_ = { parseInviteList, parseInviteLines, looksLikeEmail, RESULT_TEXT, EMAIL_TEXT, STATE_TEXT, sentWord, mount, mayEmail, emailCell, invite, invites, resend, cancel, setEmail, isOn: () => ON };
+  const api_ = { parseInviteLines, looksLikeEmail, RESULT_TEXT, EMAIL_TEXT, STATE_TEXT, sentWord, mount, mayEmail, emailCell, invite, invites, resend, cancel, setEmail, isOn: () => ON };
   if (typeof window !== "undefined") window.FDETrainerEmail = api_;
   if (typeof module !== "undefined" && module.exports) module.exports = api_;
 })();

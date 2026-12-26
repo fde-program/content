@@ -1165,8 +1165,11 @@
   function wireMail(box, l, teller) {
     if (!box) return;
     var b = box.querySelector('[data-do="email"]'), q = box.querySelector(".dk-cf-ask"), yes = q.querySelector('[data-mail="yes"]'), no = q.querySelector('[data-mail="no"]'), say = teller(b), key = "email " + l.id;
+    // The panel can be closed before an answer, so a result goes on the Logins tab too.
+    function result(words, tab) { say(words); S.bridge.said(tab || l.name + "’s email: " + words); }
     function show(on) { q.hidden = !on; b.hidden = on; (on ? no : b).focus(); }
-    function gone(words) { q.hidden = true; b.hidden = true; box.querySelector(".ac-w p").textContent = "They sign in with their access code."; say(words); box.querySelector("h3").focus(); }
+    function gone(words, tab) { q.hidden = true; b.hidden = true; box.querySelector(".ac-w p").textContent = "They sign in with their access code."; result(words, tab); box.querySelector("h3").focus(); }
+    function lost() { delete S.mailUnsure[l.id]; var words = "The answer was lost, but the list shows no email for " + l.name + " now."; gone(words, words); }
     b.addEventListener("click", async function () {
       if (taken(key, say)) return;
       say("");
@@ -1174,8 +1177,8 @@
         S.saving[key] = true; say("Checking the list…");
         var read = await S.bridge.reloadLogins();
         S.saving[key] = false;
-        if (read && !S.bridge.emailOf(l.id)) { delete S.mailUnsure[l.id]; return gone("The answer was lost, but the list shows no email for " + l.name + " now."); }
-        if (!read) return say("The logins couldn’t be loaded, so nothing was sent. Try again in a moment.");
+        if (read && !S.bridge.emailOf(l.id)) return lost();
+        if (!read) return result("The logins couldn’t be loaded, so nothing was sent. Try again in a moment.");
         say("");
       }
       box.querySelector("#dk-mail-q").textContent = (S.mailUnsure[l.id] ? "The last try couldn’t be confirmed, and the list still shows an email. " : "") + "Remove " + l.name + "’s email? Email sign-in stops for them at once, including any sign-in link already sent. Their access code keeps working. If you think their inbox was taken over, also use Issue new code, or Revoke to end every session.";
@@ -1191,12 +1194,12 @@
       var no4 = r.status >= 400 && r.status < 500, read = await S.bridge.reloadLogins();
       S.saving[key] = false;
       [yes, no].forEach(function (x) { x.removeAttribute("aria-disabled"); });
-      if (r.ok) { delete S.mailUnsure[l.id]; return gone("Email removed."); }
-      if (!no4 && read && !S.bridge.emailOf(l.id)) { delete S.mailUnsure[l.id]; return gone("The answer was lost, but the list shows no email for " + l.name + " now."); }
+      if (r.ok) { delete S.mailUnsure[l.id]; return gone("Email removed.", l.name + "’s email was removed."); }
+      if (!no4 && read && !S.bridge.emailOf(l.id)) return lost();
       show(false);
-      if (no4) return say(r.status === 403 ? "Your trainer session has expired. Sign in again. Nothing changed." : "Could not remove the email (" + failWord(r) + "). Nothing changed.");
+      if (no4) return result(r.status === 403 ? "Your trainer session has expired. Sign in again. Nothing changed." : "Could not remove the email (" + failWord(r) + "). Nothing changed.");
       S.mailUnsure[l.id] = true;
-      say("This couldn’t be confirmed, so the email may be removed. " + (read ? "The list still shows it, and can take a minute to catch up." : "The list couldn’t be loaded either.") + " Press Remove email to check again.");
+      result("This couldn’t be confirmed, so the email may be removed. " + (read ? "The list still shows it, and can take a minute to catch up." : "The list couldn’t be loaded either.") + " Press Remove email to check again.");
     });
   }
   function wireAccess(d, l, acc, shut) {

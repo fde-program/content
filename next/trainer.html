@@ -339,7 +339,7 @@
     bindLoginDialogs();
     if (window.FDETrainerLogins) {
       window.FDETrainerLogins.mount({
-        api: deskApi, esc, open: openLg, close: closeLg, said: words => { document.getElementById("lg-said").textContent = words; },
+        api: deskApi, esc, open: openLg, close: closeLg, said: loginsSaid, leftOut,
         reload: loadList, fresh: () => LG_LOAD === "ready", failed: () => LG_LOAD === "error",
         logins: () => LOGINS, revoked: () => REVOKED, cohorts: () => COHORTS, roleWord,
         cohort: () => (COHORTS.some(c => c.slug === deskCohort()) ? deskCohort() : "") // the bar's cohort, when one is picked
@@ -359,7 +359,7 @@
     if (window.FDETrainerEmail) {
       window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, you: () => YOU }).then(on => {
         document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
-        if (window.FDETrainerLogins) window.FDETrainerLogins.mailKnown(on);
+        if (window.FDETrainerLogins) window.FDETrainerLogins.startEmail(on);
         if (!on) return;
         const q = document.getElementById("lg-q");
         q.placeholder = "Find a name or email"; q.setAttribute("aria-label", "Find a name or email");
@@ -427,6 +427,7 @@
       // The email hint this trainer may remove, or "".
       emailOf: function (id) { const l = LOGINS.find(x => x.id === id); return l && l.email && emailOn() && window.FDETrainerEmail.mayEmail(l) ? l.email : ""; },
       reloadLogins: loadList,
+      said: loginsSaid,
       // Hide from the desk (roster-cleanup draft 4): never deletes; Unhide brings the learner back as they were.
       hideOk: function () { return HIDE_OK; },
       hidden: function (id) { return HIDDEN.has(id); },
@@ -465,9 +466,9 @@
     if (fc) { const cur = fc.value || ""; fc.innerHTML = cohortOptions(cur, { none: true }); }
     const bc = document.getElementById("bk-cohort");
     if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
-    // Email sign-in: "" adds no login (the invite then needs an existing one).
+    // Bulk invite always needs a cohort, so its empty line can't be picked.
     const ec = document.getElementById("ei-cohort");
-    if (ec) { const cur = ec.value || ""; ec.innerHTML = '<option value=""' + (!cur ? " selected" : "") + ">Don't add logins</option>" + cohortOptions(cur, {}); }
+    if (ec) { const cur = COHORTS.some(c => c.slug === ec.value) ? ec.value : ""; ec.innerHTML = '<option value="" disabled hidden' + (!cur ? " selected" : "") + ">Pick a cohort</option>" + cohortOptions(cur, {}); ec.value = cur; }
     renderCohortList();
     deskUpdate();
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
@@ -828,7 +829,7 @@
         if (YOU.owner) renderTrainerCohorts();
       }
       renderLogins();
-      if (window.FDETrainerLogins) window.FDETrainerLogins.listed();
+      if (window.FDETrainerLogins) window.FDETrainerLogins.redrawLists();
       return !got.why;
     });
     return LG_LAST;
@@ -861,6 +862,20 @@
     document.getElementById("lg-hid-b").addEventListener("click", () => { LG_FILTER.hid = !LG_FILTER.hid; renderLogins(); });
   }
 
+  function loginsSaid(words) { document.getElementById("lg-said").textContent = words; }
+  function matchesFind(l, q) { return !q || plainText(l.name).includes(q) || hintMatches(l, q); }
+  function cohortCalled(slug) { const c = COHORTS.find(x => x.slug === slug); return c ? window.FDETrainerCohort.called(c) : "no cohort"; }
+  // Why the table doesn't show this person, or "".
+  function leftOut(l) {
+    const F = LG_FILTER, want = deskCohort();
+    return [
+      l.role !== "trainer" && want !== "__all" && l.cohort !== want && "the desk is on " + cohortCalled(want),
+      !matchesFind(l, plainText(F.q)) && "the search says “" + F.q.trim() + "”",
+      F.role !== "all" && l.role !== F.role && "the role filter is on " + roleWord({ role: F.role }),
+      F.hid && "it shows hidden people only"
+    ].filter(Boolean).join(", and ");
+  }
+
   // Logins table: Name, Role, Email, Last active, Access. It follows the bar's cohort;
   // trainer logins always show. Last active comes from the roster (/trainer/overview) for learners.
   function renderLogins() {
@@ -875,18 +890,26 @@
     drawFailed();
     const F = LG_FILTER, q = plainText(F.q), byHint = q.includes("@");
     const pool = F.hid ? hidden : inScope.filter(l => !HIDDEN.has(l.id));
-    const rows = pool.filter(l => (F.role === "all" || l.role === F.role) && (!q || plainText(l.name).includes(q) || hintMatches(l, q)));
+    const isRole = l => F.role === "all" || l.role === F.role;
+    const rows = pool.filter(l => isRole(l) && matchesFind(l, q));
     const narrowed = !!q || F.role !== "all" || F.hid;
+    // Everyone else this trainer can see who matches, counted by why they aren't in the table.
+    const away = new Map();
+    if (q || F.role !== "all") LOGINS.filter(l => !rows.includes(l) && matchesFind(l, q) && (q || isRole(l))).forEach(l => {
+      const why = !inScope.includes(l) ? "in " + cohortCalled(l.cohort) : !isRole(l) ? "left out by the role filter" : F.hid ? "not hidden" : "hidden from the desk";
+      away.set(why, (away.get(why) || 0) + 1);
+    });
+    const elsewhere = [...away].map(([why, n]) => " " + n + (rows.length ? " more" : "") + (n === 1 ? " match is " : " matches are ") + why + ".").join("");
     document.getElementById("lg-clear").hidden = !narrowed;
     if (LG_LOAD === "loading") return; // the waiting rows are up
     const people = n => n + (n === 1 ? " person" : " people");
-    const count = !narrowed || !pool.length ? "" : (!rows.length ? "No one matches." : q || F.role !== "all" ? rows.length + " of " + people(pool.length) + (F.hid ? " hidden here" : "") + (rows.length === 1 ? " matches." : " match.") : people(rows.length) + " hidden from the desk.") +
-      (byHint && rows.length ? " The desk only has the first letter and the domain of an email, so check the name." : "");
+    const count = !narrowed || (!pool.length && !elsewhere) ? "" : (!rows.length ? (elsewhere ? "No one here matches." : "No one matches.") : q || F.role !== "all" ? rows.length + " of " + people(pool.length) + (F.hid ? " hidden here" : "") + (rows.length === 1 ? " matches." : " match.") : people(rows.length) + " hidden from the desk.") + elsewhere +
+      (byHint && (rows.length || elsewhere) ? " The desk only has the first letter and the domain of an email, so check the name." : "");
     const at = document.getElementById("lg-count");
     if (at.textContent !== count) at.textContent = count;
     tbl.hidden = !rows.length;
     msg.hidden = !!rows.length || (LG_LOAD === "error" && !LOGINS.length);
-    msg.textContent = msg.hidden ? "" : pool.length ? "No one matches. Check the spelling, or press Clear to see everyone." : inScope.length ? "Everyone here is hidden from the desk." : LOGINS.length ? "No logins in this cohort yet." : "No logins in your cohorts yet.";
+    msg.textContent = msg.hidden ? "" : elsewhere ? "No one in this table matches." : pool.length ? "No one matches. Check the spelling, or press Clear to start again." : inScope.length ? "Everyone here is hidden from the desk." : LOGINS.length ? "No logins in this cohort yet." : "No logins in your cohorts yet.";
     tbl.parentNode.hidden = tbl.hidden && msg.hidden;
     const html = rows.map(l => {
       const isTrainer = l.role === "trainer";

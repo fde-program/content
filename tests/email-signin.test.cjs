@@ -174,7 +174,7 @@ test('an email session is used as is, and forgotten once it expires (no code to 
 });
 
 test('desk: pasted invite lists parse in the usual shapes and flag bad lines', () => {
-  const { entries, bad } = desk.parseInviteList([
+  const lines = desk.parseInviteLines([
     'Ada Synthetic, ada@example.test',
     'bea@example.test, Bea Synthetic',
     'Cy Synthetic <cy@example.test>',
@@ -183,13 +183,13 @@ test('desk: pasted invite lists parse in the usual shapes and flag bad lines', (
     'no email here',
     'ed@example.test',
   ].join('\n'));
-  assert.deepEqual(entries, [
+  assert.deepEqual(lines.filter((x) => !x.bad).map(({ name, email }) => ({ name, email })), [
     { name: 'Ada Synthetic', email: 'ada@example.test' },
     { name: 'Bea Synthetic', email: 'bea@example.test' },
     { name: 'Cy Synthetic', email: 'cy@example.test' },
     { name: 'Di Synthetic', email: 'di@example.test' },
   ]);
-  assert.deepEqual(bad, ['no email here', 'ed@example.test']);
+  assert.deepEqual(lines.filter((x) => x.bad).map((x) => x.line), ['no email here', 'ed@example.test']);
 });
 
 test('desk: everything about email ships hidden and the page loads its scripts', () => {
