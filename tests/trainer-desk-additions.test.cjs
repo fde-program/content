@@ -67,6 +67,7 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
 test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused column and no text from any chat', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   T.state.data = burn();
+  T.state.data.events.push({ type: 'distress', at: '2026-12-07T16:00:00Z', date: '2026-12-07', learnerId: A, feature: 'reading' });
   const ai = { metered: true, today: { usd: 0.9, n: 40, byFeature: { reading: { usd: 0.4, n: 12 } } }, limit: 1, paused: null, trend: [{ date: '2026-12-06', usd: 0.5, n: 20 }, { date: '2026-12-07', usd: 0.9, n: 40 }] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
   assert.match(h, /<h3>AI today<\/h3>/);
@@ -77,7 +78,8 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   assert.match(h, /<dt>App requests<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>AI flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
-  assert.doesNotMatch(h, /Distress/, 'client lead flags are answered on Overview');
+  assert.equal((h.match(/<ul class="audit">(.*?)<\/ul>/s)[1].match(/<li>/g) || []).length, 1, 'only injection tries are listed; a distress flag is answered on Overview');
+  assert.doesNotMatch(h, /distress/i);
   assert.match(h, /never what it said/);
   assert.match(h, /<h3>Last 7 days<\/h3>/);
   const days = /<ol class="d7">(.*?)<\/ol>/s.exec(h)[1].split('</li>').filter(Boolean).map((d) => d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());

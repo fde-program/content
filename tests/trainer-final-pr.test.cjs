@@ -163,7 +163,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; styles are draft 8 rules
 test('AC-FPR-6: Overview week rows show the final PR and open its review (Charles, Dec 9 3:16 PM: tabs missing the PR)', () => {
   T.S.weeks = { 2: { a: { final: { state: 'open', late: false, number: 9 }, devPrs: 3 } }, 1: { a: { final: null, devPrs: 0 } } };
   Object.assign(T.S, { cohort: 'C12', reads: { 1: 'ok', 2: 'ok' } });
-  assert.deepEqual(FP.weekState('a', 2, 2), { s: 'open', w: 'Open', number: 9, state: 'open' });
+  assert.deepEqual(FP.weekState('a', 2, 2), { s: 'open', w: 'Open', number: 9, state: 'open', devPrs: 3 });
   assert.deepEqual(FP.weekState('a', 1, 2), { s: 'missing', w: 'No dev to main PR', number: 0, state: 'missing' });
   assert.equal(FP.weekState('a', 3, 2), null, 'week not loaded');
   require('../assets/js/trainer-desk.js');

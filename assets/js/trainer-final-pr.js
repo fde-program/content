@@ -75,6 +75,7 @@
     var r = m[id] || { final: null }, st = stateOf(r.final, week, cur || week);
     var out = { s: st.s, w: st.w, number: r.final && r.final.number ? r.final.number : 0, state: (r.final && r.final.state) || "missing" };
     if (r.final && r.final.otherMain) out.otherMain = Number(r.final.otherMain) || 0;
+    if (r.devPrs) out.devPrs = r.devPrs;
     return out;
   }
 

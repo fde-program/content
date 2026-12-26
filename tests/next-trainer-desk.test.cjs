@@ -295,7 +295,7 @@ test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access ta
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
   assert.match(html, /<h3>Can’t sign in\?<\/h3>.*data-do="reissue">Issue new code<\/button><\/div><p class="code-out" id="dk-code-out" hidden><\/p>/);
-  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button>/, 'Delete comes last');
+  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><section class="ld-blk ac-wide"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
   assert.doesNotMatch(html, /id="dk-mv"|Move to/, 'a learner stays in their cohort');
   assert.match(html, /<p class="privacy">Chats stay private, except a flagged message\. You see counts, scores and what they hand in\.<\/p><\/div>$/, 'the last line on every tab');
   assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
@@ -415,7 +415,7 @@ test('AC-TDESK-NEED: Needs you is a mark on the circle; hover or focus shows the
   assert.match(D.chip(gone, sch, t), /data-need="urgent" data-tip="Casey Demo: Gone \d class days\. Last finished W1 D2\."/);
   assert.doesNotMatch(D.chip(fine, sch, t), /data-need|dk-lc-nd/);
   const q = D.learnerHTML(gone, null, 'overview', true);
-  assert.match(q, /id="dk-tab-overview"[^>]*><div class="ov"><section class="ld-blk look-c"[^>]*><h3 id="dk-look-h" tabindex="-1">Needs a look<\/h3><div class="tl-lead" id="dk-flags"><\/div><ul class="look" id="dk-look"><li data-tone="fault">.*?<b>Gone \d class days<\/b><small>Last finished W1 D2<\/small>/);
+  assert.match(q, /id="dk-tab-overview"[^>]*><div class="ov"><section class="ld-blk look-c"[^>]*><h3 id="dk-look-h" tabindex="-1">Needs a look<\/h3><div class="tl-lead" id="dk-flags"><\/div><div id="dk-again"><\/div><ul class="look" id="dk-look"><li data-tone="fault">.*?<b>Gone \d class days<\/b><small>Last finished W1 D2<\/small>/);
   assert.doesNotMatch(D.learnerHTML(fine, null, 'overview', true), /class days<\/b>|data-tone="fault"/);
   delete globalThis.FDETrainerLeads;
 });

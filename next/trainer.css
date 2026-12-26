@@ -288,7 +288,7 @@ li.dk-nd-r { cursor: default; }
 body[data-page="trainer"] .muted { color: var(--text-muted); }                                   /* [5] */
 .btn.danger { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 55%, transparent); } /* [8] */
 .sub-h { font-size: var(--t-small); font-weight: 650; margin: 0 0 10px; color: var(--text); }   /* [9] */
-.empty { color: var(--text-muted); padding: 24px 12px; margin: 0; font-size: var(--t-small); }   /* [10] */
+.empty { color: var(--text-muted); padding: 24px 12px; margin: 0; font-size: var(--t-small); }
 .card { background: var(--surface-1); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; } /* [49] */
 .cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; } /* [50] */
 .cards2 .card { margin-bottom: 16px; }
@@ -413,7 +413,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .look { margin: 0; padding: 0; list-style: none; }
 .look li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; }
 .look:first-of-type > li:first-child { border-top: 0; }
-#dk-flags:has(li) + .look > li:first-child { border-top: 1px solid var(--hairline); }
+#dk-flags:has(li) ~ .look > li:first-child { border-top: 1px solid var(--hairline); }
 #dk-flags .tl-body > .audit:first-child > li:first-child { border-top: 0; }
 .look .dk-ic { width: 20px; height: 20px; color: var(--text-muted); }
 .look [data-tone="fault"] .dk-ic { color: var(--fault); }
@@ -466,8 +466,8 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 @media (max-width: 359px) { #dk-ai > .ai-wait:first-child { min-height: 41.75rem; } }
 #dk-ai h3 { margin: 0; }
 #dk-ai .dk-muted { margin: 8px 0 0; }
-#dk-lead:focus { outline: none; }
-#dk-lead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-panel); }
+#dk-lead:focus, #dk-ai:focus { outline: none; }
+#dk-lead:focus-visible, #dk-ai:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-panel); }
 .d7-card { display: flex; flex-direction: column; }
 .d7 { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; flex: 1; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; text-align: center; }
 .d7 li { display: grid; grid-template-rows: auto minmax(110px, 1fr) auto auto; min-width: 0; font-size: var(--t-label); }

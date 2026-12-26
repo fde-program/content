@@ -115,7 +115,9 @@
     var n = function (v) { v = Number(v); return isFinite(v) && v > 0 ? Math.floor(v) : 0; };
     return { reviewed: n(r.reviewed), approved: n(r.approved), sentBack: n(r.sentBack) };
   }
+  var NOT_READ = "Couldn’t load";
   function ticketTiles(items, week, verdicts) {
+    if (verdicts === "failed" || (!verdicts && !Array.isArray(items))) return [["Tickets reviewed", NOT_READ], ["Signed off", NOT_READ]];
     if (verdicts) return [["Tickets reviewed", String(verdicts.reviewed)], ["Signed off", verdicts.approved + " of " + verdicts.reviewed]];
     var t = tickets(items, week); /* an older backend with no ticket-counts route */
     return [["Tickets sent", String(t.total)], ["Signed off", t.done + " of " + t.total]];
@@ -138,7 +140,7 @@
 
   function failWord(res, fallback) {
     var st = res ? res.status : 0, err = res && res.data && res.data.error;
-    if (!res || st === 0) return "The service is unavailable. Nothing changed.";
+    if (!res || st === 0) return "The service is unavailable.";
     if (err === "leads_disabled" || err === "leads_unavailable") return "Client leads aren't switched on yet.";
     if (err === "notifications_database_missing") return "The bell isn't switched on yet, so banners can't be posted.";
     if (err === "note_required") return "Add a note first. It's required for this.";
@@ -150,11 +152,14 @@
     return fallback;
   }
 
+  var UNSURE = "This couldn't be confirmed. Reopen this learner to check it before you try again.";
+  function writeWord(res, fallback, unsure) { return res && res.status !== 0 ? failWord(res, fallback) : unsure || UNSURE; }
+
   /* Review tickets again: the server's own sentence for a refusal, else the usual wording. */
   function reviewAgainWord(res) {
     var d = res && res.data;
     if (d && typeof d.message === "string" && d.message && d.message.length < 200) return d.message + " Nothing changed.";
-    return failWord(res, "That didn't run. Nothing changed.");
+    return writeWord(res, "That didn't run. Nothing changed.");
   }
   function reviewAgainDone(d, lead) {
     var n = d && typeof d.ticketReviews === "number" ? d.ticketReviews : 0;
@@ -226,6 +231,7 @@
   }
 
   /* ---- desk summary: open scope changes, open escalations, unread markers ---- */
+  var clock = 0;
   async function summary(api) {
     var r = await Promise.all([
       call(api, "/trainer/leads/scope-changes?status=open"),
@@ -233,8 +239,10 @@
       call(api, "/trainer/notifications/markers")
     ]);
     var read = function (res, key) { return !!(res && res.ok && res.data && Array.isArray(res.data[key])); };
-    var arr = function (res, key) { return read(res, key) ? res.data[key] : []; };
+    var arr = function (res, key) { return read(res, key) ? res.data[key] : []; }, at = ++clock;
     return {
+      changesAt: at,
+      escalationsAt: at,
       leadsOn: !!(r[0].ok || r[1].ok),
       changesOn: read(r[0], "changes"),
       escalationsOn: read(r[1], "escalations"),
@@ -262,6 +270,7 @@
      opts.look is the box for what is still open: flags and scope changes. opts.onData gets each answer as
      { is, data }: "ready" (both lists came back), "none" (no client lead), or "failed", whose data may hold one of the
      lists. Only a list that came back may say an item is gone. Returns { ready, again }: again() reads the lead again. */
+  var sending = {}, shown = null;
   function renderLearner(box, learner, api, opts) {
     opts = opts || {};
     var doc = box.ownerDocument;
@@ -281,13 +290,15 @@
     box.appendChild(leadBox);
     var look = part(opts.look, "Checking client lead flags…"), lead = part(leadBox, "Loading the client lead…");
     var body = lead.body, say = lead.say;
-    var asked = 0, sending = {}, verdicts;
+    var asked = 0, began = 0, landing = null, verdicts, locks = [];
+    var me = shown = { id: id, lead: lead, look: look, load: load, lock: function (key) { locks.forEach(function (x) { if (x.key === key) x.b.disabled = !!sending[key]; }); } };
+    function open() { return shown.id === id ? shown : me; }
+    function guard(b, key) { b.disabled = !!sending[key]; locks.push({ key: key, b: b }); return b; }
 
-    // What is being typed or held open outlives a redraw, even one after a read that failed.
     var held = {};
     function redraw(paint) {
       var was = held, key = Object.keys(was).find(function (k) { return was[k] === doc.activeElement; }), old = key && was[key];
-      held = {};
+      held = {}; locks = [];
       paint();
       Object.keys(was).forEach(function (k) {
         var n = held[k], o = was[k];
@@ -299,7 +310,6 @@
       if (old.setSelectionRange && old.selectionStart != null) held[key].setSelectionRange(old.selectionStart, old.selectionEnd);
     }
     function hold(key, n) { held[key] = n; return n; }
-    // Once sent, a note is cleared, unless it was changed while it was on its way.
     function sentNote(key, more) {
       var was = held[key].value;
       return function () {
@@ -309,27 +319,33 @@
       };
     }
 
-    async function act(path, payload, done, btn, at, sent) {
-      var tell = (at || lead).say, key = path + " " + JSON.stringify(payload.id);
-      if (sending[key]) return false; // a redraw while it saves brings the button back live
-      sending[key] = true;
-      if (btn) btn.disabled = true;
-      tell("Saving…");
-      var res = await call(api, path, payload);
-      delete sending[key];
-      if (!res.ok) { tell(failWord(res, "That didn't save. Nothing changed."), "bad"); if (btn) btn.disabled = false; return false; }
-      tell(done, "good");
-      if (sent) sent();
-      try { await load(true); } catch (e) { tell(done + " The rest couldn't be shown again. Reopen this learner.", "good"); }
-      if (typeof opts.onChange === "function") opts.onChange(id);
-      return true;
+    function keyOf(path, payload) { return path + " " + payload.id; }
+    async function send(path, payload, at, words) {
+      var key = keyOf(path, payload), tell = function (msg, tone) { open()[at].say(msg, tone); };
+      if (sending[key]) return false;
+      sending[key] = true; open().lock(key);
+      try {
+        tell(words.wait);
+        var res = await call(api, path, payload);
+        if (!res.ok) { tell(words.refused(res), "bad"); return false; }
+        var done = words.done(res.data);
+        tell(done, "good");
+        if (words.sent) words.sent();
+        try { await open().load(true); } catch (e) { tell(done + " The rest couldn't be shown again. Reopen this learner.", "good"); }
+        return true;
+      } finally { delete sending[key]; me.lock(key); open().lock(key); }
+    }
+    async function act(path, payload, done, at, sent) {
+      var ok = await send(path, payload, at || "lead", { wait: "Saving…", refused: function (res) { return writeWord(res, "That didn't save. Nothing changed."); }, done: function () { return done; }, sent: sent });
+      if (ok && typeof opts.onChange === "function") opts.onChange(id);
     }
 
-    function tell(is, data) { if (typeof opts.onData === "function") opts.onData({ is: is, data: data }); }
-    // Resolves once the lead is drawn; the ticket counts fill in after.
-    async function load(keepStatus) {
-      var mine = ++asked, res = await call(api, "/trainer/leads/learner?id=" + encodeURIComponent(id));
-      if (mine !== asked) return;
+    function tell(is, data) { if (typeof opts.onData === "function") opts.onData({ is: is, data: data, began: began }); }
+    function load(keepStatus) { return (landing = read(keepStatus)); }
+    async function read(keepStatus) {
+      var mine = ++asked, from = ++clock, res = await call(api, "/trainer/leads/learner?id=" + encodeURIComponent(id));
+      if (mine !== asked) return landing;
+      began = from;
       if (!keepStatus) { say(""); look.say(""); }
       if (!res.ok) {
         var none = res.status === 404, why = none ? "No client lead to show for this learner yet." : failWord(res, "Couldn't load the client lead.");
@@ -342,21 +358,21 @@
         return;
       }
       var d = res.data || {}, wk = counts(d, opts.week).week, cohort = d.learner && d.learner.cohort, count = !!(wk && cohort);
-      if (!count) verdicts = null;
+      if (!count) { verdicts = null; waiting = false; }
       var tiles, whole = Array.isArray(d.escalations) && Array.isArray(d.scopeChanges);
       redraw(function () { tiles = draw(d); if (!whole) look.body.appendChild(el(doc, "p", "dk-muted", "Client lead flags: Couldn't load all of them.")); });
       tell(whole ? "ready" : "failed", d);
       if (count) counted = fillCounts(mine, d, cohort, wk, tiles);
     }
-    var counted = null;
+    var counted = null, waiting = true;
     async function fillCounts(mine, d, cohort, wk, tiles) {
       var tc = await call(api, "/trainer/ticket-counts?cohort=" + encodeURIComponent(cohort) + "&week=" + encodeURIComponent(wk));
       if (mine !== asked) return;
-      verdicts = tc && tc.ok ? verdictRow(tc.data, id) : null;
+      verdicts = tc.ok ? verdictRow(tc.data, id) || "failed" : tc.status === 404 ? null : "failed";
+      waiting = false;
       tiles();
     }
 
-    /* Counts and decisions, never the chat itself. Open flags and scope changes go to the look box. */
     function h4(parent, text) { parent.appendChild(el(doc, "h4", "", text)); }
     function btn(cls, text) { var b = el(doc, "button", cls || "btn btn-quiet btn-sm", text); b.type = "button"; return b; }
     function pill(word, attr, val) { var p = el(doc, "span", "wst", word); p.setAttribute(attr, val); return p; }
@@ -371,7 +387,7 @@
 
     function draw(d) {
       var c = counts(d, opts.week);
-      var items = Array.isArray(d.items) ? d.items : [];
+      var written = Array.isArray(d.messageCounts) || Array.isArray(d.messages);
       var signoffs = Array.isArray(d.signoffs) ? d.signoffs : [];
       var notes = Array.isArray(d.notes) ? d.notes : [];
       var changes = Array.isArray(d.scopeChanges) ? d.scopeChanges : [];
@@ -389,9 +405,8 @@
       /* counts (draft: Messages this week, Emails this week, Tickets sent, Signed off x of y) */
       var kv = el(doc, "dl", "kv");
       var tiles = function () {
-        var waiting = verdicts === undefined;
         kv.textContent = "";
-        [["Messages this week", String(c.messages)], ["Emails this week", String(c.emails)]].concat(waiting ? [["Tickets reviewed"], ["Signed off"]] : ticketTiles(items, c.week, verdicts)).forEach(function (p) {
+        [["Messages this week", written ? String(c.messages) : NOT_READ], ["Emails this week", written ? String(c.emails) : NOT_READ]].concat(waiting ? [["Tickets reviewed"], ["Signed off"]] : ticketTiles(d.items, c.week, verdicts)).forEach(function (p) {
           var w = el(doc, "div"), v = el(doc, "dd", "num", p[1]);
           if (p[1] == null) v.appendChild(el(doc, "span", "bone"));
           w.append(el(doc, "dt", "", p[0]), v); kv.appendChild(w);
@@ -406,8 +421,8 @@
       var pw = el(doc, "p", "tl-pause-w");
       pw.appendChild(pill(paused ? "Paused" : "Answering", "data-on", paused ? "off" : "on"));
       pw.appendChild(doc.createTextNode(paused ? " " + name + " sees that the lead is unavailable." : " The lead answers " + name + "'s chat and email."));
-      var pb = btn(null, paused ? "Resume the lead" : "Pause the lead");
-      pb.addEventListener("click", function () { act("/trainer/leads/pause", { id: id, paused: !paused }, paused ? "The lead is answering again." : "The lead is paused.", pb); });
+      var pb = guard(btn(null, paused ? "Resume the lead" : "Pause the lead"), keyOf("/trainer/leads/pause", { id: id }));
+      pb.addEventListener("click", function () { act("/trainer/leads/pause", { id: id, paused: !paused }, paused ? "The lead is answering again." : "The lead is paused."); });
       pr.append(pw, pb);
       blk.appendChild(pr);
 
@@ -421,16 +436,12 @@
       /* folder: true (fde-backend, Dec 10): the newest email that links the whole ticket folder, skipping tickets
          that already have a verdict. Refused once every ticket has one. */
       var reviewBtn = function (label, folder, ask) {
-        var b = btn(null, label);
-        b.addEventListener("click", async function () {
+        var path = "/trainer/leads/review-tickets", b = guard(btn(null, label), keyOf(path, { id: id }));
+        b.addEventListener("click", function () {
           var w = doc.defaultView;
+          if (sending[keyOf(path, { id: id })]) return;
           if (w && typeof w.confirm === "function" && !w.confirm(ask)) return;
-          b.disabled = true;
-          say("Asking " + ln + "…");
-          var res = await call(api, "/trainer/leads/review-tickets", folder ? { id: id, folder: true } : { id: id });
-          if (!res.ok) { say(reviewAgainWord(res), "bad"); b.disabled = false; return; }
-          say(reviewAgainDone(res.data, ln), "good");
-          await load(true);
+          return send(path, folder ? { id: id, folder: true } : { id: id }, "lead", { wait: "Asking " + ln + "…", refused: reviewAgainWord, done: function (data) { return reviewAgainDone(data, ln); } });
         });
         return b;
       };
@@ -466,8 +477,8 @@
             showBtn.addEventListener("click", function () { return escalationMessages(doc, api, e.esc_id, name, showBtn, shown); });
             acts.appendChild(showBtn);
           }
-          var b = btn(null, "Mark handled");
-          b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", b, look); });
+          var b = guard(btn(null, "Mark handled"), keyOf("/trainer/leads/escalation/close", { id: e.esc_id }));
+          b.addEventListener("click", function () { act("/trainer/leads/escalation/close", { id: e.esc_id }, "Marked handled.", "look"); });
           acts.appendChild(b);
           a.append(acts, shown);
         });
@@ -524,12 +535,12 @@
       var cbw = el(doc, "label", "tl-check");
       var cb = hold("overrule", el(doc, "input")); cb.type = "checkbox";
       cbw.append(cb, doc.createTextNode(" Make it an overrule the lead must follow"));
-      var send = btn(null, "Send to the lead");
-      send.addEventListener("click", function () {
+      var note = guard(btn(null, "Send to the lead"), keyOf("/trainer/leads/comment", { id: id }));
+      note.addEventListener("click", function () {
         if (!ta3.value.trim()) { say("Write the note first.", "bad"); ta3.focus(); return; }
-        act("/trainer/leads/comment", { id: id, body: ta3.value.trim(), kind: cb.checked ? "overrule" : "comment" }, "Sent. The lead reads it before its next reply.", send, lead, sentNote(cid, ["overrule", "notes"]));
+        act("/trainer/leads/comment", { id: id, body: ta3.value.trim(), kind: cb.checked ? "overrule" : "comment" }, "Sent. The lead reads it before its next reply.", "lead", sentNote(cid, ["overrule", "notes"]));
       });
-      var r3 = el(doc, "div", "row-acts"); r3.appendChild(send);
+      var r3 = el(doc, "div", "row-acts"); r3.appendChild(note);
       more.append(l3, ta3, cbw, r3);
       blk.appendChild(more);
 
@@ -559,11 +570,11 @@
       var lab = el(doc, "label", "fl", "Note (needed to overrule; the lead follows it)"); lab.setAttribute("for", nid);
       var ta = hold(nid, el(doc, "textarea", "tl-input")); ta.id = nid; ta.rows = 2; ta.maxLength = 2000;
       var row = el(doc, "div", "row-acts");
-      var ok = btn(null, "Keep the change"), no = btn(null, "Overrule");
-      ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", ok, look, sentNote(nid)); });
+      var key = keyOf("/trainer/leads/scope-change/review", { id: ch.change_id }), ok = guard(btn(null, "Keep the change"), key), no = guard(btn(null, "Overrule"), key);
+      ok.addEventListener("click", function () { act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "ack", note: ta.value.trim() }, "Change kept.", "look", sentNote(nid)); });
       no.addEventListener("click", function () {
         if (!ta.value.trim()) { look.say("Add a note to overrule, so the lead knows what to say instead.", "bad"); ta.focus(); return; }
-        act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", no, look, sentNote(nid));
+        act("/trainer/leads/scope-change/review", { id: ch.change_id, action: "overrule", note: ta.value.trim() }, "Overruled. The lead follows your note from its next reply.", "look", sentNote(nid));
       });
       row.append(ok, no);
       a.append(lab, ta, row);
@@ -590,10 +601,10 @@
       OVERRIDES.forEach(function (k) { var o = el(doc, "option", "", decisionOf(k).w); o.value = k; sel.appendChild(o); });
       var l2 = el(doc, "label", "fl", "Note (required; " + name + " sees it in their chat)"); l2.setAttribute("for", fid + "-n");
       var ta2 = hold(fid + "-n", el(doc, "textarea", "tl-input")); ta2.id = fid + "-n"; ta2.rows = 2; ta2.maxLength = 2000;
-      var go = btn("btn btn-quiet btn-sm", "Save the new decision");
+      var go = guard(btn("btn btn-quiet btn-sm", "Save the new decision"), keyOf("/trainer/leads/signoff/override", { id: s.signoff_id }));
       go.addEventListener("click", function () {
         if (!ta2.value.trim()) { say("Add a note. " + name + " sees it with the new decision.", "bad"); ta2.focus(); return; }
-        act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", go, lead, sentNote(fid + "-n", [fid + "-d", fid]));
+        act("/trainer/leads/signoff/override", { id: s.signoff_id, decision: sel.value, note: ta2.value.trim() }, "Decision changed. " + name + " sees your note in their chat.", "lead", sentNote(fid + "-n", [fid + "-d", fid]));
       });
       var r2 = el(doc, "div", "row-acts"); r2.appendChild(go);
       more.append(l1, sel, l2, ta2, r2);
@@ -609,6 +620,7 @@
   }
   function writeRecent(list) { try { root.localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) { /* convenience only */ } }
 
+  var UNSURE_BANNER = "This couldn't be confirmed. Check the cohort's pages before you try again.";
   function openBanner(doc, api, cohort, from) {
     if (!cohort || !cohort.slug) return;
     var d = doc.getElementById("dk-banner-dlg");
@@ -674,7 +686,7 @@
       post.disabled = true; err.textContent = "Posting…";
       var res = await call(api, "/trainer/banner", payload);
       post.disabled = false;
-      if (!res.ok || !res.data || !HEX.test(String(res.data.id || ""))) { err.textContent = failWord(res, "The banner didn't post. Nothing was sent."); return; }
+      if (!res.ok || !res.data || !HEX.test(String(res.data.id || ""))) { err.textContent = res.ok ? UNSURE_BANNER : writeWord(res, "The banner didn't post. Nothing was sent.", UNSURE_BANNER); return; }
       writeRecent([{ id: res.data.id, cohort: cohort.slug, title: t.slice(0, 140), at: Date.now() }].concat(readRecent().filter(function (b) { return b.id !== res.data.id; })));
       err.textContent = "Posted. Learners see it on their next page load.";
       title.value = text.value = link.value = ""; preview();
@@ -713,7 +725,7 @@
         if (!armed) { armed = true; btn.textContent = "Yes, end it for everyone"; return; }
         btn.disabled = true;
         var res = await call(api, "/trainer/banner/end", { id: bid });
-        if (!res.ok) { err.textContent = failWord(res, "The banner didn't end. It's still showing."); btn.disabled = false; return; }
+        if (!res.ok) { err.textContent = writeWord(res, "The banner didn't end. It's still showing.", UNSURE_BANNER); btn.disabled = false; return; }
         err.textContent = "Ended. It disappears on learners' next page load.";
         drawRecent();
       });

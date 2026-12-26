@@ -388,7 +388,7 @@ test("AC-DESK-NEEDS: the first reason named decides what a row opens", async () 
   const page = await open({ escalations: [flag(4, "other"), { ...flag(6), esc_id: id("f") }], changes: [scope(2)], finals: [pull(1)] });
   const opens = async (n) => { page.need(n).click(); await page.settleAll(); const at = page.tab(), hit = page.$("#tl-focus"); const seen = hit ? words(hit) : ""; await page.shut(); return [at, seen]; };
   assert.match(page.needs().find((w) => /^Riley/.test(w)), /^Riley Test Gone 10 class days, needs a trainer/);
-  assert.equal((await opens(4))[0], "Overview");
+  assert.deepEqual(await opens(4), ["Overview", ""], "the days come first, so it does not land on the flag");
   const [tab, seen] = await opens(6);
   assert.equal(tab, "Overview");
   assert.match(seen, /A message may show distress/, "at the flag itself");

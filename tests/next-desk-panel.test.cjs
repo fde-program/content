@@ -663,7 +663,7 @@ for (const [why, how] of Object.entries(USED)) test("AC-PANEL-READS 4: with " + 
 });
 
 test("AC-PANEL-READS 5: No flags is said only when the flags of this learner's cohort were read", async () => {
-  const other = one(6, "Blake Other", 13, { cohort: "C-B" }), burnA = { ok: true, cohort: "C-A", metered: true, learners: [], events: [] };
+  const other = one(6, "Blake Other", 13, { cohort: "C-B" }), burnA = { ok: true, cohort: "C-A", metered: true, learners: [{ id: id(1), name: "Avery Example", cohort: "C-A", today: METER.today, limit: 1, paused: null, trend: METER.trend }], events: [] };
   const page = await open({ cohorts: [COHORT_A, COHORT_B], picked: "C-A", learners: [...CLASS, other], over: { "/trainer/burn": burnA } });
   await page.learner(1);
   await page.tab("practice");
@@ -744,7 +744,7 @@ test("AC-PANEL-READS 7: a write that is still saving when another one redraws th
   await page.learner(4);
   await page.press(page.button("Keep the change"));
   await page.press(page.button("Mark handled"));
-  await page.press(page.button("Keep the change"));
+  for (const word of ["Keep the change", "Overrule"]) { const b = page.button(word); assert.ok(b.disabled, word); b.dispatch("click", { target: b, currentTarget: b }); }
   g.free();
   await page.settleAll();
   assert.equal(page.sent().filter(([at]) => at.endsWith("scope-change/review")).length, 1);
@@ -1043,4 +1043,597 @@ test("AC-PANEL-PRACTICE: each of the last days says its day, its requests and it
   await both.learner(1);
   assert.deepEqual(days(both), ["35 requests, 4 from their own app and 31 on lessonsWedWed, Dec 23, $0.52"]);
   assert.match(both.say(".d7-card"), /Requests a day and what they cost\.$/);
+});
+
+/* ---- the panel says only what it knows, and each button sends once ---- */
+const never = new Promise(() => {}), NOBODY = CLASS.map((l) => ({ id: l.id, final: null, devPrs: 0 }));
+const oneWeek = (w, more) => ({ ...IDLE, "/trainer/final-prs": (route) => ({ ok: true, learners: NOBODY.map((x) => (route.includes("week=" + w) ? { ...x, ...more } : x)) }) });
+const said = (week, who) => [{ week, chat: { learner: 0, lead: 0, [who]: 1 }, email: { learner: 0, lead: 0 }, held: 0 }];
+const WORK = {
+  "a pull request open this week": { over: oneWeek(3, { final: { state: "open", number: 7 } }) },
+  "a pull request merged last week": { over: oneWeek(2, { final: { state: "merged", number: 7 } }) },
+  "another pull request into main": { over: oneWeek(3, { final: { state: "missing", otherMain: 1 } }) },
+  "a pull request into dev": { over: oneWeek(2, { devPrs: 2 }) },
+  "a message to the lead": { leadMore: { messageCounts: said(3, "learner") } }, "a message from the lead last week": { leadMore: { messageCounts: said(2, "lead") } },
+  "a sign-off": { leadMore: { signoffs: [{ signoff_id: id("d"), week: 2, decision: "approved", created_at: 1 }] } },
+  "a failed read of the lead": { fail: /leads\/learner/ }, "the lead still loading": { hold: { on: /leads\/learner/, until: never } },
+  "a lead answer with no messages list": { leadMore: { messageCounts: null } }, "a lead answer with no sign-offs list": { leadMore: { signoffs: null } },
+  "a failed read of the pull requests": { fail: /final-prs/ }, "the pull requests still loading": { hold: { on: /final-prs/, until: never } },
+  "a tries answer with no list": { over: { ...IDLE, "/trainer/attempts": { ok: true } } },
+  "flags on the meter": { over: { ...IDLE, "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(5), cohort: "C-A", today: { usd: 0, n: 0, byFeature: {}, flags: { injection: 1 } }, trend: [] }], events: [] } } },
+  "all cohorts on show, whose pull requests aren't read": { cohorts: [COHORT_A, COHORT_B], picked: "__all" },
+};
+for (const [why, how] of Object.entries(WORK)) test("AC-PANEL-KNOWN 1: with " + why + ", the panel does not say they haven't started", async () => {
+  const page = await open({ ...UNUSED, ...how });
+  await page.learner(5);
+  assert.doesNotMatch(page.say("#dk-tab-overview"), /hasn’t started|No lesson opened/i);
+  assert.doesNotMatch(page.say(".ld-who"), /Not started/);
+  assert.equal(page.$$("#dk-wks .wkc").length, 2, "their weeks show instead");
+  await page.tab("practice");
+  if (!/lead|sign-off|pull request/.test(why)) assert.ok(!page.shown(page.$("#dk-none")));
+});
+
+test("AC-PANEL-KNOWN 1: with no client lead and nothing else anywhere, they still haven't started", async () => {
+  const page = await open({ ...UNUSED, over: { ...IDLE, [LEAD]: GONE } });
+  await page.learner(5);
+  assert.match(page.say("#dk-wks"), /^Morgan hasn’t started yet/);
+  assert.match(page.say(".ld-who"), /Not started/);
+});
+
+test("AC-PANEL-KNOWN 1: a tries answer with no list is a failed read, not an empty one", async () => {
+  const page = await open({ over: { "/trainer/attempts": { ok: true } } });
+  await page.learner(1);
+  assert.match(page.say("#dk-tries"), /tries didn’t load/);
+  assert.doesNotMatch(page.say("#dk-tries"), /No tries to show/);
+});
+
+const burnOf = (row, events = []) => ({ "/trainer/burn": { ok: true, metered: true, learners: row ? [{ id: id(1), name: "Avery Example", cohort: "C-A", today: METER.today, limit: 1, paused: null, trend: METER.trend, ...row }] : [], events } });
+const tryOf = (n, at = "2026-12-23T15:00:00Z") => ({ type: "injection", at, date: at.slice(0, 10), learnerId: id(n), feature: "reading" });
+for (const [when, over, seen] of [
+  ["the day's count is above none and nothing is listed", burnOf({ today: { ...METER.today, flags: { injection: 2 } } }), /AI flags ?2 today ?2 injection tries today\./],
+  ["the day's count is above what is listed", burnOf({ today: { ...METER.today, flags: { injection: 3 } } }, [tryOf(1)]), /AI flags ?3 today.*Injection try/],
+  ["the meter has no row for them", burnOf(null), /None listed\. Older flags may not show here\./],
+  ["the list is as long as it gets", burnOf({}, new Array(50).fill(tryOf(2))), /None listed\. Older flags may not show here\./],
+  ["the answer has no list", burnOf({}, null), /None listed\. Older flags may not show here\./],
+]) test("AC-PANEL-KNOWN 2: when " + when + ", the panel does not say No flags", async () => {
+  const page = await open({ over });
+  await page.learner(1);
+  assert.match(page.say("#dk-ai"), seen);
+  assert.doesNotMatch(page.say("#dk-ai"), /No flags/);
+});
+
+test("AC-PANEL-KNOWN 2: No flags is still said for a learner on the meter with none", async () => {
+  const page = await open({ over: burnOf({ today: { ...METER.today, flags: { injection: 0 } } }, [tryOf(2)]) });
+  await page.learner(1);
+  assert.match(page.say("#dk-ai"), /No flags\./);
+});
+
+const posts = (page, at) => page.sent().filter(([p]) => p === at).length;
+// A press that ignores the lock, as a second click in the same moment would.
+const force = async (page, q) => { const b = page.$(q); if (b) b.dispatch("click", { target: b, currentTarget: b }); await page.settleAll(); };
+const TRY = '[data-try-add="iv"]';
+
+test("AC-PANEL-ONCE 3: a try being added is sent once through every redraw, and says so until it lands", async () => {
+  const w = gate(), page = await open({ over: { "/trainer/attempts/grant": later(w, { ok: true, ...TRIES }) } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click(TRY);
+  assert.ok(page.$(TRY).disabled);
+  await page.click("#dk-ai [data-ai-limit]");
+  assert.ok(page.$(TRY).disabled, "still locked after the redraw");
+  assert.ok(page.$('[data-try-add="sd"]').disabled, "each answer replaces both counts, so they go one at a time");
+  assert.equal(page.say("#dk-tries-msg"), "Adding…");
+  await force(page, TRY);
+  assert.equal(posts(page, "/trainer/attempts/grant"), 1);
+  w.free();
+  await page.settleAll();
+  assert.ok(!page.$(TRY).disabled, "live again");
+  assert.match(page.say("#dk-tries-msg"), /^Added\. Avery Example has 1 AI interview try left today\.$/);
+  await page.click(TRY);
+  assert.equal(posts(page, "/trainer/attempts/grant"), 2, "a new press is a new try");
+});
+
+test("AC-PANEL-ONCE 3: a try pressed before their weeks land, or before the panel is reopened, is still sent once", async () => {
+  const w = gate(), r = gate(), page = await open({ over: { "/trainer/attempts/grant": later(w, { ok: true, ...TRIES }), "/trainer/learner/progress": later(r, { ok: true, week: 3, weeks: WEEKS, ai: METER }) } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click(TRY);
+  r.free();
+  await page.settleAll();
+  assert.ok(page.$(TRY).disabled);
+  await page.shut();
+  await page.learner(1);
+  await page.tab("practice");
+  assert.ok(page.$(TRY).disabled, "locked in the reopened panel too");
+  await force(page, TRY);
+  w.free();
+  await page.settleAll();
+  assert.equal(posts(page, "/trainer/attempts/grant"), 1);
+  assert.ok(!page.$(TRY).disabled);
+});
+
+const PAUSED = { reason: "daily_cap", at: "2026-12-23T15:00:00Z" };
+test("AC-PANEL-ONCE 3: unpause stays locked until the meter was read again, and is sent once", async () => {
+  const w = gate(), r = gate();
+  let slow = false, paused = PAUSED;
+  const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused: PAUSED } }, "/trainer/burn/unpause": later(w, { ok: true }), "/trainer/burn": async () => { if (slow) await r.until; return burnOf({ paused })["/trainer/burn"]; } } });
+  await page.learner(1);
+  await page.tab("practice");
+  const UN = "#dk-ai [data-ai-unpause]";
+  await page.click(UN);
+  await page.click("#dk-ai [data-ai-limit]");
+  assert.ok(page.$(UN).disabled, "through the limit's redraw");
+  slow = true;
+  paused = null;
+  w.free();
+  await page.settleAll();
+  assert.ok(page.$(UN).disabled, "saved, but the panel still shows them paused");
+  await force(page, UN);
+  assert.equal(posts(page, "/trainer/burn/unpause"), 1);
+  assert.equal(page.say("#dk-ai-msg"), "Unpaused. Their AI tools work again.");
+  r.free();
+  await page.settleAll();
+  assert.ok(!page.$(UN), "then it is gone");
+  assert.equal(page.say("#dk-ai-msg"), "Unpaused. Their AI tools work again.", "and the words stay");
+});
+
+test("AC-PANEL-ONCE 3: a meter read that began before the write is not taken for the one after it", async () => {
+  const old = gate();
+  let n = 0;
+  const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused: PAUSED } }, "/trainer/burn": async () => { const first = !n++; if (first) await old.until; return burnOf({ paused: first ? PAUSED : null })["/trainer/burn"]; } } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click("#dk-ai [data-ai-unpause]");
+  old.free();
+  await page.settleAll();
+  assert.ok(!page.$("#dk-ai [data-ai-unpause]"));
+});
+
+test("AC-PANEL-ONCE 3: Saved and the focus outlive the redraw after a limit change", async () => {
+  const page = await open({ over: { "/trainer/burn/limit": { ok: true, limit: 0.5 } } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click("#dk-ai [data-ai-limit]");
+  assert.equal(page.say("#dk-ai-msg"), "Saved. Avery Example’s limit is $0.50 a day.");
+  page.focusIs(page.$("#dk-ai [data-ai-limit]"), "on the button that was pressed");
+  await page.click(TRY);
+  page.focusIs(page.$(TRY), "and after a try");
+  await page.shut();
+  await page.learner(1);
+  await page.tab("practice");
+  assert.equal(page.say("#dk-ai-msg"), "", "a new look starts clean");
+});
+
+test("AC-PANEL-ONCE 3: a redraw leaves focus alone once they have moved on", async () => {
+  const w = gate(), page = await open({ over: { "/trainer/burn/limit": later(w, { ok: true, limit: 0.5 }) } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click("#dk-ai [data-ai-limit]");
+  page.$("#dk-rep-b").focus();
+  w.free();
+  await page.settleAll();
+  page.focusIs(page.$("#dk-rep-b"));
+});
+
+test("AC-PANEL-ONCE 3: tries read before one was added never replace the new count", async () => {
+  const slow = gate(), more = { ok: true, kinds: TRIES.kinds.map((k) => ({ ...k, extra: 1, allowed: 4, left: k.left + 1 })) };
+  let n = 0;
+  const w = gate(), page = await open({ over: { "/trainer/attempts": async () => { if (n++) await slow.until; return { ok: true, ...TRIES }; }, "/trainer/attempts/grant": later(w, more) } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click(TRY);
+  await page.wait(31000);
+  await page.click("#dk-ai [data-ai-limit]");
+  w.free();
+  await page.settleAll();
+  slow.free();
+  await page.settleAll();
+  assert.match(page.say("#dk-tries"), /AI interview 2 of 4 used \(1 added\), 2 left/);
+});
+
+const weekOne = (over) => ({ cohorts: [{ ...COHORT_A, start: "2026-12-21" }], leadMore: { messageCounts: said(1, "learner") }, over });
+test("AC-PANEL-ONCE 4: either ticket review locks both until the lead was read again", async () => {
+  const w = gate(), page = await open(weekOne({ "/trainer/leads/review-tickets": later(w, { ok: true, ticketReviews: 2 }) }));
+  page.doc.defaultView = page.window;
+  await page.learner(1);
+  await page.tab("practice");
+  const both = () => ["Review tickets again", "Review the rest"].map((x) => page.button(x).disabled);
+  await page.press(page.button("Review tickets again"));
+  assert.deepEqual(both(), [true, true]);
+  await page.press(page.button("Pause the lead"));
+  assert.deepEqual(both(), [true, true], "after another write redrew the box");
+  const b = page.button("Review the rest");
+  b.dispatch("click", { target: b, currentTarget: b });
+  await page.settleAll();
+  assert.equal(posts(page, "/trainer/leads/review-tickets"), 1);
+  w.free();
+  await page.settleAll();
+  assert.match(page.say("#dk-lead [role=status]"), /^2 verdicts saved\./);
+  assert.deepEqual(both(), [false, false]);
+});
+
+const TWO_WAYS = {
+  "Overrule": { other: "Keep the change", at: "/trainer/leads/scope-change/review", type: "tl-sc-" },
+  "Keep the change": { other: "Overrule", at: "/trainer/leads/scope-change/review", type: "tl-sc-" },
+  "Mark handled": { at: "/trainer/leads/escalation/close" },
+  "Save the new decision": { at: "/trainer/leads/signoff/override", type: "tl-so-", tab: "practice" },
+  "Pause the lead": { at: "/trainer/leads/pause", tab: "practice" },
+};
+for (const [word, how] of Object.entries(TWO_WAYS)) for (const end of ["lands", "fails"]) test("AC-PANEL-ONCE 5: after " + word + ", its buttons stay locked until the reload " + end, async () => {
+  const w = gate(), r = gate();
+  let slow = false;
+  const page = await open({ escalations: [flag(4)], changes: [scope(4)], over: { [how.at]: later(w, { ok: true }), [LEAD]: async () => { if (slow) { await r.until; if (end === "fails") return { status: 500, body: { ok: false } }; } return leadOf({ escalations: [flag(4)], scopeChanges: [scope(4)], signoffs: [signoff] }); } } });
+  await page.learner(4);
+  if (how.tab) await page.tab(how.tab);
+  page.$$("#dk-lead details").forEach((d) => d.setAttribute("open", ""));
+  const note = () => { if (how.type) page.$("textarea[id^=" + how.type + "]").value = "A note"; };
+  note();
+  slow = true;
+  await page.press(page.button(word));
+  const names = [word, how.other].filter(Boolean), locked = () => names.every((x) => page.button(x).disabled);
+  assert.ok(locked(), "while it saves");
+  w.free();
+  await page.settleAll();
+  assert.ok(locked(), "and while the panel is read again");
+  note();
+  for (const x of names) { const b = page.button(x); b.dispatch("click", { target: b, currentTarget: b }); }
+  await page.settleAll();
+  assert.equal(posts(page, how.at), 1);
+  r.free();
+  await page.settleAll();
+  slow = false;
+  if (end === "fails") { await page.tab("overview"); await page.press(page.button("Try again reading their client lead")); if (how.tab) await page.tab(how.tab); page.$$("#dk-lead details").forEach((d) => d.setAttribute("open", "")); }
+  assert.ok(names.every((x) => !page.button(x).disabled), "what the reload still shows open can be answered");
+});
+
+test("AC-PANEL-ONCE 5: a second write's reload keeps the first one's buttons locked until it lands", async () => {
+  const r = gate();
+  let n = 0;
+  const lead = () => leadOf({ escalations: [flag(4)], scopeChanges: [scope(4)] });
+  const page = await open({ escalations: [flag(4)], changes: [scope(4)], over: { [LEAD]: async () => { if (++n === 3) await r.until; if (n === 2) await new Promise((ok) => setTimeout(ok, 5)); return lead(); } } });
+  await page.learner(4);
+  page.button("Keep the change").click();
+  await page.settle();
+  page.button("Mark handled").click();
+  await page.settleAll();
+  assert.ok(page.button("Keep the change").disabled && page.button("Mark handled").disabled, "the panel still shows both as they were");
+  r.free();
+  await page.settleAll();
+  assert.ok(!page.button("Keep the change").disabled && !page.button("Mark handled").disabled);
+});
+
+test("AC-PANEL-ONCE 5: closing and opening the learner again doesn't bring a button back while it saves", async () => {
+  const w = gate(), changes = [scope(4)], page = await open({ changes, over: { "/trainer/leads/scope-change/review": async () => { await w.until; changes.length = 0; return { ok: true }; } } });
+  await page.learner(4);
+  await page.press(page.button("Keep the change"));
+  await page.shut();
+  await page.learner(4);
+  assert.ok(page.button("Keep the change").disabled && page.button("Overrule").disabled);
+  w.free();
+  await page.settleAll();
+  assert.ok(!page.button("Keep the change"), "the open panel shows the answer");
+  assert.match(page.say("#dk-flags [role=status]"), /^Change kept\.$/);
+  assert.equal(posts(page, "/trainer/leads/scope-change/review"), 1);
+});
+
+test("AC-PANEL-ONCE: a code, a revoke and a paid report pressed again in a reopened panel are sent once", async () => {
+  for (const [at, q, tab] of [["/auth/reset", '[data-do="reissue"]', "access"], ["/auth/revoke", '[data-do="revoke"]', "access"], ["/trainer/report/generate", "[data-rep-gen]", ""]]) {
+    const w = gate(), page = await open({ over: { [at]: later(w, { ok: true, code: "MADE-UP-CODE", report: { summary: "New." } }) } });
+    const go = async () => { await page.learner(1); if (tab) await page.tab(tab); else await page.click("#dk-rep-b"); await page.click(q); };
+    await go();
+    await page.shut();
+    await go();
+    w.free();
+    await page.settleAll();
+    assert.equal(posts(page, at), 1, at);
+    if (tab === "access" && at === "/auth/reset") assert.match(page.say("#dk-code-out"), /MADE-UP-CODE/, "and the open panel shows the one code");
+  }
+});
+
+test("AC-PANEL-KNOWN 6: a rollback shows in the open panel: pace, weeks, days and what needs a look", async () => {
+  const learners = CLASS.map((l) => ({ ...l }));
+  const page = await open({ learners, over: { "/trainer/learner/rollback": () => { learners[0] = { ...learners[0], furthestDay: 2, daysCompleted: 2, furthestOpened: 2, dayPct: {}, interviewBest: 4 }; return { ok: true, from: 13, to: 2 }; } } });
+  await page.learner(1);
+  await page.tab("access");
+  await page.click("[data-snap]");
+  await page.tab("overview");
+  assert.match(page.say(".ld-who"), /11 days behind/);
+  assert.equal(page.$(".ld-pace").getAttribute("data-tone"), "degraded");
+  assert.equal(page.week("Last week").Lessons, "0 of 5");
+  assert.match(page.look().join(), /11 days behind/);
+  assert.match(page.say("details.more"), /Days finished ?2 ?Furthest finished ?Week 1, Day 2/);
+  assert.doesNotMatch(page.say("details.more"), /W3 D4/);
+  await page.tab("practice");
+  assert.match(page.say(".pr-g"), /AI interview ?4 best score/);
+});
+
+test("AC-PANEL-KNOWN 6: once they are a practice login, Overview follows the practice rules", async () => {
+  const learners = CLASS.map((l) => ({ ...l, weeklyInterviewDone: false }));
+  const page = await open({ learners, over: { "/trainer/login/role": () => { learners[2] = { ...learners[2], role: "practice" }; return { ok: true }; } } });
+  await page.learner(4);
+  assert.match(page.look().join(), /class days.*interview/);
+  await page.tab("access");
+  const role = page.$("#dk-role");
+  role.value = "practice";
+  role.dispatch("change", { target: role, currentTarget: role });
+  await page.click('[data-do="role"]');
+  await page.tab("overview");
+  assert.deepEqual(page.look(), page.look().filter((w) => /Pull request/.test(w)));
+  assert.ok(page.$(".ld-pace") === null, "no pace");
+  assert.ok(!("AI interview" in page.week("This week")));
+  await page.tab("practice");
+  assert.doesNotMatch(page.say(".pr-g"), /This week’s/);
+  assert.ok(!page.button("Add a try"));
+});
+
+test("AC-PANEL-KNOWN 6: a learner who left the roster stays as they were shown", async () => {
+  const learners = CLASS.map((l) => ({ ...l }));
+  const page = await open({ learners, over: { "/trainer/login/role": () => { learners.splice(0, 1); return { ok: true }; } } });
+  await page.learner(1);
+  const seen = [page.say(".ld-who"), page.say("#dk-tab-overview")];
+  await page.tab("access");
+  const role = page.$("#dk-role");
+  role.value = "qc";
+  role.dispatch("change", { target: role, currentTarget: role });
+  await page.click('[data-do="role"]');
+  assert.deepEqual([page.say(".ld-who"), page.say("#dk-tab-overview")], seen);
+});
+
+test("AC-PANEL-KNOWN 6: class dates that load on a second try give the open panel its pace and its weeks", async () => {
+  const page = await open({ fail: /trainer\/cohorts$/ });
+  await page.learner(1);
+  assert.ok(page.$(".ld-pace") === null);
+  page.state.fail = null;
+  await page.window.FDETrainerDesk._test.state.bridge.reloadCohorts();
+  await page.settleAll();
+  assert.equal(page.say("#dk-look-note"), "");
+  assert.match(page.say(".ld-who"), /On pace/);
+  assert.equal(page.$$("#dk-wks .wkc").length, 2);
+});
+
+test("AC-PANEL-KNOWN 7: cohorts that didn't load are named, never taken for dates that aren't set", async () => {
+  const page = await open({ fail: /trainer\/cohorts$/ });
+  await page.learner(1);
+  assert.match(page.say("#dk-look-note"), /^The class dates couldn’t be loaded, so there’s no pace to check\./);
+  assert.doesNotMatch(page.say("#dk-learner"), /aren’t set/);
+});
+
+test("AC-PANEL-KNOWN 8: a flag the roster read after the panel did stays, with Try again", async () => {
+  const escalations = [];
+  const page = await open({ over: { [LEAD]: () => leadOf({ escalations: escalations.slice(1) }), "/trainer/leads/escalations": () => ({ ok: true, escalations }) } });
+  await page.learner(2);
+  assert.equal(page.say("#dk-look-note"), CLEAR);
+  escalations.push(flag(2));
+  await page.tab("practice");
+  await page.press(page.button("Pause the lead"));
+  await page.tab("overview");
+  assert.match(page.look().join(), DISTRESS);
+  assert.doesNotMatch(page.say(".look-c"), /Nothing needs a look/);
+  assert.match(page.say("#dk-look-said"), DISTRESS);
+  await page.press(page.button("Try again reading their client lead"));
+  assert.deepEqual([page.look(), page.say("#dk-look-note")], [[], CLEAR], "the panel's newer list has none");
+});
+
+test("AC-PANEL-KNOWN 8: a flag drawn above with its buttons is not listed twice after a write", async () => {
+  const page = await open({ escalations: [flag(2)], changes: [scope(2)] });
+  await page.learner(2);
+  await page.tab("practice");
+  await page.press(page.button("Pause the lead"));
+  await page.tab("overview");
+  assert.ok(page.button("Mark handled") && page.button("Keep the change"));
+  assert.deepEqual(page.look(), []);
+});
+
+test("AC-PANEL-KNOWN 8: a handled flag stays gone when the roster's next read of flags fails", async () => {
+  const escalations = [flag(2)];
+  const page = await open({ escalations, over: { "/trainer/leads/escalation/close": () => { escalations.length = 0; page.state.fail = /leads\/escalations/; return { ok: true }; } } });
+  await page.learner(2);
+  await page.press(page.button("Mark handled"));
+  assert.deepEqual(page.look(), []);
+});
+
+const drop = () => { throw new Error("dropped"); };
+test("AC-PANEL-DROPPED 9: a read whose connection drops is a failed read, not one that loads forever", async () => {
+  const page = await open({ over: { "/trainer/learner/progress": drop, "/trainer/report": drop, "/trainer/learner/snapshots": drop } });
+  await page.learner(1);
+  assert.equal(page.week("This week").Tickets, "Couldn’t load");
+  assert.match(page.say("#dk-weeks"), /Could not load their weeks \(no answer\)/);
+  assert.match(page.say("#dk-rep"), /Couldn’t load their report \(no answer\)/);
+  await page.tab("practice");
+  assert.match(page.say("#dk-ai"), /AI use couldn’t be loaded/);
+  await page.tab("access");
+  assert.equal(page.say("#dk-sn-msg"), "Could not load saved points.");
+});
+
+const UNSURE = /couldn[’']t be confirmed.*[Cc]heck.*before you try again/;
+const CLAIMS = /[Nn]othing (changed|was)|didn[’']t save|wasn’t added|Could not|Couldn’t (unpause|make|delete)/;
+const DROPS = {
+  hide: ['[data-do="hide"]', "/trainer/hide", "access"], revoke: ['[data-do="revoke"]', "/auth/revoke", "access"], role: ['[data-do="role"]', "/trainer/login/role", "access"],
+  code: ['[data-do="reissue"]', "/auth/reset", "access"], rollback: ["[data-snap]", "/trainer/learner/rollback", "access"],
+  limit: ["#dk-ai [data-ai-limit]", "/trainer/burn/limit", "practice"], unpause: ["#dk-ai [data-ai-unpause]", "/trainer/burn/unpause", "practice"], try: [TRY, "/trainer/attempts/grant", "practice"],
+  report: ["[data-rep-gen]", "/trainer/report/generate", ""], pause: ["#dk-lead .tl-pause button", "/trainer/leads/pause", "practice"], flag: ["#dk-flags .row-acts button:last-child", "/trainer/leads/escalation/close", "overview"],
+};
+for (const [name, [button, at, tab]] of Object.entries(DROPS)) test("AC-PANEL-DROPPED 9: a " + name + " whose connection drops can't be confirmed, and its button works again", async () => {
+  const page = await open({ escalations: [flag(1)], over: { [at]: drop, "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused: PAUSED } }, ...(name === "unpause" ? burnOf({ paused: PAUSED }) : {}) } });
+  await page.learner(1);
+  if (tab) await page.tab(tab); else await page.click("#dk-rep-b");
+  if (name === "role") { const pick = page.$("#dk-role"); pick.value = "qc"; pick.dispatch("change", { target: pick }); }
+  await page.click(button);
+  const told = page.$$("#dk-learner [role=status]").filter(page.shown).map(words).join(" ") + (name === "report" ? page.say("#dk-rep") : "");
+  assert.match(told, UNSURE);
+  assert.doesNotMatch(told, CLAIMS);
+  assert.ok(!page.$(button).disabled);
+});
+
+test("AC-PANEL-DROPPED 9: a delete whose connection drops doesn't say nothing was removed", async () => {
+  const page = await open({ over: { "/trainer/learner/erase": (() => { let n = 0; return () => (n++ ? drop() : { ok: true, confirmId: "c2", phrase: "delete avery example", notBefore: 0, plan: { kv: 12 } }); })() } });
+  await page.learner(1);
+  await page.tab("access");
+  await page.click("[data-erase]");
+  const box = page.$("#dk-e-type");
+  box.value = "delete avery example";
+  box.dispatch("input", { target: box });
+  page.$("#dk-e-form").dispatch("submit", { preventDefault() {} });
+  await page.settleAll();
+  assert.match(page.say("#dk-e-err"), UNSURE);
+  assert.doesNotMatch(page.say("#dk-erase"), /Nothing was removed/);
+});
+
+test("AC-PANEL-DROPPED 9: an answer cut off before its words is not a refusal", async () => {
+  const page = await open();
+  const api = page.window.FDETrainerDesk._test.state.bridge.api, real = page.window.fetch;
+  page.window.fetch = async () => ({ ok: true, status: 200, json: async () => { throw new Error("cut off"); } });
+  const got = await api("/trainer/leads/pause", { method: "POST", body: "{}" });
+  page.window.fetch = real;
+  assert.deepEqual([got.ok, got.status], [false, 0]);
+});
+
+test("AC-PANEL-KNOWN 10: a scope-change read that failed leaves the bell item unread", async () => {
+  const page = await open({ escalations: [flag(4)], fail: /leads\/scope-changes/, over: { "/trainer/notifications/markers": { ok: true, markers: [{ learnerId: id(4), notificationId: id("a") }] } } });
+  await page.learner(4);
+  await page.press(page.button("Mark handled"));
+  assert.equal(posts(page, "/notifications/read"), 0);
+  page.state.fail = null;
+  await page.press(page.button("Mark handled"));
+  assert.equal(posts(page, "/notifications/read"), 1, "read once it is known that none is open");
+});
+
+test("AC-PANEL-KNOWN 11: a pull request with no state draws, and is never all is well", async () => {
+  const page = await open({ cohorts: [COHORT_A, COHORT_B], picked: "__all", weeks: WEEKS.map((w) => ({ ...w, pr: { number: 3, title: "x", url: "" } })) });
+  await page.learner(1);
+  assert.equal(page.week("This week")["Pull request"], "Status unknown #3");
+  assert.equal(page.week("This week").Tickets, "1 of 3");
+  assert.match(page.say("#dk-weeks"), /x, Status unknown/);
+  assert.equal(page.say("#dk-look-note"), "Pull requests couldn’t be checked just now.");
+});
+
+test("AC-PANEL-KNOWN 11: a pull request whose status the page doesn't know is never all is well", async () => {
+  const page = await open({ finals: [{ id: id(1), final: { state: "parked", number: 9 }, devPrs: 0 }] });
+  await page.learner(1);
+  assert.equal(page.week("This week")["Pull request"], "Status unknown #9");
+  assert.equal(page.say("#dk-look-note"), "Pull requests couldn’t be checked just now.");
+});
+
+test("AC-PANEL-KNOWN 11: ticket counts that failed are named, and only an older service falls back to the lead's list", async () => {
+  const tiles = async (more) => { const page = await open(more); await page.learner(1); return page.$$("#dk-lead .kv div").map(words).slice(2); };
+  const off = ["Tickets reviewedCouldn’t load", "Signed offCouldn’t load"];
+  assert.deepEqual(await tiles({ fail: /ticket-counts/ }), off);
+  let n = 0;
+  assert.deepEqual(await tiles({ over: { "/trainer/ticket-counts": () => (n++ ? drop() : { ok: true, learners: [] }) } }), off);
+  assert.deepEqual(await tiles({ over: { "/trainer/ticket-counts": { ok: true } } }), off);
+  assert.deepEqual(await tiles({ over: { "/trainer/ticket-counts": GONE }, leadMore: { items: [{ kind: "task", week: 3, status: "done" }] } }), ["Tickets sent1", "Signed off1 of 1"]);
+  assert.deepEqual(await tiles({ over: { "/trainer/ticket-counts": GONE }, leadMore: { items: null } }), off);
+});
+
+test("AC-PANEL-KNOWN 11: a lead answer with no list of forks doesn't say none is linked", async () => {
+  const say = async (forks) => { const page = await open({ leadMore: { forks } }); await page.learner(1); return page.say("#dk-repo"); };
+  assert.equal(await say(undefined), "Their fork can’t be read right now.");
+  assert.equal(await say([]), "No fork linked yet.");
+});
+
+test("AC-PANEL-KNOWN 11: a refused Mark handled that lands under another learner leaves the flag on the roster", async () => {
+  const w = gate(), page = await open({ escalations: [flag(4)], over: { "/trainer/leads/escalation/close": later(w, { status: 500, body: { ok: false } }) } });
+  await page.learner(4);
+  await page.press(page.button("Mark handled"));
+  await page.shut();
+  await page.learner(2);
+  w.free();
+  await page.settleAll();
+  assert.match(page.say(".dk-nd"), /Riley Test ?A message may show distress/);
+  await page.shut();
+  await page.learner(4);
+  assert.ok(!page.button("Mark handled").disabled);
+});
+
+test("AC-PANEL-KNOWN 11: counts and numbers are drawn as text", async () => {
+  const x = "<img src=x onerror=1>", weeks = WEEKS.map((w) => ({ ...w, pr: { ...w.pr, number: x }, tickets: { total: x + "9", done: x, byKind: { task: x } }, ai: { n: x } }));
+  for (const more of [{ cohorts: [COHORT_A, COHORT_B], picked: "__all" }, { finals: CLASS.map((l) => ({ id: l.id, final: { state: "open", number: x }, devPrs: 0 })) }]) {
+    const page = await open({ weeks, ...more });
+    await page.learner(1);
+    assert.match(page.say("#dk-wks"), /<img src=x/);
+    assert.equal(page.$$("#dk-learner #dk-tab-overview img").length, 0);
+  }
+});
+
+test("AC-PANEL-KNOWN 12: a failed lead read can always be tried again, with one button", async () => {
+  const count = (page) => page.$$("#dk-learner [data-lead-again]").filter(page.shown).length;
+  const none = await open({ fail: /leads\/learner/ });
+  await none.learner(2);
+  assert.equal(count(none), 1);
+  none.state.fail = null;
+  await none.press(none.button("Try again reading their client lead"));
+  assert.equal(count(none), 0);
+  assert.equal(none.say("#dk-look-note"), CLEAR);
+  none.focusIs(none.$("#dk-look-h"), "focus is not lost");
+  const both = await open({ escalations: [flag(2)], changes: [scope(2)], fail: /leads\/learner/ });
+  await both.learner(2);
+  assert.equal(both.look().length, 2);
+  assert.equal(count(both), 1, "one read answers both rows");
+  const gone = await open({ over: { [LEAD]: GONE } });
+  await gone.learner(2);
+  assert.equal(count(gone), 0, "no lead is an answer");
+});
+
+test("AC-PANEL-ONCE: one roll back at a time, whichever point is pressed and however the panel is reopened", async () => {
+  const w = gate(), points = [["2026-12-22", 12], ["2026-12-21", 11]].map(([snapshot, daysCompleted]) => ({ snapshot, kind: "daily", daysCompleted }));
+  const page = await open({ over: { "/trainer/learner/snapshots": { ok: true, name: "Avery Example", daysCompleted: 13, snapshots: points }, "/trainer/learner/rollback": later(w, { ok: true, from: 13, to: 11 }) } });
+  await page.learner(1);
+  await page.tab("access");
+  await page.click('[data-snap="2026-12-21"]');
+  assert.ok(page.$$("[data-snap]").every((b) => b.disabled), "the other point waits too");
+  await page.shut();
+  await page.learner(1);
+  await page.tab("access");
+  await page.click('[data-snap="2026-12-22"]');
+  assert.match(page.say("#dk-sn-msg"), /still saving/);
+  assert.equal(posts(page, "/trainer/learner/rollback"), 1);
+  w.free();
+  await page.settleAll();
+  await page.click('[data-snap="2026-12-22"]');
+  assert.equal(posts(page, "/trainer/learner/rollback"), 2);
+});
+
+test("AC-PANEL-ONCE: another role can't be sent while the first is saving, and hiding twice is one request", async () => {
+  const w = gate(), page = await open({ over: { "/trainer/login/role": later(w, { ok: true }), "/trainer/hide": later(w, { ok: true }) } });
+  const role = async (to) => { const r = page.$("#dk-role"); r.value = to; r.dispatch("change", { target: r, currentTarget: r }); await page.click('[data-do="role"]'); };
+  const go = async () => { await page.learner(1); await page.tab("access"); };
+  await go();
+  await role("qc");
+  await page.click('[data-do="hide"]');
+  await page.shut();
+  await go();
+  await role("practice");
+  assert.match(page.say("#dk-tab-access"), /still saving/);
+  await page.click('[data-do="hide"]');
+  w.free();
+  await page.settleAll();
+  assert.deepEqual(page.sent().filter(([at]) => /role|hide/.test(at)).map(([, body]) => body), [{ id: id(1), role: "qc" }, { id: id(1), hidden: true }]);
+});
+
+test("AC-PANEL-KNOWN 11: a lead answer with no messages list doesn't count them as none", async () => {
+  const page = await open({ leadMore: { messageCounts: undefined } });
+  await page.learner(1);
+  assert.deepEqual(page.$$("#dk-lead .kv div").map(words).slice(0, 2), ["Messages this weekCouldn’t load", "Emails this weekCouldn’t load"]);
+});
+
+test("AC-PANEL-DROPPED 9: cohort dates whose save drops can't be confirmed, and Save works again", async () => {
+  const page = await open({ over: { "/trainer/cohort/schedule": drop } });
+  await page.click("#dk-sched");
+  page.$("#dk-s-form").dispatch("submit", { preventDefault() {} });
+  await page.settleAll();
+  assert.match(page.say("#dk-s-err"), UNSURE);
+  assert.doesNotMatch(page.say("#dk-s-err"), CLAIMS);
+  assert.ok(!page.$("#dk-s-form button[type=submit]").disabled);
+});
+
+test("AC-PANEL-DROPPED 9: an unconfirmed limit or try is read again when the learner is reopened", async () => {
+  const page = await open({ over: { "/trainer/burn/limit": drop, "/trainer/attempts/grant": drop } });
+  await page.learner(1);
+  await page.tab("practice");
+  await page.click("#dk-ai [data-ai-limit]");
+  await page.click(TRY);
+  const was = [page.reads("/trainer/attempts?"), page.reads("/trainer/burn?")];
+  await page.shut();
+  await page.learner(1);
+  assert.deepEqual([page.reads("/trainer/attempts?"), page.reads("/trainer/burn?")], was.map((n) => n + 1));
 });

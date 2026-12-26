@@ -167,7 +167,7 @@ test('AC-TL-NOTEXT: the lead box never shows a chat or email body or subject, ol
     assert.match(text, /Tickets sent\s*2/);
     assert.match(text, /Signed off\s*1 of 2/);
     assert.match(text, /Break attempt From Synthetic in chat, week 2\./, 'a flag is its time, kind and where');
-    assert.ok(seen.is && seen.data.items === data.items, 'the raw data still reaches the panel for counting');
+    assert.ok(seen.is === 'ready' && seen.data.items === data.items, 'the raw data still reaches the panel for counting');
     assert.equal(box.all((n) => /\btl-msg\b|\btl-quote\b|\btl-convo\b/.test(n.className)).length, 0, 'no conversation log');
   }
 });
@@ -246,7 +246,8 @@ test('AC-TL-FOCUS: closing the learner dialog returns focus to that learner even
 test('review tickets again: the server refusal is shown as written, and the result says what the learner gets', () => {
   const t = load(['assets/js/trainer-leads.js']).FDETrainerLeads._test;
   assert.equal(t.reviewAgainWord({ status: 409, data: { error: 'already_reviewed', message: 'A ticket verdict was already saved after their newest email.' } }), 'A ticket verdict was already saved after their newest email. Nothing changed.');
-  assert.match(t.reviewAgainWord({ status: 0, data: null }), /unavailable/);
+  assert.match(t.reviewAgainWord({ status: 0, data: null }), /couldn't be confirmed.*before you try again/);
+  assert.doesNotMatch(t.reviewAgainWord({ status: 0, data: null }) + t.failWord({ status: 0 }, 'x'), /[Nn]othing/, 'no answer says nothing about what changed');
   assert.equal(t.reviewAgainWord({ status: 500, data: null }), "That didn't run. Nothing changed.");
   assert.equal(t.reviewAgainDone({ ticketReviews: 6, held: 'brief' }, 'Dana'), "Dana's reply was held for review, so the learner gets no message. 6 verdicts saved.");
   assert.equal(t.reviewAgainDone({ ticketReviews: 1, held: null }, 'Dana'), '1 verdict saved. Dana\'s reply lands like an email, within about 30 minutes.');
@@ -257,7 +258,8 @@ test('review tickets again: a Week 1 button beside Pause, behind a confirm, call
   assert.match(src, /if \(Number\(c\.week\) === 1\) \{/);
   assert.match(src, /reviewBtn\("Review tickets again", false,/);
   assert.match(src, /w\.confirm\(ask\)/);
-  assert.match(src, /call\(api, "\/trainer\/leads\/review-tickets", folder \? \{ id: id, folder: true \} : \{ id: id \}\)/);
+  assert.match(src, /path = "\/trainer\/leads\/review-tickets", b = guard\(/);
+  assert.match(src, /send\(path, folder \? \{ id: id, folder: true \} : \{ id: id \}, "lead"/);
 });
 
 test('review the rest: a second Week 1 button that sends folder: true behind its own confirm', () => {
