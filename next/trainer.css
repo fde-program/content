@@ -605,6 +605,5 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 @media (max-width: 559px) { .rt .tr-pace { white-space: normal; min-width: 7rem; max-width: 9rem; } }
 /* The key card (next/model-key.js) keeps to the desk's column on a phone. */
 .ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
-/* Links and file names that stand alone get a full press area. */
-.fp8 .fr-name { min-height: 44px; }
+/* Links that stand alone get a full press area. */
 .dk-repo-n a, .tl-lead .dk-repo a { display: inline-flex; align-items: center; min-height: 44px; }

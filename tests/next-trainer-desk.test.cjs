@@ -90,8 +90,7 @@ test('AC-TDESK-5: every old token the desk styles use resolves to a D token on t
   for (const f of ['assets/css/trainer-desk.css', 'next/trainer.css']) for (const m of read(f).matchAll(/var\((--[\w-]+)/g)) used.add(m[1]);
   for (const m of page.matchAll(/var\((--[\w-]+)/g)) used.add(m[1]);
   const local = new Set(['--tone', '--pc', '--n', '--p']); // set per element by the desk script (--p: share of a day read)
-  // The code viewer's VS Code colors are defined beside their rules in trainer-desk.css (.fv), light and dark.
-  for (const m of read('assets/css/trainer-desk.css').matchAll(/(--sx-[\w-]+)\s*:/g)) local.add(m[1]);
+
   const missing = [...used].filter((v) => !defined.has(v) && !local.has(v));
   assert.deepEqual(missing, [], 'tokens with no value on the desk page');
   assert.match(css, /body\[data-page="trainer"\] \{\n  --ink: var\(--text\);/, 'the bridge is scoped to the desk page');
@@ -452,7 +451,7 @@ test('AC-TDESK-PARTS: the desk uses the shared head, tabs and switches, keeps ev
   assert.match(scripts, /'<div class="switcher seg" role="group" aria-label="Show">/, 'Spend and Requests');
   assert.match(scripts, /'<div class="switcher" role="group" aria-label="Show">/, 'the Settled filter');
   assert.match(scripts, /querySelector\("\.ld > \.tabs"\)\.classList\.add\("tabrow"\)/, 'the learner panel tabs');
-  assert.match(scripts, /seg\.className = "switcher seg"/, 'Changes and Whole file');
+  assert.match(scripts, /'<div class="rv-h"><div class="switcher rv-tabs" role="tablist"/, 'Your review and Questions');
   for (const own of ['.tr-tab[', '.tr-tab {', '.ld .tabs', '.fp8 .seg {', '.ai-viz .seg', '.dk-h {']) assert.ok(!css.includes(own), own + ' is drawn by the shared parts now');
   assert.doesNotMatch(css, /border-(top|left): [34]px/, 'no colored stripe on a card');
   // Text the desk draws uses commas and colons, never a middle dot. Comments may still use one.

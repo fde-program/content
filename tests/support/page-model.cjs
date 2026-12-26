@@ -75,6 +75,8 @@ class Node {
   set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+  get nextSibling() { const list = this.parentNode ? this.parentNode.childNodes : []; return list[list.indexOf(this) + 1] || null; }
+  get nextElementSibling() { const list = this.parentNode ? this.parentNode.children : []; return list[list.indexOf(this) + 1] || null; }
   get isConnected() { return this.ownerDocument.root.contains(this); }
   get tabIndex() { const value = this.getAttribute("tabindex"); return value === null ? 0 : Number(value); }
   set tabIndex(value) { this.setAttribute("tabindex", value); }
@@ -107,6 +109,7 @@ class Node {
     node.parentNode = this;
     return node;
   }
+  removeChild(node) { if (node.parentNode !== this) throw new Error("not a child of this node"); node.remove(); return node; }
   replaceWith(node) {
     this.parentNode.insertBefore(node, this);
     this.remove();
@@ -144,6 +147,7 @@ class Node {
   dispatchEvent(event) { return this.dispatch(event.type, event); }
   click() { return this.dispatch("click"); }
   focus() { this.ownerDocument.activeElement = this; }
+  blur() { if (this.ownerDocument.activeElement === this) { this.ownerDocument.activeElement = this.ownerDocument.body; this.dispatch("blur"); } }
   remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
   setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }

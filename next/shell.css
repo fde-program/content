@@ -83,7 +83,7 @@
   --deck-bad: #ff7676;              /* red as text */
 
   /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
-     desk's viewer has the same set as --sx-* in trainer-desk.css. One change for reading: the second bracket green is
+     desk's viewer uses the same list (.fp8 .cc-* in trainer-desk.css). One change for reading: the second bracket green is
      #2b832b, not VS Code's #319331, which is 3.9 to 1 on white. */
   --code-bg: #ffffff; --code-text: #000000; --code-ln: #237893;
   --code-kw: #0000ff; --code-ct: #af00db; --code-st: #a31515; --code-es: #ee0000; --code-cm: #008000; --code-nu: #098658;
