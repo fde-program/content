@@ -585,7 +585,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     atob: (text) => Buffer.from(text, "base64").toString("binary"),
     async fetch(target, init = {}) {
       requests.push({ url: String(target), init });
-      const body = String(target).startsWith(SERVICE + "/") ? await answer(String(target).slice(SERVICE.length)) : undefined;
+      const body = String(target).startsWith(SERVICE + "/") ? await answer(String(target).slice(SERVICE.length), init) : undefined;
       if (body && typeof body.status === "number" && "body" in body) return { ok: body.status < 300, status: body.status, json: async () => body.body };
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
     },

@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openPage } = require("./support/page-model.cjs");
 
-const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-desk.js"];
+const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-cohort.js", "trainer-desk.js"];
 const words = (n) => n.textContent.replace(/\s+/g, " ").trim();
 const id = (n) => String(n).repeat(32).slice(0, 32);
 const TODAY = "2026-12-23", ME = id(9), A = id(1), B = id(2), SHA = "abc1234def";

@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openPage } = require("./support/page-model.cjs");
 
-const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-desk.js"];
+const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-cohort.js", "trainer-desk.js"];
 const SETUP = `window.URLSearchParams = function (q) { return new URL("https://desk.test/?" + String(q || "").replace(/^\\?/, "")).searchParams; };
 `;
 const words = (node) => node.textContent.replace(/\s+/g, " ").trim();
@@ -378,7 +378,8 @@ test("AC-DESK-SHELL: Configure cohort and Announce open their dialogs", async ()
   const page = await open();
   await page.click("#dk-sched");
   assert.ok(page.$("#dk-sched-dlg").open);
-  assert.match(words(page.$("#dk-sched-dlg h2")), /^Cohort A dates, holidays and Zoom$/);
+  assert.match(words(page.$("#dk-sched-dlg h2")), /^Configure cohort$/);
+  assert.match(words(page.$("#dk-s-sub")), /^Cohort A, \d+ learners$/);
   await page.click("#dk-banner");
   assert.ok(page.$("#dk-banner-dlg").open);
   assert.match(words(page.$("#dk-banner-dlg h2")), /^Announce to Cohort A$/);

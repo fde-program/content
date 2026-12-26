@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { openPage } = require("./support/page-model.cjs");
 
-const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-desk.js"];
+const RUN = ["trainer-ui.js", "trainer-leads.js", "trainer-ai-use.js", "code-colors.js", "trainer-final-pr.js", "cohort-days.js", "trainer-cohort.js", "trainer-desk.js"];
 const words = (node) => node.textContent.replace(/\s+/g, " ").trim();
 const id = (n) => String(n).repeat(32).slice(0, 32);
 const TODAY = "2026-12-23"; // Week 3, Day 3 of Cohort A
@@ -1623,7 +1623,7 @@ test("AC-PANEL-DROPPED 9: cohort dates whose save drops can't be confirmed, and 
   await page.settleAll();
   assert.match(page.say("#dk-s-err"), UNSURE);
   assert.doesNotMatch(page.say("#dk-s-err"), CLAIMS);
-  assert.ok(!page.$("#dk-s-form button[type=submit]").disabled);
+  assert.ok(page.$("#dk-s-form button[type=submit]").getAttribute("aria-disabled") === null);
 });
 
 test("AC-PANEL-DROPPED 9: an unconfirmed limit or try is read again when the learner is reopened", async () => {

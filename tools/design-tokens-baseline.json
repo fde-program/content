@@ -1,7 +1,7 @@
 {
   "styles": {
     "assets/css/trainer-desk.css": {
-      "font-size": 21,
+      "font-size": 20,
       "radius": 3,
       "color": 25,
       "motion": 2
@@ -168,7 +168,7 @@
     },
     "next/trainer.html": {
       "color": 1,
-      "inline-style": 6
+      "inline-style": 4
     },
     "next/viz/cloudpath.css": {
       "font-size": 1

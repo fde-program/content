@@ -206,7 +206,7 @@ test('AC-TDESK-12: Roster is the mockup roster: a .filt section, then a .tbl-wra
 });
 
 // AC-TDESK-13, updated Dec 9 (roster-cleanup draft 4): a filter section and four buttons; Add a login, Invite by email,
-// Revoked and Cohorts open as pop-ups (native dialogs), then the logins table with Access.
+// Revoked and Edit cohorts open as pop-ups (native dialogs), then the logins table with Access.
 test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, then the table with Access', () => {
   const at = page.indexOf('// ----- Logins panel');
   const logins = page.slice(at, page.indexOf('// ----- Admin panel'));
@@ -215,7 +215,7 @@ test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, t
   assert.match(logins, /<label class="fl">Last active<select id="lgf-act">/);
   assert.match(logins, /<label class="chk"><input type="checkbox" id="lgf-hid"> Show hidden<\/label>/);
   const buttons = [...logins.matchAll(/data-lg-open="([\w-]+)"( hidden)?>([^<]+)</g)].map((m) => [m[1], m[3]]);
-  assert.deepEqual(buttons, [['lg-add', 'Add a login'], ['lg-invite', 'Invite by email'], ['lg-revoked', 'Revoked'], ['lg-cohorts', 'Cohorts']]);
+  assert.deepEqual(buttons, [['lg-add', 'Add a login'], ['lg-invite', 'Invite by email'], ['lg-revoked', 'Revoked'], ['lg-cohorts', 'Edit cohorts']]);
   assert.match(logins, /class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" hidden>/, 'Invite by email hides while email sign-in is off');
   for (const id of ['lg-add', 'lg-invite', 'lg-revoked', 'lg-cohorts']) {
     assert.match(logins, new RegExp('<dialog class="dk-dlg lg-dlg" id="' + id + '" aria-labelledby="' + id + '-h">'), id);
@@ -225,15 +225,15 @@ test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, t
   assert.match(logins, /'<label class="fl">Name<input id="f-name"/);
   assert.match(logins, /id="f-go" type="button">Create code<\/button>/);
   assert.match(logins, /<p id="rv-msg" class="muted">Nothing revoked\.<\/p><ul class="lst" id="rv-list"><\/ul>/);
-  assert.match(logins, /<ul class="lst" id="c-list">/);
-  assert.match(logins, /<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num"/);
+  assert.match(logins, /<ul class="ce-list" id="c-list">/);
+  assert.match(logins, /<div class="dlg-acts" data-owner-only hidden><button type="button" class="btn go" id="c-new">New cohort<\/button>/);
   assert.match(logins, /'<div id="ei-card" hidden>' \+/);
   assert.match(logins, /<h3 class="sub-h mt">Invites not used yet<\/h3>/);
   assert.match(logins, /<table class="rt" id="ei-tbl"/);
   // Owner-only "+" beside the cohort selects on Add a login and Invite by email.
-  assert.match(logins, /data-owner-only hidden data-newco="f" aria-expanded="false" aria-label="Add a new cohort">\+<\/button>/);
-  assert.match(logins, /data-owner-only hidden data-newco="ei" aria-expanded="false" aria-label="Add a new cohort">\+<\/button>/);
-  assert.match(page, /const slug = await addCohort\(input\.value, err\);/);
+  assert.match(logins, /data-owner-only hidden data-newco="f" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
+  assert.match(logins, /data-owner-only hidden data-newco="ei" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
+  assert.match(page, /setupOver\(b\.closest\("dialog"\), null, added => \{ if \(added\) sel\.value = added; \(added \? sel : b\)\.focus\(\); \}\);/);
   // Table: Name, Role, Email (only while email sign-in is on), Last active, Access; it follows the header's cohort.
   assert.match(logins, /<th scope="col">Name<\/th><th scope="col">Role<\/th><th scope="col" class="ei-col" hidden>Email<\/th><th scope="col">Last active<\/th><th scope="col"><span class="vh">Actions<\/span><\/th>/);
   assert.match(page, /const inScope = LOGINS\.filter\(l => l\.role === "trainer" \|\| want === "__all" \|\| l\.cohort === want\);/);
@@ -242,7 +242,7 @@ test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, t
   assert.doesNotMatch(page, /class="tr-reset" data-id|class="tr-revoke" data-id|class="tr-cohort"/, 'reset, revoke and cohort moved into the Access tab');
   assert.doesNotMatch(logins, /class="cards2"|no mockup page yet/, 'the old side-by-side cards are gone');
   // Closing a pop-up hands focus back to the button that opened it.
-  assert.match(page, /d\.addEventListener\("close", \(\) => \{ if \(d\._opener && d\._opener\.focus\) d\._opener\.focus\(\); \}\);/);
+  assert.match(page, /d\.addEventListener\("close", \(\) => \{ if \(d\._aside\) \{ d\._aside = false; return; \} if \(d\._opener && d\._opener\.focus\) d\._opener\.focus\(\); \}\);/);
 });
 
 // Hide from the desk (roster-cleanup draft 4; backend draft PR 96 GET /trainer/hidden, POST /trainer/hide). Never deletes.

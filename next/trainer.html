@@ -14,6 +14,7 @@
 <meta name="description" content="The trainer desk: section pace map, what needs you, learner details, holidays, announcements, roster, logins and admin tools.">
 <link rel="stylesheet" href="learner.css">
 <link rel="stylesheet" href="../assets/css/trainer-desk.css">
+<link rel="stylesheet" href="trainer-cohort.css">
 <link rel="stylesheet" href="trainer.css">
 <link rel="stylesheet" href="trainer-facts.css">
 </head>
@@ -63,6 +64,7 @@
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
 <script src="../assets/js/trainer-facts.js"></script>
+<script src="../assets/js/trainer-cohort.js"></script>
 <script src="model-key.js"></script>
 <script src="code-colors.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
@@ -199,7 +201,7 @@
         // ----- Logins panel (mockup sec-logins) -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
           // Logins cleanup (roster-cleanup draft 4, Dec 9: "it should just be a table ... new code, email for sign in, new cohort"):
-          // a filter section and four buttons; Add a login, Invite by email, Revoked and Cohorts open as pop-ups.
+          // a filter section and four buttons; Add a login, Invite by email, Revoked and Edit cohorts open as pop-ups.
           // The table follows the bar's cohort; trainer logins always show.
           '<div class="rtools">' +
           '<div class="filt" role="search" aria-label="Filter logins">' +
@@ -212,7 +214,7 @@
             '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-add">Add a login</button>' +
             '<button type="button" class="btn btn-quiet btn-sm ei-col" data-lg-open="lg-invite" hidden>Invite by email</button>' +
             '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-revoked">Revoked</button>' +
-            '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-cohorts">Cohorts</button>' +
+            '<button type="button" class="btn btn-quiet btn-sm" data-lg-open="lg-cohorts">Edit cohorts</button>' +
           '</div>' +
           '</div>' +
           '<p id="list-msg" class="muted">Loading…</p>' +
@@ -224,9 +226,7 @@
                 '<label class="fl">Name<input id="f-name" type="text" autocomplete="off" spellcheck="false"></label>' +
                 '<label class="fl">Role<select id="f-role"><option value="learner">Learner</option><option value="practice">Practice (sees no learner data)</option><option value="qc">QC auditor (view only, not counted as a learner)</option><option value="trainer" data-owner-only hidden>Trainer</option></select></label>' +
                 '<div class="addco"><label class="fl">Cohort<select id="f-cohort"></select></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="f" aria-expanded="false" aria-label="Add a new cohort">+</button></div>' +
-                '<div class="addco" id="f-newco" hidden><label class="fl">New cohort number<input id="f-newco-num" type="text" placeholder="Like 2491" autocomplete="off" spellcheck="false"></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-newco-go="f">Add cohort</button></div>' +
+                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="f" aria-haspopup="dialog" aria-label="Add a new cohort">+</button></div>' +
                 '<button class="btn btn-quiet" id="f-go" type="button">Create code</button>' +
               '</div>' +
               '<p class="tr-err" id="f-err" role="status" aria-live="polite"></p>' +
@@ -243,9 +243,7 @@
               '<div class="form">' +
                 '<label class="fl" for="ei-list">Learners, one per line as Name, email<textarea id="ei-list" rows="4" spellcheck="false" placeholder="Ada Lovelace, ada@example.com"></textarea></label>' +
                 '<div class="addco"><label class="fl" for="ei-cohort">Cohort for new logins<select id="ei-cohort"></select></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="ei" aria-expanded="false" aria-label="Add a new cohort">+</button></div>' +
-                '<div class="addco" id="ei-newco" hidden><label class="fl">New cohort number<input id="ei-newco-num" type="text" placeholder="Like 2491" autocomplete="off" spellcheck="false"></label>' +
-                  '<button type="button" class="btn btn-quiet btn-sm" data-newco-go="ei">Add cohort</button></div>' +
+                  '<button type="button" class="btn btn-quiet btn-sm" data-owner-only hidden data-newco="ei" aria-haspopup="dialog" aria-label="Add a new cohort">+</button></div>' +
                 '<button class="btn btn-primary" id="ei-go" type="button">Send invites</button>' +
               '</div>' +
               '<p class="tr-err" id="ei-err" role="status" aria-live="polite"></p>' +
@@ -263,13 +261,11 @@
             '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
           '</div></dialog>' +
           '<dialog class="dk-dlg lg-dlg" id="lg-cohorts" aria-labelledby="lg-cohorts-h"><div class="dk-dlg-in">' +
-            '<div class="dk-dlg-top"><h2 id="lg-cohorts-h">Cohorts</h2></div>' +
-              '<p class="muted" style="font-size:var(--t-small)">You see learners in your own cohorts only. Anyone not in a cohort is a UAT login.</p>' +
-              '<ul class="lst" id="c-list"><li><span class="muted">Loading…</span></li></ul>' +
-              '<div class="add-row" data-owner-only hidden><label class="fl">Cohort number<input id="c-num" type="text" placeholder="e.g. 16" autocomplete="off" spellcheck="false"></label>' +
-                '<button class="btn btn-quiet" id="c-go" type="button">Add cohort</button></div>' +
-              '<p class="tr-err" id="c-err" role="status" aria-live="polite" aria-atomic="true"></p>' +
-            '<div class="dlg-acts"><button type="button" class="btn btn-quiet" data-lg-close>Done</button></div>' +
+            '<div class="dk-dlg-top"><h2 id="lg-cohorts-h">Edit cohorts</h2><button type="button" class="icon-btn" data-lg-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' +
+              '<ul class="ce-list" id="c-list"><li><p>Loading…</p></li></ul>' +
+              '<p class="ce-note">You see learners in your own cohorts only. Anyone without a cohort is a test login.<span data-owner-only hidden> Removing a cohort turns its learners into test logins and keeps their work.</span></p>' +
+              '<p class="ce-msg" id="c-msg" role="status"></p>' +
+            '<div class="dlg-acts" data-owner-only hidden><button type="button" class="btn go" id="c-new">New cohort</button></div>' +
           '</div></dialog>' +
         '</div>' +
         // ----- Working assumptions (cohort fact log; draft approved Dec 15, fde-program/cohort-fact-log/draft/working-assumptions.html).
@@ -315,12 +311,6 @@
     window.FDETrainerUI.bindTabs(app);
     mountDesk();
     document.getElementById("f-go").addEventListener("click", addLogin);
-    document.getElementById("c-go").addEventListener("click", addCohort);
-    document.getElementById("c-num").addEventListener("input", event => {
-      if (event.currentTarget.value.trim()) {
-        window.FDETrainerUI.clearFieldError(event.currentTarget, document.getElementById("c-err"));
-      }
-    });
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
     document.getElementById("ovf-hid").addEventListener("change", e => { OV_FILTER.hid = e.currentTarget.checked; renderOverview(); });
@@ -378,6 +368,13 @@
         loadOverview();
       },
       reloadCohorts: loadCohorts,
+      redrawCohorts: syncCohortUI,
+      people: peopleIn,
+      // The new record is kept as it came back: the list may not show it yet.
+      cohortAdded: function (rec) {
+        if (!COHORTS.some(c => c.slug === rec.slug)) COHORTS.push(rec);
+        syncCohortUI(); loadList(); loadOverview();
+      },
       reloadLearners: loadOverview,
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
@@ -419,6 +416,7 @@
     } catch (e) { /* keep whatever we had — don't clobber optimistic state on a blip */ }
     NO_COHORTS = !ok && !COHORTS.length;
     syncCohortUI();
+    return ok;
   }
 
   // Repaint every cohort-bound control from the current COHORTS array. Kept separate
@@ -438,68 +436,60 @@
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
   }
 
-  // Cohorts card (trainer-additions.html section 3): each cohort with its learner count, its first class day and
-  // whether its Zoom link is set; then UAT. Dates and Zoom are set in the bar's "Configure cohort".
+  // Edit cohorts: each cohort with its learners, first class day and whether its Zoom link is set, then the test logins.
   function shortDate(iso) {
     const p = String(iso || "").split("-");
     return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
   }
+  // Learners in a cohort, or null while that isn't known.
+  function peopleIn(slug) {
+    if (OV_COUNTS) return OV_COUNTS[slug] || 0;
+    return OV_SCOPE === "__all" || OV_SCOPE === slug ? OV_LEARNERS.filter(l => l.cohort === slug && l.role !== "practice").length : null;
+  }
   function renderCohortList() {
     const el = document.getElementById("c-list");
     if (!el) return;
-    const people = slug => OV_COUNTS ? (OV_COUNTS[slug] || 0) : OV_LEARNERS.filter(l => l.cohort === slug && l.role !== "practice").length;
-    const today = OV_TODAY || new Date().toISOString().slice(0, 10);
+    const at = document.activeElement, kept = at && el.contains(at) ? ["data-cohort-cfg", "data-cohort-rm"].map(a => [a, at.getAttribute(a)]).find(x => x[1]) : null;
+    const today = OV_TODAY || new Date().toLocaleDateString("en-CA"); // the local day, as YYYY-MM-DD
+    const row = (name, line, acts) => '<li><div><b>' + esc(name) + "</b><p>" + esc(line) + "</p></div>" + (acts ? '<div class="ce-acts">' + acts + "</div>" : "") + "</li>";
     const rows = COHORTS.map(c => {
-      const n = people(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "";
-      const when = start ? (start <= today ? "started " : "starts ") + shortDate(start) : "no start date yet";
-      return '<li><span><b>' + esc(c.label || c.slug) + '</b> <span class="muted">' + n + (n === 1 ? " learner" : " learners") + ", " + esc(when) + '</span></span>' +
-        '<span class="row-acts" style="margin:0">' + (c.zoom ? '<span class="wst" data-on="on">Zoom set</span>' : '<span class="wst" data-on="watch">No Zoom link</span>') +
-        (YOU.owner ? '<button type="button" class="btn btn-quiet btn-sm" data-cohort-rm="' + esc(c.slug) + '" aria-label="Remove cohort ' + esc(c.label || c.slug) + '">Remove</button>' : "") + '</span></li>';
+      const n = peopleIn(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "", name = c.label || c.slug;
+      const who = n == null ? "" : n === 0 ? "No learners yet, " : n + (n === 1 ? " learner, " : " learners, ");
+      const line = who + (start ? (start <= today ? "started " : "starts ") + shortDate(start) : "no start date yet") + ". " + (c.zoom ? "Zoom link set" : "No Zoom link");
+      return row(name, line.charAt(0).toUpperCase() + line.slice(1), '<button type="button" class="btn btn-quiet" data-cohort-cfg="' + esc(c.slug) + '" aria-label="Configure ' + esc(name) + '">Configure</button>' +
+        (YOU.owner ? '<button type="button" class="btn btn-quiet" data-cohort-rm="' + esc(c.slug) + '" aria-label="Remove cohort ' + esc(name) + '">Remove</button>' : ""));
     });
     const uat = OV_COUNTS ? (OV_COUNTS.UAT || 0) : OV_LEARNERS.filter(l => l.cohort === "UAT").length;
-    if (uat) rows.push('<li><span><b>UAT</b> <span class="muted">' + uat + (uat === 1 ? " login" : " logins") + ', not in a cohort</span></span><span></span></li>');
-    el.innerHTML = rows.length ? rows.join("") : '<li><span class="muted">No cohorts yet.' + (YOU.owner ? " Add one below." : "") + "</span></li>";
+    if (uat) rows.push(row("Test logins (UAT)", uat + (uat === 1 ? " login" : " logins") + ", not in a cohort"));
+    if (!COHORTS.length) rows.unshift("<li><p>" + (NO_COHORTS ? "The cohorts couldn’t be loaded. Reload the page to try again." : "No cohorts yet." + (YOU.owner ? " Add one with New cohort." : "")) + "</p></li>");
+    el.innerHTML = rows.join("");
+    el.querySelectorAll("[data-cohort-cfg]").forEach(b => b.addEventListener("click", () => setupFromList(b.getAttribute("data-cohort-cfg"))));
     el.querySelectorAll("[data-cohort-rm]").forEach(b =>
       b.addEventListener("click", () => deleteCohort(b.getAttribute("data-cohort-rm"))));
+    if (kept) { const again = el.querySelector("[" + kept[0] + '="' + kept[1] + '"]'); if (again) again.focus(); }
   }
 
-  // From the Cohorts pop-up (no arguments) or a "+" beside a cohort select (its number and error line).
-  // Returns the new cohort's slug, or "" when nothing was added.
-  async function addCohort(typed, errEl) {
-    const fromPlus = typeof typed === "string";
-    const go = document.getElementById("c-go");
-    const err = fromPlus ? errEl : document.getElementById("c-err");
-    const inp = document.getElementById("c-num");
-    const cohort = fromPlus ? typed.trim() : inp.value.trim();
-    if (!fromPlus) window.FDETrainerUI.clearFieldError(inp, err);
-    else err.textContent = "";
-    if (!cohort) {
-      if (fromPlus) err.textContent = "Enter a cohort number.";
-      else window.FDETrainerUI.setFieldError(inp, err, "Enter a cohort number.", true);
-      return "";
-    }
-    let added = "";
-    go.disabled = true;
-    try {
-      const r = await fetch(RUN + "/trainer/cohort/add", { method: "POST", headers: authHeaders(), body: JSON.stringify({ cohort }) });
-      const data = await r.json();
-      if (r.ok && data && data.ok) {
-        if (!fromPlus) inp.value = "";
-        added = (data.cohort && data.cohort.slug) || "";
-        // Optimistically merge the returned record (KV list may not show it yet).
-        if (data.cohort && data.cohort.slug && !COHORTS.some(c => c.slug === data.cohort.slug)) COHORTS.push(data.cohort);
-        syncCohortUI(); loadList(); loadOverview();
-      }
-      else if (r.status === 403) err.textContent = "Trainer session required.";
-      else err.textContent = "Could not add cohort (" + (data && data.error ? data.error : r.status) + ").";
-    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Your changes were not saved. Check your connection and try again."; }
-    go.disabled = false;
-    return added;
+  // Only one pop-up is open at a time. The one underneath closes with its fields as they are, and opens again after.
+  function setupOver(under, slug, done) {
+    let added = "", saved = false;
+    stepAside(under);
+    window.FDETrainerDesk.setup({ slug, added: s => { added = s; }, saved: () => { saved = true; }, closed: () => { openLg(under); done(added, saved); } });
+  }
+  function setupFromList(slug) {
+    const msg = document.getElementById("c-msg");
+    msg.textContent = "";
+    setupOver(document.getElementById("lg-cohorts"), slug, (added, saved) => {
+      const at = slug || added;
+      (document.querySelector('[data-cohort-cfg="' + at + '"]') || document.getElementById("c-new")).focus();
+      msg.textContent = saved ? cohortName(at) + " saved." : added ? cohortName(at) + " was added. Its dates aren’t confirmed; check them with Configure." : "";
+    });
   }
 
   // Deleting a cohort touches everyone in it, so it goes through the owner's
-  // typed-phrase + ten-second hold flow in Owner tools.
+  // typed-phrase + ten-second hold flow in Admin.
   function deleteCohort(slug) {
+    stepAside(document.getElementById("lg-cohorts"));
+    showTab("admin");
     document.getElementById("bk-action").value = "cohort.delete";
     document.getElementById("bk-cohort").value = slug;
     resetBulk();
@@ -741,36 +731,28 @@
   }
 
   // ---- logins pop-ups (roster-cleanup draft 4): each button opens its card as a native dialog ----
+  function openLg(d) { if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", ""); }
+  function closeLg(d) { if (d.close) d.close(); else d.removeAttribute("open"); }
+  // Closes a pop-up for the next step, so focus doesn't go back to the button that opened it.
+  function stepAside(d) { d._aside = true; closeLg(d); }
   function bindLoginDialogs() {
     document.querySelectorAll("[data-lg-open]").forEach(b => b.addEventListener("click", () => {
       const d = document.getElementById(b.getAttribute("data-lg-open"));
       if (!d) return;
       d._opener = b;
-      if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+      if (d.id === "lg-cohorts") document.getElementById("c-msg").textContent = "";
+      openLg(d);
     }));
     document.querySelectorAll(".lg-dlg").forEach(d => {
-      d.querySelectorAll("[data-lg-close]").forEach(c => c.addEventListener("click", () => { if (d.close) d.close(); else d.removeAttribute("open"); }));
-      d.addEventListener("close", () => { if (d._opener && d._opener.focus) d._opener.focus(); });
+      d.querySelectorAll("[data-lg-close]").forEach(c => c.addEventListener("click", () => closeLg(d)));
+      d.addEventListener("close", () => { if (d._aside) { d._aside = false; return; } if (d._opener && d._opener.focus) d._opener.focus(); });
     });
-    // Owner-only "+" beside a cohort select: shows a number field; adding selects the new cohort there.
+    // Owner-only "+" beside a cohort select: the new cohort comes back picked there.
     document.querySelectorAll("[data-newco]").forEach(b => b.addEventListener("click", () => {
-      const box = document.getElementById(b.getAttribute("data-newco") + "-newco");
-      box.hidden = !box.hidden;
-      b.setAttribute("aria-expanded", String(!box.hidden));
-      if (!box.hidden) box.querySelector("input").focus();
+      const sel = document.getElementById(b.getAttribute("data-newco") + "-cohort");
+      setupOver(b.closest("dialog"), null, added => { if (added) sel.value = added; (added ? sel : b).focus(); });
     }));
-    document.querySelectorAll("[data-newco-go]").forEach(b => b.addEventListener("click", async () => {
-      const k = b.getAttribute("data-newco-go");
-      const input = document.getElementById(k + "-newco-num");
-      const sel = document.getElementById(k === "f" ? "f-cohort" : "ei-cohort");
-      const err = document.getElementById(k === "f" ? "f-err" : "ei-err");
-      const slug = await addCohort(input.value, err);
-      if (!slug) return;
-      sel.value = slug;
-      input.value = "";
-      document.getElementById(k + "-newco").hidden = true;
-      document.querySelector('[data-newco="' + k + '"]').setAttribute("aria-expanded", "false");
-    }));
+    document.getElementById("c-new").addEventListener("click", () => setupFromList(null));
   }
 
   async function addLogin() {

@@ -1,7 +1,7 @@
 /* Trainer desk: the "Where everyone is" board and the "need you" list for one cohort, plus the
-   learner detail and holidays dialogs. It reads only what the trainer page
-   already loads (/trainer/overview + /trainer/cohorts) and writes only the
-   cohort schedule (/trainer/cohort/schedule). Everything that has no service
+   learner detail dialog. It reads only what the trainer page
+   already loads (/trainer/overview + /trainer/cohorts) and writes only a
+   cohort and its schedule (openSetup). Everything that has no service
    yet (nudges, one-on-one asks, client work, code review) says so plainly
    instead of showing made-up data. */
 (function (root) {
@@ -181,11 +181,11 @@
     if (wk < cur) return { s: "missing", w: "Not in" };
     return null; // this week's isn't due until Friday
   }
-  function prDay(slug) {
-    var mon = parse(S.today);
-    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
-    return root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(cohortWord(slug) + " " + slug, mon).prDay : "Friday";
-  }
+  function mondayOf(s) { var mon = parse(s); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7); return mon; }
+  function weekRule(name, mon) { return root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(name, mon) : { pr: 4, prDay: "Friday" }; }
+  function prDay(slug) { return weekRule(cohortWord(slug) + " " + slug, mondayOf(S.today)).prDay; }
+  // The pull request day of the calendar week that s is in.
+  function dueOn(name, s) { var mon = mondayOf(s); mon.setDate(mon.getDate() + weekRule(name, mon).pr); return iso(mon); }
   function workCell(l, cur) {
     var FP = root.FDETrainerFinalPR, due = prDay(l.cohort), got = FP ? finalOf(l, FP.cellWeek(l, cur), cur) : null;
     if (got) return { html: FP.cellHTML(l, cur, due), state: got.state };
@@ -597,7 +597,7 @@
   function bind() {
     var sel = all("#dk-cohort")[0];
     if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
-    all("#dk-sched, #dk-sched2").forEach(function (b) { b.addEventListener("click", function () { openSchedule(b); }); });
+    all("#dk-sched, #dk-sched2").forEach(function (b) { b.addEventListener("click", function () { openSetup({ slug: S.cohort, from: b }); }); });
     all("[data-go]").forEach(function (b) { b.addEventListener("click", function () { goWeek(b); }); });
     all("[data-again]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.again) S.bridge.again(); }); });
     S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
@@ -620,13 +620,14 @@
   /* ---- dialogs ---- */
   function dialog(id, label) {
     var d = document.getElementById(id);
-    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { var t = returnTo(S.lastFocus, S.el, S.lastId); if (!t || (t.closest && t.closest("[hidden]"))) t = rosterSpot(); if (t && t.focus) t.focus(); }); }
+    if (!d) { d = document.createElement("dialog"); d.id = id; d.className = "dk-dlg"; d.setAttribute("aria-labelledby", label); document.body.appendChild(d); d.addEventListener("close", function () { if (d._closed) { var after = d._closed; d._closed = null; after(); return; } var t = returnTo(S.lastFocus, S.el, S.lastId); if (!t || (t.closest && t.closest("[hidden]"))) t = rosterSpot(); if (t && t.focus) t.focus(); }); }
     return d;
   }
   /* Where focus goes when a dialog closes: the button that opened it, or, when the desk
      redrew while the dialog was open, that learner's new button in the same place (list, board or table). */
   function returnTo(last, deskEl, id) {
     if (last && last.isConnected !== false) return last;
+    if (deskEl && last && last.id) return deskEl.ownerDocument.getElementById(last.id);
     if (!deskEl || !/^[0-9a-f]{32}$/.test(String(id || ""))) return null;
     var its = '[data-open="' + id + '"]', table = last && last.closest && last.closest("tr") && deskEl.ownerDocument.getElementById("ov-body");
     var place = last && last.closest ? [".dk-nd ", ".dk-boards "].find(function (p) { return last.closest(p.trim()); }) : "";
@@ -1324,53 +1325,30 @@
     return body;
   }
 
-  function upcoming(n) {
-    var dt = parse(S.today), out = [];
-    while (out.length < n) { dt.setDate(dt.getDate() + 1); var w = dt.getDay(); if (w && w !== 6) out.push(iso(dt)); }
-    return out;
+  /* ---- cohort setup (trainer-cohort.js draws it) ---- */
+  function aboutCohort(c) {
+    var n = S.bridge.people ? S.bridge.people(c.slug) : null;
+    return (c.label || c.slug) + (n == null ? "" : ", " + plural(n, "learner", "learners"));
   }
-  function openSchedule(from) {
-    var c = cohortRec(); if (!c) return;
-    S.lastFocus = from || document.activeElement; S.lastId = null;
-    var d = dialog("dk-sched-dlg", "dk-s-h"), all = (c.holidays || []).slice(), start = c.start || "", zoom = c.zoom || "";
-    var past = all.filter(function (s) { return s <= S.today; }), pick = all.filter(function (s) { return s > S.today; }), days = upcoming(20);
-    function lastDay(h) { return start && ISO.test(start) ? schedule(start, h)[DAYS - 1] : ""; }
-    function draw(focusDay) {
-      var before = lastDay(all), after = lastDay(past.concat(pick));
-      d.innerHTML = '<form class="dk-dlg-in" id="dk-s-form" novalidate><h2 id="dk-s-h">' + esc(c.label || c.slug) + ' dates, holidays and Zoom</h2>' +
-        '<div class="tr-field"><label for="dk-start">First class day</label><input id="dk-start" type="date" value="' + esc(start) + '"></div>' +
-        '<div class="tr-field"><label for="dk-zoom">Class Zoom link</label><input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" aria-describedby="dk-zoom-h" value="' + esc(zoom) + '"></div>' +
-        '<p class="dk-muted" id="dk-zoom-h">Signed-in learners in this cohort get a Join class button on the curriculum. Leave it empty to hide the button.</p>' +
-        '<p class="dk-muted">Tap a day to mark it as a holiday. Lessons after it move one workday later.</p>' +
-        '<div class="dk-hd">' + days.map(function (s) { return '<button type="button" class="dk-hd-d" data-d="' + s + '" aria-pressed="' + (pick.indexOf(s) > -1) + '"><span>' + parse(s).toLocaleDateString("en-US", { weekday: "short" }) + "</span><b>" + parse(s).toLocaleDateString("en-US", { month: "short", day: "numeric" }) + "</b></button>"; }).join("") + "</div>" +
-        '<p class="dk-muted">Already passed: ' + (past.length ? past.map(function (s) { return esc(fmt(s)); }).join(", ") : "none") + "</p>" +
-        '<p class="dk-eff" aria-live="polite">' + (!after ? "" : before === after ? "The last day stays " + esc(fmt(after)) + "." : before ? "The last day moves from " + esc(fmt(before)) + " to " + esc(fmt(after)) + "." : "The last day will be " + esc(fmt(after)) + ".") + "</p>" +
-        '<p class="tr-err" id="dk-s-err" role="status" aria-live="polite"></p>' +
-        '<div class="dk-acts"><button type="button" class="btn secondary" data-x>Cancel</button><button type="submit" class="btn">Save</button></div></form>';
-      d.querySelector("#dk-start").addEventListener("change", function (e) { start = e.target.value; draw(); d.querySelector("#dk-start").focus(); });
-      d.querySelector("#dk-zoom").addEventListener("input", function (e) { zoom = e.target.value; });
-      d.querySelectorAll("[data-d]").forEach(function (b) {
-        b.addEventListener("click", function () { var s = b.getAttribute("data-d"), i = pick.indexOf(s); if (i > -1) pick.splice(i, 1); else pick.push(s); draw(s); });
-      });
-      d.querySelector("[data-x]").addEventListener("click", function () { hide(d); });
-      d.querySelector("#dk-s-form").addEventListener("submit", save);
-      if (focusDay) { var f = d.querySelector('[data-d="' + focusDay + '"]'); if (f) f.focus(); }
-    }
-    async function save(e) {
-      e.preventDefault();
-      var err = d.querySelector("#dk-s-err"), btn = d.querySelector('button[type="submit"]');
-      if (start && !ISO.test(start)) { err.textContent = "Pick a valid first class day."; return; }
-      if (zoom.trim() && !zoomOk(zoom.trim())) { err.textContent = "Paste the class link from Zoom. It starts with https:// and is on zoom.us."; return; }
-      var body = scheduleBody(c, start, past.concat(pick).sort(), zoom);
-      btn.disabled = true; err.textContent = "Saving…";
-      var res = await S.bridge.api("/trainer/cohort/schedule", { method: "POST", body: JSON.stringify(body) });
-      if (!res.ok) { err.textContent = res.status === 0 ? UNSURE : res.status === 403 ? "You can only change cohorts you train." : res.data && res.data.error === "bad_zoom" ? "That Zoom link wasn't accepted. Nothing changed." : "Could not save the dates. Nothing changed."; btn.disabled = false; return; }
-      if (res.data && res.data.cohort) c = Object.assign(c, res.data.cohort); else { c.start = body.start || c.start; c.holidays = body.holidays; }
-      hide(d); render();
-      if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
-    }
-    draw(); show(d);
-    var fi = d.querySelector("#dk-start"); if (fi) fi.focus();
+  // A new cohort isn't read back: the list can lag, and would drop it from the desk again.
+  function cohortSaved(slug, body, got, isNew) {
+    var c = S.cohorts.find(function (x) { return x.slug === slug; });
+    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; }
+    render();
+    say(cohortWord(slug) + " saved.");
+    if (isNew) { if (S.bridge.redrawCohorts) S.bridge.redrawCohorts(); } else if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
+  }
+  /* o.slug: the cohort, or none for a new one. o.closed runs instead of the usual focus return. */
+  function openSetup(o) {
+    var c = o.slug ? S.cohorts.find(function (x) { return x.slug === o.slug; }) : null;
+    if (o.slug && !c) return;
+    S.lastFocus = o.from || document.activeElement; S.lastId = null;
+    root.FDETrainerCohort.open({
+      api: S.bridge.api, today: S.today, ISO: ISO, iso: iso, parse: parse, fmt: fmt, esc: esc, schedule: schedule, dayName: dayName, dueOn: dueOn,
+      zoomOk: zoomOk, body: scheduleBody, UNSURE: UNSURE, about: aboutCohort, cohorts: function () { return S.cohorts; },
+      recheck: function () { return S.bridge.reloadCohorts(); }, added: function (rec) { S.bridge.cohortAdded(rec); }, saved: function (slug, body, got, isNew) { cohortSaved(slug, body, got, isNew); if (o.saved) o.saved(); },
+      dialog: dialog, hide: hide, show: function (d) { d._closed = o.closed || null; show(d); }
+    }, { c: c, added: o.added });
   }
 
   root.FDETrainerDesk = {
@@ -1394,6 +1372,7 @@
     classDay: function () { var sch = S.cohort && S.cohort !== ALL ? sched() : null; return sch ? todayDay(sch) : 0; },
     openLearner: openLearner,
     openErase: openErase,
+    setup: openSetup,
     rosterInfo: rosterInfo,
     _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
   };
