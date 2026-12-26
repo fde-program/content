@@ -90,6 +90,7 @@
 
   // ---- cohort state (shared across the reports + logins panels) ----
   let COHORTS = [];      // [{slug,label,createdAt}] — registered cohorts
+  let ADDED = [];        // cohorts added on this page, kept until the list has them and their dates
   // Roster filter section (roster-cleanup draft 4): pace, last active, AI interview, client work, show hidden.
   let OV_FILTER = { pace: "all", act: "any", iv: "any", work: "any", hid: false };
   let LG_FILTER = { role: "all", act: "any", hid: false };
@@ -368,11 +369,9 @@
         loadOverview();
       },
       reloadCohorts: loadCohorts,
-      redrawCohorts: syncCohortUI,
       people: peopleIn,
-      // The new record is kept as it came back: the list may not show it yet.
       cohortAdded: function (rec) {
-        if (!COHORTS.some(c => c.slug === rec.slug)) COHORTS.push(rec);
+        if (!COHORTS.some(c => c.slug === rec.slug)) { COHORTS.push(rec); ADDED.push(rec); }
         syncCohortUI(); loadList(); loadOverview();
       },
       reloadLearners: loadOverview,
@@ -412,7 +411,11 @@
     try {
       const r = await fetch(RUN + "/trainer/cohorts", { headers: authHeaders() });
       const data = await r.json();
-      if (r.ok && data && data.ok && Array.isArray(data.cohorts)) { COHORTS = data.cohorts; ok = true; }
+      if (r.ok && data && data.ok && Array.isArray(data.cohorts)) {
+        ADDED = ADDED.filter(a => !data.cohorts.some(c => c.slug === a.slug && (c.start || !a.start)));
+        COHORTS = data.cohorts.filter(c => !ADDED.some(a => a.slug === c.slug)).concat(ADDED);
+        ok = true;
+      }
     } catch (e) { /* keep whatever we had — don't clobber optimistic state on a blip */ }
     NO_COHORTS = !ok && !COHORTS.length;
     syncCohortUI();
@@ -436,7 +439,6 @@
     if (OV_LEARNERS.length) renderOverview(); // pace and ticks follow the cohort's dates
   }
 
-  // Edit cohorts: each cohort with its learners, first class day and whether its Zoom link is set, then the test logins.
   function shortDate(iso) {
     const p = String(iso || "").split("-");
     return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "";
@@ -471,17 +473,18 @@
 
   // Only one pop-up is open at a time. The one underneath closes with its fields as they are, and opens again after.
   function setupOver(under, slug, done) {
-    let added = "", saved = false;
+    let added = "", saved = "";
     stepAside(under);
-    window.FDETrainerDesk.setup({ slug, added: s => { added = s; }, saved: () => { saved = true; }, closed: () => { openLg(under); done(added, saved); } });
+    window.FDETrainerDesk.setup({ slug, added: s => { added = s; }, saved: name => { saved = name; }, closed: unsure => { openLg(under); done(added, saved, slug ? "" : unsure); } });
   }
   function setupFromList(slug) {
     const msg = document.getElementById("c-msg");
     msg.textContent = "";
-    setupOver(document.getElementById("lg-cohorts"), slug, (added, saved) => {
+    setupOver(document.getElementById("lg-cohorts"), slug, (added, saved, unsure) => {
       const at = slug || added;
       (document.querySelector('[data-cohort-cfg="' + at + '"]') || document.getElementById("c-new")).focus();
-      msg.textContent = saved ? cohortName(at) + " saved." : added ? cohortName(at) + " was added. Its dates aren’t confirmed; check them with Configure." : "";
+      const did = saved ? saved + " saved." : added ? cohortName(added) + " was added. Its dates aren’t confirmed; check them with Configure." : "";
+      msg.textContent = [did, unsure].filter(Boolean).join(" ");
     });
   }
 
@@ -749,8 +752,12 @@
     });
     // Owner-only "+" beside a cohort select: the new cohort comes back picked there.
     document.querySelectorAll("[data-newco]").forEach(b => b.addEventListener("click", () => {
-      const sel = document.getElementById(b.getAttribute("data-newco") + "-cohort");
-      setupOver(b.closest("dialog"), null, added => { if (added) sel.value = added; (added ? sel : b).focus(); });
+      const k = b.getAttribute("data-newco"), sel = document.getElementById(k + "-cohort");
+      setupOver(b.closest("dialog"), null, (added, saved, unsure) => {
+        if (added) sel.value = added;
+        (added ? sel : b).focus();
+        document.getElementById(k + "-err").textContent = unsure;
+      });
     }));
     document.getElementById("c-new").addEventListener("click", () => setupFromList(null));
   }
@@ -1015,7 +1022,7 @@
       if (r.ok && data && data.ok) {
         resetBulk();
         if (b.action === "cohort.delete") {
-          COHORTS = COHORTS.filter(c => c.slug !== b.cohort); syncCohortUI();
+          [COHORTS, ADDED] = [COHORTS, ADDED].map(list => list.filter(c => c.slug !== b.cohort)); syncCohortUI();
           err.textContent = "Cohort " + b.cohort + " deleted. Its learners now count as UAT; nothing of theirs was removed.";
         } else {
           const done = (data.results || []).filter(x => !x.skipped).length;

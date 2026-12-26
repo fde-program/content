@@ -16,7 +16,7 @@
 .ce-msg:empty { margin: 0; }
 
 /* ---------- Configure cohort and New cohort ---------- */
-.dk-setup { width: min(1180px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 36px); scroll-padding-block: 80px; }
+.dk-setup { width: min(1180px, calc(100vw - 48px)); max-width: none; max-height: calc(100dvh - 36px); scroll-padding-block: 120px; }
 .dk-cf { padding: 12px 24px 0; }
 :where(.dk-cf) p { margin: 0; }
 .dk-cf-top { display: flex; align-items: center; gap: 4px 12px; padding-bottom: 8px; }

@@ -3,7 +3,7 @@
 (function (root) {
   "use strict";
 
-  /* What a class day can be. The service keeps days off and nothing else. */
+  /* What a class day can be. */
   var KINDS = [{ k: "", w: "Class day", i: "ok" }, { k: "off", w: "No class", i: "x" }];
   var P = {
     ok: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
@@ -17,14 +17,25 @@
   var MONTHS = "January February March April May June July August September October November December".split(" ");
   var WEEKDAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split(" ");
   var ADD = "/trainer/cohort/add", SAVE = "/trainer/cohort/schedule";
+  /* What was sent and never confirmed, until the page closes: new cohorts by number (as typed), and dates by cohort. */
+  var adds = new Map(), saves = new Map();
 
   function and(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
-  function same(a, b) { var f = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }; return !!f(a) && f(a) === f(b); }
+  function plain(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function same(a, b) { return !!plain(a) && plain(a) === plain(b); }
+  function numberOf(s) { return plain(s).replace(/^(cohort(?=.)|c(?=\d))/, ""); }
   function called(c) { var w = typeof c === "string" ? c.trim() : c.label || c.slug; return /^cohort\b/i.test(w) ? w : "Cohort " + w; }
   function named(cohorts, text) { return cohorts.find(function (c) { return same(c.slug, text) || same(c.label, text) || same(c.label, "cohort" + text); }) || null; }
+  /* Only a 4xx answer proves that nothing was saved. */
+  function refused(res) { return res.status >= 400 && res.status < 500; }
+  /* Says which new cohorts were never confirmed and still aren't in the list, or "". */
+  function unconfirmed(cohorts) {
+    var list = Array.from(adds.values()).filter(function (n) { return !named(cohorts, n); }).map(called);
+    return list.length ? "Adding " + and(list) + " couldn’t be confirmed. To check, enter " + (list.length === 1 ? "it" : "each") + " again as a new cohort: the list is read before anything is sent." : "";
+  }
 
-  function skeleton(kit, rec) {
+  function skeleton(kit, rec, start, zoom) {
     var esc = kit.esc, st = function (k) { return '<span class="dk-cf-st" data-st="' + k + '"></span>'; };
     var entry = function (k, name, id, field, help) {
       return '<div class="dk-cf-e" data-e="' + k + '"><div class="dk-cf-l">' + (field ? '<label for="' + id + '">' + name + "</label>" : "<span>" + name + "</span>") + st(k) + "</div>" +
@@ -36,8 +47,8 @@
       '<div class="dk-cf-top"><h2 id="dk-s-h" tabindex="-1">Configure cohort</h2><p id="dk-s-sub"></p>' +
         '<button type="button" class="icon-btn" data-x aria-label="Close">' + ic("x") + "</button></div>" +
       '<div class="dk-cf-b"><div class="dk-cf-en">' + number +
-        entry("start", "First class day", "dk-start", '<input id="dk-start" type="date" value="' + esc(rec && rec.start) + '" aria-describedby="dk-start-h">', "") +
-        entry("zoom", "Class Zoom link", "dk-zoom", '<input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" value="' + esc(rec && rec.zoom) + '" aria-describedby="dk-zoom-h">', "Adds a Join class button. Empty hides it.") +
+        entry("start", "First class day", "dk-start", '<input id="dk-start" type="date" value="' + esc(start) + '" aria-describedby="dk-start-h">', "") +
+        entry("zoom", "Class Zoom link", "dk-zoom", '<input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" value="' + esc(zoom) + '" aria-describedby="dk-zoom-h">', "Adds a Join class button. Empty hides it.") +
       "</div>" +
       '<section class="dk-cf-off" data-e="dates" aria-labelledby="dk-off-h"><div class="dk-cf-oh"><div><h3 id="dk-off-h" tabindex="-1">Days off</h3>' +
         '<p class="dk-cf-h" id="dk-off-help">Holidays and other weekdays with no class.</p><p class="dk-cf-x" id="dk-off-x" role="status" aria-live="polite" aria-atomic="true"></p></div>' +
@@ -64,15 +75,17 @@
     var rec = o.c || null, fresh = !rec, today = kit.today;
     var num = "", start = (rec && rec.start) || "", zoom = (rec && rec.zoom) || "", off = rec && Array.isArray(rec.holidays) ? rec.holidays.slice() : [], none = false;
     var cal = null, picked = [], over = true, focus = "", anchor = "", view = "", several = false, from = "", dragged = false;
-    var tried = false, busy = false, unsure = "", asked = false;
+    var tried = false, busy = false, asked = "", back = null, held = [];
+    var typedDays = ""; // days picked by typing with no kind yet: "new", then "told" once Save has stopped for them
+    var was = plan(), last = rec && saves.get(rec.slug);
+    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); }
 
     var d = kit.dialog("dk-sched-dlg", "dk-s-h dk-s-sub");
     d.classList.add("dk-setup");
-    d.innerHTML = skeleton(kit, rec);
+    d.innerHTML = skeleton(kit, rec, start, zoom);
     var form = d.querySelector("#dk-s-form"), $ = function (q) { return form.querySelector(q); };
-    var was = plan(), first = now();
+    var first = now();
 
-    /* ---- dates: local days as YYYY-MM-DD, never clock times ---- */
     function real(s) { return kit.ISO.test(s) && kit.iso(kit.parse(s)) === s; } // a year still being typed reads as 0002
     function add(s, n) { var x = kit.parse(s); x.setDate(x.getDate() + n); return kit.iso(x); }
     function nth(s) { return (kit.parse(s).getDay() + 6) % 7; }
@@ -86,7 +99,8 @@
       sch.forEach(function (s, i) { no[s] = i + 1; });
       return { sch: sch, no: no, from: a, first: sch[0], last: sch[sch.length - 1] };
     }
-    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none]); }
+    function typing() { return $("#dk-type").value.trim(); }
+    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays]); }
     function inside(s) { return !!cal && !weekend(s) && s >= cal.from && s <= cal.last; }
     function can(s) { return inside(s) && s > today; }
     function kindOf(s) { return off.indexOf(s) > -1 ? "off" : ""; }
@@ -98,16 +112,15 @@
     function isDue(s) { return due(s) === s && add(s, 6 - nth(s)) >= cal.first && add(s, -nth(s)) <= cal.last; }
     function dueWeeks(p) { var out = {}; p.sch.forEach(function (s) { var at = due(s); out[at] = Math.ceil(p.sch.filter(function (x) { return x <= at; }).length / 5); }); return JSON.stringify(out); }
 
-    /* ---- the entries and the line by Save ---- */
     function missing() {
       var out = [];
       if (!rec && (!num.trim() || taken())) out.push("num");
-      if (start ? !real(start) : fresh || (rec && rec.start)) out.push("start");
+      if (start ? !real(start) : fresh || rec.start || typing() || typedDays) out.push("start");
       if (zoom.trim() && !kit.zoomOk(zoom.trim())) out.push("zoom");
       if (fresh && !marked().length && !none) out.push("dates");
       return out;
     }
-    function taken() { return unsure ? null : named(kit.cohorts(), num); }
+    function taken() { return adds.has(numberOf(num)) ? null : named(kit.cohorts(), num); }
     var NAMES = { num: "cohort number", start: "first class day", zoom: "Zoom link", dates: "days off" };
     function trouble(k) {
       if (k === "num") return num.trim() ? called(num) + " is already here. Change it with Configure in Edit cohorts." : "Enter a cohort number.";
@@ -140,6 +153,7 @@
       var line = miss.length ? "Before you save: " + and(miss.map(function (k) { return NAMES[k]; })) + "." : effect();
       if ($("#dk-s-line").textContent !== line) $("#dk-s-line").textContent = line;
       $("#dk-s-line").toggleAttribute("data-miss", !!miss.length);
+      if (asked && asked !== now()) ask(false);
     }
     function effect() {
       if (!cal) return "The first class day is still missing. You can save the rest without it.";
@@ -151,14 +165,15 @@
     }
     function tell(words) { $("#dk-s-err").textContent = words; $("#dk-s-line").classList.toggle("vh", !!words); }
 
-    /* ---- the calendar ---- */
     function restart() {
       cal = plan();
       if (cal) {
         var s = cal.from > today ? cal.from : add(today, 1);
         while (s <= cal.last && !can(s)) s = add(s, 1);
-        focus = anchor = can(s) ? s : cal.last;
-        picked = [focus]; over = true; view = focus.slice(0, 7);
+        var kept = typedDays ? picked.filter(can) : [];
+        focus = anchor = kept[0] || (can(s) ? s : cal.last);
+        picked = kept.length ? kept : [focus]; over = !kept.length; view = focus.slice(0, 7);
+        if (over) typedDays = "";
       }
       drawDates();
     }
@@ -230,34 +245,46 @@
     function drawOutside() {
       var out = outside(), box = $("#dk-left"), old = out.filter(function (s) { return s <= today; }), later = out.filter(function (s) { return s > today; });
       box.hidden = !out.length;
-      if (!cal) { box.innerHTML = out.length ? "<p>" + plural(out.length, "day off is", "days off are") + " saved: " + out.map(short).join(", ") + ".</p>" : ""; return; }
+      if (!cal) { box.innerHTML = out.length ? "<p>" + plural(out.length, "day off is", "days off are") + " marked: " + out.map(short).join(", ") + ".</p>" : ""; return; }
       box.innerHTML = (later.length ? "<p><b>" + plural(later.length, "day off isn’t", "days off aren’t") + " on a class weekday between the first and last class day:</b> " + later.map(short).join(", ") + ". Saving keeps " + (later.length === 1 ? "it" : "them") + '.</p><button type="button" class="btn" data-clear>Remove ' + (later.length === 1 ? "it" : "them") + "</button>" : "") +
-        (old.length ? "<p>" + plural(old.length, "earlier day off", "earlier days off") + " outside the class days " + (old.length === 1 ? "stays" : "stay") + " saved: " + old.map(short).join(", ") + ".</p>" : "");
+        (old.length ? "<p>" + plural(old.length, "earlier day off", "earlier days off") + " outside the class days " + (old.length === 1 ? "stays" : "stay") + " marked: " + old.map(short).join(", ") + ".</p>" : "");
     }
     function go(s) {
       focus = s;
       if (s.slice(0, 7) !== view) { view = s.slice(0, 7); drawMonth(); } else paintPicked();
       $('[data-d="' + s + '"]').focus();
     }
+    function extend(s, more) {
+      var r = range(anchor, s);
+      picked = more && !over ? picked.concat(r.filter(function (x) { return picked.indexOf(x) < 0; })) : r;
+      over = false;
+      if (!more) typedDays = "";
+    }
     /* After a kind is set the picked days stay in view, and the next pick starts over. */
     function pick(s, how) {
       var more = how.more || several;
       typed("");
       if (more && !can(s)) typed("Only days after today can change.");
-      else if (how.shift && can(s)) { var r = range(anchor, s); picked = more && !over ? picked.concat(r.filter(function (x) { return picked.indexOf(x) < 0; })) : r; over = false; }
+      else if (how.shift && can(s)) extend(s, more);
       else if (more) { var kept = over ? [] : picked.filter(can), at = kept.indexOf(s); if (at > -1) kept.splice(at, 1); else kept.push(s); picked = kept; anchor = s; over = false; }
       else { picked = [s]; anchor = s; over = false; }
+      if (!more || !picked.length) typedDays = "";
       go(s); drawDay();
     }
     function setKind(k) {
       var days = picked.filter(can);
       off = off.filter(function (s) { return days.indexOf(s) < 0; });
       if (k === "off") off = off.concat(days);
-      if (off.length) none = $("#dk-none").checked = false;
-      over = true;
+      if (off.length && none) { $("#dk-none").checked = false; setNone(false); }
+      over = true; typedDays = ""; typed("");
       cal = plan();
       picked = picked.filter(inside);
       drawDates();
+    }
+    /* Days off left outside the class days go when "No days off" is ticked, and come back when it isn't. */
+    function setNone(on) {
+      none = on;
+      if (on) { held = off; off = []; } else { off = off.concat(held.filter(function (s) { return off.indexOf(s) < 0; })); held = []; }
     }
     function typed(words) { root.FDETrainerUI.setFieldError($("#dk-type"), $("#dk-type-x"), words, false); }
     /* "Jan 18" is the one inside the class days, whichever year that falls in. */
@@ -270,20 +297,30 @@
       }
       return null;
     }
-    function pickTyped() {
+    /* Returns true when every date in the box was picked. */
+    function pickTyped(saving) {
       var input = $("#dk-type"), good = [], bad = [];
       input.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (part) {
         var ends = part.split(/\s+to\s+|\s*[–-]\s*/i), a = dateOf(ends[0]), b = ends.length === 2 ? dateOf(ends[1], a ? Number(a.slice(5, 7)) - 1 : null) : a;
         var days = a && b && ends.length < 3 ? range(a, b) : [];
         if (days.length) good = good.concat(days.filter(function (s) { return good.indexOf(s) < 0; })); else bad.push(part);
       });
-      if (good.length) { picked = good; anchor = focus = good[0]; view = focus.slice(0, 7); over = false; drawMonth(); drawDay(); }
+      if (good.length) { picked = good; typedDays = "new"; anchor = focus = good[0]; view = focus.slice(0, 7); over = false; drawMonth(); drawDay(); }
       if (!bad.length && good.length) input.value = "";
-      typed(bad.length ? "Couldn’t use " + bad.join(", ") + ". Type weekdays after today, up to " + short(cal.last) + ", like Jan 18." : good.length ? "" : "Type a date first, like Jan 18.");
-      input.focus();
+      typed(bad.length ? "Couldn’t use " + bad.join(", ") + ". Type weekdays after today, up to " + short(cal.last) + ", like Jan 18." + (saving ? " Or clear the box." : "") : good.length ? "" : "Type a date first, like Jan 18.");
+      input.focus(); $("#dk-type-x").scrollIntoView({ block: "nearest" }); paint();
+      return !!good.length && !bad.length;
+    }
+    /* Typed dates would be lost by a save, so it stops for them. True when it stopped. */
+    function stopForTyped() {
+      if (!cal || (!typing() && typedDays !== "new")) return false;
+      if (typing() && !pickTyped(true)) return true;
+      typedDays = "told";
+      $("#dk-type-x").textContent = "Choose Class day or No class for " + runs(picked.slice().sort()) + ", then save.";
+      $('[data-t="off"]').focus(); $("#dk-type-x").scrollIntoView({ block: "nearest" });
+      return true;
     }
 
-    /* ---- saving ---- */
     function lock(on) {
       busy = on;
       $(".dk-cf-b").toggleAttribute("inert", on);
@@ -292,7 +329,7 @@
     function reason(res) { var e = res.data && res.data.error; return e || res.status ? " (" + (e || res.status) + ")" : ""; }
     /* The new cohort is on the desk from here on, so no later Save can add it again. */
     function gotIt(c, isListed) {
-      rec = c; unsure = "";
+      rec = c; saves.delete(rec.slug);
       $("[data-again]").hidden = true;
       $('[data-e="num"]').innerHTML = fixedNumber(kit.esc, rec);
       if (!isListed) kit.added(rec);
@@ -301,29 +338,34 @@
     function hasDates(c) { return !!(c.start || c.zoom || (Array.isArray(c.holidays) && c.holidays.length)); }
     /* Returns why it stopped, or "" once the cohort exists. */
     async function addIt(again) {
-      if (unsure && !again) {
+      var text = num.trim(), key = numberOf(text), sent = adds.get(key);
+      if (sent && !again) {
         if (!await kit.recheck()) return "The list of cohorts couldn’t be loaded, so nothing was sent. Try again in a moment.";
-        var there = named(kit.cohorts(), unsure);
-        if (there && hasDates(there)) return called(unsure) + " is already here with its own dates. Nothing was changed.";
+        var there = named(kit.cohorts(), text) || named(kit.cohorts(), sent);
+        if (there) { adds.delete(key); $("[data-again]").hidden = true; }
+        if (there && hasDates(there)) return called(text) + " is already here with its own dates. Nothing was changed.";
         if (there) { gotIt(there, true); return ""; }
         $("[data-again]").hidden = false;
-        return called(unsure) + " isn’t in the list yet, and a new one can take a minute to show. Press Save to check once more. Press “Add it again” only if you’re sure it’s missing.";
+        return called(text) + " isn’t in the list yet, and a new one can take a minute to show. Press Save to check once more. Press “Add it again” only if you’re sure it’s missing.";
       }
-      var text = num.trim(), res = await kit.api(ADD, { method: "POST", body: JSON.stringify({ cohort: text }) }), c = res.ok && res.data && res.data.cohort;
+      adds.set(key, text);
+      var res = await kit.api(ADD, { method: "POST", body: JSON.stringify({ cohort: text }) }), c = res.ok && res.data && res.data.cohort;
       if (c && c.slug) {
+        adds.delete(key);
         if (hasDates(c) || kit.cohorts().some(function (x) { return x.slug === c.slug; })) return called(c) + " was already here. Its dates weren’t changed. Change them with Configure in Edit cohorts.";
         gotIt(c, false);
         return "";
       }
-      if (res.ok || res.status === 0) {
-        unsure = text;
-        return "This couldn’t be confirmed, so " + called(text) + " may have been added. Its dates weren’t saved. Press Save to check before anything is sent again.";
-      }
-      return res.status === 403 ? "Trainer session required. Nothing changed." : "Could not add cohort" + reason(res) + ". Nothing changed.";
+      if (!refused(res)) return "This couldn’t be confirmed, so " + called(text) + " may have been added. Its dates weren’t saved. Press Save to check before anything is sent again.";
+      $("[data-again]").hidden = true;
+      if (!sent) adds.delete(key);
+      return (res.status === 403 ? "Trainer session required." : "Could not add cohort" + reason(res) + ".") + (sent ? " The first try still couldn’t be confirmed. Press Save to check." : " Nothing changed.");
     }
     async function save(again) {
       if (busy) return;
+      if (asked) ask(false);
       tell("");
+      if (stopForTyped()) return;
       var miss = missing();
       if (miss.length) {
         tried = true; paint();
@@ -334,34 +376,37 @@
       $('[type="submit"]').focus(); // a field that had focus is inert now
       var why = rec ? "" : await addIt(again);
       if (why) { lock(false); paint(); tell(why); return; }
-      var body = kit.body(rec, start, off.slice().sort(), zoom), res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) });
+      var before = saves.get(rec.slug), body = kit.body(rec, start, off.slice().sort(), zoom, !!before && before.sentZoom);
+      saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body });
+      var res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) }), unsure = !res.ok && !refused(res);
+      if (unsure) first = now(); // it opens again with these, so closing loses nothing
+      else if (!res.ok && before) saves.set(rec.slug, before);
+      else saves.delete(rec.slug);
       if (!res.ok) {
         var e = res.data && res.data.error;
         why = res.status === 403 ? "You can only change cohorts you train." : e === "bad_zoom" ? "That Zoom link wasn't accepted." : "";
-        if (fresh) why = called(rec) + " was added, but its dates " + (res.status === 0 ? "couldn’t be confirmed. Save sends only the dates again." : "were not saved" + (why ? ". " + why : reason(res) + ".") + " Save sends only the dates again.");
-        else why = res.status === 0 ? kit.UNSURE : why ? why + " Nothing changed." : "Could not save the dates. Nothing changed." + (e ? " The answer was " + e + "." : "");
+        if (fresh) why = called(rec) + " was added, but its dates " + (unsure ? "couldn’t be confirmed. Save sends only the dates again." : "were not saved" + (why ? ". " + why : reason(res) + ".") + " Save sends only the dates again.");
+        else why = unsure ? kit.UNSURE : why ? why + " Nothing changed." : "Could not save the dates. Nothing changed." + (e ? " The answer was " + e + "." : "");
         lock(false); paint(); tell(why);
         return;
       }
-      first = now();
-      kit.hide(d);
-      kit.saved(rec.slug, body, res.data && res.data.cohort, fresh);
+      if (form.isConnected) kit.hide(d); // the browser can close a pop-up mid-save, and the next one uses the same dialog
+      kit.saved(rec, body, res.data && res.data.cohort);
     }
 
-    /* ---- events ---- */
     form.addEventListener("submit", function (e) { e.preventDefault(); save(false); });
     form.addEventListener("input", function (e) {
       if (e.target.id === "dk-num") {
         num = e.target.value;
-        if (unsure && !same(unsure, num)) { unsure = ""; $("[data-again]").hidden = true; }
+        $("[data-again]").hidden = true;
         if (cal) drawMonth();
       }
       else if (e.target.id === "dk-zoom") zoom = e.target.value;
-      else return;
+      else if (e.target.id !== "dk-type") return;
       tell(""); paint();
     });
     form.addEventListener("change", function (e) {
-      if (e.target.id === "dk-none") { none = !!e.target.checked; tell(""); paint(); }
+      if (e.target.id === "dk-none") { setNone(!!e.target.checked); cal = plan(); tell(""); drawDates(); }
       if (e.target.id !== "dk-start") return;
       start = e.target.value; tell("");
       // The date box reports each digit of the year, so an unfinished date only closes the calendar once focus leaves.
@@ -377,8 +422,8 @@
       else if (hit("[data-pick]")) pickTyped();
       else if (hit("[data-clear]")) { off = off.filter(function (s) { return !real(s) || inside(s) || s <= today; }); tell(""); drawDates(); $("#dk-off-h").focus(); }
       else if (hit("[data-again]")) save(true);
-      else if (hit("[data-keep]")) ask(false);
-      else if (hit("[data-x]") || hit("[data-drop]")) kit.hide(d);
+      else if (hit("[data-keep]")) { ask(false); (form.contains(back) ? back : $("#dk-s-h")).focus(); }
+      else if (hit("[data-x], [data-drop]") && !(e.detail > 1) && mayClose()) kit.hide(d);
     });
     form.addEventListener("pointerdown", function (e) {
       var b = e.target.closest("[data-d]");
@@ -390,7 +435,7 @@
       if (!s || !from || !(e.buttons & 1) || (s === from && !dragged)) return;
       var r = range(from, s);
       if (!r.length) return;
-      dragged = true; over = false; picked = r; anchor = from; focus = s;
+      dragged = true; over = false; typedDays = ""; picked = r; anchor = from; focus = s;
       typed(""); paintPicked(); drawDay();
     });
     form.addEventListener("keydown", function (e) {
@@ -414,22 +459,29 @@
       }
       e.preventDefault();
       to = to < cal.from ? cal.from : to > cal.last ? cal.last : to;
-      if (e.shiftKey && can(to)) { picked = range(anchor, to); over = false; typed(""); go(to); drawDay(); } else { anchor = to; go(to); }
+      if (e.shiftKey && can(to)) { extend(to, several); typed(""); go(to); drawDay(); } else { anchor = to; go(to); }
     });
     function ask(on) {
-      asked = on;
+      asked = on ? now() : "";
       $(".dk-cf-ask").hidden = !on;
       $(".dk-cf-f > .dk-cf-acts").hidden = on;
-      $(on ? "[data-keep]" : '[type="submit"]').focus();
     }
-    // Escape closes, but asks first when something here was changed.
-    d._cancel = function (e) { if (busy) e.preventDefault(); else if (!asked && now() !== first) { e.preventDefault(); ask(true); } };
+    /* Asks once when something here was changed; a second try closes. */
+    function mayClose() {
+      if (busy) return false;
+      if (asked || now() === first) return true;
+      back = document.activeElement;
+      ask(true); $("[data-keep]").focus();
+      return false;
+    }
+    d._cancel = function (e) { if (!mayClose()) e.preventDefault(); };
     if (!d._bound) { d._bound = true; d.addEventListener("cancel", function (e) { if (e.target === d) d._cancel(e); }); }
 
     restart();
     kit.show(d);
+    if (last) tell("The last save couldn’t be confirmed. What was sent is filled in here, and Save sends it again.");
     $(fresh ? "#dk-num" : "#dk-s-h").focus();
   }
 
-  root.FDETrainerCohort = { open: open };
+  root.FDETrainerCohort = { open: open, unconfirmed: unconfirmed };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -62,6 +62,10 @@ async function open({ cohorts = [A, B], owner = true, over = {}, counts = { "C-A
   page.at = (q, why) => assert.ok(page.doc.activeElement === page.$(q), why || "focus is on " + q);
   page.states = () => page.$$("#dk-sched-dlg [data-st]").map(words);
   page.up = () => page.$$("dialog").filter((d) => d.open).map((d) => d.id);
+  page.x = () => page.click('#dk-sched-dlg [aria-label="Close"]');
+  // Closes, answering the question if it is asked.
+  page.leave = async () => { await page.x(); if (page.up().includes("dk-sched-dlg")) await page.click("[data-drop]"); };
+  page.box = (q) => page.$(q).getAttribute("value"); // what a box holds as the pop-up opens
   page.list = async () => { await page.click("#tab-logins"); await page.click('[data-lg-open="lg-cohorts"]'); };
   page.fresh = async () => { await page.list(); await page.click("#c-new"); };
   page.filled = async (num = "1234") => { await page.fresh(); await page.fill("#dk-num", num); await page.fill("#dk-start", "2027-01-04"); await page.tick("#dk-none"); };
@@ -110,7 +114,7 @@ test("AC-SETUP-ENTRIES: with no days off an existing cohort is complete; with no
   assert.equal(page.states()[1], "Needs an entry");
   assert.ok(page.shown(page.$(".dk-cf-first")) && !page.shown(page.$(".dk-cf-cols")));
   assert.match(page.say(".dk-cf-first"), /^Pick the first class day first\./);
-  assert.match(page.say("#dk-left"), /1 day off is saved: Jan 1/);
+  assert.match(page.say("#dk-left"), /1 day off is marked: Jan 1/);
   assert.match(page.say("#dk-s-line"), /first class day is still missing/);
   await page.fill("#dk-start", "2026-12-28");
   assert.ok(!page.shown(page.$(".dk-cf-first")) && page.shown(page.$(".dk-cf-cols")), "the calendar opens once the day is in");
@@ -252,6 +256,8 @@ test("AC-SETUP-CALENDAR: typed dates and ranges are picked in the right year, an
   assert.match(page.say("#dk-type-x"), /^Couldn’t use Jan 32, Dec 9, Jan 23, hello\. Type weekdays after today, up to Feb 2\d, like Jan 18\.$/);
   assert.equal(page.$("#dk-type").value, "Jan 19, Jan 32, Dec 9, Jan 23, hello", "what was typed stays to be fixed");
   assert.deepEqual(page.sent(), [], "Enter in the dates box doesn't save");
+  await page.fill("#dk-type", "");
+  await page.press("2027-01-20");
   await page.save();
   assert.deepEqual(page.sent()[0][1].holidays, ["2026-12-25", "2026-12-31", "2027-01-01", "2027-01-18", "2027-02-02", "2027-02-03", "2027-02-04", "2027-02-09", "2027-02-10"]);
 });
@@ -260,7 +266,7 @@ test("AC-SETUP-CALENDAR: days off outside the class days are named, kept, and re
   const saved = ["2026-11-26", "2026-12-25", "2026-12-26", "2027-05-31"];
   const kept = await config(only({ holidays: saved }));
   assert.match(kept.say("#dk-left"), /2 days off aren’t on a class weekday.*: Dec 26, May 31\. Saving keeps them/);
-  assert.match(kept.say("#dk-left"), /1 earlier day off outside the class days stays saved: Nov 26/);
+  assert.match(kept.say("#dk-left"), /1 earlier day off outside the class days stays marked: Nov 26/);
   assert.equal(kept.states()[3], "1 marked");
   await kept.save();
   assert.deepEqual(kept.sent()[0][1].holidays, saved);
@@ -374,7 +380,7 @@ test("AC-SETUP-SAVE: each refusal says nothing changed and why, and keeps what w
   for (const [over, says] of [
     [refuse(403, "forbidden"), /^You can only change cohorts you train\. Nothing changed\.$/],
     [refuse(400, "bad_zoom"), /^That Zoom link wasn't accepted\. Nothing changed\.$/],
-    [refuse(500, "stub_error"), /^Could not save the dates\. Nothing changed\. The answer was stub_error\.$/],
+    [refuse(409, "stub_error"), /^Could not save the dates\. Nothing changed\. The answer was stub_error\.$/],
   ]) {
     const page = await config({ over: { [SCHEDULE]: over } });
     await page.fill("#dk-zoom", "https://example.zoom.us/j/2");
@@ -445,10 +451,7 @@ test("AC-SETUP-SAVE: Escape asks once when something changed, and just closes wh
   assert.deepEqual(page.up(), [], "a second Escape closes");
   await page.click("#dk-sched");
   assert.equal(page.states()[3], "2 marked", "what wasn't saved is gone");
-  await page.press("2026-12-30");
-  await page.kind("off");
-  await page.click("#dk-sched-dlg [data-x]");
-  assert.deepEqual([page.up(), page.sent()], [[], []], "Cancel and Close just close");
+  assert.deepEqual(page.sent(), []);
 });
 
 /* ---- AC-SETUP-NEW ---- */
@@ -494,7 +497,7 @@ test("AC-SETUP-NEW: Save adds the cohort, then sends its dates; the tick is neve
 });
 
 test("AC-SETUP-NEW: added but not dated says so, keeps the words, and the next Save sends only the dates", async () => {
-  for (const [over, says] of [[refuse(500, "stub_error"), /^Cohort 1234 was added, but its dates were not saved \(stub_error\)\. Save sends only the dates again\.$/], [refuse(400, "bad_zoom"), /not saved\. That Zoom link wasn't accepted\. Save sends only/], [drop, /was added, but its dates couldn’t be confirmed/]]) {
+  for (const [over, says] of [[refuse(409, "stub_error"), /^Cohort 1234 was added, but its dates were not saved \(stub_error\)\. Save sends only the dates again\.$/], [refuse(400, "bad_zoom"), /not saved\. That Zoom link wasn't accepted\. Save sends only/], [drop, /was added, but its dates couldn’t be confirmed/], [refuse(500, "stub_error"), /was added, but its dates couldn’t be confirmed/]]) {
     const page = await open({ over: { [SCHEDULE]: over } });
     await page.filled();
     await page.fill("#dk-zoom", ZOOM);
@@ -513,13 +516,13 @@ test("AC-SETUP-NEW: closing after it was added keeps it on the list, with its da
   const page = await open({ over: { [SCHEDULE]: refuse(500, "stub_error") } });
   await page.filled();
   await page.save();
-  await page.click("#dk-sched-dlg [data-x]");
+  await page.leave();
   assert.match(page.say("#c-list"), /Cohort 1234.*no start date yet/i);
   assert.match(page.say("#c-msg"), /^Cohort 1234 was added\. Its dates aren’t confirmed/);
 });
 
 test("AC-SETUP-NEW: a refused add changes nothing and says why", async () => {
-  for (const [over, says] of [[refuse(403, "forbidden"), /^Trainer session required\. Nothing changed\.$/], [refuse(400, "bad_cohort"), /^Could not add cohort \(bad_cohort\)\. Nothing changed\.$/], [() => ({ status: 500, body: null }), /^Could not add cohort \(500\)\./]]) {
+  for (const [over, says] of [[refuse(403, "forbidden"), /^Trainer session required\. Nothing changed\.$/], [refuse(400, "bad_cohort"), /^Could not add cohort \(bad_cohort\)\. Nothing changed\.$/], [() => ({ status: 404, body: null }), /^Could not add cohort \(404\)\. Nothing changed\.$/]]) {
     const page = await open({ over: { [ADD]: over } });
     await page.filled();
     await page.save();
@@ -727,4 +730,567 @@ test("AC-SETUP-STATES: the 20-day list and its styles are gone", () => {
   assert.doesNotMatch(read("assets/css/trainer-desk.css") + read("next/trainer.css"), /\.dk-hd\b|\.dk-hd-d|\.dk-eff/);
   assert.doesNotMatch(read("assets/js/trainer-desk.js"), /upcoming\(/);
   assert.match(read("next/trainer.html"), /trainer-cohort\.js"><\/script>[\s\S]*trainer-desk\.js"><\/script>/);
+});
+
+/* ---- AC-SETUP-UNSURE: an answer that never came ---- */
+const paths = (page) => page.sent().map(([at]) => at);
+const LISTED = { slug: "C-1234", label: "Cohort 1234" };
+async function droppedAdd(num) {
+  const page = await open({ over: { [ADD]: drop } });
+  await page.filled(num);
+  await page.save();
+  assert.match(page.say("#dk-s-err"), UNSURE);
+  page.live.over = {};
+  return page;
+}
+const again = async (page, num) => { await page.click("#c-new"); await page.fill("#dk-num", num); await page.fill("#dk-start", "2027-01-04"); await page.tick("#dk-none"); };
+
+test("AC-SETUP-UNSURE 1: a dropped add is looked up first when its number is typed over and back, however it's written", async () => {
+  for (const back of ["1234", " 12-34 ", "cohort 1234", "C-1234"]) {
+    const page = await droppedAdd();
+    await page.fill("#dk-num", "12345");
+    await page.fill("#dk-num", back);
+    await page.save();
+    assert.deepEqual(paths(page), [ADD], back + " sends no second add");
+    assert.match(page.say("#dk-s-err"), /isn’t in the list yet/);
+    page.live.cohorts.push(LISTED);
+    await page.save();
+    assert.deepEqual(paths(page), [ADD, SCHEDULE]);
+    assert.equal(page.sent()[1][1].cohort, "C-1234");
+  }
+});
+
+test("AC-SETUP-UNSURE 1: closing says the add isn't confirmed, and a reopened pop-up looks it up before sending", async () => {
+  const page = await droppedAdd();
+  await page.leave();
+  assert.deepEqual(page.up(), ["lg-cohorts"]);
+  assert.match(page.say("#c-msg"), /Cohort 1234/);
+  assert.match(page.say("#c-msg"), UNSURE);
+  await again(page, "1234");
+  await page.save();
+  assert.deepEqual(paths(page), [ADD]);
+  page.live.over = { "/trainer/cohorts": refuse(500, "stub_error") };
+  await page.save();
+  assert.match(page.say("#dk-s-err"), /list of cohorts couldn’t be loaded, so nothing was sent/);
+  assert.deepEqual(paths(page), [ADD]);
+  page.live.over = {};
+  page.live.cohorts.push(LISTED);
+  await page.save();
+  assert.deepEqual(page.sent()[1], [SCHEDULE, { cohort: "C-1234", holidays: [], start: "2027-01-04" }], "found with no dates, so only the dates go");
+  assert.equal(page.say("#c-msg"), "Cohort 1234 saved.");
+});
+
+test("AC-SETUP-UNSURE 1: a dropped add found with its own dates is left alone, and is then an ordinary cohort", async () => {
+  const page = await droppedAdd();
+  await page.leave();
+  page.live.cohorts.push({ ...LISTED, start: "2027-02-01", holidays: [] });
+  await again(page, "1234");
+  await page.save();
+  assert.match(page.say("#dk-s-err"), /^Cohort 1234 is already here with its own dates\. Nothing was changed\.$/);
+  assert.deepEqual(paths(page), [ADD]);
+  assert.equal(page.states()[0], "Already here");
+  await page.leave();
+  assert.equal(page.say("#c-msg"), "", "nothing is unconfirmed any more");
+});
+
+test("AC-SETUP-UNSURE 1: after a reopen only Add it again sends another add, a confirmed one is forgotten, and a refusal proves nothing about the first", async () => {
+  for (const [answer, sent] of [[null, [ADD, ADD, SCHEDULE]], [refuse(400, "bad_cohort"), [ADD, ADD]]]) {
+    const page = await droppedAdd();
+    await page.leave();
+    await again(page, "1234");
+    assert.ok(!page.shown(page.$("[data-again]")), "not offered before the list was read");
+    await page.save();
+    if (answer) page.live.over = { [ADD]: answer };
+    await page.click("[data-again]");
+    assert.deepEqual(paths(page), sent);
+    if (answer) {
+      assert.equal(page.say("#dk-s-err"), "Could not add cohort (bad_cohort). The first try still couldn’t be confirmed. Press Save to check.");
+      page.live.over = {};
+      await page.save();
+      assert.deepEqual(paths(page), sent, "the next Save reads the list first");
+      assert.match(page.say("#dk-s-err"), /isn’t in the list yet/);
+      await page.leave();
+      assert.match(page.say("#c-msg"), UNSURE);
+    } else {
+      assert.doesNotMatch(page.say("#c-msg"), UNSURE);
+      await again(page, "1234");
+      assert.equal(page.states()[0], "Already here", "an ordinary cohort from here on");
+    }
+  }
+});
+
+test("AC-SETUP-UNSURE 1: two dropped numbers are each remembered, named, and looked up", async () => {
+  const page = await droppedAdd();
+  page.live.over = { [ADD]: drop };
+  await page.fill("#dk-num", "5678");
+  await page.save();
+  page.live.over = {};
+  await page.leave();
+  assert.match(page.say("#c-msg"), /Cohort 1234 and Cohort 5678/);
+  for (const num of ["1234", "5678"]) {
+    await again(page, num);
+    await page.save();
+    assert.match(page.say("#dk-s-err"), new RegExp("Cohort " + num + " isn’t in the list yet"));
+    await page.leave();
+  }
+  assert.deepEqual(page.sent(), [[ADD, { cohort: "1234" }], [ADD, { cohort: "5678" }]]);
+  await again(page, "9999");
+  await page.save();
+  assert.deepEqual(page.sent().slice(2).map(([, b]) => b.cohort), ["9999", "C-9999"], "a new number goes straight out");
+  assert.match(page.say("#c-msg"), /^Cohort 9999 saved\. .*Cohort 1234 and Cohort 5678/);
+});
+
+test("AC-SETUP-UNSURE 1: from the + beside a select, the form's own error line says it", async () => {
+  for (const [dlg, k] of [["lg-add", "f"], ["lg-invite", "ei"]]) {
+    const page = await open({ over: { [ADD]: drop } });
+    await page.click("#tab-logins");
+    page.$(`[data-lg-open="${dlg}"]`).click();
+    if (page.$("#ei-card")) page.$("#ei-card").hidden = false;
+    await page.click(`[data-newco="${k}"]`);
+    await page.fill("#dk-num", "1234");
+    await page.fill("#dk-start", "2027-01-04");
+    await page.tick("#dk-none");
+    await page.save();
+    await page.leave();
+    assert.deepEqual(page.up(), [dlg]);
+    assert.match(page.say(`#${k}-err`), /Cohort 1234/);
+    assert.match(page.say(`#${k}-err`), UNSURE);
+    page.live.over = {};
+    page.live.cohorts.push(LISTED);
+    await page.click(`[data-newco="${k}"]`);
+    await page.fill("#dk-num", "1234");
+    await page.fill("#dk-start", "2027-01-04");
+    await page.tick("#dk-none");
+    await page.save();
+    assert.deepEqual(paths(page), [ADD, SCHEDULE]);
+    assert.equal(page.say(`#${k}-err`), "", "and stops once it's known");
+    assert.equal(page.$(`#${k}-cohort`).value, "C-1234");
+  }
+});
+
+test("AC-SETUP-UNSURE 2: a dropped save of an existing cohort opens again with what was sent, and goes out the same", async () => {
+  const page = await open({ over: { [SCHEDULE]: drop } });
+  await page.list();
+  await page.click('[data-cohort-cfg="C-A"]');
+  await page.fill("#dk-zoom", "https://example.zoom.us/j/2");
+  await page.press("2026-12-30");
+  await page.kind("off");
+  await page.save();
+  await page.x();
+  assert.deepEqual(page.up(), ["lg-cohorts"], "what was sent is kept, so there is nothing to ask");
+  page.live.over = {};
+  for (let i = 0; i < 2; i++) {
+    await page.click('[data-cohort-cfg="C-A"]');
+    assert.match(page.say("#dk-s-err"), /last save couldn’t be confirmed.*Save sends it again/);
+    assert.equal(page.box("#dk-zoom"), "https://example.zoom.us/j/2");
+    assert.equal(page.states()[3], "3 marked");
+    if (!i) { await page.x(); assert.deepEqual(page.up(), ["lg-cohorts"], "opened and closed, nothing asked"); }
+  }
+  await page.save();
+  assert.deepEqual(page.sent()[1], page.sent()[0]);
+  assert.equal(page.sent()[1][1].zoom, "https://example.zoom.us/j/2");
+  await page.click('[data-cohort-cfg="C-A"]');
+  assert.equal(page.say("#dk-s-err"), "", "a confirmed save is forgotten");
+  assert.equal(page.box("#dk-zoom"), ZOOM, "and the list's own record is back");
+});
+
+test("AC-SETUP-UNSURE 2: until it's confirmed the list and the desk show what the service last said", async () => {
+  const page = await config({ over: { [SCHEDULE]: drop } });
+  await page.fill("#dk-start", "2026-12-14");
+  await page.fill("#dk-zoom", "");
+  await page.save();
+  await page.x();
+  page.live.over = {};
+  await page.click("#dk-sched");
+  assert.equal(page.box("#dk-start"), "2026-12-14");
+  assert.equal(page.box("#dk-zoom"), "");
+  await page.fill("#dk-zoom", " ");
+  assert.match(page.say("#dk-s-line"), /moves from Mon, Dec 7 to Mon, Dec 14/, "it's measured from the confirmed dates");
+  await page.leave();
+  await page.list();
+  assert.match(page.say("#c-list"), /Cohort A6 learners, started Mon, Dec 7\. Zoom link set/);
+});
+
+test("AC-SETUP-UNSURE 2: a new cohort's dropped dates come back with Configure, days off and Zoom included", async () => {
+  const page = await open({ over: { [SCHEDULE]: drop } });
+  await page.fresh();
+  await page.fill("#dk-num", "1234");
+  await page.fill("#dk-start", "2027-01-04");
+  await page.fill("#dk-zoom", ZOOM);
+  await page.press("2027-01-18");
+  await page.kind("off");
+  await page.save();
+  await page.x();
+  assert.match(page.say("#c-msg"), /^Cohort 1234 was added\. Its dates aren’t confirmed/);
+  assert.match(page.say("#c-list"), /Cohort 1234.*no start date yet/i);
+  page.live.over = {};
+  await page.click('[data-cohort-cfg="C-1234"]');
+  assert.deepEqual([page.box("#dk-start"), page.box("#dk-zoom"), page.states()[3]], ["2027-01-04", ZOOM, "1 marked"]);
+  await page.save();
+  assert.deepEqual(page.sent().slice(1), [0, 1].map(() => [SCHEDULE, { cohort: "C-1234", holidays: ["2027-01-18"], start: "2027-01-04", zoom: ZOOM }]));
+});
+
+test("AC-SETUP-UNSURE 2: a link cleared after a dropped save goes out as cleared, here or after a reopen", async () => {
+  for (const reopen of [false, true]) {
+    const page = await open({ over: { [SCHEDULE]: drop } });
+    await page.filled();
+    await page.fill("#dk-zoom", ZOOM);
+    await page.save();
+    page.live.over = {};
+    if (reopen) { await page.x(); await page.click('[data-cohort-cfg="C-1234"]'); }
+    await page.fill("#dk-zoom", "");
+    await page.save();
+    assert.equal(page.sent()[2][1].zoom, "");
+  }
+  const plain = await config({ over: { [SCHEDULE]: drop } });
+  await plain.save();
+  await plain.save();
+  assert.ok(plain.sent().every(([, b]) => !("zoom" in b)), "a link that was never sent still isn't");
+});
+
+test("AC-SETUP-UNSURE 2: a refused try after a dropped one keeps the dropped one, and a refusal alone is not kept", async () => {
+  const page = await config({ over: { [SCHEDULE]: drop } });
+  await page.fill("#dk-zoom", "https://example.zoom.us/j/2");
+  await page.save();
+  page.live.over = { [SCHEDULE]: refuse(400, "bad_zoom") };
+  await page.fill("#dk-zoom", "https://example.zoom.us/j/3");
+  await page.save();
+  await page.leave();
+  await page.click("#dk-sched");
+  assert.equal(page.box("#dk-zoom"), "https://example.zoom.us/j/2");
+
+  const refused = await config({ over: { [SCHEDULE]: refuse(400, "bad_zoom") } });
+  await refused.fill("#dk-zoom", "https://example.zoom.us/j/3");
+  await refused.save();
+  await refused.leave();
+  await refused.click("#dk-sched");
+  assert.equal(refused.box("#dk-zoom"), ZOOM);
+  assert.equal(refused.say("#dk-s-err"), "");
+});
+
+test("AC-SETUP-UNSURE 6: a server error proves nothing, for the add and for the dates", async () => {
+  for (const status of [500, 502, 504]) {
+    const page = await open({ over: { [ADD]: () => ({ status, body: null }) } });
+    await page.filled();
+    await page.save();
+    assert.match(page.say("#dk-s-err"), UNSURE);
+    assert.doesNotMatch(page.say("#dk-s-err"), /Nothing changed/);
+    page.live.over = {};
+    await page.save();
+    assert.deepEqual(paths(page), [ADD], "it's looked up, not sent again");
+
+    const dates = await config({ over: { [SCHEDULE]: refuse(status, "stub_error") } });
+    await dates.fill("#dk-zoom", "");
+    await dates.save();
+    assert.match(dates.say("#dk-s-err"), UNSURE);
+    assert.doesNotMatch(dates.say("#dk-s-err"), CLAIMS);
+    await dates.x();
+    await dates.click("#dk-sched");
+    assert.equal(dates.box("#dk-zoom"), "", "and it's remembered like a dropped one");
+  }
+});
+
+/* ---- AC-SETUP-TYPED ---- */
+test("AC-SETUP-TYPED 3: Save with dates still in the box picks them, stops, and asks which kind they are", async () => {
+  const page = await config();
+  await page.fill("#dk-type", "Jan 18, Feb 2 to Feb 4");
+  await page.save();
+  assert.deepEqual(page.sent(), []);
+  assert.equal(page.say("#dk-type-x"), "Choose Class day or No class for Jan 18, Feb 2 to Feb 4, then save.");
+  assert.equal(page.$("#dk-type").value, "");
+  page.at('[data-t="off"]');
+  await page.kind("off");
+  assert.equal(page.say("#dk-type-x"), "");
+  await page.save();
+  assert.deepEqual(page.sent()[0][1].holidays, ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-02", "2027-02-03", "2027-02-04"]);
+});
+
+test("AC-SETUP-TYPED 3: a new cohort's typed dates come before the days off it still needs", async () => {
+  const page = await open();
+  await page.fresh();
+  await page.fill("#dk-num", "1234");
+  await page.fill("#dk-start", "2027-01-04");
+  await page.fill("#dk-type", "Jan 18");
+  await page.save();
+  assert.match(page.say("#dk-type-x"), /^Choose Class day or No class for Jan 18/);
+  await page.kind("off");
+  await page.save();
+  assert.deepEqual(page.sent()[1][1].holidays, ["2027-01-18"]);
+});
+
+test("AC-SETUP-TYPED 3: dates that can't be used are named, stay in the box, and hold Save until they're fixed", async () => {
+  const page = await config();
+  await page.fill("#dk-type", "Jan 18, Jan 40");
+  for (let i = 0; i < 2; i++) {
+    await page.save();
+    assert.match(page.say("#dk-type-x"), /^Couldn’t use Jan 40\..*clear/);
+    page.at("#dk-type");
+    assert.equal(page.$("#dk-type").value, "Jan 18, Jan 40");
+  }
+  assert.deepEqual(page.sent(), []);
+  await page.fill("#dk-type", "");
+  await page.kind("off");
+  await page.save();
+  assert.deepEqual(page.sent()[0][1].holidays, ["2026-12-25", "2027-01-01", "2027-01-18"]);
+});
+
+test("AC-SETUP-TYPED 3: days picked by typing but given no kind stop Save once; days only clicked never do", async () => {
+  const page = await config();
+  await page.fill("#dk-type", "Jan 18, Jan 19");
+  await page.click("[data-pick]");
+  await page.save();
+  assert.deepEqual(page.sent(), []);
+  assert.equal(page.say("#dk-type-x"), "Choose Class day or No class for Jan 18 to Jan 19, then save.");
+  page.at('[data-t="off"]');
+  await page.save();
+  assert.equal(page.sent().length, 1, "said once, then it's the trainer's call");
+
+  const clicked = await config();
+  await clicked.fill("#dk-type", "Jan 18");
+  await clicked.click("[data-pick]");
+  await clicked.press("2027-01-20");
+  await clicked.save();
+  assert.equal(clicked.sent().length, 1, "a click in the calendar replaces them");
+});
+
+test("AC-SETUP-TYPED 3: text with no date in it asks for one, and typed days picked off again don't hold Save", async () => {
+  const page = await config();
+  await page.fill("#dk-type", ",");
+  await page.save();
+  assert.match(page.say("#dk-type-x"), /^Type a date first/);
+  await page.fill("#dk-type", "Jan 18");
+  await page.click("[data-pick]");
+  await page.click("[data-several]");
+  await page.press("2027-01-18");
+  assert.deepEqual(page.picked(), []);
+  await page.save();
+  assert.equal(page.sent().length, 1);
+});
+
+test("AC-SETUP-TYPED 3: typed dates survive a new first class day, and count for the close question", async () => {
+  const page = await config();
+  await page.fill("#dk-type", "Jan 18");
+  await page.escape();
+  assert.ok(page.shown(page.$(".dk-cf-ask")), "words in the box are a change");
+  await page.click("[data-keep]");
+  await page.click("[data-pick]");
+  await page.escape();
+  assert.ok(page.shown(page.$(".dk-cf-ask")), "so are picked days with no kind yet");
+  await page.click("[data-keep]");
+  await page.fill("#dk-start", "2026-12-14");
+  assert.deepEqual([page.say(".dk-cf-now").slice(0, 14), page.$('[data-m="2027-01"]').getAttribute("aria-pressed")], ["Monday, Jan 18", "true"]);
+  await page.save();
+  assert.deepEqual(page.sent(), []);
+});
+
+/* ---- AC-SETUP-CLOSE ---- */
+test("AC-SETUP-CLOSE 4: starting a save hides the close question, and nothing closes the pop-up under it", async () => {
+  const g = gate(), page = await open({ over: { [ADD]: async () => { await g.wait; return { ok: true, cohort: { ...LISTED } }; } } });
+  await page.filled();
+  await page.escape();
+  assert.ok(page.shown(page.$(".dk-cf-ask")));
+  await page.save();
+  assert.ok(!page.shown(page.$(".dk-cf-ask")));
+  assert.ok(page.shown(page.$('#dk-s-form [type="submit"]')));
+  for (const q of ["[data-drop]", "[data-keep]", '[aria-label="Close"]', ".dk-cf-f [data-x]"]) { page.$("#dk-sched-dlg " + q).click(); await page.settleAll(); }
+  await page.escape();
+  assert.deepEqual(page.up(), ["dk-sched-dlg"]);
+  assert.ok(!page.shown(page.$(".dk-cf-ask")), "nor asks while it saves");
+  g.free();
+  await page.settleAll();
+  assert.deepEqual(paths(page), [ADD, SCHEDULE]);
+  assert.deepEqual(page.up(), ["lg-cohorts"]);
+});
+
+test("AC-SETUP-CLOSE 4: an answer that lands late never closes the next pop-up", async () => {
+  const g = gate(), page = await open({ over: { [SCHEDULE]: async () => { await g.wait; return { ok: true }; } } });
+  await page.list();
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  page.$("#dk-sched-dlg").close(); // the browser itself can still close a dialog
+  await page.settleAll();
+  await page.click("#c-new");
+  await page.fill("#dk-num", "5678");
+  g.free();
+  await page.settleAll();
+  assert.deepEqual(page.up(), ["dk-sched-dlg"]);
+  assert.equal(page.$("#dk-num").value, "5678");
+});
+
+test("AC-SETUP-CLOSE 8: the cross, Cancel and Escape close when nothing changed and ask once when something did", async () => {
+  const ways = [(p) => p.x(), (p) => p.click("#dk-sched-dlg .dk-cf-f [data-x]"), (p) => p.escape()];
+  for (const way of ways) {
+    const page = await config();
+    await way(page);
+    assert.deepEqual(page.up(), []);
+    await page.click("#dk-sched");
+    await page.fill("#dk-zoom", "https://example.zoom.us/j/9");
+    await way(page);
+    assert.deepEqual(page.up(), ["dk-sched-dlg"]);
+    page.at("[data-keep]");
+    assert.match(page.say(".dk-cf-ask"), /Close without saving\?/);
+    await page.click("[data-drop]");
+    assert.deepEqual([page.up(), page.sent()], [[], []]);
+    page.at("#dk-sched");
+  }
+  const page = await config();
+  await page.fill("#dk-zoom", "");
+  await page.x();
+  await page.x();
+  assert.deepEqual(page.up(), [], "asked once: a second press closes");
+});
+
+test("AC-SETUP-CLOSE 8: the second press of a double click doesn't answer the question", async () => {
+  const page = await config();
+  await page.fill("#dk-zoom", "");
+  await page.click("#dk-sched-dlg .dk-cf-f [data-x]", { detail: 1 });
+  page.$("[data-drop]").dispatch("click", { detail: 2 });
+  page.$('#dk-sched-dlg [aria-label="Close"]').dispatch("click", { detail: 2 });
+  await page.settleAll();
+  assert.deepEqual(page.up(), ["dk-sched-dlg"]);
+  assert.ok(page.shown(page.$(".dk-cf-ask")));
+});
+
+test("AC-SETUP-CLOSE 8: any edit after the question hides it, so the next close asks again", async () => {
+  const edits = {
+    zoom: (p) => p.fill("#dk-zoom", "https://example.zoom.us/j/9"), start: (p) => p.fill("#dk-start", "2026-12-14"), typed: (p) => p.fill("#dk-type", "Jan 18"),
+    kind: async (p) => { await p.press("2026-12-31"); await p.kind("off"); }, leftovers: (p) => p.click("[data-clear]"),
+  };
+  for (const [name, edit] of Object.entries(edits)) {
+    const page = await config(only({ holidays: ["2026-12-25", "2027-05-31"] }));
+    await page.press("2026-12-30");
+    await page.kind("off");
+    await page.escape();
+    assert.ok(page.shown(page.$(".dk-cf-ask")), name);
+    await edit(page);
+    assert.ok(!page.shown(page.$(".dk-cf-ask")), name + " hides it");
+    assert.ok(page.shown(page.$('#dk-s-form [type="submit"]')));
+    assert.ok(page.doc.activeElement !== page.$('#dk-s-form [type="submit"]'), "and focus stays with the edit");
+    await page.escape();
+    assert.deepEqual(page.up(), ["dk-sched-dlg"], name + ", then asks again");
+    assert.ok(page.shown(page.$(".dk-cf-ask")));
+  }
+});
+
+test("AC-SETUP-CLOSE 8: Keep editing puts focus back where it was", async () => {
+  const page = await config();
+  await page.fill("#dk-zoom", "");
+  await page.escape();
+  await page.click("[data-keep]");
+  page.at("#dk-zoom");
+  await page.press("2026-12-30");
+  await page.escape();
+  await page.click("[data-keep]");
+  page.at('[data-d="2026-12-30"]');
+});
+
+/* ---- AC-SETUP-LAG ---- */
+test("AC-SETUP-LAG 5: a new cohort stays on the desk while the list lags, until the list has it", async () => {
+  const page = await open();
+  await page.filled();
+  await page.save();
+  assert.match(page.say("#c-list"), /Cohort 1234.*starts Mon, Jan 4\. No Zoom link/);
+  await page.click('[data-cohort-cfg="C-1234"]');
+  await page.fill("#dk-zoom", ZOOM);
+  await page.save();
+  assert.equal(page.say("#c-msg"), "Cohort 1234 saved.");
+  page.at('[data-cohort-cfg="C-1234"]');
+  assert.match(page.say("#c-list"), /Cohort 1234.*starts Mon, Jan 4\. Zoom link set/, "with what was saved here");
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  assert.equal(page.say("#c-msg"), "Cohort B saved.");
+  assert.match(page.say("#c-list"), /Cohort 1234/, "saving another cohort keeps it too");
+
+  page.live.cohorts.push(LISTED);
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  assert.match(page.say("#c-list"), /Cohort 1234.*starts Mon, Jan 4\. Zoom link set/, "a list with the cohort but not its dates is still behind");
+  assert.equal(page.$$('[data-cohort-cfg="C-1234"]').length, 1);
+
+  page.live.cohorts[2] = { ...LISTED, start: "2027-01-11", holidays: [] };
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  assert.match(page.say("#c-list"), /Cohort 1234.*starts Mon, Jan 11/, "the list has it, so the list is right");
+  page.live.cohorts.pop();
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  assert.doesNotMatch(page.say("#c-list"), /1234/, "and gone from the list is gone");
+});
+
+test("AC-SETUP-LAG 5: a new cohort removed in Admin doesn't come back with the next list", async () => {
+  const page = await open();
+  await page.filled();
+  await page.save();
+  await page.click('[data-cohort-rm="C-1234"]');
+  page.live.over = { "/owner/confirm": () => ({ ok: true, confirmId: "stub", phrase: "delete it", notBefore: 0 }), "/trainer/cohort/delete": () => ({ ok: true }) };
+  await page.click("#bk-start");
+  await page.fill("#bk-typed", "delete it");
+  page.$("#bk-hold").dispatch("pointerdown");
+  await page.wait(10000);
+  await page.settleAll();
+  assert.match(page.say("#bk-err"), /C-1234 deleted/);
+  assert.doesNotMatch(page.say("#c-list"), /1234/);
+  await page.list();
+  await page.click('[data-cohort-cfg="C-B"]');
+  await page.save();
+  assert.doesNotMatch(page.say("#c-list"), /1234/);
+});
+
+test("AC-SETUP-LAG 5: the message names the cohort that was saved, whatever the list says", async () => {
+  const page = await open();
+  await page.list();
+  await page.click('[data-cohort-cfg="C-B"]');
+  page.live.cohorts.pop();
+  await page.save();
+  assert.equal(page.say("#c-msg"), "Cohort B saved.");
+});
+
+/* ---- AC-SETUP-WORDS ---- */
+test("AC-SETUP-WORDS 7: a new cohort's leftover days are marked, not saved, and the tick takes them out and back", async () => {
+  const page = await open();
+  await page.fresh();
+  await page.fill("#dk-num", "1234");
+  await page.fill("#dk-start", "2027-01-04");
+  await page.press("2027-01-18");
+  await page.kind("off");
+  await page.fill("#dk-start", "");
+  page.$("#dk-start").dispatch("focusout");
+  assert.equal(page.say("#dk-left"), "1 day off is marked: Jan 18.");
+  await page.fill("#dk-start", "2027-03-01");
+  assert.match(page.say("#dk-left"), /Jan 18\. Saving keeps it/);
+  await page.tick("#dk-none");
+  assert.ok(!page.shown(page.$("#dk-left")));
+  assert.equal(page.states()[3], "None this time");
+  await page.tick("#dk-none", false);
+  assert.match(page.say("#dk-left"), /Jan 18/);
+  await page.tick("#dk-none");
+  await page.save();
+  assert.deepEqual(page.sent()[1][1].holidays, [], "none means none");
+});
+
+test("AC-SETUP-WORDS 7: marking a day after the tick unticks it, and the leftovers come back too", async () => {
+  const page = await open();
+  await page.fresh();
+  await page.fill("#dk-num", "1234");
+  await page.fill("#dk-start", "2027-01-04");
+  await page.press("2027-01-18");
+  await page.kind("off");
+  await page.fill("#dk-start", "2027-03-01");
+  await page.tick("#dk-none");
+  await page.press("2027-03-05");
+  await page.kind("off");
+  assert.equal(page.$("#dk-none").checked, false);
+  assert.match(page.say("#dk-left"), /Jan 18/);
+  assert.equal(page.states()[3], "1 marked");
+});
+
+test("AC-SETUP-KEYS 9: with Pick several on, Shift and an arrow add to the picked days", async () => {
+  const page = await config();
+  await page.month("2027-01");
+  await page.click("[data-several]");
+  await page.press("2027-01-05");
+  await page.press("2027-01-07");
+  await page.key("ArrowRight", { shiftKey: true });
+  assert.deepEqual(page.picked(), ["2027-01-05", "2027-01-07", "2027-01-08"]);
+  page.at('[data-d="2027-01-08"]');
 });

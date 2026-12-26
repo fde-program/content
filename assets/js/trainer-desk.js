@@ -1317,11 +1317,12 @@
     return u.protocol === "https:" && !u.username && !u.password && !u.port && (h === "zoom.us" || /\.zoom\.us$/.test(h));
   }
   // What Save sends. zoom goes only when it changed, so saving dates never clears a link set elsewhere; "" clears it.
-  function scheduleBody(c, start, holidays, zoom) {
+  // withZoom: an unconfirmed save carried the link, so c.zoom may be out of date and it goes again.
+  function scheduleBody(c, start, holidays, zoom, withZoom) {
     var body = { cohort: c.slug, holidays: holidays };
     if (start) body.start = start;
     var z = String(zoom == null ? "" : zoom).trim();
-    if (z !== String(c.zoom || "")) body.zoom = z;
+    if (withZoom || z !== String(c.zoom || "")) body.zoom = z;
     return body;
   }
 
@@ -1330,15 +1331,15 @@
     var n = S.bridge.people ? S.bridge.people(c.slug) : null;
     return (c.label || c.slug) + (n == null ? "" : ", " + plural(n, "learner", "learners"));
   }
-  // A new cohort isn't read back: the list can lag, and would drop it from the desk again.
-  function cohortSaved(slug, body, got, isNew) {
+  function cohortSaved(slug, body, got) {
     var c = S.cohorts.find(function (x) { return x.slug === slug; });
     if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; }
     render();
     say(cohortWord(slug) + " saved.");
-    if (isNew) { if (S.bridge.redrawCohorts) S.bridge.redrawCohorts(); } else if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
+    if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
   }
-  /* o.slug: the cohort, or none for a new one. o.closed runs instead of the usual focus return. */
+  /* o.slug: the cohort, or none for a new one. o.closed runs instead of the usual focus return, with what to say about
+     new cohorts that were never confirmed. o.saved gets the cohort's name. */
   function openSetup(o) {
     var c = o.slug ? S.cohorts.find(function (x) { return x.slug === o.slug; }) : null;
     if (o.slug && !c) return;
@@ -1346,8 +1347,8 @@
     root.FDETrainerCohort.open({
       api: S.bridge.api, today: S.today, ISO: ISO, iso: iso, parse: parse, fmt: fmt, esc: esc, schedule: schedule, dayName: dayName, dueOn: dueOn,
       zoomOk: zoomOk, body: scheduleBody, UNSURE: UNSURE, about: aboutCohort, cohorts: function () { return S.cohorts; },
-      recheck: function () { return S.bridge.reloadCohorts(); }, added: function (rec) { S.bridge.cohortAdded(rec); }, saved: function (slug, body, got, isNew) { cohortSaved(slug, body, got, isNew); if (o.saved) o.saved(); },
-      dialog: dialog, hide: hide, show: function (d) { d._closed = o.closed || null; show(d); }
+      recheck: function () { return S.bridge.reloadCohorts(); }, added: function (rec) { S.bridge.cohortAdded(rec); }, saved: function (c, body, got) { cohortSaved(c.slug, body, got); if (o.saved) o.saved(c.label || c.slug); },
+      dialog: dialog, hide: hide, show: function (d) { d._closed = o.closed ? function () { o.closed(root.FDETrainerCohort.unconfirmed(S.cohorts)); } : null; show(d); }
     }, { c: c, added: o.added });
   }
 

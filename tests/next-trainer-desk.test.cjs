@@ -233,7 +233,7 @@ test('AC-TDESK-13: Logins is a filter section, four buttons that open pop-ups, t
   // Owner-only "+" beside the cohort selects on Add a login and Invite by email.
   assert.match(logins, /data-owner-only hidden data-newco="f" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
   assert.match(logins, /data-owner-only hidden data-newco="ei" aria-haspopup="dialog" aria-label="Add a new cohort">\+<\/button>/);
-  assert.match(page, /setupOver\(b\.closest\("dialog"\), null, added => \{ if \(added\) sel\.value = added; \(added \? sel : b\)\.focus\(\); \}\);/);
+  assert.match(page, /setupOver\(b\.closest\("dialog"\), null, \(added, saved, unsure\) => \{\s+if \(added\) sel\.value = added;\s+\(added \? sel : b\)\.focus\(\);\s+document\.getElementById\(k \+ "-err"\)\.textContent = unsure;\s+\}\);/);
   // Table: Name, Role, Email (only while email sign-in is on), Last active, Access; it follows the header's cohort.
   assert.match(logins, /<th scope="col">Name<\/th><th scope="col">Role<\/th><th scope="col" class="ei-col" hidden>Email<\/th><th scope="col">Last active<\/th><th scope="col"><span class="vh">Actions<\/span><\/th>/);
   assert.match(page, /const inScope = LOGINS\.filter\(l => l\.role === "trainer" \|\| want === "__all" \|\| l\.cohort === want\);/);
