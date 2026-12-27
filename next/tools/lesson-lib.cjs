@@ -383,7 +383,7 @@ function readLesson(html, from, current, opts) {
         const body = (sum ? c.children.filter((x) => x !== sum) : c.children);
         const strip = (nodes) => nodes.map((x) => x.tag && has(x, "w1-optional-body") ? { tag: "div", attrs: {}, children: x.children.filter((y) => y !== h2) } : x).filter((x) => x !== h2);
         seq.push({
-          kind: "step", part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
+          kind: "step", node: c, part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
           optional: has(c, "deep") || has(c, "w1-optional") || !!inOpt, extra: has(c, "extra"),
           tag: tagEl ? textOf(tagEl).trim() : "", h: h2 ? clean(h2.children, ctx) : (sum ? SUMMARY_TRIM(clean(sum.children, ctx)) : ""),
           html: clean(strip(body), ctx),
@@ -450,7 +450,7 @@ function readLesson(html, from, current, opts) {
     subtitle: metaSpans[1] ? textOf(metaSpans[1]).trim() : "",
     summary: summary ? clean(summary.children, ctx) : "",
     coreMeta: coreMeta.map((s) => ({ cloud: s.attrs["data-cloud"] || "", words: +(s.attrs["data-core-words"] || 0), text: textOf(s).replace(/\s+/g, " ").trim() })),
-    seq,
+    seq, article: first(main, (x) => has(x, "reading-col")),
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
     deepDives, progress, dayNote, closures, last, cohortNote, cert,
@@ -557,7 +557,7 @@ function takePractice(t) {
   }
   return { whole: false, nodes: [{ tag: "div", attrs: { class: "prose" }, children: moved }], ix };
 }
-function practiceStep(sec, taken) {
+function practiceStep(sec, taken, fig) {
   const one = taken.length === 1 && taken[0].whole ? taken[0] : null;
   let h = one ? serialize({ tag: "#root", children: one.title }).trim().replace(/^\s*(deeper )?practice:\s*/i, "") : "";
   if (h) h = h.charAt(0).toUpperCase() + h.slice(1);
@@ -567,13 +567,15 @@ function practiceStep(sec, taken) {
   const mins = Math.max(1, taken.reduce((a, t) => a + (t.whole ? t.mins || 1 : 1), 0));
   const body = taken.flatMap((t) => t.nodes).map(serialize).join("");
   const html = '<section class="step try" id="' + escAttr(id) + '" data-zone="' + escAttr(sec.attrs["data-zone"] || "") + '"' +
-    (sec.attrs["data-fig"] ? ' data-fig="' + escAttr(sec.attrs["data-fig"]) + '"' : "") + ' data-path aria-labelledby="' + escAttr(id) + '-h">' +
+    (fig ? ' data-fig="' + escAttr(fig) + '"' : "") + ' data-path aria-labelledby="' + escAttr(id) + '-h">' +
     '<h2 id="' + escAttr(id) + '-h" class="step-h"' + (own ? "" : ' data-generic=""') + ">" + h + "</h2>" +
     '<p class="step-sub">Practice for this chapter, <span class="num">about ' + mins + " min</span>.</p>" + body + "</section>";
   return parse(html).children[0];
 }
-function oneClick(html) {
-  const root = parse(html);
+/* deeperFig: chapter id -> the drawing's step for that chapter's Go deeper and practice, for a chapter whose topics go past the
+   first topic's step. Without it the Go deeper opens on its first topic's step and the practice keeps the chapter's. */
+function oneClick(html, deeperFig = {}) {
+  const root = parse(html), figured = new Set();
   for (const sec of all(root, (x) => x.tag === "section" && has(x, "step"))) {
     const deeper = sec.children.find((x) => x.tag === "div" && has(x, "deeper"));
     const dds = deeper ? deeper.children.filter((x) => x.tag === "details" && has(x, "deep-dive")) : [];
@@ -581,6 +583,8 @@ function oneClick(html) {
     const lifted = has(sec, "core") ? all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).filter((d) =>
       !all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).some((o) => o !== d && all(o, (y) => y === d).length)) : [];
     if (!dds.length && !lifted.length) continue;
+    const ownFig = deeperFig[sec.attrs.id];
+    if (ownFig) figured.add(sec.attrs.id);
     const topics = dds.map((d) => {
       const sum = d.children.find((x) => x.tag === "summary");
       const t = sum && first(sum, (x) => has(x, "dd-t"));
@@ -607,7 +611,7 @@ function oneClick(html) {
     }
     if (taken.length) {
       const par = parentOf(root, sec);
-      par.children.splice(par.children.indexOf(sec) + 1, 0, practiceStep(sec, taken));
+      par.children.splice(par.children.indexOf(sec) + 1, 0, practiceStep(sec, taken, ownFig || sec.attrs["data-fig"]));
     }
     if (!topics.length) { if (deeper) sec.children.splice(sec.children.indexOf(deeper), 1); continue; }
     for (const t of topics) t.body.forEach((b) => b.tag && flattenInside(b));
@@ -619,12 +623,13 @@ function oneClick(html) {
     const body = topics.map((t, k) => (many ? '<h3 class="dd-sub"' + (t.id && t !== firstWithId ? ' id="' + escAttr(t.id) + '"' : "") + ">" +
       serialize({ tag: "#root", children: t.title }).trim() + "</h3>" : "") + t.body.map(serialize).join("")).join("");
     const one = '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3><details class="deep-dive" id="' +
-      escAttr(firstWithId.id || sec.attrs.id + "-deeper") + '" data-fig="' + escAttr(firstWithId.fig || sec.attrs["data-fig"] || "") + '"><summary><span class="dd-t">' + head +
+      escAttr(firstWithId.id || sec.attrs.id + "-deeper") + '" data-fig="' + escAttr(ownFig || firstWithId.fig || sec.attrs["data-fig"] || "") + '"><summary><span class="dd-t">' + head +
       '</span><span class="dd-m">' + kind + (many ? ", " + topics.length + " topics" : "") + ', <span class="num">about ' + mins + " min</span></span></summary>" +
       '<div class="dd-body">' + body + "</div></details></div>";
     const node = parse(one).children[0];
     if (deeper) sec.children[sec.children.indexOf(deeper)] = node; else sec.children.push(node);
   }
+  for (const id of Object.keys(deeperFig)) if (!figured.has(id)) throw new Error("deeperFig names chapter " + id + ", which has no Go deeper");
   // a generic practice heading ("Make the call") used twice in a day takes its chapter's title, so every heading stays its own
   const gen = all(root, (x) => x.tag === "h2" && x.attrs["data-generic"] !== undefined);
   const said = gen.map(textOf);
@@ -648,4 +653,4 @@ const levelsHow = (spec) => "It has two levels. Start with <b>Simple</b>, the us
   (advanced(spec).shows || "what happens when something goes wrong") + ". Pick one on the flow, then step through it." +
   (spec.scenarios.every(isLevel) ? "" : " <b>More runs</b> has the rest.");
 
-module.exports = { isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+module.exports = { isDemo: isIx, isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

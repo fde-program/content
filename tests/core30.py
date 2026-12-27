@@ -227,6 +227,39 @@ def measure(path: Path, selection: str) -> dict:
     }
 
 
+MINUTES = json.loads((ROOT / "next" / "tools" / "core30-minutes.json").read_text(encoding="utf-8"))
+DEMO_CLASSES = {"ix-predict", "ix-spot", "ix-cost", "ix-retry", "ix-temp"} | {
+    "ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"}
+
+
+def total_minutes(words: int, interactions: int, questions: int, code_lines: int = 0) -> int:
+    """The "min required" rule: reading, the diagram, the interactions, the check and the code."""
+    return (round(words / WPM) + MINUTES["diagram"] + MINUTES["interaction"] * interactions
+            + MINUTES["check"][str(questions)] + int(code_lines / MINUTES["codeLinesPerMinute"] + 0.5))
+
+
+def work_in(top: Element, selection: str | None) -> dict:
+    """Required words, non-blank code lines and things to try under one element."""
+    texts: list[str] = []
+    work = {"code": 0, "tasks": 0}
+
+    def walk(node: Element) -> None:
+        for child in node.children:
+            if isinstance(child, str):
+                texts.append(child)
+            elif child.tag == "pre" and child.attrs.get("data-core") != "optional" and not other_cloud(child, selection):
+                work["code"] += sum(1 for line in raw_text(child).splitlines() if line.strip())
+            elif is_optional(child, selection):
+                continue
+            elif "data-core-interaction" in child.attrs or child.classes() & DEMO_CLASSES:
+                work["tasks"] += 1
+            else:
+                walk(child)
+
+    walk(top)
+    return {"words": len(" ".join(texts).split()), **work}
+
+
 def _ancestors(root: Element, target: Element) -> list[Element]:
     path: list[Element] = []
 

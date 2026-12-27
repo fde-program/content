@@ -27,6 +27,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const lib = require("./lesson-lib.cjs");
+const core30 = require("./core30-minutes.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -36,9 +37,11 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 /* quietPlay: on the first page the video's button isn't solid, so Next is the only solid one there */
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code", layout: "board", quietPlay: true }, PROJECT);
-const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true, layout: "board" }, PROJECT);
+/* counted: a chapter's minutes come from core30-minutes.cjs, code and checks included. The day's total is the source's own
+   "min required" line, which tests/test_lesson_minutes.py counts again */
+const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true, layout: "board", counted: true }, PROJECT);
 /* layout: the page's frame, see board-layout.cjs; a week without it keeps today's */
-const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board" });
+const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board", counted: true });
 /* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
 const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
   script: "assets/js/curriculum-week5.js", depthSteps: true });
@@ -50,7 +53,7 @@ const RAG_BOARD = (own) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeli
    approved draft v18. save: these pages opened the week's one flow until Dec 22, and learners' last run on it is in their
    browser as st.board. The day flows keep their run under st.dayFlow, so that saved run is never overwritten. */
 const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit desk, Day " + n, start: "happy", save: "dayFlow" }];
-const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems", layout: "board" });
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems", layout: "board", counted: true });
 /* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
 const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
 /* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
@@ -99,6 +102,7 @@ const DAYS = {
     next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday." } }, WEEK1),
   w02d1: Object.assign({ week: 2, day: 1, weekday: "Monday", short: "RAG fundamentals & chunking",
     fig: true, inline: { "retrieval-vs-fine-tuning": [0], "size-the-corpus-first": [1], "three-families-of-chunking": [2] },
+    deeperFig: { "ingestion-load-split-embed": "0.7" },      // its topics and its practice run from the vectors to the chunks that come back
     video: "RAG: A Library Card for the Model", boards: RAG_BOARD("ingest"),
     next: { label: "Day 2: Embeddings & vector stores", href: "w02d2.html", note: "Week 2, Tuesday." } }, WEEK2),
   w02d2: Object.assign({ week: 2, day: 2, weekday: "Tuesday", short: "Embeddings & vector stores",
@@ -286,10 +290,9 @@ function build(id) {
   const saidRead = num(/~(\d+)\s*min read/), saidWork = num(/~(\d+)\s*min required/);
   const READ_MIN = saidRead || 10;
   const REQ_MIN = saidWork || 30;
-  // Home prints a day's "min required" line as required work (build-hub-core.cjs). A day without that line has only its
-  // reading time, so it says that instead. Neither one is ever a default.
-  if (BOARD && !saidWork && !saidRead) throw new Error(src + ": gives no minutes for the day");
-  const dayTime = 'About <span class="num">' + (saidWork || saidRead) + "</span> minutes " + (saidWork ? "of required work" : "to read");
+  // Home prints the same "min required" line (build-hub-core.cjs), so it is never a default here.
+  if (BOARD && !saidWork) throw new Error(src + ": gives no minutes for the day");
+  const dayTime = 'About <span class="num">' + saidWork + "</span> minutes of required work";
   const PACE = (meta.words || 1500) / READ_MIN;
   const minutes = (n) => Math.max(1, Math.round(n / PACE));
 
@@ -313,8 +316,19 @@ function build(id) {
     : '<figure class="intro"><div class="intro-box intro-soon" aria-describedby="intro-cap"><span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Today\'s video is on its way</span></span></div>' +
       '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> The day\'s video appears here once it is published. Until then, start with the reading.</figcaption></figure>';
 
+  const coreSteps = steps.filter((s) => !s.optional), inline = D.inline || {};
+  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  const work = {};
+  if (D.counted) {
+    const chapters = coreSteps.map((s) => ({ node: s.node, checks: (inline[slug(s.h)] || []).length }));
+    for (const cloud of ["aws", "gcp", "both"]) work[cloud] = core30.count(lib, R.article, chapters,
+      R.quiz.questions.filter((q) => cloud === "both" || !q.cloud || q.cloud === cloud).length, cloud);
+    // the page prints one figure for a day and for a chapter, so the clouds have to agree on them
+    if (JSON.stringify([work.aws.total, work.aws.chapters]) !== JSON.stringify([work.gcp.total, work.gcp.chapters])) throw new Error(src + ": AWS and GCP take different minutes, and the page prints one figure");
+  }
   const facts = "<li><span>Phase</span> " + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li>";
+    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span>" +
+    (D.counted && work.both.total !== REQ_MIN ? ', or <span class="num">' + work.both.total + "</span> with both clouds" : "") + "</li>";
   let html =
     '<section class="step" id="start" data-zone="window" data-fig="0.0" data-path aria-labelledby="start-h">' +
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
@@ -326,7 +340,6 @@ function build(id) {
     '<div class="prose">' + launch.html + "</div></div></section>";
 
   // checks that sit right after their chapter (D.inline: chapter id -> question indexes)
-  const inline = D.inline || {};
   const inlineQs = new Set();
   for (const [ch, list] of Object.entries(inline)) for (const k of list) {
     const q = R.quiz.questions[k];
@@ -341,12 +354,10 @@ function build(id) {
     inlinePlaced.add(sid);
     return '<div class="checks checks-inline">' + inline[sid].map((k) => questionHtml(R.quiz.questions[k], k)).join("") + "</div>";
   };
-  const coreSteps = steps.filter((s) => !s.optional);
   const items = [];
   let parent = "start", coreN = 0, pathN = -1, briefN = 0;
   const seen = {};
   const uid = (base) => { let u = base, k = 2; while (seen[u]) u = base + "-" + k++; seen[u] = 1; return u; };
-  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
   let partBrief = "", partWords = 0;
   for (const s of R.seq) {
     if (s.kind === "brief") {
@@ -378,7 +389,7 @@ function build(id) {
     if (!s.optional) {
       coreN++; pathN++;
       parent = sid;
-      const total = mins + (partWords ? minutes(partWords) : 0);
+      const total = D.counted ? work.aws.chapters[coreN - 1] : mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
         '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + checksAfter(sid) + "</section>";
@@ -391,7 +402,7 @@ function build(id) {
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
   for (const ch of Object.keys(inline)) if (!inlinePlaced.has(ch)) throw new Error(id + ": inline checks name chapter " + ch + ", which is not a required chapter of the day");
   // a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
-  if (lib.isRewritten(id)) html = lib.oneClick(html);
+  if (lib.isRewritten(id)) html = lib.oneClick(html, D.deeperFig);
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows
