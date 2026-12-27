@@ -1824,7 +1824,10 @@
     root.addEventListener("change", function (e) { var row = e.target.closest(".cd-prob"); if (row && e.target.type === "checkbox") setDone(row.getAttribute("data-slug"), e.target.checked); });
     root.addEventListener("click", function (e) {
       var b;
-      if ((b = e.target.closest("[data-lc]"))) { setDone(b.closest(".cd-prob").getAttribute("data-slug"), true); return; }
+      if ((b = e.target.closest("[data-lc]"))) { // Open marks nothing; its row's tick stands out for the learner who comes back
+        $$("[data-opened]", root).forEach(function (r) { r.removeAttribute("data-opened"); });
+        b.closest(".cd-prob").setAttribute("data-opened", ""); return;
+      }
       if ((b = e.target.closest("[data-cc]"))) { openPartner(b.closest(".cd-prob"), b, e.detail === 0); return; }
       if (e.target.closest(".cd-pick")) { menu(!$(".cd-mods", panels[at.ti]).hasAttribute("data-open")); return; }
       if ((b = e.target.closest('a[href^="#"]'))) { moved = e.detail > 0; if (b.getAttribute("href") === location.hash) menu(false); }
