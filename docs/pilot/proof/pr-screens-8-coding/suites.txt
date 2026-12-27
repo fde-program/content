@@ -1,0 +1,155 @@
+Clean copy of the tree committed as d9be4323
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 57.594s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-CODE-START: the page opens on the first essential not done, with one solid button that starts it (2466.674458ms)
+✔ AC-CODE-START: the solid button and Next always point at the next essential not done (1847.569584ms)
+✔ AC-CODE-START: a tick says done, and never that a problem was solved (274.931667ms)
+✔ AC-CODE-START: every module has its own address, and the tier switch and Back follow it (1418.752208ms)
+✔ AC-CODE-START: Back returns to where the page opened, and the skip link leaves the address alone (255.227291ms)
+✔ AC-CODE-KEEP: every problem, link and reading gist of the page before this one is still here (37.580375ms)
+✔ AC-CODE-SAVED: opening the page writes nothing of its own, and a tick or a move saves in the same place as before (386.764708ms)
+✔ AC-CODE-SAVED: a damaged saved value counts as missing, and is written over only by what the learner does (2825.315542ms)
+✔ AC-CODE-PARTNER: opening sends one start, talking sends the same bodies as before, and a live talk sends none (372.944042ms)
+✔ AC-CODE-PARTNER: a draft, the code and an answer on its way survive a change of problem (193.709416ms)
+✔ AC-CODE-PARTNER: closing before the first answer never starts twice, and words that failed to send come back (374.352833ms)
+✔ AC-CODE-PARTNER: one press sends at most one request, however long the key is held (811.168583ms)
+✔ AC-CODE-PARTNER: Back closes the partner and leaves the module, the draft and the focus where they were (186.684709ms)
+✔ AC-CODE-PARTNER: the learner's code, words and language are sent and kept as they wrote them (444.546584ms)
+✔ AC-CODE-PARTNER: words come back only into an empty box, and each ending says what to do (1021.313083ms)
+✔ AC-CODE-PARTNER: a talk is picked up for six hours, and its task is fetched without a new start (254.587958ms)
+✔ AC-CODE-PARTNER: a start that fails never leaves the task saying it is loading (139.50175ms)
+✔ AC-CODE-LINKS: outside links open in a new tab and say so, and the page reads without its script (62.306083ms)
+ℹ tests 1355
+ℹ pass 1354
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+flows.mjs, old page against new in one browser
+     sent after a press: nothing
+ok   load at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar | POST /coach/message {"sessionId":"sN","text":"Then look up the rest.","code":"seen = {}","lang":"python"}
+ok   talkbad at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar
+ok   talkcap at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar
+ok   talkday at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar | POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"Then look up the rest.","code":"seen = {}","lang":"python"}
+ok   timedout at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"}
+ok   startbad at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"}
+ok   startdown at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar | POST /coach/message {"sessionId":"sN","text":"Then look up the rest.","code":"seen = {}","lang":"python"}
+ok   talkdown at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   signedout at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   tick at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   untick at 1440: same requests in the same order, same saved data
+     sent after a press: GET /problems/contains-duplicate/
+ok   leetcode at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   module at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   tier at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"}
+ok   partner at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar | POST /coach/message {"sessionId":"sN","text":"Then look up the rest.","code":"seen = {}","lang":"python"}
+ok   talk at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"I would use a map.","code":"class Solution:\n    def solve(self, nums, tar
+ok   one at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/start {"passcode":"SYNTHETIC","slug":"valid-anagram"}
+ok   again at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"} | POST /coach/message {"sessionId":"sN","text":"In Java now.","code":"class Solution {\n  int[] solve(int[] nums, int targ
+ok   java at 1440: same requests in the same order, same saved data
+     sent after a press: nothing
+ok   seeded at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/brief {"passcode":"SYNTHETIC","slug":"two-sum"}
+ok   seededlive at 1440: same requests in the same order, same saved data
+     sent after a press: POST /coach/start {"passcode":"SYNTHETIC","slug":"two-sum"}
+ok   expired at 1440: same requests in the same order, same saved data
+ok   load at 390: same requests in the same order, same saved data
+ok   talkbad at 390: same requests in the same order, same saved data
+ok   talkcap at 390: same requests in the same order, same saved data
+ok   talkday at 390: same requests in the same order, same saved data
+ok   timedout at 390: same requests in the same order, same saved data
+ok   startbad at 390: same requests in the same order, same saved data
+ok   startdown at 390: same requests in the same order, same saved data
+ok   talkdown at 390: same requests in the same order, same saved data
+ok   signedout at 390: same requests in the same order, same saved data
+ok   tick at 390: same requests in the same order, same saved data
+ok   untick at 390: same requests in the same order, same saved data
+ok   leetcode at 390: same requests in the same order, same saved data
+ok   module at 390: same requests in the same order, same saved data
+ok   tier at 390: same requests in the same order, same saved data
+ok   partner at 390: same requests in the same order, same saved data
+ok   talk at 390: same requests in the same order, same saved data
+ok   one at 390: same requests in the same order, same saved data
+ok   again at 390: same requests in the same order, same saved data
+ok   java at 390: same requests in the same order, same saved data
+ok   seeded at 390: same requests in the same order, same saved data
+ok   seededlive at 390: same requests in the same order, same saved data
+ok   expired at 390: same requests in the same order, same saved data
+     before {"fde-d:pr-coding":"{\"two-sum\":1,\"contains-duplicate\":1,\"valid-anagram\":1}","fde-d:pr-coding-pos":"{\"tier\":1,\"mod\":{\"1\":2}}","fde_batch_context":"2567","fde_privacy_ok":"2026-12-24"}
+     after  {"fde-d:pr-coding":"{\"two-sum\":1,\"contains-duplicate\":1,\"valid-anagram\":1,\"valid-palindrome\":1}","fde-d:pr-coding-pos":"{\"tier\":0,\"mod\":{\"0\":1,\"1\":2}}","fde_batch_context":"2567","fde_privacy_ok":"2026-12-24"}
+ok   saved progress: old page, new page, one more tick, old page again
+ok   the address follows the module: link, reload, back, forward
+ok   an answer on its way, a draft and code all survive a change of problem
+ok   closing and opening again before the first answer sends one start, not two
+     bottom of Open at 937 of 844
+ok   phone: the first problem's Open is within one short scroll
+ok   without scripts: all 16 modules, 67 problems and every link can be used
+all ok
+exit 0
+
+same.mjs, other pages that share these files, old against new
+same interview 1440 light, 6 requests
+same interview 390 light, 6 requests
+same interview 1440 dark, 6 requests
+same design 1440 light, 6 requests
+same design 390 light, 6 requests
+same design 1440 dark, 6 requests
+same designq 1440 light, 6 requests
+same designq 390 light, 6 requests
+same designq 1440 dark, 6 requests
+same pair 1440 light, 6 requests
+same pair 390 light, 6 requests
+same pair 1440 dark, 6 requests
+same pairhash 1440 light, 6 requests
+same pairhash 390 light, 6 requests
+same pairhash 1440 dark, 6 requests
+same survey 1440 light, 6 requests
+same survey 390 light, 6 requests
+same survey 1440 dark, 6 requests
+same lead 1440 light, 11 requests
+same lead 390 light, 11 requests
+same lead 1440 dark, 11 requests
+same alternatives 1440 light, 1 requests
+same alternatives 390 light, 1 requests
+same alternatives 1440 dark, 1 requests
+same hub 1440 light, 7 requests
+same hub 390 light, 7 requests
+same hub 1440 dark, 7 requests
+same resources 1440 light, 6 requests
+same resources 1440 dark, 6 requests
+same menuhere 1440 light, 6 requests
+same menuhere 1440 dark, 6 requests
+same systemdesign 1440 light, 7 requests
+same systemdesign 390 light, 7 requests
+same systemdesign 1440 dark, 7 requests
+same surveynext 1440 light, 6 requests
+same surveynext 390 light, 6 requests
+same surveynext 1440 dark, 6 requests
+37 compared, 0 differ
+exit 0
