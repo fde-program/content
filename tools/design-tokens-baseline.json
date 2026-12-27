@@ -73,9 +73,6 @@
       "radius": 3,
       "motion": 2
     },
-    "next/learner.css": {
-      "radius": 1
-    },
     "next/lesson.css": {
       "motion": 8,
       "radius": 9,
@@ -86,8 +83,8 @@
       "inline-style": 1
     },
     "next/model-key.css": {
-      "font-size": 7,
       "color": 9,
+      "font-size": 1,
       "font-family": 1
     },
     "next/model-key.html": {

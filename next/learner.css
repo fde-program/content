@@ -2,41 +2,56 @@
    The sign-in card is drawn by the current site's auth.js (../assets/js/auth.js); these rules give it the
    shell's tokens. Every colour comes from shell.css. */
 
-/* ---------- sign-in card (auth.js markup) ---------- */
+/* ---------- sign-in card (auth.js and email-signin.js markup) ----------
+   One column on --bg. From 1000px the card keeps the left half and the right half shows Home: a background, so
+   nothing reads it out, a narrow screen never fetches it, and its box is there before it arrives. */
 .login-overlay {
-  position: fixed; inset: 0; z-index: 90;
-  display: grid; place-items: center; padding: 16px;
-  background: var(--scrim);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 20px;
+  background: var(--bg);
 }
-@media (prefers-reduced-transparency: reduce) { .login-overlay { background: var(--scrim-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-.login-card {
-  width: min(100%, 26rem);
-  background: var(--surface-1); color: var(--text);
-  border: 1px solid var(--hairline); border-radius: var(--r-card);
-  box-shadow: var(--shadow-sheet);
-  padding: 28px 24px 24px;
-  display: grid; gap: 12px;
+@media (min-width: 1000px) {
+  .login-overlay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .login-overlay::before { content: ""; position: fixed; inset: 0 0 0 50%; background: var(--surface-2); }
+  .login-overlay::after {
+    content: ""; position: fixed; left: 54.5vw; right: 0; top: calc(50vh - 16.9vw); height: 33.8vw;
+    border-radius: var(--r-panel) 0 0 var(--r-panel); box-shadow: var(--shadow-sheet);
+    background: var(--bg) url("media/signin-home-light.webp") 0 0 / cover no-repeat;
+  }
+  :root[data-theme="dark"] .login-overlay::after { background-image: url("media/signin-home-dark.webp"); }
 }
-.login-card .lc-brand { font-weight: 650; font-size: var(--t-small); display: flex; align-items: center; gap: 8px; }
-.login-card .lc-brand::before { content: ""; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
-.login-card h2 { margin: 4px 0 0; font-size: var(--t-title); line-height: 1.2; }
-.login-card p { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
-.login-card .lc-label { font-size: var(--t-label); font-weight: 600; margin-top: 4px; }
-.login-card .lc-input {
-  font: inherit; font-size: var(--t-body); color: var(--text);
+@media (min-width: 1000px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .login-overlay::after { background-image: url("media/signin-home-dark.webp"); }
+}
+.login-card { display: grid; width: min(100%, 22.5rem); color: var(--text); }
+.login-card .lc-brand { font-weight: 650; }
+.login-card h2 { margin: 16px 0 0; font-size: var(--t-headline); line-height: 1.15; }
+@media (min-width: 480px) { .login-card h2 { font-size: var(--t-page); } }
+.login-card p { margin: 14px 0 0; overflow-wrap: anywhere; }
+.login-card .lc-label { margin: 16px 0 8px; font-size: var(--t-body); font-weight: 600; color: var(--text); }
+/* three classes deep: the trainer desk styles every input on its page */
+.login-overlay .login-card input.lc-input {
+  width: 100%; min-height: 52px; padding: 0 14px; font: inherit; font-size: var(--t-body); font-weight: 500; color: var(--text);
   background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl);
-  padding: 10px 12px; min-height: 44px;
 }
+.login-overlay .login-card #fde-access-code, .login-overlay .login-card #es-invite-code, .login-overlay .login-card #es-code { font-family: var(--font-mono); font-size: var(--t-prose); font-weight: 700; text-align: center; }
+.login-overlay .login-card input#es-code { font-size: var(--t-title); letter-spacing: 0.2em; }
 .login-card .lc-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.login-card .lc-go {
-  min-height: 44px; border: 0; border-radius: var(--r-ctl); font: inherit; font-weight: 600; cursor: pointer;
-  background: var(--accent-fill); color: var(--on-fill);
-}
+/* What went wrong reads between the field and the button; the markup keeps it after the button. */
+.login-card .lc-alt { order: 2; }
+.login-card .lc-err { color: var(--fault); }
+.login-card .lc-err:not(:empty) { margin-top: 14px; }
+.login-card .btn { min-height: 52px; margin-top: 16px; border-radius: var(--r-ctl); }
+.login-card .lc-go { order: 1; background: var(--text); color: var(--bg); }
 .login-card .lc-go:disabled { opacity: 0.6; cursor: progress; }
-.login-card .lc-err { min-height: 1.2em; font-size: var(--t-small); color: var(--fault); }
-.login-card .lc-privacy { margin: 16px 0 0; font-size: var(--t-small); }
-.login-card .lc-privacy a { color: var(--text-muted); }
+@media (hover: hover) and (pointer: fine) { .login-card .lc-go:not(:disabled):hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
+.login-card .lc-privacy { order: 3; margin-top: 6px; font-size: var(--t-small); }
+.login-card .lc-privacy a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-underline-offset: 3px; }
+/* While the service is asked whether email is on: the second button's place is kept, and the form, which already takes
+   typing, shows after a beat, so most people never see one form turn into the other. */
+.login-card[data-asking] .lc-privacy { margin-top: 74px; }
+.login-card[data-asking] > :not(.lc-brand):not(h2) { animation: lc-asking var(--dur-swap) step-end; }
+@keyframes lc-asking { from { opacity: 0; } }
 
 /* ---------- who is signed in, in the top bar: an avatar button and its menu (learner.js) ----------
    The menu reuses the top bar menus' rows (topnav.css .nm-who, .nm-item) with the Client menu's look; its own
