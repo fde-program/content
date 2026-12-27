@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="trainer-facts.css">
 <link rel="stylesheet" href="trainer-logins.css">
 <link rel="stylesheet" href="trainer-usage.css">
+<link rel="stylesheet" href="trainer-report.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -78,6 +79,7 @@
 <script src="../assets/js/trainer-day-use.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
 <script src="../assets/js/trainer-logins.js"></script>
+<script src="../assets/js/trainer-report.js"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
    overlay if logged out); this script then checks the resolved role. Only a
@@ -169,6 +171,7 @@
         // ----- Roster panel (mockup sec-roster) -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
           '<div class="dk-head"><div class="dk-week-row" id="dk-week"></div><div class="dk-flt">' +
+          '<button type="button" class="btn" id="rp-open" hidden>Cohort report</button>' +
           '<button type="button" class="btn" id="ov-clear" hidden>Clear</button>' +
           '<button type="button" class="btn" id="ov-flt" aria-expanded="false" aria-controls="ov-pop">Filter</button>' +
           '<div class="dk-pop" id="ov-pop" hidden>' +
@@ -197,6 +200,8 @@
           // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
+          // assets/js/trainer-report.js draws the cohort report and one learner's report here, in place of the roster.
+          '<div class="rp ai-viz" id="rp-view" hidden></div>' +
         '</div>' +
         // assets/js/trainer-ai-use.js draws the line on top, the chart and the table; next/model-key.js draws Your model key.
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
@@ -330,6 +335,7 @@
     // movement, and selection synchronized with the visible panel.
     window.FDETrainerUI.bindTabs(app);
     mountDesk();
+    if (window.FDETrainerReport) window.FDETrainerReport.mount(document.getElementById("rp-view"), document.getElementById("rp-open"));
     drawAi(true);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
@@ -408,6 +414,7 @@
       reloadLearners: loadOverview,
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
+        if (window.FDETrainerReport) window.FDETrainerReport.close(true);
         renderOverview();
         showTab("reports", "ov-part");
         document.getElementById("ov-part").focus({ preventScroll: true });
