@@ -263,6 +263,7 @@ test("the front page says so when every date has passed or the news is missing",
 });
 
 /* ---------- one story ---------- */
+const CHECKED = "2026-12-27"; // the day all 58 stories were read again against their sources
 test("AC-NEWS-STORY every stored story opens with its facts: sources, dates, lessons, flags and updates", async () => {
   let linked = 0, unlinked = 0;
   for (const s of ALL) {
@@ -289,7 +290,17 @@ test("AC-NEWS-STORY every stored story opens with its facts: sources, dates, les
     assert.equal(doc.querySelectorAll(".ns-next").length, 1);
     assert.deepEqual(requests, [], s.id);
   }
-  assert.ok(linked >= 20 && unlinked >= 1, `sources with and without a link: ${linked}, ${unlinked}`);
+  assert.ok(linked >= 20, "sources with a link: " + linked);
+  assert.equal(unlinked, 0, "every source of every story opens, so a reader can check it");
+});
+
+test("AC-NEWS-CURRENT a story names the lesson it links to by the lesson's own title, and a date that has gone by is marked so", () => {
+  const { WEEKS } = (() => { const window = {}; new Function("window", readRepo("next/data.js"))(window); return window; })();
+  const title = (l) => WEEKS.find((w) => w.w === l.w).days[l.d - 1].t;
+  for (const s of ALL) {
+    for (const l of s.links) assert.deepEqual([l.t, l.id], [title(l), `w${String(l.w).padStart(2, "0")}d${l.d}`], s.id);
+    for (const d of s.dates) if (d.date <= CHECKED) assert.equal(d.passed, true, s.id + " " + d.date);
+  }
 });
 
 test("Next visits every story exactly once, one brief at a time from the newest, and comes back to the start", () => {
@@ -415,7 +426,7 @@ test("AC-STORY-LINES the 15 stories of 2026-W49 have lines the page can play, an
   for (const s of STORED.find((w) => w.week === "2026-W49").items) text = text.replace(',"lines":' + JSON.stringify(s.lines), () => "");
   // A later brief may mark one of these as updated; that is the one saved field that is allowed to change.
   text = text.replace(/"superseded":"(?!2026-w4\d-)\d{4}-w\d\d-[a-z]+-\d+"/g, '"superseded":null');
-  assert.equal(crypto.createHash("sha256").update(text).digest("hex"), "81847ecd4a6238839a8e2d463f8d3b66f4aee278c5bc67a543ddbfd8eab92822", "the saved facts of 2026-W49 are as they were before the lines were added");
+  assert.equal(crypto.createHash("sha256").update(text).digest("hex"), "7916271de6f9ff6a5e05eacc7b6639569a1a8105df98f3e8720659ea4f03519d", "the saved facts of 2026-W49 are as they were rechecked on " + CHECKED);
 });
 
 // What a bar's shown words come to: "9%", "about 2,000", "about 4x" of the other bar, "about a week". Months with no number is at least two.
