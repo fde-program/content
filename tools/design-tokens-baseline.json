@@ -162,7 +162,7 @@
     },
     "next/trainer.css": {
       "font-size": 9,
-      "radius": 5,
+      "radius": 4,
       "color": 1,
       "motion": 2
     },

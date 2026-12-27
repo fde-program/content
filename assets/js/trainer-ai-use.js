@@ -1013,6 +1013,7 @@
     renderPanel: renderPanel,
     used: used,
     lastAlert: lastAlert,
+    alertsRead: function () { return !!(S.data && Array.isArray(S.data.events)); },
     _test: { state: S, triesHTML: triesHTML, chartLines: chartLines, siteHTML: siteHTML, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
   };
 })(typeof window !== "undefined" ? window : globalThis);

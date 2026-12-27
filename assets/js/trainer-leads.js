@@ -128,14 +128,17 @@
 
   function firstName(s) { return str(s, 80).trim().split(/\s+/)[0] || "the learner"; }
 
-  /* https links, or a page on this site written as /path. Mirrors the backend's rule. */
+  var BAD_LINK = "The link must be an https link or a page on this site like /weeks/w01/.";
+  /* https links, or a page on this site written as /path, and only what learners' own pages will open. */
   function bannerLink(v) {
-    var s = str(v, 400).trim();
+    var s = str(v, 400).trim(), N = root.FDENotifications, takes = function (x) { return !N || !N.takes || N.takes(x); };
     if (!s) return { ok: true, value: "" };
-    if (s.length > 300) return { ok: false };
-    if (s.charAt(0) === "/" && s.charAt(1) !== "/" && s.charAt(1) !== "\\" && !/\s/.test(s)) return { ok: true, value: s };
-    try { var u = new URL(s); if (u.protocol === "https:") return { ok: true, value: u.href }; } catch (e) { /* fall through */ }
-    return { ok: false };
+    if (s.length > 300) return { ok: false, why: BAD_LINK };
+    if (s.charAt(0) === "/" && s.charAt(1) !== "/" && s.charAt(1) !== "\\" && !/\s/.test(s)) {
+      return takes(s) ? { ok: true, value: s } : { ok: false, why: "Learners wouldn’t get that link. A page’s address here can have only letters, numbers, dots, dashes and slashes before any ? or #." };
+    }
+    try { var u = new URL(s); if (u.protocol === "https:" && takes(u.href)) return { ok: true, value: u.href }; } catch (e) { /* fall through */ }
+    return { ok: false, why: BAD_LINK };
   }
 
   function failWord(res, fallback) {
@@ -147,7 +150,7 @@
     if (err === "forbidden_cohort" || st === 403) return "You can only act on cohorts you train.";
     if (err === "unknown_cohort") return "That cohort isn't set up on the server yet.";
     if (err === "title_required") return "Add a title.";
-    if (err === "bad_link" || err === "link_too_long") return "The link must be an https link or a page on this site like /weeks/w01/.";
+    if (err === "bad_link" || err === "link_too_long") return BAD_LINK;
     if (st === 404) return "Not found. It may have been removed, or it's outside your cohorts.";
     return fallback;
   }
@@ -620,92 +623,139 @@
   }
   function writeRecent(list) { try { root.localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 10))); } catch (e) { /* convenience only */ } }
 
-  var UNSURE_BANNER = "This couldn't be confirmed. Check the cohort's pages before you try again.";
+  var UNSURE_BANNER = "This couldn't be confirmed. Check the cohort's pages before you try again.", POSTED = "Posted. Learners see it on their next page load.";
+  // What was typed for each cohort, kept until it posts or the page closes.
+  var DRAFTS = {}, showing = null;
+  // Enter held down on a button presses it over and over. This keeps it to one.
+  function onePress(btn) { btn.addEventListener("keydown", function (e) { if (e.repeat && e.key === "Enter") e.preventDefault(); }); }
+  function draftOf(slug) { return DRAFTS[slug] || (DRAFTS[slug] = { title: "", body: "", link: "", days: "7", busy: false, unsure: false, said: "" }); }
+
   function openBanner(doc, api, cohort, from) {
     if (!cohort || !cohort.slug) return;
     var d = doc.getElementById("dk-banner-dlg");
     if (!d) {
       d = doc.createElement("dialog");
-      d.id = "dk-banner-dlg"; d.className = "dk-dlg";
+      d.id = "dk-banner-dlg"; d.className = "dk-dlg lg-dlg";
       d.setAttribute("aria-labelledby", "dk-bn-h");
       doc.body.appendChild(d);
     }
-    var back = from || doc.activeElement;
-    d.onclose = function () { if (back && back.focus) back.focus(); };
+    var back = from || doc.activeElement, my = draftOf(cohort.slug);
+    d.onclose = function () { var at = back && back.isConnected === false ? doc.getElementById("dk-banner") : back; if (at && at.focus) at.focus(); };
     var label = str(cohort.label || cohort.slug, 80);
     d.textContent = "";
     var form = el(doc, "form", "dk-dlg-in"); form.noValidate = true;
     var h = el(doc, "h2", "", "Announce to " + label); h.id = "dk-bn-h"; h.tabIndex = -1;
-    form.appendChild(h);
-    form.appendChild(el(doc, "p", "dk-muted", "Every learner in " + label + " sees it at the top of each page, and in their bell, until they close it or it ends."));
-    function field(lbl, node, hint) {
-      var w = el(doc, "div", "tr-field");
+    var x = el(doc, "button", "icon-btn"); x.type = "button"; x.setAttribute("aria-label", "Close");
+    if (doc.createElementNS) {
+      var SVG = "http://www.w3.org/2000/svg", svg = doc.createElementNS(SVG, "svg"), cross = doc.createElementNS(SVG, "path");
+      [["viewBox", "0 0 24 24"], ["aria-hidden", "true"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "1.9"], ["stroke-linecap", "round"]].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
+      cross.setAttribute("d", "M6.5 6.5l11 11M17.5 6.5l-11 11");
+      svg.appendChild(cross); x.appendChild(svg);
+    }
+    var top = el(doc, "div", "dk-dlg-top"); top.append(h, x);
+    var fields = el(doc, "div", "lg-f"), pair = el(doc, "div", "lg-two an-two");
+    form.append(top, fields);
+    function field(into, lbl, node, hint) {
+      var w = el(doc, "div");
       var l = el(doc, "label", "", lbl); l.setAttribute("for", node.id);
       w.append(l, node);
-      if (hint) { var p = el(doc, "p", "dk-muted tl-small", hint); p.id = node.id + "-hint"; node.setAttribute("aria-describedby", p.id); w.appendChild(p); }
-      form.appendChild(w);
+      if (hint) { var p = el(doc, "p", "dk-cf-h", hint); p.id = node.id + "-hint"; node.setAttribute("aria-describedby", p.id); w.appendChild(p); }
+      into.appendChild(w);
       return node;
     }
-    var title = el(doc, "input", "tl-input"); title.id = "dk-bn-title"; title.type = "text"; title.maxLength = 140; title.autocomplete = "off";
-    var text = el(doc, "textarea", "tl-input"); text.id = "dk-bn-body"; text.rows = 3; text.maxLength = 2000;
-    var link = el(doc, "input", "tl-input"); link.id = "dk-bn-link"; link.type = "text"; link.maxLength = 300; link.autocomplete = "off";
-    var exp = el(doc, "select", "tl-input"); exp.id = "dk-bn-exp";
-    EXPIRES.forEach(function (x) { var o = el(doc, "option", "", x[1]); o.value = String(x[0]); if (x[0] === 7) o.selected = true; exp.appendChild(o); });
-    field("Title", title, "Up to 140 characters.");
-    field("Message (optional)", text);
-    field("Link (optional)", link, "A page on this site like /weeks/w01/, or an https link.");
-    field("Show it for", exp);
-    var pv = el(doc, "div", "tl-preview");
-    pv.appendChild(el(doc, "p", "tl-label", "Preview"));
-    var pvb = el(doc, "div", "nb-banner");
-    var pvw = el(doc, "div", "nb-banner-words");
-    var pt = el(doc, "p", "nb-banner-title"), pb = el(doc, "p", "nb-banner-body");
-    pvw.append(pt, pb); pvb.appendChild(pvw); pv.appendChild(pvb);
-    form.appendChild(pv);
-    function preview() { pt.textContent = title.value.trim() || "Your title"; pb.textContent = text.value.trim(); pb.hidden = !text.value.trim(); }
-    title.addEventListener("input", preview); text.addEventListener("input", preview); preview();
+    var title = el(doc, "input"); title.id = "dk-bn-title"; title.type = "text"; title.maxLength = 140; title.autocomplete = "off"; title.value = my.title;
+    var text = el(doc, "textarea"); text.id = "dk-bn-body"; text.rows = 3; text.maxLength = 2000; text.value = my.body;
+    var link = el(doc, "input"); link.id = "dk-bn-link"; link.type = "text"; link.maxLength = 300; link.autocomplete = "off"; link.placeholder = "https://"; link.value = my.link;
+    var exp = el(doc, "select"); exp.id = "dk-bn-exp";
+    EXPIRES.forEach(function (e) { var o = el(doc, "option", "", e[1]); o.value = String(e[0]); if (o.value === my.days) o.selected = true; exp.appendChild(o); });
+    exp.value = my.days;
+    field(fields, "Title", title, "Up to 140 characters.");
+    field(fields, "Message, if you need one", text);
+    field(pair, "Show it for", exp);
+    field(pair, "Link, if you have one", link, "An https link, or a page here like /weeks/w01/.");
+    fields.appendChild(pair);
+    var see = el(doc, "div", "an-see"), shown = el(doc, "div");
+    see.append(el(doc, "p", "", "What they’ll see"), shown);
+    // For looking at only: its link and its Close do nothing here.
+    shown.inert = true;
+    fields.appendChild(see);
+    function preview() {
+      var N = root.FDENotifications, lk = bannerLink(link.value);
+      shown.textContent = "";
+      if (N && N.banner) shown.appendChild(N.banner(doc, { title: title.value.trim() || "Your title", body: text.value.trim(), link: lk.ok ? lk.value : "" }));
+      else shown.appendChild(el(doc, "p", "", "The preview couldn’t be loaded."));
+    }
+    function typed() { my.title = title.value; my.body = text.value; my.link = link.value; my.days = String(exp.value); }
+    [title, text, link, exp].forEach(function (n) { ["input", "change"].forEach(function (ev) { n.addEventListener(ev, function () { typed(); preview(); }); }); });
+    preview();
     var err = el(doc, "p", "tr-err"); err.setAttribute("role", "status"); err.setAttribute("aria-live", "polite");
     form.appendChild(err);
-    var acts = el(doc, "div", "dk-acts");
-    var cancel = el(doc, "button", "btn secondary", "Close"); cancel.type = "button";
-    var post = el(doc, "button", "btn", "Post to " + label); post.type = "submit";
-    acts.append(cancel, post);
+    var acts = el(doc, "div", "lg-go");
+    var post = el(doc, "button", "btn go", "Post to " + label); post.type = "submit";
+    acts.append(el(doc, "p", "dk-cf-h", "Every learner in " + label + " sees it at the top of the curriculum, lessons and client lead page, and in their bell, until they close it or it ends. The top of a page shows at most three at once."), post);
     form.appendChild(acts);
-    var recentBox = el(doc, "div", "tl-recent");
+    var recentBox = el(doc, "div", "an-past");
     form.appendChild(recentBox);
     d.appendChild(form);
-    cancel.addEventListener("click", function () { if (d.close) d.close(); else d.removeAttribute("open"); });
+    x.addEventListener("click", function () { if (d.close) d.close(); else d.removeAttribute("open"); });
 
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault();
+    var view = showing = {
+      say: function (words, good) { if (good) err.setAttribute("data-plain", ""); else err.removeAttribute("data-plain"); err.textContent = words; },
+      paint: function () {
+        [title, text, link, exp].forEach(function (n) { n.disabled = my.busy; });
+        if (my.busy) post.setAttribute("aria-disabled", "true"); else post.removeAttribute("aria-disabled");
+        post.className = my.unsure ? "btn btn-quiet" : "btn go";
+        // A plain button here, so Enter in a field can't press it.
+        post.type = my.unsure ? "button" : "submit";
+        post.textContent = my.unsure ? "Post it again anyway" : "Post to " + label;
+      },
+      posted: function () { title.value = text.value = link.value = ""; preview(); drawRecent(); }
+    };
+    view.paint();
+    if (my.busy) view.say("Posting…", true);
+    else if (my.said || my.unsure) { view.say(my.said || UNSURE_BANNER, my.said === POSTED); my.said = ""; }
+
+    form.addEventListener("submit", function (e) { e.preventDefault(); if (!my.unsure) send(); });
+    post.addEventListener("click", function (e) { if (my.unsure && !(e.detail > 1)) send(); });
+    onePress(post);
+    async function send() {
+      if (my.busy) return;
       var t = title.value.trim(), lk = bannerLink(link.value);
-      if (!t) { err.textContent = "Add a title."; title.focus(); return; }
-      if (!lk.ok) { err.textContent = "The link must be an https link or a page on this site like /weeks/w01/."; link.focus(); return; }
+      if (!t) { view.say("Add a title."); title.focus(); return; }
+      if (!lk.ok) { view.say(lk.why); link.focus(); return; }
       var days = Number(exp.value);
       var payload = { cohort: cohort.slug, title: t, body: text.value.trim() || undefined, link: lk.value || undefined, expiresInDays: days > 0 ? days : undefined };
-      post.disabled = true; err.textContent = "Posting…";
+      typed();
+      my.busy = true; my.unsure = false; view.paint(); view.say("Posting…", true);
       var res = await call(api, "/trainer/banner", payload);
-      post.disabled = false;
-      if (!res.ok || !res.data || !HEX.test(String(res.data.id || ""))) { err.textContent = res.ok ? UNSURE_BANNER : writeWord(res, "The banner didn't post. Nothing was sent.", UNSURE_BANNER); return; }
-      writeRecent([{ id: res.data.id, cohort: cohort.slug, title: t.slice(0, 140), at: Date.now() }].concat(readRecent().filter(function (b) { return b.id !== res.data.id; })));
-      err.textContent = "Posted. Learners see it on their next page load.";
-      title.value = text.value = link.value = ""; preview();
-      drawRecent();
-    });
+      my.busy = false;
+      var got = res.ok && res.data && HEX.test(String(res.data.id || "")), lost = !got && (res.ok || res.status === 0 || res.status >= 500);
+      var words = got ? POSTED : lost ? UNSURE_BANNER : writeWord(res, "The banner didn't post. Nothing was sent.", UNSURE_BANNER);
+      my.unsure = lost;
+      if (got) {
+        writeRecent([{ id: res.data.id, cohort: cohort.slug, title: t.slice(0, 140), at: Date.now() }].concat(readRecent().filter(function (b) { return b.id !== res.data.id; })));
+        my.title = my.body = my.link = "";
+      }
+      // The pop-up may be closed, or showing another cohort, by now.
+      var now = showing.of === my && d.open !== false ? showing : null;
+      if (showing.of === my) { showing.paint(); if (got) showing.posted(); }
+      if (now) now.say(words, got); else my.said = words;
+    }
+    view.of = my;
 
     async function drawRecent() {
       var mine = readRecent().filter(function (b) { return b.cohort === cohort.slug; }).slice(0, 5);
       recentBox.textContent = "";
       if (!mine.length) return;
-      recentBox.appendChild(el(doc, "h3", "dk-h3", "Banners you posted here"));
-      var ul = el(doc, "ul", "tl-list");
+      recentBox.appendChild(el(doc, "h3", "", "Banners you posted here"));
+      var ul = el(doc, "ul");
       recentBox.appendChild(ul);
       for (var i = 0; i < mine.length; i++) {
         var b = mine[i];
-        var li = el(doc, "li", "tl-row");
-        var head = el(doc, "p", "tl-row-top");
+        var li = el(doc, "li");
+        var head = el(doc, "p");
         head.appendChild(el(doc, "b", "", b.title));
-        var st = el(doc, "span", "tl-meta", "Checking…");
+        var st = el(doc, "small", "", "Checking…");
         head.appendChild(st);
         li.appendChild(head);
         ul.appendChild(li);
@@ -719,14 +769,17 @@
       }
     }
     function endButton(li, bid) {
-      var btn = el(doc, "button", "btn secondary", "End this banner"); btn.type = "button";
+      var btn = el(doc, "button", "btn btn-quiet btn-sm", "End this banner"); btn.type = "button";
       var armed = false;
-      btn.addEventListener("click", async function () {
+      onePress(btn);
+      btn.addEventListener("click", async function (e) {
+        if (e && e.detail > 1) return;
         if (!armed) { armed = true; btn.textContent = "Yes, end it for everyone"; return; }
         btn.disabled = true;
         var res = await call(api, "/trainer/banner/end", { id: bid });
-        if (!res.ok) { err.textContent = writeWord(res, "The banner didn't end. It's still showing.", UNSURE_BANNER); btn.disabled = false; return; }
-        err.textContent = "Ended. It disappears on learners' next page load.";
+        if (!res.ok) { view.say(res.status >= 500 ? UNSURE_BANNER : writeWord(res, "The banner didn't end. It's still showing.", UNSURE_BANNER)); btn.disabled = false; btn.focus(); return; }
+        view.say("Ended. It disappears on learners' next page load.", true);
+        if (d.open !== false) h.focus();
         drawRecent();
       });
       li.appendChild(btn);

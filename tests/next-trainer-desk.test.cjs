@@ -29,8 +29,7 @@ test('AC-TDESK-2: every way in points at the new desk', () => {
   const auth = read('assets/js/auth.js');
   assert.match(auth, /let href = "next\/trainer\.html";/, 'the Trainer link on old pages');
   assert.match(auth, /replace\(\/index\\\.html\$\/, "next\/trainer\.html"\)/, 'from old subfolders too');
-  // bell links (/trainer, /trainer/leads?learner=…) resolve relative to the page: from a new page that is next/trainer.html,
-  // from an old page the root trainer.html, which forwards with the query kept (AC-TDESK-1).
+  // bell links (/trainer, /trainer/leads?learner=…) open next/trainer.html from every page, with the query kept (AC-TDESK-1).
   assert.match(read('assets/js/notifications.js'), /"\/trainer": "trainer\.html", "\/trainer\/leads": "trainer\.html"/);
   assert.ok(fs.existsSync(path.join(ROOT, 'next', 'trainer.html')));
 });
@@ -273,11 +272,11 @@ test('AC-TDESK-13b: hidden learners leave the roster, pace map and Needs you, an
 test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback moved into the learner panel', () => {
   assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'the mockup hides Admin from non-owners (class="owner-only")');
   const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
-  assert.match(admin, /<h2 class="sub-h">Trainers and their cohorts<\/h2>/);
-  assert.match(admin, /'<div class="cards2">' \+\n\s+'<div class="card"><h2 class="sub-h">What trainers did<\/h2>'/);
-  assert.match(admin, /<div class="card danger-card" id="bk-card"><h2 class="sub-h">Whole-cohort changes<\/h2>/);
-  assert.match(admin, /<button class="hold" id="bk-hold" type="button" disabled><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
-  assert.match(admin, /<ul class="audit" id="au-list"><\/ul>/);
+  assert.match(admin, /'<div class="cards2 ad-cards">' \+\n\s+'<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort<\/h2>'/);
+  assert.match(admin, /<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did<\/h2>/);
+  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
+  assert.match(admin, /<button class="hold" id="bk-hold" type="button" aria-describedby="bk-how" disabled hidden><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
+  assert.match(admin, /<ul class="ad-log" id="au-list"><\/ul>/);
   assert.doesNotMatch(page, /id="sn-who"|Roll back reading progress<\/h2>/, 'per-learner rollback is on the Access tab now');
   const ui = read('assets/js/trainer-ui.js');
   assert.match(ui, /const shown = tabs\.filter\(function \(t\) \{ return !t\.hidden; \}\);/, 'arrow keys skip the hidden Admin tab');
