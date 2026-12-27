@@ -165,6 +165,7 @@
       var dop = curE ? curE.op : foc.length ? foc[0].op : 0;
       detail.style.opacity = dop.toFixed(3);
     };
+    R.words = function () { return lastKey ? { key: lastKey, box: detail, last: detail } : null; };
     R.reset = function () { lastKey = null; lastLane = null; };
     return R;
   }

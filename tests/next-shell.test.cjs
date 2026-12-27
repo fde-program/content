@@ -538,7 +538,8 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
     assert.match(s, /<a class="next" href="(w\d\dd\d\.html|index\.html#week-\d+)"/, f + ": the next day is a next/ page");
   }
   assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
-  assert.match(read("w03d1.html"), /<p class="lede-where"><a href="index\.html#week-3">/, "the day line points at its own week");
+  assert.match(read("w02d1.html"), /<p class="lede-where"><a href="index\.html#week-2">/, "the day line points at its own week");
+  assert.match(read("w03d1.html"), /<p class="lede-line"><a href="index\.html#week-3">/, "and so does the board layout's");
 });
 
 test("the hub and client pages send News to the new news page", () => {

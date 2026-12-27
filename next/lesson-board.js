@@ -29,6 +29,13 @@
     var tile = $('#stepper .step-a' + (step.classList.contains("try") ? '[aria-current="step"]' : '[href="#' + step.id + '"]'));
     return tile ? +tile.getAttribute("data-step") + 1 + ". " + $(".step-t", tile).lastChild.textContent : api.titleOf(step);
   }
+  // The small screen's bar gives a chapter's name two lines; one that needs a third gets a taller bar.
+  // The open sheet's bar is wider, so only the closed one says; closing it resizes the name and measures again.
+  function fitBar() {
+    var wb = $("#wb"), cap = $("#peek-cap");
+    if (!wb.hasAttribute("data-open")) wb.toggleAttribute("data-tall", Math.round(cap.offsetHeight / parseFloat(getComputedStyle(cap).lineHeight)) > 2);
+  }
+  function wireBar() { if (window.ResizeObserver) new ResizeObserver(fitBar).observe($("#peek-cap")); }
   function follow(step) {
     var atStart = step.id === "start", zone = step.getAttribute("data-zone");
     name(atStart);
@@ -158,7 +165,7 @@
   window.FDE_LESSON_BOARD = {
     NAMES: { window: "Diagram", board: "Full flow", notes: "What’s left today" },
     TOUR: TOUR,
-    mount: function (a) { api = a; wireMore(); wireBoard(); wireFlow(); wirePrint(); wireCode(); },
+    mount: function (a) { api = a; wireMore(); wireBar(); wireBoard(); wireFlow(); wirePrint(); wireCode(); },
     // A small screen has the flow, and the first page's video, in the page itself; its bar then opens what's left today.
     tab: function (step, sheet) { var z = step.getAttribute("data-zone"); return sheet && (step.id === "start" || z === "board") ? "notes" : z; },
     follow: follow, placeName: function () { return place; }, key: key, view: view, runs: runs, number: number, left: left

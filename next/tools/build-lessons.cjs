@@ -36,7 +36,8 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
-const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
+/* layout: the page's frame, see board-layout.cjs; a week without it keeps today's */
+const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board" });
 /* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
 const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
   script: "assets/js/curriculum-week5.js", depthSteps: true });
@@ -48,7 +49,7 @@ const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipe
    approved draft v18. save: these pages opened the week's one flow until Dec 22, and learners' last run on it is in their
    browser as st.board. The day flows keep their run under st.dayFlow, so that saved run is never overwritten. */
 const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit desk, Day " + n, start: "happy", save: "dayFlow" }];
-const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems", layout: "board" });   // layout: the page's frame, see board-layout.cjs; a week without it keeps today's
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems", layout: "board" });
 /* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
 const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
 /* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,

@@ -9,8 +9,11 @@ const { openPage, readRepo, Document, StyleModel, parseStylesheet, hexRgb, contr
 const VM = require("../next/viz/w3/viz-motion.js");
 const QC = require("../next/qc-export-core.js");
 
-const DAYS = [1, 2, 3, 4, 5].map((d) => `w04d${d}`);
-const OTHERS = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f) && !f.startsWith("w04"));
+const DAYS = [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`));
+const OTHERS = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f) && !DAYS.includes(f.slice(0, 5)));
+const weekOf = (day) => Number(day.slice(1, 3)), dayOf = (day) => Number(day.slice(4)), WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+const source = (day) => `weeks/${day.slice(0, 3)}/${day}.html`;
+const each = (name, run) => { for (const day of ["w03d3", "w04d3"]) test(`${name} (${day})`, () => run(day)); };
 const QUOTES = { "&rsquo;": "’", "&lsquo;": "‘", "&ldquo;": "“", "&rdquo;": "”" };      // the page model leaves these as written
 const words = (node) => node.textContent.replace(/&[lr][sd]quo;/g, (q) => QUOTES[q]).replace(/\s+/g, " ").trim();
 const VIZ = ["stepdiagram.js", "viz-motion.js", "viz-opt-detail.js", "w4-viz-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js", "cloudpath.js"];
@@ -34,6 +37,8 @@ const SETUP = `(function () {
   window.innerHeight = 900; window.scrollY = 0; window.performance = { now: function () { return Date.now(); } };
   window.__changes = [];
   window.MutationObserver = class { constructor(run) { this.run = run; } observe(n) { this.at = n; window.__changes.push(this); } disconnect() { this.at = null; } };
+  window.__sizes = [];
+  window.ResizeObserver = class { constructor(run) { this.run = run; } observe(n) { this.at = n; window.__sizes.push(this); } disconnect() { this.at = null; } };
   window.__watch = [];
   window.IntersectionObserver = class { constructor(run, o) { this.run = run; this.margin = (o && o.rootMargin) || "0px"; window.__watch.push(this); this.seen = []; } observe(n) { this.seen.push(n); } unobserve() {} disconnect() { this.seen = []; } };
   var press = N.click;
@@ -162,19 +167,19 @@ test("AC-LESSON-TOP: the row says which chapter you are on, names the next one, 
 });
 
 test("AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button", async () => {
-  for (const [i, day] of DAYS.entries()) {
+  for (const day of DAYS) {
     const page = await open(day), more = page.$("#row-more");
-    assert.match(words(page.$(".lede-line")), new RegExp(`^Week 4, ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][i]}\\. About \\d+ minutes to read$`));
+    assert.match(words(page.$(".lede-line")), new RegExp(`^Week ${weekOf(day)}, ${WEEKDAYS[dayOf(day) - 1]}\\. About \\d+ minutes to read$`));
     assert.equal(page.$$(".lede > *").length, 2);
     assert.ok(more.contains(page.$("#mode-switch")) && more.contains(page.$("#keys-open")) && more.contains(page.$(".tour-btn")), "one page, shortcuts and the tour");
-    for (const fact of [`Day ${16 + i} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
+    for (const fact of [`Day ${weekOf(day) * 5 - 5 + dayOf(day)} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
     assert.ok(more.querySelector('.lede-ask a[href^="client-lead.html"]'), "the client ask keeps its link");
     assert.equal(page.$$(".lesson-row [data-dv-open]").length, 1, "the video opens from the row");
   }
 });
 
-test("AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept", async (day) => {
+  const page = await open(day);
   await page.go(page.chapters[1]);
   const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
   assert.deepEqual(page.$$("#board-seg > *").map(words), ["Diagram", "Lanes", "Full flow"]);
@@ -188,8 +193,8 @@ test("AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice i
   assert.equal(page.$("#panel-notes").hidden, false, "the last page has what's left today");
 });
 
-test("AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then", async (day) => {
+  const page = await open(day);
   await page.go("board");
   assert.ok(!page.$("#flow-back") || page.$("#flow-back").hidden, "not opened from a chapter's board");
   await page.go(page.chapters[2]);
@@ -202,8 +207,8 @@ test("AC-LESSON-BOARD: the way back from the full flow names the chapter you lef
   assert.ok(page.$("#flow-back").hidden, "gone when the flow is opened from the row");
 });
 
-test("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn", async (day) => {
+  const page = await open(day);
   await page.go(page.chapters[1]);
   const drawn = () => page.$$(".vo-v").filter((v) => !v.hidden).map((v) => v.getAttribute("data-view"));
   const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
@@ -219,9 +224,12 @@ test("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, an
   assert.equal(page.$("#flow-back").getAttribute("href"), "#" + page.chapters[1], "and it knows the way back");
 });
 
-test("AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of all five days", async () => {
+test("AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of every day", async () => {
   // Written out from the scenes, so a changed rule shows: what the request stops at, what is lit, and what is beside a stop.
-  const said = { w04d3: [["apps", "budget", "fan", "struct", "elec", "legal", "merge"], ["apps", "budget", "odette"], ["elec"], ["budget"], ["budget", "fan"]] };
+  const said = {
+    w03d3: [["write"], ["user", "agent", "model", "approval", "reviewer", "write"], ["approval", "agent", "ckpt"], ["agent", "guard", "approval", "reviewer"], ["approval", "guard"]],
+    w04d3: [["apps", "budget", "fan", "struct", "elec", "legal", "merge"], ["apps", "budget", "odette"], ["elec"], ["budget"], ["budget", "fan"]],
+  };
   for (const day of DAYS) {
     const page = await open(day), V = viz(day), all = V.nodes.map((n) => n.id);
     for (const [i, id] of [...page.chapters, "finish"].entries()) {
@@ -241,8 +249,8 @@ test("AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every ste
   }
 });
 
-test("AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word", async (day) => {
+  const page = await open(day);
   await page.go(page.chapters[1]);
   for (const colorScheme of ["light", "dark"]) for (const node of [page.$(".oa-n[data-out] .oa-box"), page.$(".oa-n:not([data-out]) .oa-box")]) {
     const look = styles(page, { colorScheme }), [ink, ground] = ["color", "background"].map((p) => hexRgb(look.computed(node, p)));
@@ -272,9 +280,9 @@ test("AC-LESSON-BOARD: the key names the pause only in a step that shows one, an
   }
 });
 
-test("AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps", async () => {
+each("AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps", async (day) => {
   for (const one of [false, true]) {
-    const page = await open("w04d3", { width: 390 });
+    const page = await open(day, { width: 390 });
     if (one) { await page.onePage(); await page.readTo(page.$("#board")); } else await page.go("board");
     await page.wait(400);
     const look = styles(page, { width: 390 }), order = (q) => Number(look.computed(page.$(q), "order"));
@@ -283,11 +291,12 @@ test("AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, th
     assert.ok(at.every((n, i) => !i || n > at[i - 1]), (one ? "one page: " : "") + at);
     for (const wrap of ["#board .board-slot", "#board .f3", "#board .f3-bench", "#board .f3-stagecol", "#plays-wrap", "#plays"]) assert.equal(look.computed(page.$(wrap), "display"), "contents", wrap);
     assert.equal(page.$$("#plays .play[data-on]").length, 1, "one step in words, from the start");
+    assert.equal(look.computed(page.$("#board .plays-blurb"), "display"), "block", "what the flow is about is there in full, not cut at two lines");
   }
 });
 
-test("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back", async () => {
-  const page = await open("w04d3", { width: 390 }), moved = () => Array.from(page.window.__scrolled.splice(0), (n) => n.getAttribute("class"));
+each("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back", async (day) => {
+  const page = await open(day, { width: 390 }), moved = () => Array.from(page.window.__scrolled.splice(0), (n) => n.getAttribute("class"));
   await page.go("board");
   await page.wait(400);
   page.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
@@ -295,13 +304,13 @@ test("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a ste
   page.$('[data-play="2"]').click();
   assert.deepEqual(moved(), ["f3-stage"], "the board, not the words under it");
   assert.equal(page.$("#plays .play[data-on]").id, "play-2");
-  const old = await open("w03d1", { width: 390 });
+  const old = await open("w02d1", { width: 390 });
   await old.go("board");
   await old.wait(400);
   old.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
   old.window.__scrolled.length = 0;
   old.$('[data-play="2"]').click();
-  assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "Week 3 keeps its own way");
+  assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "a day off this layout keeps its own way");
 });
 
 test("AC-LESSON-BOARD: the second run is named Advanced, and its line starts with Optional", async () => {
@@ -369,24 +378,24 @@ test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as
   }
 });
 
-test("AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none", () => {
+each("AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none", (one) => {
   for (const day of DAYS) {
-    const said = /~(\d+)\s*min read/.exec(readRepo(`weeks/w04/${day}.html`))[1];
+    const said = /~(\d+)\s*min read/.exec(readRepo(source(day)))[1];
     assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes to read$`), day);
   }
   const build = (from, to) => spawnSync(process.execPath, ["-e", `
     const fs = require("fs"), read = fs.readFileSync;
-    fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return /weeks.w04.w04d3\\.html$/.test(String(f)) ? String(s).replace(${from}, ${JSON.stringify(to)}) : s; };
-    process.argv = [process.argv[0], "x", "w04d3"];
-    process.stdout.write(require("./next/tools/build-lessons.cjs").outputs["next/w04d3.html"].match(/<p class="lede-line">.*<.p>/)[0]);`], { cwd: ROOT, encoding: "utf8" });
+    fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return String(f).endsWith("${one}.html") && /weeks/.test(String(f)) ? String(s).replace(${from}, ${JSON.stringify(to)}) : s; };
+    process.argv = [process.argv[0], "x", "${one}"];
+    process.stdout.write(require("./next/tools/build-lessons.cjs").outputs["next/${one}.html"].match(/<p class="lede-line">.*<.p>/)[0]);`], { cwd: ROOT, encoding: "utf8" });
   const none = build("/~\\d+\\s*min read/g", "");
   assert.notEqual(none.status, 0);
-  assert.match(none.stderr, /w04d3\.html: gives no minutes for the day/);
+  assert.match(none.stderr, new RegExp(one + "\\.html: gives no minutes for the day"));
   assert.match(build("/~\\d+\\s*min read/g", "~55 min required").stdout, /About <span class="num">55<\/span> minutes of required work/, "required work is called that, as Home does");
 });
 
-test("AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name", async (day) => {
+  const page = await open(day);
   await page.go("finish");
   for (const width of [1920, 1280, 768, 390, 320]) {
     const look = styles(page, { width });
@@ -441,15 +450,17 @@ test("AC-LESSON-KEEP: the last page says only what is true, on every day, with a
     assert.match(off, /your cloud cert check is below\./);
     assert.doesNotMatch(off, /What’s left today/, "there is no such list without scripts");
   }
-  const file = QC.weekToMarkdown(DAYS.map((d, i) => ({ day: i + 1, html: readRepo(`next/${d}.html`) })), { week: 4, data: {} }).md;
-  assert.equal((file.match(/Today’s checks are in the chapters, and your cloud cert check is below\./g) || []).length, 5);
-  assert.equal((file.match(/Your cloud cert check, about 5 minutes/g) || []).length, 5);
-  assert.doesNotMatch(file, /What’s left today/, "nor in a file");
-  for (const [i, weekday] of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].entries()) assert.ok(file.includes(`Week 4, ${weekday}. Day ${16 + i} of 50.`), weekday);
+  for (const week of new Set(DAYS.map(weekOf))) {
+    const file = QC.weekToMarkdown(DAYS.filter((d) => weekOf(d) === week).map((d) => ({ day: dayOf(d), html: readRepo(`next/${d}.html`) })), { week, data: {} }).md;
+    assert.equal((file.match(/Today’s checks are in the chapters, and your cloud cert check is below\./g) || []).length, 5);
+    assert.equal((file.match(/Your cloud cert check, about 5 minutes/g) || []).length, 5);
+    assert.doesNotMatch(file, /What’s left today/, "nor in a file");
+    for (const [i, weekday] of WEEKDAYS.entries()) assert.ok(file.includes(`Week ${week}, ${weekday}. Day ${week * 5 - 4 + i} of 50.`), weekday);
+  }
 });
 
-test("AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place", async () => {
-  const page = await open("w04d3"), more = page.$("#row-more");
+each("AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place", async (day) => {
+  const page = await open(day), more = page.$("#row-more");
   more.open = true;
   page.$("#mode-switch").click();
   assert.equal(more.open, false, "reading as one page starts with the page in view");
@@ -459,8 +470,8 @@ test("AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps 
   assert.ok(page.doc.activeElement === more.querySelector("summary"));
 });
 
-test("AC-LESSON-BOARD: a block on the picture carries the number of its step", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-BOARD: a block on the picture carries the number of its step", async (day) => {
+  const page = await open(day);
   await page.go("board");
   await page.wait(400);
   const host = page.$("#board-host"), spec = page.$$("#plays .play").length;
@@ -470,19 +481,19 @@ test("AC-LESSON-BOARD: a block on the picture carries the number of its step", a
   assert.deepEqual(page.$$(".f3-chip").map((c) => c.getAttribute("data-num")), Array.from({ length: spec }, (_, i) => String(i + 1)));
 });
 
-test("AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text", async () => {
-  const page = await open("w04d3"), look = styles(page);
+each("AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text", async (day) => {
+  const page = await open(day), look = styles(page);
   const lines = page.$$(".ed-ln");
   assert.ok(lines.some((l) => /^ {4}/.test(l.textContent)), "there is indented code to check");
   for (const line of lines) assert.equal(line.style["--in"], line.textContent.match(/^ */)[0].length + 2 + "ch");
-  const plain = new Document(readRepo("next/w04d3.html"));
+  const plain = new Document(readRepo(`next/${day}.html`));
   assert.deepEqual(page.$$("pre").map((p) => p.textContent), plain.querySelectorAll("pre").map((p) => p.textContent), "the text to copy is the file's own");
   assert.deepEqual(["white-space", "overflow-wrap"].map((p) => look.computed(page.$(".ed-ln"), p)), ["pre-wrap", "anywhere"]);
 });
 
 test("AC-LESSON-KEEP: every question, source, step number and address of the day is on its page", () => {
   for (const day of DAYS) {
-    const doc = new Document(readRepo(`next/${day}.html`)), src = new Document(readRepo(`weeks/w04/${day}.html`)), box = {};
+    const doc = new Document(readRepo(`next/${day}.html`)), src = new Document(readRepo(source(day))), box = {};
     new Function("window", readRepo(`next/${day}-data.js`))(box);
     const quiz = box.QUIZ.questions;
     assert.equal(doc.querySelectorAll("fieldset.q").length, quiz.length, day);
@@ -519,8 +530,8 @@ test("AC-LESSON-KEEP: every address opens its page, the project's own opens the 
   }
 });
 
-test("AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out", async () => {
-  const page = await open("w04d3");
+each("AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out", async (day) => {
+  const page = await open(day);
   await page.go("finish");
   const open0 = page.$$("#panel-notes > div > .left-list a, #notes-bottom > .left-list a").map((a) => a.getAttribute("href"));
   assert.ok(open0.includes("#q0") && open0.includes("#project"));
@@ -534,10 +545,10 @@ test("AC-LESSON-KEEP: the last page lists each check not done and today's delive
   assert.deepEqual(page.$$(".left-done a").map((a) => a.getAttribute("href")), ["#q0"], "and still reachable");
 });
 
-test("AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten", async () => {
-  const chapters = (await open("w04d3")).chapters;
-  const mine = { reached: [0, 1], check: { 0: { done: true, right: true, sel: 0 } }, step: chapters[1], predict: { text: "The third read waits", revealed: true }, board: { s: "advanced", v: "a", p: 1 }, boardIdx: 0, extra: "kept" };
-  const page = await open("w04d3", { saved: { lesson: { w04d3: mine, w03d2: { reached: [0] } }, days: { w03d2: "done" }, other: 1 } });
+each("AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten", async (day) => {
+  const chapters = (await open(day)).chapters;
+  const mine = { reached: [0, 1], check: { 0: { done: true, right: true, sel: 0 } }, step: chapters[1], predict: { text: "The third read waits", revealed: true }, board: { s: "advanced", v: "a", p: 1 }, dayFlow: { s: "restart", v: "restart", p: 1 }, boardIdx: 0, extra: "kept" };
+  const page = await open(day, { saved: { lesson: { [day]: mine, w03d2: { reached: [0] } }, days: { w03d2: "done" }, other: 1 } });
   assert.equal(page.on(), chapters[1]);
   const all = JSON.parse(page.window.localStorage.getItem("fde-d:v1")), { pct, ...now } = page.lesson();
   assert.deepEqual(now, mine);
@@ -547,10 +558,22 @@ test("AC-LESSON-SAVED: a half-finished day saved before this layout opens where 
   assert.deepEqual(reached, ["0", "1"]);
 });
 
-test("AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number", async () => {
-  const back = await open("w04d3", { saved: { lesson: { w04d3: { reached: [0], step: "project" } } } });
+test("AC-LESSON-SAVED: a run picked on a Week 3 day is saved as the day's own, and a run of the week's earlier flow stays as it was", async () => {
+  for (const day of DAYS.filter((d) => weekOf(d) === 3)) {
+    const before = { s: "happy", v: "earlier", p: 1 }, page = await open(day, { saved: { lesson: { [day]: { reached: [0], board: before } } } });
+    await page.go("board");
+    await page.wait(400);
+    page.$$("#flow-pick button")[1].click();
+    const now = page.lesson();
+    assert.deepEqual(now.board, before, day);
+    assert.equal(now.dayFlow.s, page.$$("#flow-pick button")[1].getAttribute("data-run"), day);
+  }
+});
+
+each("AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number", async (day) => {
+  const back = await open(day, { saved: { lesson: { [day]: { reached: [0], step: "project" } } } });
   assert.equal(back.on(), "finish");
-  const page = await open("w04d3"), project = page.$("#project"), n = Number(project.getAttribute("data-core"));
+  const page = await open(day), project = page.$("#project"), n = Number(project.getAttribute("data-core"));
   await page.go("finish");
   assert.ok(!page.lesson().reached.includes(n), "not before it is in view");
   await page.place(project, 1000, 2000);
@@ -579,21 +602,21 @@ test("AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page 
   }
 });
 
-test("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts", async () => {
+each("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts", async (one) => {
   const kept = async (day, use) => { const page = await open(day); await page.go(page.chapters[0]); await use(page); await page.wait(4000); return page; };
-  const page = await kept("w04d3", async (p) => {
+  const page = await kept(one, async (p) => {
     for (const q of ['#board-seg [data-view="lanes"]', '#board-seg [data-view="trace"]', "#mode-switch", "#mode-switch"]) p.$(q).click();
     for (const k of ["2", "1", "3"]) p.press(k);
     await p.go("board"); await p.wait(400);
     p.$('[data-play="1"]').click(); p.$$("#flow-pick button")[1].click();
     await p.go("finish");
   });
-  const old = await kept("w03d1", async (p) => {
-    p.$('.vo-view input[value="lanes"]').click(); p.$("#mode-switch").click(); p.$("#mode-switch").click();
+  const old = await kept("w02d1", async (p) => {
+    p.$("#mode-switch").click(); p.$("#mode-switch").click();
     await p.go("board"); await p.wait(400);
     p.$('[data-play="1"]').click(); await p.go("finish");
   });
-  assert.deepEqual([...page.window.__keys].sort(), [...old.window.__keys].sort(),"the same storage keys as a Week 3 day");
+  assert.deepEqual([...page.window.__keys].sort(), [...old.window.__keys, "fde_viz_view"].sort(), "the storage keys of a day off this layout, and the visualizer's own choice");
   const asks = (p) => [...new Set(p.requests.map((r) => new URL(r.url, "https://site.test/").pathname))].sort();
   assert.deepEqual(asks(page), asks(old), "and the same requests");
   const sent = page.requests.filter((r) => /day-part/.test(r.url)).map((r) => JSON.parse(r.init.body));
@@ -604,8 +627,17 @@ test("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing 
   }
 });
 
-test("AC-LESSON-OTHERS: only Week 4 is on this layout; every other day loads none of it and keeps its own parts", () => {
-  assert.ok(OTHERS.length >= 20);
+each("AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone", async (day) => {
+  const page = await open(day), px = (v) => Number(/^(\d+)px$/.exec(v)[1]);
+  const [, gaps] = /max-height: calc\(100dvh - var\(--bar-h\) - (\d+)px\)/.exec(readRepo("next/lesson-board.css"));
+  const top = Number(/top: calc\(var\(--bar-h\) \+ (\d+)px\)/.exec(readRepo("next/lesson-board.css"))[1]);
+  const kept = (width) => px(styles(page, { width }).computed(page.doc.documentElement, "scroll-padding-bottom"));
+  assert.ok(kept(1440) <= gaps - top && kept(1024) <= gaps - top, `${kept(1440)}px kept, ${gaps - top}px under the board`);
+  assert.equal(kept(390), 96, "a phone keeps its own, for the bar and Ask");
+});
+
+test("AC-LESSON-OTHERS: only Weeks 3 and 4 are on this layout; every other day loads none of it and keeps its own parts", () => {
+  assert.ok(OTHERS.length >= 15);
   for (const f of OTHERS) {
     const s = readRepo("next/" + f);
     assert.doesNotMatch(s, /lesson-board|board-seg|row-more|lesson-row|flow-how|deliv-now/, f);
@@ -616,33 +648,189 @@ test("AC-LESSON-OTHERS: only Week 4 is on this layout; every other day loads non
   for (const day of DAYS) assert.match(readRepo(`next/${day}.html`), /href="lesson-board\.css"[\s\S]*<body class="lesson-board"[\s\S]*src="lesson-board\.js"/);
 });
 
-test("AC-LESSON-OTHERS: a Week 3 page runs the shared script on its own tabs, with today's names", async () => {
-  const page = await open("w03d1");
+test("AC-LESSON-OTHERS: a page off this layout runs the shared script on its own tabs, with today's names", async () => {
+  const page = await open("w02d1");
   assert.deepEqual(page.$$('#wb-tabs [role="tab"]').map(words), ["Visualizer", "Flow", "Progress"]);
   await page.go(page.chapters[0]);
   assert.equal(page.$("#tab-window").getAttribute("aria-selected"), "true");
   await page.go("finish");
   assert.equal(page.$("#tab-notes").getAttribute("aria-selected"), "true");
   assert.equal(words(page.$("#panel-notes h2")), "Progress");
-  await page.go("project");
-  assert.equal(page.on(), "project", "the project stays a page of its own");
+  assert.equal(page.$("#project"), null, "only this layout's weeks have a project page, so a practice stands in for one here");
+  const own = page.$("#steps > .step.try").id;
+  await page.go(own);
+  assert.equal(page.on(), own, "a practice stays a page of its own");
 });
 
-test("AC-LESSON-OTHERS: Week 3 keeps every part in both views, its moving map, its names, and no key", async () => {
+test("AC-LESSON-OTHERS: without this layout's option the visualizer keeps every part in both views, its moving map, its names, and no key", async () => {
   let moved = false;
-  for (const day of ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"]) {
-    const page = await open(day), V = viz(day);
-    assert.deepEqual(page.$$(".vo-opt").map(words), ["Live trace", "Sequence lanes"]);
-    assert.equal(page.$$(".oa-key, .key-wait").length, 0, "no key");
+  for (const day of DAYS.filter((d) => weekOf(d) === 3)) {
+    const page = await open(day), V = viz(day), host = page.doc.createElement("div"), all = (q) => [...host.querySelectorAll(q)];
+    page.doc.body.appendChild(host);
+    const drawn = page.window.FDEViz.stepDiagram(host, []);
+    assert.deepEqual(all(".vo-opt").map(words), ["Live trace", "Sequence lanes"]);
+    assert.equal(all(".oa-key, .key-wait").length, 0, "no key");
     for (const id of page.chapters) {
-      await page.go(id);
-      const range = page.$(".vo-track input"), scene = Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
-      for (let k = 0; k <= 10; k += 1) { range.value = String(k * 100); range.dispatch("input"); moved = moved || /scale/.test(page.$(".oa-world").style.transform || ""); }
-      assert.deepEqual(page.$$(".ob-lane").map((n) => n.getAttribute("data-l")).sort(), VM.planScene(V, scene, {}).shown.slice().sort(), `${day} ${id} lanes`);
-      assert.equal(page.$$(".oa-n[data-out]").length, 0, "nothing outlined");
+      const scene = Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
+      drawn.set(0, scene);
+      const range = host.querySelector(".vo-track input");
+      for (let k = 0; k <= 10; k += 1) { range.value = String(k * 100); range.dispatch("input"); moved = moved || /scale/.test(host.querySelector(".oa-world").style.transform || ""); }
+      assert.deepEqual(all(".ob-lane").map((n) => n.getAttribute("data-l")).sort(), VM.planScene(V, scene, {}).shown.slice().sort(), `${day} ${id} lanes`);
+      assert.equal(all(".oa-n[data-out]").length, 0, "nothing outlined");
     }
   }
   assert.ok(moved, "the map moves in on a step");
+});
+
+test("AC-LESSON-BOARD: on every day's map the blocks stand clear of each other, of the edges and of every line", () => {
+  const W = 23.5, H = 23;   // a block on a phone, its widest, in % of the map
+  assert.match(readRepo("next/lesson-board.css"), /23\.5%/);
+  for (const day of DAYS) {
+    const { nodes, edges } = viz(day), at = (id) => nodes.find((n) => n.id === id);
+    for (const [i, a] of nodes.entries()) {
+      assert.ok(a.x - W / 2 >= 0 && a.x + W / 2 <= 100, `${day} ${a.id} is inside`);
+      for (const b of nodes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= W || Math.abs(a.y - b.y) >= H, `${day}: ${a.id} is on ${b.id}`);
+    }
+    for (const [from, to] of edges) for (const n of nodes.filter((x) => x.id !== from && x.id !== to)) {
+      const a = at(from), b = at(to);
+      const through = Array.from({ length: 201 }, (_, k) => k / 200).some((p) => Math.abs(a.x + (b.x - a.x) * p - n.x) < W / 2 && Math.abs(a.y + (b.y - a.y) * p - n.y) < H / 2);
+      assert.ok(!through, `${day}: the line from ${from} to ${to} runs through ${n.id}`);
+    }
+  }
+});
+
+test("AC-LESSON-BOARD: each step lights the parts its own words are about, on every day", () => {
+  const detail = require("../next/viz/w3/viz-opt-detail.js");
+  require("../next/viz/w4/w4-viz-detail.js").addTo(detail);
+  for (const day of DAYS) viz(day).scenes.forEach((scene, i) => {
+    const about = (detail.DAYS[weekOf(day) === 4 ? "w4d" + dayOf(day) : dayOf(day)].chapters[i].focus || []).map((f) => f.id);
+    for (const id of about) assert.ok(scene.l.includes(id), `${day} step ${i}: its words are about ${id}, which is not lit`);
+    for (const id of scene.l) assert.ok(about.includes(id) || scene.p.includes(id), `${day} step ${i}: ${id} is lit, and neither its words nor its request go there`);
+  });
+});
+
+// A board too short for its step: the panel shows 400px, the map or the lanes take 300 of it, and the player stands on what is left.
+function shortBoard(page, width) {
+  const look = styles(page, { width }), panel = page.$("#panel-window"), bar = panel.querySelector(".vo-bar"), list = panel.querySelector(".oa-list"), detail = panel.querySelector(".ob-detail");
+  const css = new Map(), size = (node, get) => Object.defineProperty(node, "offsetHeight", { configurable: true, get });
+  page.window.getComputedStyle = (node) => {
+    if (!css.has(node)) css.set(node, { position: look.computed(node, "position"), overflowY: look.computed(node, "overflow-y"), getPropertyValue: () => "" });
+    return css.get(node);
+  };
+  const text = (node) => 28 + 20 * Math.ceil(words(node).length / 45);
+  const cards = () => list.children.filter((li) => li.hasAttribute("data-cur") || li.hasAttribute("data-holding"));
+  const tall = (box) => (box === detail ? text(detail) : cards().reduce((sum, li) => sum + text(li) + 12, -12));
+  const box = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0 });
+  let at = 0;
+  Object.defineProperty(panel, "scrollTop", { configurable: true, get: () => at, set: (v) => { at = Math.max(0, Math.min(500, v)); } });
+  panel.getBoundingClientRect = () => box(100, 400);
+  bar.getBoundingClientRect = () => box(440, 60);
+  for (const node of [list, detail]) node.getBoundingClientRect = () => box(420 - at, tall(node));
+  size(panel.querySelector(".vo-body"), () => 600);
+  size(detail, () => text(detail));
+  const sizeCards = () => list.children.forEach((li) => size(li, () => text(li)));
+  const shown = () => (panel.querySelector('.vo-v[data-view="lanes"]').hidden ? cards().pop() && [list, text(cards().pop())] : words(detail) && [detail, text(detail)]);
+  return {
+    panel, press: (act) => { sizeCards(); panel.querySelector(`[data-act="${act}"]`).click(); },
+    spare: () => { const now = shown(); return now ? 440 - now[0].getBoundingClientRect().bottom : 0; },
+    // How far the newest words are under the player or above the board; null with no words.
+    hidden: () => { const now = shown(); if (!now) return null; const end = now[0].getBoundingClientRect().bottom; return Math.max(0, end - 440, 100 - (end - now[1])); },
+  };
+}
+
+each("AC-LESSON-BOARD: a step's words are never left under the player, and a board scrolled by hand stays until the next step", async (day) => {
+  for (const view of ["trace", "lanes"]) {
+    const page = await open(day);
+    await page.go(page.chapters[0]);
+    page.$(`#board-seg [data-view="${view}"]`).click();
+    const board = shortBoard(page, 1280), range = board.panel.querySelector(".vo-track input");
+    let moved = false, looks = 0;
+    for (const id of page.chapters) {
+      await page.go(id);
+      for (const act of ["fwd", "back"]) for (let k = 0; k < 8; k += 1) {
+        const step = () => words(board.panel.querySelector(".vo-count")), was = step();
+        board.press(act);
+        if (step() === was || board.hidden() == null) continue;
+        looks += 1;
+        moved = moved || ![0, 7, 500].includes(board.panel.scrollTop);
+        assert.equal(board.hidden(), 0, `${day} ${id} ${view}, ${act} to ${step()}`);
+        const now = range.value, hand = looks % 2 ? 7 : 500;
+        board.panel.scrollTop = hand;
+        range.value = now; range.dispatch("input");
+        assert.equal(board.panel.scrollTop, hand, "drawn again, the board stays where the hand put it");
+        page.window.__sizes.filter((o) => o.at === board.panel.querySelector(".vo-body")).forEach((o) => o.run([]));
+        assert.equal(board.hidden(), 0, "a board that changed size shows them again");
+      }
+      for (let at = 0; at <= 1000; at += 10) {      // as Play goes: a wait for a person comes in after its own step's card
+        range.value = String(at); range.dispatch("input");
+        assert.ok(!board.hidden(), `${day} ${id} ${view}, played to ${at}`);
+        if (at) assert.ok(!board.panel.scrollTop || board.spare() === 0, `${day} ${id} ${view}, played to ${at}: no further up than the words need`);
+      }
+    }
+    assert.ok(moved && looks > page.chapters.length, view + ": there were steps that needed it");
+    const phone = await open(day, { width: 390 });
+    await phone.go(phone.chapters[1]);
+    const sheet = shortBoard(phone, 390);
+    for (let k = 0; k < 8; k += 1) { sheet.press("fwd"); assert.equal(sheet.panel.scrollTop, 0, "a phone's sheet is the reader's to scroll"); }
+  }
+});
+
+test("AC-LESSON-BOARD: a step taller than the board keeps its player in reach; code indented past 25 characters still fits a phone", async () => {
+  const page = await open("w03d4"), look = styles(page), bar = page.$("#panel-window .vo-bar");
+  assert.equal(look.computed(bar, "position"), "sticky");
+  assert.equal(look.computed(bar, "bottom"), "-" + look.computed(page.$("#panel-window"), "padding"), "at the board's own edge");
+  for (const colorScheme of ["light", "dark"]) {
+    const [ground, board] = [bar, page.$("#wb")].map((n) => styles(page, { colorScheme }).computed(n, "background"));
+    assert.ok(hexRgb(ground) && ground === board, "words that pass under the player don't show through it");
+  }
+  assert.notEqual(styles(page, { width: 390 }).computed(bar, "position"), "sticky", "a sheet scrolls as one");
+  const deep = page.$$(".ed-ln").filter((l) => /^ {40}/.test(l.textContent));
+  assert.ok(deep.length, "this day has such a line");
+  assert.match(look.computed(deep[0], "--hang"), /^min\(.+, 25ch\)$/);
+  assert.match(readRepo("next/lesson-board.css"), /padding: 0 12px 0 calc\(var\(--num\) \+ var\(--hang\)\); text-indent: calc\(-1 \* var\(--hang\)\)/);
+});
+
+test("AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, and only then", async () => {
+  const page = await open("w03d3", { width: 320 }), peek = page.$("#wb-peek"), wb = page.$("#wb"), cap = page.$("#peek-cap");
+  const LINE = 15.6, wide = { 320: 27, 568: 58 };      // px a line takes, and the letters that fit on one
+  let width = 320, was = "";
+  const room = () => wide[width] + (wb.hasAttribute("data-open") ? 7 : 0), lines = () => Math.ceil(words(cap).length / room());      // open, the bar gives the name more width
+  Object.defineProperty(cap, "offsetHeight", { configurable: true, get: () => Math.round(lines() * LINE) });
+  page.window.getComputedStyle = () => ({ lineHeight: LINE + "px", getPropertyValue: () => "" });
+  // A browser tells whoever watches the name when its box has changed.
+  const layout = () => { const now = room() + " " + lines(); if (now !== was) page.window.__sizes.filter((o) => o.at === cap).forEach((o) => o.run([])); was = now; return wb.hasAttribute("data-tall"); };
+  const tap = () => { peek.click(); return layout(); }, turn = (to) => { width = to; return layout(); };
+  await page.go(page.chapters[3]);
+  assert.equal(lines(), 3, "this day has such a name");
+  assert.equal(layout(), true);
+  await page.go(page.chapters[1]);
+  assert.equal(lines(), 2);
+  assert.equal(layout(), false);
+  await page.go(page.chapters[3]);
+  layout();
+  assert.equal(turn(568), false, "turned on its side the name fits");
+  assert.equal(turn(320), true, "and turned back it doesn't");
+  assert.deepEqual([tap(), lines()], [true, 2], "the open sheet's bar is wider, so it says nothing about the closed one");
+  assert.equal(tap(), true, "closed again");
+  tap(); turn(568);
+  assert.equal(tap(), false, "turned while open, then closed");
+  tap(); turn(320);
+  assert.equal(tap(), true, "and the other way");
+  assert.match(readRepo("next/lesson-board.css"), /\.wb\[data-tall\] \{ --peek: calc\(92px/);
+});
+
+test("AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), note = page.$(".cohort-note"), look = () => styles(page, { width: 390 });
+    const beside = note.parentNode.children;
+    assert.ok(beside[beside.indexOf(note) - 1] === page.$(".lesson-row"), day + ": right under the row");
+    assert.equal(look().shows(note), false, day + ": hidden until the group is known");
+    note.hidden = false;
+    assert.ok(look().shows(note) && look().shows(page.$(".row-note")) === false, day + ": in view, and its link is in the closed menu");
+    assert.equal(page.$("#row-more .row-note").getAttribute("href"), "#start");
+    await page.go(page.chapters[1]);
+    assert.equal(look().shows(note), false, day + ": not over a chapter");
+  }
 });
 
 test("AC-LESSON-OTHERS: a matching question still takes a match and saves it", async () => {
@@ -666,8 +854,8 @@ test("AC-LESSON-BOARD: on the 3D board a label gives way to one that matters mor
 
 test("AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options", async () => {
   const given = async (day) => { const page = await open(day); await page.go("board"); await page.wait(400); return [page.asked[0].tidyLabels, page.asked[0].wholeBoard]; };
-  assert.deepEqual(await given("w04d3"), [true, true]);
-  assert.deepEqual(await given("w03d1"), [false, false]);
+  for (const day of ["w03d1", "w04d3"]) assert.deepEqual(await given(day), [true, true], day);
+  assert.deepEqual(await given("w02d1"), [false, false]);
   const asks = fs.readdirSync(path.join(ROOT, "next")).filter((f) => f.endsWith(".js") && /wholeBoard/.test(readRepo("next/" + f)));
   assert.deepEqual(asks, ["lesson.js"]);
 });

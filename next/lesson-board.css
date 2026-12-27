@@ -21,6 +21,8 @@
     html.js .lesson-board .steps { grid-row: 5; grid-column: 1; }
     html.js .lesson-board .wb { grid-row: 5; grid-column: 2; }
   }
+  /* The board ends 16px above the window's edge. More than that kept clear, and a Tab to its player scrolls the page away. */
+  html { scroll-padding-bottom: 16px; }
   .lesson-board .wb { margin-top: 0; top: calc(var(--bar-h) + 16px); max-height: calc(100dvh - var(--bar-h) - 32px); border-radius: var(--r-panel); }
   .lesson-board .lesson[data-mode="step"][data-at-start] { grid-template-columns: minmax(0, 1fr); }
   .lesson-board .lesson[data-mode="step"][data-at-start] .wb { display: none; }
@@ -112,11 +114,12 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .lesson-board .nav-row .btn span { overflow: visible; white-space: normal; text-align: left; }
 
 /* Code wraps under its own first letter, past the line number, so nothing scrolls sideways. The breaks are drawn, not
-   written: copying gives the file's own lines. --in is the line's indentation (lesson-board.js). */
+   written: copying gives the file's own lines. --in is the line's indentation (lesson-board.js); a deeper one wraps at
+   25 characters in, so a narrow page still has room for the line. */
 .lesson-board pre.ed { overflow-x: visible; }
 .lesson-board pre.ed code { min-width: 0; }
 .lesson-board .prose pre:not(.ed) { white-space: pre-wrap; overflow-wrap: anywhere; }
-.lesson-board .ed-ln { --num: 3.6em; position: relative; padding: 0 12px 0 calc(var(--num) + var(--in, 2ch)); text-indent: calc(-1 * var(--in, 2ch)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lesson-board .ed-ln { --num: 3.6em; --hang: min(var(--in, 2ch), 25ch); position: relative; padding: 0 12px 0 calc(var(--num) + var(--hang)); text-indent: calc(-1 * var(--hang)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lesson-board .ed-ln::before { position: absolute; left: 0; top: 0; width: var(--num); text-indent: 0; }
 @media (max-width: 599px) { .lesson-board .ed-ln { --num: 2.8em; } }
 
@@ -193,6 +196,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 
 /* the player */
 .lesson-board .vo-bar { gap: 8px; margin-top: 14px; }
+@media (min-width: 1024px) { .lesson-board #panel-window .vo-bar { position: sticky; bottom: -20px; z-index: 5; margin-block: 6px -8px; padding-block: 8px; background: var(--deck); } }
 .lesson-board .vo-ib { border-radius: 50%; background: var(--deck-2); }
 .lesson-board .vo-play { background: var(--block); color: var(--block-ink); }
 .lesson-board .vo-track { min-width: 48px; }
@@ -203,6 +207,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 /* ---------- the full flow: the steps on the left, the 3D beside them ---------- */
 .lesson-board .plays-name, .lesson-board .plays-how { display: none; }
 .lesson-board .plays-head { margin-bottom: 12px; }
+.lesson-board .plays-blurb { display: block; }
 .lesson-board .f3-pick { display: none; }   /* .flow-pick has the same runs */
 .lesson-board :is(.f3-ib, .f3-play, .f3-stepbtn, .f3-dtab, .f3-dtoggle, .f3-link) { min-width: 44px; min-height: 44px; }
 .flow-back { margin-bottom: 12px; max-width: 100%; height: auto; }
@@ -280,6 +285,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
   /* the bar at the bottom has room for a chapter's whole name, on two lines */
   .lesson-board { --ask-safe-bottom: 72px; }
   .lesson-board .wb { --peek: calc(72px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-panel) var(--r-panel) 0 0; }
+  .lesson-board .wb[data-tall] { --peek: calc(92px + env(safe-area-inset-bottom, 0px)); }
   .lesson-board .wb-peek { min-height: 72px; padding-right: 76px; }
   .lesson-board .peek-cap { line-height: 1.2; white-space: normal; }
   body.lesson-board[data-ask-context] .ask-fab { right: 12px; width: 48px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: none; }

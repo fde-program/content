@@ -180,6 +180,10 @@
         } else if (curI < 0) log.scrollTop = 0;
       }
     };
+    R.words = function () {
+      var on = list.querySelectorAll("[data-cur], [data-holding]"), last = on[on.length - 1];
+      return last ? { key: lastCur + " " + on.length, box: list, last: last } : null;
+    };
     R.reset = function () { lastCur = -2; measure = true; };
     R.destroy = function () { if (ro) ro.disconnect(); };
     return R;
