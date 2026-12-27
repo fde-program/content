@@ -1,0 +1,25 @@
+Clean copy of the tree committed as 03e36bce
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 48.417s
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-MAKEUP-RULE: Thanksgiving, a Thursday and Friday off in a row, crunched, shifted and one of each (1.258167ms)
+✔ AC-MAKEUP-EDGE: Thanksgiving and the Friday after are one choice, and either way saves and opens again (443.900709ms)
+✔ AC-REPORT-CLASS: learners are listed by name in every part and in the file, whatever order they arrive in (120.295959ms)
+ℹ tests 1492
+ℹ pass 1491
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+The pop-up in a real browser, nine sizes and themes: crunch, shift, and opened again after saving
+failed 0 of 27

@@ -352,6 +352,18 @@ test("AC-REPORT-TRUE: an average says how many it covers unless that is everyone
   assert.equal(await tile({ interviewBest: 90 }, { interviewBest: 71 }), "81 | average best interview, no design score yet");
 });
 
+test("AC-REPORT-CLASS: learners are listed by name in every part and in the file, whatever order they arrive in", async () => {
+  const learners = [one(3, "casey Example", 13, { weakConcepts: ["Tracing"] }), one(1, "Drew Sample", 2, { weakConcepts: ["Tracing"] }), one(2, "Avery Mock", 9, { interviewBest: 20, weakConcepts: ["Tracing"] })];
+  const page = await open({ learners }), names = ["Avery Mock", "casey Example", "Drew Sample"];
+  await page.report();
+  assert.deepEqual(page.rows(".rp-every").map((r) => r[0]), names);
+  assert.deepEqual(page.$$(".rp-hm tbody th").map(words), names);
+  assert.deepEqual(page.$$(".rp-sc li > span").map(words), names);
+  assert.deepEqual(page.$$(".rp-chip").map(words), ["Avery", "casey", "Drew"]);
+  await page.click("#rp-csv");
+  assert.deepEqual(page.files[0].split("\r\n").map((line) => line.split(",")[0].replace(/"/g, "")).filter((n) => names.includes(n)), names);
+});
+
 test("AC-REPORT-CLASS: two learners with one name are numbered everywhere, in one order", async () => {
   const learners = [one(5, "sam  lee", 13, { weakConcepts: ["Tracing"] }), one(1, "Sam Lee", 4, { weakConcepts: ["Tracing"] }), one(2, "Sam Pattern", 13, { weakConcepts: ["Tracing"] })];
   const page = await open({ learners });
