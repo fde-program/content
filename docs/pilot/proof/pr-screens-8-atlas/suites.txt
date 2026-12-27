@@ -1,0 +1,108 @@
+Clean copy of the tree committed as 8d79d8fe
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 58.061s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-ATLAS-NOTES: the page holds every part and note once, in one order, in the outline and in the text (173.90925ms)
+✔ AC-ATLAS-NOTES: every mark in a note opens the source with that number under the same note (25.315209ms)
+✔ AC-ATLAS-NOTES: no word or number in a note changes by accident (38.415875ms)
+✔ AC-ATLAS-NOTES: the page doesn't say more about its sources than is true, and names who is in the video (9.411292ms)
+✔ AC-ATLAS-NOTES: the viewpoints are all there, and no sentence lost its arrow (43.48825ms)
+✔ AC-ATLAS-NOTES: the map is given the page's own words and joins, and neither script holds a copy (635.128083ms)
+✔ AC-ATLAS-LINKS: every part and note opens at its own address, alone, with focus on it (2720.057291ms)
+✔ AC-ATLAS-LINKS: whatever opens comes into view, from the map, the list, Back and a source link (459.124417ms)
+✔ AC-ATLAS-LINKS: a note opened by its address is in view once the page has loaded (365.663ms)
+✔ AC-ATLAS-LINKS: a wide table can be reached and scrolled with the keyboard (456.465084ms)
+✔ AC-ATLAS-LINKS: every address the page before this one gave out still lands on the same source (446.565542ms)
+✔ AC-ATLAS-LINKS: Back and Forward go through what was opened, and an address that is not ours is left alone (1499.398084ms)
+✔ AC-ATLAS-LINKS: Back on the map goes one level up, by button or Escape, and a Ctrl or Cmd click is the browser's (355.207583ms)
+✔ AC-ATLAS-LIST: with no scripts the page is the outline and every note, readable down the page (58.130791ms)
+✔ AC-ATLAS-LIST: no WebGL, a module that fails, one that throws and a lost map all give the list and say why (1349.862041ms)
+✔ AC-ATLAS-LIST: a map that is slow to arrive gives way to the list, and each press waits again with its own limit (412.857542ms)
+✔ AC-ATLAS-LIST: focus goes with the learner when the map goes away (1476.308958ms)
+✔ AC-ATLAS-LIST: less motion opens the list and loads no 3D until the button asks for it (275.953125ms)
+✔ AC-ATLAS-LIST: text set to 125% or more opens the list, because names that size don't fit the map (876.451208ms)
+✔ AC-ATLAS-LIST: only one of the map and the list shows, and a finger can scroll and zoom the page from the map (309.130167ms)
+✔ AC-ATLAS-LIST: everything the map shows is a link in the list or the note (336.231625ms)
+✔ AC-ATLAS-LIST: printing gives the outline and every note, and none of the controls (299.137542ms)
+✔ AC-ATLAS-MOTION: the map moves, and stops drawing when it is paused, hidden, off screen or shut (483.786084ms)
+✔ AC-ATLAS-MOTION: less motion turned on while the map moves stops it, and no pause button is left (348.5275ms)
+✔ AC-ATLAS-MOTION: a slow computer first loses shadows and sharpness, then the motion (423.145834ms)
+✔ AC-ATLAS-LIST: a lost graphics context takes the map away, says so, and the button draws a new one (234.099125ms)
+✔ AC-ATLAS-LINKS: a tap opens a part, a drag turns the map, and a second finger does neither (246.813208ms)
+✔ AC-ATLAS-LINKS: long names do not cover each other after the map is turned, and one with no room is left out (313.2075ms)
+✔ AC-ATLAS-LINKS: a finger on a note in the whole map opens the part it circles, a mouse the note itself (1270.730875ms)
+✔ AC-ATLAS-LINKS: every name on the map reads at 4.5 to 1, on the ground and in a shadow, in both themes (1.009625ms)
+✔ AC-ATLAS-LINKS: the names on the map are links, one marked as open, none covering another, and focus stays on its name (676.316834ms)
+✔ AC-ATLAS-MOTION: with less motion each state is drawn once, in place, and no pause button shows (208.569875ms)
+✔ AC-ATLAS-MOTION: the keyboard gets no animation, a press does (390.957916ms)
+✔ AC-ATLAS-MOTION: the map takes its colors from the tokens, in both themes, and orange is for the open place, its joins and the messages (228.320125ms)
+✔ AC-ATLAS-MOTION: the 3D loads on this page only, after it has loaded, and once (316.61275ms)
+✔ AC-ATLAS-PRIVATE: one public video, opened only by a press, and nothing recorded, stored or sent (160.402375ms)
+ℹ tests 1402
+ℹ pass 1401
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+flows.mjs, old page against new in one browser
+ok   calls and store, learner, open  {"calls":[3,3],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, learner, open a part  {"calls":[3,3],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, learner, open a note  {"calls":[3,3],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, learner, shared link  {"calls":[3,3],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, learner, theme  {"calls":[3,3],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, trainer, open  {"calls":[2,2],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, trainer, open a part  {"calls":[2,2],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, trainer, open a note  {"calls":[2,2],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, trainer, shared link  {"calls":[2,2],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, trainer, theme  {"calls":[2,2],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, signed out, open  {"calls":[0,0],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, signed out, open a part  {"calls":[0,0],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, signed out, open a note  {"calls":[0,0],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, signed out, shared link  {"calls":[0,0],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   calls and store, signed out, theme  {"calls":[0,0],"more":[],"less":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"err":[]}
+ok   Back, Forward and reload  ["traps","mindset","start","mindset","traps","traps"]
+ok   every part, note and old source address lands on screen  [96,[]]
+ok   the old address forwards  /next/atlas.html
+ok   no page error  []
+ok   Tab reaches the video, the pause button, each name and the text  ["at-video","at-big","at-big","at-big is-dim","at-big is-dim","at-big is-dim","at-big is-dim","at-big is-dim","at-pause","A What is an FDE?","A The mindset","A Scenarios and viewpoints"]
+ok   Enter opens it, with a ring before and focus on the heading after  ["solid","H2 Decomposition"]
+ok   Escape goes back up
+ok   the list opens a note from the keyboard  one-sentence
+ok   draw calls in 1.2 seconds  {"moving":11500,"paused":0,"again":11540,"list":0,"back":11508,"offscreen":0,"onscreen":11520,"hidden":0}
+ok   less motion: no 3D is loaded, and the map asked for stands still  {"files":0,"draws":0}
+ok   the theme button recolors the paused map (pictures p/theme-*.png)  ["rgb(227, 230, 235)","rgb(41, 44, 50)"]
+ok   a finger drag on the map scrolls the page  285
+ok   a sideways drag turns the map  ["translate(31px, 140.9px)","translate(26.7px, 136.9px)"]
+ok   a tap opens the part, and its heading is at  [722,844]
+ok   no video host is contacted before a press  ["127.0.0.1","the stubbed service"]
+failed 0
+exit 0
+
+guides.mjs
+same system-design 1440 light
+same system-design 1440 dark
+same system-design 390 light
+same alt-research 1440 light
+same alt-research 1440 dark
+same alt-research 390 light
+same alt-research-example 1440 light
+same alt-research-example 1440 dark
+same alt-research-example 390 light
+same certifications 1440 light
+same certifications 1440 dark
+same certifications 390 light
+exit 0
+
+Every sentence, source and address, old page against new
+BEFORE  sentences 544 found word for word 467
+sources before 22 missing now []
+addresses before 52 missing now []
+source addresses that now hold another source []
