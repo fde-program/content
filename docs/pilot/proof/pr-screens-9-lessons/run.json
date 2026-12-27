@@ -1,0 +1,104 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:55305/next/w04d3.html?batch=2567#finish",
+  "rev": "34eae21f",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:55305/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/w04d3.html#limits-you-set-not\"",
+      "url": "http://127.0.0.1:55305/next/w04d3.html?batch=2567#limits-you-set-not",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"#board-seg\"",
+      "seen": "Diagram\nLanes\nFull flow",
+      "ok": true
+    },
+    {
+      "step": "shot name=chapter",
+      "file": "docs/pilot/proof/pr-screens-9-lessons/01-chapter.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/w04d3.html#finish\"",
+      "url": "http://127.0.0.1:55305/next/w04d3.html?batch=2567#finish",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".left-list\"",
+      "seen": "Check 1\nAn online furniture store checks each order with three services: stock, fraud and delivery slots. None needs another's answer. What's the best way to run them?\nReads side by side, gathered. No",
+      "ok": true
+    },
+    {
+      "step": "shot name=finish",
+      "file": "docs/pilot/proof/pr-screens-9-lessons/02-finish.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /me/day-part",
+      "POST /uprog",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": [
+      "https://videos.jestercharles.com/fde-w04d3-lesson-dec23.mp4",
+      "https://videos.jestercharles.com/fde-w04d3-lesson-dec23.mp4"
+    ]
+  },
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "evidence": "docs/pilot/proof/pr-screens-9-lessons"
+}
