@@ -218,10 +218,29 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .lesson-board .ob-lab { max-width: 60%; }
 .lesson-board .ob-c { display: none; }   /* the line under the lanes has it in full */
 
-/* Diagram, on a day the figure kit draws a ladder (viz/figkit.js): white blocks, and only the ones you have reached */
-.lesson-board .fk .fk-rung:not([data-on]) { display: none; }
-.lesson-board .fk :is(.fk-card, .fk-rung) { --lip: var(--block-lip); --text: var(--block-ink); --text-muted: var(--block-dim); padding: 11px 16px 16px; border-radius: var(--r-panel); background: var(--block); color: var(--block-ink); box-shadow: inset 0 -5px 0 var(--lip); }
-.lesson-board .fk .fk-rung[data-now] { --lip: var(--deck-mark-lip); --text: var(--on-deck-mark); --text-muted: var(--on-deck-mark); background: var(--deck-mark); color: var(--on-deck-mark); }
+/* Diagram, on a day the figure kit draws (viz/figkit.js): white blocks, and only the ones you have reached */
+.lesson-board .fk [data-at]:not([data-on]) { display: none; }
+.lesson-board .fk :is(.fk-card, .fk-rung, .fk-task, .fk-cand, .fk-cell, .fk-seam, .fk-bcall) { --lip: var(--block-lip); --text: var(--block-ink); --text-muted: var(--block-dim); --surface-2: var(--block); --hairline: var(--block-lip);
+  --healthy: var(--deck-done); --fault: var(--deck-stop); --degraded: var(--deck-wait); background: var(--block); color: var(--block-ink); box-shadow: none; }
+.lesson-board .fk :is(.fk-card, .fk-rung, .fk-task, .fk-seam, .fk-bcall) { padding: 11px 16px 16px; border-radius: var(--r-panel); box-shadow: inset 0 -5px 0 var(--lip); }
+.lesson-board .fk :is(.fk-rung, .fk-bcall, .fk-seam, .fk-cell)[data-now], .lesson-board .fk .fk-cand[data-pick] { --lip: var(--deck-mark-lip); --text: var(--on-deck-mark); --text-muted: var(--on-deck-mark); --accent-ink: var(--on-deck-mark);
+  --surface-2: var(--deck-mark); --hairline: var(--deck-mark-lip); --healthy: var(--on-deck-mark); --fault: var(--on-deck-mark); --degraded: var(--on-deck-mark); background: var(--deck-mark); color: var(--on-deck-mark); }
+html.js .lesson-board .fk :is(.fk-cell, .fk-cand)[data-out] { opacity: 1; }   /* ruled out is struck through, and still readable */
+.lesson-board .fk-rung[data-now] .fk-try[data-k="4"] { color: var(--deck-mark); }
+.lesson-board .fk :is(.fk-try, .fk-end) { box-shadow: inset 0 0 0 1px var(--lip); }
+.lesson-board :is(.fk-task-t, .fk-seam-t, .fk-bcall-t) { font-size: var(--t-small); line-height: 1.35; }
+.lesson-board .fk :is(.fk-task-m, .fk-seam-d, .fk-bcall-d, .fk-cand-n, .fk-cand-s, .fk-tag, .fk-cell, .fk-corner, .fk-end, .fk-end b, .fk-never, .fk-ttft-row, .fk-btext) { font-size: var(--t-label); }
+.lesson-board :is(.fk-bkey, .fk-blabel, .fk-meter-t) { font-size: var(--t-small); color: var(--deck-ink); }
+.lesson-board .fk-axis { font-size: var(--t-label); color: var(--deck-ink); }
+.lesson-board .fk-axis-n { flex: none; }
+.lesson-board :is(.fk-axis, .fk-cell, .fk-cand, .fk-blabel, .fk-btext, .fk-line) { overflow-wrap: anywhere; }
+.lesson-board .fk-bwin { height: 44px; background: var(--deck-2); box-shadow: none; }
+.lesson-board .fk-bin { opacity: 1; }
+.lesson-board :is(.fk-bin, .fk-btext .in) { background: var(--block); }   /* its words bring the fill with them where a narrow board makes the bar shorter than they are */
+.lesson-board .fk-brow[data-now] :is(.fk-bin, .in) { background: var(--deck-mark); }
+.lesson-board .fk-btext .in { display: flex; align-items: center; align-self: stretch; padding-right: 6px; color: var(--block-ink); }
+.lesson-board .fk-part { flex: 1; min-height: 44px; font-size: var(--t-small); }
+.lesson-board .fk-part[aria-pressed="true"] { background: var(--block); color: var(--block-ink); }
 .lesson-board .fk-ladder { gap: 10px; }
 .lesson-board .fk-card { position: relative; margin-bottom: 2px; font-size: var(--t-label); }   /* over the rail, which starts under it */
 .lesson-board .fk-card-k { font-size: var(--t-label); }
@@ -232,6 +251,37 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .lesson-board .fk-rail { width: 4px; margin-left: -1px; background: var(--deck-line); }
 .lesson-board .fk-packet { left: -7px; width: 18px; height: 18px; background: var(--deck-mark); }
 .lesson-board .fk-ladder:not(:has(.fk-rung[data-now])) .fk-packet { display: none; }
+
+/* A scorecard's short names, over its columns while the full ones are out of sight (follow() in viz/figkit.js). They take no
+   room of their own, so showing them moves nothing. Top is the panel's own padding, which a sticky box stops short of. */
+.lesson-board .fk-score[data-on] { display: flow-root; }   /* one block for the names to stay in; in a grid they would stay in their row */
+.lesson-board .fk-score > :is(.fk-grid, .fk-seam) { margin-top: 12px; }
+.lesson-board .fk-names { position: sticky; top: -20px; z-index: 2; display: block; height: 0; }
+.lesson-board .fk-names > div { display: grid; grid-template-columns: minmax(84px, 0.9fr) repeat(var(--n), minmax(0, 1fr)); gap: 6px; padding-block: 6px; background: var(--deck); visibility: hidden; }
+.lesson-board .fk-names[data-show] > div { visibility: visible; }
+.lesson-board .fk-names span { padding-block: 4px; border-radius: var(--r-ctl); color: var(--deck-ink); font-size: var(--t-label); font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.lesson-board .fk-names span:first-child { grid-column-start: 2; }
+.lesson-board .fk-names [data-out] { text-decoration: line-through; }
+.lesson-board .fk-names [data-pick] { margin-inline: -3px; background: var(--deck-mark); color: var(--on-deck-mark); }
+
+/* Diagram, on the day that draws its context window (window3d.js, or the flat figure without WebGL). The words come first
+   in both, so they stay where they are when the 3D window takes the flat one's place. Either window is cut to what is left
+   of the screen; the flat one stops where its notes would touch, and grows with the text. */
+@media screen {
+  .lesson-board .cw { display: grid; gap: 10px; }
+  .lesson-board .cw figcaption { z-index: 1; margin: 0; background: var(--deck); box-shadow: 0 0 0 8px var(--deck); }   /* over the picture when the page pushes the board up (wireWords in lesson-board.js) */
+  .lesson-board .cw3 { margin: 0; }
+}
+@media screen and (min-width: 1024px) { .lesson-board .cw-stage { --u: clamp(0.044rem, (100dvh - 468px) / 410, 1px); } }
+.lesson-board .part-brief { margin-top: 12px; }
+.lesson-board .cw .cw-sub { display: block; }
+.lesson-board .cw :is(.cw-sub, .cw-cap) { margin: 0; font-size: var(--t-small); }
+.lesson-board .cw3-view { height: 220px; background: var(--deck-2); box-shadow: none; }
+@media (min-width: 1024px) { .lesson-board .cw3-view { height: clamp(150px, 100dvh - 552px, 340px); } }
+.lesson-board :is(.cw3-chip, .cw3-reset) { min-height: 44px; font-size: var(--t-small); }
+.lesson-board .cw3-tag { background: var(--deck); }
+.lesson-board .slice[data-evicted] { opacity: 1; }   /* struck through, and still readable */
+.lesson-board :is(.cw3-line, .cw3-hint, .cw3-meter-t, .cw3-tag, .cw-note, .slice, .cw-frame-lbl) { font-size: var(--t-label); }
 
 /* the player */
 .lesson-board .vo-bar { gap: 8px; margin-top: 14px; }
@@ -258,7 +308,13 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .flow-pick small { font-size: var(--t-label); line-height: 1.35; color: var(--text-muted); }
 .flow-pick [aria-pressed="true"] { background: var(--text); color: var(--bg); }
 .flow-pick [aria-pressed="true"] small { color: inherit; }
-.flow-pick button:focus-visible, .flow-all:focus-visible, .flow-how summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson-board .board-pick { margin-top: 12px; }
+.lesson-board .board-pick .chip { min-height: 44px; }
+.flow-more { grid-column: 1 / -1; }
+.flow-more summary { box-sizing: border-box; min-height: 44px; padding-block: 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }
+.flow-more button { width: 100%; min-height: 44px; margin-top: 4px; padding: 10px 12px; }
+.flow-more b { font-size: var(--t-small); }
+.flow-pick button:focus-visible, .flow-all:focus-visible, :is(.flow-how, .flow-more) summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .flow-all { display: none; }
 .flow-how { margin-top: 16px; }
 .flow-how summary { box-sizing: border-box; min-height: 44px; padding-block: 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }
@@ -319,6 +375,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 
 /* ---------- the Ask button and the video: nothing floats on the text ---------- */
 .lesson-board .dv-fab { display: none; }
+[data-quiet-play] .dv-play { background: var(--surface-1); color: var(--text); }   /* Next is the page's solid button; without [data-quiet-play] here, on every week of this layout */
 @media (max-width: 1599px) { .lesson-board .ask-fab { width: 48px; padding: 0; justify-content: center; font-size: 0; } }
 @media (max-width: 1023px) {
   /* the bar at the bottom has room for a chapter's whole name, on two lines */
@@ -367,6 +424,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
   .row-btn { min-height: 44px; }
   .row-video { flex: 1; }
   .lesson-board #panel-window { padding: 12px 16px 24px; }
+  .lesson-board .fk-names { top: -12px; }
   .lesson-board .oa-stage { height: 270px; margin-inline: -4px; }
   .lesson-board .oa-n { width: 23.5%; }
   .lesson-board .nav-row .btn-primary { margin-left: 0; }
@@ -375,6 +433,10 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 @media (max-width: 359px) {
   .lesson-board .stepper ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
   .lesson-board #panel-window { padding-inline: 10px; }
+  .lesson-board .fk-grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }   /* a question over its three answers, so no word is cut */
+  .lesson-board :is(.fk-corner, .fk-axis) { grid-column: 1 / -1; }
+  .lesson-board .fk-names > div { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+  .lesson-board .fk-names span:first-child { grid-column-start: auto; }
   .lesson-board .peek-act { font-size: 0; }   /* the arrow stays, so the chapter's name has the room */
   .board-seg > * { padding: 0 4px; gap: 2px; }
   .lesson-board .oa-n .oa-st { display: none; }

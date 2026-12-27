@@ -638,4 +638,14 @@ function oneClick(html) {
   return serialize(root);
 }
 
-module.exports = { entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+/* A flow with two levels names them in its runs ("Simple: ", "Advanced, optional: "). The board shows a card for each and
+   folds any other run under "More runs", so the sentence says which to start with and where the rest are. An advanced run
+   where nothing goes wrong says what it shows instead (shows). isLevel is the pattern lesson-board.js draws its cards by. */
+const isLevel = (s) => /^([^:,]+)(?:, ([^:]+))?: (.+)$/.test(s.name);
+const advanced = (spec) => spec.scenarios.find((s) => /^Advanced, optional: /.test(s.name));
+const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && !!advanced(spec);
+const levelsHow = (spec) => "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows " +
+  (advanced(spec).shows || "what happens when something goes wrong") + ". Pick one on the flow, then step through it." +
+  (spec.scenarios.every(isLevel) ? "" : " <b>More runs</b> has the rest.");
+
+module.exports = { isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

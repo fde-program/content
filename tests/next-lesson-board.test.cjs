@@ -11,12 +11,13 @@ const QC = require("../next/qc-export-core.js");
 
 const LADDERS = [1, 2, 3, 4, 5].map((d) => `w02d${d}`);      // Week 2: the figure kit's ladder, one view, no project page, no cloud cert check
 const MAPS = [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`));      // Weeks 3 and 4: the visualizer, in Diagram and Lanes
-const DAYS = [...LADDERS, ...MAPS];
+const KIT = [2, 3, 4, 5].map((d) => `w01d${d}`), WEEK1 = ["w01d1", ...KIT];      // Week 1: its own context window, then the figure kit's scorecard, budget and ladders in one or two parts
+const ONE_VIEW = [...WEEK1, ...LADDERS], DAYS = [...ONE_VIEW, ...MAPS];
 const OTHERS = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f) && !DAYS.includes(f.slice(0, 5)));
 const weekOf = (day) => Number(day.slice(1, 3)), dayOf = (day) => Number(day.slice(4)), WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
-const source = (day) => `weeks/${day.slice(0, 3)}/${day}.html`;
+const source = (day) => `weeks/${day.slice(0, 3)}/${WEEK1.includes(day) ? day.slice(3) : day}.html`;
 const eachOf = (days) => (name, run) => { for (const day of days) test(`${name} (${day})`, () => run(day)); };
-const each = eachOf(["w02d3", "w03d3", "w04d3"]), eachMap = eachOf(["w03d3", "w04d3"]), eachLadder = eachOf(LADDERS);
+const each = eachOf(["w01d1", "w01d4", "w02d3", "w03d3", "w04d3"]), eachMap = eachOf(["w03d3", "w04d3"]), eachLadder = eachOf(LADDERS), eachKit = eachOf(KIT);
 const QUOTES = { "&rsquo;": "’", "&lsquo;": "‘", "&ldquo;": "“", "&rdquo;": "”" };      // the page model leaves these as written
 const words = (node) => node.textContent.replace(/&[lr][sd]quo;/g, (q) => QUOTES[q]).replace(/\s+/g, " ").trim();
 const VIZ = ["stepdiagram.js", "viz-motion.js", "viz-opt-detail.js", "w4-viz-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js", "cloudpath.js", "figkit.js"];      // rag.js, the text's own demos, has its own tests
@@ -72,8 +73,10 @@ const SETUP = `(function () {
 const H = 900;   // the model's window height
 
 // The 3D board needs WebGL, so a stand-in draws its frame and reports runs and steps the way flow3d-core.js does.
+const versionsOf = (run) => run.variants || [{ id: "only", steps: run.steps }];      // buildModel's rule; the versions test holds the two together
 function flow(asked) {
   return (target) => {
+    if (/window3d/.test(target)) return { mount: (fig, opts) => { asked.window = opts; return { set() {} }; } };
     if (!/flow3d-core/.test(target)) {
       const box = {};
       new Function("module", readRepo("next/" + target.replace("./", "")).replace(/export default/, "module.exports ="))(box);
@@ -82,9 +85,11 @@ function flow(asked) {
     return { mount(host, spec, opts) {
       asked.push(opts);
       host.innerHTML = '<div class="f3"><div class="f3-bench"><div class="f3-stagecol"><div class="f3-stage"></div><div class="f3-rec"></div></div></div></div>';
-      const list = spec.nodes.slice(0, 4).map((n) => ({ t: "run", node: n.id, name: n.label || n.id, log: "What happens at " + n.id }));
+      const listOf = () => spec.nodes.slice(0, 4).map((n) => ({ t: "run", node: n.id, name: n.label || n.id, log: "What happens at " + n.id }));
+      let list = listOf();
       const board = {
-        useVariant(id) { const s = spec.scenarios.find((x) => x.id === id); opts.onVariant({ scenario: s.id, variant: s.id, scenarioName: s.name, blurb: "", list, split: null }); opts.onStep({ k: -1, total: list.length, item: null }); },
+        load(next) { spec = next; list = listOf(); board.useVariant(spec.scenarios[0].id); },
+        useVariant(id, version) { const s = spec.scenarios.find((x) => x.id === id), all = versionsOf(s), v = all.find((x) => x.id === version) || all[0]; opts.onVariant({ scenario: s.id, variant: v.id, scenarioName: s.name, blurb: s.blurb || "", list, split: null }); opts.onStep({ k: -1, total: list.length, item: null }); },
         goTo(k) { opts.onStep({ k, total: list.length, item: list[k] }); },
         current: () => ({ k: -1, playing: false }), step: () => false,
       };
@@ -178,7 +183,7 @@ test("AC-LESSON-TOP: the row says which chapter you are on, names the next one, 
 test("AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button", async () => {
   for (const day of DAYS) {
     const page = await open(day), more = page.$("#row-more");
-    assert.match(words(page.$(".lede-line")), new RegExp(`^Week ${weekOf(day)}, ${WEEKDAYS[dayOf(day) - 1]}\\. About \\d+ minutes to read$`));
+    assert.match(words(page.$(".lede-line")), new RegExp(`^Week ${weekOf(day)}, ${WEEKDAYS[dayOf(day) - 1]}\\. About \\d+ minutes ${WEEK1.includes(day) ? "of required work" : "to read"}$`));
     assert.equal(page.$$(".lede > *").length, 2);
     assert.ok(more.contains(page.$("#mode-switch")) && more.contains(page.$("#keys-open")) && more.contains(page.$(".tour-btn")), "one page, shortcuts and the tour");
     for (const fact of [`Day ${weekOf(day) * 5 - 5 + dayOf(day)} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
@@ -191,7 +196,7 @@ each("AC-LESSON-BOARD: one board with a button for each view the day has, and Fu
   const page = await open(day);
   await page.go(page.chapters[1]);
   const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
-  assert.deepEqual(page.$$("#board-seg > *").map(words), LADDERS.includes(day) ? ["Diagram", "Full flow"] : ["Diagram", "Lanes", "Full flow"]);
+  assert.deepEqual(page.$$("#board-seg > *").map(words), ONE_VIEW.includes(day) ? ["Diagram", "Full flow"] : ["Diagram", "Lanes", "Full flow"]);
   assert.equal(page.$$('#wb [role="tab"]').length, 0, "no second set of tabs");
   assert.deepEqual(pressed(), ["Diagram"]);
   assert.equal(page.$("#panel-window").hidden, false);
@@ -216,7 +221,7 @@ each("AC-LESSON-BOARD: the way back from the full flow names the chapter you lef
   assert.ok(page.$("#flow-back").hidden, "gone when the flow is opened from the row");
 });
 
-eachLadder("AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page", async (day) => {
+eachOf(ONE_VIEW)("AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page", async (day) => {
   const page = await open(day), at = () => [page.on(), page.window.location.hash, page.$$('#board-seg [aria-pressed="true"]').map(words), page.$("#panel-window").hidden];
   await page.go(page.chapters[1]);
   const before = at(), keys = page.window.__keys.slice();
@@ -280,7 +285,9 @@ eachLadder("AC-LESSON-BOARD: a screen reader hears the drawing's own words: what
 });
 
 test("AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a phone and a laptop, a grid on a phone, and names that break inside their tile", async () => {
-  for (const day of LADDERS) {
+  assert.equal((await open("w04d1")).$(".lesson-row").getAttribute("data-long"), null, "seven in the row need none of it");
+  assert.equal((await open("w01d1")).$(".lesson-row").getAttribute("data-long"), "", "but Day 1 asks for it: its names hold long words");
+  for (const day of [...KIT, ...LADDERS]) {
     const page = await open(day), n = page.$$("#stepper li").length, most = n >= 10;
     await page.go(page.chapters[1]);
     const row = page.$(".lesson-row"), list = page.$("#stepper ol"), next = page.$("#stepper li[data-named]"), video = page.$(".row-video"), at = (width) => { const look = styles(page, { width }); return (node, name) => look.computed(node, name); };
@@ -311,13 +318,18 @@ test("AC-LESSON-BOARD: the buttons of the text's own demos are big enough to pre
 });
 
 test("AC-LESSON-OTHERS: a figure off this layout keeps its full height and never scrolls by itself", async () => {
-  const page = await open("w01d2");
-  await page.go(page.chapters[0]);
-  const board = shortLadder(page, 560, true);
-  for (const id of page.chapters.slice(1)) {
-    await page.go(id);
+  // Every day the figure kit draws is on this layout now, so the figure is drawn again as a page without the option draws it.
+  const page = await open("w02d1"), host = page.$("#panel-window .sd-host"), panel = page.$("#panel-window");
+  page.window.__sizes.length = 0; page.window.__on.resize = []; page.window.__on.scroll = [];
+  panel.style.maxHeight = ""; host.innerHTML = "";
+  const drawn = page.window.FDEViz.figure(host, page.window.LESSON.diagrams, page.window.FDEViz.figs.w02d1);
+  drawn.set(0, 0);
+  const board = shortLadder(page, 560, true), steps = page.window.LESSON.diagrams[0].captions.length;
+  assert.ok(steps > 3 && !drawn.place);
+  for (let s = 1; s < steps; s += 1) {
+    drawn.set(0, s); await page.wait(50);
     board.down(120); board.pushed(0); board.size(); await page.wait(50); board.down(-120);
-    assert.deepEqual([board.panel.style.maxHeight || "", board.panel.scrollTop], ["", 0], id);
+    assert.deepEqual([board.panel.style.maxHeight || "", board.panel.scrollTop], ["", 0], "step " + s);
   }
 });
 
@@ -490,7 +502,7 @@ each("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a ste
   page.$('[data-play="2"]').click();
   assert.deepEqual(moved(), ["f3-stage"], "the board, not the words under it");
   assert.equal(page.$("#plays .play[data-on]").id, "play-2");
-  const old = await open("w01d2", { width: 390 });
+  const old = await open("w05d2", { width: 390 });
   await old.go("board");
   await old.wait(400);
   old.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
@@ -499,7 +511,7 @@ each("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a ste
   assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "a day off this layout keeps its own way");
 });
 
-const RAG = () => flow([])("./board/specs/w02-rag-pipeline.js").default.scenarios, RAG_RUNS = ["happy", "ingest", "dims", "hybrid", "faith", "harness"];
+const RAG = () => flow([])("./board/specs/w02-rag-pipeline.js").default.scenarios, RAG_RUNS = ["happy", "ingest", "dims", "hybrid", "faith", "harness"], ragVersion = (id) => versionsOf(RAG().find((s) => s.id === id))[0].id;
 
 test("AC-LESSON-BOARD: Week 2's flow has the simple run on every day and each day's own run on that day, and drops none", async () => {
   const seen = new Set();
@@ -513,7 +525,7 @@ test("AC-LESSON-BOARD: Week 2's flow has the simple run on every day and each da
     runs.forEach((b) => seen.add(b.getAttribute("data-run")));
     assert.equal(words(runs[1].querySelector("small")).toLowerCase(), "optional. " + RAG().find((s) => s.id === own).name.replace("Advanced, optional: ", "").toLowerCase(), "in the flow's own words");
     runs[1].click();
-    assert.deepEqual({ ...page.lesson().board }, { s: own, v: own, p: 1 }, "a run you pick is kept where it always was");
+    assert.deepEqual({ ...page.lesson().board }, { s: own, v: ragVersion(own), p: 1 }, "a run you pick is kept where it always was");
     assert.match(words(page.$("#board .step-sub")), day === "w02d5" ? /shows a low score, one change, and the same test run again\. Pick one/ : /shows what happens when something goes wrong\. Pick one/);
   }
   assert.deepEqual([...seen].sort(), [...RAG_RUNS].sort(), "every run is still on a page");
@@ -524,12 +536,12 @@ test("AC-LESSON-BOARD: Week 2's flow has the simple run on every day and each da
 
 test("AC-LESSON-SAVED: a Week 2 day opens on the run saved there; one that is another day's now is left alone until you pick a run here", async () => {
   for (const day of LADDERS) for (const s of [...RAG_RUNS, "gone"]) {
-    const kept = { s, v: s, p: 1 }, page = await open(day, { saved: { lesson: { [day]: { reached: [0, 1], done: { a: 1 }, board: kept } } } }), here = ["happy", RAG_RUNS[dayOf(day)]], why = `${day} with ${s} saved`;
+    const kept = { s, v: s === "gone" ? s : ragVersion(s), p: 1 }, page = await open(day, { saved: { lesson: { [day]: { reached: [0, 1], done: { a: 1 }, board: kept } } } }), here = ["happy", RAG_RUNS[dayOf(day)]], why = `${day} with ${s} saved`;
     await page.go("board");
     await page.wait(400);
     const runs = page.$$("#flow-pick button"), on = () => page.$$('#flow-pick [aria-pressed="true"]').map((b) => b.getAttribute("data-run"));
     assert.deepEqual(on(), [here.includes(s) ? s : "happy"], why);
-    assert.deepEqual({ ...page.lesson().board }, s === "gone" ? { s: "happy", v: "happy", p: 1 } : kept, why + ": opening the flow");
+    assert.deepEqual({ ...page.lesson().board }, s === "gone" ? { s: "happy", v: ragVersion("happy"), p: 1 } : kept, why + ": opening the flow");
     assert.deepEqual([0, 1].map((n) => page.lesson().reached.includes(n)), [true, true], why + ": what was reached");
     runs[1].click();
     assert.deepEqual([on(), page.lesson().board.s], [[here[1]], here[1]], why + ": picking a run");
@@ -541,17 +553,345 @@ test("AC-LESSON-BOARD: the second run is named Advanced, and its line starts wit
     const page = await open(day);
     await page.go("board");
     await page.wait(400);
-    const [first, second, ...more] = page.$$("#flow-pick button");
+    const [first, second, ...more] = page.$$("#flow-pick > button");
     assert.equal(more.length, 0);
+    assert.equal(!!page.$("#flow-pick .flow-more"), WEEK1.includes(day), day + ": only Week 1's flows have other runs");
     assert.equal(words(first.querySelector("b")), "Simple");
     assert.equal(words(second.querySelector("b")), "Advanced", day);
     assert.match(words(second.querySelector("small")), /^Optional\. [A-Z]/, day);
     assert.deepEqual([first, second].map((b) => b.getAttribute("aria-pressed")), ["true", "false"]);
     second.click();
-    assert.deepEqual(page.$$("#flow-pick button").map((b) => b.getAttribute("aria-pressed")), ["false", "true"], "the run you picked looks picked");
+    assert.deepEqual(page.$$("#flow-pick button").map((b) => b.getAttribute("aria-pressed")).filter((on, i) => on === "true" || i < 2), ["false", "true"], "the run you picked looks picked, and no other");
     const spec = page.$$("#plays .play").length;
     assert.ok(spec > 1, "with its own steps");
   }
+});
+
+const spec = (url) => flow([])(url).default, W1_MORE = {
+  "w01d1-agent-session": ["invented", "repo"], "w01d2-system1-cascade": ["nodate", "wrongdate"], "w01d2-resilient-call": ["client", "midstream", "timeout"],
+  "w01d3-prompt-template": ["rollback", "inject", "missing"], "w01d4-output-hardening": ["refusal", "ungrounded", "miss"], "w01d5-llm-client": ["budget", "stream", "swap"],
+};
+const W1_FLOWS = WEEK1.flatMap((day) => { const box = {}; new Function("window", readRepo(`next/${day}-data.js`))(box); return box.LESSON.boards.map((b, i) => ({ day, i, url: b.spec, id: /([^/]+)\.js$/.exec(b.spec)[1] })); });
+const flowOf = async (f, saved) => { const page = await open(f.day, { saved: { lesson: { [f.day]: { reached: [0, 1], boardIdx: f.i, ...saved } } } }); await page.go("board"); await page.wait(400); return page; };
+const pressedRuns = (page) => page.$$('#flow-pick [aria-pressed="true"]').map((b) => b.getAttribute("data-run"));
+
+test("AC-LESSON-BOARD: a Week 1 flow shows Simple and Advanced, and folds every other run under them, each with its own name and line", async () => {
+  assert.deepEqual(W1_FLOWS.map((f) => f.id), Object.keys(W1_MORE));
+  for (const f of W1_FLOWS) {
+    const all = spec(f.url).scenarios, page = await flowOf(f, {}), fold = page.$("#flow-pick .flow-more"), more = [...fold.querySelectorAll("button")];
+    assert.deepEqual(all.slice(2).map((s) => s.id), W1_MORE[f.id], f.id + ": none dropped");
+    assert.deepEqual(page.$$("#flow-pick > button").map((b) => b.getAttribute("data-run")), all.slice(0, 2).map((s) => s.id));
+    assert.deepEqual(more.map((b) => [b.getAttribute("data-run"), words(b.querySelector("b")), words(b.querySelector("small"))]), all.slice(2).map((s) => [s.id, s.name, s.blurb]));
+    assert.equal(words(fold.querySelector("summary")), "More runs");
+    assert.deepEqual([fold.open, pressedRuns(page)], [false, [all[0].id]], f.id + ": closed, and the simple run is on");
+    for (const width of [390, 1280]) for (const n of [fold.querySelector("summary"), ...more, ...page.$$("#board-pick .chip")]) assert.ok(parseFloat(styles(page, { width }).computed(n, "min-height")) >= 44, `${f.id} at ${width}`);
+    const said = words(page.$("#flow-how"));
+    assert.ok(/\bSimple\b/.test(said) && /\bAdvanced\b/.test(said) && /More runs has the rest\./.test(said), said);
+    fold.open = true;
+    more[0].click();
+    assert.deepEqual([page.$(".flow-more").open, pressedRuns(page)], [true, [all[2].id]], "one pressed at a time");
+    assert.ok(page.doc.activeElement !== more[0], "the list was drawn again");
+    const line = words(new Document(`<p>${all[2].blurb}</p>`).root);
+    assert.ok(line.length > 20 && words(page.$(".plays-blurb")) === line, f.id + ": its line is above its steps");
+    assert.ok(!words(page.$("#flow-pick")).includes(line), f.id + ": and not in the list too");
+    page.$$("#flow-pick > button")[1].click();
+    assert.deepEqual([page.$(".flow-more").open, pressedRuns(page)], [true, [all[1].id]], "the list stays as you left it");
+    page.$(".flow-more").open = false;
+    page.$$("#flow-pick > button")[0].click();
+    assert.equal(page.$(".flow-more").open, false);
+  }
+  for (const day of [...LADDERS, ...MAPS]) assert.doesNotMatch(readRepo(`next/${day}.html`), /More runs/, day + ": a flow with no other runs promises none");
+});
+
+test("AC-LESSON-BOARD: a run picked with the keyboard keeps the focus, in the cards and in the list", async () => {
+  const page = await flowOf(W1_FLOWS[0], {});
+  page.$(".flow-more").open = true;
+  for (const run of ["repo", "overflow", "invented"]) {
+    const b = page.$(`#flow-pick [data-run="${run}"]`);
+    b.focus(); b.click();
+    assert.equal(page.doc.activeElement.getAttribute("data-run"), run);
+    assert.ok(page.$("#flow-pick").contains(page.doc.activeElement), run + ": on a button still in the page, not the one drawn over");
+  }
+});
+
+// Every version of every run, as saved on the learner's page, and each Simple run step by step: what happens, where, its note, its parts, its try.
+const W1_RUNS = {
+  "w01d1-agent-session": { runs: { happy: ["only"], overflow: ["chat-only", "pinned"], invented: ["to-spec", "discard"], repo: ["only"] }, simple: [
+    "pass launch; signed in", "go launch>memory", "pass memory; loaded", "go memory>plan", "pass plan; 3-line plan", "go plan>context", "pass context; 2 files", "go context>window", "trigger window; small slice",
+    "go context>edit", "pass edit; one line; pass idle idle; Attempt 1", "go edit>verify", "pass verify; passed; pass pass", "go verify>keep", "pass keep; kept",
+    "end ok: Planned, checked, kept. The observed result matches the plan. Most of the window is still free."] },
+  "w01d2-system1-cascade": { runs: { clean: ["only"], lowconf: ["sys2", "person"], nodate: ["only"], wrongdate: ["only"] }, simple: [
+    "pass notice; 1 email", "go notice>extract", "run extract; one fast call; run run run", "pass extract; 3 typed values; ok ok ok", "go extract>gate", "pass gate; all clear", "go gate>math", "pass math; in code",
+    "go math>decide", "decide decide", "pass decide; fast-track", "go decide>write", "pass write; drafted", "go write>ship", "pass ship; sent",
+    "end ok: Fast, cheap and checkable. The expensive model wrote one short reply. Reading and deciding were done by a fast extractor and plain code."] },
+  "w01d2-resilient-call": { runs: { happy: ["only"], transient: ["throttled", "exhausted"], client: ["validation", "access"], midstream: ["only"], timeout: ["only"] }, simple: [
+    "pass request; user asks", "go request>seam", "pass seam; key k-71f3", "go seam>throttle", "pass throttle; under the limit", "go throttle>call", "run call; attempt 1; run idle idle idle; Attempt 1 of 4",
+    "pass call; accepted; ok idle idle idle; Attempt 1 of 4", "pass call", "go call>stream", "pass stream; streaming", "go stream>done", "pass done; answered",
+    "end ok: Answered on the first attempt. The user reads the answer as it streams in. No wait, no retry."] },
+  "w01d3-prompt-template": { runs: { happy: ["only"], gap: ["structure", "determinism"], rollback: ["regress", "overfit"], inject: ["delimited", "concatenated"], missing: ["null", "invented"] }, simple: [
+    "pass repo; v2 pinned; Template v2", "go repo>template", "pass doc; arrived", "go doc>template", "pass template; v2 filled", "go template>model", "pass model; answered", "go model>validate",
+    "pass validate; valid; pass pass pass", "go validate>nulls", "pass nulls; none null", "go nulls>record", "pass record; row written",
+    "end ok: Valid the first time. The output passed the check, no required field came back null, and the row reached the dashboard."] },
+  "w01d4-output-hardening": { runs: { happy: ["clean"], invalid: ["fixed", "bound"], refusal: ["only"], ungrounded: ["regather", "absent"], miss: ["only"] }, simple: [
+    "pass assemble; prefix + context", "go assemble>cache", "pass cache; hit", "go cache>model", "pass model; answered", "go model>ledger", "trigger ledger; call logged", "go model>refusal", "pass refusal; no refusal",
+    "go refusal>schema", "pass schema; valid", "go schema>grounding", "pass grounding; grounded", "go grounding>guardrail", "pass guardrail; allowed", "go guardrail>ship", "pass ship; shown",
+    "end ok: Shipped. The user sees a checked answer, and the ledger shows one call."] },
+  "w01d5-llm-client": { runs: { happy: ["only"], layers: ["stacked", "owned"], budget: ["trimmed", "noreserve"], stream: ["keep", "cancel"], swap: ["only"] }, simple: [
+    "run app; client.complete()", "go app>adapter", "pass adapter; translated", "go adapter>reqb", "pass reqb; within budget; pass pass pass pass pass", "pass reqb", "go reqb>transport",
+    "run transport; attempt 1 of 4; run idle idle idle; Attempt 1 of 4", "go transport>bedrock", "pass bedrock; answered", "pass transport", "skip stream", "go bedrock>valid", "pass valid; valid; pass pass pass", "pass valid",
+    "go valid>result + pass result; checked answer | go valid>log + trigger log; logged",
+    "end ok: Answered on the first attempt. The app gets a checked answer without ever naming a provider, and the log line has no secrets in it."] },
+};
+
+test("AC-LESSON-BOARD: each Week 1 simple run is these steps, and each flow has these versions of its runs, by the names learners have saved", async () => {
+  const told = (s) => (s.together ? s.together.map((t) => t.map(told).join(" + ")).join(" | ") : s.end ? `end ${s.end}: ${s.title}. ${s.text}`
+    : [`${Object.keys(s)[0]} ${s[Object.keys(s)[0]]}`, s.note, s.parts && s.parts.join(" "), s.attempt].filter(Boolean).join("; "));
+  const { buildModel } = await import("../next/board/flow3d-core.js");
+  assert.deepEqual(W1_FLOWS.map((f) => f.id), Object.keys(W1_RUNS));
+  for (const f of W1_FLOWS) {
+    const all = spec(f.url).scenarios, ids = (runs, of) => Object.fromEntries(runs.map((s) => [s.id, of(s).map((v) => v.id)]));
+    assert.deepEqual(ids(buildModel(spec(f.url)).scenarios, (s) => s.variants), W1_RUNS[f.id].runs, f.id);
+    assert.deepEqual(ids(all, versionsOf), W1_RUNS[f.id].runs, f.id + ": the stand-in names them as the flow does");
+    assert.deepEqual(versionsOf(all[0]).map((v) => [...v.steps].map(told)), [W1_RUNS[f.id].simple], f.id);
+  }
+});
+
+test("AC-LESSON-BOARD: a card is drawn for exactly the runs the builder counts as a level", async () => {
+  const { isLevel } = require("../next/tools/lesson-lib.cjs");
+  for (const f of W1_FLOWS) {
+    const page = await flowOf(f, {});
+    assert.deepEqual(page.$$("#flow-pick > button").map((b) => b.getAttribute("data-run")), [...spec(f.url).scenarios].filter(isLevel).map((s) => s.id), f.id);
+  }
+  const names = ["Simple: a", "Advanced, optional: b", "Advanced: c", "Day 3: d", "Swap, then retry", "Simple:e", "Read the whole repo", "Two, three: f", "\"On the 28th\"", ": g", "One, two, three: h"];
+  const page = await open("w01d1"), scenarios = names.map((name, i) => ({ id: "r" + i, name, blurb: "" }));
+  await page.go("board"); await page.wait(400);
+  page.window.FDE_LESSON_BOARD.runs(scenarios, "r0");
+  const cards = page.$$("#flow-pick > button").map((b) => names[Number(b.getAttribute("data-run").slice(1))]);
+  assert.ok(cards.length > 2 && cards.length < names.length);
+  assert.deepEqual(cards, names.filter((name) => isLevel({ name })));
+});
+
+test("AC-LESSON-SAVED: every version of every run saved on a Week 1 flow opens as saved; one from the list is in view and marked, and opening changes nothing saved", async () => {
+  for (const f of W1_FLOWS) for (const [s, v] of [...Object.entries(W1_RUNS[f.id].runs).flatMap(([id, all]) => all.map((one) => [id, one])), ["gone", "gone"]]) {
+    const kept = { s, v, p: 1 }, page = await flowOf(f, { board: kept, done: { a: 1 } }), [first, [version]] = Object.entries(W1_RUNS[f.id].runs)[0], why = `${f.id} with ${s}, ${v} saved`;
+    assert.deepEqual(pressedRuns(page), [s === "gone" ? first : s], why);
+    assert.equal(page.$(".flow-more").open, W1_MORE[f.id].includes(s), why + ": the list");
+    assert.deepEqual({ ...page.lesson().board }, s === "gone" ? { s: first, v: version, p: 1 } : kept, why);
+    assert.deepEqual([page.lesson().boardIdx, page.lesson().done, page.lesson().reached.slice(0, 2)], [f.i, { a: 1 }, [0, 1]], why);
+  }
+});
+
+test("AC-LESSON-BOARD: Day 2 keeps both its flows, and the list of other runs is closed again for a flow just picked", async () => {
+  const page = await flowOf(W1_FLOWS[1], {}), on = () => page.$$("#board-pick button").map((b) => b.getAttribute("aria-pressed"));
+  assert.deepEqual(on(), ["true", "false"]);
+  page.$(".flow-more").open = true;
+  page.$$("#board-pick button")[1].click();
+  await page.wait(600);
+  assert.deepEqual(on(), ["false", "true"], "the flow you picked looks picked");
+  assert.deepEqual([page.$(".flow-more").open, pressedRuns(page), page.lesson().boardIdx], [false, ["happy"], 1]);
+  assert.deepEqual([...page.$$(".flow-more button")].map((b) => b.getAttribute("data-run")), W1_MORE["w01d2-resilient-call"]);
+});
+
+test("AC-LESSON-BOARD: a Week 1 simple run goes only where the flow's other runs go, and Advanced is the first run each flow had that is not the simple one", () => {
+  const before = { "w01d1-agent-session": "overflow", "w01d2-system1-cascade": "lowconf", "w01d2-resilient-call": "transient", "w01d3-prompt-template": "gap", "w01d4-output-hardening": "invalid", "w01d5-llm-client": "layers" };
+  const uses = (run) => (run.variants || [run]).flatMap((v) => v.steps).flat().flatMap((s) => s.together || [s]).flatMap((s) => [s.go, s.pass, s.run, s.recover, s.trigger].filter(Boolean));
+  for (const f of W1_FLOWS) {
+    const [simple, ...rest] = spec(f.url).scenarios, others = new Set(rest.flatMap(uses));
+    assert.equal(rest[0].id, before[f.id]);
+    assert.ok(uses(simple).length > 4 && uses(simple).every((part) => others.has(part)), f.id + " " + uses(simple).filter((p) => !others.has(p)));
+    assert.ok(!/"(fail|retry|decide)":/.test(JSON.stringify((simple.variants || [simple]).map((v) => v.steps))) || f.id === "w01d2-system1-cascade", f.id + ": nothing goes wrong in it");
+    assert.match(JSON.stringify(simple), /"end":"ok"/);
+  }
+});
+
+eachKit("AC-LESSON-BOARD: the board shows the part a step is about, and in it what is reached so far, with the step's own words", async (day) => {
+  const page = await open(day), [fig, said] = JSON.parse(JSON.stringify([page.window.FDEViz.figs[day].parts, page.window.LESSON.diagrams])), parts = () => page.$$(".fk-stage > *"), seen = new Set();
+  for (const s of page.$$("#steps > .step[data-fig]").filter((x) => x.id !== "start" && x.id !== "board" && x.id !== "finish")) {
+    await page.go(s.id);
+    const [p, k] = s.getAttribute("data-fig").split(".").map(Number), why = `${day} #${s.id}`, look = styles(page), buttons = page.$$(".fk-part");
+    seen.add(p);
+    assert.deepEqual(parts().map((x) => look.shows(x)), fig.map((_, i) => i === p), why + ": one part");
+    if (fig.length > 1) assert.deepEqual(buttons.map((b) => b.getAttribute("aria-pressed")), fig.map((_, i) => String(i === p)), why + ": and its button");
+    for (const n of parts()[p].querySelectorAll("[data-at]").filter((x) => !x.classList.contains("fk-line"))) {
+      assert.equal(n.hasAttribute("data-on"), Number(n.getAttribute("data-at")) <= k, why);
+      assert.equal(look.shows(n), n.hasAttribute("data-on"), why + ": what you have not reached is not drawn yet");
+    }
+    const caps = said[p].captions, want = words(new Document(`<p>${caps[Math.min(k, caps.length - 1)].replace(/\s*\(tap[^)]*\)\s*/gi, " ")}</p>`).root);
+    assert.ok(want.length > 20);
+    assert.equal(words(page.$(".fk-cap")), want, why + ": words");
+    assert.equal(page.$(".fk-stage").getAttribute("role"), "img");
+    assert.ok(page.$(".fk-stage").getAttribute("aria-label").length > 40);
+  }
+  assert.equal(seen.size, fig.length, "every part has its steps");
+  for (const b of page.$$(".fk-part")) for (const width of [390, 1280]) assert.ok(parseFloat(styles(page, { width }).computed(b, "min-height")) >= 44);
+});
+
+test("AC-LESSON-BOARD: a scorecard with nothing lit yet moves up to its answers, so the step's words come into view", async () => {
+  const page = await open("w01d2"), panel = page.$("#panel-window"), stage = page.$(".fk-stage"), cap = page.$(".fk-cap"), box = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 400 });
+  let at = 0, seen = 0;
+  page.window.getComputedStyle = () => ({ position: "sticky", getPropertyValue: () => "" });
+  Object.defineProperty(panel, "clientWidth", { configurable: true, get: () => 400 });
+  Object.defineProperty(panel, "scrollTop", { configurable: true, get: () => at, set: (v) => { at = v; } });
+  panel.getBoundingClientRect = () => box(100, 300); page.$("#wb").getBoundingClientRect = () => box(0, 400);
+  stage.getBoundingClientRect = () => box(100 - at, 260); cap.getBoundingClientRect = () => box(360 - at, 90);
+  page.$$(".fk-cand").forEach((n) => { n.getBoundingClientRect = () => box(220 - at, 60); });
+  for (const id of page.chapters) {
+    await page.go(id); await page.wait(50);
+    if (page.$(".fk-stage > [data-on] [data-now]:not(.fk-line)") || !page.$(".fk-stage > [data-on] .fk-cand")) continue;
+    seen += 1; assert.equal(at, 58, id + ": 50px of words were below the board, and 8px of air");
+  }
+  assert.ok(seen, "some chapters light nothing");
+});
+
+test("AC-LESSON-BOARD: a scorecard's names stay in sight as it scrolls: the full ones, or a short one over each column", async () => {
+  const page = await open("w01d2"), panel = page.$("#panel-window"), stage = page.$(".fk-stage"), box = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 400 });
+  const bar = page.$(".fk-names"), short = [...bar.querySelectorAll("span")], cands = page.$$(".fk-cand"), rows = page.$$(".fk-score .fk-axis");
+  assert.deepEqual(short.map((n) => [n.getAttribute("data-cand"), words(n)]), cands.map((n, i) => [n.getAttribute("data-cand"), ["Flagship", "Self-hosted", "Mid-tier"][i]]));
+  assert.ok(stage.contains(bar) && stage.getAttribute("role") === "img", "the drawing is named as a whole, so the short names are not read twice");
+  let at = 0, tall = 300, off = 0, full = 0;
+  page.window.getComputedStyle = () => ({ position: "sticky", getPropertyValue: () => "" });
+  Object.defineProperty(panel, "clientWidth", { configurable: true, get: () => 400 });
+  Object.defineProperty(panel, "scrollTop", { configurable: true, get: () => at, set: (v) => { at = v; } });
+  Object.defineProperty(bar.firstChild, "offsetHeight", { configurable: true, get: () => 36 });
+  panel.getBoundingClientRect = () => box(100, tall); page.$("#wb").getBoundingClientRect = () => box(0, 100 + tall);
+  stage.getBoundingClientRect = () => box(100 - at, 600); page.$(".fk-cap").getBoundingClientRect = () => box(650 - at, 60);
+  cands.forEach((n) => { n.getBoundingClientRect = () => box(180 - at, 80); n.querySelector(".fk-cand-n").getBoundingClientRect = () => box(190 - at, 20); });
+  page.$$(".fk-stage [data-at]").forEach((n) => { n.getBoundingClientRect = () => box(300 + 60 * rows.findIndex((r) => r.getAttribute("data-at") === n.getAttribute("data-at")) - at, 50); });
+  const lit = () => page.$(".fk-stage > [data-on] [data-now]:not(.fk-line)");
+  for (const id of page.chapters) {
+    await page.go(id); await page.wait(50);
+    if (!page.$(".fk-stage > [data-on] .fk-names")) continue;
+    assert.equal(bar.hasAttribute("data-show"), at > 90, id + ": the short names are up once the full ones are off the top, and only then");
+    if (at > 90) { off += 1; if (lit()) assert.ok(lit().getBoundingClientRect().top >= 136, id + ": the lit row starts under them"); } else full += 1;
+    panel.scrollTop = 0; panel.dispatch("scroll");
+    assert.ok(!bar.hasAttribute("data-show"), id + ": scrolled back up, the full names are enough");
+    panel.scrollTop = 95; panel.dispatch("scroll");
+    assert.ok(bar.hasAttribute("data-show"), id);
+  }
+  assert.ok(off, "some steps scroll the full names away");
+  const look = styles(page);
+  assert.deepEqual([look.computed(bar, "position"), look.computed(bar, "display")], ["sticky", "block"]);
+  assert.equal(look.computed(bar.firstChild, "visibility"), "visible");
+  assert.equal(look.computed(bar.firstChild, "background"), look.computed(page.$("#wb"), "background"), "on solid ground");
+  bar.removeAttribute("data-show");
+  assert.equal(styles(page).computed(bar.firstChild, "visibility"), "hidden");
+  for (const id of page.chapters) { await page.go(id); if (bar.querySelector("[data-pick]")) break; }
+  assert.equal(words(bar.querySelector("[data-pick]")), "Pick: Mid-tier", "the pick is marked in the short names too");
+  for (const day of [...LADDERS, ...MAPS]) assert.equal((await open(day)).$$(".fk-names").length, 0, day);
+});
+
+test("AC-LESSON-BOARD: on the smallest phone a scorecard puts each question over its answers, and a budget's words stay on their fill", async () => {
+  const score = await open("w01d2"), budget = await open("w01d4");
+  await score.go(score.chapters[1]); await budget.go(budget.chapters[1]);
+  for (const [width, column] of [[320, "1 / -1"], [390, ""]]) for (const n of score.$$(".fk-axis, .fk-corner")) assert.equal(styles(score, { width }).computed(n, "grid-column") || "", column, width + " " + words(n));
+  assert.equal(score.$(".fk-grid").style["--n"], 3);
+  for (const row of budget.$$(".fk-brow")) assert.equal(styles(budget).computed(row.querySelector(".in"), "background"), styles(budget).computed(row.querySelector(".fk-bin"), "background"), words(row));
+  const fill = (row) => styles(budget).computed(row.querySelector(".fk-bin"), "background"), rows = budget.$$(".fk-stage > [data-on] .fk-brow"), lit = rows.filter((r) => r.hasAttribute("data-now"));
+  assert.ok(lit.length && lit.length < rows.length && lit.every((r) => rows.every((o) => lit.includes(o) || fill(o) !== fill(r))), "the bar the step is about has its own fill");
+});
+
+eachKit("AC-LESSON-BOARD: no caption or key calls a drawing dark, now that its cards and bars are light", async (day) => {
+  const page = await open(day), said = new Set();
+  for (const id of page.chapters) { await page.go(id); page.$$(".fk-cap, .fk-bkey").forEach((n) => said.add(words(n))); }
+  assert.ok(said.size > 3, "captions read: " + said.size);
+  for (const t of said) assert.doesNotMatch(t, /\b(dark|black)\b/i);
+  if (day === "w01d4") assert.ok(said.has("Each row is the same window. The filled part is input you pay for; the rest is room to answer."));
+});
+
+eachKit("AC-LESSON-BOARD: every word of a scorecard, a budget or a ladder can be read, lit, ruled out or not, light and dark", async (day) => {
+  const page = await open(day), kinds = new Set(), all = page.$$("#steps > .step[data-fig]").filter((x) => x.id !== "start"), fig = (x) => x.getAttribute("data-fig"), steps = all.filter((x, i) => all.findIndex((y) => fig(y) === fig(x)) === i);
+  for (const s of steps) {
+    await page.go(s.id);
+    for (const colorScheme of ["light", "dark"]) {
+      const look = styles(page, { colorScheme }), hex = (n, name) => { const v = look.computed(n, name); return /^#/.test(v || "") ? hexRgb(v) : null; };
+      const ground = (n) => { const at = [n, ...n.ancestors()].find((x) => hex(x, "background")); return at && hex(at, "background"); };
+      for (const n of page.$$(".fk *").filter((x) => !x.children.length && words(x) && look.shows(x) && !x.closest("svg"))) {
+        const on = n.classList.contains("in") ? hex(n.closest(".fk-bwin").querySelector(".fk-bin"), "background") : ground(n), ink = hex(n, "color");
+        kinds.add(n.getAttribute("class") || n.localName);
+        assert.ok(ink && on && contrast(ink, on) >= 4.5, `${colorScheme} #${s.id} ${n.getAttribute("class") || n.localName} ${words(n).slice(0, 30)} ${look.computed(n, "color")} on ${on}`);
+        for (const x of [n, ...n.ancestors()].filter((e) => e.closest(".fk"))) assert.ok(Number(look.computed(x, "opacity") || 1) === 1, `${words(n)} is see-through`);
+      }
+    }
+  }
+  assert.ok(kinds.size > 5, [...kinds].join());
+});
+
+eachKit("AC-LESSON-BOARD: a part opened by hand gives way to the next step's own, also when that step has the same drawing", async (day) => {
+  const page = await open(day), steps = page.$$("#steps > .step[data-fig]").filter((s) => !["start", "board", "finish"].includes(s.id));
+  const state = () => [page.$$(".fk-stage > *").findIndex((x) => x.hasAttribute("data-on")), words(page.$(".fk-cap")), page.$$(".fk-stage > [data-on] [data-now]").length];
+  const want = []; for (const s of steps) { await page.go(s.id); want.push(state()); }
+  let shared = 0;
+  for (const [i, s] of steps.entries()) {
+    if (!i) continue;
+    await page.go(steps[i - 1].id);
+    const other = page.$$(".fk-part").find((b) => b.getAttribute("aria-pressed") === "false");
+    if (other) { other.click(); assert.notDeepEqual(state(), want[i - 1], "the other part is there to look at"); }
+    if (s.getAttribute("data-fig") === steps[i - 1].getAttribute("data-fig")) shared += 1;
+    await page.go(s.id);
+    assert.deepEqual(state(), want[i], `${day} #${s.id}`);
+  }
+  assert.ok(shared, "some steps share a drawing");
+});
+
+test("AC-LESSON-BOARD: Day 1's window follows the step, its words stand first with 3D or without, and a new chapter starts at the top of the board", async () => {
+  const page = await open("w01d1"), cap = () => words(page.$("#cw-cap")), heard = new Map(), panel = page.$("#panel-window"), look = styles(page);
+  for (const id of page.chapters) { panel.scrollTop = 90; await page.go(id); heard.set(page.$("#" + id).getAttribute("data-fig"), cap()); assert.equal(panel.scrollTop, 0, id); assert.ok(look.shows(page.$("#cw-cap")), id); }
+  await page.go("capabilities-limits"); const chapter = words(page.$("#board-at")); await page.go("predict");
+  assert.ok(/^2\. /.test(chapter) && words(page.$("#board-at")) === chapter, "the page between two chapters keeps the name the row shows");
+  assert.ok(heard.size > 3 && new Set(heard.values()).size === heard.size && [...heard.values()].every((t) => t.length > 20), "each state has its own words");
+  const box = page.doc.createElement("div"); box.className = "cw3"; box.innerHTML = '<div class="cw3-view"></div><div class="cw3-meter"></div><div class="cw3-chips"></div>';
+  page.$("#cw-stage").parentNode.insertBefore(box, page.$("#cw-stage"));
+  const order = (q) => Number(look.computed(page.$(".cw " + q), "order") || 0);
+  const fig = page.$("#panel-window .cw"), first = (n) => page.$$("#panel-window .cw > *").indexOf(n);
+  assert.ok(first(page.$("#cw-cap").closest("figcaption")) === 0 && first(box) > 0 && first(page.$("#cw-stage")) > 0);
+  for (const width of [390, 1280]) for (const mounted of [true, false]) {      // window3d.js marks the figure when it draws; the words don't move then
+    fig.toggleAttribute("data-3d", mounted);
+    const at = styles(page, { width });
+    for (const n of page.$$("#panel-window .cw > *")) assert.ok(!Number(at.computed(n, "order")), `${width}, 3D ${mounted}: ${n.className}`);
+    assert.ok(at.shows(page.$("#cw-cap")) && !["absolute", "fixed"].includes(at.computed(page.$("#cw-cap").closest("figcaption"), "position")));
+  }
+  assert.ok(page.$(".lesson-row").hasAttribute("data-long"), "its long words get the row that wraps at large text");
+  for (const a of ["data-on", "data-evicted"]) page.$(".slice").setAttribute(a, "");
+  assert.equal(Number(styles(page).computed(page.$(".slice"), "opacity") || 1), 1, "a slice that left is struck through, not faded");
+  assert.ok(!styles(page).shows(page.$("#cw-follow")), "the board's own heading names the chapter");
+  const code = readRepo("next/window3d.js");
+  assert.match(code, /const css = \(n, f\) => getComputedStyle\(fig\)\.getPropertyValue/, "its colours are the board's, not the page's");
+  assert.match(code, /C\.dark = !!opts\.dark \|\| /, "and it stands on dark ground when the page that mounts it says so");
+  assert.doesNotMatch(code, /lesson-board/, "which it does not look up itself");
+  assert.equal(page.asked.window.dark, true, "as a lesson with a board does, in both themes");
+  const wide = styles(page), size = (q, want) => { const v = wide.computed(page.$(q), "height"), m = want.exec(v); assert.ok(m, q + ": " + v); return m.slice(1).map(Number); };
+  const [low, less, high] = size(".cw3-view", /^clamp\((\d+)px, 100dvh - (\d+)px, (\d+)px\)$/), at3d = (h) => Math.max(low, Math.min(h - less, high));
+  assert.deepEqual([720, 768, 900].map(at3d), [168, 216, 340], "3D is as tall as the window leaves room for");
+  const [units, rem, off, by] = size("#cw-stage", /^calc\((\d+) \* clamp\(([\d.]+)rem, \(100dvh - (\d+)px\) \/ (\d+), 1px\)\)$/), flat = (h) => Math.round(units * Math.max(rem * 16, Math.min((h - off) / by, 1)));
+  assert.deepEqual([720, 768, 900].map(flat), [289, 300, 410], "and so is the flat figure");
+});
+
+test("AC-LESSON-BOARD: near a chapter's end Day 1's words stop at the top bar, over the picture they are about, and go back after", async () => {
+  const page = await open("w01d1"), said = page.$("#panel-window .cw figcaption"), panel = page.$("#panel-window");
+  let up = 0, position = "sticky", at = 0;
+  const box = (top, height) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 400 }), down = () => Number((/translateY\((\d+)px\)/.exec(said.style.transform || "") || [0, 0])[1]);
+  page.window.getComputedStyle = () => ({ position, top: "68px", getPropertyValue: () => "" });
+  Object.defineProperty(panel, "scrollTop", { configurable: true, get: () => at, set: (v) => { at = v; } });
+  said.getBoundingClientRect = () => box(180 - up + down(), 70); page.$("#panel-window .cw").getBoundingClientRect = () => box(180 - up, 400);
+  const pushed = (y) => { up = y; page.window.__on.scroll.forEach((run) => run()); return said.getBoundingClientRect().top; };
+  assert.deepEqual([0, 100, 150, 300].map(pushed), [180, 80, 60, 60], "they stop just under the bar");
+  assert.equal(pushed(500), 10, "and leave with the picture's own end");
+  assert.equal(pushed(0), 180);
+  at = 30; assert.equal(pushed(300), -120, "a panel scrolled by hand is left alone");
+  at = 0; position = "fixed"; assert.equal(pushed(300), -120, "so is a phone's sheet");
+  const look = styles(page);
+  assert.equal(look.computed(said, "background"), look.computed(page.$("#wb"), "background"), "on solid ground");
+});
+
+test("AC-LESSON-TOP: on a Week 1 start page only Next is solid; Weeks 2 to 4 are as they were, one rule away", async () => {
+  for (const day of DAYS) for (const colorScheme of ["light", "dark"]) {
+    const page = await open(day), look = styles(page, { colorScheme, width: 1440 }), play = page.$("#start .dv-play"), solid = look.computed(page.$("#start .btn-primary"), "background");
+    assert.ok(play && look.shows(page.$("#start .btn-primary")), day);
+    const ink = look.computed(play, "color");
+    assert.equal(look.computed(play, "background") !== solid, WEEK1.includes(day), `${day} ${colorScheme}`);
+    if (WEEK1.includes(day)) assert.ok(contrast(hexRgb(ink), hexRgb(look.computed(play, "background"))) >= 4.5);
+  }
+  assert.equal((readRepo("next/lesson-board.css").match(/data-quiet-play\]/g) || []).length, 2, "the rule, and its comment");
 });
 
 test("AC-LESSON-BOARD: \"Your turn\" stands in the project on the last page, plays its own scene, and goes back to the board after", async () => {
@@ -590,12 +930,12 @@ test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as
       assert.ok(look.shows(at), `${day} ${width} ${id}: in view`);
       if (width < 1024) assert.equal(words(page.$("#peek-tab")), page.chapters.includes(id) ? "Diagram" : "What’s left today", `${day} ${id}: the bar says what it opens`);
     }
-    for (const t of page.$$("#steps > .step.try")) { await page.go(t.id); assert.equal(words(at), name(t.id.replace(/-try$/, "")), "practice belongs to its chapter"); }
+    for (const t of page.$$("#steps > .step.try")) { await page.go(t.id); const all = page.$$("#steps > .step"), own = all.slice(0, all.indexOf(t)).filter((s) => page.chapters.includes(s.id)).pop().id; assert.ok(!/-try$/.test(t.id) || t.id === own + "-try"); assert.equal(words(at), name(own), "practice belongs to its chapter"); }
     if (width < 1024) assert.equal(look.computed(at, "white-space"), "normal", "a long name wraps, never cut");
     await page.go("start");
     await page.onePage();
     for (const id of [...page.chapters, "board", "finish"]) { await page.readTo(page.$("#" + id)); assert.equal(words(at), name(id), `${day} ${width} one page`); }
-    assert.equal(!page.$("#project"), LADDERS.includes(day), "Week 2 has no project page");
+    assert.equal(!page.$("#project"), ONE_VIEW.includes(day), "Weeks 1 and 2 have no project page");
     if (page.$("#project")) { await page.readTo(page.$("#project")); assert.equal(words(at), "Now on your project"); }
     assert.notEqual(look.computed(page.$(".lesson-row"), "position"), "sticky", "the row scrolls away");
   }
@@ -603,18 +943,28 @@ test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as
 
 each("AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none", (one) => {
   for (const day of DAYS) {
-    const said = /~(\d+)\s*min read/.exec(readRepo(source(day)))[1];
-    assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes to read$`), day);
+    const work = WEEK1.includes(day), said = (work ? /~(\d+)\s*min required/ : /~(\d+)\s*min read/).exec(readRepo(source(day)))[1];
+    assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes ${work ? "of required work" : "to read"}$`), day);
+  }
+  if (one === "w01d1") {      // its own builder writes its files, so only the stop is tried here, with every write turned off
+    const stop = spawnSync(process.execPath, ["-e", `
+      const fs = require("fs"), read = fs.readFileSync;
+      fs.writeFileSync = () => {};
+      fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return /weeks.w01.d1\\.html$/.test(String(f)) ? String(s).replace(/~\\d+\\s*min required/g, "") : s; };
+      require("./next/tools/build-w01d1.cjs");`], { cwd: ROOT, encoding: "utf8" });
+    assert.notEqual(stop.status, 0);
+    assert.match(stop.stderr, /weeks\/w01\/d1\.html: gives no reading time, required time or word count/);
+    return;
   }
   const build = (from, to) => spawnSync(process.execPath, ["-e", `
     const fs = require("fs"), read = fs.readFileSync;
-    fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return String(f).endsWith("${one}.html") && /weeks/.test(String(f)) ? String(s).replace(${from}, ${JSON.stringify(to)}) : s; };
+    fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return String(f).endsWith("${source(one)}") ? String(s).replace(${from}, ${JSON.stringify(to)}) : s; };
     process.argv = [process.argv[0], "x", "${one}"];
     process.stdout.write(require("./next/tools/build-lessons.cjs").outputs["next/${one}.html"].match(/<p class="lede-line">.*<.p>/)[0]);`], { cwd: ROOT, encoding: "utf8" });
-  const none = build("/~\\d+\\s*min read/g", "");
+  const none = build("/~\\d+\\s*min (read|required)/g", "");
   assert.notEqual(none.status, 0);
-  assert.match(none.stderr, new RegExp(one + "\\.html: gives no minutes for the day"));
-  assert.match(build("/~\\d+\\s*min read/g", "~55 min required").stdout, /About <span class="num">55<\/span> minutes of required work/, "required work is called that, as Home does");
+  assert.match(none.stderr, new RegExp(source(one).replace(".", "\\.") + ": gives no minutes for the day"));
+  assert.match(build("/~\\d+\\s*min (read|required)/g", "~55 min required").stdout, /About <span class="num">55<\/span> minutes of required work/, "required work is called that, as Home does");
 });
 
 each("AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name", async (day) => {
@@ -636,7 +986,7 @@ test("AC-LESSON-KEEP: paper has the day's facts, the client ask, how the flow wo
   for (const day of DAYS) {
     const page = await open(day), tell = (type) => (page.window.__on[type] || []).forEach((run) => run());
     await page.onePage();      // the whole day on paper
-    const folds = page.$$("#row-more, .flow-how, .finish-notes"), notes = MAPS.includes(day) || day === "w02d5";      // the first four of Week 2 have no notes
+    const folds = page.$$("#row-more, .flow-how, .finish-notes"), notes = MAPS.includes(day) || day === "w02d5";      // Week 1 and the first four of Week 2 have no notes
     assert.ok(folds.length === (notes ? 3 : 2) && folds.every((d) => !d.open), "folded on screen");
     tell("beforeprint");
     const paper = styles(page, { medium: "print" }), printed = (q) => page.$$(q).filter((n) => paper.shows(n)).length;
@@ -662,7 +1012,8 @@ test("AC-LESSON-KEEP: the last page says only what is true, on every day, with a
       const inChapters = page.$$("#steps > .step.core fieldset.q").length + page.$$("#steps > .try fieldset.q").length;
       assert.ok(inChapters > 0 && page.$$("#finish .cloudpath fieldset.q").length > 0, day + ": both halves hold");
     } else {
-      assert.ok(page.$$("#finish > .checks fieldset.q").length > 0, day + ": the checks this page has are on it");
+      // Week 1 Day 1's one check here is a written answer, not a choice: a .q, but never a fieldset
+      assert.ok(page.$$("#finish > .checks " + (day === "w01d1" ? ".q[id]" : "fieldset.q")).length > 0, day + ": the checks this page has are on it");
       assert.doesNotMatch(words(page.$("#finish")), /cloud cert|are in the chapters/, day + ": and it promises no others");
     }
     assert.equal(page.$$("#finish .deliv").filter((n) => look.shows(n)).length, 1);
@@ -681,7 +1032,7 @@ test("AC-LESSON-KEEP: the last page says only what is true, on every day, with a
   }
   for (const week of new Set(DAYS.map(weekOf))) {
     const file = QC.weekToMarkdown(DAYS.filter((d) => weekOf(d) === week).map((d) => ({ day: dayOf(d), html: readRepo(`next/${d}.html`) })), { week, data: {} }).md;
-    const certs = week === 2 ? 0 : 5;
+    const certs = week < 3 ? 0 : 5;
     assert.equal((file.match(/Today’s checks are in the chapters, and your cloud cert check is below\./g) || []).length, certs);
     assert.equal((file.match(/Your cloud cert check, about 5 minutes/g) || []).length, certs);
     assert.doesNotMatch(file, /What’s left today/, "nor in a file");
@@ -711,7 +1062,7 @@ each("AC-LESSON-BOARD: a block on the picture carries the number of its step", a
   assert.deepEqual(page.$$(".f3-chip").map((c) => c.getAttribute("data-num")), Array.from({ length: spec }, (_, i) => String(i + 1)));
 });
 
-each("AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text", async (day) => {
+eachOf(["w01d4", "w02d3", "w03d3", "w04d3"])("AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text", async (day) => {
   const page = await open(day), look = styles(page);
   const lines = page.$$(".ed-ln");
   assert.ok(lines.some((l) => /^ {4}/.test(l.textContent)), "there is indented code to check");
@@ -845,7 +1196,7 @@ each("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing 
     p.$('[data-play="1"]').click(); p.$$("#flow-pick button")[1].click();
     await p.go("finish");
   });
-  const old = await kept("w01d2", async (p) => {
+  const old = await kept("w05d2", async (p) => {
     p.$("#mode-switch").click(); p.$("#mode-switch").click();
     await p.go("board"); await p.wait(400);
     p.$('[data-play="1"]').click(); await p.go("finish");
@@ -870,8 +1221,8 @@ each("AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap u
   assert.equal(kept(390), 96, "a phone keeps its own, for the bar and Ask");
 });
 
-test("AC-LESSON-OTHERS: only Weeks 2, 3 and 4 are on this layout; every other day loads none of it and keeps its own parts", () => {
-  assert.deepEqual(OTHERS.slice().sort(), [1, 5].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}.html`)));
+test("AC-LESSON-OTHERS: only Weeks 1 to 4 are on this layout; every other day loads none of it and keeps its own parts", () => {
+  assert.deepEqual(OTHERS.slice().sort(), [1, 2, 3, 4, 5].map((d) => `w05d${d}.html`));
   for (const f of OTHERS) {
     const s = readRepo("next/" + f);
     assert.doesNotMatch(s, /lesson-board|board-seg|row-more|lesson-row|flow-how|deliv-now/, f);
@@ -883,17 +1234,17 @@ test("AC-LESSON-OTHERS: only Weeks 2, 3 and 4 are on this layout; every other da
 });
 
 test("AC-LESSON-OTHERS: a page off this layout runs the shared script on its own tabs, with today's names", async () => {
-  const page = await open("w01d2");
+  const page = await open("w05d2");
   assert.deepEqual(page.$$('#wb-tabs [role="tab"]').map(words), ["Visualizer", "Flow", "Progress"]);
   await page.go(page.chapters[0]);
   assert.equal(page.$("#tab-window").getAttribute("aria-selected"), "true");
   await page.go("finish");
   assert.equal(page.$("#tab-notes").getAttribute("aria-selected"), "true");
   assert.equal(words(page.$("#panel-notes h2")), "Progress");
-  assert.equal(page.$("#project"), null, "only Weeks 3 and 4 have a project page, so a practice stands in for one here");
-  const own = page.$("#steps > .step.try").id;
-  await page.go(own);
-  assert.equal(page.on(), own, "a practice stays a page of its own");
+  assert.equal(page.$("#project"), null, "only Weeks 3 and 4 have a project page");
+  const kit = await open("w01d2"), own = kit.$("#steps > .step.try").id;      // no day off this layout has a practice now
+  await kit.go(own);
+  assert.equal(kit.on(), own, "a practice stays a page of its own");
 });
 
 test("AC-LESSON-OTHERS: without this layout's option the visualizer keeps every part in both views, its moving map, its names, and no key", async () => {
@@ -1056,7 +1407,7 @@ test("AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, 
 test("AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it", async () => {
   for (const day of DAYS) {
     const page = await open(day), note = page.$(".cohort-note"), look = () => styles(page, { width: 390 });
-    if (LADDERS.includes(day)) { assert.ok(!note && !page.$(".row-note"), day + ": Week 2 has no such note, and no link to one"); continue; }
+    if (ONE_VIEW.includes(day)) { assert.ok(!note && !page.$(".row-note"), day + ": Weeks 1 and 2 have no such note, and no link to one"); continue; }
     const beside = note.parentNode.children;
     assert.ok(beside[beside.indexOf(note) - 1] === page.$(".lesson-row"), day + ": right under the row");
     assert.equal(look().shows(note), false, day + ": hidden until the group is known");
@@ -1068,7 +1419,7 @@ test("AC-LESSON-TOP: a group's note stands right under the row, shows on the fir
   }
 });
 
-for (const day of ["w01d2", ...LADDERS]) test(`AC-LESSON-OTHERS: a matching question still takes a match and saves it (${day})`, async () => {
+for (const day of ONE_VIEW.filter((d) => d !== "w01d4")) test(`AC-LESSON-KEEP: a matching question still takes a match and saves it (${day})`, async () => {
   const page = await open(day), i = page.window.QUIZ.questions.findIndex((q) => q.type === "match");
   await page.go(page.chapters[0]);
   const box = page.$("#q" + i);
@@ -1089,8 +1440,8 @@ test("AC-LESSON-BOARD: on the 3D board a label gives way to one that matters mor
 
 test("AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options", async () => {
   const given = async (day) => { const page = await open(day); await page.go("board"); await page.wait(400); return [page.asked[0].tidyLabels, page.asked[0].wholeBoard]; };
-  for (const day of ["w02d1", "w03d1", "w04d3"]) assert.deepEqual(await given(day), [true, true], day);
-  assert.deepEqual(await given("w01d2"), [false, false]);
+  for (const day of ["w01d1", "w01d2", "w02d1", "w03d1", "w04d3"]) assert.deepEqual(await given(day), [true, true], day);
+  assert.deepEqual(await given("w05d2"), [false, false]);
   const asks = fs.readdirSync(path.join(ROOT, "next")).filter((f) => f.endsWith(".js") && /wholeBoard/.test(readRepo("next/" + f)));
   assert.deepEqual(asks, ["lesson.js"]);
 });

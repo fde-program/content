@@ -184,11 +184,11 @@
       '<div class="cw-stage" role="img" id="cw-stage" aria-label="">' +
         '<div class="cw-frame-col"><div class="cw-frame" aria-hidden="true"></div>' +
           '<div class="cw-slices">' + SLICES.map(function (s) {
-            return '<div class="slice' + (s.cls ? " " + s.cls : "") + '" data-slice="' + s.id + '" style="height:' + s.h + 'px">' + s.label + "</div>";
+            return '<div class="slice' + (s.cls ? " " + s.cls : "") + '" data-slice="' + s.id + '" style="--h:' + s.h + '">' + s.label + "</div>";
           }).join("") + "</div>" +
           '<span class="cw-frame-lbl">One finite window</span></div>' +
         '<div class="cw-notes">' + NOTES.map(function (n) {
-          return '<p class="cw-note' + (n.cls ? " " + n.cls : "") + '" data-note="' + n.id + '" style="top:' + n.top + 'px">' + n.html + "</p>";
+          return '<p class="cw-note' + (n.cls ? " " + n.cls : "") + '" data-note="' + n.id + '" style="--at:' + n.top + '">' + n.html + "</p>";
         }).join("") + "</div>" +
       "</div>" +
       '<p class="panel-sub cw-sub">Follows the chapter you are reading. Slice sizes are illustrative.</p>' +
@@ -199,7 +199,8 @@
   function setFigure(s, sec) {
     if (VIZ === "diagram") {
       if (s !== figState && s != null) { figState = s; var ps = String(s).split("."); if (sd) sd.set(+ps[0], +(ps[1] || 0)); }
-      else if (sec && sec !== figSec && sd && sd.place) sd.place();     // two chapters can share a drawing: bring its lit part back into view
+      // two chapters can share a drawing: undo a part picked by hand, and bring the lit one back into view
+      else if (sec && sec !== figSec && sd && sd.place) { var at = String(figState).split("."); sd.set(+at[0], +(at[1] || 0)); }
       if (sec) {
         figSec = sec;
         var t = sec.querySelector("h2");
@@ -216,7 +217,7 @@
       SLICES.forEach(function (sl) {
         var el = stage.querySelector('[data-slice="' + sl.id + '"]');
         var on = s >= sl.at;
-        el.style.setProperty("--y", (sl.y + off) + "px");
+        el.style.setProperty("--y", String(sl.y + off));
         el.toggleAttribute("data-on", on);
         el.toggleAttribute("data-new", on && (sl.at === s || (s === 7 && sl.id === "ans")));
         el.toggleAttribute("data-evicted", on && sl.id === "sys" && s >= 4);
@@ -229,6 +230,8 @@
       if (w3) w3.set(s);
     }
     if (sec) {
+      if (DECK && sec !== figSec) winPanel.scrollTop = 0;
+      figSec = sec;
       var title = sec.querySelector("h2");
       document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(title ? title.textContent : "") + "</a>";
     }
@@ -1363,7 +1366,7 @@
   // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
   // in the page as the fallback, and its label stays the description screen readers get.
   var w3 = null;
-  if (VIZ === "window") import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion }); }).catch(function () {});
+  if (VIZ === "window") import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion, dark: !!DECK }); }).catch(function () {});
   applySheetMode();
   mode = F.get("lessonMode", "step") === "scroll" ? "scroll" : "step";
   lesson.setAttribute("data-mode", mode);

@@ -29,8 +29,11 @@
   function scorecard(root, P) {
     var f = h("div", "fk-score");
     f.appendChild(h("div", "fk-task", '<p class="fk-task-t">' + P.task.t + '</p><p class="fk-task-m">' + P.task.m + "</p>"));
+    // each column's short name, for follow() to keep at the top of the board once the full names have scrolled away
+    var names = P.cands[0].short && h("div", "fk-names", "<div>" + P.cands.map(function (c) { return '<span data-cand="' + c.id + '">' + c.short + "</span>"; }).join("") + "</div>");
+    if (names) { f.insertBefore(names, f.firstChild); names.style.setProperty("--n", P.cands.length); }
     var grid = h("div", "fk-grid");
-    grid.style.gridTemplateColumns = "minmax(84px, 0.9fr) repeat(" + P.cands.length + ", minmax(0, 1fr))";
+    grid.style.setProperty("--n", P.cands.length);
     grid.appendChild(h("div", "fk-corner", P.corner || "Scored for this task"));
     P.cands.forEach(function (c) {
       var hd = h("div", "fk-cand", '<span class="fk-cand-n">' + c.name + '</span><span class="fk-cand-s">' + c.sub + '</span><span class="fk-tag" aria-hidden="true"></span>');
@@ -59,6 +62,7 @@
           var o = P.out[c.id], out = o && s >= o.at, pick = P.pick && c.id === P.pick.id && s >= P.pick.at;
           f.querySelectorAll('[data-cand="' + c.id + '"]').forEach(function (e) { e.toggleAttribute("data-out", !!out); e.toggleAttribute("data-pick", !!pick); });
           f.querySelector('.fk-cand[data-cand="' + c.id + '"] .fk-tag').textContent = out ? o.why : pick ? "Pick" : "";
+          if (names) names.querySelector('[data-cand="' + c.id + '"]').textContent = (pick ? "Pick: " : "") + c.short;
           if (!out) left++;
           said.push(plain(c.name) + (out ? ", out: " + o.why.toLowerCase() : pick ? ", the pick" : ""));
         });
@@ -158,9 +162,17 @@
   /* opts.follow (the board layout). Only the parts reached so far are drawn there, so the lit one is near the end, below the
      screen when the board starts partway down the page. The panel is cut to end where the screen does and scrolled to show
      the lit part and the caption, or the lit part alone when both don't fit. That happens on each step, each chapter
-     (place) and each new size, and as the page moves until the reader scrolls the panel by hand. */
+     (place) and each new size, and as the page moves until the reader scrolls the panel by hand. A scorecard's short names
+     stand over its columns while the full ones are out of sight, and the lit row stops under them; they give way
+     on a board too short for the row and the caption with them. */
   function follow(host, stage, cap, api) {
-    var panel = host.closest(".panel"), board = host.closest(".wb"), GAP = 8, EDGE = 16, placed = 0, width = 0, draw = api.set;
+    var panel = host.closest(".panel"), board = host.closest(".wb"), GAP = 8, EDGE = 16, placed = 0, width = 0, tight = false, draw = api.set;
+    function strip() { return stage.querySelector("[data-on] .fk-names"); }
+    function firstName(edge) { return Math.min.apply(null, [].map.call(stage.querySelectorAll("[data-on] .fk-cand-n"), function (n) { return n.getBoundingClientRect().top; })) - edge; }
+    function names() {
+      var bar = strip();
+      if (bar) bar.toggleAttribute("data-show", !tight && firstName(panel.getBoundingClientRect().top) < 0);
+    }
     function fit() {
       if (getComputedStyle(board).position !== "sticky") { panel.style.maxHeight = ""; return; }   // a phone's sheet has its own height
       var box = panel.getBoundingClientRect(), under = board.getBoundingClientRect().bottom - box.bottom;
@@ -170,11 +182,15 @@
       if (!panel.clientWidth) return;
       fit();
       panel.scrollTop = 0;
-      var box = panel.getBoundingClientRect(), lit = stage.querySelector("[data-on] [data-now]:not(.fk-line)") || stage;
+      var box = panel.getBoundingClientRect(), lit = stage.querySelector("[data-on] [data-now]:not(.fk-line)") || stage.querySelector("[data-on] .fk-cand") || stage;
       var foot = panel.style.maxHeight ? Math.min(box.bottom, window.innerHeight) : box.bottom;   // a closed sheet lies below the screen
-      var end = cap.getBoundingClientRect().bottom + GAP - foot, top = lit.getBoundingClientRect().top - GAP - box.top;
+      var row = lit.getBoundingClientRect(), bar = strip(), hold = bar ? bar.firstChild.offsetHeight : 0;
+      var end = cap.getBoundingClientRect().bottom + GAP - foot, top = row.top - GAP - box.top;
+      tight = hold + GAP + row.height > foot - box.top || (end <= top && end > top - hold);
+      if (!tight && firstName(box.top) < Math.min(end, top)) top -= hold;
       if (end > 0) panel.scrollTop = Math.max(0, Math.min(end, top));
       placed = panel.scrollTop;
+      names();
     }
     function keep() {
       if (!panel.clientWidth) return;
@@ -182,6 +198,7 @@
     }
     api.place = function () { requestAnimationFrame(show); };
     api.set = function (part, step) { draw(part, step); api.place(); };
+    panel.addEventListener("scroll", names, { passive: true });
     window.addEventListener("scroll", keep, { passive: true });
     window.addEventListener("resize", show);
     if (!window.ResizeObserver) return;

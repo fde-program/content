@@ -1,7 +1,8 @@
 "use strict";
 /* The board layout of a lesson page: one chapter row across the top, and one board beside the text. A week turns it on
-   with layout: "board" in DAYS (build-lessons.cjs); every other week's page comes out of lesson.tpl.html unchanged.
-   o.lanes says whether the day's diagram has a second view, Lanes; lesson-board.js reads that off the button.
+   with layout: "board" in DAYS (build-lessons.cjs, and build-w01d1.cjs for its one day); every other week's page comes out
+   of lesson.tpl.html unchanged. o.lanes says whether the day's diagram has a second view, Lanes; lesson-board.js reads that
+   off the button. o.quietPlay leaves Next as the first page's one solid button (lesson-board.css).
    This file changes the page's frame only. The lesson's own words stay in build-lessons.cjs. */
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -20,8 +21,9 @@ function cut(page, start, end) {
 }
 
 function apply(page, o) {
-  page = swap(page, "<body data-ask-context=", '<body class="lesson-board" data-ask-context=');
-  page = swap(page, '<link rel="stylesheet" href="viz/stepdiagram.css">', '<link rel="stylesheet" href="viz/stepdiagram.css">\n<link rel="stylesheet" href="lesson-board.css">');
+  page = swap(page, "<body data-ask-context=", '<body class="lesson-board"' + (o.quietPlay ? " data-quiet-play" : "") + " data-ask-context=");
+  const last = '<link rel="stylesheet" href="viz/' + (page.includes("viz/stepdiagram.css") ? "stepdiagram" : "walkthrough") + '.css">';   // a day that draws its own figure has no step diagram
+  page = swap(page, last, last + '\n<link rel="stylesheet" href="lesson-board.css">');
   page = swap(page, '<script src="day-part-core.js"></script>', '<script src="lesson-board.js"></script>\n<script src="day-part-core.js"></script>');
 
   // the title, the week and the reading time on one line; what else stood there goes under the "more" button
@@ -42,8 +44,8 @@ function apply(page, o) {
     '            <ul class="facts"><li><span>Day</span> <span class="num">' + o.dayN + " of 50</span></li>" + o.facts + "</ul>\n" +
     "            " + ask.text.trim() + "\n" +
     "          </div>\n        </details>\n      </div>\n";
-  // a row of 8 or more needs closer tiles, and one of 10 or more a second line on a tablet (lesson-board.css)
-  const long = (n) => n >= 10 ? ' data-long="most"' : n >= 8 ? ' data-long=""' : "";
+  // a row of 8 or more needs closer tiles, and one of 10 or more a second line on a tablet (lesson-board.css); o.long asks for it at 7, where the names hold long words
+  const long = (n) => n >= 10 ? ' data-long="most"' : n >= 8 || o.long ? ' data-long=""' : "";
   page = bar.page.replace(/<nav class="stepper"[\s\S]*?<\/nav>\n/, (nav) =>
     '<div class="lesson-row"' + long(nav.split("<li>").length - 1) + '>\n      ' + nav.replace("<ol><li><a class=\"step-a\"", "<ol><li><a class=\"step-a\" data-first").replace('<span class="step-t">', '<span class="step-t"><span class="step-go">Start: </span>') +
     tools + '      <p class="step-count num" id="step-count" aria-live="polite"></p>\n    </div>\n');

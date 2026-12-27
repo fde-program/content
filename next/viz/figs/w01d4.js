@@ -2,7 +2,7 @@
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w01d4 = { parts: [
   { template: "budget", tab: "Trim the window", alt: "The same context window, trimmed lever by lever", max: 12500,
-    key: "Each row is the same window. Dark is input you pay for; the rest is room to answer.",
+    key: "Each row is the same window. The filled part is input you pay for; the rest is room to answer.",
     rows: [
       { at: 0, label: "Raw, everything", tokens: 12000, inText: "~12k in, mostly repeat or irrelevant", room: "" },
       { at: 1, label: "Cache the prefix", tokens: 7000, inText: "~7k in, prefix cached", room: "Room to answer" },

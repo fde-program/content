@@ -26,7 +26,7 @@
   var place = "";
   function nameOf(step) {
     if (step.id === "start") return "";
-    var tile = $('#stepper .step-a' + (step.classList.contains("try") ? '[aria-current="step"]' : '[href="#' + step.id + '"]'));
+    var tile = $('#stepper .step-a[href="#' + step.id + '"]') || (!step.classList.contains("core") && $('#stepper .step-a[aria-current="step"]'));   // a practice has none of its own
     return tile ? +tile.getAttribute("data-step") + 1 + ". " + $(".step-t", tile).lastChild.textContent : api.titleOf(step);
   }
   // The small screen's bar gives a chapter's name two lines; one that needs a third gets a taller bar.
@@ -82,6 +82,21 @@
     sync();
   }
 
+  // Near a chapter's end the page pushes the board up under the top bar. Day 1's words stand first on it, so they would go
+  // before the picture they are about: they stop at the bar instead, over the picture, for as long as it is there.
+  function wireWords() {
+    var fig = $("#panel-window .cw"), said = fig && $("figcaption", fig), board = $("#wb"), down = 0;
+    if (!said) return;
+    var hold = function () {
+      var at = getComputedStyle(board), box = said.getBoundingClientRect(), top = box.top - down;
+      var stays = at.position === "sticky" && !$("#panel-window").scrollTop;
+      down = stays ? Math.max(0, Math.min(parseFloat(at.top) - 8 - top, fig.getBoundingClientRect().bottom - top - box.height)) : 0;
+      said.style.transform = down ? "translateY(" + down + "px)" : "";
+    };
+    window.addEventListener("scroll", hold, { passive: true });
+    window.addEventListener("resize", hold);
+  }
+
   /* ---------- the full flow ---------- */
   function wireFlow() {
     var wrap = $("#plays-wrap"), pick = document.createElement("div"), fold = document.createElement("button");
@@ -98,15 +113,24 @@
     });
     wrap.after(fold);
   }
-  // "Advanced, optional: a retry" is a button named Advanced, with "Optional. A retry" under it.
+  // "Advanced, optional: a retry" is a button named Advanced, with "Optional. A retry" under it. Runs without a level are
+  // folded under the cards; the list opens by itself only for the run that is on, and stays as the reader left it after that.
+  // The run that is on has its line above its steps (.plays-blurb), so not in the list too.
   function runs(scenarios, now) {
-    var pick = $("#flow-pick"), had = pick.contains(document.activeElement);
+    var pick = $("#flow-pick"), had = pick.contains(document.activeElement), old = $(".flow-more", pick);
     var up = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
-    pick.innerHTML = scenarios.map(function (s) {
-      var m = /^([^:,]+)(?:, ([^:]+))?: (.+)$/.exec(s.name) || [s.name, s.name];
-      return '<button type="button" data-run="' + api.esc(s.id) + '" aria-pressed="' + (s.id === now) + '"><b>' + api.esc(m[1]) + "</b>" +
-        (m[3] ? "<small>" + (m[2] ? api.esc(up(m[2])) + ". " : "") + api.esc(up(m[3])) + "</small>" : "") + "</button>";
-    }).join("");
+    var button = function (s, name, line) {
+      return '<button type="button" data-run="' + api.esc(s.id) + '" aria-pressed="' + (s.id === now) + '"><b>' + api.esc(name) + "</b>" + (line ? "<small>" + api.esc(line) + "</small>" : "") + "</button>";
+    };
+    var level = function (s) { return /^([^:,]+)(?:, ([^:]+))?: (.+)$/.exec(s.name); };
+    var rest = scenarios.filter(function (s) { return !level(s); });
+    if (rest.length === scenarios.length) rest = [];
+    var open = rest.some(function (s) { return s.id === now; }) || !!(old && old.open && rest[0] && $('[data-run="' + rest[0].id + '"]', old));
+    pick.innerHTML = scenarios.filter(function (s) { return rest.indexOf(s) < 0; }).map(function (s) {
+      var m = level(s) || [s.name, s.name];
+      return button(s, m[1], m[3] && (m[2] ? up(m[2]) + ". " : "") + up(m[3]));
+    }).join("") + (rest.length ? '<details class="flow-more"' + (open ? " open" : "") + "><summary>More runs</summary>" +
+      rest.map(function (s) { return button(s, s.name, s.id === now ? "" : s.blurb); }).join("") + "</details>" : "");
     if (had) $('[aria-pressed="true"]', pick).focus({ preventScroll: true });
   }
   // A block on the picture carries the number of its first step in the list.
@@ -167,7 +191,7 @@
   window.FDE_LESSON_BOARD = {
     NAMES: { window: "Diagram", board: "Full flow", notes: "What’s left today" },
     TOUR: TOUR,
-    mount: function (a) { api = a; wireMore(); wireBar(); wireBoard(); wireFlow(); wirePrint(); wireCode(); },
+    mount: function (a) { api = a; wireMore(); wireBar(); wireBoard(); wireWords(); wireFlow(); wirePrint(); wireCode(); },
     // A small screen has the flow, and the first page's video, in the page itself; its bar then opens what's left today.
     tab: function (step, sheet) { var z = step.getAttribute("data-zone"); return sheet && (step.id === "start" || z === "board") ? "notes" : z; },
     follow: follow, placeName: function () { return place; }, key: key, view: view, runs: runs, number: number, left: left

@@ -34,7 +34,8 @@ const esc = lib.escAttr;
 const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
-const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
+/* quietPlay: on the first page the video's button isn't solid, so Next is the only solid one there */
+const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code", layout: "board", quietPlay: true }, PROJECT);
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true, layout: "board" }, PROJECT);
 /* layout: the page's frame, see board-layout.cjs; a week without it keeps today's */
 const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board" });
@@ -66,6 +67,7 @@ const vizScripts = (D, id) => D.week === 4
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
    fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
+   figWord: a word swap in the figure's captions, where the source names a colour the figure no longer has.
    w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
    Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
    (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
@@ -81,11 +83,13 @@ const DAYS = {
   w01d3: Object.assign({ week: 1, day: 3, weekday: "Wednesday", short: "Prompt engineering & requirements synthesis",
     fig: true, inline: { "a-prompt-is-an": [1], "problem-identification-through-structured": [3], "three-lenses-structured-deterministic": [4] },
     video: "Prompt Engineering & Requirements Synthesis",
+    figWord: [/\bdark card\b/g, "card"],
     boards: [{ spec: "w01d3-prompt-template.js", name: "A versioned prompt template" }],
     next: { label: "Day 4: Token optimization & output guardrails", href: "w01d4.html", note: "Week 1, Thursday." } }, WEEK1),
   w01d4: Object.assign({ week: 1, day: 4, weekday: "Thursday", short: "Token optimization & output guardrails",
     fig: true, inline: { "prompt-caching-stop-paying": [0], "carry-less-and-measure": [1], "valid-json-can-still": [3, 4] },
     video: "Token Optimization & Output Guardrails",
+    figWord: [/\bdark (part|bar)\b/g, "filled $1"],
     boards: [{ spec: "w01d4-output-hardening.js", name: "One hardened model call" }],
     next: { label: "Day 5: Build the LLM API client", href: "w01d5.html", note: "Week 1, Friday." } }, WEEK1),
   w01d5: Object.assign({ week: 1, day: 5, weekday: "Friday", short: "Build the LLM API client",
@@ -216,14 +220,7 @@ function loadSpec(file, runs) {
   }) });
 }
 
-/* how to use the flow, above its steps. A day flow has two levels, named in its runs ("Simple: ", "Advanced, optional: "),
-   and the board shows one card per run, so the sentence names both levels and says which one to start with. An advanced
-   run where nothing goes wrong says what it shows instead (shows). */
-const advanced = (spec) => spec.scenarios.find((s) => /^Advanced, optional: /.test(s.name));
-const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && !!advanced(spec);
-const flowHow = (specs) => specs.every((b) => hasLevels(b.data))
-  ? "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows " + (advanced(specs[0].data).shows || "what happens when something goes wrong") + ". Pick one on the flow, then step through it."
-  : "Pick a run in the flow, then step through it:";
+const flowHow = (specs) => specs.every((b) => lib.hasLevels(b.data)) ? lib.levelsHow(specs[0].data) : "Pick a run in the flow, then step through it:";
 
 /* a check question, as Day 1 writes them; the matching wording is general here */
 function questionHtml(q, i, label) {
@@ -282,7 +279,7 @@ function build(id) {
   const R = lib.readLesson(read(src), src, null, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
-  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
+  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(...(D.figWord || ["", ""])) : v));
 
   const meta = R.coreMeta[0] || { words: 0, text: "" };
   const num = (re) => { const m = re.exec(meta.text); return m ? +m[1] : null; };
@@ -406,7 +403,7 @@ function build(id) {
   const picker = specs.length > 1 ? '<div class="board-pick js-only" id="board-pick" role="group" aria-label="Pick a flow">' + specs.map((b, k) =>
     '<button type="button" class="chip" data-board="' + k + '" aria-pressed="' + (k === 0) + '">' + lib.escText(b.name) + "</button>").join("") + "</div>" : "";
   const boardN = pathN + 1;
-  const how = '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => hasLevels(b.data)) ? " Each" : " each") + " step below lights up its block.</p>";
+  const how = '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => lib.hasLevels(b.data)) ? " Each" : " each") + " step below lights up its block.</p>";
   const boardT = specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system";
   const noDay = (t) => { const x = t.replace(/^Day \d+: /, ""); return x.charAt(0).toUpperCase() + x.slice(1); };   // the top line already names the day
   html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
@@ -518,7 +515,7 @@ function build(id) {
     .replace("    </header>\n\n    <nav class=\"stepper\"", () => "    </header>\n" + (R.cohortNote ? "    " + R.cohortNote + "\n" : "") + "\n    <nav class=\"stepper\"")
     .replace('<script src="open-weeks.js"></script>\n', () => '<script src="open-weeks.js"></script>\n' + (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : ""));
   if (BOARD) page = require("./board-layout.cjs").apply(page, {
-    hub: LINKS.hub, week: D.week, weekday: D.weekday, dayN, dayTime, facts, video: !!BASE, lanes: !!D.w3viz, where: "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.",
+    hub: LINKS.hub, week: D.week, weekday: D.weekday, dayN, dayTime, facts, video: !!BASE, lanes: !!D.w3viz, quietPlay: !!D.quietPlay, where: "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.",
   });
   const data = "/* Generated by next/tools/build-lessons.cjs from " + src + ". Do not edit by hand. */\n" +
     "window.LESSON = " + JSON.stringify(LESSON).replace(/</g, "\\u003c") + ";\n" +
