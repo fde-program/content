@@ -1,6 +1,5 @@
 'use strict';
-/* Days opened on the trainer desk (design draft fde-program/site-redesign-d/d/days-opened-draft.html,
-   approved by Charles Dec 9 2026 "Build it"). The overview's daysOpened and furthestOpened show how far
+/* Days opened on the trainer desk (Dec 9 2026). The overview's daysOpened and furthestOpened show how far
    past their last finished day a learner has read: a "+N" tab on the pace map, a plain first column in
    Weeks 1-2, the Needs you second line, an outlined roster tick and a day grid in the learner panel.
    Pace still counts finished days only. Names are made up. Runs with node --test, no browser. */

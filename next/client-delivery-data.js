@@ -9,7 +9,7 @@
    Learner-visible: ask (client message), handover[], dig[] (questions to dig into), stated (known problems),
    deliverable, quota. The hidden problems and facilitator notes live in the trainer guide, outside this
    public repository, and are never shipped in page code.
-   Text may hold <code>...</code> and nothing else; client-delivery.js draws that one tag and writes the rest as text. */
+   Text may hold <code>...</code> and nothing else; tools/build-client-lead.cjs draws that one tag and writes the rest as text. */
 window.CLIENT = {
   insurance: {
     label: "Juniper Vale Mutual · Loss Desk",

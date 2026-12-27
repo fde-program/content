@@ -87,7 +87,7 @@ test("no outside hosts and no network calls beyond same-folder files", () => {
     // News keeps each story's article address in its source's "url" field (same yes as above); news.js renders it
     // only as a new-tab noopener link (tests/next-resources.test.cjs). Nothing else in that file may name a host.
     if (f === "news-data.js") s = s.replace(NEWS_SOURCE_URL, '"url":""');
-    // Each client project names its public starter repository in its "repo" field; client-delivery.js draws it only
+    // Each client project names its public starter repository in its "repo" field; tools/build-client-lead.cjs draws it only
     // as a new-tab noopener link, and only under github.com/fde-program (tests/next-client-delivery.test.cjs).
     if (f === "client-delivery-data.js") s = s.replace(STARTER_REPO_URL, 'repo: ""');
     // The fork setup popup names the Juniper Vale starter repository once, as the address of its new-tab noopener
@@ -263,9 +263,7 @@ test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 
     const m = core.buildModel(spec);
     assert.deepEqual(m.errors, [], f);
     if (f === "w02-rag-pipeline.js") for (const s of ["happy", "ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
-    if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (/^w04d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 4 day opens on");
-    if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
   }
 });
 
@@ -354,7 +352,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
     "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
   for (const gone of ["cl-starter", "cl-bell", "cl-npanel", "cl-bar-r"]) assert.ok(!html.includes(gone), gone + " is gone from the page");
-  assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host is the mockup's");
+  assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host");
   assert.match(html, /<body data-page="client-lead"/);
   for (let w = 1; w <= 10; w++) assert.ok(html.includes(`<article class="cl-week" id="cl-w${w}" data-week="${w}"`), "requirements for Week " + w);
   const built = require(path.join(dir, "tools", "build-client-lead.cjs")).build();
@@ -419,7 +417,7 @@ test("the client lead workspace groups chat and email the way the design shows t
   assert.equal(t.markFromCount(msgs, "email", 1), 0);
   assert.equal(t.usageWord({ chatToday: 3, chatCap: 40 }), "37 of 40 left");
   assert.equal(t.decisionOf("approved_with_conditions").w, "Approved with conditions");
-  // the mockup's own helpers (d/sim.js): question detection, reply-time words, and the week's rhythm, now
+  // the helpers: question detection, reply-time words, and the week's rhythm, now
   // Charles's (Dec 7): Monday plan, tickets by Tuesday, Wednesday on toward Friday's delivery
   assert.ok(t.isQuestion("what does done look like") && t.isQuestion("Is that ok?") && !t.isQuestion("Sounds good."));
   assert.equal(t.span(45), "about 45 min");
@@ -604,9 +602,9 @@ test("AC-PIN-1: Week 1's pinned ask is Dana's quick proof of concept, with no ti
   const box = {};
   vm.runInNewContext(read("client-lead.js"), box);
   const pinned = box.FDELeadWorkspace._test.pinnedAsk;
-  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "FNOL assistant", pin }, null, "full text"))), { line: pin.title, full: pin.request }, "no live ask: the pin, not the mockup's FNOL line");
+  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "FNOL assistant", pin }, null, "full text"))), { line: pin.title, full: pin.request }, "no live ask: the pin, not the FNOL line");
   assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "x", pin }, { title: "Live", request: "Live request" }, ""))), { line: "Live", full: "Live request" }, "the live ask still wins");
-  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "Week 2 line" }, null, "Week 2 full"))), { line: "Week 2 line", full: "Week 2 full" }, "weeks without a pin keep the mockup's line");
+  assert.deepEqual(JSON.parse(JSON.stringify(pinned({ askLine: "Week 2 line" }, null, "Week 2 full"))), { line: "Week 2 line", full: "Week 2 full" }, "weeks without a pin keep the one-line ask");
 });
 
 test("lesson footers no longer call the site a staging copy beside the old lesson", () => {

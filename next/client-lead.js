@@ -1,7 +1,4 @@
-/* client-lead.js (next/): the client workspace, ported element by element from the locked direction D mockup
-   (site-redesign/d/client.html with sim.js, client.js and client-notify.js) and wired to the real client lead
-   service in place of the mockup's canned replies. Every class name, label and layout below is the mockup's; what
-   changed, and why, is listed in fde-program/lead-workspace-d/element-map.md.
+/* client-lead.js (next/): the client workspace, wired to the client lead service.
 
    The page: the client bar (week picker, due date, Workspace / Requirements / Architecture tabs), the workspace (rail
    with the client's weeks or the email inbox, the chat with its pinned ask or the open email, the week's notes column),
@@ -38,7 +35,7 @@
   var SVG = "http://www.w3.org/2000/svg";
   var KEYS = { tab: "fde-lead:client-tab", reacts: "fde-lead:reacts-v1", drafts: "fde-lead:drafts-v1", check: "fde-lead:check-v1", notes: "fde-lead:notes-v1", setup: "fde-lead:setup-v1" };
 
-  /* the mockup's icons, sim.js lines 29-58, client.js lines 25-32, client-notify.js lines 14-22 */
+  /* icons */
   var REACTS = [
     ["agree", "Agree", '<path d="M4 10.5l3.5 3.5L16 6" />'],
     ["noted", "Noted", '<path d="M6 3.5h8v13l-4-3-4 3z" />'],
@@ -96,7 +93,7 @@
     var left = Math.max(0, l.chatCap - (l.chatToday || 0));
     return left === 0 ? "No chat messages left today. Email still works." : left + " of " + l.chatCap + " left";
   }
-  /* sim.js lines 88-99: the mockup's time words */
+  /* time words */
   function fmt(ms, now) {
     var d = new Date(Number(ms)), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     return d.toDateString() === new Date(now || Date.now()).toDateString() ? t : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + t;
@@ -185,7 +182,7 @@
   }
   function oneLine(body) { return splitQuote(body).text.replace(/\s+/g, " ").trim(); }
   function shortWhen(ms, now) { var d = new Date(Number(ms)); return d.toDateString() === new Date(now || Date.now()).toDateString() ? fmt(ms, now) : d.toLocaleDateString([], { month: "short", day: "numeric" }); }
-  /* Chat messages and notes -> day separators and sender groups (same sender, within five minutes), as sim.js logHtml. */
+  /* Chat messages and notes -> day separators and sender groups (same sender, within five minutes). */
   function groupChat(messages, now) {
     var out = [], lastDay = "", g = null, today = new Date(now || Date.now()).toDateString();
     (Array.isArray(messages) ? messages : []).slice().sort(byTime).forEach(function (m) {
@@ -265,7 +262,7 @@
   }
   function fill(n, kids) { n.replaceChildren(); return add(n, kids); }
   function vh(t) { return h("span", { class: "vh", text: t }); }
-  /* an icon from the mockup's own path strings, built as SVG elements */
+  /* an icon from the path strings above, built as SVG elements */
   function ico(markup, cls) {
     var s = D.createElementNS(SVG, "svg");
     s.setAttribute("class", cls || "sim-ico"); s.setAttribute("viewBox", "0 0 20 20");
@@ -353,7 +350,7 @@
   }
   function personAv(p) { return { name: p.name, initials: initials(p.name) }; }
 
-  /* ======================================================================== the rail (sim.js 387-457) */
+  /* ======================================================================== the rail */
   function focusKey(el) {
     if (!el || !el.getAttribute) return null;
     var attrs = ["data-w", "data-t", "data-view-btn", "data-new-mail", "data-folder", "data-reply", "data-email-tickets", "data-pin", "data-notes", "data-go", "data-fold", "data-grip", "data-side-hide", "data-side-show", "data-layout-reset"];
@@ -446,7 +443,7 @@
     e.preventDefault(); bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus();
   }
 
-  /* ======================================================================== chat (sim.js 459-600) */
+  /* ======================================================================== chat */
   function people() { var l = lead(); return [{ role: l.name, sub: l.title, l: l }]; }
   /* message text: @mentions of the lead marked, `code` as code */
   function rich(text) {
@@ -460,7 +457,7 @@
     });
     return out;
   }
-  /* plain lines become paragraphs; a run of "| a | b |" lines becomes a small table (sim.js body()) */
+  /* plain lines become paragraphs; a run of "| a | b |" lines becomes a small table */
   function body(text, leadIn) {
     var out = [], rows = null, para = [];
     function flushP() { if (para.length) { var p = h("p"); para.forEach(function (l, i) { if (i) p.appendChild(h("br")); add(p, rich(l)); }); out.push(p); para = []; } }
@@ -519,7 +516,7 @@
     });
   }
   function backBtn(attr, label) { var a = { type: "button", class: "icon-btn sim-back", "aria-label": label }; a[attr] = true; return h("button", a, ico(I.back)); }
-  // The live ask wins; then the week's pin (the lead service's ask); then the mockup's one-line ask.
+  // The live ask wins; then the week's pin (the lead service's ask); then the one-line ask in client-lead-data.js.
   function pinnedAsk(x, live, full) {
     if (live) return { line: live.title || (x.pin && x.pin.title) || x.askLine || "", full: live.request || "" };
     if (x.pin) return { line: x.pin.title || "", full: x.pin.request || "" };
@@ -620,7 +617,7 @@
   function autoGrow(t) { if (!t) return; if (t.id === "sim-in") chatText = t.value; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 160) + "px"; }
   function setLimit(text, tone) { var n = $("#sim-limit"); if (!n) return; n.textContent = text || ""; if (tone) n.setAttribute("data-tone", tone); else n.removeAttribute("data-tone"); }
 
-  /* @mentions: a small listbox under the composer (sim.js 662-692) */
+  /* @mentions: a small listbox under the composer */
   function closeMention() {
     mention = null; var box = $("#sim-mention"), inp = $("#sim-in"); if (!box) return;
     box.hidden = true; box.replaceChildren(); inp.setAttribute("aria-expanded", "false"); inp.removeAttribute("aria-activedescendant");
@@ -649,7 +646,7 @@
     var pos = mention.at + role.length + 2; closeMention(); inp.focus(); inp.setSelectionRange(pos, pos); autoGrow(inp);
   }
 
-  /* ======================================================================== email (sim.js 766-960) */
+  /* ======================================================================== email */
   function mailStatus(t) {
     var last = t.msgs[t.msgs.length - 1];
     if (last.sender === "learner") {
@@ -789,7 +786,7 @@
     var sv = $("#sim-saved"); if (sv) sv.textContent = "Draft saved " + fmt(DRAFTS[key].at);
   }
 
-  /* ======================================================================== the notes column (sim.js 963-1010) */
+  /* ======================================================================== the notes column */
   function drawSideSafe() { if (LAY() && LAY().hold()) return; keep(side, drawSide); }
   // Who approves this week\u2019s tickets: /leads/state ticketsBy (fde-backend), else the lead (Week 1, Dana).
   function ticketsByName(l) { return (S.data && typeof S.data.ticketsBy === "string" && S.data.ticketsBy) || l.name; }
@@ -919,7 +916,7 @@
     if (cur && !wait) bootCodex();
   }
 
-  /* ======================================================================== views and selection (sim.js 1152-1170) */
+  /* ======================================================================== views and selection */
   function setPane(v) { ws.setAttribute("data-pane", v); ws.setAttribute("data-view", S.view); }
   function renderMain(focusHead) { if (S.view === "email") drawMail(focusHead); else drawChat(focusHead); }
   function startPane() { setPane(wide() || S.view === "chat" ? "main" : "list"); }
@@ -1177,7 +1174,7 @@
     st.textContent = "Your trainer will look at this conversation.";
   }
 
-  /* ======================================================================== events (sim.js 400-760, 1012) */
+  /* ======================================================================== events */
   function wire() {
     rail.addEventListener("click", function (e) {
       var v = e.target.closest("[data-view-btn]"); if (v) { setView(v.getAttribute("data-view-btn")); return; }
@@ -1276,7 +1273,7 @@
     });
   }
 
-  /* ======================================================================== toasts (client-notify.js) */
+  /* ======================================================================== toasts */
   var Notify = (function () {
     var MAX_TOASTS = 2, TOAST_MS = 9000;
     var toasts, shown = [];

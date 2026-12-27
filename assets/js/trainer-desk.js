@@ -68,8 +68,8 @@
   /* Hidden learners (roster-cleanup draft 4) leave the pace map and Needs you; their records stay as they are. */
   function isHidden(id) { return !!(S.bridge && S.bridge.hidden && S.bridge.hidden(id)); }
   function cohortLearners() { return S.learners.filter(function (l) { return (S.cohort === ALL || l.cohort === S.cohort) && l.role !== "practice" && !isHidden(l.id); }); }
-  /* One cohort picker (trainer-additions.html section 8): the bar's select drives the pace map,
-     Needs you and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
+  /* One cohort picker: the bar's select drives the pace map, Needs you
+     and the roster together. ALL is "All cohorts"; UAT holds logins in no cohort. */
   var ALL = "__all", UAT = "UAT";
   /* Learners per cohort. The overview can load one cohort only (GET /trainer/overview?cohort=), so its
      counts field covers every cohort; without it (an older backend) the loaded learners are everyone. */
@@ -94,7 +94,7 @@
     if (!l.lastActive) return null;
     return sch.filter(function (d) { return d > l.lastActive && d <= S.today; }).length;
   }
-  /* Day percent (day-pct-draft.html, approved Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
+  /* Day percent (Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
      a learner has read part of (fde-backend PR 65). Owner, Dec 9: "80% counts", so for pace a day at 80% or more
      counts as finished (next/day-part-core.js COUNTS). A day at 80% counts as finished on the site too (draft 3, Dec 9); there is no end-of-day summary. */
   var COUNTS = (root.FDE_DAY_PART && root.FDE_DAY_PART.COUNTS) || 80;
@@ -133,7 +133,7 @@
     var n = Math.round((parse(S.today) - parse(s)) / 864e5);
     return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n + " days ago";
   }
-  /* Days opened (days-opened-draft.html, Dec 9): GET /trainer/overview gives daysOpened (day ids opened but
+  /* Days opened (Dec 9): GET /trainer/overview gives daysOpened (day ids opened but
      not finished, e.g. "w01d2") and furthestOpened (furthest day opened or finished). Pace and Needs you still
      count finished days only; these show how far past that a learner has read. */
   function dayNum(id) { var m = /^w(\d{2})d([1-5])$/.exec(String(id)); return m ? (Number(m[1]) - 1) * 5 + Number(m[2]) : 0; }
@@ -151,7 +151,7 @@
     return r > f ? "Finished " + shortDay(f) + ", opened up to " + shortDay(r) : "";
   }
 
-  /* The roster's "This section" column (mockup d/trainer.js sprintTicks): one tick per
+  /* The roster's "This section" column (ticksHTML): one tick per
      class day of the current section, filled up to the learner's furthest day. */
   function ticksHTML(l, t) {
     var s = sectionOf(wk(t)), a = (s.a - 1) * 5 + 1, b = s.b * 5, f = l.furthestDay || 0, o = openedSet(l), h = "", k = 0;
@@ -167,7 +167,7 @@
   /* What the roster table needs from the desk for one learner: pace, the section ticks and
      last active, from the same schedule the pace map uses. Null for practice logins and
      for cohorts with no start date yet. */
-  /* Client work by week. Mockup trainer.js:256 (roster column), :282 (Week by week), :305-307 (Deliverables).
+  /* Client work by week: the roster column, Week by week and Deliverables.
      A week's client work is the pull request into their fork's main, as fde-backend reads it
      (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
      review step yet, so a merged PR shows as Merged, not Reviewed (Charles, Dec 9: Friday review is
@@ -568,7 +568,7 @@
   }
   function paceReasons(l, sch, t) {
     var p = pace(l, sch, t), r = [];
-    // Second line names the furthest day opened when the overview has it (days-opened-draft.html, section 2).
+    // Second line names the furthest day opened when the overview has it.
     var ow = l.daysOpened == null ? "" : openedWords(l);
     if (p.k === "stuck") r.push({ k: "stuck", icon: "alert", tone: "fault", t: p.gone ? "Gone " + p.gone + " class days" : "Hasn’t started", d: ow || (l.furthestDay ? "Last finished " + shortDay(l.furthestDay) : "No lessons finished yet") });
     else if (p.k === "behind") r.push({ k: "behind", icon: "clock", tone: "degraded", t: p.w, d: ow || behindWords(l, t) });
@@ -1307,7 +1307,7 @@
     if (typeof p.d1 === "number" && p.d1) out.push(p.d1 + " curriculum changes");
     return out.join(", ") + ".";
   }
-  /* The dialog follows trainer-additions.html section 6 (.dlg-in, "Stored now", the typed phrase,
+  /* The dialog has (.dlg-in, "Stored now", the typed phrase,
      then "Delete in 10"). The server sets the phrase and the ten-second wait (handleLearnerErase). */
   async function openErase(l) {
     var d = dialog("dk-erase", "dk-e-h"), conf = null, timer = null;

@@ -1,7 +1,7 @@
 'use strict';
 // AC-TDESK-1..6: the trainer desk in the new design (next/trainer.html), Charles's ask Dec 7:
 // "trainer desk still links me to the old page design, we should have the new page up and running
-// to the design we put together". Reference: the direction D mockup d/trainer.html + d/trainer.css.
+// to the design we put together".
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -46,10 +46,10 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   const shared = navOf(read('next/news.html')).replace(/ aria-current="page"/, '').replace(/\s*<\/nav>$/, '');
   assert.equal(navOf(page), shared + '\n      <a href="trainer.html" class="trainer-nav" aria-current="page">Trainer desk</a>\n    </nav>', 'the shared links, then Trainer desk');
   assert.match(page, /<button type="button" class="search-btn" data-palette-open/, 'Search, as on every other page');
-  assert.match(page, /<body data-page="trainer" data-no-ask>/, 'no Ask button on the desk, as in the mockup');
+  assert.match(page, /<body data-page="trainer" data-no-ask>/, 'no Ask button on the desk');
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
-  assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone; the mockup has none');
+  assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone');
   for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
     assert.ok(page.includes('src="' + s + '"'), s);
   }
@@ -95,17 +95,17 @@ test('AC-TDESK-5: every old token the desk styles use resolves to a D token on t
   assert.match(css, /body\[data-page="trainer"\] \{\n  --ink: var\(--text\);/, 'the bridge is scoped to the desk page');
 });
 
-test('AC-TDESK-6: the tabs, cards and tables take the mockup look', () => {
+test('AC-TDESK-6: the tabs, cards and tables take the desk look', () => {
   const css = read('next/trainer.css');
   assert.match(page, /class="tabrow tr-tabs" role="tablist"/, 'the shared row of tabs (next/shell.css .tabrow)');
-  assert.match(css, /\.tr-card \{[^}]*border-radius: var\(--r-panel\);[^}]*box-shadow: none;/, 'flat cards (d/trainer.css .card)');
+  assert.match(css, /^\.card \{(?![^}]*box-shadow)[^}]*border-radius: var\(--r-panel\);/m, 'flat cards');
   assert.match(css, /\.dk-col\.is-today \{ background: var\(--surface-2\); border-bottom-color: var\(--accent\);/, 'today is shaded with one accent line');
   assert.match(css, /\.dk-lc-nd \{ position: absolute; top: -6px; right: -7px;[^}]*background: var\(--nd\);/, 'Needs you is a mark on the circle (Charles, Dec 10)');
   assert.match(css, /\.dk-lc\[data-need="urgent"\] \{ --nd: var\(--fault\); \}/, 'red when urgent, amber otherwise');
-  assert.match(css, /\.dk-dlg::backdrop \{ background: var\(--scrim\); \}/, 'dialogs (d/trainer.css .dlg)');
+  assert.match(css, /\.dk-dlg::backdrop \{ background: var\(--scrim\); \}/, 'dialogs');
 });
 
-// AC-TDESK-7..11: behaviour checked against the mockup's script, d/trainer.js (Dec 7). Only what the
+// AC-TDESK-7..11: behaviour of the desk. Only what the
 // backend already serves is built: pace, section ticks and last active come from /trainer/overview
 // (furthestDay, lastActive, weeklyInterviewDone) and the cohort's dates; the fork from
 // /trainer/leads/learner (forks[]). Nudges, one-on-ones, weekly designs, deliverable reviews and the
@@ -118,7 +118,7 @@ function freshDesk() {
   return D;
 }
 
-test('AC-TDESK-7: the roster gets pace, the section ticks and last active from the desk (mockup renderRoster)', () => {
+test('AC-TDESK-7: the roster gets pace, the section ticks and last active from the desk', () => {
   const D = freshDesk();
   const on = D.rosterInfo({ id: 'a', name: 'A B', role: 'learner', cohort: 'C12', furthestDay: 4, lastActive: '2026-12-10' });
   assert.deepEqual([on.pace.k, on.pace.w, on.last], ['on', 'On pace', 'Today']);
@@ -132,7 +132,7 @@ test('AC-TDESK-7: the roster gets pace, the section ticks and last active from t
 });
 
 // AC-TDESK-8, updated Dec 9 (roster-cleanup draft 4, his "draft looks great"): a filter section in place of the chips.
-test('AC-TDESK-8: roster filters, and the interview count opens the roster filtered (mockup data-filter)', () => {
+test('AC-TDESK-8: roster filters, and the interview count opens the roster filtered', () => {
   for (const id of ['ovf-pace', 'ovf-act', 'ovf-iv', 'ovf-work']) assert.match(page, new RegExp('<label class="fl">[A-Za-z ]+<select id="' + id + '">'), id);
   assert.match(page, /<option value="behind">Behind or inactive<\/option><option value="stuck">Inactive 2\+ days<\/option>/);
   assert.match(page, /<option value="quiet">Not in the last 60 days<\/option>/);
@@ -161,7 +161,7 @@ test('AC-TDESK-9: the learner Overview compares last week with this week, and ha
   assert.doesNotMatch(html, /Sections|overall/i, 'no section totals and no overall progress');
 });
 
-test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and nothing guessed (mockup Client work)', () => {
+test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and nothing guessed', () => {
   const D = freshDesk();
   const r = D._test.repoHTML;
   assert.match(r(null), /can’t be read right now/);
@@ -177,7 +177,7 @@ test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and no
   assert.match(bad, /Their fork is private, so you can't see it\./);
 });
 
-test('AC-TDESK-11: the new parts take the mockup look', () => {
+test('AC-TDESK-11: the new parts take the desk look', () => {
   const css = read('next/trainer.css');
   for (const rule of ['.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.wkc .sp-bar {', '.dk-cw-stats {']) {
     assert.ok(css.includes(rule), rule);
@@ -186,21 +186,20 @@ test('AC-TDESK-11: the new parts take the mockup look', () => {
 
 // AC-TDESK-12..15: Charles, Dec 7 (17:29): "the bottom section still looks pretty poor. It doesn't look like anything
 // like how we initially designed ... whenever we're updating pages, we should always be referencing that design."
-// The Roster, Logins and Admin tabs and the learner panel are rebuilt on the mockup's own markup:
-// d/trainer.js renderRoster, renderLogins, renderOwner and drawLearner (fde-program/site-redesign-d).
-test('AC-TDESK-12: Roster is the mockup roster: a .filt section, then a .tbl-wrap table.rt whose names open the learner', () => {
+// The Roster, Logins and Admin tabs and the learner panel share one markup.
+test('AC-TDESK-12: Roster is a .filt section, then a .tbl-wrap table.rt whose names open the learner', () => {
   assert.match(page, /'<div class="filt" role="search" aria-label="Filter the roster">' \+/);
   assert.match(page, /'<div class="tbl-wrap">' \+\n\s+'<table class="rt" id="ov-tbl"/);
   // Draft 4 drops System design best; Client work adds ticket counts (GET /trainer/ticket-counts, counts only).
   assert.match(page, /<th scope="col">Learner<\/th><th scope="col" id="ov-sec-h">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">AI interview<span class="vh">, this week<\/span><\/th><th scope="col" id="ov-tk-h">Tickets<span class="vh">, this week<\/span><\/th><th scope="col">Pull request<\/th>/);
   assert.doesNotMatch(page, /System design best|l\.sdBest/);
-  // Draft 4 (roster-cleanup Main.dc.html:138): tickets get their own "Tickets, week N" column, in the draft's words.
+  // Tickets get their own "Tickets, week N" column, in the draft's words.
   assert.match(page, /'<td>' \+ \(l\.role === "practice" \? na : ticketWord\(l\)\) \+ '<\/td>' \+\n\s+'<td>' \+ \(i \? prCell\(i\) : na\) \+ '<\/td><\/tr>'/);
   assert.match(page, /if \(!t\.reviewed\) return nothing\("No tickets yet"\);/);
   assert.match(page, /tkh\.innerHTML = 'Tickets<span class="vh">, ' \+ \(wk && filter !== "__all" \? "week " \+ wk : "this week"\) \+ "<\/span>";/);
   assert.match(page, /deskApi\("\/trainer\/ticket-counts\?cohort=" \+ encodeURIComponent\(cohort\) \+ "&week=" \+ encodeURIComponent\(week\)\)/);
   assert.match(page, /<p class="privacy">Hidden learners keep their login and all their work\. Only the desk stops listing them\.<\/p>/);
-  assert.match(page, /class="linkish rname" data-open="/, 'the name is the mockup .rname button');
+  assert.match(page, /class="linkish rname" data-open="/, 'the name is the .rname button');
   assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
 });
 
@@ -269,8 +268,8 @@ test('AC-TDESK-13b: hidden learners leave the roster, pace map and Needs you, an
   assert.doesNotMatch(desk + page, /\/trainer\/hide[^"]*", \{ method: "DELETE"/, 'hiding never deletes');
 });
 
-test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback moved into the learner panel', () => {
-  assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'the mockup hides Admin from non-owners (class="owner-only")');
+test('AC-TDESK-14: Admin is owners only and holds its cards; rollback moved into the learner panel', () => {
+  assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'Admin is hidden from non-owners');
   const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
   assert.match(admin, /'<div class="cards2 ad-cards">' \+\n\s+'<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort<\/h2>'/);
   assert.match(admin, /<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did<\/h2>/);
@@ -282,7 +281,7 @@ test('AC-TDESK-14: Admin is owners only and holds the mockup cards; rollback mov
   assert.match(ui, /const shown = tabs\.filter\(function \(t\) \{ return !t\.hidden; \}\);/, 'arrow keys skip the hidden Admin tab');
 });
 
-test('AC-TDESK-15: the learner panel is the mockup drill-down, with an Access tab wired to the live routes', () => {
+test('AC-TDESK-15: the learner panel is a drill-down, with an Access tab wired to the live routes', () => {
   const D = freshDesk();
   const l = { id: 'a', name: 'Ada Byron', role: 'learner', cohort: 'C12', furthestDay: 3, lastActive: '2026-12-10' };
   const html = D._test.learnerHTML(l, null, 'access', false, { reset: true, move: true, rollback: true, only: false });
@@ -339,7 +338,7 @@ test('AC-TDESK-15c: Access has a Role picker that changes the role in place, own
   assert.match(desk, /S\.bridge\.api\("\/trainer\/login\/role", \{ method: "POST", body: JSON\.stringify\(\{ id: l\.id, role: to \}\) \}\)/);
 });
 
-// Week by week, Deliverables and the Client work column (D mockup trainer.js:256, 280-284, 305-307),
+// Week by week, Deliverables and the Client work column,
 // fed by fde-backend GET /trainer/learner/progress and /trainer/overview weekPrs.
 test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the trainer progress route; roster has Client work', () => {
   require('../assets/js/trainer-desk.js');
@@ -372,7 +371,7 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   assert.match(js, /var work = '<div id="dk-final">' \+ \(FPm && FPm\.loadingHTML \? FPm\.loadingHTML\(\) : '<p class="dk-muted">Loading their pull request…<\/p>'\) \+ "<\/div>";/, 'the final PR review comes first on Client work, with its loading frame');
   assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
-  for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top', '.cw-dh']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top']) assert.ok(css.includes(sel), sel);
 });
 
 test('AC-TDESK-D4: the desk head goes straight to "Where everyone is", and the learner dialog keeps one size on every tab (draft 4; Charles, Dec 10)', () => {

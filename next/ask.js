@@ -1,6 +1,6 @@
 /* Ask: one study-assistant launcher, the same on every page of the FDE program site.
-   It reads the page's context (body[data-ask-context], else the file name) from window.ASK_CONTEXT,
-   which d/tools/build-ask.cjs generates. Each context says what the page delivers, what Ask can
+   It reads the page's context (body[data-ask-context], else the file name) from window.ASK_CONTEXT
+   (ask-context.js). Each context says what the page delivers, what Ask can
    help with, and, on a lesson day, what is coming later in the week, so Ask can point ahead.
    Signed in on a lesson day, answers come from the study assistant the current lessons use (see "live answers").
    Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it: data-ask-q asks its question

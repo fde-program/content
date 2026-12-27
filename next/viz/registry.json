@@ -22,9 +22,9 @@
     {
       "id": "client-lead-page",
       "decision": "template",
-      "files": ["next/client-lead.html", "next/client-lead.css", "assets/js/client-lead.js"],
+      "files": ["next/client-lead.html", "next/client-lead.css", "next/client-lead.js"],
       "shows": "The client lead conversation (chat and email in one log with All, Chat and Email filters), the week's ask, tasks and sign-off, in shell cards.",
-      "inputs": "The /leads routes on the backend; the same client-lead.js drives the old page until the switch.",
+      "inputs": "The /leads routes on the backend.",
       "used_in": ["client-lead"],
       "could_apply": ["a team lead page in Weeks 6 to 10"]
     },
@@ -174,16 +174,6 @@
       "could_apply": ["Week 3, where an agent calls retrieval as a tool", "the public demo"]
     },
     {
-      "id": "single-agent-flow",
-      "decision": "template",
-      "files": ["next/board/specs/w03-single-agent.js"],
-      "shows": "One agent as a working system for the whole of Week 3: the loop on stop_reason, tools over MCP with a human approver, working memory and the long-term store, the middleware stack, a typed answer and its trace. One run per day: an early loop exit, an isError the model fixes, a checkpointed pause for approval, a fact written to the wrong memory tier, and a refund governed end to end.",
-      "inputs": "Played by the flow board; each Week 3 page named the run it opened on.",
-      "used_in": [],
-      "note": "Since Dec 22 no lesson opens it: each Week 3 day has its own flow (week3-day-flows). The spec stays, so the flow can return to a page.",
-      "could_apply": ["Week 4, where several of these agents hand work to each other", "the public demo"]
-    },
-    {
       "id": "week3-day-flows",
       "decision": "template",
       "files": ["next/board/specs/w03d1-flow.js", "next/board/specs/w03d2-flow.js", "next/board/specs/w03d3-flow.js", "next/board/specs/w03d4-flow.js", "next/board/specs/w03d5-flow.js"],
@@ -191,16 +181,6 @@
       "inputs": "Played by the flow board (flow-board); each Week 3 page opens its own spec on the happy run (W3_DAY_FLOW in next/tools/build-lessons.cjs). Permits, clerks and wording come from that day's lesson.",
       "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
       "could_apply": ["later weeks with a practice client of their own"]
-    },
-    {
-      "id": "multi-agent-triage-flow",
-      "decision": "template",
-      "files": ["next/board/specs/w04-multi-agent-triage.js"],
-      "shows": "The claims triage flow split into a supervisor and two specialists, as one working system for the whole of Week 4, with the checkpointer, approval gate, decision record, run budget and trace around it, and one run per day: two writers then one pen, a crash and a resume, a handoff without its receipt, a budgeted fan-out, and a no-commit defense.",
-      "inputs": "Played by the flow board; each Week 4 page names the run it opens on.",
-      "used_in": [],
-      "note": "Since Dec 22 no lesson opens it: each Week 4 day has its own flow (week4-day-flows). The spec stays, so the flow can return to a page.",
-      "could_apply": ["Week 5, where context engineering feeds the same agents", "the public demo"]
     },
     {
       "id": "week4-day-flows",
@@ -237,15 +217,6 @@
       "inputs": "The day's video file named in next/tools/media.json, a poster in next/media/, and a transcript in next/tools/transcripts/.",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["every day with a video", "activity videos"]
-    },
-    {
-      "id": "client-packet",
-      "decision": "template",
-      "files": ["next/client-delivery.js", "next/client-delivery.css", "next/client-delivery-data.js"],
-      "shows": "A client's weekly packet: the projects as tabs, the selected project's weeks as the shell's chips, then the week's client message, what they handed over, questions to dig into, the stated problems, the deliverable and any quota risk. Built from the curriculum page's cards and the shell's chips and buttons.",
-      "inputs": "window.CLIENT in next/client-delivery-data.js (per project: label, short, persona, starter, weeks by number with title, tie, ask, handover, dig, stated, deliverable, quota). Text only, with <code> as the one tag drawn.",
-      "used_in": [],
-      "could_apply": ["the client lead page's week brief", "the system design weekly challenge", "the trainer desk's view of a learner's week"]
     },
     {
       "id": "window-figure",

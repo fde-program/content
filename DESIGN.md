@@ -1,7 +1,7 @@
 ---
 name: FDE program Content Site
 description: Direction D ("Chapters x Workbench"), the design system for every page under next/
-source_of_truth: next/shell.css (tokens and shared classes); the D mockup files are the visual reference
+source_of_truth: next/shell.css (tokens and shared classes); the pages under next/ are the visual reference
 colors:
   bg: "#f5f6f8"
   surface-1: "#ffffff"
@@ -46,7 +46,7 @@ breakpoints:
 
 # Design System: FDE program Content Site
 
-Direction D is the only design system for new and redesigned work, and all of that work goes under `next/`. Tokens and shared classes live in `next/shell.css`, and the header comment there is the contract. The D mockup files are the visual reference for every redesign, and each redesign carries an element map from the mockup to the page.
+Direction D is the only design system, and all new work goes under `next/`. Tokens and shared classes live in `next/shell.css`, and the header comment there is the contract. The pages under `next/` are the visual reference: open the page, not a mockup or an old draft. The entries below describe each approved screen.
 
 Pages under `next/` link only to other pages under `next/`. They share scripts with the older pages through `assets/js/`.
 
@@ -151,6 +151,7 @@ Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are
 - `tests/next-design-tokens.test.cjs` counts what bypasses the tokens in each file: colors, font sizes, font families, radii, motion timings, uppercase labels and inline styles. A new file starts at zero. A count in `tools/design-tokens-baseline.json` can only go down.
 - The same file fails on any negative letter-spacing, any corner above 12px, and any pill that isn't on its list. These three have no baseline.
 - Existing code breaks some rules above, and the baseline records how often. Don't copy it. `node tools/design-tokens.cjs` prints every place.
+- `tools/lint/retired.json` lists every removed file and style of the old designs. `node tools/lint/run.cjs` fails if one comes back. When a page or style is replaced, remove the old one in the same pull request and add it there.
 - When a value has no token, use the nearest one. If none fits, add a token to `next/shell.css` for light and both dark blocks, and say why in the pull request.
 
 ### Design skills

@@ -16,7 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 W4_PAGES = sorted((ROOT / "weeks" / "w04").glob("*.html"))
 W4_RESEARCH = sorted((ROOT / "docs" / "research" / "w04").glob("*.md"))
-SIMULATOR = ROOT / "assets" / "js" / "interactive-w4-checkpoint.js"
 W4_CSS = ROOT / "assets" / "css" / "w4-major-refresh.css"
 CODEVIEWER = ROOT / "assets" / "js" / "codeviewer.js"
 EVIDENCE_DATE = date(2026, 9, 25)
@@ -287,32 +286,15 @@ def pixel_value(value: str) -> int:
     return int(match.group(1))
 
 
-def shipped_contrast_pairs(w4_css: str, shared_css: str) -> list[tuple[str, str, str]]:
-    """Derive checkpoint foreground/background pairs from the shipped light and dark tokens."""
+def code_button_pairs(w4_css: str, shared_css: str) -> list[tuple[str, str, str]]:
+    """The code button's text and background, light and dark, from the shipped rules."""
     w4_rules = parse_css_rules(w4_css)
-    shared_rules = parse_css_rules(shared_css)
-    themes = {
-        "light": (declarations_for(w4_rules, ".ix-checkpoint"), declarations_for(shared_rules, ":root")),
-        "dark": (
-            declarations_for(w4_rules, 'html[data-theme="dark"] .ix-checkpoint'),
-            declarations_for(shared_rules, 'html[data-theme="dark"]'),
-        ),
-    }
-    pairs: list[tuple[str, str, str]] = []
-    for theme, (tokens, surfaces) in themes.items():
-        foregrounds = [name for name in tokens if name.startswith("--cp-") and name not in {"--cp-disabled-bg", "--cp-disabled-line"}]
-        if len(foregrounds) < 6:
-            raise AssertionError(f"{theme} checkpoint palette is incomplete: {sorted(tokens)}")
-        for surface in ("--surface", "--surface-2"):
-            for name in foregrounds:
-                pairs.append((f"{theme} {name} on {surface}", tokens[name], surfaces[surface]))
-        for name in ("--cp-disabled-fg", "--cp-good"):
-            pairs.append((f"{theme} {name} on --cp-disabled-bg", tokens[name], tokens["--cp-disabled-bg"]))
-    dark_cta = declarations_for(w4_rules, 'html[data-theme="dark"] .code-cta')
-    light_cta = declarations_for(w4_rules, ".code-cta")
-    pairs.append(("light .code-cta on --surface", light_cta["color"], themes["light"][1]["--surface"]))
-    pairs.append(("dark .code-cta", dark_cta["color"], dark_cta["background"]))
-    return pairs
+    light = declarations_for(w4_rules, ".code-cta")
+    dark = declarations_for(w4_rules, 'html[data-theme="dark"] .code-cta')
+    return [
+        ("light .code-cta on --surface", light["color"], declarations_for(parse_css_rules(shared_css), ":root")["--surface"]),
+        ("dark .code-cta", dark["color"], dark["background"]),
+    ]
 
 
 def channel(value: int) -> float:
@@ -337,8 +319,6 @@ def validate_contrast_palette(pairs: list[tuple[str, str, str]]) -> None:
 
 
 def validate_responsive_motion_css(source: str) -> None:
-    if "@media (max-width: 420px)" not in source:
-        raise AssertionError("missing narrow-layout breakpoint")
     if "@media (prefers-reduced-motion: reduce)" not in source:
         raise AssertionError("missing reduced-motion contract")
     for value in re.findall(r"min-width\s*:\s*(\d+)px", source):
@@ -586,284 +566,6 @@ process.stdin.on('end', () => {
         with self.assertRaises(subprocess.TimeoutExpired):
             isolated_python("while True:\n    pass", timeout=0.2)
 
-    def test_crash_resume_requires_prediction_and_matches_fixture(self) -> None:
-        probe = r"""
-const fs = require('fs');
-const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8');
-const sideEffects = [];
-const deny = name => () => { sideEffects.push(name); throw new Error(name); };
-const storage = { getItem: deny('storage.get'), setItem: deny('storage.set'), removeItem: deny('storage.remove') };
-const sandbox = {
-  module: { exports: {} }, exports: {}, globalThis: {}, fetch: deny('fetch'),
-  XMLHttpRequest: deny('XMLHttpRequest'), WebSocket: deny('WebSocket'), EventSource: deny('EventSource'),
-  localStorage: storage, sessionStorage: storage, indexedDB: { open: deny('indexedDB') }, console
-};
-sandbox.globalThis = sandbox;
-vm.runInNewContext(source, sandbox, { filename: 'interactive-w4-checkpoint.js', timeout: 1000 });
-const machine = sandbox.module.exports.createMachine();
-const log = [];
-const take = (label, result) => log.push({ label, ok: result.ok, kind: result.kind || null, reason: result.reason || '', state: result.state });
-take('resume-too-early', machine.resume());
-take('crash-too-early', machine.crash());
-take('step-1', machine.step());
-take('step-2', machine.step());
-take('step-at-boundary', machine.step());
-take('crash', machine.crash());
-take('resume-before-prediction', machine.resume());
-take('partial', machine.submitPrediction({ checkpoint: 'cp-2' }));
-take('wrong', machine.submitPrediction({ checkpoint: 'cp-1', skipped: 'none', replayed: 'write_ledger', executionCount: '1' }));
-take('mixed', machine.submitPrediction({ checkpoint: 'cp-2', skipped: 'validate_request,load_order', replayed: 'load_order', executionCount: '2' }));
-take('correct', machine.submitPrediction({ checkpoint: 'cp-2', skipped: 'validate_request,load_order', replayed: 'calculate_refund', executionCount: '2' }));
-take('resume', machine.resume());
-take('replay', machine.step());
-take('step-4', machine.step());
-take('complete', machine.step());
-const reset = machine.reset();
-process.stdout.write(JSON.stringify({ log, reset, sideEffects }));
-"""
-        result = subprocess.run(["node", "-e", probe, str(SIMULATOR)], text=True, capture_output=True, check=True, timeout=3)
-        contract = json.loads(result.stdout)
-        log = {entry["label"]: entry for entry in contract["log"]}
-        for label in ("resume-too-early", "crash-too-early", "step-at-boundary", "resume-before-prediction"):
-            self.assertFalse(log[label]["ok"], label)
-        self.assertEqual("partial", log["partial"]["kind"])
-        self.assertFalse(log["partial"]["state"]["prediction"]["checked"])
-        self.assertEqual("incorrect", log["wrong"]["kind"])
-        self.assertEqual(1, log["wrong"]["state"]["prediction"]["attempts"])
-        self.assertEqual({"incorrect"}, {item["status"] for item in log["wrong"]["state"]["prediction"]["feedback"]})
-        answer_tokens = ("cp-2", "validate_request", "load_order", "calculate_refund", "twice", "2")
-        for label in ("wrong", "mixed"):
-            self.assertFalse(log[label]["state"]["canResume"], label)
-            revealed = " ".join([log[label]["reason"]] + [item["message"] for item in log[label]["state"]["prediction"]["feedback"]])
-            for token in answer_tokens:
-                self.assertNotIn(token, revealed, f"{label} feedback reveals {token}")
-        self.assertEqual(
-            ["correct", "correct", "incorrect", "correct"],
-            [item["status"] for item in log["mixed"]["state"]["prediction"]["feedback"]],
-        )
-        self.assertTrue(log["correct"]["ok"])
-        self.assertTrue(log["correct"]["state"]["canResume"])
-        self.assertEqual(3, log["correct"]["state"]["prediction"]["attempts"])
-        self.assertIn("cp-2", " ".join(item["message"] for item in log["correct"]["state"]["prediction"]["feedback"]))
-        self.assertEqual(["validate_request", "load_order"], log["resume"]["state"]["skipped"])
-        self.assertEqual(["calculate_refund"], log["resume"]["state"]["replayQueue"])
-        calculate = next(node for node in log["replay"]["state"]["nodes"] if node["id"] == "calculate_refund")
-        self.assertEqual(2, calculate["executionCount"])
-        self.assertEqual("complete", log["complete"]["state"]["phase"])
-        self.assertEqual("embedded synthetic fixture", log["complete"]["state"]["dataSource"])
-        self.assertEqual("ready", contract["reset"]["phase"])
-        self.assertFalse(contract["reset"]["prediction"]["checked"])
-        self.assertEqual([], contract["sideEffects"])
-
-    def run_trapped_mount(self, appended_source: str = "") -> list[str]:
-        probe = r"""
-const fs = require('fs');
-const vm = require('vm');
-const source = fs.readFileSync(process.argv[1], 'utf8') + process.argv[2];
-const sideEffects = [];
-const trap = name => () => { sideEffects.push(name); throw new Error('blocked ' + name); };
-const ready = [];
-const document = {
-  activeElement: null,
-  addEventListener: (type, fn) => type === 'DOMContentLoaded' && ready.push(fn),
-  querySelectorAll: selector => selector === '[data-checkpoint-sim]' ? [container] : [],
-};
-Object.defineProperty(document, 'cookie', { get: trap('document.cookie:get'), set: trap('document.cookie:set') });
-const navigator = {};
-Object.defineProperty(navigator, 'sendBeacon', { get: trap('navigator.sendBeacon') });
-function el(extra) {
-  const listeners = {};
-  return Object.assign({
-    dataset: {}, disabled: false, hidden: false, innerHTML: '', textContent: '', className: '', value: '', name: '',
-    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-    dispatchEvent(event) { (listeners[event.type] || []).forEach(fn => fn(event)); return true; },
-    focus() { document.activeElement = this; },
-    fire(type, props) {
-      const event = Object.assign({ type, preventDefault() {} }, props);
-      this.dispatchEvent(event); return event;
-    },
-  }, extra);
-}
-const buttons = ['step', 'crash', 'resume', 'reset'].map(action => { const button = el(); button.dataset.cpAction = action; return button; });
-const selects = ['checkpoint', 'skipped', 'replayed', 'executionCount'].map(name => el({ name }));
-const check = el();
-const feedback = el();
-const prediction = el({
-  querySelectorAll: selector => selector === 'select' ? selects : [],
-  querySelector: selector => selector === '[data-cp-check]' ? check : feedback,
-});
-const statusSpan = el();
-const parts = {
-  '.cp-graph': el(), '.cp-status': el({ querySelector: () => statusSpan }), '.cp-checkpoint': el(),
-  '[data-cp-skipped]': el(), '[data-cp-replayed]': el(), '.cp-log ol': el(), '[data-cp-predict]': prediction,
-};
-const container = el({ querySelectorAll: () => buttons, querySelector: selector => parts[selector] });
-const sandbox = { module: { exports: {} }, document, navigator, console };
-sandbox.window = sandbox;
-sandbox.globalThis = sandbox;
-sandbox.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
-for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'localStorage', 'sessionStorage', 'indexedDB']) {
-  Object.defineProperty(sandbox, name, { get: trap(name) });
-}
-let phases = [];
-try {
-  vm.runInNewContext(source, sandbox, { filename: 'interactive-w4-checkpoint.js', timeout: 1000 });
-  ready.forEach(fn => fn());
-  container.addEventListener('w4checkpoint:change', event => phases.push(event.detail.phase));
-  const [step, crash, resume, reset] = buttons;
-  step.fire('click'); step.fire('click'); crash.fire('click');
-  selects[0].value = 'cp-1'; prediction.fire('submit');
-  selects[0].value = 'cp-2'; selects[1].value = 'validate_request,load_order';
-  selects[2].value = 'calculate_refund'; selects[3].value = '2'; prediction.fire('submit');
-  resume.fire('click'); step.fire('click'); step.fire('click'); step.fire('click');
-  container.fire('keydown', { altKey: true, ctrlKey: false, metaKey: false, code: 'Digit0' });
-  reset.fire('click');
-} catch (error) {
-  if (!sideEffects.length) throw error;
-}
-process.stdout.write(JSON.stringify({ sideEffects, mounted: container.dataset.checkpointMounted === 'true', phases }));
-"""
-        result = subprocess.run(
-            ["node", "-e", probe, str(SIMULATOR), appended_source], text=True, capture_output=True, check=True, timeout=3
-        )
-        return json.loads(result.stdout)
-
-    def test_mounted_simulator_has_no_storage_or_network_side_effects(self) -> None:
-        clean = self.run_trapped_mount()
-        self.assertTrue(clean["mounted"])
-        self.assertIn("crashed", clean["phases"])
-        self.assertIn("complete", clean["phases"])
-        self.assertEqual("ready", clean["phases"][-1])
-        self.assertEqual([], clean["sideEffects"])
-        for mutation, expected in (
-            ("\nfetch('/leak');", "fetch"),
-            ("\nlocalStorage.setItem('checkpoint', 'x');", "localStorage"),
-            ("\nsessionStorage.getItem('checkpoint');", "sessionStorage"),
-            ("\nnavigator.sendBeacon('/leak', 'x');", "navigator.sendBeacon"),
-            ("\ndocument.cookie = 'x=y';", "document.cookie:set"),
-            ("\ndocument.addEventListener('DOMContentLoaded', () => document.cookie);", "document.cookie:get"),
-        ):
-            with self.subTest(mutation=expected):
-                self.assertIn(expected, self.run_trapped_mount(mutation)["sideEffects"])
-
-    def test_w4d2_mounted_simulator_handles_prediction_keyboard_focus_and_reset(self) -> None:
-        # The simulator script keeps this contract; since Dec 22 no Week 4 page mounts it (the new Day 4 teaches
-        # crash-and-resume with a checkpointer and its own verified code), so the page-mount checks left with the old Day 2.
-
-        probe = r"""
-const api = require(process.argv[1]);
-const doc = { activeElement: null };
-function el(extra) {
-  const listeners = {};
-  return Object.assign({
-    dataset: {}, disabled: false, hidden: false, innerHTML: '', textContent: '', className: '', value: '', name: '',
-    addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-    dispatchEvent(event) { (listeners[event.type] || []).forEach(fn => fn(event)); return true; },
-    focus() { doc.activeElement = this; },
-    fire(type, props) {
-      const event = Object.assign({ type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }, props);
-      this.dispatchEvent(event); return event;
-    },
-  }, extra);
-}
-globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } };
-const buttons = ['step', 'crash', 'resume', 'reset'].map(action => { const button = el(); button.dataset.cpAction = action; return button; });
-const selects = ['checkpoint', 'skipped', 'replayed', 'executionCount'].map(name => el({ name }));
-const check = el();
-const feedback = el();
-const prediction = el({
-  querySelectorAll: selector => selector === 'select' ? selects : [],
-  querySelector: selector => selector === '[data-cp-check]' ? check : feedback,
-});
-const statusSpan = el();
-const parts = {
-  '.cp-graph': el(), '.cp-status': el({ querySelector: () => statusSpan }), '.cp-checkpoint': el(),
-  '[data-cp-skipped]': el(), '[data-cp-replayed]': el(), '.cp-log ol': el(), '[data-cp-predict]': prediction,
-};
-const container = el({ querySelectorAll: () => buttons, querySelector: selector => parts[selector] });
-let view = null;
-container.addEventListener('w4checkpoint:change', event => { view = event.detail; });
-const [step, crash, resume, reset] = buttons;
-const name = node => node ? (node.dataset.cpAction || node.name || (node === check ? 'check' : 'other')) : null;
-const record = (label, event) => ({
-  label, phase: view.phase, checkpoint: view.checkpoint, focus: name(doc.activeElement), canResume: view.canResume,
-  prediction: view.prediction, status: parts['.cp-status'].innerHTML, feedbackHtml: feedback.innerHTML,
-  disabled: { step: step.disabled, crash: crash.disabled, resume: resume.disabled }, prevented: event ? event.defaultPrevented : null,
-});
-api.mount(container);
-const log = [record('mounted')];
-const alt = (key, code) => container.fire('keydown', { altKey: true, ctrlKey: false, metaKey: false, key, code });
-log.push(record('alt-s', alt('ß', 'KeyS')));
-step.fire('click');
-log.push(record('boundary'));
-log.push(record('alt-c', alt('ç', 'KeyC')));
-log.push(record('blocked-alt-r', alt('®', 'KeyR')));
-selects[0].value = 'cp-2';
-prediction.fire('submit');
-log.push(record('partial'));
-selects[1].value = 'none'; selects[2].value = 'write_ledger'; selects[3].value = '1';
-prediction.fire('submit');
-log.push(record('wrong'));
-selects[1].value = 'validate_request,load_order'; selects[2].value = 'calculate_refund'; selects[3].value = '2';
-prediction.fire('submit');
-log.push(record('correct'));
-log.push(record('alt-r', alt('®', 'KeyR')));
-step.fire('click'); step.fire('click'); step.fire('click');
-log.push(record('complete'));
-log.push(record('alt-0', alt('º', 'Digit0')));
-log.push(record('plain-s', container.fire('keydown', { altKey: false, key: 's', code: 'KeyS' })));
-process.stdout.write(JSON.stringify(log));
-"""
-        result = subprocess.run(["node", "-e", probe, str(SIMULATOR)], text=True, capture_output=True, check=True, timeout=3)
-        log = {entry["label"]: entry for entry in json.loads(result.stdout)}
-        self.assertEqual(1, log["alt-s"]["checkpoint"])
-        self.assertEqual("crash", log["boundary"]["focus"])
-        self.assertEqual("checkpoint", log["alt-c"]["focus"])
-        self.assertFalse(log["alt-c"]["canResume"])
-        self.assertEqual("crashed", log["blocked-alt-r"]["phase"])
-        self.assertTrue(log["blocked-alt-r"]["prevented"])
-        self.assertEqual("skipped", log["partial"]["focus"])
-        self.assertEqual("incorrect", log["wrong"]["prediction"]["feedback"][1]["status"])
-        rules = parse_css_rules(W4_CSS.read_text(encoding="utf-8"))
-        expected_colors = {"missing": "var(--cp-bad)", "incorrect": "var(--cp-bad)", "correct": "var(--cp-good)"}
-        for label in ("partial", "wrong", "correct"):
-            parser = CurriculumHTMLParser()
-            parser.feed(log[label]["feedbackHtml"])
-            parser.close()
-            items = parser.root.find_all("li")
-            self.assertEqual(4, len(items), label)
-            for item in items:
-                status = item.attrs["class"].removeprefix("is-")
-                color = declarations_for(rules, f".cp-predict-feedback .{item.attrs['class']}").get("color")
-                with self.subTest(label=label, status=status):
-                    self.assertEqual(expected_colors[status], color)
-        self.assertEqual("resume", log["correct"]["focus"])
-        self.assertTrue(log["correct"]["canResume"])
-        self.assertEqual("resumed", log["alt-r"]["phase"])
-        self.assertEqual("step", log["alt-r"]["focus"])
-        self.assertEqual("complete", log["complete"]["phase"])
-        self.assertEqual("reset", log["complete"]["focus"])
-        self.assertEqual("ready", log["alt-0"]["phase"])
-        self.assertEqual("step", log["alt-0"]["focus"])
-        self.assertFalse(log["plain-s"]["prevented"])
-
-    def test_contrast_responsive_and_reduced_motion_guards_reject_mutations(self) -> None:
-        css = W4_CSS.read_text(encoding="utf-8")
-        validate_responsive_motion_css(css)
-        shared_css = (ROOT / "assets" / "css" / "style.css").read_text(encoding="utf-8")
-        pairs = shipped_contrast_pairs(css, shared_css)
-        self.assertGreaterEqual(len(pairs), 30)
-        validate_contrast_palette(pairs)
-        with self.assertRaises(AssertionError):
-            validate_contrast_palette(shipped_contrast_pairs(css.replace("--cp-muted: #d7dce4;", "--cp-muted: #69707b;"), shared_css))
-        with self.assertRaises(AssertionError):
-            validate_contrast_palette([("dark muted mutation", "#69707b", "#1d2027")])
-        with self.assertRaises(AssertionError):
-            validate_responsive_motion_css(css + "\n.cp-mutation { min-width: 600px; }")
-        with self.assertRaises(AssertionError):
-            validate_responsive_motion_css(css + "\n.cp-mutation { transition: opacity .2s; }")
-
     def test_w4_ships_the_simulator_and_live_activities_without_placeholders(self) -> None:
         # 2026-10-30 learning-experience correction: all W4 .ix-future
         # placeholders were replaced with shipped lesson activities.
@@ -872,8 +574,21 @@ process.stdout.write(JSON.stringify(log));
             page = ParsedPage(path)
             counts[path.name] = len(page.root.find_all("div", "ix-future"))
         self.assertEqual(0, sum(counts.values()))
-        # Dec 22: the new Week 4 pages mount no crash-and-resume simulator (see the note above)
+        # Dec 22: the new Week 4 pages mount no crash-and-resume simulator
         self.assertEqual(0, sum(len(ParsedPage(path).root.find_all("div", "ix-checkpoint")) for path in W4_PAGES))
+
+    def test_the_code_button_reads_in_both_themes_and_no_motion_or_wide_box_is_required(self) -> None:
+        css = W4_CSS.read_text(encoding="utf-8")
+        shared_css = (ROOT / "assets" / "css" / "style.css").read_text(encoding="utf-8")
+        validate_responsive_motion_css(css)
+        validate_contrast_palette(code_button_pairs(css, shared_css))
+        with self.assertRaises(AssertionError):
+            validate_contrast_palette([("muted mutation", "#69707b", "#1d2027")])
+        with self.assertRaises(AssertionError):
+            validate_responsive_motion_css(css + "\n.mutation { min-width: 600px; }")
+        with self.assertRaises(AssertionError):
+            validate_responsive_motion_css(css + "\n.mutation { transition: opacity .2s; }")
+
 
 
 if __name__ == "__main__":

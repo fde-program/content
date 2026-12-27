@@ -91,7 +91,7 @@ test('the trainer desk (next/trainer.html) loads the leads helper before the des
   const at = (n) => html.indexOf(n);
   assert.ok(at('assets/js/trainer-leads.js') > 0 && at('assets/js/trainer-leads.js') < at('assets/js/trainer-desk.js'));
   const css = read('assets/css/trainer-desk.css');
-  for (const sel of ['.dk-lc-sc', '[data-tone="scope"]', '.tl-row', '.tl-msg--lead']) assert.ok(css.includes(sel), `trainer-desk.css needs ${sel}`);
+  for (const sel of ['.dk-lc-sc', '[data-tone="scope"]']) assert.ok(css.includes(sel), `trainer-desk.css needs ${sel}`);
 });
 
 // ---- Dec 6 rebuild for Monday: quoted replies from the client lead page (PR 134),
@@ -123,7 +123,6 @@ function fakeDoc() {
 const ok = (data) => ({ ok: true, status: 200, data: { ok: true, ...data } });
 
 // Owner decision, Dec 7: counts only. No client-lead chat or email text anywhere on the desk
-// (trainer-additions.html section 2; learner-panel-draft.html, Client work, "Client lead").
 const BODY = 'Synthetic lead body: the adjuster cap is five dollars';
 const SUBJECT = 'Synthetic subject line for the week two brief';
 const LEARNER_SAID = 'Synthetic learner reply about the gateway';

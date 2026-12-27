@@ -1,15 +1,15 @@
-# next/: the redesigned site, staged
+# next/: the site
 
-This folder holds the redesigned FDE program site while it is built one pull request at a time. Nothing on the current site links here yet, so learners keep using the pages they know until the switch.
+This folder holds the pages learners and trainers use. The design contract is `../DESIGN.md`. The old home, trainer, client and Week 1 lesson pages forward here. `weeks/` holds Weeks 6 to 10, which are still live there, and the sources Weeks 1 to 5 are built from. `market-brief.html` and `system-blueprint.html` are live at the root.
 
 ## What is here now
 
 - `shell.css`, `shell.js`: tokens for light and dark, the top bar, controls, search (`/` or Ctrl+K) and the theme switch.
-- `ask.css`, `ask.js`, `ask-context.js`: the Ask side chat. In this staged copy it gives drafted replies and makes no network calls.
+- `ask.css`, `ask.js`, `ask-context.js`: the Ask side chat. Signed in on a lesson day, answers come from the study assistant; everywhere else it gives drafted replies.
 - `data.js`: the 50-day program outline that search and Ask read.
 - `pages.js`: the pages search can open. A page is listed here in the same pull request that adds it.
 - `index.html`: the curriculum page. All ten weeks; open weeks link each day, locked weeks show what they cover.
-- `client-delivery.html`: retired. It forwards to `client-lead.html#requirements` and keeps `?w=`. `client-delivery-data.js` stays the source of each week's client text (`window.CLIENT`): `tools/build-client-lead.cjs`, the lesson builders, `client-lead.html` and `qc-export.js` read it. `client-delivery.js` and `client-delivery.css` are no longer loaded by any page.
+- `client-delivery.html`: retired. It forwards to `client-lead.html#requirements` and keeps `?w=`. `client-delivery-data.js` stays the source of each week's client text (`window.CLIENT`): `tools/build-client-lead.cjs`, the lesson builders, `client-lead.html` and `qc-export.js` read it.
 - `shell.html`: a specimen page that shows the tokens, type, controls, search and Ask.
 - `learner.js` / `learner.css`: sign-in, the signed-in badge, server progress mirrored into day states, and the end-of-day summary that completes a day (`/concept-check`). Reuses the current site's `auth.js`, `roster.js` and `progress.js`, so the trainer desk sees one record.
 - `open-weeks.js`: which weeks learners can open (`FDE_OPEN_WEEKS`), and `FDE_LEAD_PAGE`, which adds the Client lead link once `client-lead.html` is live.
@@ -29,16 +29,6 @@ This folder holds the redesigned FDE program site while it is built one pull req
 ## Content check
 
 `node next/tools/content-check.cjs` reports, for every lesson page, whether its words fit the new design: required chapters short enough to read in full on one cloud, paragraphs of 90 words at most, deep dives short and under the chapter they extend, no placeholder notes, no words that assume one layout ("on the right", "the sidebar"). Run it after building the pages. A day with a rewrite note, `next/tools/rewritten/<day>.md`, fails `tests/next-content.test.cjs` on any error; the note is added in the pull request that rewrites the day and says what each chapter became and what moved where.
-
-## Rollout order
-
-1. Shell and tokens (this folder as it stands).
-2. Curriculum page and the Week 1 Day 1 lesson, with the day's video hosted outside git.
-3. Client page.
-4. AI news brief.
-5. The remaining lessons, week by week.
-6. The study-assistant backend for Ask, once its keys exist.
-7. Switching the home page to the new site.
 
 ## Viewing it
 

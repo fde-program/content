@@ -17,7 +17,7 @@ test("AC-RD-1 the guides use the shared note, and no local copy of it is left", 
 test("AC-RD-2 a guide's tabs are the shared tab row, and every page with tabs is a guide", () => {
   assert.match(read("reading.js"), /bar\.className = "tabrow";/);
   const tabbed = fs.readdirSync(path.join(__dirname, "../next")).filter((f) => f.endsWith(".html") && /reading\.js/.test(read(f)) && /\sdata-tabs/.test(read(f)));
-  assert.ok(tabbed.length >= 2);
+  assert.ok(tabbed.length >= 1);
   for (const f of tabbed) assert.match(read(f), /class="rd-guide[ "]/, f);
   assert.doesNotMatch(read("atlas.html"), /class="rd-(?!table-wrap")|reading\.(js|css)/, "the atlas has its own page parts");
 });

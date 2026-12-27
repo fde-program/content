@@ -1,6 +1,6 @@
 "use strict";
 // Model key (next/model-key.js), shown on model-key.html and in a dialog from learners' avatar menu. From the approved
-// draft (fde-program/week2-gateway/design/key-page-draft.html) and Charles's Dec 14 asks: build the key page; learners
+// draft and Charles's Dec 14 asks: build the key page; learners
 // can see their key again and reuse it; Rotate asks why; 3 rotations a week, then the card asks what keeps letting the key
 // out and the trainers are told; a note that the gateway goes live Tuesday, Dec 15. Then Charles, Dec 15: "have a list of
 // keys where the key itself is going to be hidden after the first generate, they can one shot to copy it after that it goes
@@ -276,7 +276,7 @@ test("AC-DESKAI-5 model key: in the old key's last hours, or once after keys sta
 // Dec 15, Charles: "in the model key we should have it be more responsive and fill up more of the page with the modal",
 // "example page should use the same modal and use the colorized text like we did for week 3 code and should be a lot simpler
 // please", "modal still requires too much side scrolling", then "draft looks good, send it" on the approved draft
-// (fde-program/week2-gateway/design/dec15/key-dialog-draft.html), with Nova added to the examples.
+// with Nova added to the examples.
 const lineText = (pre) => pre.querySelectorAll(".line").map((l) => l.textContent.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"));
 
 test("AC-MKW-1 the dialog is the wide window: the key beside Your keys, the .env card under both, no kicker", async () => {

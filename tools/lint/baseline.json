@@ -9,9 +9,6 @@
     "next/class-link.js": {
       "no-useless-assignment": 1
     },
-    "next/client-delivery.js": {
-      "no-useless-assignment": 1
-    },
     "next/client-lead.js": {
       "no-unused-vars": 1
     },
@@ -96,7 +93,7 @@
       "property-no-deprecated": 1
     },
     "next/trainer.css": {
-      "no-duplicate-selectors": 9,
+      "no-duplicate-selectors": 8,
       "property-no-deprecated": 1
     },
     "next/viz/figkit.css": {

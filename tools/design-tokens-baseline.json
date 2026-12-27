@@ -1,7 +1,7 @@
 {
   "styles": {
     "assets/css/trainer-desk.css": {
-      "font-size": 20,
+      "font-size": 10,
       "radius": 2,
       "color": 25,
       "motion": 1
@@ -27,12 +27,9 @@
     "next/certifications.html": {
       "color": 1
     },
-    "next/client-delivery.css": {
-      "font-size": 2
-    },
     "next/client-lead.css": {
-      "font-size": 29,
-      "radius": 4
+      "font-size": 24,
+      "radius": 2
     },
     "next/client-lead.html": {
       "color": 1
@@ -89,10 +86,10 @@
       "font-size": 1
     },
     "next/practice.css": {
-      "font-size": 5,
-      "radius": 8,
-      "motion": 2,
-      "color": 1
+      "font-size": 4,
+      "radius": 6,
+      "color": 1,
+      "motion": 1
     },
     "next/practice.js": {
       "color": 2
@@ -110,7 +107,7 @@
       "color": 6
     },
     "next/reading.css": {
-      "radius": 2,
+      "radius": 1,
       "font-size": 6
     },
     "next/shell.css": {
@@ -142,7 +139,7 @@
       "font-size": 1
     },
     "next/trainer.css": {
-      "font-size": 9,
+      "font-size": 8,
       "radius": 4,
       "color": 1,
       "motion": 2

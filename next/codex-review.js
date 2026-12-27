@@ -1,5 +1,5 @@
 /* codex-review.js: the "Code review" block on Your progress (next/progress.html #pg-codex). It follows the D draft's
-   Code review block (site-redesign-d/d/learner-progress-draft.html: ld-blk, wl-top with a wst state pill).
+   Code review block (ld-blk, wl-top with a wst state pill).
    Charles, Dec 9: a Codex review button, one a day per learner, and a final one a week on the dev-to-main PR.
    GET /me/codex-review (fde-backend draft PR 73) lists the open PRs in the learner's own fork and what's used; the
    button sends POST /me/codex-review {pr}. The backend posts the request on the PR; Codex answers there, so this

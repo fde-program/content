@@ -10,4 +10,4 @@ They are not current Week 6 learner-route authority. Their reviewed material is 
 - brownfield comprehension and characterization;
 - milestone, measurement, and readout discipline.
 
-Current Week 6 technical claims and learner sources live one directory above in `w06d1.md` through `w06d5.md`. The reviewed local permission-rule drill remains in `assets/js/interactive-w6-permissions.js` for possible supporting reuse, but no current Kafka learner route loads it.
+Current Week 6 technical claims and learner sources live one directory above in `w06d1.md` through `w06d5.md`. The local permission-rule drill was removed with the old design; git history has it.

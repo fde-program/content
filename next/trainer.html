@@ -166,10 +166,7 @@
         '</div>' +
         '<div class="dk-tools" id="dk-tools"></div>' +
         '</div>' +
-        // Roster, Logins and Admin follow the mockup, d/trainer.js renderRoster, renderLogins and renderOwner
-        // (fde-program/site-redesign-d). The cards the mockup has no page for follow the drafts approved on Dec 7,
-        // d/trainer-additions.html (sections 1-8) and d/learner-panel-draft.html; each one names its section below.
-        // ----- Roster panel (mockup sec-roster) -----
+        // ----- Roster panel -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
           '<div class="dk-head"><div class="dk-week-row" id="dk-week"></div><div class="dk-flt">' +
           '<button type="button" class="btn" id="rp-open" hidden>Cohort report</button>' +
@@ -197,8 +194,8 @@
           '</div>' +
           '<p class="privacy">Hidden learners keep their login and all their work. Only the desk stops listing them.</p>' +
           // AI use today moved to the AI tab (desk-ai-tab draft, approved Dec 15). The weekly report is in the learner
-          // panel's Overview tab (trainer-additions.html section 5).
-          // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
+          // panel's Overview tab.
+          // Least used in a day (Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
           '<details class="tm" id="tm-list" hidden></details>' +
@@ -214,7 +211,7 @@
             '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
           '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
         '</div>' +
-        // ----- Logins panel (mockup sec-logins) -----
+        // ----- Logins panel -----
         '<div class="tr-tabpanel" id="panel-logins" role="tabpanel" aria-labelledby="tab-logins" data-panel="logins" hidden>' +
           // Approved Dec 23 (Logins, Add a login and Bulk invite): search and role on the left, the two ways to add on the
           // right, then the table beside a column of what goes with it. Every form opens as a pop-up; assets/js/trainer-logins.js
@@ -295,12 +292,12 @@
             '<div class="dlg-acts" data-owner-only hidden><button type="button" class="btn go" id="c-new">New cohort</button></div>' +
           '</div></dialog>' +
         '</div>' +
-        // ----- Working assumptions (cohort fact log; draft approved Dec 15, fde-program/cohort-fact-log/draft/working-assumptions.html).
+        // ----- Working assumptions (cohort fact log).
         // assets/js/trainer-facts.js draws it from GET /trainer/leads/facts; tier 3 shows as the count on the tab. -----
         '<div class="tr-tabpanel" id="panel-facts" role="tabpanel" aria-labelledby="tab-facts" data-panel="facts" hidden>' +
           '<div id="facts-root"></div>' +
         '</div>' +
-        // ----- Admin panel (mockup sec-owner, owners only) -----
+        // ----- Admin panel (owners only) -----
         '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
           '<div data-owner-only hidden>' +
           // assets/js/trainer-alert-test.js adds the fourth card, Alert emails, to .cards2.
@@ -427,7 +424,7 @@
         showTab("reports", "ov-part");
         document.getElementById("ov-part").focus({ preventScroll: true });
       },
-      // The bar's cohort picker drives the roster and the AI use card too (trainer-additions.html section 8).
+      // The bar's cohort picker drives the roster and the AI use card too.
       // Only the picked cohort is loaded, so a new pick loads that cohort. After "All cohorts" everyone is here already.
       onCohort: function () {
         if (OV_SCOPE === "__all") renderOverview(); else loadOverview();
@@ -436,7 +433,7 @@
         if (window.FDETrainerAI) window.FDETrainerAI.renderRoster();
         if (window.FDETrainerDayUse) window.FDETrainerDayUse.onCohort();
       },
-      // Access tab of the learner panel (mockup drawLearner, Access)
+      // Access tab of the learner panel
       you: function () { return YOU; },
       loginOf: function (id) { return LOGINS.find(l => l.id === id) || null; },
       // The email hint this trainer may remove, or "".
@@ -628,7 +625,7 @@
   }
   function ticketWord(l) {
     const t = TICKETS[l.id];
-    // Draft 4 roster (roster-cleanup Main.dc.html:138, :355): its own "Tickets, week N" column, in the draft's words.
+    // Its own "Tickets, week N" column.
     if (!t) return nothing("No count yet");
     if (!t.reviewed) return nothing("No tickets yet");
     return mark(t.sentBack ? "back" : t.approved < t.reviewed ? "wait" : "done") + t.approved + " of " + t.reviewed + '<span class="vh"> signed off</span>' + (t.sentBack ? ", " + t.sentBack + " sent back" : "");
@@ -660,7 +657,7 @@
       if (F.pace === "behind" && !(k === "behind" || k === "stuck")) return false;
       if (F.pace === "stuck" && k !== "stuck") return false;
       if (F.act === "quiet" && !quiet(l.lastActive)) return false;
-      // Mockup "Weekly work missing" (trainer.js:245) counts this week's interview.
+      // "Weekly work missing" counts this week's interview.
       // Across cohorts it leaves out those that haven't started, as the count over the board does.
       if (F.iv === "due" && (l.weeklyInterviewDone || (filter === "__all" && !i))) return false;
       const t = TICKETS[l.id];
@@ -828,7 +825,7 @@
     const role = document.getElementById("f-role");
     if (role && !YOU.owner && role.value === "trainer") role.value = "learner";
     renderCohortList();
-    // The mockup's "What trainers did" (trainer.js:116) shows the log without a click.
+    // "What trainers did" shows the log without a click.
     if (YOU.owner && !AUDIT_LOADED) { AUDIT_LOADED = true; loadAudit(); }
   }
   let AUDIT_LOADED = false;

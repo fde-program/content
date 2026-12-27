@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-/* build-client-lead.cjs: writes the Requirements view of next/client-lead.html as static HTML, one article per week,
-   in the markup of the locked direction D mockup (site-redesign/d/client.html, lines 72-500).
+/* build-client-lead.cjs: writes the Requirements view of next/client-lead.html as static HTML, one article per week.
    Reads window.CLIENT (next/client-delivery-data.js, the full client text) and window.CLIENT_LEAD
-   (next/client-lead-data.js, the mockup's short labels, one-line asks, checklist splits and file labels), checks
+   (next/client-lead-data.js, the short labels, one-line asks, checklist splits and file labels), checks
    that every line of the second is still in the first, and replaces what sits between the two build markers.
    Run: node next/tools/build-client-lead.cjs          (writes)
         node next/tools/build-client-lead.cjs --check  (exits 1 if the page is out of date; the tests run this) */

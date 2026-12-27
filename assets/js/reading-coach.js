@@ -567,41 +567,6 @@
     }
   }
 
-  function mountWeekButtons() {
-    var cells = document.querySelectorAll(".cal-week");
-    if (!cells.length) return false;
-    var mounted = 0;
-    cells.forEach(function (cell) {
-      if (cell.querySelector(".rc-weekask")) return;
-      var m = (cell.querySelector(".ww") || {}).textContent || "";
-      var n = parseInt(String(m).replace(/[^0-9]/g, ""), 10);
-      if (!n) return;
-      var week = "w" + String(n).padStart(2, "0");
-      if (!WEEKS_WITH_READINGS[week]) return;
-      var b = document.createElement("button");
-      b.className = "rc-weekask";
-      b.type = "button";
-      b.innerHTML = '<span aria-hidden="true">✳</span> Ask about this week';
-      b.title = "Talk through the whole week with an assistant that has read all of it";
-      b.addEventListener("click", function () {
-        S.mode = "week";
-        S.week = week;
-        S.title = "Week " + n;
-        S.started = false;
-        S.sessionId = null;
-        S.messages = [];
-        var log = el("rcLog"); if (log) log.innerHTML = "";
-        open("chat");
-      });
-      cell.appendChild(b);
-      mounted++;
-    });
-    return mounted > 0;
-  }
-
-  // Weeks with reading pages, kept by hand: a button on any other week would get a 400.
-  var WEEKS_WITH_READINGS = { w01: 1, w02: 1, w03: 1, w04: 1, w05: 1, w06: 1 };
-
   function init() {
     S.id = readingIdFromPath();
     if (S.id && document.querySelector(".reading-col")) {
@@ -612,18 +577,6 @@
       buildFab();
       window.FDE_openReading = open;
       return;
-    }
-    // The page's own script draws the grid and may not have run yet.
-    if (document.getElementById("cal")) {
-      var tries = 0;
-      var tick = function () {
-        if (mountWeekButtons() || ++tries > 40) return;
-        setTimeout(tick, 100);
-      };
-      tick();
-      // The grid is redrawn when progress arrives, which removes the buttons.
-      window.addEventListener("fde-progress-sync", function () { setTimeout(mountWeekButtons, 0); });
-      window.FDE_openReading = open;
     }
   }
 

@@ -3,7 +3,7 @@
 // Charles, Dec 7: "draft and design a 'Your progress page' that shows a breakdown and graph of their work, you can
 // have an example there while they still haven't completed any tasks which will get replaced one they finish some
 // work on the system. Consider having a tour on that page when they first land there". Redrawn Dec 7 to the approved
-// learner page draft (site-redesign-d/d/learner-progress-draft.html): weak points shown as "Focus next week", the pace
+// learner page draft: weak points shown as "Focus next week", the pace
 // as a plain fact with no "Behind"/"On pace" label, no injection flags or trainer-only parts.
 // Runs the real scripts against the page model (tests/support/page-model.cjs) with a fake sign-in.
 const test = require("node:test");

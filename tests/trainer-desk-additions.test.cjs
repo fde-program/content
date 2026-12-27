@@ -1,6 +1,5 @@
 'use strict';
-/* The trainer desk additions approved Dec 7 (fde-program/site-redesign-d/d/trainer-additions.html
-   sections 1-8 and d/learner-panel-draft.html): AI use, the counts-only client lead, Cohorts, email
+/* The trainer desk additions approved Dec 7: AI use, the counts-only client lead, Cohorts, email
    invites, the weekly report in the learner panel, Delete their data, Alert emails and one cohort picker.
    Names here are made up. Runs with node --test, no browser. */
 const test = require('node:test');

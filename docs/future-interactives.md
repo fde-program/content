@@ -121,7 +121,7 @@ _Week 6 subtotal: 0 deferred placeholders._
 
 ### Week 7
 
-The Terraform + Ansible & AI CI/CD replacement retires the former observability placeholders. Each route ships one required, deterministic decision interaction in `assets/js/platform-lesson.js`; no provider, host, CI service, model, or cloud action is required. The former trace/cost implementation is preserved unloaded in `assets/js/archive/interactive-w7-trace-observability-v1.js` for reviewed Week 8 reuse, not counted as shipped work.
+The Terraform + Ansible & AI CI/CD replacement retires the former observability placeholders. Each route ships one required, deterministic decision interaction in `assets/js/platform-lesson.js`; no provider, host, CI service, model, or cloud action is required. The former trace/cost implementation was removed with the old design; git history has it.
 
 #### w07d1 — Terraform foundations and plan discipline (0)
 #### w07d2 — Modules, drift, and AI-assisted plan review (0)
@@ -133,7 +133,7 @@ _Week 7 subtotal: 0 deferred placeholders._
 
 ### Week 8
 
-The AI Observability, SRE & Reliability Guardrails replacement retires the former security placeholders. Preserved security research moved to Week 9, while each Week 8 route ships one required, deterministic decision interaction over synthetic evidence. The former security practice is preserved unloaded in `assets/js/archive/interactive-w8-security-v1.js` for reviewed Week 9 reuse.
+The AI Observability, SRE & Reliability Guardrails replacement retires the former security placeholders. Preserved security research moved to Week 9, while each Week 8 route ships one required, deterministic decision interaction over synthetic evidence. The former security practice was removed with the old design; git history has it.
 
 #### w08d1 — AI service signals and negotiated SLOs (0)
 #### w08d2 — OTel signals, GenAI spans, and drift evidence (0)

@@ -271,9 +271,6 @@ html:not(.js) .rd-panel + .rd-panel { margin-top: 32px; padding-top: 24px; borde
 .rd-sources li { overflow-wrap: anywhere; }
 
 /* ------------------------------------------------------------ cloud paths */
-.rd-pathbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 24px; }
-.rd-pathbar-l { font-weight: 650; }
-html:not(.js) .rd-pathbar-l { display: none; }
 .rd-seg { display: inline-flex; gap: 2px; margin: 0; padding: 4px; border: 0; border-radius: var(--r-panel); background: var(--surface-2); }
 .rd-seg label { position: relative; }
 .rd-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -283,12 +280,8 @@ html:not(.js) .rd-pathbar-l { display: none; }
 html[data-cloud="aws"] [data-col="gcp"], html[data-cloud="gcp"] [data-col="aws"] { display: none; }
 .rd-cert { margin: 16px 0 32px; }
 .rd-cert h3 { margin-top: 8px; }
-.rd-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 12px; font-size: var(--t-small); }
 .rd-dom-t { flex: 1 1 18rem; }
 .rd-dom-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: var(--t-label); font-weight: 500; color: var(--text-muted); }
-.rd-wbar { position: relative; width: 72px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-/* --w is the domain's exam share as a percentage; doubled so the largest domain (about half the exam) fills the bar. */
-.rd-wbar i { position: absolute; top: 0; bottom: 0; left: 0; width: min(100%, calc(var(--w) * 2)); background: var(--accent); }
 .rd-objs { list-style: none; padding: 0 !important; font-size: var(--t-small); }
 .rd-objs li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 8px; }
 .rd-obj-id { color: var(--text-muted); font-weight: 600; }

@@ -466,7 +466,7 @@
   // A check for one cloud (q.cloud) counts only on that cloud's path; the cloud switch (viz/cloudpath.js) sets the path.
   function cloudPath() { try { var v = new URLSearchParams(location.search).get("cloud") || localStorage.getItem("fde_cloud_path"); return v === "gcp" || v === "both" ? v : "aws"; } catch (e) { return "aws"; } }
   function qActive(q) { var p = cloudPath(); return !q.cloud || p === "both" || q.cloud === p; }
-  /* ---------- how far into the day (owner, Dec 9; design site-redesign-d/d/day-pct-draft.html) ----------
+  /* ---------- how far into the day (owner, Dec 9) ----------
      next/day-part-core.js counts Core chapters reached and check slots answered; the percent is kept in this
      day's lesson state (st.pct, read by the hub and Your progress) and, when signed in, sent to the backend:
      POST /me/day-part { day, chapters: { total, reached }, checks: { total, done } } (fde-backend PR 65).

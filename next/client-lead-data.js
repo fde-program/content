@@ -1,6 +1,5 @@
-/* client-lead-data.js: the editorial layer of the client lead workspace (next/client-lead.html), taken from the
-   locked direction D mockup (site-redesign/d/client.html, its #cl-data block and its requirement articles).
-   It holds only what the mockup derived from window.CLIENT: each week's short label, the one-line ask, the
+/* client-lead-data.js: the editorial layer of the client lead workspace (next/client-lead.html).
+   It holds only what is shortened from window.CLIENT: each week's short label, the one-line ask, the
    deliverable split into checklist items, and each handover file's name, kind and sub-label.
    The full text (ask, handover, questions, stated problems, quota) stays in client-delivery-data.js.
    tools/build-client-lead.cjs checks every line here against window.CLIENT and fails if they drift.

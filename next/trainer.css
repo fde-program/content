@@ -1,10 +1,8 @@
-/* Trainer desk in the D shell (next/trainer.html). Reference: the direction D mockup,
-   d/trainer.html + d/trainer.css (fde-program/site-redesign-d/). Element map:
-   fde-program/trainer-desk-d/element-map.md.
+/* Trainer desk (next/trainer.html).
    1. a token bridge: the desk scripts (assets/js/trainer-*.js, assets/css/trainer-desk.css) use
       the old site's token names; here they resolve to shell.css tokens, so light and dark follow D.
    2. the page's own rules (moved from the old trainer.html <style>).
-   3. the mockup's look (d/trainer.css) applied to the live class names. */
+   3. the look, on the class names the desk scripts write. */
 
 /* ---------- 1. token bridge ---------- */
 body[data-page="trainer"] {
@@ -24,12 +22,10 @@ body[data-page="trainer"] {
 /* ---------- 2. page rules (from the old trainer.html) ---------- */
 /* ---- trainer page (reuses site design language) ---- */
 
-
 .tr-field { display:flex; flex-direction:column; gap:5px; }
 .tr-field label { font-size:11px; font-weight:700; color:var(--ink-soft); }
 .tr-field input, .tr-field select { font:inherit; font-size:15px; padding:9px 11px; border:1.5px solid var(--line); border-radius:var(--r-ctl); background:var(--surface); color:var(--ink); min-width:200px; }
 .tr-field input:focus, .tr-field select:focus { outline:none; border-color:var(--accent); }
-
 
 .tr-err { color:var(--bad-ink); font-size:14px; margin-top:10px; min-height:1em; }
 .tr-msg { color:var(--ink-soft); font-size:14px; }
@@ -37,7 +33,6 @@ body[data-page="trainer"] {
 .tr-pill { display:inline-block; font-size:11px; font-weight:700; border-radius:var(--r-ctl); padding:2px 9px; }
 .tr-pill.role { background:var(--info-soft); color:var(--info); }
 .tr-tabpanel[hidden] { display:none; }
-.tr-sub { font-size:13.5px; color:var(--ink-soft); margin:-4px 0 12px; }
 
 .tr-denied { max-width:520px; margin:80px auto; text-align:center; }
 .tr-denied h1, .tr-denied h2 { font-size:var(--t-title); margin:0 0 8px; }
@@ -46,7 +41,7 @@ body[data-page="trainer"] {
 /* ---- reports: overview table + per-learner viewer ---- */
 .ov-na { color:var(--dim); }
 
-/* ---------- 3. the mockup's look on the live markup ---------- */
+/* ---------- 3. the look on the desk's markup ---------- */
 .tr-app { padding-bottom: 48px; }
 .tr-denied { max-width: 520px; margin: 80px auto; text-align: center; }
 
@@ -60,7 +55,7 @@ body[data-page="trainer"] { --maxw: 120rem; }
 .dk-co { margin-right: 4px; overflow-wrap: anywhere; }
 .dk-tools .tr-field label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* controls (d/trainer.css) */
+/* controls */
 body[data-page="trainer"] select, body[data-page="trainer"] input[type="text"], body[data-page="trainer"] input[type="email"], body[data-page="trainer"] input[type="date"], body[data-page="trainer"] input:not([type]), body[data-page="trainer"] textarea {
   font: inherit; font-size: var(--t-small); color: var(--text); background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl); min-height: 44px; padding: 0 12px; }
 body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: vertical; width: 100%; }
@@ -218,25 +213,20 @@ li.dk-nd-r { cursor: default; }
   .dk-key .filt-n { width: 100%; }
 }
 
-/* cards and tables (d/trainer.css .card, .rt) */
-.tr-card { min-width: 0; background: var(--surface-1); border: 1px solid var(--hairline); border-radius: var(--r-panel); padding: 18px; margin: 0 0 16px; box-shadow: none; }
-.tr-card h2 { font-size: var(--t-title); margin: 0 0 12px; }
-.tr-card h3 { font-size: var(--t-small) !important; }
-.tr-sub { font-size: var(--t-small); color: var(--text-muted); margin: 0 0 12px; }
+/* tables */
 .tr-msg { color: var(--text-muted); font-size: var(--t-small); }
 .tr-err { color: var(--fault); font-size: var(--t-small); }
 .tr-pill { font-size: var(--t-label); font-weight: 600; padding: 2px 8px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text-muted); }
 .tr-pill.role { background: var(--surface-2); color: var(--text); }
 
-/* dialogs (d/trainer.css .dlg) */
+/* dialogs */
 .dk-dlg { border: 0; border-radius: var(--r-card); background: var(--bg); color: var(--text); box-shadow: var(--shadow-sheet); }
 .dk-dlg::backdrop { background: var(--scrim); }
 .dk-dlg-in { padding: 20px; }
 .dk-dlg h2 { font-size: var(--t-title); }
-.dk-blk { background: var(--surface-1); border: 1px solid var(--hairline); }
 @media (max-width: 639px) { .dk-dlg.dk-wide { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; margin: 0; } }
 
-/* ---- Mockup script parity (d/trainer.js): roster chips, section ticks, pace, learner sections, their repo ---- */
+/* ---- Roster chips, section ticks, pace, learner sections, their repo ---- */
 .dk-ticks { display: inline-grid; grid-template-columns: repeat(var(--n, 10), 6px); gap: 2px; align-items: end; height: 16px; vertical-align: middle; }
 .dk-ticks i { height: 10px; background: var(--surface-3); border-radius: 1px; }
 .dk-ticks i.wk { margin-right: 3px; }
@@ -246,7 +236,7 @@ li.dk-nd-r { cursor: default; }
 .dk-ticks i.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text-muted); }
 .dk-ticks i.now:not(.done):not(.open):not(.part) { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 .dk-ticks i.now.open { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
-/* Part of a day read (day-pct-draft.html, Dec 9): the tick fills from the bottom by its percent (--p, 0 to 1). */
+/* Part of a day read (Dec 9): the tick fills from the bottom by its percent (--p, 0 to 1). */
 .dk-ticks i.part { background: linear-gradient(to top, var(--text-muted) calc(var(--p, 0) * 100%), var(--surface-3) 0); }
 .dk-ticks i.now.part { background: linear-gradient(to top, var(--accent) calc(var(--p, 0) * 100%), color-mix(in srgb, var(--accent) 30%, transparent) 0); }
 .tr-pace { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); font-weight: 600; white-space: nowrap; }
@@ -266,7 +256,6 @@ li.dk-nd-r { cursor: default; }
 .dk-dc.now { box-shadow: inset 0 -3px 0 var(--accent); }
 .dk-dc.now[data-s="open"] { box-shadow: inset 0 0 0 1.5px var(--text-muted), inset 0 -3px 0 var(--accent); }
 .dk-dg-line { margin: 12px 0 0; }
-.dk-cw { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; align-items: start; }
 .dk-repo + .dk-repo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .dk-repo-n { margin: 0 0 4px; font-weight: 650; font-size: var(--t-small); overflow-wrap: anywhere; }
 .dk-cw-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
@@ -274,31 +263,29 @@ li.dk-nd-r { cursor: default; }
 .dk-cw-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dk-cw-l { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); overflow-wrap: anywhere; }
 
-/* ---------- 4. Roster, Logins, Admin and the learner panel, rebuilt on the mockup's own classes ----------
-   Copied from d/trainer.css (fde-program/site-redesign-d/d/trainer.css; line numbers there in brackets).
-   Charles, Dec 7: "whenever we're updating pages, we should always be referencing that design". */
-body[data-page="trainer"] .muted { color: var(--text-muted); }                                   /* [5] */
-.btn.danger { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 55%, transparent); } /* [8] */
-.sub-h { font-size: var(--t-small); font-weight: 650; margin: 0 0 10px; color: var(--text); }   /* [9] */
+/* ---------- 4. Roster, Logins, Admin and the learner panel ---------- */
+body[data-page="trainer"] .muted { color: var(--text-muted); }
+.btn.danger { color: var(--fault); border-color: color-mix(in srgb, var(--fault) 55%, transparent); }
+.sub-h { font-size: var(--t-small); font-weight: 650; margin: 0 0 10px; color: var(--text); }
 .empty { color: var(--text-muted); padding: 24px 12px; margin: 0; font-size: var(--t-small); }
-.card { background: var(--surface-1); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; } /* [49] */
-.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; } /* [50] */
+.card { background: var(--surface-1); border-radius: var(--r-panel); padding: 18px; margin-bottom: 16px; min-width: 0; }
+.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
 .cards2 .card { margin-bottom: 16px; }
-.fl { display: grid; gap: 6px; font-size: var(--t-label); color: var(--text-muted); }          /* [52] */
-.form { display: grid; gap: 12px; }                                                               /* [53] */
-.lst, .audit { list-style: none; margin: 0; padding: 0; }                                         /* [55] */
+.fl { display: grid; gap: 6px; font-size: var(--t-label); color: var(--text-muted); }
+.form { display: grid; gap: 12px; }
+.lst, .audit { list-style: none; margin: 0; padding: 0; }
 .lst li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); flex-wrap: wrap; font-size: var(--t-small); }
 .audit li { display: grid; grid-template-columns: 9.5rem 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
 .audit { margin-top: 10px; max-height: 360px; overflow: auto; }
-.code-out { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 12px; font-size: var(--t-small); margin: 12px 0 0; } /* [59] */
+.code-out { background: var(--surface-2); border-radius: var(--r-ctl); padding: 10px 12px; font-size: var(--t-small); margin: 12px 0 0; }
 .code-out p { margin: 0 0 8px; }
 .dk-code { font-family: var(--font-mono); font-size: var(--t-body); user-select: all; }
-.privacy { font-size: var(--t-label); color: var(--text-muted); margin: 16px 0; }               /* [61] */
-.row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }                         /* [323] */
+.privacy { font-size: var(--t-label); color: var(--text-muted); margin: 16px 0; }
+.row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
-/* Roster tools and table [84-96] */
+/* Roster tools and table */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-/* Filter section and logins buttons (roster-cleanup draft 4, canvas Main.dc.html:18-20, 40-43) */
+/* Filter section and logins buttons */
 .filt { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; padding: 12px 0 14px; }
 .filt .fl { min-width: 150px; }
 .filt-n { margin-left: auto; font-size: var(--t-small); color: var(--text-muted); align-self: center; font-variant-numeric: tabular-nums; }
@@ -326,7 +313,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .rt .linkish { position: relative; min-height: 0; }
 .rt .linkish::after { content: ""; position: absolute; inset: 50% -8px auto; height: 44px; transform: translateY(-50%); }
 
-/* Admin [130-142, 254] */
+/* Admin */
 #bk-step { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .hold { position: relative; overflow: hidden; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--fault); background: transparent; color: var(--fault); font-weight: 650; font-size: var(--t-small); touch-action: none; user-select: none; }
 /* Nothing draws these now. They stay until the shared pill list in tools/design-tokens.cjs drops them (AC-SHAPE-1). */
@@ -339,7 +326,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .hold span { position: relative; }
 @media (prefers-reduced-motion: reduce) { .hold.holding .fill { transition: none; } }
 
-/* Learner panel (mockup .dlg-full, .ld) [256-281] */
+/* Learner panel */
 /* One fixed size for every tab (Charles, Dec 10: "make sure the modal doesn't jump around so much"). The frame
    is the Client work size he asked for on Dec 9 ("expands to fill the page pretty well"), on every tab, so
    switching tabs or a tab's data arriving never moves or resizes it. The name, the tabs and the privacy line
@@ -479,43 +466,40 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .ac-msg:empty { height: 0; margin-top: -8px; }
 @media (max-width: 559px) { .ac-grid .ld-blk { padding: 16px; } .ac-a [data-erase] { margin-left: 0; } }
 
-/* 5. Week by week, Deliverables and the roster's Client work column (D mockup d/trainer.css:270-275, 311-322). */
-.wk { border-top: 1px solid var(--hairline); }                                                       /* [270] */
-.wk summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-small); } /* [271] */
-.wk-s { display: inline-flex; align-items: center; gap: 5px; }                                       /* [272] */
-.wk-s .dk-ic { width: 15px; height: 15px; color: var(--text-muted); }                                 /* [273] */
-.wk-b { padding: 0 0 12px; }                                                                          /* [274] */
-.wk-b h4 { font-size: var(--t-label); margin: 8px 0 6px; color: var(--text-muted); font-weight: 600; } /* [275] */
+/* 5. Week by week, Deliverables and the roster's Client work column. */
+.wk { border-top: 1px solid var(--hairline); }
+.wk summary { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-small); }
+.wk-s { display: inline-flex; align-items: center; gap: 5px; }
+.wk-s .dk-ic { width: 15px; height: 15px; color: var(--text-muted); }
+.wk-b { padding: 0 0 12px; }
+.wk-b h4 { font-size: var(--t-label); margin: 8px 0 6px; color: var(--text-muted); font-weight: 600; }
 .wk-b p { margin: 0; font-size: var(--t-small); }
-.wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); } /* [311] */
-.wst[data-s="merged"] { color: var(--healthy); }                                                      /* [312] */
+.wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
+.wst[data-s="merged"] { color: var(--healthy); }
 .wst[data-s="open"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }         /* friday-pr-review draft */
 .wst[data-s="closed"] { color: var(--degraded); }
-.wst[data-s="submitted"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }    /* [313] */
-.wst[data-s="late"] { color: var(--degraded); }                                                       /* [314] */
-.wst[data-s="missing"] { color: var(--fault); }                                                       /* [315] */
-.cw-dh { margin: 20px 0 8px; font-size: var(--t-small); }                                            /* [319] */
-.wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }                          /* [320] */
-.wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; } /* [321] */
-.wl-top h3 { margin: 0; }                                                                             /* [322] */
+.wst[data-s="submitted"] { color: var(--text); box-shadow: inset 0 0 0 1px var(--control-line); }
+.wst[data-s="late"] { color: var(--degraded); }
+.wst[data-s="missing"] { color: var(--fault); }
+.wl { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.wl-top h3 { margin: 0; }
 .wl .ld-blk p { margin: 6px 0 0; }
 .card .tr-err:empty { margin: 0; }
 
-/* 6. The desk additions approved on Dec 7: fde-program/site-redesign-d/d/trainer-additions.html (sections 1-8)
-      and d/learner-panel-draft.html. Mockup rules they reuse from d/trainer.css (line numbers in brackets),
-      then the drafts' own inline <style> rules. */
-.note { padding: 12px 16px; border-radius: var(--r-panel); background: var(--surface-2); color: var(--text-muted); font-size: var(--t-small); } /* [60] */
-.sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }                 /* [176] */
-.sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }                  /* [177] */
-.wst[data-on="on"] { color: var(--healthy); }                                                                                  /* [316] */
-.wst[data-on="watch"] { color: var(--degraded); }                                                                              /* [317] */
-.wst[data-on="off"] { color: var(--fault); }                                                                                   /* [318] */
-.dlg-in { padding: 20px; display: grid; gap: 14px; }                                                                            /* [102] */
-.dlg-in h2 { margin: 0; font-size: var(--t-title); }                                                                            /* [103] */
+/* 6. The desk additions approved on Dec 7. */
+.note { padding: 12px 16px; border-radius: var(--r-panel); background: var(--surface-2); color: var(--text-muted); font-size: var(--t-small); }
+.sp-bar { display: block; height: 6px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
+.sp-bar i { display: block; height: 100%; background: var(--pc, var(--text-muted)); border-radius: 3px; }
+.wst[data-on="on"] { color: var(--healthy); }
+.wst[data-on="watch"] { color: var(--degraded); }
+.wst[data-on="off"] { color: var(--fault); }
+.dlg-in { padding: 20px; display: grid; gap: 14px; }
+.dlg-in h2 { margin: 0; font-size: var(--t-title); }
 .dlg-in p { margin: 0; }
-.dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }                                              /* [104] */
-@media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }                                                    /* [148] */
-/* trainer-additions.html <style> */
+.dlg-acts { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: reduce) { .sp-bar i { transition: none; } }
+/* The additions' own rules. */
 .rt .num-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 8px; margin: 0 0 12px; }
 .kv div { background: var(--surface-2); border-radius: var(--r-ctl); padding: 8px 10px; }
@@ -525,12 +509,12 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .rep h4, .tl-lead h4 { font-size: var(--t-label); color: var(--text-muted); margin: 12px 0 4px; font-weight: 600; }
 .rep p, .rep ul { margin: 0; font-size: var(--t-small); }
 .rep ul { padding-left: 18px; }
-/* learner-panel-draft.html <style> */
+/* The learner panel's own rules. */
 .meter { display: grid; gap: 6px; margin: 4px 0 12px; }
 .meter b { font-size: 22px; }
 .btn-danger { color: var(--fault); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fault) 50%, transparent); }
 .btn-danger:disabled { color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--hairline); }
-/* The client lead block's controls inside the mockup's .audit rows (section 2). */
+/* The client lead block's controls inside the .audit rows. */
 .tl-lead .audit { max-height: none; }
 .tl-lead .tl-a { display: grid; gap: 6px; min-width: 0; }
 .tl-lead .tl-a p { margin: 0; }
@@ -555,7 +539,7 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }                  
 .tl-lead .tl-esc-body { font-size: var(--t-small); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 479px) { .audit li { grid-template-columns: 1fr; gap: 2px; } }
 
-/* Least used in a day (day-pct-draft.html, approved Dec 9): assets/js/trainer-day-use.js. */
+/* Least used in a day (Dec 9): assets/js/trainer-day-use.js. */
 .du-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 4px; }
 .du-head select { font: inherit; min-height: 44px; padding: 6px 10px; border-radius: var(--r-ctl); border: 0; background: var(--surface-2); color: var(--text); }
 .du h3 { margin: 18px 0 6px; font-size: var(--t-body); }

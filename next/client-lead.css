@@ -1,11 +1,10 @@
-/* client-lead.css: the client lead workspace (next/client-lead.html), rebuilt to the locked direction D mockup.
-   Part 1 is the mockup's sim.css (site-redesign/d/sim.css) unchanged except the page name (data-page="client-lead").
-   Part 2 is the Architecture tab. Part 3 adds what the real lead service needs and the mockup
-   did not draw: the sign-in gate, the AI mark beside the lead's name, the Codex picker and the read-only note on past
+/* client-lead.css: the client lead workspace (next/client-lead.html), in three parts.
+   Part 1 is the workspace: the bar, the rail, the chat, the email and the notes.
+   Part 2 is the Architecture tab. Part 3 is what the lead service needs: the sign-in gate, the AI mark beside the lead's name, the Codex picker and the read-only note on past
    weeks. Uses only shell tokens; the page sets --cl-top, --cl-bar, --cl-tabbar,
-   --cl-tabbar-lift and --cl-compose-h itself. Element by element: fde-program/lead-workspace-d/element-map.md. */
+   --cl-tabbar-lift and --cl-compose-h itself. */
 
-/* ======================================================================== part 1: the mockup's sim.css */
+/* ======================================================================== part 1: the workspace */
 
 /* ======================================================================== app shell */
 .cl-app { --cl-bar: 56px; --cl-tabbar: 0px; position: relative; }
@@ -171,7 +170,6 @@ html:not(.js) .cl-js-only { display: none; }
 .sim-conv-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-small); font-weight: 600; }
 .sim-conv[data-unread] .sim-conv-top b { font-weight: 750; }
 .sim-conv-top time { margin-left: auto; flex: none; font-size: 12px; color: var(--text-muted); }
-.sim-more { flex: none; font-size: 12px; color: var(--text-muted); }
 .sim-conv-pre { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-label); color: var(--text-muted); }
 .sim-conv[data-unread] .sim-conv-pre { color: var(--text); }
 .sim-udot { flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
@@ -185,11 +183,6 @@ html:not(.js) .cl-js-only { display: none; }
 .sim-av-s { width: 32px; height: 32px; font-size: 11px; }
 .sim-av-xs { width: 24px; height: 24px; font-size: 10px; }
 .sim-av-me { background: var(--text); color: var(--bg); font-size: 10px; }
-.sim-av-p { background: var(--accent-wash); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
-.sim-dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); box-shadow: 0 0 0 2px var(--surface-1); }
-.sim-dot[data-p="available"] { background: var(--healthy); }
-.sim-dot[data-p="busy"], .sim-dot[data-p="away"] { background: var(--degraded); }
-.sim-av-xs .sim-dot { display: none; }
 
 .sim-newmail .btn { width: 100%; }
 .sim-newmail { padding: 8px 4px; }
@@ -246,17 +239,6 @@ html:not(.js) .cl-js-only { display: none; }
 .sim-tbl th, .sim-tbl td { padding: 5px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
 .sim-tbl th { background: var(--surface-2); font-weight: 650; }
 .sim-tbl tr:last-child td { border-bottom: 0; }
-.sim-files { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; padding: 0; }
-.sim-file {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 6px 12px 6px 10px;
-  border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); text-align: left; font-size: var(--t-label);
-}
-.sim-file > .sim-ico { color: var(--accent); }
-.sim-file-t { display: grid; min-width: 0; line-height: 1.25; }
-.sim-file-t b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sim-file-t span { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { button.sim-file:hover { border-color: var(--control-line); } }
 .sim-reacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .sim-react {
   display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px; border: 1px solid var(--hairline);
@@ -331,12 +313,9 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-mrow-top time { flex: none; color: var(--text-muted); font-size: 12px; }
 .sim-mrow-subj { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sim-mrow[data-unread] b, .sim-mrow[data-unread] .sim-mrow-subj { font-weight: 750; }
-.sim-clip { width: 14px; height: 14px; color: var(--text-muted); }
 .sim-draft-k { color: var(--fault); font-weight: 650; }
 .sim-empty { color: var(--text-muted); font-size: var(--t-small); }
 .sim-pad { padding: 8px 16px; }
-.sim-clock { margin: 12px 16px 96px; padding: 12px; border-radius: var(--r-panel); background: var(--surface-2); font-size: var(--t-label); color: var(--text-muted); }
-.sim-clock-b { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .sim-read-empty { display: grid; place-items: center; align-content: center; gap: 8px; height: 100%; padding: 24px; color: var(--text-muted); font-size: var(--t-small); text-align: center; }
 .sim-read-empty .sim-ico { width: 28px; height: 28px; }
 .sim-read .sim-th-head { min-height: 68px; border-bottom: 0; padding: 16px 16px 8px; }
@@ -351,8 +330,6 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-mailmsg-h p span { color: var(--text-muted); }
 .sim-mailmsg-h time { flex: none; font-size: 12px; color: var(--text-muted); }
 .sim-mailmsg-b { font-size: var(--t-small); white-space: pre-wrap; overflow-wrap: anywhere; }
-.sim-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-panel); border: 1px solid var(--degraded); font-size: var(--t-small); }
-.sim-nudge p { flex: 1 1 16rem; }
 
 .sim-win { margin-top: 14px; border: 1px solid var(--control-line); border-radius: var(--r-panel); background: var(--surface-1); overflow: hidden; }
 .sim-rpad > .sim-win:first-child { margin-top: 0; }
@@ -367,14 +344,8 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-win-f textarea { grid-column: 1 / -1; min-height: 9rem; padding: 10px 0; border: 0; resize: vertical; background: transparent; font-size: 16px; line-height: 1.5; }
 .sim-win-f label[for="sim-body"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sim-win-f :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
-.sim-chips-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 4px 0; }
 .sim-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 4px 0; }
-.sim-chips-row .sim-chips { padding: 0; }
 .sim-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 30px; padding: 0 2px 0 10px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; }
-.sim-chip:not(:has(.sim-chip-x)) { padding-right: 10px; }
-.sim-chip-x { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); }
-.sim-chip-x .sim-ico { width: 14px; height: 14px; }
-.sim-chip-x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #sim-cc-add { flex: 1; min-width: 9rem; width: auto; border-bottom: 0; color: var(--text-muted); }
 .sim-quoted { margin: 0 14px; font-size: var(--t-label); }
 .sim-quoted summary { min-height: 44px; display: flex; align-items: center; color: var(--text-muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -395,14 +366,6 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-side .sim-card { margin-top: 12px; padding: 0; border: 0; }
 .sim-card h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: var(--t-small); }
 .sim-card h4 .num { color: var(--text-muted); font-weight: 500; font-size: var(--t-label); }
-.sim-held { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--degraded); border-radius: var(--r-panel); background: var(--surface-1); font-size: var(--t-small); }
-.sim-held[data-state="done"] { border-color: var(--hairline); }
-.sim-held-k { display: flex; align-items: center; gap: 6px; font-weight: 650; }
-.sim-held-k .sim-ico { width: 16px; height: 16px; color: var(--degraded); }
-.sim-held[data-state="done"] .sim-held-k .sim-ico { color: var(--healthy); }
-.sim-held > p + p { margin-top: 4px; }
-.sim-held-m { color: var(--text-muted); font-size: var(--t-label); }
-.sim-held-b { margin-top: 10px; width: 100%; }
 .sim-decs, .sim-qs { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
 .sim-decs li { display: grid; gap: 2px; font-size: var(--t-small); }
 .sim-decs li + li { padding-top: 8px; border-top: 1px solid var(--hairline); }
@@ -415,15 +378,8 @@ button.sim-file:focus-visible { outline: 2px solid var(--accent); outline-offset
 .sim-people summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: var(--t-body); font-weight: 650; cursor: pointer; }
 .sim-people summary .num { color: var(--text-muted); font-weight: 500; }
 .sim-people ul { list-style: none; margin: 6px 0 0; padding: 0; }
-.sim-team { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hairline); }
-.sim-team-h { margin: 0 0 6px; font-size: var(--t-label); font-weight: 700; color: var(--text-muted); }
-.sim-team-b { display: flex; flex-wrap: wrap; gap: 6px; }
-.sim-team-b .chip { min-height: 44px; }
-.sim-team-b .chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .sim-foot { display: grid; justify-items: start; gap: 2px; margin-top: 12px; padding: 0 2px; }
 .sim-foot .btn { min-height: 44px; font-size: var(--t-small); }
-.sim-coach { font-size: var(--t-label); }
-.sim-coach ul { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
 .sim-small { margin-top: 6px; font-size: 12px; color: var(--text-muted); }
 
 /* ======================================================================== requirements */
@@ -448,19 +404,6 @@ html.cl-on .cl-week + .cl-week { margin-top: 0; padding-top: 0; border-top: 0; }
 .cl-tix li > span { color: var(--text-muted); }
 .cl-tix li[data-v="back"] > span:nth-child(2) { color: var(--text); font-weight: 600; }
 .cl-tix .cl-tix-n { grid-column: 1 / -1; }
-.cl-wait {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; max-width: 72rem; padding: 12px 14px;
-  border: 1px solid var(--degraded); border-radius: var(--r-panel); background: var(--surface-1); font-size: var(--t-small);
-}
-.cl-wait > .cl-ico { color: var(--degraded); align-self: flex-start; margin-top: 2px; }
-.cl-wait[data-state="done"] { border-color: var(--hairline); }
-.cl-wait[data-state="done"] > .cl-ico { color: var(--healthy); }
-.cl-wait-t { flex: 1 1 18rem; min-width: 0; }
-.cl-wait-t p + p { margin-top: 2px; color: var(--text-muted); }
-.cl-wait-m { font-size: var(--t-label); }
-.cl-fchips { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; }
-.cl-fchips li { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px solid var(--hairline); border-radius: var(--r-ctl); font-size: var(--t-label); font-weight: 600; color: var(--text); }
-.cl-fchips .cl-ico { width: 15px; height: 15px; color: var(--accent); }
 
 .cl-when { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; font-size: var(--t-small); }
 .cl-when li { padding: 8px 10px; border-radius: var(--r-ctl); background: var(--surface-2); overflow-wrap: anywhere; }
@@ -521,12 +464,6 @@ html:not(.js) .cl-check li::before { content: ""; flex: none; width: 8px; height
 .cl-rules li[data-k="mustnot"] .cl-ico, .cl-rules li[data-k="mustnot"] b { color: var(--fault); }
 .cl-rules li[data-k="watch"] .cl-ico, .cl-rules li[data-k="watch"] b { color: var(--degraded); }
 .cl-rules li[data-k="later"] .cl-ico, .cl-rules li[data-k="later"] b { color: var(--text-muted); }
-.cl-rule-src { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
-.cl-stops { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--fault); border-radius: var(--r-panel); font-size: var(--t-label); }
-.cl-stops > p { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--fault); }
-.cl-stops > p .cl-ico { width: 16px; height: 16px; }
-.cl-sample { margin-left: auto; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 650; }
-.cl-stops ul { margin: 6px 0 0; padding-left: 1.1em; display: grid; gap: 2px; }
 .cl-dig { list-style: none; display: grid; gap: 6px; margin: 8px 0 0; padding: 0; }
 .cl-digq {
   display: block; width: 100%; min-height: 44px; padding: 9px 12px; border: 0; border-radius: var(--r-ctl);
@@ -548,7 +485,6 @@ html:not(.js) .cl-digq { pointer-events: none; }
 .cl-file-t span { font-size: 12px; color: var(--text-muted); }
 .cl-file > p, .cl-file > pre, .cl-file > div { margin: 0; padding: 0 12px 12px; overflow-wrap: anywhere; }
 .cl-file pre { overflow-x: auto; font-size: 13px; }
-.cl-src { margin-top: 24px; font-size: var(--t-label); color: var(--text-muted); }
 
 /* Week 1's setup: [data-steps] is one step at a time in front of the requirements; otherwise folded under them */
 html.cl-hold .cl-req { visibility: hidden; }
@@ -644,7 +580,6 @@ html.cl-hold .cl-req { visibility: hidden; }
   .sim-typing { padding-left: 54px; }
   .sim-send { padding: 0 14px; }
   .cl-req { padding-top: 16px; }
-  .cl-rule-src { white-space: normal; }
   .cl-rules li { flex-wrap: wrap; }
 }
 @media (max-width: 479px) { .cl-dates li { grid-template-columns: minmax(0, 1fr); } }
@@ -801,15 +736,6 @@ html.cl-hold .cl-req { visibility: hidden; }
 /* past weeks are read-only: the composer gives way to one line */
 .sim-ro { margin: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hairline); color: var(--text-muted); font-size: var(--t-small); }
 /* the task list the lead checks, and sign-off, in the notes column */
-.sim-tasks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
-.sim-revs { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.sim-revs li[data-v="back"] { color: var(--text); }
-.sim-revs li[data-v="ok"] { color: var(--text-muted); }
-.sim-task { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 4px; font-size: var(--t-small); }
-.sim-task input { width: 18px; height: 18px; margin: 13px; accent-color: var(--accent); }
-.sim-task label { padding: 11px 0; }
-.sim-task[data-done] label { color: var(--text-muted); text-decoration: line-through; text-decoration-color: var(--hairline); }
-.sim-task-k { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--surface-2); color: var(--text-muted); font-size: 11px; font-weight: 650; text-decoration: none; }
 .sim-sign-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 .sim-sign-acts .btn { min-height: 44px; }
 /* The notes column's Codex review (codex-review.js draws it): two buttons and the picker the first one opens. */
@@ -876,9 +802,6 @@ html.cl-hold .cl-req { visibility: hidden; }
 .sim-tix li[data-v="ok"] .sim-ts { color: var(--healthy); }
 .sim-tix li[data-v="back"] .sim-ts { color: var(--degraded); }
 .sim-tnote { grid-column: 2 / -1; color: var(--text-muted); font-size: 12px; }
-.sim-result { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); }
-.sim-result:empty { display: none; }
-.sim-result ul { margin: 6px 0 0; padding-left: 18px; }
 .sim-status { margin-top: 6px; color: var(--text-muted); font-size: var(--t-label); }
 .sim-status:empty { display: none; }
 .sim-flag textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); font: inherit; font-size: var(--t-small); }

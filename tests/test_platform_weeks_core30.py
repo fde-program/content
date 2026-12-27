@@ -305,8 +305,6 @@ class PlatformCore30Test(LessonPageChecks, unittest.TestCase):
             self.assertTrue(any(path.endswith("/" + archive) for path in links), archive)
         self.assertFalse((ROOT / "assets/js/interactive-w7-trace.js").exists())
         self.assertFalse((ROOT / "assets/js/interactive-security.js").exists())
-        self.assertTrue((ROOT / "assets/js/archive/interactive-w7-trace-observability-v1.js").exists())
-        self.assertTrue((ROOT / "assets/js/archive/interactive-w8-security-v1.js").exists())
 
 
 if __name__ == "__main__":

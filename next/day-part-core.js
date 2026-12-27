@@ -1,5 +1,5 @@
 /* day-part-core.js: how far into a lesson day a learner got, as a percent (owner, Dec 9: "a % completion for each
-   day that's tracable on the progress bar"; design draft site-redesign-d/d/day-pct-draft.html, approved "Build it").
+   day that's tracable on the progress bar").
    Shared by the lesson page (next/lesson.js sends it), the hub, Your progress, the trainer desk and
    tools/build-day-parts.cjs, so every place counts the same way.
    - Chapters are the lesson's Core chapters (section.step.core), by position, the same index st.reached keeps.

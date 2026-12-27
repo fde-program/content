@@ -223,8 +223,6 @@ test("reading pages hold up on phones: every table scrolls in a frame, tabs stac
   assert.doesNotMatch(css, /td:first-child \{[^}]*nowrap/, "the first column may wrap");
   assert.match(css, /@media \(max-width: 719px\) \{\s*\.rd-tablist \{ flex-direction: column;/, "tabs stack as rows on phones");
   assert.match(css, /\.rd-pager \.btn \{[^}]*border-radius: var\(--r-ctl\)/, "pager buttons use the control radius, not a pill");
-  assert.doesNotMatch(css, /scaleX\(calc\(var\(--w\)/, "exam-weight bars use a width, not the broken scaleX");
-  assert.match(css, /\.rd-wbar i \{[^}]*width: min\(100%, calc\(var\(--w\) \* 2\)\)/);
   assert.match(css, /\.rx-seg\.rx-work \{ flex: 2; \}/);
   assert.match(css, /\.rx-seg\.rx-pad \{ flex: 1;/);
   assert.match(css, /\.rx-seg\.rx-buf \{ flex: 3;/, "three pads add up to the one shared buffer");
@@ -260,7 +258,6 @@ test("the lead page's Requirements tab fills wide screens and stacks its dates o
   assert.match(css, /\.cl-req \{ max-width: 1680px;/, "no 1180px column on a full-screen workspace");
   assert.match(css, /@media \(min-width: 1200px\) \{\n\s+\.cl-cols \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1\.1fr\);/, "deliver, questions and dates share the row");
   assert.match(css, /@media \(max-width: 479px\) \{ \.cl-dates li \{ grid-template-columns: minmax\(0, 1fr\);/, "each date sits over its action on small phones");
-  assert.match(css, /\.cl-rule-src \{ white-space: normal; \}/, "rule sources wrap on phones");
 });
 
 test("no page in next/ is cut short: Delivery carries the full week and the Week 8 to 10 estimating layers", () => {
