@@ -188,11 +188,12 @@ test("the curriculum page, the resource pages, News and the top bar link only to
   for (const f of ["practice.js", "sd-brief.js", "news.js", "news-story.js", "reading.js", "hub.js", "topnav.js"]) assert.doesNotMatch(read(f), old, f + " builds an old-page link");
   const nav = read("topnav.js");
   assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
-  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
+  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html",
     "delivery.html", "certifications.html", "alternatives.html"]) {
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
+  assert.ok(!nav.includes("persona-communications.html"), "Persona communications left the menu; its page stays, listed above");
 });
 
 // next-news.test.cjs opens every story and checks its source links.

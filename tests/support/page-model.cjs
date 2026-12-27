@@ -119,6 +119,14 @@ class Node {
     return node;
   }
   removeChild(node) { if (node.parentNode !== this) throw new Error("not a child of this node"); node.remove(); return node; }
+  replaceChild(node, old) { if (old.parentNode !== this) throw new Error("not a child of this node"); old.replaceWith(node); return old; }
+  cloneNode(deep) {
+    const copy = new Node(this.ownerDocument, this.localName);
+    if (this.localName === "#text") return Object.assign(copy, { data: this.data });
+    for (const [name, value] of this.attributes) copy.setAttribute(name, value);
+    if (deep) this.childNodes.forEach((child) => copy.appendChild(child.cloneNode(true)));
+    return copy;
+  }
   replaceWith(node) {
     this.parentNode.insertBefore(node, this);
     this.remove();
@@ -151,7 +159,7 @@ class Node {
       event.currentTarget = node;
       (node.listeners.get(type) || []).forEach((listener) => listener.call(node, event));
     }
-    if (type === "click" && !stopped) this.ownerDocument.dispatch(type, event);
+    if (/^(click|change|submit)$/.test(type) && !stopped) this.ownerDocument.dispatch(type, event);
     return event;
   }
   dispatchEvent(event) { return this.dispatch(event.type, event); }
@@ -224,6 +232,7 @@ function parseInto(doc, parent, html) {
     }
     const element = new Node(doc, tag);
     parseAttributes(element, match[3]);
+    if (element.hasAttribute("disabled")) element.disabled = true;
     if (tag === "input") element.value = element.getAttribute("value") ?? "";
     top.appendChild(element);
     if (RAW_TAGS.has(tag)) {
@@ -533,6 +542,8 @@ function storage(entries) {
     getItem: (key) => (map.has(key) ? map.get(key) : null),
     setItem: (key, value) => { map.set(key, String(value)); },
     removeItem: (key) => { map.delete(key); },
+    key: (index) => [...map.keys()][index] ?? null,
+    get length() { return map.size; },
   };
 }
 

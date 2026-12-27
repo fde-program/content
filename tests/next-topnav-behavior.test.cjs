@@ -20,7 +20,7 @@ const openMenus = (page) => ["res", "client", "sheet"].filter((name) => !menu(pa
 
 test("Resources lists the program's pages, and every link opens a page that exists", async () => {
   const page = await open("index.html");
-  const listed = links(menu(page, "res")).filter((href) => href !== "index.html#resources");
+  const listed = links(menu(page, "res")).filter((href) => href !== "index.html#resources").map((href) => href.replace(/^(certifications\.html)#.*/, "$1"));
   const known = page.window.PAGES.map((entry) => entry.file);
   for (const href of listed) {
     assert.ok(known.includes(href), `${href} is a page of the site`);

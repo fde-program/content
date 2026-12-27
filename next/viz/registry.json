@@ -5,7 +5,7 @@
       "id": "top-nav-menus",
       "decision": "template",
       "files": ["next/topnav.js", "next/topnav.css"],
-      "shows": "The top bar's Resources menu (three columns of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
+      "shows": "The top bar's Resources menu (this week's cloud practice, then three groups of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
       "inputs": "The page's own top bar links; the menu lists live in topnav.js. Loaded by shell.js on every next/ page that has a top bar.",
       "used_in": ["every next/ page with a top bar"],
       "could_apply": ["the trainer desk if it moves to the shell"]
@@ -418,9 +418,9 @@
     {
       "id": "cert-practice",
       "decision": "template",
-      "files": ["next/reading.css", "next/certifications.html"],
-      "shows": "Certification practice inside the reading guide: one card per practice question (number, a Shared core, AWS or Google Cloud tag, the question, four lettered options, and the answer with a short explanation behind Show the answer), and a weekly cert review card (about 20 minutes: a shared core part, then an AWS part and a Google Cloud part that follow the cloud switch). Cloud parts use data-col, so they hide on the other cloud's path; the switch starts on the learner's cloud pick (localStorage fde_cloud_path).",
-      "inputs": "Static HTML in certifications.html (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
+      "files": ["next/reading.css", "next/cloud.css", "next/cloud.js", "next/certifications.html", "next/tools/build-cloud.cjs"],
+      "shows": "Five short cloud practices, one step at a time (a client question with a table or timeline, how it looks on each cloud, an exam-style question, a reply to the client), and an exam map with the lessons for each objective. Under Practice questions: one card per practice question (number, a Shared core, AWS or Google Cloud tag, the question, four lettered options, and the answer with a short explanation behind Show the answer), and a weekly cert review card (about 20 minutes: a shared core part, then an AWS part and a Google Cloud part that follow the cloud switch). Cloud parts use data-col, so they hide on the other cloud's path; the switch starts on the learner's cloud pick (localStorage fde_cloud_path).",
+      "inputs": "Practices, exams and the exam map: docs/research/certifications/cloud-practices.json, written into certifications.html by build-cloud.cjs. Practice questions and reviews: static HTML there (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
       "used_in": ["certifications", "curriculum page week panel (link only)"],
       "could_apply": ["each later week's cert review, as its week opens"]
     },

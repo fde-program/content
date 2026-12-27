@@ -9,27 +9,27 @@
   var REFRESH_MS = 60000;
 
   var RES = [
-    { h: "Delivery", items: [
-      ["Delivery", "delivery.html", "The five steps, a promise you can keep, and Monday's forms"],
-      ["Persona communications", "persona-communications.html", "Practise talking to each kind of stakeholder"]
+    { h: "With your client", items: [
+      ["Delivery", "delivery.html", "From first meeting to demo"],
+      ["Alternatives", "alternatives.html", "Compare tools for your client"]
     ] },
     { h: "Interview prep", items: [
-      ["Simulated practice", "ai-interview.html", "Interview and system design practice"],
+      ["Simulated practice", "ai-interview.html", "Interview and system design"],
       ["System design", "system-design.html", "The weekly design challenge"],
-      ["Coding prep", "coding-prep.html", "Practice problems for the coding round"],
-      ["Cloud paths and certifications", "certifications.html", "Which certifications fit your path"]
+      ["Coding prep", "coding-prep.html", "Problems for the coding round"]
     ] },
-    { h: "Think and reflect", items: [
+    { h: "Think", items: [
       ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
-      ["Alternatives", "alternatives.html", "Which tools fit a client's needs, which don't, and why"],
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];
+  // Each week's cloud practice, as titled in docs/research/certifications/cloud-practices.json.
+  var CLOUD = "certifications.html", PRACTICES = ["Keep claimant details out of the log", "Find the right page the first time",
+    "Find the step that froze intake", "Sort the storm photos", "Which policy version applied?"];
   // A QC login reads lessons and briefs only, so it gets no practice interview, lead chat or email.
   function isQC() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   window.FDE_isQC = isQC;
   if (isQC()) RES.forEach(function (c) { c.items = c.items.filter(function (it) { return it[1] !== "ai-interview.html"; }); });
-  var RES_COUNT = RES.reduce(function (n, c) { return n + c.items.length; }, 0);
 
   var CHEV = '<svg class="chev" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
   var CHAT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -72,21 +72,46 @@
     return b;
   }
 
+  // The learner's week comes from ai-ring.js and can arrive after the menu is built; until then the panel names no week.
+  function practiceWeek() {
+    var w = Number(window.FDE_WORK && window.FDE_WORK.week);
+    return PRACTICES[w - 1] && window.FDE_weekOpen && window.FDE_weekOpen(w) ? w : 0;
+  }
+  function examWords() {
+    var c = "";
+    try { c = localStorage.getItem("fde_cloud_path"); } catch (e) {}
+    return ({ aws: "Your AWS exam", gcp: "Your Google Cloud exam", both: "Your two exams" }[c] || "Your exam") + " and all five weeks";
+  }
+  function cloudPanel() {
+    var w = practiceWeek(), d = el("div", "nm-cloud"), go = el("a", "btn nm-go", w ? "Start practice" : "See the five practices"), more = el("a", null, w ? examWords() : "See your exam map");
+    go.href = w ? CLOUD + "#practice-w" + w : CLOUD;
+    more.href = w ? CLOUD : CLOUD + "#step-certs";
+    d.append(el("h3", null, "Cloud and certifications"), el("b", null, w ? PRACTICES[w - 1] : "A short cloud practice each week"),
+      el("p", null, w ? "This week’s practice, about 15 minutes" : "Weeks 1 to 5, about 15 minutes each"), go, more);
+    return d;
+  }
+  function drawCloud() {
+    header.querySelectorAll(".nm-cloud").forEach(function (old) {
+      var at = old.contains(document.activeElement) ? Array.prototype.indexOf.call(old.querySelectorAll("a"), document.activeElement) : -1;
+      var now = cloudPanel();
+      old.replaceWith(now);
+      if (at >= 0) now.querySelectorAll("a")[at].focus();
+    });
+  }
+
   function resourcesPanel() {
     var p = el("div", "nav-menu mega");
     p.id = "tn-res"; p.hidden = true;
     p.setAttribute("data-panel", "res");
+    p.appendChild(cloudPanel());
     RES.forEach(function (col) {
       var c = el("div", "nm-col");
       c.appendChild(el("h3", null, col.h));
       col.items.forEach(function (it) { c.appendChild(link("nm-item", it[1], it[0], it[2])); });
       p.appendChild(c);
     });
-    var foot = el("div", "nm-foot");
-    foot.appendChild(el("span", null, RES_COUNT + " resources. Client pages are under Client."));
-    var all = el("a", null, "All resources"); all.href = "index.html#resources";
-    foot.appendChild(all);
-    p.appendChild(foot);
+    var all = el("a", "nm-all", "All resources"); all.href = "index.html#resources";
+    p.appendChild(all);
     return p;
   }
 
@@ -156,10 +181,13 @@
     d.appendChild(s);
     var g = el("div", "grp");
     if (key === "client") clientItems(true).forEach(function (n) { g.appendChild(n); });
-    else RES.forEach(function (col) {
-      g.appendChild(el("h3", null, col.h));
-      col.items.forEach(function (it) { g.appendChild(link("nm-item", it[1], it[0])); });
-    });
+    else {
+      g.appendChild(cloudPanel());
+      RES.forEach(function (col) {
+        g.appendChild(el("h3", null, col.h));
+        col.items.forEach(function (it) { g.appendChild(link("nm-item", it[1], it[0])); });
+      });
+    }
     d.appendChild(g);
     return d;
   }
@@ -215,6 +243,12 @@
     triggers[key].setAttribute("aria-expanded", "true");
     panels[key].hidden = false;
     if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
+    fit();
+  }
+  // The bar's height changes with the window and the text size, so what is left under it is measured.
+  function fit() {
+    var p = panels[open];
+    if (p) p.style.maxHeight = window.innerHeight - p.getBoundingClientRect().top - 8 + "px";
   }
   // The panels sit after the whole bar in the page, so Tab is sent into the open one and back out to its button.
   function tabThrough(e) {
@@ -300,6 +334,9 @@
       fillSheet();
     });
 
+    document.addEventListener("fde-work-known", drawCloud);
+    document.addEventListener("fde-cloud-path-change", drawCloud);
+
     // Links other scripts add later (Trainer desk, the lead link) show in the sheet too.
     if (window.MutationObserver) new MutationObserver(function () {
       var d = nav.querySelector(".lead-nav"); if (d && triggers.client) d.remove();
@@ -324,6 +361,7 @@
       if (a) setOpen(null);
     });
     PHONE.addEventListener && PHONE.addEventListener("change", function () { setOpen(null); });
+    window.addEventListener("resize", fit);
 
     document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(false); });
     document.addEventListener("fde-lead-seen", function () { refresh(true); });
