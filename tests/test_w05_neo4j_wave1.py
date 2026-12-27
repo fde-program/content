@@ -351,7 +351,7 @@ load(Object.entries(routes), 0);
             "delivery": (ROOT / "next/delivery.html").as_uri(),
             "atlas": (ROOT / "next/atlas.html").as_uri(),
             "client": (ROOT / "next/client-lead.html").as_uri() + "?w=5",
-            "research": (ROOT / "next/alt-research.html").as_uri() + "?w=5",
+            "research": (ROOT / "next/alternatives.html").as_uri() + "?w=5",
         }
         harness_script = r"""
 const pages = %s, out = {};

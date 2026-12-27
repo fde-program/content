@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:64510/next/certifications.html?cloud=aws#practice-w1",
+  "rev": "7e4014e0",
+  "path": "next/certifications.html?cloud=aws",
+  "steps": [
+    {
+      "step": "goto path=\"next/certifications.html?cloud=aws\"",
+      "url": "http://127.0.0.1:64510/next/certifications.html?cloud=aws",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"A short cloud practice each week\"",
+      "seen": "A short cloud practice each week",
+      "ok": true
+    },
+    {
+      "step": "shot name=week",
+      "file": "docs/pilot/proof/pr-screens-8-cloud/01-week.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Resources\"",
+      "ok": true
+    },
+    {
+      "step": "shot name=menu",
+      "file": "docs/pilot/proof/pr-screens-8-cloud/02-menu.png",
+      "ok": true
+    },
+    {
+      "step": "press key=Escape",
+      "ok": true
+    },
+    {
+      "step": "click role=link name=\"Exam map\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=#step-certs",
+      "seen": "Exam map\nAWS Certified Generative AI Developer – Professional\n\nAligned to AWS’s Professional generative-AI certification. Each objective lists the live lessons that teach it.\n\n180 minutes, 75 question",
+      "ok": true
+    },
+    {
+      "step": "shot name=map",
+      "file": "docs/pilot/proof/pr-screens-8-cloud/03-map.png",
+      "ok": true
+    },
+    {
+      "step": "click role=link name=\"This week\"",
+      "ok": true
+    },
+    {
+      "step": "click role=link name=\"Start with Week 1\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=#practice-w1-ask",
+      "seen": "Which line should never have been written?\nWhich line should never have been written?\nA\nLine 1\nB\nLine 2\nC\nLine 3\nD\nLine 4\nCheck my answer",
+      "ok": true
+    },
+    {
+      "step": "shot name=practice",
+      "file": "docs/pilot/proof/pr-screens-8-cloud/04-practice.png",
+      "ok": true
+    },
+    {
+      "step": "click css=#practice-w1-ask>form>fieldset>label[data-right]",
+      "ok": true
+    },
+    {
+      "step": "click css=#practice-w1-ask>form>button",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"B is right.\"",
+      "seen": "B is right.",
+      "ok": true
+    },
+    {
+      "step": "shot name=answer",
+      "file": "docs/pilot/proof/pr-screens-8-cloud/05-answer.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-8-cloud"
+}

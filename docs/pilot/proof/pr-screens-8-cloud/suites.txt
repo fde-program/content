@@ -1,0 +1,112 @@
+Clean copy of the tree committed as 7e4014e0
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 69.738s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-CLOUD-1: the learner picks AWS or Google Cloud; only the pick goes to POST /auth/cloud, and lessons follow it (6.96525ms)
+✔ AC-CLOUD-2: before the backend route is live, the pick stays in this browser and says so (3.193583ms)
+✔ AC-CLOUD-3: learners get a Your cloud row in the avatar menu; trainers and admins don't (0.507041ms)
+✔ AC-CLOUD-4: the trainer desk shows each learner's cloud and a running count, with no assignment (0.911666ms)
+✔ AC-CLOUD-5: the dialog follows the backend's answers: 403 says learners only, 400 asks again, and a saved pick shows on reopening (38.928291ms)
+✔ AC-CLOUD-MENU: this week's practice is one press away, then three groups; Persona communications left and its page stays (31.369ms)
+✔ AC-CLOUD-MENU: until the week is known, and after Week 5, it names no week and opens the list of five (69.512375ms)
+✔ AC-CLOUD-MENU: every title in the menu is that week's own, and the exam line follows the saved cloud (159.658542ms)
+✔ AC-CLOUD-MENU: a link you are on keeps focus when the week arrives and the block is drawn again (27.393ms)
+✔ AC-CLOUD-MENU: an open menu ends inside the window and scrolls, also after the window changes (29.696916ms)
+✔ AC-CLOUD-MENU: Ask calls the page by the menu's name, whichever practice is open (700.473542ms)
+✔ AC-CLOUD-PRACTICE: the client's question comes first, one question at a time, with nothing to press before a pick (353.176458ms)
+✔ AC-CLOUD-PRACTICE: nothing marks or names the answer before it is checked (580.21025ms)
+✔ AC-CLOUD-PRACTICE: a wrong pick says why, marks the right one with words, and the way on is named (515.877875ms)
+✔ AC-CLOUD-PRACTICE: checking moves focus to the answer and settles it (343.299958ms)
+✔ AC-CLOUD-PRACTICE: every question holds the approved answer, its reason and its objective (868.206209ms)
+✔ AC-CLOUD-PRACTICE: Week 3's picture says plainly that 20 minutes is the whole claim (164.502125ms)
+✔ AC-CLOUD-PRACTICE: one cloud has four steps, Both has five, and the other cloud's address opens yours (387.72225ms)
+✔ AC-CLOUD-PRACTICE: switching cloud inside a practice swaps the question and every name in place (270.263833ms)
+✔ AC-CLOUD-PRACTICE: a reply is compared here and goes nowhere (175.676291ms)
+✔ AC-CLOUD-PRACTICE: a week that isn't open says so, and a trainer can preview it (307.984666ms)
+✔ AC-CLOUD-PRACTICE: This week shows the learner's own week, and claims none until the service names it (151.568917ms)
+✔ AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called now, on the page or in the menu (452.997375ms)
+✔ AC-CLOUD-KEEP: every exam objective is there with its lessons and what they leave out (232.880625ms)
+✔ AC-CLOUD-KEEP: a lesson with a cloud cert part is on the map exactly where that part says (9.513083ms)
+✔ AC-CLOUD-KEEP: only the map says a lesson teaches an objective; the questions say what they go with (249.691291ms)
+✔ AC-CLOUD-KEEP: the practice questions, review, lessons, tables, checklist and other credentials all have a tab (192.941417ms)
+✔ AC-CLOUD-KEEP: starting any one lesson turns exactly its own objectives green, in all ten weeks (1857.90525ms)
+✔ AC-CLOUD-KEEP: only a saved start or finish is green, and a cleared start goes plain while the page is open (1486.522583ms)
+✔ AC-CLOUD-KEEP: signed out, the bars are plain and one line says what to do (131.175542ms)
+✔ AC-CLOUD-KEEP: the cloud switch keeps its key and its ?cloud= rule, and the page saves nothing of its own (365.522625ms)
+✔ AC-CLOUD-FACTS: the page is what its source file builds, and every fact there names a source and a date (60.179625ms)
+✔ AC-CLOUD-FACTS: exam names, prices, lengths, weights and the pass mark are the checked ones (136.647125ms)
+✔ AC-CLOUD-FACTS: each right answer, its reason, objective, weight, sources and marked row are the checked ones (162.660375ms)
+✔ AC-CLOUD-FACTS: the cloud tables and pictures say what was checked, and what wasn't (139.211ms)
+✔ AC-CLOUD-FACTS: the practice questions keep their answers (118.2805ms)
+✔ AC-CLOUD-FACTS: exam facts show the date read, the client is Dana, and nothing passes as a real exam question (111.981834ms)
+✔ AC-CLOUD-LINKS: every address the page had opens the tab that holds it (941.242458ms)
+✔ AC-CLOUD-LINKS: a damaged address is no address: the page opens on This week with no error (269.477ms)
+✔ AC-CLOUD-LINKS: picking an exam part beside the list gives it an address and shows it (130.113209ms)
+✔ AC-CLOUD-LINKS: every link on the page lands, and without scripts everything reads in full (235.058167ms)
+ℹ tests 1429
+ℹ pass 1428
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+flows.mjs, old page against new in one browser
+ok   calls and store, learner, open  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, learner, pick Google Cloud  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"gcp","err":[]}
+ok   calls and store, learner, pick Both  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"both","err":[]}
+ok   calls and store, learner, tick a checklist line  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, learner, open an answer  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, learner, ?cloud=gcp  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, learner, a whole practice  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, learner, the Resources menu  {"calls":[3,3],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, open  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, pick Google Cloud  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"gcp","err":[]}
+ok   calls and store, trainer, pick Both  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"both","err":[]}
+ok   calls and store, trainer, tick a checklist line  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, open an answer  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, ?cloud=gcp  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, a whole practice  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, trainer, the Resources menu  {"calls":[2,2],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, open  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, pick Google Cloud  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"gcp","err":[]}
+ok   calls and store, signed out, pick Both  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"both","err":[]}
+ok   calls and store, signed out, tick a checklist line  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":[],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, open an answer  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, ?cloud=gcp  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, a whole practice  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   calls and store, signed out, the Resources menu  {"calls":[0,0],"more":[],"newWrites":[],"noLongerWritten":["set fde-d:v1"],"newKeys":[],"cloud":"aws","err":[]}
+ok   the cloud pick passes both ways, and ?cloud= wins without saving  ["gcp,gcp,gcp","gcp,gcp,gcp","both,both,both","both,both,both","aws,aws,both","aws,aws,both"]
+ok   a lesson reads the same pick
+ok   every old address lands on screen, on load and on a press  [30,[]]
+ok   one press from the menu, then Back, Forward, reload and the way out  ["practice-w3","#practice-w3-cloud","#practice-w3,true","practice-w3-cloud","practice-w3-cloud","Cloud and certifications | FDE program"]
+ok   picking an exam part keeps the page still, with its own address  [77,77,"#aws-3","aws-3"]
+ok   no page error  []
+ok   Start practice in the menu, on the page itself, 1440  ["#practice-w3",0,"practice-w3-ask",0]
+ok   Start practice in the menu, on the page itself, 390  ["#practice-w3",0,"practice-w3-ask",0]
+ok   keyboard alone: start, pick, check, next  [["practice-w3-ask","C is right.","A Next: where you’d see it on AWS","practice-w3-cloud"],"A",["C","solid"]]
+ok   the menu: Enter opens it, Tab reaches Start practice, Escape gives focus back  ["A Start practice","BUTTON Resources"]
+failed 0
+exit 0
+
+state.mjs, what the review found, replayed
+ok   1: the product-list note shows only with the answer  [509,1290]
+ok   6: each lesson turns green exactly the rows that list it  ["32 lessons",[]]
+ok   6: an unknown state is not a start  ""
+ok   6: signed out, bars plain and one line  {"green":[],"legend":[],"signin":["Sign in to see lesson progress here."],"left":[],"rows":[]}
+ok   6: signed out, the map claims nothing  {"green":[],"legend":[],"signin":[],"left":[],"rows":[]}
+ok   7: bars go plain when progress empties  [5,{"green":[],"legend":[],"signin":[],"left":[],"rows":[]}]
+ok   9: Week 5 not open yet, learner: page and menu agree  [0,"Week 5 : Which policy version applied? The wording changed after the damage. Opens with the week","A short cloud practice each week","A short cloud practice each week"]
+ok   9: Week 5 not open yet, trainer: page and menu agree  [0,"Week 5 : Which policy version applied? The wording changed after the damage. Opens with the week","A short cloud practice each week","A short cloud practice each week"]
+ok   10: #% opens This week with no error  []
+ok   10: #%E0%A4%A opens This week with no error  []
+ok   11: Ask names the page, and sends nothing   0
+ok   11: Ask names the page, and sends nothing #practice-w3  0
+failed 0
+exit 0

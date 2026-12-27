@@ -1,0 +1,245 @@
+/* cloud.css: Cloud and certifications (next/certifications.html). One view shows at a time; cloud.js picks it from the
+   address. Without scripts every view and every practice reads top to bottom. The switch, the practice questions and
+   the checklist are reading.css's. */
+html.js .cc-view:not([data-on]), html.js .cc-practice:not([data-on]) { display: none; }
+.cc-page main { padding-bottom: 64px; }
+.cc-page .card { min-width: 0; padding: 24px; border-radius: var(--r-panel); background: var(--surface-1); }
+.cc-page main :is(h2, h3, h4) { line-height: 1.25; }
+.cc-view > [id]:focus, .cc-side:focus, .rd-dom:focus, .cc-ans > div:focus, .cc-reply:focus, #cc-title:focus { outline: none; }
+.cc-view [id] { scroll-margin-top: calc(var(--header-h) + 24px); }
+/* A practice opens at the top of the page, with its title and steps, whichever step the address names. */
+html.js .cc-practice, html.js .cc-practice > .cc-side { scroll-margin-top: 9999px; }
+.cc-quiet, .cc-src { color: var(--text-muted); font-size: var(--t-small); line-height: 1.5; }
+.cc-page main :where(a:not(.btn, .icon-btn)) { color: var(--text); text-underline-offset: 3px; }
+.cc-go { background: var(--text); color: var(--bg); }
+.cc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0; }
+.cc-row > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; }
+.cc-page code { font-family: var(--font-mono); font-size: 0.92em; overflow-wrap: anywhere; }
+
+/* Title, cloud switch and tabs. A practice takes over the title, and the way back sits before it. */
+.page-head.cc-head { align-items: center; justify-content: flex-start; gap: 12px 20px; }
+.page-head.cc-head h1 { min-width: 0; }
+.cc-back { margin-left: -12px; }
+.cc-back svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body:not([data-practice]) .cc-back, body[data-practice] :is(.cc-tabs, .cc-head .rd-seg), html.js .cc-practice > h2 { display: none; }
+body[data-practice] .cc-head { gap: 4px; }
+.cc-head .rd-seg { background: var(--surface-3); }
+.cc-tabs { display: flex; gap: 28px; margin: 12px 0 16px; border-bottom: 1px solid var(--hairline); overflow-x: auto; scrollbar-width: none; }
+.cc-tabs::-webkit-scrollbar { display: none; }
+.cc-page .cc-tabs a {
+  display: inline-flex; align-items: center; flex: none; min-height: 48px; border-bottom: 3px solid transparent;
+  color: var(--text-muted); text-decoration: none; white-space: nowrap;
+}
+.cc-page .cc-tabs a[aria-current] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.cc-tabs a:focus-visible { outline-offset: -3px; }
+
+.cc-top { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
+.cc-lead { display: flex; flex-direction: column; gap: 16px; }
+.cc-lead h3 { font-size: var(--t-title); }
+.cc-lead .cc-row { margin-top: auto; }
+.cc-said { padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.cc-said p { margin: 0; line-height: 1.45; }
+.cc-said p + p { margin-top: 2px; color: var(--text-muted); font-size: var(--t-small); }
+.cc-qs, .cc-steps { counter-reset: step; list-style: none; margin: 0; padding: 0; }
+.cc-qs { display: grid; gap: 10px; }
+.cc-qs li { counter-increment: step; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
+.cc-qs li::before { content: counter(step); font-weight: 650; }
+.cc-exam { display: grid; gap: 16px; align-content: start; }
+.cc-exam h2 { font-size: var(--t-prose); }
+.cc-exam h3 { font-size: var(--t-body); }
+.cc-exam h3 + p { margin: 2px 0 0; }
+.cc-doms { list-style: none; margin: 8px 0 0; padding: 0; }
+.cc-page .cc-doms a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; min-height: 44px; padding: 5px 0; text-decoration: none; font-size: var(--t-small); }
+.cc-bar { grid-column: 1 / -1; display: flex; gap: 3px; }
+.cc-bar i { flex: 1; height: 8px; border-radius: var(--r-ctl); background: var(--surface-3); }
+.cc-bar i[data-started] { background: var(--healthy); }
+.cc-weeks { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; padding: 0; }
+.cc-weeks li { display: grid; }
+.cc-page .cc-weeks a {
+  display: flex; flex-direction: column; gap: 8px; min-height: 176px; padding: 18px; border-radius: var(--r-panel); background: var(--surface-1);
+  color: var(--text); text-decoration: none; transition: transform var(--dur-press) var(--ease-out);
+}
+.cc-weeks a[href]:active { transform: scale(0.985); }
+.cc-weeks [data-now] a { box-shadow: inset 0 0 0 2px var(--accent); }
+.cc-weeks h3 { font-size: var(--t-body); text-wrap: balance; }
+.cc-wk { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: var(--t-small); font-weight: 500; }
+[data-now] .cc-wk { color: var(--accent-ink); font-weight: 600; }
+.cc-weeks p, .cc-state { margin: 0; color: var(--text-muted); font-size: var(--t-small); line-height: 1.45; }
+.cc-state { margin-top: auto; }
+@media (hover: hover) and (pointer: fine) { .cc-weeks a[href]:hover h3, .cc-doms a:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* A practice: the picture or the table on the left, the one thing to do on the right. */
+.cc-practice { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: stretch; gap: 16px; margin-top: 16px; }
+.cc-practice > :is(h2, .cc-steps, .cc-closed) { grid-column: 1 / -1; }
+html:not(.js) .cc-practice { margin-top: 48px; }
+html.js :is(.cc-side, .cc-main):not([data-on]), .cc-practice[data-closed] > :not(.cc-closed), .cc-practice:not([data-closed]) > .cc-closed { display: none; }
+.cc-steps { display: flex; gap: 8px; }
+.cc-steps li { counter-increment: step; min-width: 0; }
+.cc-page .cc-steps a {
+  display: flex; align-items: center; gap: 8px; min-width: 44px; min-height: 48px; padding: 8px 16px; border-radius: var(--r-ctl);
+  background: var(--surface-2); color: var(--text-muted); font-weight: 600; line-height: 1.25; text-decoration: none;
+}
+.cc-n::before { content: counter(step); }
+.cc-name { min-width: 0; overflow-wrap: anywhere; }
+.cc-steps a:not([aria-current], [data-peek]) .cc-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cc-page .cc-steps a[aria-current] { background: var(--surface-1); color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline); }
+.cc-steps a[aria-current] .cc-n { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--accent-fill); color: var(--on-fill); }
+.cc-page .cc-steps a[data-checked]:not([aria-current]) { color: var(--healthy); }
+
+.cc-main, .cc-side { display: flex; flex-direction: column; gap: 16px; }
+.cc-main > p, .cc-side p { margin: 0; line-height: 1.5; }
+.cc-note { margin-top: auto; }
+.cc-side h3 { font-size: var(--t-title); text-wrap: balance; }
+.cc-side fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.cc-q { display: flex; flex: 1; flex-direction: column; gap: 16px; }
+.cc-opt {
+  position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) 20px; align-items: center; gap: 14px; min-height: 48px; padding: 10px 14px;
+  border-radius: var(--r-ctl); background: var(--surface-2); line-height: 1.4; cursor: pointer;
+}
+.cc-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.cc-opt:has(:checked) { box-shadow: inset 0 0 0 2px var(--text); }
+.cc-opt:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cc-ok { display: none; width: 20px; height: 20px; fill: none; stroke: var(--healthy); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-checked] .cc-opt { cursor: default; }
+[data-checked] .cc-opt[data-right] { box-shadow: inset 0 0 0 2px var(--healthy); }
+[data-checked] .cc-opt[data-right] .cc-ok { display: block; }
+[data-checked] .cc-opt[data-wrong] { box-shadow: inset 0 0 0 2px var(--control-line); }
+.cc-side .btn { width: 100%; }
+.cc-side .cc-reply .btn { width: auto; }
+.cc-q > .btn, .cc-side > .cc-next { margin-top: auto; }
+.cc-go:disabled { background: var(--surface-3); color: var(--text-muted); }
+.cc-good { color: var(--healthy); }
+.cc-ans > div { display: grid; gap: 12px; }
+.cc-ans > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
+html.js .cc-ans > summary, html.js form:not([data-checked]) .cc-ans, form[data-checked] > .btn, .cc-q:not([data-checked]) + .cc-next,
+html.js .cc-side:not([data-compared]) .cc-reply, [data-compared] [data-compare] { display: none; }
+.cc-why > summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 600; }
+.cc-why ul, .cc-reply ul { display: grid; gap: 8px; margin: 0; padding-left: 20px; line-height: 1.45; }
+.cc-why ul { padding: 0; list-style: none; }
+.cc-side label[for] { font-weight: 600; line-height: 1.45; }
+.cc-side textarea { width: 100%; min-height: 128px; padding: 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; line-height: 1.5; resize: vertical; }
+.cc-reply { display: grid; gap: 12px; }
+.cc-reply h4 { font-size: var(--t-body); }
+.cc-reply blockquote { margin: 0; padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); line-height: 1.5; }
+
+/* Week 3's timeline. The bracket is the whole claim; the bars under it are its steps. */
+.cc-time { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 0 24px; align-items: center; margin: 0; }
+.cc-time figcaption, .cc-total, .cc-axis { grid-column: 2; }
+.cc-time figcaption { margin-bottom: 12px; font-weight: 650; text-align: center; }
+.cc-total { height: 16px; border: 2px solid var(--text); border-bottom: 0; border-radius: var(--r-ctl) var(--r-ctl) 0 0; }
+.cc-time ol, .cc-time li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.cc-time ol { row-gap: 16px; list-style: none; margin: 20px 0 16px; padding: 0; }
+.cc-time li > :last-child { text-align: right; }
+.cc-track { position: relative; height: 24px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.cc-track i { position: absolute; top: 0; bottom: 0; left: 0; width: 4px; border-radius: var(--r-ctl); background: var(--text-muted); }
+.cc-track[data-at="second"] i { left: 6px; }
+.cc-track[data-at="long"] i { left: 12px; right: 8px; width: auto; }
+.cc-track[data-at="last"] i { left: auto; right: 0; }
+.cc-main .cc-axis { display: flex; justify-content: space-between; color: var(--text-muted); font-size: var(--t-small); }
+[data-asked] .cc-time [data-hot] i { background: var(--accent); }
+
+/* Tables. On a phone the clouds stack under each row's name. */
+.cc-main .rd-table-wrap { margin: 0; }
+.cc-table { width: 100%; border-collapse: collapse; line-height: 1.5; }
+.cc-table caption { padding-bottom: 12px; font-size: var(--t-prose); font-weight: 650; line-height: 1.25; text-align: left; }
+.cc-table :is(th, td) { padding: 13px 16px 13px 0; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+.cc-table tbody tr:last-child > * { border-bottom: 0; }
+.cc-table th { font-weight: 650; }
+.cc-pic tbody th { font-weight: 500; }
+.cc-clouds tbody th { width: 9.5rem; }
+.cc-cell { display: none; }
+html:not([data-cloud]) .cc-mine, html[data-cloud="both"] .cc-mine { display: none; }
+[data-asked] .cc-pic tbody [data-hot] { background: color-mix(in srgb, var(--healthy) 12%, transparent); font-weight: 600; }
+[data-asked] .cc-pic tbody [data-hot]:first-child { padding-left: 12px; }
+
+/* Exam map: the parts on the left, the chosen part on the right. */
+.rd-cert[data-col] + .rd-cert { margin-top: 48px; }
+.rd-cert > h3 { font-size: var(--t-prose); }
+.cc-lede { max-width: 46rem; margin: 6px 0; line-height: 1.5; }
+.rd-cert > .cc-quiet { margin: 0; }
+.cc-map { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+.cc-map nav.card { padding: 12px; }
+.cc-map nav ul { list-style: none; margin: 0; padding: 0; }
+.cc-page .cc-map nav a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px; border-radius: var(--r-ctl); line-height: 1.3; text-decoration: none; }
+.cc-map nav b { display: block; font-weight: 500; }
+.cc-map nav a[aria-current] { background: var(--surface-3); }
+.cc-map nav a[aria-current] b { font-weight: 650; }
+.cc-map nav a[aria-current] .cc-quiet { color: var(--text); }
+.cc-map > div.card { display: flex; flex-direction: column; gap: 16px; }
+.cc-map > div > p { margin: 0; }
+.cc-map > div > .cc-quiet { margin-top: auto; }
+html.js .rd-dom:not([data-on]) { display: none; }
+.rd-dom h4 { font-size: var(--t-title); }
+.rd-dom h4 + p { margin: 4px 0 0; }
+.rd-dom h4 + p .rd-dom-m { display: inline; font-size: inherit; font-weight: inherit; }
+.cc-objs-h, .rd-objs li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) 7.5rem; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+body:not([data-progress]) :is(.cc-objs-h, .rd-objs li) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+body:not([data-progress]) .cc-you { display: none; }
+.cc-objs-h { margin-top: 16px; font-weight: 650; }
+.cc-page .rd-objs { list-style: none; margin: 0; padding: 0; font-size: inherit; }
+.rd-objs li:last-child { border-bottom: 0; }
+.rd-objs li p { margin: 0; color: var(--text-muted); font-size: var(--t-small); line-height: 1.5; }
+.rd-objs li p.rd-obj-l { color: var(--text); font-size: inherit; }
+.rd-objs .is-locked { opacity: 1; }
+.rd-objs li p.cc-you[data-started] { color: var(--healthy); font-weight: 600; }
+.cc-out { gap: 10px; background: var(--surface-2); }
+.cc-out svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#step-adjacent { margin-top: 48px; }
+
+.cc-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-top: 16px; }
+#step-lessons h2, .cc-view > .rd-step h2 { font-size: var(--t-title); max-width: none; }
+.cc-lessons h3 { font-size: var(--t-prose); }
+.cc-lessons ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.cc-lessons a { display: flex; align-items: center; min-height: 44px; line-height: 1.35; }
+.cc-view > .rd-step { max-width: none; }
+.cc-view > .rd-step + .rd-step { margin-top: 48px; }
+
+@media (min-width: 1024px) { .cp-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; } }
+@media (max-width: 1023px) {
+  .cc-top, .cc-practice { grid-template-columns: minmax(0, 1fr); }
+  .cc-weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cc-page .cc-weeks a { min-height: 0; }
+  .cc-map { grid-template-columns: 260px minmax(0, 1fr); }
+}
+@media (max-width: 759px) {
+  .cc-map { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 559px) {
+  .cc-page .card { padding: 20px; }
+  .cc-weeks { grid-template-columns: minmax(0, 1fr); }
+  .cc-head .rd-seg { flex-wrap: wrap; }
+  .cc-head .rd-seg span { padding-inline: 12px; }
+  .cc-tabs { gap: 16px; }
+  .cc-steps a[data-peek] .cc-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cc-steps li:not(:has([aria-current])) { flex: none; }
+  .cc-page .cc-steps a { height: 100%; }
+  .cc-page .cc-steps a:not([aria-current]) { justify-content: center; padding-inline: 8px; }
+  .cc-page .cc-steps a[aria-current] { padding-inline: 12px; }
+  .cc-time { grid-template-columns: minmax(0, 1fr) max-content; gap: 0 12px; }
+  .cc-time figcaption, .cc-total, .cc-axis { grid-column: 1 / -1; }
+  .cc-time ol { row-gap: 12px; }
+  .cc-time li { row-gap: 6px; }
+  .cc-time .cc-track { grid-area: 2 / 1 / auto / -1; }
+  .cc-main .rd-table-wrap > .cc-table { min-width: 0; }
+  .cc-page .cc-pic { font-size: var(--t-small); }
+  .cc-pic :is(th, td) { padding-right: 8px; }
+  .cc-pic :is(th, td):last-child { padding-right: 0; }
+  .cc-clouds, .cc-clouds :is(tbody, tr, th, td) { display: block; }
+  .cc-clouds caption { display: block; }
+  .cc-clouds thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cc-clouds tr { padding: 14px 0; border-bottom: 1px solid var(--hairline); }
+  .cc-clouds tr:last-child { border-bottom: 0; }
+  .cc-page .cc-clouds :is(th, td) { width: auto; padding: 0; border: 0; }
+  .cc-clouds td { margin-top: 8px; }
+  .cc-cell { display: block; color: var(--text-muted); font-size: var(--t-small); }
+  .cc-objs-h { display: none; }
+  .rd-objs li, body:not([data-progress]) .rd-objs li { grid-template-columns: minmax(0, 1fr); }
+  .cc-out { width: 100%; }
+}
+@media (max-width: 379px) {
+  .cc-steps { gap: 6px; }
+  .cc-time { gap: 0 8px; }
+  .cc-page .cc-pic { font-size: var(--t-label); }
+}
+@media (prefers-reduced-motion: reduce) { .cc-page .cc-weeks a { transition: none; } .cc-weeks a[href]:active { transform: none; } }
+@media print { .cc-tabs, .cc-steps, .cc-go { display: none; } }

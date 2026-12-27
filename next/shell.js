@@ -78,11 +78,11 @@
     if (!(w === 1 && d === 1)) r.push({ key: "iv", label: "AI interview" });
     if (d === 1) r.push({ key: "cr", label: "Client request" });
     if (w <= 8 && d === 2) r.push({ key: "sd", label: "System design starts" });
-    if (w <= 8 && d === 3) r.push({ key: "ar", label: "Alt research" });
+    if (w <= 8 && d === 3) r.push({ key: "ar", label: "Alternatives" });
     if (w >= 2 && d === 4) r.push({ key: "fs", label: "FDE Situation" });
     if (w <= 8 && d === 5) {
       r.push({ key: "sd", label: "System design due", due: true });
-      r.push({ key: "ar", label: "Alt research due", due: true });
+      r.push({ key: "ar", label: "Alternatives due", due: true });
     }
     return r;
   }

@@ -36,9 +36,10 @@ class ClientDeliveryAnswerKey(unittest.TestCase):
 
 class AlternativeResearchAnswerKey(unittest.TestCase):
     def test_public_page_carries_no_strong_evaluation_notes(self):
-        text = (ROOT / "alt-research.html").read_text(encoding="utf-8")
-        self.assertNotRegex(text, r"\btrainer:\s*\"")
-        self.assertNotIn("wk.trainer", text)
+        for page in ("alt-research.html", "next/alternatives.html", "next/alternatives.js"):
+            text = (ROOT / page).read_text(encoding="utf-8")
+            self.assertNotRegex(text, r"\btrainer:\s*\"", page)
+            self.assertNotIn("wk.trainer", text, page)
 
 
 class PublicSiteNames(unittest.TestCase):

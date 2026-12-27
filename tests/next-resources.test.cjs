@@ -178,7 +178,7 @@ test("the interview's Save as PDF draws the report in the browser with this site
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
   const own = ["index.html", "news.html", "news-story.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
-    "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
+    "persona-communications.html", "certifications.html", "alternatives.html",
     "delivery.html"];
   const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
   for (const f of own) {
@@ -188,11 +188,12 @@ test("the curriculum page, the resource pages, News and the top bar link only to
   for (const f of ["practice.js", "sd-brief.js", "news.js", "news-story.js", "reading.js", "hub.js", "topnav.js"]) assert.doesNotMatch(read(f), old, f + " builds an old-page link");
   const nav = read("topnav.js");
   assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
-  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
-    "delivery.html", "certifications.html", "alt-research.html"]) {
+  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html",
+    "delivery.html", "certifications.html", "alternatives.html"]) {
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
+  assert.ok(!nav.includes("persona-communications.html"), "Persona communications left the menu; its page stays, listed above");
 });
 
 // next-news.test.cjs opens every story and checks its source links.
@@ -201,7 +202,7 @@ test("News has no placeholder Read link or its note", () => {
 });
 
 test("every resource page in next/ shows the signed-in badge (learner.js after shell.js)", () => {
-  for (const f of ["news.html", "news-story.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery.html"]) {
+  for (const f of ["news.html", "news-story.html", "atlas.html", "certifications.html", "alternatives.html", "delivery.html"]) {
     assert.match(read(f), /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, f);
     assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
   }
@@ -209,7 +210,7 @@ test("every resource page in next/ shows the signed-in badge (learner.js after s
 
 test("reading pages hold up on phones: every table scrolls in a frame, tabs stack, bars and pager follow the D shapes", () => {
   const css = read("reading.css");
-  for (const f of ["alt-research-example.html", "atlas.html", "certifications.html", "delivery.html"]) {
+  for (const f of ["alternatives.html", "atlas.html", "certifications.html", "delivery.html"]) {
     const html = read(f);
     const tables = html.match(/<table[\s\S]*?<\/table>/g) || [];
     for (const t of tables) {

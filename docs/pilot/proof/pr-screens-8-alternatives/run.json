@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:60340/next/alternatives.html?tech=agent-framework&needs=offline",
+  "rev": "e38656ef",
+  "path": "alt-research.html",
+  "steps": [
+    {
+      "step": "goto path=\"alt-research.html\"",
+      "url": "http://127.0.0.1:60340/next/alternatives.html",
+      "ok": true
+    },
+    {
+      "step": "expect css=#al-week",
+      "seen": "Weekly tasks",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-from-the-old-address",
+      "file": "docs/pilot/proof/pr-screens-8-alternatives/01-from-the-old-address.png",
+      "ok": true
+    },
+    {
+      "step": "click css=.al-need:has([value=offline])",
+      "ok": true
+    },
+    {
+      "step": "wait ms=600",
+      "ok": true
+    },
+    {
+      "step": "expect css=[data-top=fits]",
+      "seen": "1\nLG\nLangGraph\nUsed in this course\nMeets the need you picked\nWorks offline: Meets it.",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-one-need-picked",
+      "file": "docs/pilot/proof/pr-screens-8-alternatives/02-one-need-picked.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-8-alternatives"
+}

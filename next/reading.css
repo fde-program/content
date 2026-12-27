@@ -95,7 +95,6 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-why { margin-top: 10px; font-size: var(--t-small); color: var(--text-muted); }
 .rx-why b { color: var(--text); }
 .rx-scen > span:first-child { display: block; font-weight: 650; color: var(--text); margin-bottom: 4px; }
-.rx-pick { font-weight: 700; color: var(--accent-ink); }
 .rx-layer { margin-top: 24px; }
 /* Example tags read as one plain line, the verdict first and in its color, not a row of pills. */
 .rx-egtags { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-bottom: 6px; font-size: var(--t-label); }
@@ -323,7 +322,6 @@ body.rd-page { --maxw: 96rem; }
 .rx-pb { color: var(--text); }
 .rx-paths { display: grid; gap: 16px; margin: 16px 0; }
 .rx-mon { display: grid; gap: 8px; margin: 16px 0; }
-.rx-rubric { display: grid; gap: 12px; margin: 16px 0; max-width: 46rem; }
 
 /* The shared notes and tabs, placed inside a guide. */
 .rd-head .callout, .rd-guide .callout { margin: 16px 0; max-width: var(--measure); }
