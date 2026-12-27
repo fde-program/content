@@ -1,0 +1,683 @@
+"use strict";
+// The board layout of a lesson (next/tools/board-layout.cjs, next/lesson-board.js), on the real pages and page scripts.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const { openPage, readRepo, Document, StyleModel, parseStylesheet, hexRgb, contrast, ROOT } = require("./support/page-model.cjs");
+const VM = require("../next/viz/w3/viz-motion.js");
+const QC = require("../next/qc-export-core.js");
+
+const DAYS = [1, 2, 3, 4, 5].map((d) => `w04d${d}`);
+const OTHERS = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f) && !f.startsWith("w04"));
+const QUOTES = { "&rsquo;": "’", "&lsquo;": "‘", "&ldquo;": "“", "&rdquo;": "”" };      // the page model leaves these as written
+const words = (node) => node.textContent.replace(/&[lr][sd]quo;/g, (q) => QUOTES[q]).replace(/\s+/g, " ").trim();
+const VIZ = ["stepdiagram.js", "viz-motion.js", "viz-opt-detail.js", "w4-viz-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js", "cloudpath.js"];
+const RUN = ["data.js", "walkthrough.js", "shell.js", "pages.js", "lesson-board.js", "day-part-core.js", "lesson.js", "code-colors.js", ...VIZ];
+// What the page model leaves out of a browser, as far as a lesson asks for it.
+const SETUP = `(function () {
+  window.URLSearchParams = Object.getPrototypeOf(new URL("https://site.test/").searchParams).constructor;
+  var N = Object.getPrototypeOf(document.body), D = Object.getPrototypeOf(document);
+  N.before = function (n) { this.parentNode.insertBefore(n, this); };
+  N.after = function (n) { this.parentNode.insertBefore(n, this.nextSibling); };
+  N.prepend = function (n) { this.insertBefore(n, this.firstChild); };
+  N.removeEventListener = N.animate = N.scrollTo = function () {};
+  N.insertAdjacentHTML = function (where, html) {
+    var box = document.createElement("div"), self = this; box.innerHTML = html;
+    var at = where === "afterend" ? this.nextSibling : where === "afterbegin" ? this.firstChild : where === "beforebegin" ? this : null;
+    box.childNodes.slice().forEach(function (n) { (/^(after|before)(end|begin)$/.test(where) && where !== "afterbegin" && where !== "beforeend" ? self.parentNode : self).insertBefore(n, at); });
+  };
+  D.createRange = function () { return { selectNodeContents: function () {}, getBoundingClientRect: function () { return { width: 0 }; } }; };
+  location.search = "?tour=off"; document.cookie = "";
+  window.scrollTo = window.scrollBy = function () {};
+  window.innerHeight = 900; window.scrollY = 0; window.performance = { now: function () { return Date.now(); } };
+  window.__changes = [];
+  window.MutationObserver = class { constructor(run) { this.run = run; } observe(n) { this.at = n; window.__changes.push(this); } disconnect() { this.at = null; } };
+  window.__watch = [];
+  window.IntersectionObserver = class { constructor(run, o) { this.run = run; this.margin = (o && o.rootMargin) || "0px"; window.__watch.push(this); this.seen = []; } observe(n) { this.seen.push(n); } unobserve() {} disconnect() { this.seen = []; } };
+  var press = N.click;
+  N.click = function () {
+    var self = this;
+    if (this.type !== "radio" || this.checked) return press.call(this);
+    document.querySelectorAll('input[name="' + this.getAttribute("name") + '"]').forEach(function (x) { x.checked = x === self; });
+    this.dispatch("change");
+  };
+  document.createDocumentFragment = function () { var f = document.createElement("span"); f.isFragment = true; return f; };
+  var append = N.appendChild;
+  N.appendChild = function (n) { if (!n.isFragment) return append.call(this, n); var to = this; n.childNodes.slice().forEach(function (x) { append.call(to, x); }); return n; };
+  window.__scrolled = []; N.scrollIntoView = function () { window.__scrolled.push(this); };
+  Object.defineProperty(N, "offsetParent", { configurable: true, get: function () { return this.parentNode; } });
+  Object.defineProperty(N, "offsetHeight", { configurable: true, get: function () { return 0; } });
+  window.__on = {}; var add = window.addEventListener;
+  window.addEventListener = function (type, run) { (window.__on[type] = window.__on[type] || []).push(run); add(type, run); };
+  window.__keys = []; var set = localStorage.setItem;
+  localStorage.setItem = function (k, v) { if (window.__keys.indexOf(k) < 0) window.__keys.push(k); set(k, v); };
+})();
+`;
+const H = 900;   // the model's window height
+
+// The 3D board needs WebGL, so a stand-in draws its frame and reports runs and steps the way flow3d-core.js does.
+function flow(asked) {
+  return (target) => {
+    if (!/flow3d-core/.test(target)) {
+      const box = {};
+      new Function("module", readRepo("next/" + target.replace("./", "")).replace(/export default/, "module.exports ="))(box);
+      return { default: box.exports };
+    }
+    return { mount(host, spec, opts) {
+      asked.push(opts);
+      host.innerHTML = '<div class="f3"><div class="f3-bench"><div class="f3-stagecol"><div class="f3-stage"></div><div class="f3-rec"></div></div></div></div>';
+      const list = spec.nodes.slice(0, 4).map((n) => ({ t: "run", node: n.id, name: n.label || n.id, log: "What happens at " + n.id }));
+      const board = {
+        useVariant(id) { const s = spec.scenarios.find((x) => x.id === id); opts.onVariant({ scenario: s.id, variant: s.id, scenarioName: s.name, blurb: "", list, split: null }); opts.onStep({ k: -1, total: list.length, item: null }); },
+        goTo(k) { opts.onStep({ k, total: list.length, item: list[k] }); },
+        current: () => ({ k: -1, playing: false }), step: () => false,
+      };
+      board.useVariant(spec.scenarios[0].id);
+      return board;
+    } };
+  };
+}
+
+// The page's own styles at one width, on screen or on paper. The page model reads no :is(), so each one is written out; a rule on :has() is
+// left out, and the browser checks cover it.
+const cut = (text) => { const out = [""]; let depth = 0; for (const c of text) { if (c === "(") depth += 1; if (c === ")") depth -= 1; if (c === "," && !depth) out.push(""); else out[out.length - 1] += c; } return out; };
+function writeOut(selector) {
+  const m = /:(?:is|where)\(/.exec(selector);
+  if (!m) return [selector];
+  let end = m.index + m[0].length;
+  for (let depth = 1; depth; end += 1) depth += selector[end] === "(" ? 1 : selector[end] === ")" ? -1 : 0;
+  return cut(selector.slice(m.index + m[0].length, end - 1)).flatMap((one) => writeOut(selector.slice(0, m.index) + one.trim() + selector.slice(end)));
+}
+const tight = (selector) => { let depth = 0; return [...selector].filter((c) => { if (c === "(") depth += 1; if (c === ")") depth -= 1; return !(depth && c === " "); }).join(""); };
+const sheets = new Map();
+function styles(page, { width = 1280, colorScheme = "light", medium = "screen" } = {}) {
+  const rules = page.$$('link[rel="stylesheet"]').map((l) => l.getAttribute("href").split("?")[0]).filter((h) => !/^https?:/.test(h)).flatMap((href) => {
+    if (!sheets.has(href)) sheets.set(href, parseStylesheet(readRepo("next/" + href).replace(/\/\*[\s\S]*?\*\//g, "").replace(/([^{}]+)\{/g, (all, prelude) => (/^\s*@/.test(prelude) ? all : (cut(prelude).filter((s) => !s.includes(":has(")).flatMap(writeOut).map(tight).join(",") || "none") + "{"))));
+    return sheets.get(href);
+  });
+  const paper = (q) => /^print\b/.test(q);
+  const model = new StyleModel([rules.filter((r) => medium === "print" || !r.media.some(paper)).map((r) => ({ ...r, media: r.media.filter((q) => !paper(q)) }))], { width, colorScheme });
+  model.shows = (node) => [node, ...node.ancestors()].every((n) => !n.hidden && model.computed(n, "display") !== "none") &&
+    node.ancestors().every((n, i, up) => n.localName !== "details" || n.open || (up[i - 1] || node).localName === "summary");
+  return model;
+}
+
+async function open(day, { hash = "", saved, role = "learner", width = 1280, stored = {} } = {}) {
+  const setup = SETUP + readRepo("next/data.js"), asked = [];
+  const page = await openPage(`next/${day}.html`, {
+    imports: flow(asked),
+    run: [...RUN, `${day}-data.js`, `${day}-viz.js`], identity: role && { role, name: "Avery Example" }, hash, width, files: { "data.js": setup },
+    stored: { ...stored, ...(saved ? { "fde-d:v1": JSON.stringify(saved) } : {}) }, now: new Date(2026, 11, 23, 12).getTime(),
+    answer: (route, init) => (route === "/me/day-part" ? { ok: true, kept: true, day: JSON.parse(init.body).day } : { ok: true }),
+  });
+  await page.wait(400);
+  page.$ = (q) => page.doc.querySelector(q);
+  page.$$ = (q) => [...page.doc.querySelectorAll(q)];
+  page.on = () => page.$("#steps > .step[data-active]").id;
+  page.lesson = () => JSON.parse(page.window.localStorage.getItem("fde-d:v1")).lesson[day];
+  page.go = async (id) => { await page.goToHash("#" + id); await page.wait(400); };
+  page.chapters = page.$$("#steps > .step.core").map((s) => s.id);
+  page.asked = asked;
+  // Where a part is on the screen, told to every watcher by its own margins.
+  page.place = async (node, top, bottom) => {
+    for (const w of page.window.__watch.filter((x) => x.seen.includes(node))) {
+      const [up, , down] = (w.margin + " 0px 0px").split(" ").map((v) => (v.endsWith("%") ? (parseFloat(v) / 100) * H : parseFloat(v)));
+      w.run([{ target: node, isIntersecting: bottom > -up && top < H + down }]);
+    }
+    await page.wait(200);
+  };
+  // Tells every watcher what was drawn since, as a browser does by itself.
+  page.drew = (nodes) => page.window.__changes.filter((w) => w.at && nodes.some((n) => w.at.contains(n))).forEach((w) => w.run([{ addedNodes: nodes }]));
+  page.drew(page.$$(".ed-ln"));
+  page.onePage = async () => { page.$("#mode-switch").click(); await page.wait(200); };
+  // Reads down to a part in one-page mode: everything above it has gone past the top.
+  page.readTo = async (node) => {
+    const parts = page.$$("#steps > .step"), box = parts.find((s) => s.contains(node));
+    for (const s of parts) if (s !== box) await page.place(s, s === parts[0] ? -3000 : 3000, s === parts[0] ? -2000 : 4000);
+    await page.place(box, -100, 2000);
+    if (node !== box) await page.place(node, 100, 900);
+  };
+  return page;
+}
+const viz = (day) => { const box = {}; new Function("window", readRepo(`next/viz/${day.startsWith("w04") ? "w4" : "w3"}/${day}-viz.js`))(box); return box.W3VIZ; };
+
+test("AC-LESSON-TOP: the row says which chapter you are on, names the next one, and ticks what you reached", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), named = () => page.$$("#stepper li[data-named] .step-a").map((a) => a.getAttribute("href"));
+    assert.equal(page.on(), "start", day);
+    assert.deepEqual(named(), ["#" + page.chapters[0]], day + ": the first page points at the first chapter");
+    assert.match(words(page.$("[data-first]")), /Start: /);
+    for (const [i, id] of page.chapters.entries()) {
+      await page.go(id);
+      const now = page.$$('#stepper [aria-current="step"]');
+      assert.deepEqual(now.map((a) => a.getAttribute("href")), ["#" + id], day + ": one chapter is current");
+      assert.match(words(now[0]), /\d+ min/, day + ": with its minutes");
+      assert.deepEqual(named(), ["#" + (page.chapters[i + 1] || "board")], day + ": the next one has its name");
+    }
+    const last = page.$$("#stepper .step-a").slice(0, page.chapters.length);
+    assert.ok(last.every((a) => a.hasAttribute("data-reached")), day + ": every chapter read is marked");
+  }
+});
+
+test("AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button", async () => {
+  for (const [i, day] of DAYS.entries()) {
+    const page = await open(day), more = page.$("#row-more");
+    assert.match(words(page.$(".lede-line")), new RegExp(`^Week 4, ${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][i]}\\. About \\d+ minutes to read$`));
+    assert.equal(page.$$(".lede > *").length, 2);
+    assert.ok(more.contains(page.$("#mode-switch")) && more.contains(page.$("#keys-open")) && more.contains(page.$(".tour-btn")), "one page, shortcuts and the tour");
+    for (const fact of [`Day ${16 + i} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
+    assert.ok(more.querySelector('.lede-ask a[href^="client-lead.html"]'), "the client ask keeps its link");
+    assert.equal(page.$$(".lesson-row [data-dv-open]").length, 1, "the video opens from the row");
+  }
+});
+
+test("AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept", async () => {
+  const page = await open("w04d3");
+  await page.go(page.chapters[1]);
+  const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
+  assert.deepEqual(page.$$("#board-seg > *").map(words), ["Diagram", "Lanes", "Full flow"]);
+  assert.equal(page.$$('#wb [role="tab"]').length, 0, "no second set of tabs");
+  assert.deepEqual(pressed(), ["Diagram"]);
+  assert.equal(page.$("#panel-window").hidden, false);
+  assert.ok(page.$("#panel-board").hidden && page.$("#panel-notes").hidden, "one panel at a time");
+  await page.go("board");
+  assert.equal(page.$("#panel-board").hidden, false, "the full flow has the board");
+  await page.go("finish");
+  assert.equal(page.$("#panel-notes").hidden, false, "the last page has what's left today");
+});
+
+test("AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then", async () => {
+  const page = await open("w04d3");
+  await page.go("board");
+  assert.ok(!page.$("#flow-back") || page.$("#flow-back").hidden, "not opened from a chapter's board");
+  await page.go(page.chapters[2]);
+  page.$("#to-flow").dispatch("click", { target: page.$("#to-flow") });
+  await page.go("board");
+  assert.equal(words(page.$("#flow-back")), "Back to: " + words(page.$(`#${page.chapters[2]} .step-h`)));
+  assert.equal(page.$("#flow-back").getAttribute("href"), "#" + page.chapters[2]);
+  await page.go(page.chapters[0]);
+  await page.go("board");
+  assert.ok(page.$("#flow-back").hidden, "gone when the flow is opened from the row");
+});
+
+test("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn", async () => {
+  const page = await open("w04d3");
+  await page.go(page.chapters[1]);
+  const drawn = () => page.$$(".vo-v").filter((v) => !v.hidden).map((v) => v.getAttribute("data-view"));
+  const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
+  const is = (view, name) => { assert.deepEqual([drawn(), pressed()], [[view], [name]]); assert.equal(page.window.localStorage.getItem("fde_viz_view"), view, "the visualizer keeps the choice itself"); };
+  page.$('#board-seg [data-view="lanes"]').click(); is("lanes", "Lanes");
+  assert.equal(words(page.$("#peek-tab")), "Lanes");
+  page.$('#board-seg [data-view="trace"]').click(); is("trace", "Diagram");
+  page.press("2"); is("lanes", "Lanes");
+  page.press("1"); is("trace", "Diagram");
+  page.press("3");
+  assert.equal(page.window.location.hash.replace("#", ""), "board", "3 opens the full flow");
+  await page.go("board");
+  assert.equal(page.$("#flow-back").getAttribute("href"), "#" + page.chapters[1], "and it knows the way back");
+});
+
+test("AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of all five days", async () => {
+  // Written out from the scenes, so a changed rule shows: what the request stops at, what is lit, and what is beside a stop.
+  const said = { w04d3: [["apps", "budget", "fan", "struct", "elec", "legal", "merge"], ["apps", "budget", "odette"], ["elec"], ["budget"], ["budget", "fan"]] };
+  for (const day of DAYS) {
+    const page = await open(day), V = viz(day), all = V.nodes.map((n) => n.id);
+    for (const [i, id] of [...page.chapters, "finish"].entries()) {
+      await page.go(id);
+      const used = VM.usedBy(VM.planScene(V, i, {})).slice().sort();
+      if (said[day]) assert.deepEqual(used, said[day][i].slice().sort(), `${day} step ${i}`);
+      for (const at of ["0", "500", "1000"]) {
+        const range = page.$(".vo-track input");
+        range.value = at; range.dispatch("input");
+        const blocks = page.$$(".oa-n");
+        assert.deepEqual(blocks.map((n) => n.getAttribute("data-n")), all, "the day's whole map stays");
+        assert.deepEqual(blocks.filter((n) => !n.hasAttribute("data-out")).map((n) => n.getAttribute("data-n")).sort(), used, `${day} step ${i} at ${at}`);
+        assert.ok(blocks.every((n) => Number(n.style.opacity) === 1 && n.style.visibility !== "hidden"), "an unused block stays, as an outline");
+      }
+      assert.deepEqual(page.$$(".ob-lane").map((n) => n.getAttribute("data-l")).sort(), used, `${day} step ${i} lanes`);
+    }
+  }
+});
+
+test("AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word", async () => {
+  const page = await open("w04d3");
+  await page.go(page.chapters[1]);
+  for (const colorScheme of ["light", "dark"]) for (const node of [page.$(".oa-n[data-out] .oa-box"), page.$(".oa-n:not([data-out]) .oa-box")]) {
+    const look = styles(page, { colorScheme }), [ink, ground] = ["color", "background"].map((p) => hexRgb(look.computed(node, p)));
+    assert.ok(contrast(ink, ground) >= 4.5, `${colorScheme} ${words(node)} ${contrast(ink, ground).toFixed(2)}`);
+  }
+  for (const n of page.$$(".oa-box")) {
+    const most = Math.max(...words(n.querySelector(".oa-l")).split(/[\s-]+/).map((w) => w.length));
+    assert.match(n.getAttribute("style"), new RegExp(`--w:${most}\\b`));
+    assert.ok(styles(page).computed(n, "font-size").includes(`/ ${most} /`), words(n));
+  }
+});
+
+test("AC-LESSON-BOARD: the key names the pause only in a step that shows one, and is read outside the picture", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), key = page.$('ul[aria-label="Key"]');
+    assert.ok(!key.closest('[role="img"]'), "a picture hides what is inside it from a screen reader");
+    for (const [i, id] of [...page.chapters, "finish"].entries()) {
+      await page.go(id);
+      const range = page.$(".vo-track input");
+      let waits = false;
+      for (let k = 0; k <= 40; k += 1) { range.value = String(k * 25); range.dispatch("input"); waits = waits || page.$$(".oa-n").some((n) => n.hasAttribute("data-hold") || n.getAttribute("data-tone") === "wait"); }
+      for (const list of [key, page.$(".oa-key")]) {
+        const named = list.children.filter((li) => !li.hidden).map(words);
+        assert.deepEqual(named, ["This step", "Passed", "Risk or refused", ...(waits ? ["Waiting for a person"] : [])], `${day} step ${i}`);
+      }
+    }
+  }
+});
+
+test("AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps", async () => {
+  for (const one of [false, true]) {
+    const page = await open("w04d3", { width: 390 });
+    if (one) { await page.onePage(); await page.readTo(page.$("#board")); } else await page.go("board");
+    await page.wait(400);
+    const look = styles(page, { width: 390 }), order = (q) => Number(look.computed(page.$(q), "order"));
+    const parts = ["#board .step-h", "#flow-pick", "#board .f3-stage", "#board .play[data-on]", "#board .f3-rec", "#board .play:not([data-on])"];
+    const at = parts.map(order);
+    assert.ok(at.every((n, i) => !i || n > at[i - 1]), (one ? "one page: " : "") + at);
+    for (const wrap of ["#board .board-slot", "#board .f3", "#board .f3-bench", "#board .f3-stagecol", "#plays-wrap", "#plays"]) assert.equal(look.computed(page.$(wrap), "display"), "contents", wrap);
+    assert.equal(page.$$("#plays .play[data-on]").length, 1, "one step in words, from the start");
+  }
+});
+
+test("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back", async () => {
+  const page = await open("w04d3", { width: 390 }), moved = () => Array.from(page.window.__scrolled.splice(0), (n) => n.getAttribute("class"));
+  await page.go("board");
+  await page.wait(400);
+  page.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
+  moved();
+  page.$('[data-play="2"]').click();
+  assert.deepEqual(moved(), ["f3-stage"], "the board, not the words under it");
+  assert.equal(page.$("#plays .play[data-on]").id, "play-2");
+  const old = await open("w03d1", { width: 390 });
+  await old.go("board");
+  await old.wait(400);
+  old.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
+  old.window.__scrolled.length = 0;
+  old.$('[data-play="2"]').click();
+  assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "Week 3 keeps its own way");
+});
+
+test("AC-LESSON-BOARD: the second run is named Advanced, and its line starts with Optional", async () => {
+  for (const day of DAYS) {
+    const page = await open(day);
+    await page.go("board");
+    await page.wait(400);
+    const [first, second, ...more] = page.$$("#flow-pick button");
+    assert.equal(more.length, 0);
+    assert.equal(words(first.querySelector("b")), "Simple");
+    assert.equal(words(second.querySelector("b")), "Advanced", day);
+    assert.match(words(second.querySelector("small")), /^Optional\. [A-Z]/, day);
+    assert.deepEqual([first, second].map((b) => b.getAttribute("aria-pressed")), ["true", "false"]);
+    second.click();
+    assert.deepEqual(page.$$("#flow-pick button").map((b) => b.getAttribute("aria-pressed")), ["false", "true"], "the run you picked looks picked");
+    const spec = page.$$("#plays .play").length;
+    assert.ok(spec > 1, "with its own steps");
+  }
+});
+
+test("AC-LESSON-BOARD: \"Your turn\" stands in the project on the last page, plays its own scene, and goes back to the board after", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), diagram = page.$(".sd-host"), last = viz(day).scenes.length - 1;
+    const at = () => VM.planScene(viz(day), Number(page.$("#project").getAttribute("data-fig").split(".")[1]), {}).sceneCaption;
+    assert.equal(Number(page.$("#project").getAttribute("data-fig").split(".")[1]), last, day);
+    await page.go(page.chapters[0]);
+    await page.go("finish");
+    assert.ok(page.$("#project").contains(diagram), day + ": beside the work it is about");
+    assert.ok(styles(page).shows(page.$(".vo-body")) && styles(page, { width: 390 }).shows(page.$(".vo-body")), day + ": in view, wide and small");
+    assert.ok(styles(page).shows(page.$("#turn-board .vo-view")), "with its own Diagram and Lanes");
+    assert.equal(words(page.$(".vo-cap")), at(), day);
+    assert.equal(page.$("#panel-notes").hidden, false, "what's left today keeps its place");
+    page.press("2");
+    assert.equal(page.window.location.hash.replace("#", ""), "finish", "a number key switches it here");
+    assert.equal(page.$('.vo-v[data-view="lanes"]').hidden, false);
+    await page.go(page.chapters[0]);
+    assert.ok(page.$("#panel-window").contains(diagram), day + ": back on the board");
+    await page.go("finish");
+    await page.onePage();
+    assert.ok(page.$("#panel-window").contains(diagram), day + ": one page keeps the board beside the text");
+    await page.readTo(page.$("#project"));
+    assert.equal(page.$("#panel-window").hidden, false);
+    assert.equal(words(page.$(".vo-cap")), at(), day + ": and shows it there when the project is read");
+  }
+});
+
+test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as the row does, in both reading modes", async () => {
+  for (const day of DAYS) for (const width of [1280, 390]) {
+    const page = await open(day, { width }), look = styles(page, { width }), at = page.$(width < 1024 ? "#peek-cap" : "#board-at");
+    const name = (id) => { const i = [...page.chapters, "board", "finish"].indexOf(id); return `${i + 1}. ${id === "board" ? "Full flow" : words(page.$(`#${id} .step-h`))}`; };
+    for (const id of [...page.chapters, "board", "finish"]) {
+      await page.go(id);
+      assert.equal(words(at), name(id), `${day} ${width}`);
+      assert.ok(look.shows(at), `${day} ${width} ${id}: in view`);
+      if (width < 1024) assert.equal(words(page.$("#peek-tab")), page.chapters.includes(id) ? "Diagram" : "What’s left today", `${day} ${id}: the bar says what it opens`);
+    }
+    for (const t of page.$$("#steps > .step.try")) { await page.go(t.id); assert.equal(words(at), name(t.id.replace(/-try$/, "")), "practice belongs to its chapter"); }
+    if (width < 1024) assert.equal(look.computed(at, "white-space"), "normal", "a long name wraps, never cut");
+    await page.go("start");
+    await page.onePage();
+    for (const id of [...page.chapters, "board", "finish"]) { await page.readTo(page.$("#" + id)); assert.equal(words(at), name(id), `${day} ${width} one page`); }
+    await page.readTo(page.$("#project"));
+    assert.equal(words(at), "Now on your project");
+    assert.notEqual(look.computed(page.$(".lesson-row"), "position"), "sticky", "the row scrolls away");
+  }
+});
+
+test("AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none", () => {
+  for (const day of DAYS) {
+    const said = /~(\d+)\s*min read/.exec(readRepo(`weeks/w04/${day}.html`))[1];
+    assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes to read$`), day);
+  }
+  const build = (from, to) => spawnSync(process.execPath, ["-e", `
+    const fs = require("fs"), read = fs.readFileSync;
+    fs.readFileSync = (f, ...o) => { const s = read(f, ...o); return /weeks.w04.w04d3\\.html$/.test(String(f)) ? String(s).replace(${from}, ${JSON.stringify(to)}) : s; };
+    process.argv = [process.argv[0], "x", "w04d3"];
+    process.stdout.write(require("./next/tools/build-lessons.cjs").outputs["next/w04d3.html"].match(/<p class="lede-line">.*<.p>/)[0]);`], { cwd: ROOT, encoding: "utf8" });
+  const none = build("/~\\d+\\s*min read/g", "");
+  assert.notEqual(none.status, 0);
+  assert.match(none.stderr, /w04d3\.html: gives no minutes for the day/);
+  assert.match(build("/~\\d+\\s*min read/g", "~55 min required").stdout, /About <span class="num">55<\/span> minutes of required work/, "required work is called that, as Home does");
+});
+
+test("AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name", async () => {
+  const page = await open("w04d3");
+  await page.go("finish");
+  for (const width of [1920, 1280, 768, 390, 320]) {
+    const look = styles(page, { width });
+    for (const q of [".lesson-row", "#row-more summary", "#finish .next"]) assert.ok(look.shows(page.$(q)), `${width} ${q}`);
+    assert.ok(page.$$("#stepper .step-a").every((a) => look.shows(a)), `${width} chapters`);
+  }
+  page.doc.documentElement.classList.remove("js");
+  for (const width of [1280, 390, 320]) {
+    const look = styles(page, { width });
+    assert.ok(page.$$("#stepper .step-t").every((t) => look.shows(t) && !/inset/.test(look.computed(t, "clip-path") || "")), `${width}: names without scripts`);
+  }
+});
+
+test("AC-LESSON-KEEP: paper has the day's facts, the client ask, how the flow works, the deliverable and the notes, once each", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), tell = (type) => (page.window.__on[type] || []).forEach((run) => run());
+    await page.onePage();      // the whole day on paper
+    const folds = page.$$("#row-more, .flow-how, .finish-notes");
+    assert.ok(folds.length === 3 && folds.every((d) => !d.open), "folded on screen");
+    tell("beforeprint");
+    const paper = styles(page, { medium: "print" }), printed = (q) => page.$$(q).filter((n) => paper.shows(n)).length;
+    for (const q of [".facts", ".lede-ask", ".deliv", "#lesson-title"]) assert.equal(printed(q), 1, `${day} ${q}`);
+    assert.ok(printed(".flow-how p") > 0 && printed(".finish-notes .prose") > 0, day);
+    assert.equal(printed(".goal-list"), 1, day + ": goals");
+    for (const q of [".row-video", "#row-more summary", "#mode-switch", "#flow-pick", "#turn-board"]) assert.equal(printed(q), 0, `${day} ${q} is for pressing`);
+    tell("afterprint");
+    assert.ok(folds.every((d) => !d.open), "and folds again");
+    folds[1].open = true;
+    tell("beforeprint"); tell("afterprint");
+    assert.ok(folds[1].open, "what you opened stays open");
+  }
+});
+
+test("AC-LESSON-KEEP: the last page says only what is true, on every day, with and without scripts and in the trainer's file", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), look = styles(page), seen = () => page.$$("#finish > *").filter((n) => look.shows(n)).map(words).join(" ");
+    await page.go("finish");
+    assert.match(seen(), /Today’s checks are in the chapters, and your cloud cert check is below\./, day);
+    assert.match(words(page.$("#finish")), /Your cloud cert check, about 5 minutes/);
+    const inChapters = page.$$("#steps > .step.core fieldset.q").length + page.$$("#steps > .try fieldset.q").length;
+    assert.ok(inChapters > 0 && page.$$("#finish .cloudpath fieldset.q").length > 0, day + ": both halves hold");
+    assert.equal(page.$$("#finish .deliv").filter((n) => look.shows(n)).length, 1);
+    const row = page.$('#panel-notes .left-list a[href="#project"]');
+    assert.match(words(row), /^Today’s deliverable ?Commit it to your project repo\. This page can’t tell when you have\.$/);
+    assert.ok(!/<circle/.test(row.querySelector("svg").innerHTML), "no empty circle: nothing here can tick it");
+    const sum = () => words(page.$(".left-sum")), n = page.chapters.length, checks = page.window.QUIZ.questions.filter((q) => !q.cloud || q.cloud === "aws").length;
+    assert.equal(sum(), `Done: 0 of ${n} chapters reached, 0 of ${checks} checks answered. Checks aren’t graded.`, day);
+    for (const id of page.chapters) await page.go(id);
+    await page.go("finish");
+    assert.match(sum(), new RegExp(`^Done: ${n} of ${n} chapters reached`), "the flow and this page are not chapters");
+    const plain = new Document(readRepo(`next/${day}.html`)), off = words(plain.querySelector("#finish")).replace(words(plain.querySelector("#finish .js-only")), "");
+    assert.match(off, /your cloud cert check is below\./);
+    assert.doesNotMatch(off, /What’s left today/, "there is no such list without scripts");
+  }
+  const file = QC.weekToMarkdown(DAYS.map((d, i) => ({ day: i + 1, html: readRepo(`next/${d}.html`) })), { week: 4, data: {} }).md;
+  assert.equal((file.match(/Today’s checks are in the chapters, and your cloud cert check is below\./g) || []).length, 5);
+  assert.equal((file.match(/Your cloud cert check, about 5 minutes/g) || []).length, 5);
+  assert.doesNotMatch(file, /What’s left today/, "nor in a file");
+  for (const [i, weekday] of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].entries()) assert.ok(file.includes(`Week 4, ${weekday}. Day ${16 + i} of 50.`), weekday);
+});
+
+test("AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place", async () => {
+  const page = await open("w04d3"), more = page.$("#row-more");
+  more.open = true;
+  page.$("#mode-switch").click();
+  assert.equal(more.open, false, "reading as one page starts with the page in view");
+  more.open = true;
+  page.$("#mode-switch").dispatch("keydown", { key: "Escape" });
+  assert.equal(more.open, false);
+  assert.ok(page.doc.activeElement === more.querySelector("summary"));
+});
+
+test("AC-LESSON-BOARD: a block on the picture carries the number of its step", async () => {
+  const page = await open("w04d3");
+  await page.go("board");
+  await page.wait(400);
+  const host = page.$("#board-host"), spec = page.$$("#plays .play").length;
+  for (const id of flow([])(JSON.parse(JSON.stringify(page.window.LESSON.boards[0].spec))).default.nodes.slice(0, spec).map((n) => n.id)) host.insertAdjacentHTML("beforeend", `<span class="f3-chip" data-id="${id}"></span>`);
+  page.drew(page.$$(".f3-chip"));
+  await page.wait(100);
+  assert.deepEqual(page.$$(".f3-chip").map((c) => c.getAttribute("data-num")), Array.from({ length: spec }, (_, i) => String(i + 1)));
+});
+
+test("AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text", async () => {
+  const page = await open("w04d3"), look = styles(page);
+  const lines = page.$$(".ed-ln");
+  assert.ok(lines.some((l) => /^ {4}/.test(l.textContent)), "there is indented code to check");
+  for (const line of lines) assert.equal(line.style["--in"], line.textContent.match(/^ */)[0].length + 2 + "ch");
+  const plain = new Document(readRepo("next/w04d3.html"));
+  assert.deepEqual(page.$$("pre").map((p) => p.textContent), plain.querySelectorAll("pre").map((p) => p.textContent), "the text to copy is the file's own");
+  assert.deepEqual(["white-space", "overflow-wrap"].map((p) => look.computed(page.$(".ed-ln"), p)), ["pre-wrap", "anywhere"]);
+});
+
+test("AC-LESSON-KEEP: every question, source, step number and address of the day is on its page", () => {
+  for (const day of DAYS) {
+    const doc = new Document(readRepo(`next/${day}.html`)), src = new Document(readRepo(`weeks/w04/${day}.html`)), box = {};
+    new Function("window", readRepo(`next/${day}-data.js`))(box);
+    const quiz = box.QUIZ.questions;
+    assert.equal(doc.querySelectorAll("fieldset.q").length, quiz.length, day);
+    quiz.forEach((q, i) => {
+      const at = doc.getElementById("q" + i), said = words(at);
+      assert.ok(at, `${day} #q${i}`);
+      if (q.options) assert.equal(at.querySelectorAll("input").length, q.options.length, `${day} #q${i} options`);
+      assert.ok(said.includes(new Document(`<p>${q.stem}</p>`).root.textContent.replace(/\s+/g, " ").trim()), `${day} #q${i} stem`);
+    });
+    const links = (d, q) => new Set(d.querySelectorAll(q).map((x) => x.getAttribute("href")).filter((h) => /^https:/.test(h)));
+    const here = links(doc, "main a[href]");
+    for (const href of links(src, "main .sources a[href], main section[id*=source] a[href]")) assert.ok(here.has(href), `${day} keeps the source ${href}`);
+    const n = doc.querySelectorAll("#steps .step.core").map((s) => Number(s.getAttribute("data-core"))), chapters = n.length - 1;
+    assert.deepEqual(n, [...Array(chapters).keys(), chapters + 2], day + ": chapters, then the project after the flow and the last page");
+    assert.equal(doc.getElementById("board").getAttribute("data-core"), String(chapters));
+    assert.equal(doc.getElementById("finish").getAttribute("data-core"), String(chapters + 1));
+    assert.ok(doc.getElementById("finish").contains(doc.getElementById("project")), "the project is on the last page");
+  }
+});
+
+test("AC-LESSON-KEEP: every address opens its page, the project's own opens the last one, and Next names what comes", async () => {
+  for (const day of DAYS) {
+    const page = await open(day);
+    for (const node of page.$$("#steps .step, #steps fieldset.q, #steps details.deep-dive[id]")) {
+      await page.go(node.id);
+      const top = [node, ...node.ancestors()].filter((e) => e.classList.contains("step")).pop();
+      assert.equal(page.on(), top.id, `${day} #${node.id}`);
+    }
+    await page.go("project");
+    assert.equal(page.on(), "finish");
+    const next = page.$$("#steps .step-nav .btn-primary");
+    assert.ok(next.length && next.every((a) => /^Next: ./.test(words(a))), day);
+    await page.go("start");
+  }
+});
+
+test("AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out", async () => {
+  const page = await open("w04d3");
+  await page.go("finish");
+  const open0 = page.$$("#panel-notes > div > .left-list a, #notes-bottom > .left-list a").map((a) => a.getAttribute("href"));
+  assert.ok(open0.includes("#q0") && open0.includes("#project"));
+  await page.go("q0");
+  const pick = page.$("#q0 input");
+  pick.checked = true;
+  pick.dispatch("change");
+  await page.go("finish");
+  const left = page.$$("#notes-bottom > .left-list a").map((a) => a.getAttribute("href"));
+  assert.ok(!left.includes("#q0"), "done");
+  assert.deepEqual(page.$$(".left-done a").map((a) => a.getAttribute("href")), ["#q0"], "and still reachable");
+});
+
+test("AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten", async () => {
+  const chapters = (await open("w04d3")).chapters;
+  const mine = { reached: [0, 1], check: { 0: { done: true, right: true, sel: 0 } }, step: chapters[1], predict: { text: "The third read waits", revealed: true }, board: { s: "advanced", v: "a", p: 1 }, boardIdx: 0, extra: "kept" };
+  const page = await open("w04d3", { saved: { lesson: { w04d3: mine, w03d2: { reached: [0] } }, days: { w03d2: "done" }, other: 1 } });
+  assert.equal(page.on(), chapters[1]);
+  const all = JSON.parse(page.window.localStorage.getItem("fde-d:v1")), { pct, ...now } = page.lesson();
+  assert.deepEqual(now, mine);
+  assert.equal(typeof pct, "number");
+  assert.deepEqual([all.lesson.w03d2, all.days.w03d2, all.other], [{ reached: [0] }, "done", 1]);
+  const reached = page.$$("#stepper .step-a[data-reached]").map((a) => a.getAttribute("data-step"));
+  assert.deepEqual(reached, ["0", "1"]);
+});
+
+test("AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number", async () => {
+  const back = await open("w04d3", { saved: { lesson: { w04d3: { reached: [0], step: "project" } } } });
+  assert.equal(back.on(), "finish");
+  const page = await open("w04d3"), project = page.$("#project"), n = Number(project.getAttribute("data-core"));
+  await page.go("finish");
+  assert.ok(!page.lesson().reached.includes(n), "not before it is in view");
+  await page.place(project, 1000, 2000);
+  assert.ok(!page.lesson().reached.includes(n), "nor while it is still below the screen");
+  await page.place(project, 300, 1300);
+  assert.ok(page.lesson().reached.includes(n));
+  assert.equal(page.lesson().step, "project");
+  assert.ok(back.window.__scrolled.includes(back.$("#project")), "and it opens at the project itself");
+});
+
+test("AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page saves the last part you read to", async () => {
+  for (const day of DAYS) {
+    const page = await open(day), project = page.$("#project"), n = Number(project.getAttribute("data-core"));
+    await page.go("finish");
+    await page.place(project, -1500, -100);
+    assert.deepEqual([page.lesson().reached.includes(n), page.lesson().step], [true, "project"], day + ": gone past in one jump");
+    const one = await open(day);
+    await one.onePage();
+    await one.readTo(one.$("#finish"));
+    assert.equal(one.lesson().step, "finish");
+    await one.readTo(one.$("#project"));
+    assert.deepEqual([one.lesson().reached.includes(n), one.lesson().step], [true, "project"], day + ": one page, at the end");
+    await one.place(one.$("#project"), 2000, 3000);
+    await one.readTo(one.$("#" + one.chapters[1]));
+    assert.equal(one.lesson().step, one.chapters[1], day + ": and back up");
+  }
+});
+
+test("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts", async () => {
+  const kept = async (day, use) => { const page = await open(day); await page.go(page.chapters[0]); await use(page); await page.wait(4000); return page; };
+  const page = await kept("w04d3", async (p) => {
+    for (const q of ['#board-seg [data-view="lanes"]', '#board-seg [data-view="trace"]', "#mode-switch", "#mode-switch"]) p.$(q).click();
+    for (const k of ["2", "1", "3"]) p.press(k);
+    await p.go("board"); await p.wait(400);
+    p.$('[data-play="1"]').click(); p.$$("#flow-pick button")[1].click();
+    await p.go("finish");
+  });
+  const old = await kept("w03d1", async (p) => {
+    p.$('.vo-view input[value="lanes"]').click(); p.$("#mode-switch").click(); p.$("#mode-switch").click();
+    await p.go("board"); await p.wait(400);
+    p.$('[data-play="1"]').click(); await p.go("finish");
+  });
+  assert.deepEqual([...page.window.__keys].sort(), [...old.window.__keys].sort(),"the same storage keys as a Week 3 day");
+  const asks = (p) => [...new Set(p.requests.map((r) => new URL(r.url, "https://site.test/").pathname))].sort();
+  assert.deepEqual(asks(page), asks(old), "and the same requests");
+  const sent = page.requests.filter((r) => /day-part/.test(r.url)).map((r) => JSON.parse(r.init.body));
+  assert.ok(sent.length > 0);
+  for (const body of sent) {
+    assert.deepEqual(Object.keys(body).sort(), ["chapters", "checks", "day"]);
+    assert.equal(body.chapters.total, page.chapters.length + 1, "chapters and the project, as before");
+  }
+});
+
+test("AC-LESSON-OTHERS: only Week 4 is on this layout; every other day loads none of it and keeps its own parts", () => {
+  assert.ok(OTHERS.length >= 20);
+  for (const f of OTHERS) {
+    const s = readRepo("next/" + f);
+    assert.doesNotMatch(s, /lesson-board|board-seg|row-more|lesson-row|flow-how|deliv-now/, f);
+    for (const id of ["wb-tabs", "tab-window", "tab-board", "tab-notes", "follow", "mode-bar"]) assert.ok(s.includes(`id="${id}"`), `${f} keeps #${id}`);
+    assert.match(s, /<p class="lede-where">/, f);
+    if (fs.existsSync(path.join(ROOT, "next", f.replace(".html", "-data.js")))) assert.doesNotMatch(readRepo("next/" + f.replace(".html", "-data.js")), /"layout"/, f);
+  }
+  for (const day of DAYS) assert.match(readRepo(`next/${day}.html`), /href="lesson-board\.css"[\s\S]*<body class="lesson-board"[\s\S]*src="lesson-board\.js"/);
+});
+
+test("AC-LESSON-OTHERS: a Week 3 page runs the shared script on its own tabs, with today's names", async () => {
+  const page = await open("w03d1");
+  assert.deepEqual(page.$$('#wb-tabs [role="tab"]').map(words), ["Visualizer", "Flow", "Progress"]);
+  await page.go(page.chapters[0]);
+  assert.equal(page.$("#tab-window").getAttribute("aria-selected"), "true");
+  await page.go("finish");
+  assert.equal(page.$("#tab-notes").getAttribute("aria-selected"), "true");
+  assert.equal(words(page.$("#panel-notes h2")), "Progress");
+  await page.go("project");
+  assert.equal(page.on(), "project", "the project stays a page of its own");
+});
+
+test("AC-LESSON-OTHERS: Week 3 keeps every part in both views, its moving map, its names, and no key", async () => {
+  let moved = false;
+  for (const day of ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"]) {
+    const page = await open(day), V = viz(day);
+    assert.deepEqual(page.$$(".vo-opt").map(words), ["Live trace", "Sequence lanes"]);
+    assert.equal(page.$$(".oa-key, .key-wait").length, 0, "no key");
+    for (const id of page.chapters) {
+      await page.go(id);
+      const range = page.$(".vo-track input"), scene = Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
+      for (let k = 0; k <= 10; k += 1) { range.value = String(k * 100); range.dispatch("input"); moved = moved || /scale/.test(page.$(".oa-world").style.transform || ""); }
+      assert.deepEqual(page.$$(".ob-lane").map((n) => n.getAttribute("data-l")).sort(), VM.planScene(V, scene, {}).shown.slice().sort(), `${day} ${id} lanes`);
+      assert.equal(page.$$(".oa-n[data-out]").length, 0, "nothing outlined");
+    }
+  }
+  assert.ok(moved, "the map moves in on a step");
+});
+
+test("AC-LESSON-OTHERS: a matching question still takes a match and saves it", async () => {
+  const page = await open("w02d1"), i = page.window.QUIZ.questions.findIndex((q) => q.type === "match");
+  await page.go(page.chapters[0]);
+  const box = page.$("#q" + i);
+  box.querySelector('.dd-chip[data-r="0"]').click();
+  box.querySelector('.dd-drop[data-j="0"]').click();
+  assert.equal(box.querySelector(".dd-slot").getAttribute("data-mark"), "right");
+  assert.equal(JSON.parse(page.window.localStorage.getItem("fde-d:v1")).lesson.w02d1.check[i].sel[0], 0);
+});
+
+test("AC-LESSON-BOARD: on the 3D board a label gives way to one that matters more, and the block in focus always has its name", () => {
+  // The scene needs WebGL to load, so its label rule runs here by itself.
+  const rule = new Function(/function tidy\(cb\) \{[\s\S]*?\n  \}/.exec(readRepo("next/board/flow3d-scene.js"))[0] + " return tidy;")();
+  const label = (at, marks = [], off = false) => ({ at, off, el: { style: {}, hasAttribute: (n) => marks.includes(n) } });
+  const plain = label([0, 0, 50, 20]), clear = label([200, 0, 250, 20]), away = label([400, 0, 450, 20], [], true), numbered = label([40, 10, 90, 30], ["data-num"]), focus = label([80, 20, 130, 40], ["data-focus"], true);
+  rule([plain, clear, away, numbered, focus]);
+  assert.deepEqual([plain, clear, away, numbered, focus].map((c) => c.el.style.visibility !== "hidden"), [true, true, false, false, true]);
+});
+
+test("AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options", async () => {
+  const given = async (day) => { const page = await open(day); await page.go("board"); await page.wait(400); return [page.asked[0].tidyLabels, page.asked[0].wholeBoard]; };
+  assert.deepEqual(await given("w04d3"), [true, true]);
+  assert.deepEqual(await given("w03d1"), [false, false]);
+  const asks = fs.readdirSync(path.join(ROOT, "next")).filter((f) => f.endsWith(".js") && /wholeBoard/.test(readRepo("next/" + f)));
+  assert.deepEqual(asks, ["lesson.js"]);
+});
+
+test("Core 30 and no JavaScript: the whole day reads in order in the page itself", () => {
+  for (const day of DAYS) {
+    const doc = new Document(readRepo(`next/${day}.html`)), steps = doc.querySelectorAll("#steps > .step");
+    assert.ok(steps.length > 5 && steps.every((s) => !s.hidden && words(s).length > 40), day);
+    assert.ok(doc.querySelectorAll("#finish .goal-list li").length && doc.querySelectorAll("#finish .deliv li").length, day + ": goals and deliverable");
+    assert.equal(doc.querySelectorAll("#finish .deliv").length, 1, day + ": the deliverable is there once");
+    assert.ok(doc.querySelector(".row-video").classList === undefined || /js-only/.test(doc.querySelector(".row-video").className), "no dead video button");
+  }
+});

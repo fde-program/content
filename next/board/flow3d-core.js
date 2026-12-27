@@ -351,7 +351,7 @@ export function mount(root, spec, opts = {}) {
   };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const inst = { root, ui, reduce, model: null, scene: null, selected: null, stairs: stairMode(opts.stairs || spec.stairs),
-    focusMode: opts.focus !== false, callout: opts.callout !== false };
+    focusMode: opts.focus !== false, callout: opts.callout !== false, tidyLabels: opts.tidyLabels === true, wholeBoard: opts.wholeBoard === true };
   let scn, variant, beats = [], list = [], pos = 0, pace = "normal", lastK = -2, lastBeat = -1, raf = 0, last = 0, lastState = null;
   let run = null;                                    // { kind: "play" | "one", target, start, holdUntil }
 

@@ -19,6 +19,7 @@
                 --r-pill (buttons that act, and on/off tracks, nothing else)
      Motion     --ease-out --ease-in-out --ease-sheet; --dur-press 120ms, --dur-ui 220ms, --dur-swap 300ms
      Deck       --deck --deck-2 --deck-ink --deck-dim --deck-mark --on-deck-mark --deck-stop --deck-bad: a panel dark in both themes
+                --deck-ok --deck-done --deck-wait --deck-line --deck-mark-lip, and --block --block-ink --block-dim --block-lip for a solid block on it
    Classes
      Layout     .wrap (centered page column with gutters)  .num (tabular figures)  .vh / .sr-only (visually hidden)
      Chrome     .skip  .topbar.material > .wrap.topbar-in > .brand + .topnav + .search-btn + .theme-toggle
@@ -81,6 +82,13 @@
   --on-deck-mark: #17191d;
   --deck-stop: #c22a2a;             /* red as a fill, under --deck-ink */
   --deck-bad: #ff7676;              /* red as text */
+  --deck-ok: #63cf78;               /* green as text */
+  --deck-done: #246b32;             /* green and amber as fills, under --deck-ink */
+  --deck-wait: #a35200;
+  --deck-line: #7f8691;             /* a line between two blocks */
+  --deck-mark-lip: #ad3e05;         /* the lower edge of a block in --deck-mark */
+  --block: #ffffff;                 /* a solid block on the deck, its text and its lower edge (lesson board) */
+  --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #a9afb8;
 
   /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
      desk's viewer uses the same list (.fp8 .cc-* in trainer-desk.css). One change for reading: the second bracket green is
@@ -168,6 +176,8 @@
     --on-accent: #17191d;
     --deck: #292c32; --deck-2: #17191d; --deck-ink: #f1f3f5; --deck-dim: #a9afb8; --deck-mark: #f2782f; --on-deck-mark: #17191d;
     --deck-stop: #c22a2a; --deck-bad: #ff7676;
+    --deck-ok: #63cf78; --deck-done: #246b32; --deck-wait: #a35200; --deck-line: #7f8691; --deck-mark-lip: #ad3e05;
+    --block: #f1f3f5; --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #7f8691;
     --f3-board: #1c1f23;
     --f3-block: #2b2f35;
     --f3-trace: #6b7380;
@@ -204,6 +214,8 @@
   --on-accent: #17191d;
   --deck: #292c32; --deck-2: #17191d; --deck-ink: #f1f3f5; --deck-dim: #a9afb8; --deck-mark: #f2782f; --on-deck-mark: #17191d;
   --deck-stop: #c22a2a; --deck-bad: #ff7676;
+  --deck-ok: #63cf78; --deck-done: #246b32; --deck-wait: #a35200; --deck-line: #7f8691; --deck-mark-lip: #ad3e05;
+  --block: #f1f3f5; --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #7f8691;
   --f3-board: #1c1f23;
   --f3-block: #2b2f35;
   --f3-trace: #6b7380;

@@ -1,0 +1,351 @@
+/* The board layout of a lesson (tools/board-layout.cjs), loaded after lesson.css and only by the weeks that use it.
+   One row of chapters across the page, the text on the left, and one dark board beside it that shows the step being read.
+   Tokens come from shell.css; the board reads the same names, so this file gives it the deck's values below. */
+.lesson-board { --maxw: 77.5rem; --tile: 52px; }
+
+/* ---------- the frame ---------- */
+.lesson-board .lesson { --wb-w: 31rem; --wb-gap: 40px; --row-gap: 68px; transition: none; }
+.lesson-board .read { container-type: normal; padding-top: 0; }
+.lesson-board .steps { container-type: inline-size; }
+@media (min-width: 1024px) {
+  .lesson-board .lesson { grid-template-columns: minmax(0, 1fr) var(--wb-w); gap: 0 var(--wb-gap); }
+  /* the text and the board start on one line, under a row that spans both */
+  @supports (grid-template-columns: subgrid) {
+    html.js .lesson-board .lesson { grid-template-rows: auto auto auto auto 1fr; }
+    html.js .lesson-board .read { grid-column: 1 / -1; grid-row: 1 / -1; display: grid; grid-template: subgrid / subgrid; }
+    html.js .lesson-board .read > * { grid-column: 1 / -1; }
+    html.js .lesson-board #draft-note { grid-row: 1; }
+    html.js .lesson-board .lede { grid-row: 2; }
+    html.js .lesson-board .lesson-row { grid-row: 3; }
+    html.js .lesson-board .read > .cohort-note { grid-row: 4; }
+    html.js .lesson-board .steps { grid-row: 5; grid-column: 1; }
+    html.js .lesson-board .wb { grid-row: 5; grid-column: 2; }
+  }
+  .lesson-board .wb { margin-top: 0; top: calc(var(--bar-h) + 16px); max-height: calc(100dvh - var(--bar-h) - 32px); border-radius: var(--r-panel); }
+  .lesson-board .lesson[data-mode="step"][data-at-start] { grid-template-columns: minmax(0, 1fr); }
+  .lesson-board .lesson[data-mode="step"][data-at-start] .wb { display: none; }
+  .lesson-board .lesson[data-mode="step"][data-at-start] .steps { grid-column: 1 / -1; }
+  .lesson-board .lesson[data-mode="step"][data-zone="board"] { --wb-gap: 28px; --row-gap: 40px; grid-template-columns: 340px minmax(0, 1fr); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .lesson-board .lesson { --wb-w: 26rem; --wb-gap: 32px; } }
+/* the Ask button keeps a strip of its own at the right edge, so it never sits on the board */
+@media (min-width: 1024px) and (max-width: 1399px) { .lesson-board .lesson { padding-right: 84px; } }
+
+/* ---------- the top: title, week and reading time, then the chapters ---------- */
+.lesson-board .lede { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin: 20px 0 12px; }
+.lesson-board .lede h1, .lesson-board .lesson[data-mode="step"]:not([data-at-start]) .lede h1 { max-width: none; font-family: var(--font-body); font-size: var(--t-body); font-weight: 650; line-height: 1.5; letter-spacing: normal; }
+.lede-line { margin: 0; font-size: var(--t-small); color: var(--text-muted); }
+.lede-line a { display: inline-block; padding-block: 10px; margin-block: -10px; color: inherit; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .lede-line a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; } }
+.lesson-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: var(--row-gap); }
+.lesson:is([data-at-start], [data-mode="scroll"]) .lesson-row:has(+ .cohort-note:not([hidden])) { margin-bottom: 16px; }
+.lesson-board .cohort-note { margin-bottom: 40px; }
+.lesson-board .lesson[data-mode="step"]:not([data-at-start]) .cohort-note, .lesson-board .lesson:not(:has(.cohort-note:not([hidden]))) .row-note { display: none; }
+.lesson-board .stepper { position: static; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lesson-board .stepper ol { gap: 8px; padding: 0; overflow: visible; }
+.lesson-board .stepper li { flex: 0 0 var(--tile); }
+.lesson-board .step-a { display: flex; align-items: center; justify-content: center; gap: 0 12px; box-sizing: border-box; min-height: 60px; height: 100%; padding: 8px;
+  border-radius: var(--r-panel); background: var(--surface-2); color: var(--text-muted); font-size: var(--t-small); text-align: left; transition: transform var(--dur-press) var(--ease-out); }
+.lesson-board .step-a:active, .row-btn:active { transform: scale(0.97); }
+.lesson-board .step-a:focus-visible, .row-btn:focus-visible, .row-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lesson-board .step-dot, .lesson-board .step-a[data-reached] .step-dot { flex: none; width: 28px; height: 28px; border: 0; background: none; color: inherit; font-size: var(--t-small); font-weight: 600; }
+.lesson-board .step-dot svg { width: 18px; height: 18px; color: var(--healthy); }
+html:not(.js) .lesson-board .stepper ol { flex-wrap: wrap; }
+html:not(.js) .lesson-board .stepper li { flex: 0 1 auto; }
+html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.step-go { display: none; }
+/* the chapter you are on: name and minutes; the one after it: its name */
+.lesson-board .step-a[aria-current="step"], .lesson-board .lesson[data-at-start] .step-a[data-first] { background: var(--surface-1); color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline); }
+.lesson-board .step-a[aria-current="step"] .step-dot, .lesson-board .lesson[data-at-start] .step-a[data-first] .step-dot { background: var(--accent-fill); color: var(--on-accent); }
+.lesson-board .step-a[aria-current="step"] .step-dot svg { color: inherit; }
+.lesson-board .lesson[data-at-start] .step-go { display: inline; }
+@media (min-width: 768px) {
+  .lesson-board .stepper li:is([data-named], :has(.step-a[aria-current="step"])) { flex: 0 1 auto; min-width: 150px; max-width: 280px; }
+  .lesson-board .stepper li:is([data-named], :has(.step-a[aria-current="step"])) .step-a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-content: start; padding: 8px 16px 8px 12px; }
+  .lesson-board .stepper li:is([data-named], :has(.step-a[aria-current="step"])) .step-t { position: static; width: auto; height: auto; clip-path: none; white-space: normal; grid-column: 2; font-size: var(--t-small); line-height: 1.3; font-weight: 600;
+    display: block; overflow: visible; }
+  .lesson-board .stepper li[data-named] .step-dot { grid-row: 1; }
+  .lesson-board .step-a[aria-current="step"] .step-m { position: static; width: auto; height: auto; clip-path: none; grid-column: 2; font-size: var(--t-small); line-height: 1.3; color: var(--text-muted); }
+}
+/* narrower, only the chapter you are on has room for its name */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lesson-board { --tile: 44px; }
+  .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] { flex: 0 0 var(--tile); min-width: 0; }
+  .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] .step-a { display: flex; justify-content: center; padding: 8px; }
+  .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] .step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (hover: hover) and (pointer: fine) { .lesson-board .step-a:hover, .row-btn:hover { background: var(--surface-3); } .lesson-board .step-a[aria-current="step"]:hover { background: var(--surface-1); } }
+
+.row-tools { flex: none; display: flex; gap: 8px; }
+.row-btn { display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-width: var(--tile); min-height: 60px; padding: 0 16px; border: 0; border-radius: var(--r-panel);
+  background: var(--surface-2); color: var(--text); font-size: var(--t-small); font-weight: 600; white-space: nowrap; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.row-btn svg { flex: none; width: 22px; height: 22px; }
+.row-video svg { color: var(--accent); }
+@media (min-width: 768px) { .lesson[data-at-start][data-mode="step"] .row-video { display: none; } }   /* the first page shows the video itself */
+.row-more { position: relative; display: flex; }
+.row-more > summary { list-style: none; padding: 0; }
+.row-more > summary::-webkit-details-marker { display: none; }
+.row-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); box-sizing: border-box; width: min(300px, calc(100vw - 32px)); padding: 8px; border-radius: var(--r-panel); background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); }
+.row-pop > :is(button, .row-item), .row-pop .tour-btn { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; height: auto; min-height: 44px; padding: 8px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text); font-size: var(--t-small); font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .row-pop > :is(button, .row-item):hover { background: var(--surface-2); } }
+@media (pointer: coarse) { .row-pop > .keys-btn { display: none; } }
+.row-pop .facts { display: grid; gap: 4px; margin: 8px 0 0; padding: 12px 8px 0; border-top: 1px solid var(--hairline); }
+.row-pop .lede-ask, .lesson-board .lesson[data-mode="step"]:not([data-at-start]) .row-pop .lede-ask { display: block; margin: 0; padding: 12px 8px 8px; }
+.row-pop .lede-ask a { display: inline; }
+
+/* ---------- the text ---------- */
+/* a chapter opens with the row above it in view, not with its own first line at the top */
+.lesson-board .lesson[data-mode="step"] .steps > .step { scroll-margin-top: 100vh; }
+.lesson-board .step-h, .lesson-board .launch .step-h { font-size: var(--t-page); line-height: 1.15; text-wrap: balance; }
+.lesson-board .step-h:focus-visible { outline: 0; }
+.lesson-board .start-text { display: contents; }
+.lesson-board .summary { max-width: 34em; font-size: var(--t-title); line-height: 1.4; color: var(--text); }
+.lesson-board .start-text .mindset { margin: 0; padding: 0; background: none; }
+.lesson-board .start-text .mindset-k { font-size: var(--t-body); color: var(--text); }
+@container (min-width: 52rem) {
+  .lesson-board .start-grid { grid-template-columns: minmax(0, 1fr) 460px; grid-template-rows: auto 1fr; gap: 20px 48px; }
+  .lesson-board .start-grid .intro { grid-column: 2; grid-row: 1 / span 2; }
+  .lesson-board .start-text > * { grid-column: 1; }
+  .lesson-board .launch > :is(.prose, .step-sub) { max-width: 46rem; }
+}
+.lesson-board .nav-row .btn { height: auto; }
+.lesson-board .nav-row .btn span { overflow: visible; white-space: normal; text-align: left; }
+
+/* Code wraps under its own first letter, past the line number, so nothing scrolls sideways. The breaks are drawn, not
+   written: copying gives the file's own lines. --in is the line's indentation (lesson-board.js). */
+.lesson-board pre.ed { overflow-x: visible; }
+.lesson-board pre.ed code { min-width: 0; }
+.lesson-board .prose pre:not(.ed) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lesson-board .ed-ln { --num: 3.6em; position: relative; padding: 0 12px 0 calc(var(--num) + var(--in, 2ch)); text-indent: calc(-1 * var(--in, 2ch)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lesson-board .ed-ln::before { position: absolute; left: 0; top: 0; width: var(--num); text-indent: 0; }
+@media (max-width: 599px) { .lesson-board .ed-ln { --num: 2.8em; } }
+
+/* ---------- the board: dark in both themes, white blocks, orange for the step you are on ---------- */
+.lesson-board :is(.wb[data-tab="window"], .turn-board) {
+  --text: var(--deck-ink); --text-muted: var(--deck-dim); --surface-1: var(--deck); --surface-2: var(--deck-2); --surface-3: var(--deck-2);
+  --hairline: var(--deck-line); --control-line: var(--deck-line); --accent: var(--deck-mark); --accent-ink: var(--deck-mark); --accent-wash: var(--deck-2);
+  --healthy: var(--deck-ok); --fault: var(--deck-bad); --degraded: var(--deck-mark); --on-accent: var(--on-deck-mark);
+  background: var(--deck); color: var(--deck-ink); box-shadow: none;
+}
+.board-at { margin: 0; padding: 16px 20px 12px; font-size: var(--t-small); font-weight: 650; line-height: 1.4; }   /* the chapter's name: the row scrolls away, the board stays */
+.board-at:empty { display: none; }
+.lesson-board .wb-head { border: 0; padding: 0 20px; }
+.lesson-board .wb:not([data-tab="window"]) .wb-head { display: none; }
+.board-seg { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: var(--r-ctl); background: var(--deck-2); }
+.board-seg > * { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--deck-dim); font-size: var(--t-small); font-weight: 600; text-decoration: none; cursor: pointer; }
+.board-seg svg { width: 16px; height: 16px; flex: none; }
+.board-seg [aria-pressed="true"] { background: var(--block); color: var(--block-ink); }
+@media (hover: hover) and (pointer: fine) { .board-seg > :not([aria-pressed="true"]):hover { color: var(--deck-ink); } }
+.lesson-board :is(.wb[data-tab="window"], .turn-board) :focus-visible { outline-color: var(--deck-mark); }
+.lesson-board #panel-window { padding: 20px; overflow-x: hidden; }
+.lesson-board :is(.cw-follow, .cw-sub, .vo-view) { display: none; }
+.lesson-board .vo-head { margin: 0; }
+.lesson-board :is(.vo-title, .vo-now) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.lesson-board .vo { max-width: none; }
+
+/* Diagram */
+.lesson-board .oa { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.lesson-board .oa-stage { aspect-ratio: auto; height: 300px; background: none; overflow: visible; border-radius: 0; }
+.lesson-board .oa-e { stroke: var(--deck-line); stroke-width: 3; }
+.lesson-board .oa-e-hot { stroke: var(--deck-mark); stroke-width: 6; }
+.lesson-board .oa-n { width: 21.5%; container-type: inline-size; height: 62px; }
+.lesson-board .oa-box { --face: var(--block); --lip: var(--block-lip); min-height: 62px; box-sizing: border-box; align-content: center; padding: 6px 3px 10px; border-radius: var(--r-panel);
+  background: var(--face); box-shadow: inset 0 -5px 0 var(--lip); color: var(--block-ink); --fit: calc((100cqi - 8px) / var(--w, 10) / 0.59); font-size: min(0.8125em, var(--fit)); font-weight: 600;   /* the longest word always fits */
+  line-height: 1.25; overflow-wrap: normal; }
+.lesson-board .oa-box::before { content: none; }
+.lesson-board .oa-n[data-lit] .oa-box { color: var(--block-ink); }
+.lesson-board .oa-n:is([data-now], [data-hold]) .oa-box { --face: var(--deck-mark); --lip: var(--deck-mark-lip); color: var(--on-deck-mark); }
+.lesson-board .oa-n[data-out] .oa-box { background: var(--deck); box-shadow: inset 0 0 0 1px var(--deck-line); color: var(--deck-dim); }   /* not in this step */
+.lesson-board .oa-st { color: inherit; font-size: 0.8125em; line-height: 1.2; }
+.lesson-board .oa-n[data-hold] .oa-st { color: inherit; }
+.lesson-board :is(.oa-rip, .oa-hr, .oa-layer) { display: none; }
+/* what happened at a block, as a small badge on its corner: a tick, a mark for a refusal, a pause for a wait */
+.lesson-board .oa-box::after { inset: -12px -8px auto auto; width: 24px; height: 24px; border-radius: 50%; box-shadow: none !important; background: var(--mark, var(--deck-done)) var(--glyph) center / 14px no-repeat; opacity: 0 !important; transition: none; }
+.lesson-board .oa-n:is([data-tone="ok"], [data-tone="bad"], [data-tone="wait"], [data-hold]) .oa-box::after { opacity: 1 !important; }
+.lesson-board .oa-n[data-tone="ok"], .key-ok { --mark: var(--deck-done); --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.500 7.500 3 3 6-7'/%3E%3C/svg%3E"); }
+.lesson-board .oa-n[data-tone="bad"], .key-bad { --mark: var(--deck-stop); --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M7 2.500V8M7 11.400v.1'/%3E%3C/svg%3E"); }
+.lesson-board .oa-n:is([data-tone="wait"], [data-hold]), .key-wait { --mark: var(--deck-wait); --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 3.500v7M9 3.500v7'/%3E%3C/svg%3E"); }
+.oa-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--deck-ink); }
+.oa-key li:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+.lesson-board .vo-body:has([data-view="trace"][hidden]) + .sr-only { display: none; }   /* Lanes has no badges to name */
+.oa-key li::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--mark, var(--deck-mark)) var(--glyph, none) center / 12px no-repeat; }
+/* the step in words, on a light card */
+.lesson-board .oa-log { min-height: var(--oa-h, 0); height: auto; overflow: visible; }   /* as tall as the tallest step, so the player stays put */
+.lesson-board .oa-list { gap: 12px; }
+.lesson-board .oa-i { padding: 14px 16px; border-radius: var(--r-panel); background: var(--block); }
+.lesson-board .oa-i::before { content: none; }
+.lesson-board .oa-i:is([data-cur], [data-holding]) { visibility: visible; }
+.lesson-board .oa-i .oa-k, .lesson-board .oa-i[data-tone] .oa-k { font-size: var(--t-body); color: var(--block-ink); }
+.lesson-board .oa-i :is(.oa-note, .oa-code, .oa-gl b) { color: var(--block-ink); }
+.lesson-board .oa-i .oa-gl { color: var(--block-dim); }
+
+/* Lanes */
+.lesson-board .ob-scroll { border-radius: 0; }
+.lesson-board .ob-stage { min-width: 0; padding: 0; }
+.lesson-board .ob-head { height: 62px; }
+.lesson-board .ob-lane { max-width: calc(100% / var(--n, 4)); padding: 6px 4px; overflow-wrap: normal; }
+.lesson-board .ob-stage[data-upright] .ob-head { height: 112px; }
+.lesson-board .ob-stage[data-upright] .ob-lane { display: flex; align-items: center; justify-content: flex-start; width: auto !important; max-width: none; max-height: 104px; padding: 4px 2px; writing-mode: vertical-rl; text-align: left; transform: translateX(-50%) rotate(180deg); }
+.lesson-board .ob-lane[data-lit] { color: var(--deck-ink); }
+.lesson-board .ob-lane[data-now] { background: var(--deck-mark); color: var(--on-deck-mark); }
+.lesson-board .ob-lab { max-width: 60%; }
+.lesson-board .ob-c { display: none; }   /* the line under the lanes has it in full */
+
+/* the player */
+.lesson-board .vo-bar { gap: 8px; margin-top: 14px; }
+.lesson-board .vo-ib { border-radius: 50%; background: var(--deck-2); }
+.lesson-board .vo-play { background: var(--block); color: var(--block-ink); }
+.lesson-board .vo-track { min-width: 48px; }
+.lesson-board .vo-fill, .lesson-board .vo-knob { background: var(--deck-mark); }
+.lesson-board .vo-count { min-width: 0; font-size: var(--t-small); }
+.lesson-board .vo-cap { min-height: 0; }
+
+/* ---------- the full flow: the steps on the left, the 3D beside them ---------- */
+.lesson-board .plays-name, .lesson-board .plays-how { display: none; }
+.lesson-board .plays-head { margin-bottom: 12px; }
+.lesson-board .f3-pick { display: none; }   /* .flow-pick has the same runs */
+.lesson-board :is(.f3-ib, .f3-play, .f3-stepbtn, .f3-dtab, .f3-dtoggle, .f3-link) { min-width: 44px; min-height: 44px; }
+.flow-back { margin-bottom: 12px; max-width: 100%; height: auto; }
+.flow-back svg { transform: scaleX(-1); }
+.flow-back[hidden] { display: none; }
+.flow-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+.flow-pick button { display: grid; align-content: start; gap: 4px; min-height: 72px; padding: 12px; border: 0; border-radius: var(--r-panel); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.flow-pick b { font-size: var(--t-body); font-weight: 650; line-height: 1.3; }
+.flow-pick small { font-size: var(--t-label); line-height: 1.35; color: var(--text-muted); }
+.flow-pick [aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.flow-pick [aria-pressed="true"] small { color: inherit; }
+.flow-pick button:focus-visible, .flow-all:focus-visible, .flow-how summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.flow-all { display: none; }
+.flow-how { margin-top: 16px; }
+.flow-how summary { box-sizing: border-box; min-height: 44px; padding-block: 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }
+.lesson-board .plays { gap: 0; }
+.lesson-board .play-head { grid-template-columns: 28px minmax(0, 1fr); align-items: center; min-height: 44px; padding: 8px 12px; border-radius: var(--r-panel); }
+.lesson-board .play-n { width: 28px; height: 28px; border: 0; background: var(--surface-2); font-size: var(--t-label); }
+.lesson-board .play[data-past] .play-n { background: var(--deck); color: var(--deck-ink); }
+.lesson-board .play:not([data-on]) :is(.play-log, .play-t em) { display: none; }
+.lesson-board .play[data-on] { --text: var(--deck-ink); --text-muted: var(--deck-dim); --hairline: var(--deck-line); --accent: var(--deck-mark); --accent-ink: var(--deck-ink); --surface-1: var(--deck-2); --surface-2: var(--deck-2);
+  margin: 4px 0; border-radius: var(--r-panel); background: var(--deck); color: var(--deck-ink); box-shadow: none; }
+.lesson-board .play[data-on] .play-head { align-items: start; padding: 16px 16px 12px; }
+.lesson-board .play[data-on] .play-n { background: var(--deck-mark); color: var(--on-deck-mark); }
+.lesson-board .play[data-on] .play-t { font-size: var(--t-title); line-height: 1.25; }
+.lesson-board .play[data-on] .play-t em { display: block; margin-top: 4px; font-size: var(--t-small); font-weight: 600; color: var(--deck-mark); }
+.lesson-board .play[data-on] .play-log { margin-top: 8px; font-size: var(--t-body); line-height: 1.45; }
+.lesson-board .play-more { padding: 0 16px 12px 56px; }
+.lesson-board .play-about summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* blocks carry the number of their step; the one in play and the ones outside this run carry their name */
+.lesson-board .f3-chip[data-num]:not([data-focus]) { opacity: 1; min-width: 26px; justify-content: center; padding: 4px 8px; }
+.lesson-board .f3-chip[data-num]:not([data-focus]) :is(.f3-nm, .f3-st), .lesson-board .f3-chip[data-num]:not([data-focus])::before { display: none; }
+.lesson-board .f3-chip[data-num]:not([data-focus])::after { content: attr(data-num); font-size: var(--t-small); font-weight: 650; }
+.lesson-board .f3-chip:not([data-num]):not([data-focus]) { opacity: 1; color: var(--text-muted); }
+@media (min-width: 1024px) { .lesson-board .wb[data-tab="board"] { height: min(600px, calc(100dvh - var(--bar-h) - 32px)); } }
+
+/* ---------- the last page ---------- */
+.turn-board { margin-top: 16px; padding: 20px; border-radius: var(--r-panel); }   /* "Your turn", drawn above the work it is about */
+.turn-board:empty { display: none; }
+.lesson-board .turn-board .vo-view { display: flex; margin-bottom: 20px; }
+.lesson-board .turn-board .vo-head { display: block; }
+.turn-board .vo-view-l { display: none; }
+.turn-board .vo-seg { flex: 1; max-width: 20rem; }
+.turn-board .vo-opt input:checked + span { background: var(--block); color: var(--block-ink); box-shadow: none; }
+.lesson-board #finish > .step-h { margin-bottom: 0; }
+.lesson-board #finish > #project { display: block; margin: 24px 0 0; scroll-margin-top: calc(var(--bar-h) + 24px); }
+.lesson-board #project .step-h { font-size: var(--t-prose); line-height: 1.35; font-weight: 650; }
+.lesson-board #project .prose { margin-top: 12px; }
+.lesson-board #finish > p { margin: 8px 0 0; }
+.deliv-now .deliv { margin: 8px 0 0; }
+.finish-notes { margin: 24px 0; padding: 0 16px; border-radius: var(--r-panel); background: var(--surface-2); }
+.finish-notes > summary { padding-block: 14px; font-weight: 600; cursor: pointer; }
+.finish-notes[open] { padding-bottom: 16px; }
+.finish-notes .sub-h:first-of-type { margin-top: 8px; }
+.left-list { display: grid; gap: 4px; margin: 12px 0 0; padding: 0; list-style: none; }
+.left-list a { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; padding: 8px; margin-inline: -8px; border-radius: var(--r-ctl); color: var(--text-muted); font-size: var(--t-small); line-height: 1.45; text-decoration: none; }
+.left-list b { display: block; color: var(--text); }
+.left-list svg { width: 18px; height: 18px; margin-top: 2px; }
+.left-list small { display: block; font-size: var(--t-label); }
+@media (hover: hover) and (pointer: fine) { .left-list a:hover b { text-decoration: underline; text-underline-offset: 3px; } }
+.left-done summary { box-sizing: border-box; min-height: 44px; padding-block: 12px; font-size: var(--t-small); font-weight: 600; cursor: pointer; }
+.left-sum { margin: 12px 0; font-size: var(--t-small); color: var(--text-muted); }
+.lesson-board .notes-finish { margin: 0; }
+.lesson-board #panel-notes { padding: 20px; }
+
+.lesson-board .cloud-switch .chip { min-height: 44px; }
+
+/* ---------- one page: every step under the last, the board beside them ---------- */
+.lesson-board .lesson[data-mode="scroll"] .step + .step { margin-top: 72px; }
+
+/* ---------- the Ask button and the video: nothing floats on the text ---------- */
+.lesson-board .dv-fab { display: none; }
+@media (max-width: 1599px) { .lesson-board .ask-fab { width: 48px; padding: 0; justify-content: center; font-size: 0; } }
+@media (max-width: 1023px) {
+  /* the bar at the bottom has room for a chapter's whole name, on two lines */
+  .lesson-board { --ask-safe-bottom: 72px; }
+  .lesson-board .wb { --peek: calc(72px + env(safe-area-inset-bottom, 0px)); border-radius: var(--r-panel) var(--r-panel) 0 0; }
+  .lesson-board .wb-peek { min-height: 72px; padding-right: 76px; }
+  .lesson-board .peek-cap { line-height: 1.2; white-space: normal; }
+  body.lesson-board[data-ask-context] .ask-fab { right: 12px; width: 48px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); box-shadow: none; }
+  .lesson-board .lesson:has(.wb[data-tab="window"]) ~ .ask-fab { background: var(--deck-2); color: var(--deck-ink); }
+  .lesson-board[data-sheet-open] .ask-fab { display: none; }
+  .lesson-board[data-sheet-open] .wb-peek { padding-right: var(--gutter-r); }
+  .lesson-board .wb-head { padding: 4px var(--gutter-r) 0 var(--gutter); }
+  .lesson-board .wb[data-tab="window"] .wb-peek { color: var(--deck-ink); }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 1023px) {
+  .lesson-board .lesson { --row-gap: 28px; grid-template-columns: minmax(0, 1fr); }
+  .lesson-board .lede { margin-top: 12px; }
+  .board-at { display: none; }   /* the bar at the bottom names the chapter */
+  .turn-board { padding: 16px; }
+  /* the flow reads in order: the picture, the step in words, its player, then the other steps. The wrappers between them
+     draw nothing here, so all four are items of one column. */
+  .lesson-board #board:is([data-active], [data-mode="scroll"] *) { display: flex; flex-direction: column; }
+  .lesson-board #board :is(.board-slot, .board-host, .f3, .f3-bench, .f3-stagecol, .plays-wrap, .plays) { display: contents; }
+  .lesson-board #board > * { order: 5; }
+  .lesson-board #board > :is(.step-h, .flow-back) { order: 0; align-self: flex-start; }
+  .lesson-board #board :is(.board-pick, .flow-pick, .plays-head) { order: 1; }
+  .lesson-board #board :is(.f3-stage, .board-slot .board-wait) { order: 2; }
+  .lesson-board #board :is(.play[data-on], .plays-wrap .board-wait) { order: 3; }
+  .lesson-board #board .f3-rec { order: 4; border: 0; padding: 8px 0; }
+  .lesson-board #board .play:not([data-on]) { order: 5; }
+  .lesson-board #board .f3-stage { flex: none; height: clamp(240px, 38dvh, 420px); margin-inline: calc(-1 * var(--gutter)) calc(-1 * var(--gutter-r)); }
+  .lesson-board .play:not([data-on]) { display: none; }
+  .lesson-board .plays-wrap[data-all] .play { display: block; }
+  .flow-all { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); font-size: var(--t-small); font-weight: 600; cursor: pointer; }
+}
+@media (max-width: 767px) {
+  .lesson-row { flex-wrap: wrap; }
+  .lesson-board .stepper { flex: 1 0 100%; }
+  .lesson-board .stepper ol { gap: 4px; }
+  .lesson-board .stepper li { flex: 1 1 0; }
+  .lesson-board .step-a { min-height: 48px; padding: 4px 0; border-radius: var(--r-ctl); }
+  .row-tools { flex: 1 0 100%; }
+  .row-btn { min-height: 44px; }
+  .row-video { flex: 1; }
+  .lesson-board #panel-window { padding: 12px 16px 24px; }
+  .lesson-board .oa-stage { height: 270px; margin-inline: -4px; }
+  .lesson-board .oa-n { width: 23.5%; }
+  .lesson-board .nav-row .btn-primary { margin-left: 0; }
+}
+@media (max-width: 359px) {
+  .lesson-board .stepper ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+  .lesson-board #panel-window { padding-inline: 10px; }
+  .lesson-board .peek-act { font-size: 0; }   /* the arrow stays, so the chapter's name has the room */
+  .board-seg > * { padding: 0 4px; gap: 2px; }
+  .lesson-board .oa-n .oa-st { display: none; }
+  .lesson-board .vo-bar { gap: 6px; }
+  .lesson-board .vo-track { min-width: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-board .step-a, .row-btn { transition: none; }
+  .lesson-board .step-a:active, .row-btn:active { transform: none; }
+}
+/* Paper keeps what the page says and drops what you press. lesson-board.js opens the folded parts; without scripts the
+   last rule does. */
+@media print {
+  .row-video, .row-more > summary, .row-pop > :not(.facts, .lede-ask), .flow-pick, .flow-all, .flow-back, .turn-board { display: none !important; }
+  .row-more, .row-tools { display: block; }
+  .row-pop { position: static; width: auto; padding: 0; box-shadow: none; }
+  .row-pop .facts { margin: 0; padding: 0; border: 0; }
+  .lesson-board :is(.row-more, .flow-how, .finish-notes)::details-content { display: block; height: auto; content-visibility: visible; }
+}
