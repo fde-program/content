@@ -404,6 +404,28 @@ test("AC-MAKEUP-EDGE: several days get one choice, or the reason they can't", as
   assert.ok(!page.shown('[data-mk="shift"]'));
 });
 
+test("AC-MAKEUP-EDGE: Thanksgiving and the Friday after are one choice, and either way saves and opens again", async () => {
+  const off = ["2027-11-25", "2027-11-26"], fall = { start: "2027-10-04" };
+  const page = await config({ cohort: fall, today: "2027-11-01" });
+  await page.off(...off);
+  assert.equal(page.say(".dk-cf-mu-say"), "Two lessons on Mon, Nov 22 and Tue, Nov 23. The rest of Week 8 keeps its days.");
+  assert.deepEqual(page.table().slice(0, 4), [
+    ["Dates", "Crunch", "Shift"],
+    ["Tickets due", "Mon, Nov 22", "Tue, Nov 23"],
+    ["Pull request due", "Wed, Nov 24", "Tue, Nov 30"],
+    ["Week 8 demo", "Mon, Nov 29", "Wed, Dec 1"],
+  ]);
+  await page.choose("shift");
+  assert.match(page.say(".dk-cf-mu-say"), /Week 10 gives up 2 days, with 2 spare days left\.$/);
+  assert.equal(page.say("#dk-s-line"), "The last class day stays Fri, Dec 10.");
+  await page.save();
+  assert.deepEqual([page.sent()[0].holidays, page.sent()[0].shiftedDays], [off, off]);
+  const again = await config({ cohort: { ...fall, holidays: off, shiftedDays: off }, today: "2027-11-01" });
+  await again.press(off[0]);
+  await again.press(off[1], { ctrlKey: true });
+  assert.deepEqual(again.picked(), ["Shift"]);
+});
+
 test("AC-MAKEUP-EDGE: a Week 10 date that holds a Week 9 lesson after a shift is a normal day off", async () => {
   const page = await config({ cohort: { holidays: [FEB15], shiftedDays: [FEB15] } });
   await page.off("2027-03-08");

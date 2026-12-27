@@ -53,6 +53,19 @@ test("AC-MAKEUP-RULE: two days off with different choices, and a crunched week t
   assert.deepEqual(later.weeks[8].two, ["2027-02-23"]);
 });
 
+test("AC-MAKEUP-RULE: Thanksgiving, a Thursday and Friday off in a row, crunched, shifted and one of each", () => {
+  const off = ["2027-11-25", "2027-11-26"], week8 = (shifted) => make(off, shifted, "2027-10-04");
+  const crunch = week8([]), shift = week8(off), each = week8(["2027-11-26"]);
+  assert.deepEqual(dates(crunch, 8), { tickets: "2027-11-22", pr: "2027-11-24", demo: "2027-11-29" });
+  assert.deepEqual(crunch.weeks[8].two, ["2027-11-22", "2027-11-23"]);
+  assert.deepEqual(crunch.weeks[8].days.flatMap((d) => crunch.on[d]), [36, 37, 38, 39, 40], "all five lessons fit before the holiday");
+  assert.deepEqual(dates(shift, 8), { tickets: "2027-11-23", pr: "2027-11-30", demo: "2027-12-01" });
+  assert.deepEqual(shift.weeks[8].two, []);
+  assert.deepEqual(dates(each, 8), { tickets: "2027-11-22", pr: "2027-11-29", demo: "2027-11-30" });
+  assert.deepEqual([crunch, shift, each].map((p) => [p.spare, p.last, p.final]), [4, 2, 3].map((n) => [n, "2027-12-10", "2027-12-10"]));
+  for (const p of [crunch, shift]) assert.deepEqual(off.map((d) => p.closes[d]), ["2027-11-18", "2027-11-18"]);
+});
+
 test("AC-MAKEUP-RULE: three days off in a week don't fit two lessons a day, and one shift makes room", () => {
   const off = ["2027-02-15", "2027-02-16", "2027-02-17"], tight = make(off.slice(0, 2)), full = make(off);
   assert.deepEqual([tight.weeks[7].two.length, tight.weeks[7].left], [2, 0]);
