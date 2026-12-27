@@ -1,4 +1,4 @@
-/* AI news: the front page (nw-), one story (ns-), and the pictures both draw (np-, and nr- for the two-way one). */
+/* AI news: the front page (nw-), one story (ns-), and the pictures both draw (np-, and nr- for the ones that play). */
 body[data-page="news"], body[data-page="news-story"] { --maxw: 120rem; }
 .brand-mark { color: var(--on-zoom); }
 .nw, .ns { padding-block: 24px 0; }
@@ -47,7 +47,13 @@ html:not(.js) .nw-js { display: none; }
 .nr-stop { fill: var(--deck-stop); }
 .nr-x { fill: none; stroke: var(--deck-ink); stroke-width: 4; stroke-linecap: round; }
 .nr-bad { fill: var(--deck-bad); }
-.nr-dot { fill: var(--deck-ink); }
+.nr-dot, .nr-thing { fill: var(--deck-ink); }
+.nr-thing-ink, .nr-plate { fill: var(--deck); }
+.nr-way { fill: none; stroke: var(--deck-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.nr-post { fill: var(--deck-dim); }
+.nr-gap { fill: none; stroke: var(--deck-ink); stroke-width: 3; stroke-dasharray: 8 7; }
+.nr [data-grow] { transform-box: fill-box; transform-origin: 0 0; }
+.nr [data-grow$="-"] { transform-origin: 100% 100%; }
 .nr.is-tall { display: none; }
 
 /* ---------- front page ---------- */
@@ -160,10 +166,16 @@ html:not(.js) .nw-js { display: none; }
 .ns-pic .np { max-width: 760px; }
 .ns-pic .np-plain { max-width: 560px; }
 .ns-pic .nr { max-width: 1080px; }
-.ns-say { max-width: var(--measure); line-height: 1.4; }
-.ns-say:empty { display: none; }
+.ns-words { display: grid; }
+.ns-words p { grid-area: 1 / 1; max-width: var(--measure); line-height: 1.4; }
+/* Every step's sentence, unseen, so the buttons stay put while the words change. */
+.ns-keeps-height { visibility: hidden; }
+.ns-when { max-width: var(--measure); color: var(--deck-dim); font-size: var(--t-small); line-height: 1.4; }
+.ns :is(h1, .ns-line, .ns-words p, .ns-when, .ns-dates button, .ns-next, .ns-newer), .nw :is(.nw-lead, .nw-card) { overflow-wrap: anywhere; }
+.ns-words:has(.ns-say:empty) { display: none; }
 .ns-dates { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 8px; }
 .ns-dates button { display: grid; align-content: start; gap: 2px; min-height: 64px; padding: 10px 14px; border: 0; border-radius: var(--r-ctl); background: var(--deck-2); color: var(--deck-ink); text-align: left; cursor: pointer; transition: transform var(--dur-press) var(--ease-out); }
+.ns-dates.is-words button { align-content: center; min-height: 52px; }
 .ns-dates button:active { transform: scale(0.98); }
 .ns-dates b { font-size: var(--t-body); line-height: 1.2; }
 .ns-dates span { color: var(--deck-dim); font-size: var(--t-small); line-height: 1.35; }
@@ -190,6 +202,7 @@ html:not(.js) .nw-js { display: none; }
 .ns-foot { align-items: start; }
 .ns-full { padding: 0 20px; border-radius: var(--r-panel); background: var(--surface-1); }
 .ns-full summary { display: flex; align-items: center; min-height: 56px; font-weight: 650; cursor: pointer; }
+.ns-full > p + p { padding-top: 8px; }
 .ns-full > :is(p, ul) { max-width: var(--measure); line-height: 1.55; }
 .ns-full h3 { margin-top: 20px; font-size: var(--t-body); }
 .ns-full li { padding-block: 4px; }
@@ -210,8 +223,10 @@ html:not(.js) .nw-js { display: none; }
   .ns-pic:has(.np-own) { padding-top: 44px; }
   .nr.is-wide { display: none; }
   .nr.is-tall { display: block; max-width: 340px; }
-  .ns-dates { gap: 6px; }
+  .ns-dates { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr)); gap: 6px; }
   .ns-dates button { padding: 8px 10px; }
+  .ns-dates.is-words { grid-template-columns: minmax(0, 1fr); }
+  .ns-dates.is-words button { min-height: 44px; }
 }
 
 /* Ask's drafted replies (news-ask.js) */

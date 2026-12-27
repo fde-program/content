@@ -1,0 +1,39 @@
+Clean copy of the tree committed as be633a54
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 49.523s
+OK (skipped=1)
+194 run, 0 failed, 1 skipped, 0 not on the known list
+
+node --test tests/*.test.cjs
+✔ AC-NEWS-FRONT the front page shows the lead, six dates that open their stories, and up to six cards (124.588833ms)
+✔ AC-NEWS-STORY every stored story opens with its facts: sources, dates, lessons, flags and updates (810.963125ms)
+✔ AC-STORY-LINES the 15 stories of 2026-W49 have lines the page can play, and nothing else in them changed (0.870833ms)
+✔ AC-STORY-LINES every story with lines passes the page's own rules, so a wrong shape fails here first (8.908458ms)
+✔ AC-STORY-LINES each wrong shape a writer could send is caught by the check above, and the page falls back whole (196.828583ms)
+✔ AC-STORY-LINES bars whose lengths contradict their shown numbers are caught (7.4085ms)
+✔ AC-STORY-PLAY every stored picture plays through its steps once, a sentence each, then rests (328.140709ms)
+✔ AC-STORY-PLAY each kind plays from words alone, and each press shows that step (88.879375ms)
+✔ AC-STORY-PLAY the round button stops it where it is, and then plays it again (9.94825ms)
+✔ AC-STORY-PLAY a press on Stop counts even when the step changes under the finger (11.342083ms)
+✔ AC-STORY-PLAY a step pressed while it plays is read out: the line listens before its words change (10.405583ms)
+✔ AC-STORY-PLAY a story opened in a hidden tab starts to play when it is first seen (9.1385ms)
+✔ AC-STORY-PLAY a step picked in a hidden tab's story is kept when the page is seen (33.873166ms)
+✔ AC-STORY-PLAY turning on reduced motion while it plays goes to the finished picture (30.99425ms)
+✔ AC-STORY-PLAY a thing that stays put is drawn where it starts, and nothing is shown arriving (1.126625ms)
+✔ AC-STORY-PLAY a story with a date ahead says how many days are left, whatever picture it has (66.481375ms)
+✔ AC-STORY-PLAY a story with nothing to step through shows a plain number and its sentence, with nothing to press (6.204208ms)
+✔ AC-STORY-PLAY with reduced motion it rests on the finished picture at once, and every step still shows (9.465083ms)
+✔ AC-STORY-KEYS arrow keys move through the steps, wrap round, carry the focus and never move the picture (16.029208ms)
+✔ AC-STORY-FALLBACK steps that are missing, malformed or don't fit the picture leave it standing still (151.391416ms)
+ℹ tests 1312
+ℹ pass 1311
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+
+Requests and saved browser data, old page against new: 60 lines each, 0 differ
