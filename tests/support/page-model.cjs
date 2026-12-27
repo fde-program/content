@@ -590,13 +590,13 @@ class Clock {
   }
 }
 
-// The page's own entries only: back() at the first one stays put. moved() is told after back() and forward().
+// The page's own entries only: back() at the first one stays put. moved(state) is told after back() and forward().
 function pageHistory(url, location, moved) {
   const entries = [{ state: null, hash: location.hash, search: location.search }];
   let at = 0;
-  const entry = (state, next) => { const to = new URL(next, new URL(url.pathname + location.search, url)); return { state, hash: to.hash, search: to.search }; };
+  const entry = (state, next) => { if (next == null) return { state, hash: location.hash, search: location.search }; const to = new URL(next, new URL(url.pathname + location.search, url)); return { state, hash: to.hash, search: to.search }; };
   const show = () => { location.hash = entries[at].hash; location.search = entries[at].search; };
-  const go = (step) => { if (!entries[at + step]) return; at += step; show(); moved(); };
+  const go = (step) => { if (!entries[at + step]) return; at += step; show(); moved(entries[at].state); };
   return {
     get state() { return entries[at].state; },
     get length() { return entries.length; },
@@ -628,7 +628,7 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     document: doc, location, console, URL, URLSearchParams, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
     sessionStorage: storage({}),
-    history: pageHistory(url, location, () => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate" }))),
+    history: pageHistory(url, location, (state) => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate", state }))),
     FDE_RUN_URL: SERVICE,
     addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
     dispatchEvent(event) { (listeners.get(event.type) || []).forEach((listener) => listener(event)); },

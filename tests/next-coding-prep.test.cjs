@@ -14,7 +14,7 @@ const SETUP = `(function () {
   proto.requestSubmit = function () { this.dispatch("submit"); };
   window.innerWidth = window.innerWidth || 1280; window.scrollTo = function () {};
   // A browser's history: entries with their own state, a step back or forward that lands a moment later, then popstate and hashchange.
-  var listen = window.addEventListener, heard = { popstate: [], hashchange: [] }, entries = [{ state: null, hash: window.location.hash }], now = 0, hist = window.history;
+  var listen = window.addEventListener, heard = { popstate: [], hashchange: [] }, entries = [{ state: null, hash: window.location.hash }], now = 0, hist = window.history = {};
   window.addEventListener = function (type, fn) { if (heard[type]) heard[type].push(fn); listen(type, fn); };
   function hashOf(url) { return url === undefined ? window.location.hash : url; }
   function land() { hist.state = entries[now].state; }
