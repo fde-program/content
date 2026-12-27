@@ -1,0 +1,252 @@
+Clean copy of the tree committed as e38656ef
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 90.912s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-ALT-RANK: every mix of the seven needs, for all eight technologies, follows the rule (64684.866333ms)
+✔ AC-ALT-RANK: nothing picked shows the course's own choice first, and Clear goes back to that (413.976417ms)
+✔ AC-ALT-RANK: what the verdict says when a tool fits, comes closest or ties (1514.527458ms)
+✔ AC-ALT-RANK: a row says how far it moved on screen, up or down, and says nothing when it stayed (576.621667ms)
+✔ AC-ALT-RANK: a press moves the rows on screen, and the keyboard places them at once (378.921542ms)
+✔ AC-ALT-RANK: an open tool stays open and keeps the focus when the order changes, and opening another closes it (328.849792ms)
+✔ AC-ALT-RANK: on a short screen or a tall one the verdict stays in view, until a tool is opened (314.334125ms)
+✔ AC-ALT-RANK: every width shows the marks, and a phone shows the reason on the top row too (1359.109792ms)
+✔ AC-ALT-WHY: every tool gives a reason for every need, with its mark in words (466.92575ms)
+✔ AC-ALT-WHY: the marks on a row say their need and word, and the picked needs' reasons come first (390.239375ms)
+✔ AC-ALT-FACTS: every fact shows its link and the date it was read, or says it isn't checked (109.5595ms)
+✔ AC-ALT-FACTS: every score, corrected fact and date is the one that was checked (442.109292ms)
+✔ AC-ALT-FACTS: a line read on another day shows its own link and date (366.002334ms)
+✔ AC-ALT-FACTS: a claim nobody settled says it isn't checked, in the note as in the score (520.891708ms)
+✔ AC-ALT-FACTS: what the old page had wrong is put right (479.4815ms)
+✔ AC-ALT-LINKS: the picks live in the address, so it can be shared and reloaded (1271.35625ms)
+✔ AC-ALT-LINKS: picking adds nothing to the history, and Back never brings old picks back (593.18425ms)
+✔ AC-ALT-LINKS: a reload that puts old ticks back is redrawn from the address (429.9265ms)
+✔ AC-ALT-LINKS: a link to a tool ends with the focus on it, even when the browser drops it on load (486.910375ms)
+✔ AC-ALT-LINKS: which script runs first doesn't change what opens (436.794042ms)
+✔ AC-ALT-LINKS: it opens on the learner's own week, unless they or the address chose first (4474.5535ms)
+✔ AC-ALT-LINKS: old addresses lead to the same part, and closing or Back stays on the page (10437.171875ms)
+✔ AC-ALT-LINKS: a tool has its own address, and every weekly choice leads to a tool that exists (652.143375ms)
+✔ AC-ALT-LINKS: one name everywhere, and search still finds the old one (228.534541ms)
+✔ AC-ALT-KEEP: nine weeks of tasks, choices and sources are all still here (332.502875ms)
+✔ AC-ALT-KEEP: "This one is mine" keeps what learners already marked, and nothing else is saved or sent (226.024209ms)
+✔ AC-ALT-KEEP: without scripts, every tool, reason and source is on the page and none is hidden (1.445042ms)
+ℹ tests 1393
+ℹ pass 1392
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+Requests, old page
+1440 load
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 week2
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 mine
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 example
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  GET /me/class-link | GET /leads/unread
+390 load
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+
+Requests, new page
+1440 load
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 week2
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 mine
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 example
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 picks
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 tech
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+1440 row
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 load
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 week2
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 mine
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 example
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 picks
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 tech
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+390 row
+  start GET /leads/unread | GET /me/class-link | GET /me/progress
+  then  
+
+
+Saved data, old page
+1440 load
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept","rd:tab:alt-research:alts1":"ar1-0","rd:tab:alt-research:alts2":"ar2-0","rd:tab:alt-research:alts3":"ar3-0","rd:tab:alt-research:alts4":"ar4-0","rd:tab:alt-research:alts5":"ar5-0","rd:tab:alt-research:alts6":"ar6-0","rd:tab:alt-research:alts7":"ar7-0","rd:tab:alt-research:alts8":"ar8-0","rd:tab:alt-research:alts9":"ar9-0","rd:research:seen":{"step-how":1},"rd:research:step":"step-how"}
+1440 week2
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept","rd:tab:alt-research:alts1":"ar1-0","rd:tab:alt-research:alts2":"ar2-0","rd:tab:alt-research:alts3":"ar3-0","rd:tab:alt-research:alts4":"ar4-0","rd:tab:alt-research:alts5":"ar5-0","rd:tab:alt-research:alts6":"ar6-0","rd:tab:alt-research:alts7":"ar7-0","rd:tab:alt-research:alts8":"ar8-0","rd:tab:alt-research:alts9":"ar9-0","rd:research:seen":{"step-how":1,"step-w2":1},"rd:research:step":"step-w2"}
+1440 mine
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":"1"},"other":"kept","rd:tab:alt-research:alts1":"ar1-0","rd:tab:alt-research:alts2":"ar2-1","rd:tab:alt-research:alts3":"ar3-0","rd:tab:alt-research:alts4":"ar4-0","rd:tab:alt-research:alts5":"ar5-0","rd:tab:alt-research:alts6":"ar6-0","rd:tab:alt-research:alts7":"ar7-0","rd:tab:alt-research:alts8":"ar8-0","rd:tab:alt-research:alts9":"ar9-0","rd:research:seen":{"step-how":1,"step-w2":1},"rd:research:step":"step-w2"}
+1440 example
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept","rd:tab:alt-research:alts1":"ar1-0","rd:tab:alt-research:alts2":"ar2-0","rd:tab:alt-research:alts3":"ar3-0","rd:tab:alt-research:alts4":"ar4-0","rd:tab:alt-research:alts5":"ar5-0","rd:tab:alt-research:alts6":"ar6-0","rd:tab:alt-research:alts7":"ar7-0","rd:tab:alt-research:alts8":"ar8-0","rd:tab:alt-research:alts9":"ar9-0","rd:research:seen":{"step-how":1},"rd:research:step":"step-how","rd:example:seen":{"step-1":1},"rd:example:step":"step-1"}
+390 load
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept","rd:tab:alt-research:alts1":"ar1-0","rd:tab:alt-research:alts2":"ar2-0","rd:tab:alt-research:alts3":"ar3-0","rd:tab:alt-research:alts4":"ar4-0","rd:tab:alt-research:alts5":"ar5-0","rd:tab:alt-research:alts6":"ar6-0","rd:tab:alt-research:alts7":"ar7-0","rd:tab:alt-research:alts8":"ar8-0","rd:tab:alt-research:alts9":"ar9-0","rd:research:seen":{"step-how":1},"rd:research:step":"step-how"}
+
+Saved data, new page
+1440 load
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+1440 week2
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+1440 mine
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":"1"},"other":"kept"}
+1440 example
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+1440 picks
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+1440 tech
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+1440 row
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 load
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 week2
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 mine
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":"1"},"other":"kept"}
+390 example
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 picks
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 tech
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+390 row
+  fde-d:rd:mine {"2":3}  (untouched)
+  fde-d:rd:seen ["how"]  (untouched)
+  fde-d:theme light  (untouched)
+  fde-d:v1 {"rd:mine":{"2":3},"other":"kept"}  (untouched)
+
+look.mjs, short screens, large text, focus and Back
+ok   short 320x640
+ok   short 375x667
+ok   short 390x560
+ok   short 844x390
+ok   short 390x844
+ok   short 768x600
+ok   short 1100x500
+ok   short 1440x600
+ok   short 1440x700
+ok   short 1100x720
+ok   short 1100x800
+ok   short 1100x860
+ok   short 1100x900
+ok   short 1024x768
+ok   short 1001x860
+ok   short 1600x820
+ok   short 390x700
+ok   short 820x1180
+ok   text200 390
+ok   text200 1440
+ok   focus direct #p-chroma  p-chroma
+ok   text200 320
+ok   focus direct reload #p-chroma  p-chroma
+ok   short 1440x900
+ok   focus direct ?tech=vector-store&needs=offline#p-chroma  p-chroma
+ok   focus direct reload ?tech=vector-store&needs=offline#p-chroma  p-chroma
+ok   back panel  aws_run.offline ?tech=vector-store&needs=aws_run.offline#w2
+ok   open stuck 390x844  y 347 to 68
+ok   back page  aws_run.offline ?tech=vector-store&needs=aws_run.offline
+ok   weeks #step-w5  graph-database w5 true
+ok   back reload  aws_run.offline ?tech=vector-store&needs=aws_run.offline 4
+ok   weeks ?w=5  graph-database w5 true
+ok   open stuck 390x560  y 44 to 412
+ok   motion  keyboard 0, press 2
+     unchecked: LangSmith comes closest. We found nothing here that fully meets: Google Cloud runs it. || 1 LangSmith [Partly meets: Google Cloud runs it] near | 2 MLflow [Not checked yet: Google Cloud runs it]  | 3 Langfuse [Misses: Google Cloud runs it]  | 3 Arize Phoenix [Misses: Google Cloud runs it] 
+ok   open stuck 1440x600  y 46 to 432
+     near: pgvector fits best. / A tool can meet these needs in different set-ups. Check that one set-up does them all. || 1 pgvector [Meets each need, taken one at a time] fits | 2 Qdrant [Partly meets: AWS runs it and 1 more]  | 3 OpenSearch [Not checked yet: Google Cloud runs it]  | 4 Pinecone [Misses: works offline]  | 5 Chroma [Misses: AWS runs it and 1 more] 
+     tie: pgvector, Chroma, Qdrant and OpenSearch tie for the best fit. Ask about this one next: AWS runs it. || 1 pgvector [Meets the need you picked] fits | 1 Chroma [Meets the need you picked] fits | 1 Qdrant [Meets the need you picked] fits | 1 OpenSearch [Meets the need you picked] fits | 5 Pinecone [Not checked yet: open source only] 
+     setup: pgvector and OpenSearch tie for the best fit. Nothing else here splits them. / A tool can meet these needs in different set-ups. Check that one set-up does them all. || 1 pgvector [Meets each need, taken one at a time] fits | 1 OpenSearch [Meets each need, taken one at a time] fits | 3 Qdrant [Partly meets: AWS runs it]  | 4 Chroma [Misses: AWS runs it]  | 5 Pinecone [Misses: works offline] 
+     setup2: Langfuse fits best. / A tool can meet these needs in different set-ups. Check that one set-up does them all. || 1 Langfuse [Meets each need, taken one at a time] fits | 2 LangSmith [Partly meets: works offline]  | 2 Arize Phoenix [Partly meets: no servers to look after]  | 4 MLflow [Not checked yet: works offline] 
+     all: LangGraph and Google Agent Development Kit (ADK) tie for the best fit. Nothing else here splits them. / A tool can meet these needs in different set-ups. Check that one set-up does them all. || 1 LangGraph [Meets each need, taken one at a time] fits | 1 Google Agent Development Kit (ADK) [Meets each need, taken one at a time] fits | 3 Microsoft Agent Framework [Partly meets: AWS runs it and 1 more]  | 4 OpenAI Agents SDK [Partly meets: data stays in their account and 3 more]  | 5 Claude Agent SDK [Misses: open source only and 1 more] 
+exit 0
+
+build-alternatives.cjs --check
+exit 0
