@@ -147,12 +147,46 @@ test("AC-CODE-START: the solid button and Next always point at the next essentia
   }
 });
 
-test("AC-CODE-START: a tick says done, and never that a problem was solved", async () => {
+test("AC-CODE-TICK: Open only opens, and the tick is the one way to mark or unmark a problem", async () => {
+  const row = (page, slug) => page.$(`[data-slug="${slug}"]`), press = async (page, slug) => { const e = row(page, slug).querySelector("[data-lc]").click(); await page.wait(100); return e; };
+  const shown = (page) => page.$$("[data-c], [data-tier-n], .cd-pick-c, #cd-live").map(words).join("|") + "|" + page.solid() + "|" + page.next() + "|" + page.$$(".cd-prob input").map((b) => +b.checked).join("");
+  const outlined = (page) => page.$$("[data-opened]").filter((r) => !r.hasAttribute("data-done")).map((r) => r.getAttribute("data-slug")).join();
+  for (const stored of [undefined, marks("two-sum")]) {
+    const page = await open({ stored }), before = shown(page), key = page.window.localStorage.getItem(PRE + "coding");
+    for (const slug of ["contains-duplicate", "two-sum", "ransom-note", "two-sum"]) {
+      assert.equal((await press(page, slug)).defaultPrevented, false, "the link still opens");
+      assert.equal(shown(page), before, "no mark, count, spoken line or next step changes");
+    }
+    assert.equal(page.window.localStorage.getItem(PRE + "coding"), key);
+    assert.equal(page.window.saves.filter((k) => k.startsWith(PRE)).join(), "");
+  }
   const page = await open();
-  for (const box of page.$$(".cd-prob input")) assert.match(box.getAttribute("aria-label"), /^Mark .* done$/);
-  for (const link of page.$$(".cd-prob [data-lc]")) assert.match(words(link), /^Open .* on LeetCode in a new tab and mark it done$/);
+  await press(page, "contains-duplicate");
+  await press(page, "two-sum");
+  assert.equal(outlined(page), "two-sum", "the tick of the last problem opened stands out");
+  assert.match(page.solid(), /^Open Two Sum/, "and the solid button waits on it");
+  await page.tick("two-sum");
+  assert.deepEqual(page.saved("coding"), { "two-sum": 1 });
+  assert.equal(outlined(page), "");
+  assert.match(page.solid(), /^Open Contains Duplicate/, "the tick moves the solid button on");
+  await press(page, "two-sum");
+  assert.deepEqual(page.saved("coding"), { "two-sum": 1 }, "opening it again leaves the tick");
+  await page.tick("two-sum", false);
+  assert.deepEqual(page.saved("coding"), {});
+  assert.match(page.solid(), /^Open Two Sum/);
+});
+
+test("AC-CODE-TICK: the tick says Solved and names its problem, and nothing says that Open ticks", async () => {
+  const page = await open();
+  for (const row of page.$$(".cd-prob")) {
+    const name = row.getAttribute("data-n");
+    assert.equal(row.querySelector("input").getAttribute("aria-label"), name + ", solved");
+    assert.equal(words(row.querySelector(".cd-check")), "Solved");
+    assert.equal(words(row.querySelector("[data-lc]")), `Open ${name} on LeetCode in a new tab`);
+  }
+  assert.equal(page.$$(".cd-ess .cd-solve p").filter((p) => /^Tick it when you’ve solved it\. /.test(words(p))).length, 15);
+  assert.doesNotMatch(words(page.$("main")), /Open ticks|mark it done|ticks it for you/i);
   assert.equal(words(page.$('.cd-mods a[href="#stack"]')), "Stack 0 of 1 done");
-  assert.doesNotMatch(words(page.$("#cd-tiers")) + page.$$(".cd-mods, .cd-pick").map(words).join(" "), /solved|attempted/i);
   await page.tick("two-sum");
   assert.equal(words(page.$("#cd-live")), "2 essentials left.");
   await page.tick("contains-duplicate");
@@ -230,7 +264,7 @@ test("AC-CODE-KEEP: every problem, link and reading gist of the page before this
   const all = (q) => digest(doc.querySelectorAll(q).map(tidy).join("\n"));
   assert.equal(all(".cd-gate"), "9df880d091943cae", "what each module asks before moving on");
   assert.equal(all(".cd-m"), "6c593dd03503b871", "reading and video lengths");
-  assert.equal(all(".cd-solve"), "1be4a5e65791d602", "how to read and how to solve");
+  assert.equal(all(".cd-solve"), "549c380eaf9605f4", "how to read and how to solve");
   for (const m of doc.querySelectorAll(".cd-read .cd-m").map(tidy)) assert.match(m, /^About \d+ min$/);
   const bar = tidy(doc.querySelector("#cd-bar"));
   for (const part of ["The bar", "The method", "The platform", "at least 70% of test cases passing", "going silent or freezing is the only real failure mode", "Goal here is fluency", "it’s where you build headroom"]) assert.ok(bar.includes(part), part);
@@ -246,8 +280,6 @@ test("AC-CODE-SAVED: opening the page writes nothing of its own, and a tick or a
   assert.deepEqual(page.saved("coding"), { "two-sum": 1, "min-stack": 1, "contains-duplicate": 1 });
   await page.tick("two-sum", false);
   assert.deepEqual(page.saved("coding"), { "min-stack": 1, "contains-duplicate": 1 });
-  page.$('[data-slug="valid-anagram"] [data-lc]').click();
-  assert.equal(page.saved("coding")["valid-anagram"], 1, "opening a problem still ticks it");
   await page.tier(1);
   assert.deepEqual(page.saved("coding-pos"), { tier: 1, mod: { 0: 3, 1: 4 } }, "a change of tier keeps the module saved for it");
   await page.goToHash("#heaps");

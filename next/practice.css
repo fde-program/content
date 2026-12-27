@@ -352,10 +352,12 @@ html:not(.js) :is(.cd-tiers, [data-cc], .cd-mods .num) { display: none; }
 .cd-solve { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-bottom: 12px; }
 .cd-solve p { font-size: var(--t-small); color: var(--text-muted); }
 .cd-probs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.cd-prob { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 0 4px; min-height: 60px; padding: 8px 14px 8px 2px; border-radius: var(--r-ctl); background: var(--surface-2); }
-.cd-check { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
-.cd-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.cd-check:focus-within:has(:focus-visible) { outline: 3px solid var(--accent); border-radius: var(--r-ctl); }
+.cd-prob { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 8px; min-height: 60px; padding: 8px 14px 8px 6px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.cd-check { position: relative; display: grid; place-items: center; align-content: center; min-width: 44px; min-height: 44px; padding: 0 6px; border: 2px solid transparent; border-radius: var(--r-ctl); font-size: var(--t-label); font-weight: 600; line-height: 1.2; cursor: pointer; }
+.cd-check input { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); margin: 0; opacity: 0; cursor: pointer; }
+.cd-prob:not([data-opened], [data-done]) .cd-check span { color: var(--text-muted); }
+.cd-prob[data-opened]:not([data-done]) .cd-check { border-color: var(--text); background: var(--seg-on); }
+.cd-check:focus-within:has(:focus-visible) { outline: 3px solid var(--accent); }
 .cd-done, input:checked ~ .cd-todo { display: none; }
 input:checked ~ .cd-done { display: block; color: var(--healthy); }
 .cd-what { min-width: 0; padding-right: 12px; }
@@ -372,7 +374,7 @@ input:checked ~ .cd-done { display: block; color: var(--healthy); }
 .cd [data-go], .cd-sheet .cd-send:not(:disabled) { background: var(--text); color: var(--bg); }
 @media (hover: hover) and (pointer: fine) {
   .cd-mods a:not([aria-current]):hover, .cd-read > summary:hover, .cd-vid:hover { background: var(--surface-2); }
-  .cd-prob-acts .btn:hover, .cd-prob [data-lc]:hover { background: var(--surface-3); }
+  .cd-prob-acts .btn:hover, .cd-prob [data-lc]:hover, .cd-prob .cd-check:hover { background: var(--surface-3); }
   .cd [data-go]:hover, .cd-sheet .cd-send:not(:disabled):hover { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
 }
 .cd-gate { max-width: 46rem; line-height: 1.55; }
@@ -385,8 +387,9 @@ input:checked ~ .cd-done { display: block; color: var(--healthy); }
 .cd-add > summary { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 .cd-add > .cd-note { padding: 0 0 8px; }
 @media (max-width: 639px) {
-  .cd-prob { grid-template-columns: 44px minmax(0, 1fr); padding: 8px 8px 8px 2px; }
-  .cd-prob-acts { grid-column: 1 / -1; flex-wrap: wrap; gap: 8px; padding: 8px 0 0 6px; }
+  .cd-prob { display: flex; flex-wrap: wrap; padding: 8px; }
+  .cd-what { flex: 1 1 8rem; } /* with large text the name takes its own line under the tick */
+  .cd-prob-acts { flex: 1 1 100%; flex-wrap: wrap; gap: 8px; padding: 8px 0 0; }
   .cd-prob-acts > * { flex: 1 1 auto; }
   .cd-prob-acts .btn, .cd-prob [data-lc] { padding: 0 12px; }
   .cd-tiers { flex-wrap: wrap; width: 100%; }
