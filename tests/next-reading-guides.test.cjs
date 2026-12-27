@@ -14,10 +14,12 @@ test("AC-RD-1 the guides use the shared note, and no local copy of it is left", 
   for (const g of ["alt-research", "alt-research-example", "delivery", "system-design"]) assert.match(read(g + ".html"), /class="callout( is-plain)?/, g);
 });
 
-test("AC-RD-2 a guide's tabs are the shared tab row; the atlas keeps its own", () => {
-  assert.match(read("reading.js"), /bar\.className = root\.closest\("\.rd-guide"\) \? "tabrow" : "rd-tablist";/);
-  assert.match(read("atlas.html"), /class="rd-atlas" data-atlas/);
-  assert.doesNotMatch(read("atlas.html"), /class="rd-guide"/);
+test("AC-RD-2 a guide's tabs are the shared tab row, and every page with tabs is a guide", () => {
+  assert.match(read("reading.js"), /bar\.className = "tabrow";/);
+  const tabbed = fs.readdirSync(path.join(__dirname, "../next")).filter((f) => f.endsWith(".html") && /reading\.js/.test(read(f)) && /\sdata-tabs/.test(read(f)));
+  assert.ok(tabbed.length >= 2);
+  for (const f of tabbed) assert.match(read(f), /class="rd-guide[ "]/, f);
+  assert.doesNotMatch(read("atlas.html"), /class="rd-(?!table-wrap")|reading\.(js|css)/, "the atlas has its own page parts");
 });
 
 test("AC-RD-3 no small label sits above a heading, and no label is joined by a middle dot", () => {
@@ -45,7 +47,7 @@ test("AC-RD-5 each form that names its saved answers also has the bar that saves
 });
 
 test("AC-RD-6 guide text and controls stay at readable, tappable sizes", () => {
-  const css = read("reading.css").replace(/\.rd-src \{[^}]*\}/, "");   // the atlas's own source marks are parked with it
+  const css = read("reading.css");
   assert.doesNotMatch(css, /font-size: 0\.[0-7]\d*rem/);
   for (const sel of [".rd-copy", ".rd-fb-acts .btn", ".rd-seg span"]) {
     const rule = css.slice(css.indexOf(sel + " {")).split("}")[0];

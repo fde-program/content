@@ -117,7 +117,7 @@ test("AC-CERT-4: the curriculum page links the cert review for each open week th
 
 test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the rail lists every step in order", () => {
   const js = read("reading.js");
-  const chunk = js.slice(js.indexOf("// The learner's cloud pick"), js.indexOf("/* ---------------------------------------------------------------- atlas map */"));
+  const chunk = js.slice(js.indexOf("// The learner's cloud pick"), js.indexOf("  function boot() {"));
   function run({ stored, query = "", old = "" }) {
     const store = new Map(stored ? [["fde_cloud_path", stored]] : []);
     const radios = ["aws", "gcp", "both"].map((v) => ({ name: "cloud", value: v, checked: false }));

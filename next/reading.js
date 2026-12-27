@@ -151,7 +151,7 @@
     var ul = root.querySelector(".rd-tablist");
     var panels = $$(":scope > .rd-panel", root);
     var bar = document.createElement("div");
-    bar.className = root.closest(".rd-guide") ? "tabrow" : "rd-tablist";   /* the atlas keeps its own tab style */
+    bar.className = "tabrow";
     bar.setAttribute("role", "tablist");
     bar.setAttribute("aria-label", ul.getAttribute("aria-label") || "");
     var btns = $$("[data-tab-link]", ul).map(function (a, j) {
@@ -444,99 +444,6 @@
     apply(path, false);
   }
 
-  /* ---------------------------------------------------------------- atlas map */
-  function initAtlas() {
-    var root = document.querySelector("[data-atlas]");
-    var api = tabApis.atlas;
-    if (!root || !api) return;
-    var svg = root.querySelector(".rd-map-svg");
-    var NS = "http://www.w3.org/2000/svg";
-    var W = 800, H = 560, cx = W / 2, cy = H / 2, R = 190;
-    var mk = function (tag, attrs, parent) {
-      var el = document.createElementNS(NS, tag);
-      for (var k in attrs) el.setAttribute(k, attrs[k]);
-      (parent || svg).appendChild(el);
-      return el;
-    };
-    function words(t, max) {
-      var out = [], line = "";
-      t.split(/\s+/).forEach(function (w) {
-        if ((line + " " + w).trim().length > max && line) { out.push(line); line = w; } else line = (line + " " + w).trim();
-      });
-      if (line) out.push(line);
-      return out.slice(0, 3);
-    }
-    var gLinks = mk("g", { "class": "rd-map-links" });
-    var gKids = mk("g", { "class": "rd-map-kids" });
-    var gNodes = mk("g", { "class": "rd-map-nodes" });
-    var center = mk("g", { "class": "rd-map-c" }, gNodes);
-    mk("circle", { cx: cx, cy: cy, r: 54 }, center);
-    words("The FDE mindset", 9).forEach(function (l, i, a) {
-      var t = mk("text", { x: cx, y: cy + (i - (a.length - 1) / 2) * 18 + 5, "text-anchor": "middle" }, center);
-      t.textContent = l;
-    });
-    var n = api.panels.length;
-    var pos = api.panels.map(function (p, i) {
-      var a = -Math.PI / 2 + (i / n) * Math.PI * 2;
-      return { x: cx + Math.cos(a) * R * 1.25, y: cy + Math.sin(a) * R, a: a };
-    });
-    var groups = api.panels.map(function (p, i) {
-      var color = (p.querySelector("h2") || p).style.getPropertyValue("--pc") || "var(--accent)";
-      mk("line", { x1: cx, y1: cy, x2: pos[i].x, y2: pos[i].y, "class": "rd-map-spoke", style: "--pc:" + color }, gLinks);
-      var g = mk("g", { "class": "rd-map-b", style: "--pc:" + color, transform: "translate(" + pos[i].x + " " + pos[i].y + ")" }, gNodes);
-      mk("circle", { r: 30 }, g);
-      var label = (p.querySelector("h2") || {}).textContent || "";
-      words(label, 13).forEach(function (l, k, arr) {
-        var t = mk("text", { x: 0, y: 46 + k * 17, "text-anchor": "middle" }, g);
-        t.textContent = l;
-      });
-      var cnt = mk("text", { x: 0, y: 6, "text-anchor": "middle", "class": "rd-map-n" }, g);
-      cnt.textContent = p.querySelectorAll("[data-node]").length;
-      g.addEventListener("click", function () { api.select(p.id); });
-      return g;
-    });
-    function drawKids(i) {
-      while (gKids.firstChild) gKids.removeChild(gKids.firstChild);
-      var p = api.panels[i];
-      var nodes = $$("[data-node]", p);
-      var base = pos[i];
-      var spread = Math.min(Math.PI * 0.9, nodes.length * 0.32);
-      nodes.forEach(function (li, k) {
-        var a = base.a + (nodes.length > 1 ? (k / (nodes.length - 1) - 0.5) * spread : 0);
-        var x = base.x + Math.cos(a) * 92, y = base.y + Math.sin(a) * 74;
-        x = Math.max(14, Math.min(W - 14, x)); y = Math.max(14, Math.min(H - 14, y));
-        mk("line", { x1: base.x, y1: base.y, x2: x, y2: y, "class": "rd-map-twig" }, gKids);
-        var c = mk("circle", { cx: x, cy: y, r: 9, "class": "rd-map-k" }, gKids);
-        var title = mk("title", {}, c);
-        title.textContent = li.querySelector(".rd-node").textContent;
-        c.addEventListener("click", function () { openNode(li, true); });
-        if (!reduced() && c.animate) c.animate([{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: k * 25, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" });
-      });
-      groups.forEach(function (g, j) { g.classList.toggle("is-on", j === i); });
-    }
-    function openNode(li, scroll) {
-      var b = li.querySelector(".rd-node");
-      var body = li.querySelector(".rd-node-b");
-      b.setAttribute("aria-expanded", "true");
-      body.hidden = false;
-      if (scroll) { li.scrollIntoView({ block: "nearest", behavior: reduced() ? "auto" : "smooth" }); b.focus({ preventScroll: true }); }
-    }
-    $$("[data-node]", root).forEach(function (li, k) {
-      var b = li.querySelector(".rd-node");
-      var body = li.querySelector(".rd-node-b");
-      body.id = body.id || "rd-node-" + k;
-      b.setAttribute("aria-controls", body.id);
-      body.hidden = true;
-      b.addEventListener("click", function () {
-        var open = b.getAttribute("aria-expanded") !== "true";
-        b.setAttribute("aria-expanded", String(open));
-        body.hidden = !open;
-      });
-    });
-    root.addEventListener("rd:tab", function (e) { if (e.detail.name === "atlas") drawKids(e.detail.index); });
-    drawKids(api.current());
-  }
-
   function boot() {
     $$("[data-tabs]").forEach(initTabs);
     var guides = {};
@@ -548,7 +455,6 @@
     initDrills();
     initWeekStops(guides);
     initCloud();
-    initAtlas();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

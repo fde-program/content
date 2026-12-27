@@ -281,7 +281,7 @@
       "files": ["next/reading.css", "next/reading.js"],
       "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
       "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store. System design's weekly brief panels (.rd-brief) fill from the program through next/sd-brief.js and next/live.js (/design/assignment).",
-      "used_in": ["alt-research-example", "system-design", "alt-research", "certifications", "atlas"],
+      "used_in": ["alt-research-example", "system-design", "alt-research", "certifications"],
       "could_apply": []
     },
     {
@@ -312,6 +312,16 @@
       "used_in": ["ai-interview"],
       "could_apply": [],
       "why_one_off": "It is the only free-drawing surface on the site; lesson diagrams are drawn by the viz templates, not by learners."
+    },
+    {
+      "id": "atlas-map",
+      "decision": "one-off",
+      "files": ["next/atlas.css", "next/atlas.js", "next/board/atlas-map.js", "next/board/atlas-solids.js"],
+      "shows": "The Mindset atlas: seven clay shapes joined by messages, one per part, that open into their notes, with the open note beside them. The same atlas shows as a plain list with no scripts, no 3D or less motion.",
+      "inputs": "The outline, headings and joined links written in next/atlas.html. The map has no words of its own. Its colors are the --map-* tokens in next/shell.css.",
+      "used_in": ["atlas"],
+      "could_apply": [],
+      "why_one_off": "It draws the one page whose subject is how parts connect. Flows and steps use the 3D flow board."
     },
     {
       "id": "news-brief",

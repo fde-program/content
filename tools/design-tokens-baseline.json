@@ -18,9 +18,6 @@
     "next/ask.css": {
       "font-size": 1
     },
-    "next/atlas.html": {
-      "color": 8
-    },
     "next/board/flow3d-scene.js": {
       "color": 23
     },
@@ -122,9 +119,8 @@
       "color": 6
     },
     "next/reading.css": {
-      "color": 32,
-      "radius": 3,
-      "font-size": 10
+      "radius": 2,
+      "font-size": 6
     },
     "next/shell.css": {
       "radius": 4,
