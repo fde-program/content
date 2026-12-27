@@ -103,6 +103,10 @@
   --f3-block: #ffffff;
   --f3-trace: #9aa1ab;
 
+  /* The Mindset atlas map (next/board/atlas-map.js reads these): matte clay on a wall. --map-light is sun, sky, rim, shadow. */
+  --map-ground: #e3e6eb; --map-clay: #ffffff; --map-deep: #33373e; --map-mid: #a9afb8; --map-line: #7f8691;
+  --map-shadow: #1c1e22; --map-bounce: #a9afb8; --map-tool: #ffffff; --map-light: 2.5 1.7 0.5 0.3;
+
   /* Type: the platform's own faces (SF Pro on Apple devices) */
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: var(--font-body);
@@ -182,6 +186,8 @@
     --f3-board: #1c1f23;
     --f3-block: #2b2f35;
     --f3-trace: #6b7380;
+    --map-ground: #292c32; --map-clay: #dadee4; --map-deep: #7f8691; --map-mid: #555b64; --map-line: #7f8691;
+    --map-shadow: #000000; --map-bounce: #373b42; --map-tool: #373b42; --map-light: 2.3 1 1.2 0.5;
     --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
     --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
     --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;
@@ -220,6 +226,8 @@
   --f3-board: #1c1f23;
   --f3-block: #2b2f35;
   --f3-trace: #6b7380;
+  --map-ground: #292c32; --map-clay: #dadee4; --map-deep: #7f8691; --map-mid: #555b64; --map-line: #7f8691;
+  --map-shadow: #000000; --map-bounce: #373b42; --map-tool: #373b42; --map-light: 2.3 1 1.2 0.5;
   --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
   --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
   --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;

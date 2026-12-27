@@ -184,6 +184,8 @@ class Document {
   get documentElement() { return this.root.children.find((node) => node.localName === "html") || this.root; }
   get head() { return this.root.querySelector("head"); }
   get body() { return this.root.querySelector("body"); }
+  get title() { const node = this.root.querySelector("title"); return node ? node.textContent.trim() : ""; }
+  set title(value) { const node = this.root.querySelector("title"); if (node) node.textContent = value; }
   createElement(tag) { return new Node(this, tag.toLowerCase()); }
   createElementNS(_, tag) { return new Node(this, tag.toLowerCase()); }
   createTextNode(text) { const node = new Node(this, "#text"); node.data = String(text); return node; }
@@ -260,7 +262,7 @@ function splitTopLevel(text, separator) {
 }
 
 function parseCompound(text) {
-  const compound = { tag: null, ids: [], classes: [], attrs: [], pseudos: [], nots: [], element: false };
+  const compound = { tag: null, ids: [], classes: [], attrs: [], pseudos: [], nots: [], any: [], element: false };
   const pattern = /^(\*|[a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]|::?([\w-]+)(?:\(((?:[^()]|\([^()]*\))*)\))?/y;
   let index = 0;
   while (index < text.length) {
@@ -274,6 +276,7 @@ function parseCompound(text) {
     else if (match[4]) compound.attrs.push({ name: match[4].toLowerCase(), op: match[5], value: match[6] ?? match[7] ?? match[8] });
     else if (match[0].startsWith("::") || ["before", "after", "placeholder", "marker", "selection"].includes(match[9])) compound.element = true;
     else if (match[9] === "not") compound.nots.push(parseSelectorList(match[10]));
+    else if (match[9] === "is") compound.any.push(parseSelectorList(match[10]));
     else compound.pseudos.push(match[10] === undefined ? match[9] : `${match[9]}(${match[10]})`);
   }
   return compound;
@@ -281,7 +284,7 @@ function parseCompound(text) {
 
 function parseComplex(text) {
   const parts = [];
-  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/);   // a space in a quoted value isn't a combinator
+  const tokens = splitTopLevel(text.replace(/\s*([>+~])\s*(?![^()]*\))/g, " $1 ").replace(/\s+/g, " "), " ");   // a space in quotes, [] or () isn't a combinator
   let combinator = " ";
   for (const token of tokens) {
     if ([">", "+", "~"].includes(token)) { combinator = token; continue; }
@@ -324,6 +327,7 @@ function matchCompound(node, compound, states) {
   }
   if (compound.pseudos.some((pseudo) => !matchPseudo(node, pseudo, states))) return false;
   if (compound.nots.some((list) => list.some((complex) => matchComplex(node, complex, states)))) return false;
+  if (compound.any.some((list) => !list.some((complex) => matchComplex(node, complex, states)))) return false;
   return true;
 }
 
@@ -350,7 +354,7 @@ function specificity(parts) {
     total[0] += compound.ids.length;
     total[1] += compound.classes.length + compound.attrs.length + compound.pseudos.length;
     total[2] += (compound.tag ? 1 : 0) + (compound.element ? 1 : 0);
-    for (const list of compound.nots) {
+    for (const list of [...compound.nots, ...compound.any]) {
       const best = list.map(specificity).sort(compareSpecificity).pop() || [0, 0, 0];
       best.forEach((value, i) => { total[i] += value; });
     }
@@ -589,12 +593,17 @@ function settle() { return new Promise((resolve) => { setImmediate(resolve); });
 
 // answer may return a body (200), a promise of one, or { status, body } for an error.
 // files: { "news-data.js": "script text" } runs that text in place of the real file.
+// webgl: canvases hand out a WebGL context, as a browser with 3D does. The window's own "load" event fires last.
 // imports: (url, window) => module answers the page scripts' own import() calls; without it they reject.
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", reducedMotion = false, textSize = 16, webgl = false, files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
   const url = new URL(relative, SITE);
   const doc = new Document(readRepo(relative));
   const clock = new Clock(now);
-  const loaded = [], requests = [], listeners = new Map();
+  const loaded = [], requests = [], queries = [], listeners = new Map();
+  if (webgl) {
+    const make = doc.createElement.bind(doc);
+    doc.createElement = (tag) => Object.assign(make(tag), tag === "canvas" ? { getContext: () => ({ getExtension: () => null }) } : {});
+  }
   const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
   const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
   const window = {
@@ -604,8 +613,13 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
     history: pageHistory(url, location, () => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate" }))),
     FDE_RUN_URL: SERVICE,
     addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
-    matchMedia: (query) => ({ matches: mediaMatches(query, { width, colorScheme, reducedMotion: false }), addEventListener() {} }),
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    matchMedia(query) {
+      const told = [], now = () => mediaMatches(query, { width, colorScheme, reducedMotion });
+      const list = { last: now(), get matches() { list.last = now(); return list.last; }, addEventListener(_, fn) { told.push(fn); }, removeEventListener(_, fn) { if (told.includes(fn)) told.splice(told.indexOf(fn), 1); }, told };
+      queries.push(list);
+      return list;
+    },
+    getComputedStyle: () => ({ fontSize: textSize + "px", getPropertyValue: () => "" }),
     setTimeout: (task, ms) => clock.after(ms, task),
     clearTimeout: (id) => clock.cancel(id),
     setInterval: (task, ms) => clock.every(ms, task),
@@ -649,10 +663,17 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
   doc.readyState = "complete";
   doc.dispatch("DOMContentLoaded");
   runNewScripts();
+  (listeners.get("load") || []).forEach((listener) => listener({ type: "load" }));
   await settle();
 
   return {
-    doc, window, loaded, requests, settle,
+    doc, window, loaded, requests, settle, queries,
+    // As in Chrome: a frame can run first, and a query whose `matches` was read in it gets no change event.
+    setReducedMotion(on, frame = () => {}) {
+      reducedMotion = on;
+      frame();
+      queries.filter((list) => list.last !== list.matches).forEach((list) => [...list.told].forEach((fn) => fn({ type: "change", matches: list.last })));
+    },
     wait: (ms) => clock.advance(ms),
     press: (key, init = {}) => doc.dispatch("keydown", { key, target: doc.activeElement || doc.body, preventDefault() {}, ...init }),
     async goToHash(next) {
