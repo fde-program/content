@@ -20,9 +20,10 @@ def main() -> int:
     except ValueError:
         return 0
     path = (event.get("tool_input") or {}).get("file_path") or ""
-    root = os.environ.get("CLAUDE_PROJECT_DIR") or event.get("cwd") or os.getcwd()
-    rel = os.path.relpath(os.path.abspath(os.path.join(root, path)), root)
-    if rel in GENERATED:
+    full = os.path.abspath(os.path.join(event.get("cwd") or os.getcwd(), path))
+    # Matched by its end, so a copy in any worktree is guarded too.
+    rel = next((g for g in GENERATED if full.endswith(os.sep + g)), None)
+    if rel:
         print(
             f"{rel} is generated. Do not edit it by hand. "
             f"Change the brief files, then run: {GENERATED[rel]}",

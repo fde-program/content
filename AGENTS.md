@@ -25,7 +25,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 
 | Rule | Enforced by |
 | --- | --- |
-| Both suites pass before an agent stops with changes | Stop hook `.claude/hooks/stop_tests.py` |
+| Both suites pass before an agent stops with changes, in the folder it works in | Stop hook `.claude/hooks/stop_tests.py`, tested by `tests/test_hooks.py` |
 | Say "FDE program", never "2463", in learner-facing files | `tests/test_naming_ratchet.py` (baseline 0: any use in a served page, script or stylesheet fails) and `tests/signin-brand.test.cjs` |
 | Never hand-edit `brief-pipeline/data/index.json` | PreToolUse hook `.claude/hooks/guard_generated.py` |
 | No new colors, sizes, radii, timings or inline styles outside the tokens in `next/shell.css`, and no new page on `assets/css/style.css` | `tests/next-design-tokens.test.cjs` (counts per file, can only go down) |

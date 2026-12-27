@@ -12,3 +12,6 @@ __pycache__/
 
 # Task-local isolated release-audit evidence (profiles, logs, screenshots) — never site content.
 .audit-release/
+
+# Other sessions' checkouts, kept inside this one — never site content.
+.claude/worktrees/
