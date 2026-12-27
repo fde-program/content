@@ -1,0 +1,57 @@
+Clean copy of the tree committed as 788ab61b
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 47.063s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-REPORT-CLASS: one press opens the report for the cohort on screen, one more opens a learner, and Back goes to the same place (362.057084ms)
+✔ AC-REPORT-CLASS: who is behind and on what, with practice logins left out (96.112375ms)
+✔ AC-REPORT-CLASS: all cohorts have no report, another cohort closes this one, and an empty or hidden cohort says so (675.504208ms)
+✔ AC-REPORT-ONE: one learner week by week (146.136ms)
+✔ AC-REPORT-ONE: the note lives on the open page, says so before it could be lost, and survives a read that lands late (145.921625ms)
+✔ AC-REPORT-TRUE: every total is the sum of its rows, and a missed day lands in its own week (123.216625ms)
+✔ AC-REPORT-CLASS: AI spend is the fourth number, one bar a week and a column, from the reads already made (310.585417ms)
+✔ AC-REPORT-TRUE: a class that crunched or shifted a day has the dates, week and days due its plan gives (468.515334ms)
+✔ AC-REPORT-TRUE: a failed dev-to-main read is left out of the total and said, and older weeks say what they count (356.977833ms)
+✔ AC-REPORT-PRIVATE: after a minute, opening a learner reads that learner again and nobody else (136.074708ms)
+✔ AC-REPORT-ONE: a learner who leaves the roster keeps their page, note and downloads, and nothing moves on another tab (348.36925ms)
+✔ AC-REPORT-FILE: every warning on screen is in both files (230.726833ms)
+✔ AC-REPORT-TRUE: this week's pull request counts from its due day, or once it's merged (381.143875ms)
+✔ AC-REPORT-TRUE: a field that is missing or odd is not known; only a real empty one is none, 0 or not yet (165.36525ms)
+✔ AC-REPORT-TRUE: an average says how many it covers unless that is everyone (253.99525ms)
+✔ AC-REPORT-CLASS: two learners with one name are numbered everywhere, in one order (151.323375ms)
+✔ AC-REPORT-CLASS: the browser's Back goes learner, cohort report, Roster, and Forward comes back (244.408042ms)
+✔ AC-REPORT-CLASS: a reload opens the same report, and a step that can't be shown is passed over (482.951709ms)
+✔ AC-REPORT-TRUE: an ended session says to sign in again, on either report (402.685458ms)
+✔ AC-REPORT-ONE: a note comes back with its learner, and the cohort's download says it isn't in a file (227.41475ms)
+✔ AC-REPORT-PRIVATE: names, topics and the weekly report stay text on screen and in the file (203.811375ms)
+✔ AC-REPORT-PRIVATE: closing the report drops the reads still waiting (135.008166ms)
+✔ AC-REPORT-FILE: a score off the scale has no bar, the file has light colors only, and any language names a file (87.351375ms)
+✔ AC-REPORT-CLASS: every table has a name, and a week is running only up to its last class day (206.7715ms)
+✔ AC-REPORT-TRUE: what the service doesn't say is not known, never a guess or 0 (138.314333ms)
+✔ AC-REPORT-TRUE: a failed read says so, leaves its learner out of the total, and Try again reads only what failed (348.02525ms)
+✔ AC-REPORT-TRUE: a class that ended reads as ended, and a learner with nothing yet reads as nothing yet (152.635708ms)
+✔ AC-REPORT-FILE: both files are made here, from what is on screen, and nothing is sent or stored (105.816541ms)
+✔ AC-REPORT-FILE: a cell can't run in a spreadsheet, and markup in a name or note stays text (74.611792ms)
+✔ AC-REPORT-FILE: nothing downloads while a number is still loading (100.41925ms)
+✔ AC-REPORT-PRIVATE: no email, code, handle, title, link or sign-off words on screen or in a file (125.964791ms)
+✔ AC-REPORT-PRIVATE: a class is read once per learner, four at a time, and only when the report opens (150.692125ms)
+ℹ tests 1421
+ℹ pass 1420
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Every state at 1920, 1440, 1100, 1024, 768, 390 and 320 light, 1440 and 390 dark, in a real browser with every reply made up
+279 views, 0 with a problem
+exit 0
+
+Existing desk journeys, old page against new
+requests: the same in every one
+saved browser data: the same in every one
