@@ -299,7 +299,7 @@ test("AC-NEWS-CURRENT a story names the lesson it links to by the lesson's own t
   const title = (l) => WEEKS.find((w) => w.w === l.w).days[l.d - 1].t;
   for (const s of ALL) {
     for (const l of s.links) assert.deepEqual([l.t, l.id], [title(l), `w${String(l.w).padStart(2, "0")}d${l.d}`], s.id);
-    for (const d of s.dates) if (d.date <= CHECKED) assert.equal(d.passed, true, s.id + " " + d.date);
+    for (const d of s.dates) assert.equal(d.passed, d.date <= CHECKED, s.id + " " + d.date);
   }
 });
 
