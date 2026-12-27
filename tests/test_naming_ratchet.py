@@ -7,31 +7,25 @@ every remaining use to go (Dec 4), so the baseline is now 0: any "2463" in a
 served page, script or stylesheet fails. The match ignores longer numbers,
 such as colour values in vendored libraries that happen to contain the digits.
 """
-import os
 import re
 import unittest
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP_DIRS = {".git", ".claude", "docs", "tests", "brief-pipeline", "node_modules"}
-EXTENSIONS = (".html", ".js", ".css")
+from repo_files import ROOT, repo_files
+
+SKIP_DIRS = {".claude", "docs", "tests", "brief-pipeline", "node_modules"}
+EXTENSIONS = {".html", ".js", ".css"}
 OLD_NAME = re.compile(r"(?<!\d)2463(?!\d)")
 BASELINE = 0
 
 
 def count_old_name():
     counts = {}
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        rel_dir = os.path.relpath(dirpath, ROOT)
-        if rel_dir.split(os.sep)[0] in SKIP_DIRS:
-            dirnames[:] = []
-            continue
-        for name in filenames:
-            if name.endswith(EXTENSIONS):
-                path = os.path.join(dirpath, name)
-                with open(path, encoding="utf-8", errors="replace") as handle:
-                    found = len(OLD_NAME.findall(handle.read()))
-                if found:
-                    counts[os.path.relpath(path, ROOT)] = found
+    for path in repo_files():
+        name = path.relative_to(ROOT)
+        if path.suffix in EXTENSIONS and name.parts[0] not in SKIP_DIRS:
+            found = len(OLD_NAME.findall(path.read_text(encoding="utf-8", errors="replace")))
+            if found:
+                counts[name.as_posix()] = found
     return counts
 
 
