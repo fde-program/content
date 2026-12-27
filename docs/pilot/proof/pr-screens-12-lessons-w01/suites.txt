@@ -1,0 +1,252 @@
+Clean copy of the tree committed as 579d1730
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 44.347s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-LAYOUT-1: nothing stored gives the usual layout: 288px conversations, 300px notes, People folded, the rest open (2.973ms)
+✔ AC-LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dropped, bad JSON falls back (1.705416ms)
+✔ AC-LAYOUT-3: the learner's order comes first; cards it doesn't name keep their usual place after it; missing cards drop out (0.872834ms)
+✔ AC-LAYOUT-4: a fold the learner chose wins over the usual one (0.716791ms)
+✔ AC-LAYOUT-5: the layout stays in this browser: one localStorage key, no network, no learner data (0.340667ms)
+✔ AC-LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace (0.293666ms)
+✔ AC-LAYOUT-7: every notes card folds by its title and moves by a labelled grip; the column header hides notes (0.67625ms)
+✔ AC-LAYOUT-8: the widths come from the learner's layout at 1100px and wider; a hidden column keeps a strip to bring it back (3.036ms)
+✔ AC-LESSON-TOP: the row says which chapter you are on, names the next one, and ticks what you reached (12139.1905ms)
+✔ AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button (2124.200625ms)
+✔ AC-LESSON-BOARD: one board with a button for each view the day has, and Full flow (w01d1) (172.833292ms)
+✔ AC-LESSON-BOARD: one board with a button for each view the day has, and Full flow (w01d4) (327.482583ms)
+✔ AC-LESSON-BOARD: one board with a button for each view the day has, and Full flow (w02d3) (389.985584ms)
+✔ AC-LESSON-BOARD: one board with a button for each view the day has, and Full flow (w03d3) (372.5305ms)
+✔ AC-LESSON-BOARD: one board with a button for each view the day has, and Full flow (w04d3) (309.205ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w01d1) (262.021041ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w01d4) (528.943333ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w02d3) (551.685667ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w03d3) (600.862041ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w04d3) (506.912875ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w01d1) (110.72975ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w01d2) (423.717417ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w01d3) (160.53675ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w01d4) (223.595625ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w01d5) (131.358459ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w02d1) (125.084875ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w02d2) (250.565417ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w02d3) (220.922125ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w02d4) (140.492375ms)
+✔ AC-LESSON-BOARD: a day with one view names no Lanes anywhere: not in the switch, the keys, the shortcuts list, the tour or the page (w02d5) (168.949167ms)
+✔ AC-LESSON-BOARD: the ladder draws each step's own parts, with the step's own words under it (w02d1) (1210.211417ms)
+✔ AC-LESSON-BOARD: the ladder draws each step's own parts, with the step's own words under it (w02d2) (2659.600875ms)
+✔ AC-LESSON-BOARD: the ladder draws each step's own parts, with the step's own words under it (w02d3) (2530.734333ms)
+✔ AC-LESSON-BOARD: the ladder draws each step's own parts, with the step's own words under it (w02d4) (1394.03525ms)
+✔ AC-LESSON-BOARD: the ladder draws each step's own parts, with the step's own words under it (w02d5) (1577.655875ms)
+✔ AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark (w02d1) (411.059708ms)
+✔ AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark (w02d2) (517.016708ms)
+✔ AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark (w02d3) (440.455ms)
+✔ AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark (w02d4) (368.608ms)
+✔ AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark (w02d5) (359.701875ms)
+✔ AC-LESSON-BOARD: a screen reader hears the drawing's own words: what is reached so far, and what is lit (w02d1) (292.089167ms)
+✔ AC-LESSON-BOARD: a screen reader hears the drawing's own words: what is reached so far, and what is lit (w02d2) (868.103625ms)
+✔ AC-LESSON-BOARD: a screen reader hears the drawing's own words: what is reached so far, and what is lit (w02d3) (935.74825ms)
+✔ AC-LESSON-BOARD: a screen reader hears the drawing's own words: what is reached so far, and what is lit (w02d4) (537.227959ms)
+✔ AC-LESSON-BOARD: a screen reader hears the drawing's own words: what is reached so far, and what is lit (w02d5) (766.43875ms)
+✔ AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a phone and a laptop, a grid on a phone, and names that break inside their tile (3935.601083ms)
+✔ AC-LESSON-BOARD: the buttons of the text's own demos are big enough to press (94.41ms)
+✔ AC-LESSON-OTHERS: a figure off this layout keeps its full height and never scrolls by itself (73.787292ms)
+✔ AC-LESSON-BOARD: a step's block and words are on the screen however far down the board starts, and a board scrolled by hand stays until the next step (w02d1) (592.046708ms)
+✔ AC-LESSON-BOARD: a step's block and words are on the screen however far down the board starts, and a board scrolled by hand stays until the next step (w02d2) (1847.144625ms)
+✔ AC-LESSON-BOARD: a step's block and words are on the screen however far down the board starts, and a board scrolled by hand stays until the next step (w02d3) (1648.265625ms)
+✔ AC-LESSON-BOARD: a step's block and words are on the screen however far down the board starts, and a board scrolled by hand stays until the next step (w02d4) (852.674667ms)
+✔ AC-LESSON-BOARD: a step's block and words are on the screen however far down the board starts, and a board scrolled by hand stays until the next step (w02d5) (1098.193542ms)
+✔ AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn (w03d3) (326.618209ms)
+✔ AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn (w04d3) (271.936125ms)
+✔ AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of every day (4291.162542ms)
+✔ AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word (w03d3) (286.506625ms)
+✔ AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word (w04d3) (253.00625ms)
+✔ AC-LESSON-BOARD: the key names the pause only in a step that shows one, and is read outside the picture (6194.73975ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w01d1) (290.833792ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w01d4) (470.906792ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w02d3) (521.579417ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w03d3) (546.70975ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w04d3) (489.88175ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w01d1) (204.285459ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w01d4) (285.508417ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w02d3) (310.313625ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w03d3) (326.629541ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w04d3) (291.631583ms)
+✔ AC-LESSON-BOARD: Week 2's flow has the simple run on every day and each day's own run on that day, and drops none (850.480875ms)
+✔ AC-LESSON-SAVED: a Week 2 day opens on the run saved there; one that is another day's now is left alone until you pick a run here (6088.696792ms)
+✔ AC-LESSON-BOARD: the second run is named Advanced, and its line starts with Optional (3730.517041ms)
+✔ AC-LESSON-BOARD: a Week 1 flow shows Simple and Advanced, and folds every other run under them, each with its own name and line (1611.364833ms)
+✔ AC-LESSON-BOARD: a run picked with the keyboard keeps the focus, in the cards and in the list (118.443667ms)
+✔ AC-LESSON-BOARD: each Week 1 simple run is these steps, and each flow has these versions of its runs, by the names learners have saved (8.735666ms)
+✔ AC-LESSON-BOARD: a card is drawn for exactly the runs the builder counts as a level (1374.882375ms)
+✔ AC-LESSON-SAVED: every version of every run saved on a Week 1 flow opens as saved; one from the list is in view and marked, and opening changes nothing saved (10063.232417ms)
+✔ AC-LESSON-BOARD: Day 2 keeps both its flows, and the list of other runs is closed again for a flow just picked (354.702916ms)
+✔ AC-LESSON-BOARD: a Week 1 simple run goes only where the flow's other runs go, and Advanced is the first run each flow had that is not the simple one (1.043708ms)
+✔ AC-LESSON-BOARD: the board shows the part a step is about, and in it what is reached so far, with the step's own words (w01d2) (6251.837167ms)
+✔ AC-LESSON-BOARD: the board shows the part a step is about, and in it what is reached so far, with the step's own words (w01d3) (1242.66ms)
+✔ AC-LESSON-BOARD: the board shows the part a step is about, and in it what is reached so far, with the step's own words (w01d4) (1657.525125ms)
+✔ AC-LESSON-BOARD: the board shows the part a step is about, and in it what is reached so far, with the step's own words (w01d5) (1465.770709ms)
+✔ AC-LESSON-BOARD: a scorecard with nothing lit yet moves up to its answers, so the step's words come into view (1429.892209ms)
+✔ AC-LESSON-BOARD: a scorecard's names stay in sight as it scrolls: the full ones, or a short one over each column (3849.13775ms)
+✔ AC-LESSON-BOARD: on the smallest phone a scorecard puts each question over its answers, and a budget's words stay on their fill (639.672208ms)
+✔ AC-LESSON-BOARD: no caption or key calls a drawing dark, now that its cards and bars are light (w01d2) (1432.293791ms)
+✔ AC-LESSON-BOARD: no caption or key calls a drawing dark, now that its cards and bars are light (w01d3) (389.1805ms)
+✔ AC-LESSON-BOARD: no caption or key calls a drawing dark, now that its cards and bars are light (w01d4) (600.525125ms)
+✔ AC-LESSON-BOARD: no caption or key calls a drawing dark, now that its cards and bars are light (w01d5) (301.619125ms)
+✔ AC-LESSON-BOARD: every word of a scorecard, a budget or a ladder can be read, lit, ruled out or not, light and dark (w01d2) (23614.930209ms)
+✔ AC-LESSON-BOARD: every word of a scorecard, a budget or a ladder can be read, lit, ruled out or not, light and dark (w01d3) (5860.1235ms)
+✔ AC-LESSON-BOARD: every word of a scorecard, a budget or a ladder can be read, lit, ruled out or not, light and dark (w01d4) (6973.097583ms)
+✔ AC-LESSON-BOARD: every word of a scorecard, a budget or a ladder can be read, lit, ruled out or not, light and dark (w01d5) (5966.805083ms)
+✔ AC-LESSON-BOARD: a part opened by hand gives way to the next step's own, also when that step has the same drawing (w01d2) (4864.995042ms)
+✔ AC-LESSON-BOARD: a part opened by hand gives way to the next step's own, also when that step has the same drawing (w01d3) (1037.809125ms)
+✔ AC-LESSON-BOARD: a part opened by hand gives way to the next step's own, also when that step has the same drawing (w01d4) (1558.431375ms)
+✔ AC-LESSON-BOARD: a part opened by hand gives way to the next step's own, also when that step has the same drawing (w01d5) (767.199875ms)
+✔ AC-LESSON-BOARD: Day 1's window follows the step, its words stand first with 3D or without, and a new chapter starts at the top of the board (423.698333ms)
+✔ AC-LESSON-BOARD: near a chapter's end Day 1's words stop at the top bar, over the picture they are about, and go back after (81.784042ms)
+✔ AC-LESSON-TOP: on a Week 1 start page only Next is solid; Weeks 2 to 4 are as they were, one rule away (5858.660208ms)
+✔ AC-LESSON-BOARD: "Your turn" stands in the project on the last page, plays its own scene, and goes back to the board after (4819.425417ms)
+✔ AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as the row does, in both reading modes (59584.224833ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w01d1) (351.367625ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w01d4) (393.556375ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w02d3) (390.652958ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w03d3) (389.457541ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w04d3) (382.004583ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w01d1) (844.490083ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w01d4) (1164.757875ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w02d3) (1498.223834ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w03d3) (959.452375ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w04d3) (904.643458ms)
+✔ AC-LESSON-KEEP: paper has the day's facts, the client ask, how the flow works, the deliverable and the notes, once each (4218.820083ms)
+✔ AC-LESSON-KEEP: the last page says only what is true, on every day, with and without scripts and in the trainer's file (14216.481625ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w01d1) (81.27975ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w01d4) (139.375417ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w02d3) (142.004583ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w03d3) (164.466666ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w04d3) (139.410125ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w01d1) (112.123209ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w01d4) (210.993875ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w02d3) (225.802167ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w03d3) (258.561458ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w04d3) (222.467208ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w01d4) (158.423167ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w02d3) (168.449125ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w03d3) (192.1505ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w04d3) (162.773042ms)
+✔ AC-LESSON-KEEP: every question, source, step number and address of the day is on its page (619.8405ms)
+✔ AC-LESSON-KEEP: every address opens its page, the project's own opens the last one, and Next names what comes (17524.928ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w01d1) (192.175541ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w01d4) (399.485167ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w02d3) (448.3245ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w03d3) (461.808833ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w04d3) (395.336708ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w01d1) (168.91925ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w01d4) (267.730959ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w02d3) (286.35225ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w03d3) (347.773334ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w04d3) (291.375833ms)
+✔ AC-LESSON-SAVED: a run picked on a Week 3 day is saved as the day's own, and a run of the week's earlier flow stays as it was (1264.42425ms)
+✔ AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number (w03d3) (422.8035ms)
+✔ AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number (w04d3) (355.624958ms)
+✔ AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page saves the last part you read to (5982.49825ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w01d1) (524.220208ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w01d4) (965.305416ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w02d3) (732.545125ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w03d3) (837.719375ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w04d3) (753.36025ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w01d1) (91.303041ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w01d4) (144.848334ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w02d3) (155.068292ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w03d3) (190.873708ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w04d3) (163.886083ms)
+✔ AC-LESSON-OTHERS: only Weeks 1 to 4 are on this layout; every other day loads none of it and keeps its own parts (7.964458ms)
+✔ AC-LESSON-OTHERS: a page off this layout runs the shared script on its own tabs, with today's names (538.727959ms)
+✔ AC-LESSON-OTHERS: without this layout's option the visualizer keeps every part in both views, its moving map, its names, and no key (929.548375ms)
+✔ AC-LESSON-BOARD: on every day's map the blocks stand clear of each other, of the edges and of every line (5.277292ms)
+✔ AC-LESSON-BOARD: each step lights the parts its own words are about, on every day (1.816792ms)
+✔ AC-LESSON-BOARD: a step's words are never left under the player, and a board scrolled by hand stays until the next step (w03d3) (1876.807958ms)
+✔ AC-LESSON-BOARD: a step's words are never left under the player, and a board scrolled by hand stays until the next step (w04d3) (1549.609291ms)
+✔ AC-LESSON-BOARD: a step taller than the board keeps its player in reach; code indented past 25 characters still fits a phone (218.568125ms)
+✔ AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, and only then (458.998625ms)
+✔ AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it (3732.67725ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w01d1) (139.860166ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w01d2) (502.220875ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w01d3) (212.262ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w01d5) (169.051209ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w02d1) (164.764666ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w02d2) (290.256ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w02d3) (299.367292ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w02d4) (192.279833ms)
+✔ AC-LESSON-KEEP: a matching question still takes a match and saves it (w02d5) (232.625542ms)
+✔ AC-LESSON-BOARD: on the 3D board a label gives way to one that matters more, and the block in focus always has its name (2.155834ms)
+✔ AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options (1666.547333ms)
+✔ AC-LESSON-BOARD: the board's width stops at a share of the window, so large text never puts it over the lesson (0.275583ms)
+✔ AC-LAYOUT-1: from 1024px the reading column is at most 58rem and the side panel takes the rest (0.975125ms)
+✔ AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring shows no dot (0.135917ms)
+✔ AC-LAYOUT-3: the Progress panel (draft 3, Dec 9) holds rings and checks, then how far into the day and the next lesson (0.4115ms)
+✔ AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only (9.985291ms)
+✔ AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side (0.1115ms)
+ℹ tests 1536
+ℹ pass 1535
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+Lesson builders with --check
+build-lessons exit 0
+build-w01d1 exit 0
+
+Every Week 1 page state, 1920 to 320, light and dark
+failed 0 of 704 in 372s
+
+Words the player covers, pressing Next through every chapter
+failed 9 of 2557
+a shorter window d2 1280x720 #same-pattern-different-surface {"on":"same-pattern-different-surface","lines":10,"cut":1,"t":"fk-cap@570/394-584","top":469,"y":0,"marker":14}
+
+The phone bar after a turn and after the sheet closes
+three lines: w01d2 same-pattern-different-surface
+failed 0 of 297
+
+Tab to everything in the board: the page keeps its place
+board: 1718 focused, page moved on 0, off screen 0. text: 2455 focused, under Ask 0. failed 0
+
+The chapter row at every width
+failed 0 of 858
+
+Every run on every day, and every saved run opened on every day
+failed 0 of 167
+
+Saved work, requests and addresses, before against new
+failed 0 of 240
+
+The lit part and its caption in sight, five window and text sizes
+ok   d2 phone turned while open {"on":"same-pattern-different-surface","top":468,"max":"","h":207,"need":190,"litSeen":true,"litTop":true,"capSeen":true,"wb":[55,390],"y":0,"doc":2232,"err":[]}
+failed 37 of 215
+
+Day 1, with and without 3D: words in sight, six window sizes
+failed 0 of 96
+
+Day 2 scorecard: names, lit row and words in sight, six window sizes
+failed 0 of 48
+
+Day 1 in 3D, turned each way: labels whole and clear of each other
+failed 0 of 60
+
+Shortcuts, menu, tour, printing, code copy
+failed 12 of 121
+
+Weeks 2 to 5, before against new
+failed 3 of 261
+
+What the failures above are, each rerun alone
+words, 6 of the 9 (Day 1, scrolling down): the check looked before the browser had sent its scroll event. Repeated with 1132 looks: 17 misses, and all 17 were in place once the event came.
+words, the other 3: Days 2 and 4 with the window made shorter while the chapter is open; the caption's last line is cut.
+others: Week 3 Day 1 and Week 5 Day 1, failed 0 of 26 alone. The machine was busy.
+rest, 10 of the 12: code drawn by a script, so it is not in the page's file; the page before this change gives the same result. The other 2 are Day 2's new short column names and Day 4's reworded key.
+follow: windows 600 high, and text at 150% or 200%; on Day 2 it does not count the short column names, which the scorecard check does. "nothing runs while still" passes alone on Days 1 and 5. The page grows by 20 and 27px on one chapter each of Days 4 and 5.
