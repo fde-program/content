@@ -1707,103 +1707,193 @@
   }
 
   /* =================================================================== coding */
-  /* Coding prep: the tiers, modules and problem rows are written into the page (every outside link is a new-tab
-     anchor there); this part only shows one tier and module at a time, keeps checkmarks in this browser, and opens
-     the thinking-partner preview, which takes the problem's link from its row. */
+  /* Coding prep: every tier, module and problem is written into the page, so it reads without this script. This part
+     shows one module at a time at its own address, keeps the ticks in this browser, and opens the thinking partner. */
   function coding() {
     var root = $("#cd"), tiersEl = $("#cd-tiers");
     if (!root || !tiersEl) return;
     var say = announcer("cd-live"), tabs = $$("[role=tab]", tiersEl), panels = $$(".cd-panel", root);
-    var done = ls("coding", {}), pos = ls("coding-pos", { tier: 0, mod: {} });
+    function isMap(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+    /* a saved map, without the entries that don't have the shape this page writes. Nothing is written back here. */
+    function kept(key, ok) {
+      var all = ls(key, null), good = {};
+      if (isMap(all)) Object.keys(all).forEach(function (k) { if (ok(all[k])) good[k] = all[k]; });
+      return good;
+    }
+    var done = kept("coding", function () { return true; }), pos = ls("coding-pos", null);
+    if (!isMap(pos) || !Number.isInteger(pos.tier) || !panels[pos.tier]) pos = { tier: 0, mod: {} };
+    if (!isMap(pos.mod)) pos.mod = {};
+    var at = null, home = null, seen = {}, moved = false;
     function mods(ti) { return $$(".cd-mod", panels[ti]); }
-    function isDone(row) { return !!done[row.getAttribute("data-slug")]; }
-    function count(list) { return list.filter(function (r) { return !isDone(r); }).length; }
+    function undone(list) { return list.filter(function (r) { return !done[r.getAttribute("data-slug")]; }); }
+    function essentials(m) { return $$(".cd-ess .cd-prob", m); }
+    function counted(m) { var ess = essentials(m); return ess.length ? ess : $$(".cd-prob", m); }
+    function tally(list) { return list.length - undone(list).length + " of " + list.length; }
+    /* What is next: the first essential not done, from module `mi` to the end of its tier, round from the tier's start,
+       then through the tiers after it. `but` is a module to pass over. Opening, the solid button and Next all ask this. */
+    function nextUp(ti, mi, but) {
+      for (var t = 0; t < panels.length; t++) {
+        var tier = (ti + t) % panels.length, list = mods(tier), from = t ? 0 : mi;
+        for (var k = 0; k < list.length; k++) {
+          var i = (from + k) % list.length, row = undone(essentials(list[i]))[0];
+          if (row && list[i] !== but) return { ti: tier, mi: i, row: row };
+        }
+      }
+      return null;
+    }
     function modState(m) {
-      var ess = $$(".cd-ess .cd-prob", m), left = count(ess);
-      if (ess.length && left) return left + " essential" + (left > 1 ? "s" : "") + " left";
-      var reps = count($$(".cd-add .cd-prob", m));
-      return reps ? (ess.length ? "Essentials done, " : "Reps module, ") + reps + " rep" + (reps > 1 ? "s" : "") + " open" : "Module complete";
+      if (!nextUp(0, 0)) return ALL_DONE;
+      var ess = essentials(m), left = undone(ess).length;
+      if (left) return left + " essential" + (left > 1 ? "s" : "") + " left.";
+      var reps = undone($$(".cd-add .cd-prob", m)).length;
+      return reps ? (ess.length ? "Essentials done, " : "Extra reps only, ") + reps + " rep" + (reps > 1 ? "s" : "") + " open." : "Module complete.";
     }
-    function curMod(ti) { return Math.max(0, Math.min((pos.mod[ti] | 0), mods(ti).length - 1)); }
+    function openMod(ti) { var up = nextUp(ti, 0); return up && up.ti === ti ? up.mi : mods(ti).length - 1; }
+    function opening() { return nextUp(pos.tier, 0) || { ti: pos.tier, mi: openMod(pos.tier) }; }
+    var ALL_DONE = "Every essential in all three tiers is done. The extra problems in each module are there for more practice.";
+    var allDone = document.createElement("p"); allDone.className = "callout is-plain cd-all"; allDone.textContent = ALL_DONE;
+    function placeOf(id) {
+      var el = id && document.getElementById(id), found = null;
+      if (!el) return null;
+      tabs.forEach(function (t, ti) { if (t === el || panels[ti] === el) found = { ti: ti, mi: openMod(ti) }; });
+      panels.forEach(function (p, ti) { mods(ti).forEach(function (m, mi) { if (m === el || m.contains(el)) found = { ti: ti, mi: mi, el: m === el ? null : el }; }); });
+      return found;
+    }
+    function hashId() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } }
     function sync() {
-      $$(".cd-prob", root).forEach(function (row) { var d = isDone(row); row.toggleAttribute("data-done", d); $("input", row).checked = d; });
-      tabs.forEach(function (b, ti) {
-        var ess = $$(".cd-ess .cd-prob", panels[ti]), n = ess.length - count(ess);
-        $(".cd-n", b).textContent = n + " of " + ess.length + " essentials";
-        $(".cd-prog i", b).style.setProperty("--p", (ess.length ? n / ess.length : 0).toFixed(3));
-      });
+      $$(".cd-prob", root).forEach(function (row) { var d = !undone([row]).length; row.toggleAttribute("data-done", d); $("input", row).checked = d; });
       panels.forEach(function (p, ti) {
-        var pills = $$(".cd-mod-pill", p);
-        mods(ti).forEach(function (m, mi) { var st = modState(m); $(".cd-st", m).textContent = st; $(".vh", pills[mi]).textContent = ", " + st; });
+        var links = $$(".cd-mods a", p);
+        mods(ti).forEach(function (m, mi) { $("[data-c]", links[mi]).textContent = tally(counted(m)); });
+        $('[data-tier-n="' + ti + '"]').textContent = tally(essentials(p));
       });
+      var m = mods(at.ti)[at.mi], up = nextUp(at.ti, at.mi), on = nextUp(at.ti, at.mi, m), link = $(".cd-next", m);
+      $(".cd-pick-c", panels[at.ti]).textContent = tally(counted(m));
+      if (!link) { link = document.createElement("a"); link.className = "btn cd-next"; $(".cd-end", m).appendChild(link); } // the last module has none written in
+      link.hidden = !on;
+      if (on) { link.href = "#" + mods(on.ti)[on.mi].id; link.textContent = on.ti === at.ti ? "Next: " + inLine($(".cd-mod-h", mods(on.ti)[on.mi]).textContent) : "Next tier: " + tabs[on.ti].textContent; }
+      $$("[data-go]", root).forEach(function (b) { b.removeAttribute("data-go"); });
+      if (up) (m.contains(up.row) ? $("[data-lc]", up.row) : link).setAttribute("data-go", "");
+      if (up) allDone.remove(); else m.insertBefore(allDone, $(".cd-mod-h", m).nextElementSibling);
     }
-    function show(dir) {
-      var ti = pos.tier, mi = curMod(ti);
+    function inLine(title) { return title.replace(/^[A-Z](?=[a-z]+( |$))/, function (c) { return c.toLowerCase(); }); }
+    function show(ti, mi, dir) {
+      at = { ti: ti, mi: mi }; seen[ti] = mi;
       tabs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === ti)); b.tabIndex = i === ti ? 0 : -1; });
       panels.forEach(function (p, i) { p.hidden = i !== ti; });
       mods(ti).forEach(function (m, i) { m.hidden = i !== mi; });
-      $$(".cd-mod-pill", panels[ti]).forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === mi)); });
+      $$(".cd-mods a", panels[ti]).forEach(function (a, i) { if (i === mi) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      $(".cd-pick-n", panels[ti]).textContent = $(".cd-mod-h", mods(ti)[mi]).textContent;
+      menu(false); sync();
       if (dir) enter(mods(ti)[mi], dir);
     }
-    function goMod(i, dir) {
-      pos.mod[pos.tier] = i; save("coding-pos", pos); show(dir);
-      scrollToTop($(".cd-mods", panels[pos.tier])); $(".cd-mod-h", mods(pos.tier)[curMod(pos.tier)]).focus({ preventScroll: true });
+    function keep() { pos.tier = at.ti; pos.mod[at.ti] = at.mi; save("coding-pos", pos); }
+    function menu(on) {
+      $$(".cd-mods", root).forEach(function (n) {
+        var open = on && !panels[at.ti].hidden && panels[at.ti].contains(n);
+        n.toggleAttribute("data-open", open); $(".cd-pick", n).setAttribute("aria-expanded", String(open));
+      });
     }
-    function goTier(i, focusTab) { pos.tier = i; save("coding-pos", pos); show("fade"); if (focusTab) tabs[i].focus(); }
-    tiersEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tier]"); if (b) goTier(+b.getAttribute("data-tier")); });
+    function goTier(ti, byKey) {
+      show(ti, seen[ti] == null ? openMod(ti) : seen[ti], byKey ? null : "fade");
+      pos.tier = ti; save("coding-pos", pos);
+      var url = "#" + mods(ti)[at.mi].id;
+      try { if (byKey) history.replaceState(null, "", url); else history.pushState(null, "", url); } catch (e) { /* file: or sandboxed */ }
+    }
+    /* A link to one part of a module: its reading or extra reps open so that the part can be seen. */
+    function reveal(el) {
+      var fold = el.closest("details"); if (fold) fold.open = true;
+      (el.closest(".cd-prob") || el).scrollIntoView({ block: "center" });
+    }
+    window.addEventListener("hashchange", function () {
+      var p = location.hash ? placeOf(hashId()) : home || opening(); if (!p) return;
+      var dir = !moved || !at ? null : p.ti > at.ti || (p.ti === at.ti && p.mi > at.mi) ? "fwd" : "back";
+      var same = at && p.ti === at.ti && p.mi === at.mi;
+      moved = false;
+      show(p.ti, p.mi, same ? null : dir); keep();
+      if (p.el && p.el !== $(".cd-mod-h", mods(p.ti)[p.mi])) return reveal(p.el);
+      window.scrollTo(0, 0); $(".cd-mod-h", mods(p.ti)[p.mi]).focus({ preventScroll: true });
+    });
+    tiersEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tier]"); if (b && +b.getAttribute("data-tier") !== at.ti) goTier(+b.getAttribute("data-tier"), e.detail === 0); });
     tabKeys(tiersEl, "[role=tab]", function (b) { goTier(+b.getAttribute("data-tier"), true); });
     function setDone(s, v) {
       if (v) done[s] = 1; else delete done[s];
       save("coding", done); sync();
-      say(modState(mods(pos.tier)[curMod(pos.tier)]) + ".");
+      say(modState(mods(at.ti)[at.mi]));
     }
     root.addEventListener("change", function (e) { var row = e.target.closest(".cd-prob"); if (row && e.target.type === "checkbox") setDone(row.getAttribute("data-slug"), e.target.checked); });
     root.addEventListener("click", function (e) {
       var b;
       if ((b = e.target.closest("[data-lc]"))) { setDone(b.closest(".cd-prob").getAttribute("data-slug"), true); return; }
-      if ((b = e.target.closest(".cd-mod-pill"))) { var i = +b.getAttribute("data-mod"), c = curMod(pos.tier); if (i !== c) goMod(i, i > c ? "fwd" : "back"); return; }
-      if ((b = e.target.closest("[data-step]"))) { var st = +b.getAttribute("data-step"); goMod(curMod(pos.tier) + st, st > 0 ? "fwd" : "back"); return; }
-      if (e.target.closest("[data-next-tier]")) { goTier(pos.tier + 1); scrollToTop(tiersEl); tabs[pos.tier].focus({ preventScroll: true }); return; }
-      if ((b = e.target.closest("[data-cc]"))) openPartner(b.closest(".cd-prob"), b);
+      if ((b = e.target.closest("[data-cc]"))) { openPartner(b.closest(".cd-prob"), b, e.detail === 0); return; }
+      if (e.target.closest(".cd-pick")) { menu(!$(".cd-mods", panels[at.ti]).hasAttribute("data-open")); return; }
+      if ((b = e.target.closest('a[href^="#"]'))) { moved = e.detail > 0; if (b.getAttribute("href") === location.hash) menu(false); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".cd-mods")) menu(false);
+      var bar = $("#cd-bar"); // over the page when wide, so a press elsewhere closes it; in the page when narrow
+      if (bar && bar.open && window.innerWidth >= 1200 && !bar.contains(e.target)) bar.open = false;
+    });
+    $$(".cd-mods", root).forEach(function (n) { n.addEventListener("focusout", function (e) { if (e.relatedTarget && !n.contains(e.relatedTarget)) menu(false); }); });
+    // the skip link would put #main in the address, and a reload would then lose the module
+    $(".skip").addEventListener("click", function (e) { e.preventDefault(); $("#main").focus(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.repeat && !e.target.closest("textarea")) return e.preventDefault(); // a held Enter is one press
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      var nav = $(".cd-mods", panels[at.ti]), bar = $("#cd-bar");
+      if (nav.hasAttribute("data-open")) { menu(false); $(".cd-pick", nav).focus(); }
+      else if (bar && bar.open) { bar.open = false; $("summary", bar).focus(); }
     });
 
-    /* the thinking partner, shown the way the lesson's Ask tab is: context chips, a form, an honest note */
-    /* The thinking partner talks to the program's /coach/* routes through next/live.js, as the current
-       Coding prep page does: the problem brief and starter come from the service by slug, and each turn
-       sends the learner's words and their scratchpad. The access code goes only in the request body;
-       sessions are kept by the service's own random id. The partner never writes code. */
-    var sheet, pads = ls("coding-pad", {}), chats = ls("coding-chat", {}), sids = ls("coding-sid", {}), briefs = ls("coding-brief", {});
-    var opener = null, curSlug = null, lang = "python", busy = false, capped = false, SID_AGE = 6 * 60 * 60 * 1000;
+    /* The thinking partner talks to the program's /coach/* routes through next/live.js: the problem brief and starter
+       come from the service by slug, and each turn sends the learner's words and their scratchpad. The access code goes
+       only in the request body; sessions are kept by the service's own random id. The partner never writes code.
+       What is typed, what is on its way and what has ended are kept per problem, so moving between problems loses none. */
+    var sheet, pads = kept("coding-pad", isMap), sids = kept("coding-sid", function (s) { return isMap(s) && !!s.id && typeof s.at === "number"; });
+    var chats = kept("coding-chat", function (c) { return Array.isArray(c) && c.every(function (x) { return isMap(x) && typeof x.t === "string"; }); });
+    var briefs = kept("coding-brief", function (b) { return isMap(b) && [b.examples, b.constraints].every(function (l) { return !l || Array.isArray(l); }); });
+    var opener = null, leaving = false, curSlug = null, lang = "python", SID_AGE = 6 * 60 * 60 * 1000;
+    var drafts = {}, busy = {}, starting = {}, ended = {}, turns = {};
     var L = window.FDE_LIVE;
     function who() { return L && L.ready() ? L.code() : ""; }
+    function icon(id) { return '<svg class="cd-ico" aria-hidden="true"><use href="#cd-i-' + id + '"/></svg>'; }
     function buildSheet() {
       sheet = document.createElement("dialog");
       sheet.className = "cd-sheet"; sheet.setAttribute("aria-labelledby", "cd-sh-h");
-      sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn btn-outline" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode</a><button type="button" class="btn btn-quiet" data-close>Close</button></div>' +
-        '<div class="cd-sheet-body"><section aria-labelledby="cd-task-h"><h3 class="pr-h3" id="cd-task-h">The task</h3><p class="cd-ask" id="cd-ask"></p><div id="cd-ex"></div><ul class="cd-cons" id="cd-cons"></ul>' +
-        '<h3 class="pr-h3" id="cd-ump-h">UMPIRE</h3><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol><p class="cd-rule">' + esc(PR.coachRule || "") + "</p></section>" +
-        '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-pad-h">Scratchpad</h3><div class="cd-langs" role="group" aria-label="Language"><button type="button" class="chip" data-lang="python">Python</button><button type="button" class="chip" data-lang="java">Java</button></div></div>' +
+      sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h" tabindex="-1"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode<span class="vh"> (opens in a new tab)</span>' + icon("out") + '</a><button type="button" class="btn" data-close>Close</button></div>' +
+        '<div class="cd-sheet-body"><section class="cd-task" aria-labelledby="cd-task-h"><h3 id="cd-task-h">The task</h3><p class="cd-ask" id="cd-ask"></p><div id="cd-ex"></div><ul class="cd-cons" id="cd-cons"></ul><p class="cd-rule">' + esc(PR.coachRule || "") + "</p>" +
+        '<details class="cd-ump-w" id="cd-ump-w"><summary>UMPIRE, step by step' + icon("more").replace("cd-ico", "cd-ico cd-turn") + '</summary><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol></details></section>' +
+        '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="cd-side-h"><h3 id="cd-pad-h">Scratchpad</h3><div class="switcher cd-langs" role="group" aria-label="Language"><button type="button" data-lang="python">Python</button><button type="button" data-lang="java">Java</button></div></div>' +
         '<label class="sr-only" for="cd-code">Scratchpad code</label><textarea id="cd-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="pr-hint">' + esc(PR.scratch || "") + "</p></section>" +
-        '<section class="cd-chat" aria-labelledby="cd-chat-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-chat-h">Thinking partner</h3><span class="cd-turns num" id="cd-turns"></span></div><div class="ctx-chips" id="cd-ctx" aria-label="What the partner is using"></div><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
-        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><p class="iv-row iv-row-tight"><button type="submit" class="btn btn-primary" id="cd-send">Send</button></p></form>' +
-        '<p class="pr-hint" id="cd-foot"></p></section></div></div>';
+        '<section class="cd-chat" aria-labelledby="cd-chat-h"><div class="cd-side-h"><h3 id="cd-chat-h">Thinking partner</h3><span class="cd-turns num" id="cd-turns"></span></div><p class="pr-hint" id="cd-ctx"></p><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
+        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><div class="cd-send-row"><p class="pr-hint" id="cd-foot"></p><button type="submit" class="btn cd-send" id="cd-send">Send</button></div></form></section></div></div>';
       document.body.appendChild(sheet);
+      $("#cd-ump-w", sheet).open = window.innerWidth >= 1000;
       sheet.addEventListener("click", function (e) {
         if (e.target === sheet || e.target.closest("[data-close]")) closePartner();
         var l = e.target.closest("[data-lang]"); if (l) { lang = l.getAttribute("data-lang"); syncPad(); }
       });
       sheet.addEventListener("cancel", function (e) { e.preventDefault(); closePartner(); });
       $("#cd-code", sheet).addEventListener("input", function (e) { pads[curSlug] = pads[curSlug] || {}; pads[curSlug][lang] = e.target.value; save("coding-pad", pads); });
-      $("#cd-in", sheet).addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cd-form", sheet).requestSubmit(); } });
+      $("#cd-in", sheet).addEventListener("input", function (e) { drafts[curSlug] = e.target.value; });
+      $("#cd-in", sheet).addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        if (!e.repeat) $("#cd-form", sheet).requestSubmit();
+      });
       $("#cd-form", sheet).addEventListener("submit", function (e) {
         e.preventDefault();
-        if (busy || capped) return;
-        var inp = $("#cd-in", sheet), text = inp.value.trim(), slug = curSlug; if (!text) return;
-        if (sidFor(slug)) { inp.value = ""; return talk(slug, text); }
-        setBusy(true);
-        start(slug).then(function (ok) { setBusy(false); if (ok && slug === curSlug) { inp.value = ""; talk(slug, text); } });
+        var slug = curSlug, text = $("#cd-in", sheet).value.trim();
+        if (busy[slug] || ended[slug] || !text) return;
+        if (sidFor(slug)) { setDraft(slug, ""); return talk(slug, text); }
+        start(slug).then(function (ok) {
+          if (!ok || slug !== curSlug) return;
+          if ((drafts[slug] || "").trim() === text) setDraft(slug, "");
+          talk(slug, text);
+        });
       });
     }
+    function setDraft(slug, text) { drafts[slug] = text; if (slug === curSlug) $("#cd-in", sheet).value = text; }
     function sidFor(slug) { var x = sids[slug]; return x && Date.now() - x.at < SID_AGE ? x.id : null; }
     function setSid(slug, id) { if (id) sids[slug] = { id: id, at: Date.now() }; else delete sids[slug]; save("coding-sid", sids); }
     function add(slug, by, text) {
@@ -1816,9 +1906,10 @@
       if (slug === curSlug) drawLog();
     }
     function fmt(t) { return esc(t).replace(/`([^`\n]{1,60})`/g, "<code>$1</code>").replace(/\n/g, "<br>"); }
+    function codeOf(slug, l) { var c = (pads[slug] || {})[l]; return typeof c === "string" ? c : ""; }
     function syncPad() {
       $$("[data-lang]", sheet).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
-      $("#cd-code", sheet).value = ((pads[curSlug] || {})[lang]) || "";
+      $("#cd-code", sheet).value = codeOf(curSlug, lang);
     }
     function drawLog() {
       var c = chats[curSlug] || [];
@@ -1826,8 +1917,13 @@
         if (x.by === "me") return "<li data-me>" + esc(x.t) + "</li>";
         if (x.by === "sys") return "<li data-sys>" + esc(x.t) + "</li>";
         return "<li>" + fmt(x.t) + "</li>";
-      }).join("") + (busy ? '<li data-wait><span aria-hidden="true">…</span><span class="vh">The partner is thinking</span></li>' : "");
-      var log = $("#cd-log", sheet); log.scrollTop = log.scrollHeight;
+      }).join("") + (busy[curSlug] ? "<li data-wait>The partner is thinking…</li>" : "");
+      var log = $("#cd-log", sheet), form = $("#cd-form", sheet), said = $$("li:not([data-sys]):not([data-wait])", log).pop(), on = document.activeElement;
+      log.scrollTop = log.scrollHeight;
+      if (said && said.hasAttribute("data-me")) said = null;
+      if (said) log.scrollTop -= Math.max(0, log.getBoundingClientRect().top - said.getBoundingClientRect().top);
+      // A new turn must not push the box they type in off a phone. In a window too short for both, the partner's words win.
+      if (form.contains(on) || on === document.body || on === sheet) { form.scrollIntoView({ block: "nearest" }); if (said) said.scrollIntoView({ block: "nearest" }); }
     }
     function drawBrief(slug, note) {
       var b = briefs[slug], ask = $("#cd-ask", sheet);
@@ -1844,24 +1940,32 @@
       // the official starter fills an empty pad, never one with work in it
       if (b.starter) ["python", "java"].forEach(function (l) {
         pads[slug] = pads[slug] || {};
-        if (!(pads[slug][l] || "").trim() && b.starter[l]) pads[slug][l] = String(b.starter[l]);
+        if (!codeOf(slug, l).trim() && b.starter[l]) pads[slug][l] = String(b.starter[l]);
       });
       save("coding-pad", pads);
       if (slug === curSlug) { drawBrief(slug); syncPad(); }
     }
-    function setBusy(on) { busy = on; $("#cd-send", sheet).disabled = on || capped; $("#cd-in", sheet).disabled = capped; drawLog(); }
-    function lock(msg) { capped = true; setBusy(busy); $("#cd-foot", sheet).textContent = msg; }
+    function drawState() {
+      var t = $("#cd-turns", sheet), n = turns[curSlug];
+      $("#cd-send", sheet).disabled = !!(busy[curSlug] || ended[curSlug]); $("#cd-in", sheet).disabled = !!ended[curSlug];
+      $("#cd-foot", sheet).textContent = ended[curSlug] || "Enter sends, Shift+Enter starts a new line. The partner asks one question at a time and never writes code.";
+      t.textContent = n ? n.text : ""; t.title = n ? n.title : "";
+      drawLog();
+    }
+    function setBusy(slug, on) { busy[slug] = on; if (slug === curSlug) drawState(); }
+    function lock(slug, msg) { ended[slug] = msg; if (slug === curSlug) drawState(); }
     function budget(slug, d) {
-      if (slug !== curSlug) return;
-      var t = $("#cd-turns", sheet), left = d.budgetLeft, total = d.budgetTotal;
-      t.textContent = left == null ? "" : left + " message" + (left === 1 ? "" : "s") + " left today";
-      t.title = left == null ? "" : "Shared across every assistant on the site" + (total ? ", " + total + " a day" : "") + ". Reloading doesn't reset it.";
+      var left = d.budgetLeft, total = d.budgetTotal;
+      turns[slug] = left == null ? null : { text: left + " message" + (left === 1 ? "" : "s") + " left today", title: "Shared across every assistant on the site" + (total ? ", " + total + " a day" : "") + ". Reloading doesn't reset it." };
       var n = window.FDE_usageNotice && left != null ? window.FDE_usageNotice(left, total) : null;
       if (n && n.text) add(slug, "sys", n.text);
+      if (slug === curSlug) drawState();
     }
     function start(slug) {
+      starting[slug] = true; setBusy(slug, true);
       return L.post("/coach/start", { passcode: who(), slug: slug }).then(function (r) {
         var d = r.data || {};
+        starting[slug] = false; setBusy(slug, false);
         if (!d.ok) {
           add(slug, "sys", d.error === "bad_passcode" ? "That access code isn't recognized. Log out from the top bar and sign in again." : "Couldn't reach the partner right now. Your scratchpad still works, so try again in a minute.");
           return false;
@@ -1869,34 +1973,40 @@
         setSid(slug, d.sessionId); gotBrief(slug, d.problem);
         add(slug, "partner", d.opening); budget(slug, d);
         return true;
-      }, function () { add(slug, "sys", "Couldn't reach the partner. Your scratchpad still works, so try again in a minute."); return false; });
+      }, function () { starting[slug] = false; setBusy(slug, false); add(slug, "sys", "Couldn't reach the partner. Your scratchpad still works, so try again in a minute."); return false; }).then(function (ok) {
+        if (slug === curSlug && !briefs[slug]) drawBrief(slug);
+        return ok;
+      });
     }
     function talk(slug, text) {
-      add(slug, "me", text); setBusy(true);
-      L.post("/coach/message", { sessionId: sidFor(slug), text: text, code: (((pads[slug] || {})[lang]) || "").slice(0, 4000), lang: lang }).then(function (r) {
-        var d = r.data || {}; setBusy(false);
-        if (d.ok) { add(slug, "partner", d.reply); budget(slug, d); if (d.capped) lock("That's the end of this conversation for this problem."); return; }
-        if (d.error === "cap_reached") { add(slug, "sys", "That's the end of this conversation's runway. Take a real swing at it on LeetCode; that's where the reps count."); lock("That's the end of this conversation for this problem."); }
-        else if (d.error === "day_cap_reached") { add(slug, "sys", "You've used today's partner budget. Come back tomorrow; the module's reading and video are on the page meanwhile."); lock("Today's partner budget is used up."); }
-        else if (d.error === "session_not_found") { setSid(slug, null); add(slug, "sys", "That conversation timed out. Say it again and I'll pick it back up."); }
-        else add(slug, "sys", "Something went wrong on the partner's side. Try that again.");
-      }, function () { setBusy(false); add(slug, "sys", "Network hiccup. Try that again."); });
+      add(slug, "me", text); setBusy(slug, true);
+      function giveBack() { if (!(drafts[slug] || "").trim()) setDraft(slug, text); }
+      L.post("/coach/message", { sessionId: sidFor(slug), text: text, code: codeOf(slug, lang).slice(0, 4000), lang: lang }).then(function (r) {
+        var d = r.data || {}; setBusy(slug, false);
+        if (d.ok) { add(slug, "partner", d.reply); budget(slug, d); if (d.capped) lock(slug, "That's the end of this conversation for this problem."); return; }
+        if (d.error === "cap_reached") { add(slug, "sys", "That's the end of this conversation's runway. Take a real swing at it on LeetCode; that's where the reps count."); lock(slug, "That's the end of this conversation for this problem."); }
+        else if (d.error === "day_cap_reached") { add(slug, "sys", "You've used today's partner budget. Come back tomorrow; the module's reading and video are on the page meanwhile."); lock(slug, "Today's partner budget is used up."); }
+        else if (d.error === "session_not_found") { setSid(slug, null); add(slug, "sys", "That conversation timed out. Say it again and I'll pick it back up."); giveBack(); }
+        else { add(slug, "sys", "Something went wrong on the partner's side. Try that again."); giveBack(); }
+      }, function () { setBusy(slug, false); add(slug, "sys", "Network hiccup. Try that again."); giveBack(); });
     }
-    function openPartner(row, from) {
+    function openPartner(row, from, byKey) {
       if (!row) return;
       if (!sheet) buildSheet();
-      var name = row.getAttribute("data-n"), pat = row.getAttribute("data-p"), d = row.getAttribute("data-d");
-      curSlug = row.getAttribute("data-slug"); opener = from;
+      var name = row.getAttribute("data-n"), slug = row.getAttribute("data-slug"), code = who();
+      curSlug = slug; opener = from;
       $("#cd-sh-h", sheet).textContent = name;
-      var dd = $("#cd-sh-d", sheet); dd.textContent = PR.DIFF[d] || ""; dd.setAttribute("data-d", d);
+      $("#cd-sh-d", sheet).textContent = (PR.DIFF[row.getAttribute("data-d")] || "") + ", " + row.getAttribute("data-p");
       $("#cd-sh-lc", sheet).href = $("[data-lc]", row).href;
-      $("#cd-ctx", sheet).innerHTML = '<span class="ctx-chip">Using: ' + esc(name) + '</span><span class="ctx-chip">' + esc(pat) + '</span><span class="ctx-chip">Your scratchpad rides along</span>';
-      capped = false; $("#cd-turns", sheet).textContent = "";
-      $("#cd-foot", sheet).textContent = "Enter sends, Shift+Enter starts a new line. The partner asks one question at a time and never writes code.";
-      var slug = curSlug, code = who();
+      $("#cd-ctx", sheet).textContent = "It sees this problem and your scratchpad.";
+      $("#cd-in", sheet).value = drafts[slug] || "";
+      ended[slug] = "";
+      if (!busy[slug]) turns[slug] = null;
       if (!code) {
         drawBrief(slug, L && L.ready() ? "Sign in to load this problem and talk it through." : "The partner isn't available right now. Open the problem on LeetCode meanwhile.");
-        lock(L && L.ready() ? "Sign in to use the thinking partner." : "The partner isn't available right now.");
+        lock(slug, L && L.ready() ? "Sign in to use the thinking partner." : "The partner isn't available right now.");
+      } else if (starting[slug]) {
+        drawBrief(slug, "Loading the problem…"); // closed and opened again before the first answer: that request still counts
       } else if (sidFor(slug) && (chats[slug] || []).length) {
         // a live conversation: replay it, and fetch only the brief, which costs nothing
         drawBrief(slug, "Loading the problem…");
@@ -1904,23 +2014,43 @@
           if (r.data && r.data.ok) gotBrief(slug, r.data.problem); else if (slug === curSlug) drawBrief(slug);
         }, function () { if (slug === curSlug) drawBrief(slug); });
       } else {
-        // opening a problem starts a conversation, as on the current page; the service's opening is curated and free
+        // opening a problem starts a conversation; the service's opening is curated and free
         chats[slug] = []; setSid(slug, null);
         drawBrief(slug, "Loading the problem…");
-        busy = true;
-        start(slug).then(function () { setBusy(false); if (slug === curSlug && !briefs[slug]) drawBrief(slug); });
+        start(slug);
       }
-      syncPad(); setBusy(busy);
+      syncPad(); drawState();
+      sheet.toggleAttribute("data-still", !!byKey);
       if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
-      $("#cd-in", sheet).focus();
+      if (!leaving) addStep();
+      // on a phone a new conversation opens at the task, not past it with the keyboard up
+      var stacked = $(".cd-chat", sheet).offsetTop > $(".cd-pad", sheet).offsetTop;
+      if (stacked && starting[slug]) $("#cd-sh-h", sheet).focus(); else $("#cd-in", sheet).focus();
+      drawLog();
+    }
+    /* The open partner is a step of its own in the browser's history, so Back closes it and leaves the module alone. */
+    function onStep() { try { return !!(history.state && history.state.partner); } catch (e) { return false; } }
+    function addStep() { if (!onStep()) try { history.pushState({ partner: true }, ""); } catch (e) { /* file: or sandboxed */ } }
+    function shut() {
+      if (typeof sheet.close === "function") sheet.close(); else sheet.removeAttribute("open");
+      if (opener && opener.isConnected) opener.focus();
     }
     function closePartner() {
-      if (typeof sheet.close === "function") sheet.close(); else sheet.removeAttribute("open");
-      if (opener && document.contains(opener)) opener.focus();
+      shut();
+      if (onStep() && !leaving) { leaving = true; history.back(); }
     }
+    window.addEventListener("popstate", function () {
+      var isOpen = sheet && sheet.open;
+      if (leaving) { leaving = false; if (isOpen) addStep(); } // pressed open again before the browser had stepped back
+      else if (isOpen && !onStep()) shut();
+    });
 
-    pos.tier = Math.max(0, Math.min(tabs.length - 1, pos.tier | 0));
-    sync(); show();
+    /* Only what the learner does is saved, so opening the page never moves their place. */
+    var first = placeOf(hashId()), place = first || (home = opening());
+    $$(".cd-pick", root).forEach(function (b) { b.hidden = false; });
+    show(place.ti, place.mi);
+    root.setAttribute("data-ready", "");
+    if (first && first.el) reveal(first.el);
   }
 
   /* =================================================================== survey */
