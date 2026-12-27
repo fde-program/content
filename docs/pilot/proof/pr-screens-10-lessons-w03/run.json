@@ -1,0 +1,104 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:54108/next/w03d3.html?batch=2567#finish",
+  "rev": "6a0ac73a",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:54108/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/w03d3.html#the-pause-approve-edit\"",
+      "url": "http://127.0.0.1:54108/next/w03d3.html?batch=2567#the-pause-approve-edit",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"#board-seg\"",
+      "seen": "Diagram\nLanes\nFull flow",
+      "ok": true
+    },
+    {
+      "step": "shot name=chapter",
+      "file": "docs/pilot/proof/pr-screens-10-lessons-w03/01-chapter.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/w03d3.html#finish\"",
+      "url": "http://127.0.0.1:54108/next/w03d3.html?batch=2567#finish",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".left-list\"",
+      "seen": "Check 1\nA school district's agent drafts field-trip requests. Principals already approve trips in the district's forms system and want to keep it. Which design fits?\nWhat the approval has to prove, an",
+      "ok": true
+    },
+    {
+      "step": "shot name=finish",
+      "file": "docs/pilot/proof/pr-screens-10-lessons-w03/02-finish.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /me/day-part",
+      "POST /uprog",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": [
+      "https://videos.jestercharles.com/fde-w03d3-lesson-dec6.mp4",
+      "https://videos.jestercharles.com/fde-w03d3-lesson-dec6.mp4"
+    ]
+  },
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "evidence": "docs/pilot/proof/pr-screens-10-lessons-w03"
+}

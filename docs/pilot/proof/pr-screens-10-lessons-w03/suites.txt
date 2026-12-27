@@ -1,0 +1,149 @@
+Clean copy of the tree committed as 6a0ac73a
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 45.714s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-LAYOUT-1: nothing stored gives the usual layout: 288px conversations, 300px notes, People folded, the rest open (2.032458ms)
+✔ AC-LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dropped, bad JSON falls back (0.809041ms)
+✔ AC-LAYOUT-3: the learner's order comes first; cards it doesn't name keep their usual place after it; missing cards drop out (0.434167ms)
+✔ AC-LAYOUT-4: a fold the learner chose wins over the usual one (0.322542ms)
+✔ AC-LAYOUT-5: the layout stays in this browser: one localStorage key, no network, no learner data (0.168541ms)
+✔ AC-LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace (0.143833ms)
+✔ AC-LAYOUT-7: every notes card folds by its title and moves by a labelled grip; the column header hides notes (0.397708ms)
+✔ AC-LAYOUT-8: the widths come from the learner's layout at 1100px and wider; a hidden column keeps a strip to bring it back (0.121792ms)
+✔ AC-LESSON-TOP: the row says which chapter you are on, names the next one, and ticks what you reached (5145.043667ms)
+✔ AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button (1176.293875ms)
+✔ AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept (w03d3) (564.800667ms)
+✔ AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept (w04d3) (337.81425ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w03d3) (603.377042ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (w04d3) (555.942542ms)
+✔ AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn (w03d3) (379.33675ms)
+✔ AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn (w04d3) (329.917792ms)
+✔ AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of every day (4795.920125ms)
+✔ AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word (w03d3) (330.793625ms)
+✔ AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word (w04d3) (269.463292ms)
+✔ AC-LESSON-BOARD: the key names the pause only in a step that shows one, and is read outside the picture (6063.237ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w03d3) (617.349041ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (w04d3) (486.118958ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w03d3) (314.64175ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (w04d3) (290.345084ms)
+✔ AC-LESSON-BOARD: the second run is named Advanced, and its line starts with Optional (2093.522583ms)
+✔ AC-LESSON-BOARD: "Your turn" stands in the project on the last page, plays its own scene, and goes back to the board after (5291.75ms)
+✔ AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as the row does, in both reading modes (24452.937833ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w03d3) (143.127709ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (w04d3) (134.702208ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w03d3) (813.799083ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (w04d3) (810.879708ms)
+✔ AC-LESSON-KEEP: paper has the day's facts, the client ask, how the flow works, the deliverable and the notes, once each (2042.646084ms)
+✔ AC-LESSON-KEEP: the last page says only what is true, on every day, with and without scripts and in the trainer's file (5930.764667ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w03d3) (118.293833ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (w04d3) (103.668209ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w03d3) (215.084417ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (w04d3) (181.926375ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w03d3) (134.947291ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (w04d3) (115.90225ms)
+✔ AC-LESSON-KEEP: every question, source, step number and address of the day is on its page (129.077042ms)
+✔ AC-LESSON-KEEP: every address opens its page, the project's own opens the last one, and Next names what comes (6501.501125ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w03d3) (390.686417ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (w04d3) (351.263458ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w03d3) (244.798917ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (w04d3) (201.096375ms)
+✔ AC-LESSON-SAVED: a run picked on a Week 3 day is saved as the day's own, and a run of the week's earlier flow stays as it was (975.049667ms)
+✔ AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number (w03d3) (307.084333ms)
+✔ AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number (w04d3) (262.640916ms)
+✔ AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page saves the last part you read to (4926.8145ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w03d3) (684.938125ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (w04d3) (618.008041ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w03d3) (122.708041ms)
+✔ AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap under the board, so Tab to the player leaves the page alone (w04d3) (107.2485ms)
+✔ AC-LESSON-OTHERS: only Weeks 3 and 4 are on this layout; every other day loads none of it and keeps its own parts (6.55075ms)
+✔ AC-LESSON-OTHERS: a page off this layout runs the shared script on its own tabs, with today's names (156.505917ms)
+✔ AC-LESSON-OTHERS: without this layout's option the visualizer keeps every part in both views, its moving map, its names, and no key (605.954959ms)
+✔ AC-LESSON-BOARD: on every day's map the blocks stand clear of each other, of the edges and of every line (5.00425ms)
+✔ AC-LESSON-BOARD: each step lights the parts its own words are about, on every day (1.934542ms)
+✔ AC-LESSON-BOARD: a step's words are never left under the player, and a board scrolled by hand stays until the next step (w03d3) (1687.806959ms)
+✔ AC-LESSON-BOARD: a step's words are never left under the player, and a board scrolled by hand stays until the next step (w04d3) (1276.260166ms)
+✔ AC-LESSON-BOARD: a step taller than the board keeps its player in reach; code indented past 25 characters still fits a phone (156.2695ms)
+✔ AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, and only then (393.3145ms)
+✔ AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it (1864.1045ms)
+✔ AC-LESSON-OTHERS: a matching question still takes a match and saves it (127.094667ms)
+✔ AC-LESSON-BOARD: on the 3D board a label gives way to one that matters more, and the block in focus always has its name (0.406333ms)
+✔ AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options (438.659083ms)
+✔ AC-LAYOUT-1: from 1024px the reading column is at most 58rem and the side panel takes the rest (0.4475ms)
+✔ AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring shows no dot (0.08975ms)
+✔ AC-LAYOUT-3: the Progress panel (draft 3, Dec 9) holds rings and checks, then how far into the day and the next lesson (0.380333ms)
+✔ AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only (5.948125ms)
+✔ AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side (0.091125ms)
+ℹ tests 1425
+ℹ pass 1424
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+Lesson builders with --check
+build-lessons exit 0
+build-w01d1 exit 0
+
+Every Week 3 page state, 1920 to 320, light and dark
+failed 0 of 660 in 391s
+
+Every step of every Week 3 board, Diagram and Lanes
+ok   w03d5 320 250 frames, 5 steps  
+frames 4800 failed runs 0 of 20
+
+The same for Week 4
+ok   w04d5 390 250 frames, 5 steps  
+frames 5400 failed runs 0 of 20
+
+Saved work, requests and addresses, before against new
+ok   w03d1 Back and Forward [["board","board"],["same-tech-different-client","same-tech-different-client"],["board","board"],["project","finish"]]
+failed 0 of 155
+
+Week 3 chapter names on the board and the phone bar
+states 468 failed 0 of 60
+
+The same for Week 4
+states 504 failed 0 of 60
+
+The phone bar after a turn and after the sheet closes
+failed 0 of 294
+
+Tab to everything in the board: the page keeps its place
+board: 3096 focused, page moved on 0, off screen 0. text: 3525 focused, under Ask 0. failed 0
+
+The player stays on screen on a tall step
+failed 0 of 126 steps; 91 are taller than the board
+
+Every question on all 25 days of Weeks 1 to 5, before against new
+failed 0 of 25 {"scq":122,"match":10,"mcq":9,"open":11,"tf":8}
+
+Weeks 1, 2, 4 and 5, before against new, in the full run
+failed 3 of 261
+
+The same, run again alone
+failed 0 of 260
+
+Words the player covers, pressing Next through every step, board never scrolled by hand
+week 3 1024x768 lanes {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":6,"pageMoved":0}
+week 3 1024x768 trace {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":1,"blockPart":5,"pageMoved":0}
+week 3 1280x720 lanes {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":1,"blockPart":7,"pageMoved":0}
+week 3 1280x720 trace {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":1,"blockPart":9,"pageMoved":0}
+week 3 1366x768 lanes {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":3,"pageMoved":0}
+week 3 1366x768 trace {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":1,"pageMoved":0}
+week 3 1440x900 lanes {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 3 1440x900 trace {"steps":102,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1024x768 lanes {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1024x768 trace {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1280x720 lanes {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1280x720 trace {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":1,"pageMoved":0}
+week 4 1366x768 lanes {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1366x768 trace {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1440x900 lanes {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
+week 4 1440x900 trace {"steps":72,"covered":0,"all":0,"taller":0,"blockGone":0,"blockPart":0,"pageMoved":0}
