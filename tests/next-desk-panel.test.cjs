@@ -35,7 +35,7 @@ const WEEKS = [
 const METER = { metered: true, today: { usd: 0.42, n: 31, byFeature: {} }, limit: 1, paused: null, trend: [{ date: "2026-12-22", usd: 0.2, n: 9 }, { date: TODAY, usd: 0.42, n: 31 }] };
 const TRIES = { kinds: [{ kind: "iv", used: 2, allowed: 3, extra: 0, left: 1, canAdd: true }, { kind: "sd", used: 1, allowed: 3, extra: 0, left: 2, canAdd: true }] };
 
-async function open({ learners = CLASS, cohorts = [COHORT_A], changes = [], escalations = [], finals = null, over = {}, fail = null, hold = null, owner = false, yes = true, typed = "0.50", go = "", picked = "", leadMore = {}, weeks = WEEKS } = {}) {
+async function open({ learners = CLASS, cohorts = [COHORT_A], changes = [], escalations = [], finals = null, over = {}, fail = null, hold = null, owner = false, yes = true, go = "", picked = "", leadMore = {}, weeks = WEEKS } = {}) {
   const asked = [], state = { fail, yes };
   const setup = `window.URLSearchParams = function (q) { return new URL("https://desk.test/?" + String(q || "").replace(/^\\?/, "")).searchParams; };
 window.location.search = ${JSON.stringify(go)};
@@ -64,7 +64,7 @@ ${picked ? `window.sessionStorage.setItem("fde-desk:cohort", ${JSON.stringify(pi
     },
   });
   page.window.confirm = (text) => { asked.push(text); return state.yes; };
-  page.window.prompt = (text) => { asked.push(text); return state.yes ? typed : null; };
+  page.window.prompt = (text) => { asked.push(text); return null; };
   page.settleAll = async () => { for (let i = 0; i < 40; i++) await page.settle(); };
   await page.settleAll();
   page.asked = asked;
@@ -78,6 +78,9 @@ ${picked ? `window.sessionStorage.setItem("fde-desk:cohort", ${JSON.stringify(pi
   page.button = (text, within = "#dk-learner") => page.$$(within + " button").find((b) => words(b) === text && page.shown(b));
   page.learner = async (n) => { page.$(`#ov-body .rname[data-open="${id(n)}"]`).focus(); await page.click(`#ov-body .rname[data-open="${id(n)}"]`); };
   page.tab = async (key) => page.click("#dk-tb-" + key);
+  // Set limit and Unpause ask inside the panel, so each is two presses.
+  page.limit = async (usd = "0.50") => { await page.click("#dk-ai [data-ai-limit]"); page.$("#us-lim").value = usd; await page.click('#dk-ai [data-us="go"]'); };
+  page.unpause = async () => { await page.click("#dk-ai [data-ai-unpause]"); await page.click('#dk-ai [data-us="go"]'); };
   page.on = () => page.say("#dk-learner [role=tab][aria-selected=true]");
   page.tabs = () => page.$$("#dk-learner [role=tab]").map(words);
   page.look = () => page.$$("#dk-look li").map(words);
@@ -342,13 +345,20 @@ test("AC-PANEL-PRACTICE: limit, unpause, a try, pausing the lead, a note and a n
   const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused } }, "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), name: "Avery Example", cohort: "C-A", today: METER.today, limit: 1, paused, trend: METER.trend }], events: [] } }, leadMore: { signoffs: [{ signoff_id: id("d"), week: 2, decision: "changes", summary: "One gap.", criteria: [], created_at: 1 }] } });
   await page.learner(1);
   await page.tab("practice");
-  page.state.yes = false;
-  await page.click("#dk-ai [data-ai-limit]");
-  await page.click("#dk-ai [data-ai-unpause]");
-  assert.deepEqual([page.asked.splice(0).length, page.sent()], [2, []], "no to either sends nothing");
-  page.state.yes = true;
-  await page.click("#dk-ai [data-ai-limit]");
-  await page.click("#dk-ai [data-ai-unpause]");
+  const asks = [];
+  for (const what of ["limit", "unpause"]) {
+    await page.click(`#dk-ai [data-ai-${what}]`);
+    asks.push(page.say("#us-q"));
+    await page.click('#dk-ai [data-us="no"]');
+    assert.ok(!page.$(".us-ask"));
+  }
+  assert.deepEqual(asks, [
+    "Daily AI limit for Avery Example, in dollars. 0 turns their AI off.",
+    "Unpause Avery Example’s AI? Over their daily limit, this gives them one more day’s allowance today.",
+  ]);
+  assert.deepEqual(page.sent(), [], "no to either sends nothing");
+  await page.limit();
+  await page.unpause();
   await page.click('[data-try-add="iv"]');
   await page.press(page.button("Pause the lead"));
   page.$$("#dk-lead details").forEach((d) => d.setAttribute("open", ""));
@@ -356,10 +366,7 @@ test("AC-PANEL-PRACTICE: limit, unpause, a try, pausing the lead, a note and a n
   await page.press(page.button("Send to the lead"));
   page.$("#dk-lead textarea[id^=tl-so-]").value = "Look again";
   await page.press(page.button("Save the new decision"));
-  assert.deepEqual(page.asked, [
-    "Daily AI limit for Avery Example, in dollars. 0 turns their AI off. Leave it empty to go back to the default.",
-    "Unpause Avery Example’s AI? Over their daily limit, this gives them one more day’s allowance today.",
-  ]);
+  assert.deepEqual(page.asked, [], "no browser box");
   const sent = page.sent();
   assert.deepEqual(sent.slice(0, 5), [
     ["/trainer/burn/limit", { id: id(1), usd: 0.5 }], ["/trainer/burn/unpause", { id: id(1) }], ["/trainer/attempts/grant", { id: id(1), kind: "iv" }],
@@ -970,14 +977,14 @@ for (const [name, [button, at, refused]] of Object.entries({ hide: ['[data-do="h
 });
 
 test("AC-PANEL-WRITES: a limit and an unpause lock while they save, and a refusal says nothing changed", async () => {
-  const paused = { reason: "limit", at: "2026-12-23T15:00:00Z" }, g = gate(), no = later(g, { status: 500, body: { ok: false } });
+  const paused = { reason: "limit", at: "2026-12-23T15:00:00Z" }, g = gate(), no = later(g, { status: 403, body: { ok: false } });
   const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused } }, "/trainer/burn/limit": no, "/trainer/burn/unpause": no } });
   await page.learner(1);
   await page.tab("practice");
-  for (const q of ["#dk-ai [data-ai-limit]", "#dk-ai [data-ai-unpause]"]) {
-    await page.click(q);
-    assert.ok(page.$(q).disabled, q);
-  }
+  await page.limit();
+  assert.ok(page.$("#dk-ai [data-ai-limit]").disabled);
+  await page.unpause();
+  assert.ok(page.$("#dk-ai [data-ai-unpause]").disabled);
   g.free();
   await page.settleAll();
   assert.match(page.say("#dk-ai-msg"), /Nothing changed\./);
@@ -1119,7 +1126,7 @@ test("AC-PANEL-ONCE 3: a try being added is sent once through every redraw, and 
   await page.tab("practice");
   await page.click(TRY);
   assert.ok(page.$(TRY).disabled);
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.limit();
   assert.ok(page.$(TRY).disabled, "still locked after the redraw");
   assert.ok(page.$('[data-try-add="sd"]').disabled, "each answer replaces both counts, so they go one at a time");
   assert.equal(page.say("#dk-tries-msg"), "Adding…");
@@ -1160,8 +1167,8 @@ test("AC-PANEL-ONCE 3: unpause stays locked until the meter was read again, and 
   await page.learner(1);
   await page.tab("practice");
   const UN = "#dk-ai [data-ai-unpause]";
-  await page.click(UN);
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.unpause();
+  await page.limit();
   assert.ok(page.$(UN).disabled, "through the limit's redraw");
   slow = true;
   paused = null;
@@ -1183,7 +1190,7 @@ test("AC-PANEL-ONCE 3: a meter read that began before the write is not taken for
   const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused: PAUSED } }, "/trainer/burn": async () => { const first = !n++; if (first) await old.until; return burnOf({ paused: first ? PAUSED : null })["/trainer/burn"]; } } });
   await page.learner(1);
   await page.tab("practice");
-  await page.click("#dk-ai [data-ai-unpause]");
+  await page.unpause();
   old.free();
   await page.settleAll();
   assert.ok(!page.$("#dk-ai [data-ai-unpause]"));
@@ -1193,7 +1200,7 @@ test("AC-PANEL-ONCE 3: Saved and the focus outlive the redraw after a limit chan
   const page = await open({ over: { "/trainer/burn/limit": { ok: true, limit: 0.5 } } });
   await page.learner(1);
   await page.tab("practice");
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.limit();
   assert.equal(page.say("#dk-ai-msg"), "Saved. Avery Example’s limit is $0.50 a day.");
   page.focusIs(page.$("#dk-ai [data-ai-limit]"), "on the button that was pressed");
   await page.click(TRY);
@@ -1208,7 +1215,7 @@ test("AC-PANEL-ONCE 3: a redraw leaves focus alone once they have moved on", asy
   const w = gate(), page = await open({ over: { "/trainer/burn/limit": later(w, { ok: true, limit: 0.5 }) } });
   await page.learner(1);
   await page.tab("practice");
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.limit();
   page.$("#dk-rep-b").focus();
   w.free();
   await page.settleAll();
@@ -1223,7 +1230,7 @@ test("AC-PANEL-ONCE 3: tries read before one was added never replace the new cou
   await page.tab("practice");
   await page.click(TRY);
   await page.wait(31000);
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.limit();
   w.free();
   await page.settleAll();
   slow.free();
@@ -1458,7 +1465,8 @@ for (const [name, [button, at, tab]] of Object.entries(DROPS)) test("AC-PANEL-DR
   await page.learner(1);
   if (tab) await page.tab(tab); else await page.click("#dk-rep-b");
   if (name === "role") { const pick = page.$("#dk-role"); pick.value = "qc"; pick.dispatch("change", { target: pick }); }
-  await page.click(button);
+  if (page[name]) await page[name](); else await page.click(button);
+  assert.equal(posts(page, at), 1, "sent once");
   const told = page.$$("#dk-learner [role=status]").filter(page.shown).map(words).join(" ") + (name === "report" ? page.say("#dk-rep") : "");
   assert.match(told, UNSURE);
   assert.doesNotMatch(told, CLAIMS);
@@ -1630,7 +1638,7 @@ test("AC-PANEL-DROPPED 9: an unconfirmed limit or try is read again when the lea
   const page = await open({ over: { "/trainer/burn/limit": drop, "/trainer/attempts/grant": drop } });
   await page.learner(1);
   await page.tab("practice");
-  await page.click("#dk-ai [data-ai-limit]");
+  await page.limit();
   await page.click(TRY);
   const was = [page.reads("/trainer/attempts?"), page.reads("/trainer/burn?")];
   await page.shut();

@@ -146,7 +146,17 @@
 @media (max-width: 559px) { .nb-next .nb-panel { position: fixed; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 4px); left: 16px; right: 16px; width: auto; max-width: none; } }
 html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
-@media print { .login-overlay, .id-badge, .av-menu, .nb-next { display: none !important; } }
+/* A trainer's announcement, under the top bar. The desk's Announce pop-up previews with the same piece. */
+.nb-banners { box-sizing: border-box; display: grid; gap: 8px; width: 100%; max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r)); margin-inline: auto; padding: 12px var(--gutter-r) 0 var(--gutter-l); }
+.nb-banner { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px 6px 14px; border-radius: var(--r-ctl); background: var(--accent-wash); }
+.nb-banner-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nb-banner p { margin: 0; color: var(--text); font-size: var(--t-body); line-height: 1.45; }
+.nb-banner .nb-banner-title { font-weight: 650; }
+.nb-banner .nb-banner-body { max-width: 80ch; font-size: var(--t-small); white-space: pre-line; }
+.nb-banner-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--accent-ink); font-size: var(--t-small); font-weight: 600; }
+.nb-banner-close { flex: none; }
+
+@media print { .login-overlay, .id-badge, .av-menu, .nb-next, .nb-banners { display: none !important; } }
 
 /* ---------- weeks that are not open yet (open-weeks.js) ---------- */
 .is-locked { cursor: default; opacity: 0.72; }

@@ -1,4 +1,4 @@
-/* Owners only: the service refuses anyone else as well. Shows how many people get alerts, never an address. */
+/* Owners only. Shows how many people get alerts, never an address. */
 (function () {
   "use strict";
   var RUN = (window.FDE_RUN_URL || "").replace(/\/$/, "");
@@ -32,7 +32,6 @@
   // recipients is the number of addresses, never the addresses.
   var WHEN = "when the site reaches 80% or 100% of its daily AI ceiling, a learner nears or reaches their daily limit or is paused for a loop, or a message is flagged as an injection try.";
   function whoText(n) { return n == null ? "Sent to the program’s alert addresses " + WHEN : "Sent to " + n + (n === 1 ? " person " : " people ") + WHEN; }
-  function pillFor(tone) { return tone === "ok" ? "on" : tone === "warn" ? "watch" : "off"; }
   function clock() { return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
 
   async function send(btn, box) {
@@ -50,38 +49,38 @@
       try { data = await r.json(); } catch (e) { data = null; }
       res = describe(r.status, data);
     } catch (e) {
-      res = { tone: "err", text: "Error: the backend could not be reached. Check your connection and try again." };
+      res = { tone: "lost", text: "We didn’t hear back, so a test email may have gone out. Look for “[FDE alert] Test alert” in the inbox before you send another." };
     }
     if (data && typeof data.recipients === "number" && isFinite(data.recipients)) who.textContent = whoText(Math.max(0, Math.floor(data.recipients)));
-    last.textContent = (res.tone === "ok" ? "Sent" : res.tone === "warn" ? "Not sent" : "Failed") + ", today " + clock();
-    last.className = "wst";
-    last.setAttribute("data-on", pillFor(res.tone));
-    out.className = res.tone === "ok" ? "tr-msg" : "tr-err";
+    last.textContent = { ok: "sent", warn: "not sent", err: "failed", lost: "not confirmed" }[res.tone] + ", today " + clock();
+    out.className = res.tone === "ok" || res.tone === "lost" ? "tr-msg" : "tr-err";
     out.textContent = res.text;
     btn.disabled = false;
+    if (document.activeElement === document.body && btn.focus) btn.focus();
   }
 
+  // The line shows only once the desk has read the recent log.
   function drawLast(box) {
     var el = box.querySelector("[data-alert-last]");
-    var AI = window.FDETrainerAI;
-    var a = AI && AI.lastAlert ? AI.lastAlert() : null;
-    if (!a) { el.textContent = AI ? "None in the recent log" : "—"; return; }
-    var d = new Date(a.at);
-    el.textContent = a.what + (isNaN(d) ? "" : ", " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+    var AI = window.FDETrainerAI, read = !!(AI && AI.alertsRead && AI.alertsRead());
+    el.parentNode.hidden = !read;
+    if (!read) return;
+    var a = AI.lastAlert(), d = a && new Date(a.at);
+    el.textContent = !a ? "none in the recent log" : a.what + (isNaN(d) ? "" : ", " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
   }
 
   function mount() {
     var card = document.querySelector("#panel-admin [data-owner-only] .cards2") || document.querySelector("#panel-admin [data-owner-only]");
     if (!card || card.querySelector("[data-alert-test]")) return;
-    var box = document.createElement("div");
+    var box = document.createElement("section");
     box.setAttribute("data-alert-test", "");
+    box.setAttribute("aria-labelledby", "al-h");
     box.className = "card";
     box.innerHTML =
-      '<h2 class="sub-h">Alert emails</h2>' +
-      '<p class="muted" style="font-size:var(--t-small)" data-alert-who></p>' +
-      '<ul class="lst"><li><span>Last test</span><span class="muted" data-alert-test-last>None sent from here yet</span></li>' +
-      '<li><span>Last alert</span><span class="muted" data-alert-last>—</span></li></ul>' +
-      '<div class="row-acts"><button class="btn btn-quiet btn-sm" type="button" data-alert-test-go>Send a test email</button></div>' +
+      '<h2 id="al-h">Alert emails</h2>' +
+      '<p data-alert-who></p>' +
+      '<p class="ad-mail"><span hidden>Last alert: <span data-alert-last></span>. </span><span>Last test: <span data-alert-test-last>none sent from here yet</span>.</span></p>' +
+      '<div class="row-acts"><button class="btn btn-quiet" type="button" data-alert-test-go>Send a test email</button></div>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
     box.querySelector("[data-alert-who]").textContent = whoText(null);
     card.appendChild(box);

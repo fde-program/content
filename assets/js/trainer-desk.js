@@ -295,6 +295,7 @@
     bind();
     if (focus) focusBack(focus);
     if (S.panel) S.panel();
+    if (root.FDETrainerReport) root.FDETrainerReport.sync();
   }
   function places() { var b = S.bridge || {}; return [b.tools, b.week, S.el].filter(Boolean); }
   function all(q) { return places().reduce(function (list, p) { return list.concat(Array.from(p.querySelectorAll(q) || [])); }, []); }
@@ -1061,11 +1062,7 @@
       var AI = root.FDETrainerAI, box = frame.querySelector("#dk-ai");
       if (!AI || !box || !here()) return;
       var ai = ctx.prog ? (ctx.prog.fail ? { fail: ctx.prog.ai } : ctx.prog.ai || { metered: false }) : null;
-      AI.renderPanel(box, ai, l, function () {
-        var r = AI.row(l.id);
-        if (r && ai && ai.metered) { ai.limit = r.limit; ai.paused = r.paused; }
-        ctx.draw();
-      }, drawOverview);
+      AI.renderPanel(box, ai, l, ctx.draw, drawOverview);
     }
     if (acc.only) return;
     S.panel = drawOverview;
@@ -1380,7 +1377,7 @@
   }
   function cohortSaved(slug, body, got) {
     var c = S.cohorts.find(function (x) { return x.slug === slug; });
-    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; }
+    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; if ("shiftedDays" in body) c.shiftedDays = body.shiftedDays; }
     render();
     say(cohortWord(slug) + " saved.");
     if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
@@ -1422,6 +1419,18 @@
     openErase: openErase,
     setup: openSetup,
     rosterInfo: rosterInfo,
+    // What the reports read (trainer-report.js), so they use the desk's rows, dates and words. No slug: no one cohort is picked.
+    report: {
+      now: function () {
+        var c = S.cohort === ALL || S.cohort === UAT ? null : cohortRec(), sch = c ? schedOf(c) : null, g = c ? groups()[0] : null;
+        var t = sch ? todayDay(sch) : 0;
+        return { slug: c ? c.slug : "", name: c ? c.label || c.slug : "", rec: c, sch: sch, day: t, prDue: t ? dueOn(cohortWord(c.slug) + " " + c.slug, sch[t - 1]) : "", prRead: function (w) { return prRead({ cohort: c.slug }, w); },
+          today: S.today, learners: g ? g.ls : [], hidden: g ? g.hid.map(function (l) { return l.id; }) : [], load: S.load, why: S.why || "" };
+      },
+      api: function (path) { return S.bridge.api(path); },
+      again: function () { S.bridge.again(); },
+      prOf: prOf, signoffWord: signoffWord
+    },
     _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

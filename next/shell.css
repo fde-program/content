@@ -72,6 +72,7 @@
   --on-accent: #ffffff;             /* text on a --text filled control (board play button) */
   --zoom: #0b5cff;                  /* Zoom's own blue: only the mark on Join class (.class-link), both themes */
   --on-zoom: #ffffff;
+  --on-chart: #101214;              /* words on a chart color, both themes: --on-deck-mark is 4.4 to 1 on the light blue, this is 4.6 */
 
   /* The deck: a panel that stays dark in both themes, for one lead picture on a page (news) */
   --deck: #202327;

@@ -1,0 +1,177 @@
+/* The cohort report and the one-learner report on the trainer desk (assets/js/trainer-report.js).
+   Chart colors are .ai-viz in assets/css/trainer-desk.css. A downloaded report carries the .rp rules of this file. */
+
+/* ---------- On the desk: the report stands in for the Roster ---------- */
+#panel-reports.is-report > :not(#rp-view) { display: none; }
+.tr-app:has(#panel-reports.is-report:not([hidden])) .dk-tools { display: none; }
+
+/* ---------- Head ---------- */
+.rp { container: rp / inline-size; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+.rp-hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 16px; }
+.rp-hd h1, .rp-hd h2 { margin: 0; font-size: var(--t-page); line-height: 1.2; overflow-wrap: anywhere; }
+.rp-hd > .icon-btn { margin-left: -8px; }
+.rp-sub { flex: 1 1 16rem; margin: 0; color: var(--text-muted); }
+.rp-dl { display: flex; flex-wrap: wrap; gap: 8px; }
+.rp-dl[hidden] { display: none; }
+.rp-dl .btn { background: var(--surface-3); }
+.rp-dl .btn.go { background: var(--text); color: var(--surface-1); }
+.rp-dl .btn[aria-disabled="true"] { background: var(--surface-2); color: var(--text-muted); }
+.rp-said:not(:empty) { margin: 0 0 16px; }
+.rp-said:empty { margin: 0; }
+
+/* ---------- The numbers on top ---------- */
+.rp-kp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+.rp-kp > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; min-height: 100px; padding: 16px 20px; border-radius: var(--r-panel); background: var(--ai-s1); color: var(--on-chart); }
+.rp-kp > [data-c="2"] { background: var(--ai-s2); }
+.rp-kp > [data-c="3"] { background: var(--ai-s3); }
+.rp-kp > [data-c="4"] { background: var(--ai-s4); }
+.rp-kp dt { font-weight: 600; }
+.rp-kp dd { margin: 0; font-size: var(--t-page); font-weight: 700; font-variant-numeric: proportional-nums; line-height: 1.2; }
+
+/* ---------- Cards ---------- */
+.rp-g { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 16px; }
+.rp-g > * { display: flex; flex-direction: column; }
+.rp-g > :only-child { grid-column: 1 / -1; }
+.rp-g > div > .rp-card:last-child { flex: 1; }
+.rp-card { min-width: 0; margin: 0 0 16px; padding: 20px 24px; border-radius: var(--r-panel); background: var(--surface-1); }
+.rp-t { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin: 0 0 16px; }
+.rp-card h3 { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.rp-card h4 { margin: 24px 0 8px; font-size: var(--t-small); font-weight: 650; }
+.rp-t p, .rp-foot, .rp-none, .rp-note > p { margin: 0; color: var(--text-muted); }
+.rp-foot { margin-top: 16px; max-width: 48rem; }
+.rp > .rp-foot { margin: 0 0 16px; }
+.rp-none + .rp-none { margin-top: 16px; }
+.rp-short { margin: 0; font-size: var(--t-body); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.rp-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; margin: 0 0 16px; padding: 12px 20px; border-radius: var(--r-panel); background: var(--surface-1); }
+.rp-fail p { margin: 0; }
+.rp-fail p + p { margin-top: 4px; }
+.rp-fail .btn, .rp-again { background: var(--surface-3); }
+.rp-again { align-self: flex-start; margin-top: 8px; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.rp-chip { display: inline-block; padding: 6px 12px; border-radius: var(--r-ctl); background: var(--ai-s2); color: var(--on-chart); font-weight: 600; overflow-wrap: anywhere; }
+.rp-key { display: inline-flex; align-items: center; gap: 8px; margin-left: 16px; }
+.rp-key::before { content: ""; width: 14px; height: 14px; border-radius: 25%; background: var(--ai-s1); }
+.rp-key[data-c="2"]::before { background: var(--ai-s2); }
+
+/* ---------- Days finished, learner by week ---------- */
+.rp-hm { align-self: flex-start; margin-left: -3px; border-collapse: separate; border-spacing: 3px; }
+.rp-hm thead th { padding: 0 0 4px; color: var(--text-muted); font-size: var(--t-label); font-weight: 400; text-align: center; }
+.rp-hm tbody th { min-width: 9.5rem; padding: 0 12px 0 0; font-weight: 400; text-align: left; }
+.rp-hm td { width: 36px; height: 44px; padding: 0; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text-muted); font-weight: 650; text-align: center; }
+.rp-hm td[data-n="1"] { background: color-mix(in srgb, var(--text) 10%, var(--surface-1)); color: var(--text); }
+.rp-hm td[data-n="2"] { background: color-mix(in srgb, var(--text) 22%, var(--surface-1)); color: var(--text); }
+.rp-hm td[data-n="3"] { background: color-mix(in srgb, var(--text) 36%, var(--surface-1)); color: var(--text); }
+.rp-hm td[data-n="4"] { background: color-mix(in srgb, var(--text) 70%, var(--surface-1)); color: var(--surface-1); }
+.rp-hm td[data-n="5"] { background: color-mix(in srgb, var(--text) 92%, var(--surface-1)); color: var(--surface-1); }
+.rp-hm .rp-gap { width: auto; padding: 0 12px; font-weight: 400; text-align: left; }
+.rp-name { max-width: 16rem; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; overflow-wrap: anywhere; }
+button.rp-name { min-height: 44px; text-decoration: underline; text-decoration-color: var(--control-line); text-underline-offset: 4px; cursor: pointer; }
+.rp-name b { font-weight: 650; }
+@media (hover: hover) and (pointer: fine) { button.rp-name:hover { text-decoration-color: currentColor; } }
+
+/* ---------- Scores, out of 100 ---------- */
+.rp-sc, .rp-best { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rp-sc li, .rp-best li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: 4px 16px; }
+.rp-sc li > span, .rp-best li > span { font-weight: 600; overflow-wrap: anywhere; }
+.rp-sc li > p { margin: 0; color: var(--text-muted); }
+.rp-sc li > div { container-type: inline-size; display: grid; gap: 4px; }
+.rp-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.rp-bar > i { height: 12px; overflow: hidden; border-radius: 1% / 25%; background: var(--surface-3); }
+.rp-bar > i::before { content: ""; display: block; width: calc(var(--p) * 100%); height: 100%; background: var(--ai-s1); }
+.rp-bar[data-c="2"] > i::before { background: var(--ai-s2); }
+.rp-bar[data-c="0"] > i::before { background: var(--control-line); }
+.rp-bar > b { min-width: 2.25rem; font-weight: 650; text-align: right; }
+.rp-bar > b:only-child { grid-column: 1 / -1; color: var(--text-muted); font-weight: 400; text-align: left; }
+.rp-best .rp-bar > i { height: 24px; }
+/* On the cohort report the number sits at the bar's end, on one scale for everyone. */
+.rp-sc .rp-bar { grid-template-columns: auto minmax(2.25rem, 1fr); gap: 8px; }
+.rp-sc .rp-bar > i { width: calc(var(--p) * (100cqi - 3rem)); }
+.rp-sc .rp-bar > i::before { width: 100%; }
+.rp-sc .rp-bar > b { text-align: left; }
+.rp-weak { display: grid; gap: 12px; margin: 0; }
+.rp-weak > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: start; gap: 4px 16px; }
+.rp-weak dt { padding: 6px 0; font-weight: 600; overflow-wrap: anywhere; }
+.rp-weak dd { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+
+/* ---------- Week by week charts, each from zero ---------- */
+.rp-bars, .rp-days { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; text-align: center; }
+.rp-a { container: spend / inline-size; }
+.rp-bars { height: 316px; margin-top: auto; }
+.rp-bars li, .rp-days li { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; max-width: 88px; }
+.rp-bars b, .rp-days b { font-weight: 650; }
+.rp-bars i { flex: none; width: 70%; min-height: 2px; height: calc(var(--p) * 256px); margin: 6px 0; border-radius: 10% / 2%; background: var(--ai-s1); }
+.rp-bars li > span, .rp-days li > span:last-child { color: var(--text-muted); }
+.rp-stack { display: flex; flex-direction: column-reverse; gap: 3px; width: 70%; margin: 6px 0; }
+.rp-stack i { height: 27px; border-radius: 15%; background: var(--surface-3); }
+.rp-five { display: inline-flex; gap: 3px; margin-right: 10px; vertical-align: -2px; }
+.rp-five i { width: 14px; height: 14px; border-radius: 25%; background: var(--surface-3); }
+.rp-stack .on, .rp-five .on { background: var(--ai-s1); }
+
+/* ---------- Tables ---------- */
+.rp-tbl { width: 100%; border-collapse: collapse; }
+.rp-tbl th, .rp-tbl td { height: 50px; padding: 4px 12px 4px 0; border-top: 1px solid var(--hairline); text-align: left; overflow-wrap: break-word; }
+.rp-tbl thead th { border-top: 0; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); overflow-wrap: normal; }
+.rp-tbl tbody th { font-weight: 650; overflow-wrap: anywhere; }
+.rp-every tbody th { min-width: 7rem; }
+.rp-weeks tbody th { width: 34%; }
+.rp-pr { display: inline-flex; vertical-align: middle; align-items: center; gap: 8px; }
+.rp-pr svg { flex: none; width: 18px; height: 18px; }
+.rp-pr[data-s="merged"] { color: var(--healthy); font-weight: 600; }
+.rp-pr[data-s="open"] { color: var(--degraded); font-weight: 600; }
+/* Stacked rows on a phone, and wherever larger text leaves the columns too little room. */
+@container rp (max-width: 48em) {
+  .rp-tbl, .rp-tbl tbody, .rp-tbl tr { display: block; }
+  .rp-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rp-tbl tr { padding: 8px 0; border-top: 1px solid var(--hairline); }
+  .rp-tbl tbody th { display: flex; align-items: center; width: auto; height: auto; min-height: 44px; padding: 0; border: 0; }
+  .rp-tbl td { display: flex; justify-content: space-between; gap: 16px; height: auto; padding: 5px 0; border: 0; }
+  .rp-tbl td::before { content: attr(data-l); flex: none; color: var(--text-muted); }
+  .rp-tbl td > span { text-align: right; }
+}
+
+@container rp (max-width: 22em) {
+  .rp-kp dd { font-size: var(--t-title); }
+}
+/* Too narrow for ten amounts side by side: the weeks go down the card, each with its amount. */
+@container spend (max-width: 19em) {
+  .rp-bars[data-few] { display: grid; gap: 8px; height: auto; margin: 0; }
+  .rp-bars[data-few] li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; max-width: none; }
+  .rp-bars[data-few] li > span { order: -1; text-align: left; }
+  .rp-bars[data-few] i { width: calc(var(--p) * 100%); height: 12px; margin: 0; border-radius: 1% / 25%; }
+  .rp-bars[data-few] b { order: 1; grid-column: 3; }
+}
+
+/* ---------- The note ---------- */
+.rp-note h3 { margin-bottom: 8px; }
+.rp-note > p { margin-bottom: 12px; }
+.rp-note > textarea { flex: 1; min-height: 120px; }
+.rp-note > .rp-short { margin: 0; color: var(--text); }
+
+@media (max-width: 1099px) {
+  .rp-g { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 759px) {
+  .rp-kp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rp-kp > div { padding: 12px 14px; }
+  .rp-card { padding: 16px; }
+  .rp-hm { width: 100%; border-spacing: 2px; }
+  .rp-hm tbody th { min-width: 4.5rem; padding-right: 8px; }
+  .rp-hm td { width: 7.5%; }
+  .rp-hm .rp-last { display: none; }
+  .rp-sc li, .rp-weak > div { grid-template-columns: minmax(0, 1fr); }
+  .rp-best li { grid-template-columns: 6rem minmax(0, 1fr); }
+  .rp-weak dt { padding: 0; }
+  .rp-bars { height: 200px; }
+  .rp-bars i { height: calc(var(--p) * 140px); }
+  .rp-bars, .rp-days { gap: 4px; }
+  /* Ten amounts don't fit side by side; Week by week below has each one. */
+  .rp-bars[data-many] b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rp-stack i { height: 18px; }
+}
+
+/* ---------- The downloaded copy ---------- */
+.rp-file { max-width: 90rem; margin: 0 auto; padding: 24px 16px; }
+@media print {
+  .rp { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .rp-card, .rp-kp { break-inside: avoid; }
+}

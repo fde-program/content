@@ -651,12 +651,13 @@ test("AC-SETUP-COHORTS: Remove only opens the owner's typed step in Admin; it de
   const page = await open();
   await page.list();
   await page.click('[data-cohort-rm="C-A"]');
-  assert.deepEqual(page.up(), []);
+  assert.deepEqual(page.up(), ["lg-bulk"], "Edit cohorts has closed, and only the delete pop-up is up");
   assert.equal(page.$("#tab-admin").getAttribute("aria-selected"), "true");
-  assert.deepEqual([page.$("#bk-action").value, page.$("#bk-cohort").value], ["cohort.delete", "C-A"]);
-  page.at("#bk-start");
-  assert.ok(page.$("#bk-step").hidden, "nothing is started");
+  assert.deepEqual([page.say("#bk-h"), page.$("#bk-cohort").value], ["Delete Cohort A", "C-A"]);
+  page.at("#bk-cohort");
+  assert.ok(page.$("#bk-step").hidden && page.$("#bk-hold").hidden && page.$("#bk-hold").disabled, "nothing is started");
   assert.deepEqual(page.sent(), []);
+  assert.ok(!page.requests.some((q) => /\/owner\/confirm/.test(q.url)), "and nothing is asked for");
 });
 
 test("AC-SETUP-COHORTS: a trainer who isn't an owner can configure, but not add or remove", async () => {
@@ -1228,7 +1229,8 @@ test("AC-SETUP-LAG 5: a new cohort removed in Admin doesn't come back with the n
   page.$("#bk-hold").dispatch("pointerdown");
   await page.wait(10000);
   await page.settleAll();
-  assert.match(page.say("#bk-err"), /C-1234 deleted/);
+  assert.deepEqual(page.up(), []);
+  assert.match(page.say("#bk-said"), /^Cohort 1234 deleted/);
   assert.doesNotMatch(page.say("#c-list"), /1234/);
   await page.list();
   await page.click('[data-cohort-cfg="C-B"]');

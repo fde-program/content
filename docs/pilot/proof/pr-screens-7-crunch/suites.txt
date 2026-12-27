@@ -1,0 +1,68 @@
+Clean copy of the tree committed as 68b9be2d
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 67.780s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-MAKEUP-RULE: the worked example, Monday Feb 15 of Week 7 off (5.585708ms)
+✔ AC-MAKEUP-RULE: with no day off, tickets are Tuesday, the pull request Friday and the demo Monday (0.453792ms)
+✔ AC-MAKEUP-RULE: a Friday off gives tickets on Monday and the pull request on Thursday (0.371625ms)
+✔ AC-MAKEUP-RULE: Shift is only for days after Project 1 is delivered, and that delivery rolls past a day off (0.857417ms)
+✔ AC-MAKEUP-RULE: two days off with different choices, and a crunched week that starts on a Tuesday (1.020375ms)
+✔ AC-MAKEUP-RULE: three days off in a week don't fit two lessons a day, and one shift makes room (32.761542ms)
+✔ AC-MAKEUP-RULE: a day off in Week 10 takes a spare day, and the final delivery day is never guessed (0.88925ms)
+✔ AC-MAKEUP-RULE: a Week 10 date is treated by the lesson week it holds after the shifts before it (0.860584ms)
+✔ AC-MAKEUP-RULE: with the four spare days used, the next day off is crunched whatever was asked (0.579917ms)
+✔ AC-MAKEUP-RULE: over 4,000 made-up calendars the promises hold (6161.41ms)
+✔ AC-MAKEUP-SHOW: No class opens Make up the day with Crunch picked, its sentence, both columns and the deadline (978.42875ms)
+✔ AC-MAKEUP-SHOW: Shift changes the sentence, the dark column and the calendar, and the end date holds (536.767291ms)
+✔ AC-MAKEUP-SHOW: Or type dates steps aside for an open day off and comes back on a class day (366.826834ms)
+✔ AC-MAKEUP-SHOW: words still in the dates box keep it on screen, so Save never stops for a box no one can see (309.625541ms)
+✔ AC-MAKEUP-SHOW: the table has a name, the picked column says so in words, and only that column is dark (187.123459ms)
+✔ AC-MAKEUP-SHOW: marking a day off scrolls the new choice into view (174.690833ms)
+✔ AC-MAKEUP-TOLD: a saved Shift that can't stand any more is named with its reason by Save, open choice or closed (697.856375ms)
+✔ AC-MAKEUP-TOLD: a moved first class day names every Shift it undoes, and moving it back restores them (205.498583ms)
+✔ AC-MAKEUP-TOLD: a Shift that loses its spare day, or no longer needs one, is named too (474.772458ms)
+✔ AC-MAKEUP-TOLD: a spare day in Week 10 that a Shift gives a lesson is named as crunched, until it is saved that way (364.187334ms)
+✔ AC-MAKEUP-NOON: the switch pressed after noon on a page left open only says it closed, and focus goes to No class (138.169333ms)
+✔ AC-MAKEUP-NOON: a Shift picked before noon and saved after it stops Save once, then goes out as Crunch (348.600042ms)
+✔ AC-MAKEUP-NOON: left open overnight, the next press anywhere says so, and Save then sends what it said (934.544875ms)
+✔ AC-MAKEUP-NOON: day and hour are both this browser's, whatever day the service is on (509.919416ms)
+✔ AC-MAKEUP-NOON: an unconfirmed Shift sent before noon goes out again as it was (576.654541ms)
+✔ AC-MAKEUP-EDGE: before Project 1 is delivered Shift is greyed out, with the reason and only Crunch's dates (523.581291ms)
+✔ AC-MAKEUP-EDGE: three days off in a week never draw a third lesson, and Shift makes room when it can (1048.379792ms)
+✔ AC-MAKEUP-EDGE: a day off in Week 10 takes a spare day with nothing to choose; the final day is named, never moved (478.071ms)
+✔ AC-MAKEUP-EDGE: with no spare days left, or too few for the days picked, Shift is greyed out and says so (762.955417ms)
+✔ AC-MAKEUP-EDGE: from noon on the Thursday before, the choice is closed, shown in words with no switch (1375.645583ms)
+✔ AC-MAKEUP-EDGE: marked so late that its two-lesson day has passed, it says so and draws nothing on that day (266.798875ms)
+✔ AC-MAKEUP-EDGE: several days get one choice, or the reason they can't (408.262542ms)
+✔ AC-MAKEUP-EDGE: a Week 10 date that holds a Week 9 lesson after a shift is a normal day off (321.586083ms)
+✔ AC-MAKEUP-EDGE: a week that can't hold its lessons shows no due flag, no 2 lessons and no lesson names (290.737375ms)
+✔ AC-MAKEUP-EDGE: this day's result comes first, and another week's problem stays by Save (390.639084ms)
+✔ AC-MAKEUP-EDGE: a crunched day given back midweek leaves the taught days alone and names no lesson twice (368.815875ms)
+✔ AC-MAKEUP-EDGE: a two-lesson day that is today is too late to change (284.533375ms)
+✔ AC-MAKEUP-EDGE: days in weeks apart show the earliest deadline and every demo that moves, once each (185.187166ms)
+✔ AC-MAKEUP-KEYS: focus stays on the switch as it changes, and the sentence is announced (272.648ms)
+✔ AC-MAKEUP-SAVE: the choice goes with the days off on the one Save, and opens again as saved (433.938416ms)
+✔ AC-MAKEUP-SAVE: Crunch goes out as no shifted days, and a shift that no longer stands isn't sent (732.091334ms)
+✔ AC-MAKEUP-SAVE: only changing the choice counts for the close question, and a dropped save keeps it (303.187333ms)
+✔ AC-MAKEUP-SAVE: the desk keeps the choice when the service confirms without a cohort and the list can't be read again (299.568292ms)
+✔ AC-MAKEUP-SAVE: the choices go out only when the days off or the choices changed (570.204834ms)
+✔ AC-MAKEUP-OFF: without the field, or with a page that lacks the rule, the pop-up is the one from before (234.583ms)
+ℹ tests 1389
+ℹ pass 1388
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Without shiftedDays: the page before against this one
+CALLS: 104 lines, 0 differ
+STORE: 78 lines, 0 differ
+setup.mjs, the pop-up without the list: failed 0 of 510 in 291s
+desk.mjs, the rest of the desk: failed 0 of 376 in 134s

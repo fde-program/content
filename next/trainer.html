@@ -18,6 +18,9 @@
 <link rel="stylesheet" href="trainer.css">
 <link rel="stylesheet" href="trainer-facts.css">
 <link rel="stylesheet" href="trainer-logins.css">
+<link rel="stylesheet" href="trainer-usage.css">
+<link rel="stylesheet" href="trainer-report.css">
+<link rel="stylesheet" href="trainer-admin.css">
 </head>
 <body data-page="trainer" data-no-ask>
 <a class="skip" href="#main">Skip to the trainer desk</a>
@@ -65,6 +68,7 @@
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
 <script src="../assets/js/trainer-facts.js"></script>
+<script src="../assets/js/makeup-days.js"></script>
 <script src="../assets/js/trainer-cohort.js"></script>
 <script src="model-key.js"></script>
 <script src="code-colors.js"></script>
@@ -76,6 +80,7 @@
 <script src="../assets/js/trainer-day-use.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
 <script src="../assets/js/trainer-logins.js"></script>
+<script src="../assets/js/trainer-report.js"></script>
 <script>
 /* Trainer-only login management. auth.js gates the page (shows the access-code
    overlay if logged out); this script then checks the resolved role. Only a
@@ -167,6 +172,7 @@
         // ----- Roster panel (mockup sec-roster) -----
         '<div class="tr-tabpanel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" data-panel="reports">' +
           '<div class="dk-head"><div class="dk-week-row" id="dk-week"></div><div class="dk-flt">' +
+          '<button type="button" class="btn" id="rp-open" hidden>Cohort report</button>' +
           '<button type="button" class="btn" id="ov-clear" hidden>Clear</button>' +
           '<button type="button" class="btn" id="ov-flt" aria-expanded="false" aria-controls="ov-pop">Filter</button>' +
           '<div class="dk-pop" id="ov-pop" hidden>' +
@@ -195,15 +201,15 @@
           // Least used in a day (day-pct-draft.html, approved Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
           '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
+          '<details class="tm" id="tm-list" hidden></details>' +
+          // assets/js/trainer-report.js draws the cohort report and one learner's report here, in place of the roster.
+          '<div class="rp ai-viz" id="rp-view" hidden></div>' +
         '</div>' +
-        // ----- AI panel (fde-program/desk-ai-tab/index.html, approved by Charles Dec 15: "Give us an AI section as a tab on
-        // the training desk to represent each of the learners on a graph plus their other information for AI usage.
-        // Otherwise, trainers should also have a spot to generate & use their own key through the gateway"). The chart and
-        // Today are drawn by assets/js/trainer-ai-use.js; Your model key is next/model-key.js, the same cards learners use,
-        // where a key shows once and is then hidden for good. Counts, dollars, flags and key dates only. -----
+        // assets/js/trainer-ai-use.js draws the line on top, the chart and the table; next/model-key.js draws Your model key.
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
-          '<div class="card ai-viz" id="ai-chart"><h2 class="sub-h">AI use, last 7 days</h2><p class="muted">Loading…</p></div>' +
-          '<div class="card" id="ai-card"><h2 class="sub-h">Today</h2><p class="muted">Loading…</p></div>' +
+          '<div id="ai-top"></div>' +
+          '<div class="card ai-viz" id="ai-chart"></div>' +
+          '<div class="card" id="ai-card"></div>' +
           '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
             '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
           '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
@@ -297,40 +303,51 @@
         // ----- Admin panel (mockup sec-owner, owners only) -----
         '<div class="tr-tabpanel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" data-panel="admin" hidden>' +
           '<div data-owner-only hidden>' +
-          '<div class="card"><h2 class="sub-h">Trainers and their cohorts</h2><p class="muted">Tick the cohorts each trainer can see. With none ticked, they see nobody.</p>' +
-            '<div id="tc-list" class="muted">Loading…</div>' +
-          '</div>' +
-          '<div class="cards2">' +
-            '<div class="card"><h2 class="sub-h">What trainers did</h2>' +
-              '<button class="btn btn-quiet btn-sm" id="au-load" type="button">Show recent changes</button>' +
-              '<ul class="audit" id="au-list"></ul>' +
-            '</div>' +
-            '<div class="card danger-card" id="bk-card"><h2 class="sub-h">Whole-cohort changes</h2><p class="muted">These touch everyone in a cohort, so they need the exact phrase and a ten-second hold. Each learner’s state is saved first.</p>' +
-              '<div class="form">' +
-                '<label class="fl">Change<select id="bk-action"><option value="cohort.rollback">Roll back cohort progress</option><option value="cohort.delete">Delete cohort</option></select></label>' +
-                '<label class="fl">Cohort<select id="bk-cohort"></select></label>' +
-                '<label class="fl" id="bk-date-f">Back to<input id="bk-date" type="date"></label>' +
-                '<button class="btn btn-quiet" id="bk-start" type="button">Continue</button>' +
-              '</div>' +
-              '<div id="bk-step" hidden>' +
-                '<p>Type <code id="bk-phrase"></code> to confirm.</p>' +
-                '<div class="form">' +
-                  '<label class="fl">Phrase<input id="bk-typed" type="text" autocomplete="off" spellcheck="false"></label>' +
-                  '<button class="hold" id="bk-hold" type="button" disabled><i class="fill"></i><span>Hold for 10 seconds</span></button>' +
-                  '<button class="linkish" id="bk-cancel" type="button">Cancel</button>' +
-                '</div>' +
-              '</div>' +
-              '<p class="tr-err" id="bk-err" role="status" aria-live="polite"></p>' +
-            '</div>' +
+          // assets/js/trainer-alert-test.js adds the fourth card, Alert emails, to .cards2.
+          '<div class="cards2 ad-cards">' +
+            '<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort</h2>' +
+              '<div id="tc-list" class="muted">Loading…</div>' +
+              '<p class="muted">Tick the cohorts each trainer can see. With none ticked, they see nobody.</p>' +
+              '<p class="ad-said" id="tc-said" role="status"></p>' +
+            '</section>' +
+            '<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did</h2>' +
+              '<p class="muted" id="au-msg" role="status"></p>' +
+              '<ul class="ad-log" id="au-list"></ul>' +
+              '<p class="muted" id="au-zone" hidden></p>' +
+              '<div class="row-acts"><button class="btn btn-quiet" id="au-more" type="button" hidden>Show older</button><button class="btn btn-quiet" id="au-load" type="button">Refresh</button></div>' +
+            '</section>' +
+            '<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort</h2>' +
+              '<p>This touches everyone in it. You type a phrase and hold a button for 10 seconds. Each learner’s state is saved first.</p>' +
+              '<div class="row-acts"><button class="btn btn-quiet" type="button" data-bulk="cohort.rollback" aria-haspopup="dialog">Roll back progress</button><button class="btn btn-quiet btn-danger" type="button" data-bulk="cohort.delete" aria-haspopup="dialog">Delete a cohort</button></div>' +
+              '<p class="ad-said" id="bk-said" role="status"></p>' +
+            '</section>' +
           '</div>' +
           '</div>' +
         '</div>' +
+        // Outside the admin panel, so an answer still shows if the admin rights end while it's on its way.
+          '<dialog class="dk-dlg lg-dlg" id="lg-bulk" aria-labelledby="bk-h" aria-describedby="bk-what"><div class="dk-dlg-in">' +
+            '<div class="dk-dlg-top"><h2 id="bk-h" tabindex="-1">Roll back a cohort</h2>' + X_BUTTON + '</div>' +
+            '<div class="lg-f" id="bk-form">' +
+              '<div><label for="bk-cohort">Cohort</label><select id="bk-cohort"></select></div>' +
+              '<div id="bk-date-f"><label for="bk-date">Back to the end of</label><input id="bk-date" type="date"></div>' +
+              '<p id="bk-what" hidden></p>' +
+              '<div id="bk-step" hidden><label for="bk-typed">Type “<span id="bk-phrase"></span>”</label><input id="bk-typed" type="text" autocomplete="off" spellcheck="false"></div>' +
+            '</div>' +
+            '<p class="tr-err" id="bk-err" role="status" aria-live="polite"></p>' +
+            '<p class="vh" id="bk-live" role="status"></p>' +
+            '<div class="lg-go"><button class="btn btn-quiet" id="bk-cancel" type="button" data-lg-close>Cancel</button>' +
+              '<button class="btn go" id="bk-start" type="button">Continue</button>' +
+              '<button class="hold" id="bk-hold" type="button" aria-describedby="bk-how" disabled hidden><i class="fill"></i><span>Hold for 10 seconds</span></button></div>' +
+            '<p class="vh" id="bk-how">Press and hold, or hold Space or Enter. Letting go early sends nothing.</p>' +
+          '</div></dialog>' +
       '</div>';
 
     // tab switching follows the ARIA tabs pattern: one tab stop, arrow/Home/End
     // movement, and selection synchronized with the visible panel.
     window.FDETrainerUI.bindTabs(app);
     mountDesk();
+    if (window.FDETrainerReport) window.FDETrainerReport.mount(document.getElementById("rp-view"), document.getElementById("rp-open"));
+    drawAi(true);
     [["ovf-pace", "pace"], ["ovf-act", "act"], ["ovf-iv", "iv"], ["ovf-work", "work"]].forEach(([id, k]) =>
       document.getElementById(id).addEventListener("change", e => { OV_FILTER[k] = e.currentTarget.value; renderOverview(); }));
     document.getElementById("ovf-hid").addEventListener("change", e => { OV_FILTER.hid = e.currentTarget.checked; renderOverview(); });
@@ -347,13 +364,10 @@
     }
     renderLogins();
     loadHidden();
-    document.getElementById("bk-action").addEventListener("change", resetBulk);
-    document.getElementById("bk-cohort").addEventListener("change", resetBulk);
-    document.getElementById("bk-start").addEventListener("click", startBulk);
-    document.getElementById("bk-cancel").addEventListener("click", resetBulk);
-    document.getElementById("bk-typed").addEventListener("input", syncHold);
-    bindHold(document.getElementById("bk-hold"), runBulk);
+    bindBulk();
     document.getElementById("au-load").addEventListener("click", loadAudit);
+    document.getElementById("au-more").addEventListener("click", olderAudit);
+    loadTeamList();
     // Cohorts load first so the add-login + filter selects are populated before use.
     loadCohorts().then(() => { loadList(); loadOverview(); });
     if (window.FDETrainerEmail) {
@@ -408,6 +422,7 @@
       reloadLearners: loadOverview,
       roster: function (cohort, filter) {
         if (filter === "behind" || filter === "due") setOvFilter(filter === "due" ? { iv: "due" } : { pace: "behind" });
+        if (window.FDETrainerReport) window.FDETrainerReport.close(true);
         renderOverview();
         showTab("reports", "ov-part");
         document.getElementById("ov-part").focus({ preventScroll: true });
@@ -464,8 +479,11 @@
     COHORTS.sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
     const fc = document.getElementById("f-cohort");
     if (fc) { const cur = fc.value || ""; fc.innerHTML = cohortOptions(cur, { none: true }); }
-    const bc = document.getElementById("bk-cohort");
-    if (bc) { const cur = bc.value || ""; bc.innerHTML = cohortOptions(cur, {}); }
+    const name = BK_NAME;
+    if (fillBulkCohorts() && document.getElementById("lg-bulk").open) {
+      bulkSays(name + " is no longer in the list, so nothing was sent.");
+      document.getElementById("bk-cohort").focus();
+    }
     // Bulk invite always needs a cohort, so its empty line can't be picked.
     const ec = document.getElementById("ei-cohort");
     if (ec) { const cur = COHORTS.some(c => c.slug === ec.value) ? ec.value : ""; ec.innerHTML = '<option value="" disabled hidden' + (!cur ? " selected" : "") + ">Pick a cohort</option>" + cohortOptions(cur, {}); ec.value = cur; }
@@ -479,6 +497,7 @@
     const p = String(iso || "").split("-");
     return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { ...(noDay ? {} : { weekday: "short" }), month: "short", day: "numeric" }) : "";
   }
+  const deskToday = () => OV_TODAY || new Date().toLocaleDateString("en-CA"); // the local day, as YYYY-MM-DD
   // Learners in a cohort, or null while that isn't known.
   function peopleIn(slug) {
     if (OV_COUNTS) return OV_COUNTS[slug] || 0;
@@ -488,7 +507,7 @@
     const el = document.getElementById("c-list");
     if (!el) return;
     const at = document.activeElement, kept = at && el.contains(at) ? ["data-cohort-cfg", "data-cohort-rm"].map(a => [a, at.getAttribute(a)]).find(x => x[1]) : null;
-    const today = OV_TODAY || new Date().toLocaleDateString("en-CA"); // the local day, as YYYY-MM-DD
+    const today = deskToday();
     const row = (name, line, acts) => '<li><div><b>' + esc(name) + "</b><p>" + esc(line) + "</p></div>" + (acts ? '<div class="ce-acts">' + acts + "</div>" : "") + "</li>";
     const rows = COHORTS.map(c => {
       const n = peopleIn(c.slug), start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "", name = c.label || c.slug;
@@ -505,6 +524,7 @@
     el.querySelectorAll("[data-cohort-rm]").forEach(b =>
       b.addEventListener("click", () => deleteCohort(b.getAttribute("data-cohort-rm"))));
     if (kept) { const again = el.querySelector("[" + kept[0] + '="' + kept[1] + '"]'); if (again) again.focus(); }
+    paintBulk(); // its learner count comes from the same numbers
   }
 
   // Only one pop-up is open at a time. The one underneath closes with its fields as they are, and opens again after.
@@ -528,13 +548,8 @@
   // typed-phrase + ten-second hold flow in Admin.
   function deleteCohort(slug) {
     stepAside(document.getElementById("lg-cohorts"));
-    showTab("admin");
-    document.getElementById("bk-action").value = "cohort.delete";
-    document.getElementById("bk-cohort").value = slug;
-    resetBulk();
-    const card = document.getElementById("bk-card");
-    card.scrollIntoView({ behavior: "smooth", block: "start" });
-    document.getElementById("bk-start").focus({ preventScroll: true });
+    showTab("admin", "bk-card");
+    openBulk("cohort.delete", slug);
   }
 
   function ovWaits() {
@@ -588,6 +603,7 @@
     deskUpdate();
     renderLogins();
     document.getElementById("ov-part").hidden = !OV_LEARNERS.some(l => deskCohort() === "__all" || l.cohort === deskCohort());
+    mountAiCard();
     if (!DU_MOUNTED) { const p = document.querySelector("#du-card .muted"); if (p) p.textContent = "This couldn’t be loaded. Reload the page to try again."; }
   }
 
@@ -687,24 +703,25 @@
     ovSays("");
     count.textContent = "Showing " + rows.length + " of " + inCohort.length;
   }
-  // AI use today (trainer-additions.html section 1): assets/js/trainer-ai-use.js draws it from GET /trainer/burn,
-  // filtered by the bar's cohort; a name opens that learner's panel on its AI use tab.
+  // The Usage tab: assets/js/trainer-ai-use.js, for the bar's cohort. Its loading shape is drawn with the page; it reads
+  // once the roster has answered, either way, because the bar's cohort is known by then.
   let AI_MOUNTED = false;
-  function mountAiCard() {
-    const el = document.getElementById("ai-card");
-    if (!el || !window.FDETrainerAI || AI_MOUNTED) return;
-    AI_MOUNTED = true;
-    const opts = {
-      api: deskApi,
-      cohort: deskCohort,
+  function drawAi(wait) {
+    const AI = window.FDETrainerAI, opts = {
+      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), owner: () => YOU.owner,
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "practice"); }
     };
-    window.FDETrainerAI.mountRoster(el, opts);
-    const chart = document.getElementById("ai-chart");
-    if (chart && window.FDETrainerAI.mountChart) window.FDETrainerAI.mountChart(chart, opts);
+    if (!AI) return;
+    AI.mountRoster(document.getElementById("ai-card"), opts);
+    AI.mountChart(document.getElementById("ai-chart"));
+  }
+  function mountAiCard() {
+    if (!window.FDETrainerAI) return;
+    if (AI_MOUNTED) { window.FDETrainerAI.renderRoster(); return; } // a retry may have named the cohort
+    AI_MOUNTED = true;
+    drawAi(false);
     // The chart needs its width, so it draws again when the AI tab opens.
-    const tab = document.getElementById("tab-ai");
-    if (tab) tab.addEventListener("click", () => { if (window.FDETrainerAI.drawChart) window.FDETrainerAI.drawChart(); });
+    document.getElementById("tab-ai").addEventListener("click", () => window.FDETrainerAI.drawChart());
     // Your model key: the same cards learners see (next/model-key.js), for this trainer's own key.
     const mk = document.getElementById("mk-root");
     if (mk && window.FDE_MODEL_KEY) window.FDE_MODEL_KEY.mount(mk);
@@ -805,6 +822,8 @@
   function applyOwnerUI() {
     document.querySelectorAll("[data-owner-only]").forEach(el => { el.hidden = !YOU.owner; });
     const adm = document.getElementById("tab-admin");
+    // With a change out, or its answer showing, the pop-up stays until they've read it.
+    if (!YOU.owner && !BK_BUSY && !document.getElementById("bk-form").hidden) closeLg(document.getElementById("lg-bulk"));
     if (!YOU.owner && adm && adm.getAttribute("aria-selected") === "true") showTab("reports");
     const role = document.getElementById("f-role");
     if (role && !YOU.owner && role.value === "trainer") role.value = "learner";
@@ -817,7 +836,7 @@
   function cohortName(slug) { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : "UAT"; }
   // True once the list is in.
   function loadList() {
-    const seq = ++LG_SEQ;
+    const seq = ++LG_SEQ, began = Date.now();
     LG_LAST = readList().then(got => {
       if (seq !== LG_SEQ) return LG_LAST;
       LG_LOAD = got.why ? "error" : "ready"; LG_WHY = got.why || "";
@@ -825,6 +844,7 @@
         YOU = got.you || { id: "", owner: false, cohorts: [] };
         LOGINS = (got.logins || []).filter(l => l.id);
         REVOKED = got.revoked || [];
+        settleTicks(began);
         applyOwnerUI();
         if (YOU.owner) renderTrainerCohorts();
       }
@@ -971,7 +991,7 @@
   const factRow = (name, value) => "<div><dt>" + esc(name) + "</dt><dd>" + value + "</dd></div>";
   const WAIT = '<span class="bone"></span><span class="vh">Loading</span>';
   function drawSide(inScope, hidden) {
-    const today = OV_TODAY || new Date().toLocaleDateString("en-CA"), cos = document.getElementById("lg-cos");
+    const today = deskToday(), cos = document.getElementById("lg-cos");
     const rows = COHORTS.map(c => {
       const start = /^\d{4}-\d{2}-\d{2}$/.test(String(c.start || "")) ? c.start : "", n = peopleIn(c.slug);
       return factRow(c.label || c.slug, start > today ? "Starts " + shortDate(start, true) : n == null ? (OV_LOAD === "loading" ? WAIT : OV_LOAD === "error" ? "Not known" : "") : n === 0 ? "No learners yet" : n + (n === 1 ? " learner" : " learners"));
@@ -1010,136 +1030,379 @@
   function emailOn() { return !!(window.FDETrainerEmail && window.FDETrainerEmail.isOn()); }
 
   // ---- owner: trainer cohorts ----
+  const labelOf = slug => { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : slug === "UAT" ? "Test logins" : slug; };
+  const TC_BUSY = new Set(); // trainers whose tick is on its way
+  // This page's own ticks, by trainer. want: ticks nobody has confirmed, as { on, since }, since being when the answer was
+  // lost (Infinity while it's still due). saved: the last confirmed row, and at: when. A list read can be a minute behind.
+  const TC_MINE = new Map(), TC_BEHIND = 60000;
+  const withTick = (row, slug, on) => row.filter(sl => sl !== slug).concat(on ? [slug] : []);
+  function mine(id) { if (!TC_MINE.has(id)) TC_MINE.set(id, { want: new Map(), saved: null, at: 0 }); return TC_MINE.get(id); }
+  function ticksOf(t) {
+    let row = t.cohorts || [];
+    mine(t.id).want.forEach((w, slug) => { row = withTick(row, slug, w.on); });
+    return row;
+  }
+  // A new list read, begun at `began`, against this page's own ticks.
+  function settleTicks(began) {
+    LOGINS.forEach(t => {
+      const m = TC_MINE.get(t.id);
+      if (!m) return;
+      const read = t.cohorts || [];
+      if (m.saved && began >= m.at + TC_BEHIND) m.saved = null;
+      m.want.forEach((w, slug) => {
+        if (began < w.since || read.includes(slug) !== w.on) return;
+        m.want.delete(slug);
+        if (m.saved) m.saved = withTick(m.saved, slug, w.on);
+      });
+      if (m.saved) t.cohorts = m.saved;
+    });
+  }
   function renderTrainerCohorts() {
     const el = document.getElementById("tc-list");
     const trainers = LOGINS.filter(l => l.role === "trainer" && !l.owner);
+    el.className = trainers.length && !NO_COHORTS ? "tbl-wrap" : "muted";
+    // A save sends every tick in the row, so without the cohorts one tick would drop the rest.
+    if (NO_COHORTS) { el.textContent = "The cohorts couldn’t be loaded. Reload the page to try again."; return; }
     if (!trainers.length) { el.textContent = "No other trainers yet."; return; }
-    const slugs = COHORTS.map(c => c.slug).concat(["UAT"]);
-    el.className = "tbl-wrap";
-    el.innerHTML = '<table class="rt"><thead><tr><th scope="col">Trainer</th><th scope="col">Cohorts</th></tr></thead><tbody>' +
-      trainers.map(t => '<tr><th scope="row">' + esc(t.name) + '</th><td><div class="tc" role="group" aria-label="Cohorts ' + esc(t.name) + ' can see">' +
-        slugs.map(sl => '<label><input type="checkbox" data-tc="' + esc(t.id) + '" value="' + esc(sl) + '"' +
-          ((t.cohorts || []).includes(sl) ? " checked" : "") + '> ' + esc(sl) + '</label>').join("") +
-        '</div></td></tr>').join("") + '</tbody></table>';
-    el.querySelectorAll("input[data-tc]").forEach(cb => cb.addEventListener("change", () => saveTrainerCohorts(cb.getAttribute("data-tc"))));
+    const at = document.activeElement, kept = at && el.contains(at) ? [at.getAttribute("data-tc"), at.getAttribute("value")] : null;
+    const known = COHORTS.map(c => c.slug), extra = new Set(trainers.flatMap(ticksOf).filter(sl => sl !== "UAT" && !known.includes(sl)));
+    const slugs = known.concat([...extra], ["UAT"]);
+    el.innerHTML = '<table class="rt ad-tc"><thead><tr><th scope="col">Trainer</th>' + slugs.map(sl => '<th scope="col">' + esc(labelOf(sl)) + "</th>").join("") + "</tr></thead><tbody>" +
+      trainers.map(t => {
+        const row = ticksOf(t), want = mine(t.id).want;
+        return '<tr><th scope="row">' + esc(t.name) + "</th>" + slugs.map(sl => {
+          const unsure = want.has(sl) && want.get(sl).since !== Infinity;
+          return '<td><label><input type="checkbox" data-tc="' + esc(t.id) + '" value="' + esc(sl) + '" aria-label="' + esc(t.name) + " can see " + esc(labelOf(sl)) + (unsure ? ", not confirmed" : "") + '"' +
+            (row.includes(sl) ? " checked" : "") + (TC_BUSY.has(t.id) ? " disabled" : "") + ">" + (unsure ? "<small>Not confirmed</small>" : "") + "</label></td>";
+        }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+    el.querySelectorAll("input[data-tc]").forEach(cb => cb.addEventListener("change", () => saveTrainerCohorts(cb.getAttribute("data-tc"), cb.getAttribute("value"), cb.checked, slugs)));
+    if (kept) focusTick(kept[0], kept[1]);
+  }
+  function focusTick(id, slug) {
+    const box = [...document.querySelectorAll("#tc-list input[data-tc]")].find(b => b.getAttribute("data-tc") === id && b.getAttribute("value") === slug);
+    if (box) box.focus();
   }
 
-  async function saveTrainerCohorts(id) {
-    const boxes = Array.from(document.querySelectorAll('input[data-tc="' + CSS.escape(id) + '"]'));
-    const cohorts = boxes.filter(b => b.checked).map(b => b.value);
-    boxes.forEach(b => { b.disabled = true; });
-    try {
-      const r = await fetch(RUN + "/owner/trainer-cohorts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id, cohorts }) });
-      const data = await r.json();
-      if (!(r.ok && data && data.ok)) alert("Could not save (" + (data && data.error ? data.error : r.status) + ").");
-      const t = LOGINS.find(l => l.id === id); if (t && r.ok) t.cohorts = cohorts;
-    } catch (e) { alert("Roster service is temporarily unavailable. Nothing was changed."); }
-    boxes.forEach(b => { b.disabled = false; });
+  async function saveTrainerCohorts(id, slug, on, slugs) {
+    const said = document.getElementById("tc-said"), who = () => LOGINS.find(l => l.id === id) || { id, name: "This trainer" };
+    if (TC_BUSY.has(id)) return;
+    const m = mine(id), before = m.want.get(slug), others = m.want.size > (before ? 1 : 0);
+    m.want.set(slug, { on, since: Infinity });
+    const now = ticksOf(who()), cohorts = slugs.filter(sl => now.includes(sl));
+    const done = words => {
+      TC_BUSY.delete(id); renderTrainerCohorts(); said.textContent = words;
+      if (document.activeElement === document.body || !document.activeElement) focusTick(id, slug);
+    };
+    TC_BUSY.add(id); renderTrainerCohorts(); said.textContent = "Saving…";
+    let r = null, data = null;
+    try { r = await fetch(RUN + "/owner/trainer-cohorts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id, cohorts }) }); data = await r.json(); } catch (e) { /* no answer, or one that can't be read */ }
+    if (r && r.ok && data && data.ok) {
+      const t = who();
+      m.want.clear(); m.saved = t.cohorts = cohorts; m.at = Date.now();
+      done("Saved. " + t.name + (on ? " can see " : " can’t see ") + (slug === "UAT" ? "test logins" : labelOf(slug)) + (on ? "." : " now.") + (others ? " What wasn’t confirmed before went with it." : ""));
+      return;
+    }
+    if (r && r.status < 500 && (r.status >= 400 || (data && data.error))) {
+      if (before) m.want.set(slug, before); else m.want.delete(slug);
+      done("That tick wasn’t saved (" + (data && data.error ? data.error : r.status) + "), so it’s back as it was.");
+      return;
+    }
+    m.want.set(slug, { on, since: Date.now() });
+    const read = await loadList();
+    done(!m.want.has(slug) ? "We didn’t hear back, so we read the list again. It shows your change."
+      : "We didn’t hear back, so your change isn’t confirmed. " + (read ? "The list doesn’t show it yet, which can take a minute." : "The list couldn’t be read again.") +
+        " It stays as you left it and goes with the next change you make for " + who().name + ".");
   }
 
-  // ---- owner: whole-cohort changes (typed phrase + ten-second hold) ----
+  // ---- owner: whole-cohort changes, in a pop-up (typed phrase + ten-second hold) ----
   let BULK = null; // { action, cohort, date, confirmId, phrase, notBefore }
+  let BK_ACTION = "cohort.rollback";
+  let BK_SEQ = 0;      // a phrase that comes back for an older pick is dropped
+  let BK_ASKING = false, BK_BUSY = false; // waiting for the phrase; waiting for the change itself
+  let BK_LEFT = "";    // words to leave on the card when the pop-up closes
+  let BK_HOLD = null, BK_NAME = ""; // BK_NAME: the picked cohort's name, for when it has left the list
+
+  // True when the picked cohort is gone. While a change is out the picked one stays, so it's still the one being changed.
+  function fillBulkCohorts() {
+    const bc = document.getElementById("bk-cohort");
+    if (!bc || BK_BUSY) return false;
+    const was = bc.value || "", cur = COHORTS.some(c => c.slug === was) ? was : "";
+    bc.innerHTML = '<option value="" disabled hidden' + (!cur ? " selected" : "") + ">Pick a cohort</option>" + cohortOptions(cur, {}); bc.value = cur;
+    // With the form gone the pop-up is showing how a change ended, and those words stay.
+    if (!was || cur || document.getElementById("bk-form").hidden) return false;
+    resetBulk();
+    return true;
+  }
+  function bindBulk() {
+    const d = document.getElementById("lg-bulk");
+    BK_HOLD = bindHold(document.getElementById("bk-hold"), runBulk, () => bulkSays("You let go early, so nothing was sent.", true), document.getElementById("bk-live"));
+    document.querySelectorAll("[data-bulk]").forEach(b => b.addEventListener("click", e => { if (!(e.detail > 1)) openBulk(b.getAttribute("data-bulk"), ""); }));
+    ["input", "change"].forEach(ev => ["bk-cohort", "bk-date"].forEach(id => document.getElementById(id).addEventListener(ev, () => { if (!BK_BUSY) resetBulk(); })));
+    document.getElementById("bk-start").addEventListener("click", startBulk);
+    document.getElementById("bk-typed").addEventListener("input", syncHold);
+    const stay = e => {
+      if (!BK_BUSY) return true;
+      if (e) e.preventDefault();
+      bulkSays("Still waiting for the answer. This stays open until it’s here.", true);
+      return false;
+    };
+    d._may = () => stay();
+    d.addEventListener("cancel", stay);
+    // A browser lets a second Escape close a pop-up whatever its cancel event says, so the key itself is stopped.
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && d.open) stay(e); }, true);
+    d.addEventListener("close", () => {
+      if (BK_BUSY) { openLg(d); document.getElementById("bk-h").focus(); return; }
+      resetBulk();
+      if (BK_LEFT) { document.getElementById("bk-said").textContent = BK_LEFT; BK_LEFT = ""; }
+      const tab = !YOU.owner && app.querySelector('[role="tab"][aria-selected="true"]');
+      if (tab) tab.focus();
+    });
+  }
+  // slug: the cohort they already chose, with Remove in Edit cohorts; otherwise nothing is picked.
+  function openBulk(action, slug) {
+    const d = document.getElementById("lg-bulk");
+    if (!YOU.owner) return;
+    if (BK_BUSY) { openLg(d); return; }
+    BK_ACTION = action; BK_LEFT = "";
+    document.getElementById("bk-cohort").value = slug;
+    document.getElementById("bk-date").value = "";
+    document.getElementById("bk-said").textContent = "";
+    resetBulk();
+    d._opener = document.querySelector('[data-bulk="' + action + '"]');
+    openLg(d);
+    document.getElementById("bk-cohort").focus();
+  }
+  // A result goes in the pop-up while it's open, else on the card.
+  function bulkSays(words, plain) {
+    const err = document.getElementById("bk-err");
+    if (!document.getElementById("lg-bulk").open) { document.getElementById("bk-said").textContent = words; return; }
+    if (plain) err.setAttribute("data-plain", ""); else err.removeAttribute("data-plain");
+    err.textContent = words;
+  }
 
   function resetBulk() {
-    BULK = null;
-    document.getElementById("bk-step").hidden = true;
+    BULK = null; BK_SEQ += 1; BK_ASKING = false;
+    BK_HOLD.stop();
+    document.getElementById("bk-start").removeAttribute("aria-disabled");
     document.getElementById("bk-typed").value = "";
     document.getElementById("bk-err").textContent = "";
-    document.getElementById("bk-date-f").hidden = document.getElementById("bk-action").value !== "cohort.rollback";
+    document.getElementById("bk-form").hidden = false;
+    document.getElementById("bk-cancel").textContent = "Cancel";
+    paintBulk();
+  }
+  function paintBulk() {
+    const at = q => document.getElementById(q), back = BK_ACTION === "cohort.rollback", slug = at("bk-cohort").value, date = back ? at("bk-date").value : "";
+    if (slug && !BK_BUSY) BK_NAME = labelOf(slug);
+    at("bk-h").textContent = (back ? "Roll back " : "Delete ") + (slug ? BK_NAME : "a cohort");
+    at("bk-date-f").hidden = !back;
+    at("bk-step").hidden = at("bk-hold").hidden = !BULK;
+    at("bk-start").hidden = !!BULK || at("bk-form").hidden;
+    const what = at("bk-what"), html = slug && (!back || (date && date <= deskToday())) ? bulkFacts(slug, date) : "";
+    if (what._was !== html) { what.innerHTML = html; what._was = html; }
+    what.hidden = !html;
     syncHold();
+  }
+  // What the desk can stand behind: a count only when the last read gave one, since a cohort it left out isn't an empty one.
+  function bulkFacts(slug, date) {
+    const known = OV_LOAD === "ready" && (!OV_COUNTS || Number.isFinite(OV_COUNTS[slug]));
+    const n = known ? peopleIn(slug) : null, name = esc(BK_NAME), each = n + (n === 1 ? " learner" : " learners");
+    const hid = n && HIDE_OK ? LOGINS.filter(l => l.cohort === slug && l.role === "learner" && HIDDEN.has(l.id)).length : 0;
+    const also = hid && hid <= n ? " " + (hid === 1 ? "One of them is" : hid + " of them are") + " hidden from the desk." : "";
+    if (date) {
+      const p = date.split("-"), day = shortDate(date) + (+p[0] === new Date().getFullYear() ? "" : ", " + p[0]);
+      if (n === 0) return "<b>The desk shows no learners in " + name + ".</b> The result says how many were rolled back.";
+      return "<b>" + (n == null ? "Learners in " + name + " go" : "Up to " + (n === 1 ? "1 learner goes" : each + " go")) + " back to the reading progress they had at the end of " + esc(day) + ".</b>" + also +
+        " Some can be skipped, and the result says how many. Each learner’s state is saved first.";
+    }
+    return "<b>" + name + " is deleted, and " + (n == null ? "its learners become test logins" : n === 0 ? "no learners are in it" : n === 1 ? "its 1 learner becomes a test login" : "its " + each + " become test logins") + ".</b>" + also +
+      " Their work is kept, and each learner’s state is saved first. The desk has no button that brings a cohort back.";
   }
 
   async function startBulk() {
-    const err = document.getElementById("bk-err");
-    const action = document.getElementById("bk-action").value;
+    const action = BK_ACTION;
     const cohort = document.getElementById("bk-cohort").value;
     const date = document.getElementById("bk-date").value;
-    err.textContent = "";
-    if (!cohort) { err.textContent = "Pick a cohort."; return; }
-    if (action === "cohort.rollback" && !date) { err.textContent = "Pick the date to roll back to."; return; }
-    try {
-      const r = await fetch(RUN + "/owner/confirm", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action, target: cohort }) });
-      const data = await r.json();
-      if (!(r.ok && data && data.ok)) { err.textContent = r.status === 403 ? "Owner session required." : "Could not start (" + (data && data.error ? data.error : r.status) + ")."; return; }
-      BULK = { action, cohort, date, confirmId: data.confirmId, phrase: data.phrase, notBefore: data.notBefore };
-      document.getElementById("bk-phrase").textContent = data.phrase;
-      document.getElementById("bk-step").hidden = false;
-      document.getElementById("bk-typed").focus();
-      syncHold();
-    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Nothing was changed."; }
+    if (BK_ASKING || BK_BUSY || BULK) return;
+    bulkSays("");
+    if (!cohort) { bulkSays("Pick a cohort."); document.getElementById("bk-cohort").focus(); return; }
+    if (action === "cohort.rollback" && (!date || date > deskToday())) { bulkSays("Pick the date to roll back to."); document.getElementById("bk-date").focus(); return; }
+    const seq = BK_SEQ, start = document.getElementById("bk-start");
+    BK_ASKING = true; start.setAttribute("aria-disabled", "true");
+    let r = null, data = null;
+    try { r = await fetch(RUN + "/owner/confirm", { method: "POST", headers: authHeaders(), body: JSON.stringify({ action, target: cohort }) }); data = await r.json(); } catch (e) { r = null; }
+    if (seq !== BK_SEQ) return;
+    BK_ASKING = false; start.removeAttribute("aria-disabled");
+    if (!r) { bulkSays("Roster service is temporarily unavailable. Nothing was changed."); return; }
+    if (!(r.ok && data && data.ok && data.phrase)) { bulkSays(r.status === 403 ? "Owner session required." : "Could not start (" + (data && data.error ? data.error : r.status) + ")."); return; }
+    BULK = { action, cohort, date, confirmId: data.confirmId, phrase: data.phrase, notBefore: data.notBefore };
+    document.getElementById("bk-phrase").textContent = data.phrase;
+    paintBulk();
+    document.getElementById("bk-typed").focus();
   }
 
   function phraseOk() {
     const typed = document.getElementById("bk-typed").value.trim().replace(/\s+/g, " ").toLowerCase();
     return !!BULK && typed === BULK.phrase.toLowerCase();
   }
-  function syncHold() { document.getElementById("bk-hold").disabled = !phraseOk(); }
+  // The change that would be sent is still the one on screen.
+  function bulkFits() {
+    return !!BULK && BULK.action === BK_ACTION && BULK.cohort === document.getElementById("bk-cohort").value &&
+      (BK_ACTION !== "cohort.rollback" || BULK.date === document.getElementById("bk-date").value) && document.getElementById("lg-bulk").open;
+  }
+  function syncHold() {
+    const ok = phraseOk() && !BK_BUSY;
+    if (!ok) BK_HOLD.stop();
+    document.getElementById("bk-hold").disabled = !ok;
+  }
+  function holdWords() { return "Hold for 10 seconds to " + (BK_ACTION === "cohort.delete" ? "delete" : "roll back"); }
 
   // The button only fires after a continuous ten-second press (pointer, or Space/Enter
-  // held). Letting go early cancels. The server also refuses anything sooner.
-  function bindHold(btn, onDone) {
+  // held). Letting go early cancels.
+  function bindHold(btn, onDone, onEarly, live) {
     const label = btn.querySelector("span");
-    let timer = null, tick = null;
-    function start(e) {
-      if (btn.disabled || timer) return;
-      if (e && e.type === "keydown" && e.repeat) return;
-      if (e) e.preventDefault();
+    let timer = null, tick = null, half = null, by = null;
+    function start(how) {
+      if (btn.disabled || timer || document.hidden) return;
+      by = how;
       btn.classList.add("holding");
       const until = Date.now() + 10000;
       tick = setInterval(() => { label.textContent = "Keep holding… " + Math.max(0, Math.ceil((until - Date.now()) / 1000)) + "s"; }, 200);
+      half = setTimeout(() => { live.textContent = "5 seconds left."; }, 5000);
       timer = setTimeout(() => { stop(); onDone(); }, 10000);
+      live.textContent = "Holding. Keep going for 10 seconds.";
     }
     function stop() {
-      clearTimeout(timer); clearInterval(tick); timer = null; tick = null;
-      btn.classList.remove("holding"); label.textContent = "Hold for 10 seconds";
+      clearTimeout(timer); clearTimeout(half); clearInterval(tick); timer = tick = half = by = null;
+      btn.classList.remove("holding"); label.textContent = holdWords(); live.textContent = "";
     }
-    btn.addEventListener("pointerdown", start);
-    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(ev => btn.addEventListener(ev, stop));
-    btn.addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") start(e); });
-    btn.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") stop(); });
+    function early() { if (!timer) return; stop(); onEarly(); }
+    const press = e => e.key === " " || e.key === "Enter";
+    btn.addEventListener("pointerdown", e => {
+      if (e.button > 0 || e.isPrimary === false) return;
+      e.preventDefault();
+      // The focus is what a lost window or a press elsewhere takes away. A finger is released so sliding off counts as letting go.
+      btn.focus({ preventScroll: true });
+      if (btn.releasePointerCapture && btn.hasPointerCapture && btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId);
+      start({ pointer: e.pointerId });
+    });
+    ["pointerup", "pointerleave", "pointercancel", "blur"].forEach(ev => btn.addEventListener(ev, early));
+    btn.addEventListener("contextmenu", e => e.preventDefault()); // a long press on a phone asks for one
+    btn.addEventListener("keydown", e => {
+      if (!press(e)) return;
+      e.preventDefault();
+      if (!e.repeat && !timer) start({ key: e.key });
+    });
+    btn.addEventListener("keyup", e => { if (press(e)) { e.preventDefault(); early(); } });
     btn.addEventListener("click", e => e.preventDefault());
+    // Anything else pressed, or the page out of sight, ends the hold too.
+    document.addEventListener("pointerdown", e => { if (timer && (by.key || by.pointer !== e.pointerId)) early(); }, true);
+    document.addEventListener("keydown", e => { if (timer && by.key !== e.key) early(); }, true);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) early(); });
+    if (window.addEventListener) window.addEventListener("blur", early);
+    return { stop };
   }
 
+  function lockBulk(on) {
+    ["bk-cohort", "bk-date", "bk-typed", "bk-cancel"].forEach(id => { document.getElementById(id).disabled = on; });
+    syncHold();
+  }
   async function runBulk() {
-    const err = document.getElementById("bk-err");
-    if (!phraseOk()) return;
+    if (BK_BUSY || !phraseOk() || !bulkFits()) return;
     const typed = document.getElementById("bk-typed").value;
-    const b = BULK;
-    const path = b.action === "cohort.delete" ? "/trainer/cohort/delete" : "/owner/cohort/rollback";
-    const payload = b.action === "cohort.delete" ? { cohort: b.cohort, confirmId: b.confirmId, typed } : { cohort: b.cohort, date: b.date, confirmId: b.confirmId, typed };
-    try {
-      const r = await fetch(RUN + path, { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
-      const data = await r.json();
-      if (r.ok && data && data.ok) {
-        resetBulk();
-        if (b.action === "cohort.delete") {
-          [COHORTS, ADDED] = [COHORTS, ADDED].map(list => list.filter(c => c.slug !== b.cohort)); syncCohortUI();
-          err.textContent = "Cohort " + b.cohort + " deleted. Its learners now count as UAT; nothing of theirs was removed.";
-        } else {
-          const done = (data.results || []).filter(x => !x.skipped).length;
-          err.textContent = "Rolled back " + done + " of " + (data.results || []).length + " learners in " + b.cohort + ". Each one can be undone from their own saved points.";
-        }
-        loadList(); loadOverview();
-        return;
+    const b = BULK, gone = b.action === "cohort.delete";
+    const path = gone ? "/trainer/cohort/delete" : "/owner/cohort/rollback";
+    const payload = gone ? { cohort: b.cohort, confirmId: b.confirmId, typed } : { cohort: b.cohort, date: b.date, confirmId: b.confirmId, typed };
+    const d = document.getElementById("lg-bulk"), head = document.getElementById("bk-h"), name = BK_NAME;
+    // The form goes and only Close is left. The words stay on the card after that, unless the card has gone too.
+    const leave = (words, plain) => {
+      resetBulk();
+      document.getElementById("bk-form").hidden = true;
+      document.getElementById("bk-cancel").textContent = "Close";
+      paintBulk();
+      if (d.open && YOU.owner) BK_LEFT = words;
+      bulkSays(words, plain);
+    };
+    const finish = words => { if (!YOU.owner) { leave(words, true); return; } resetBulk(); closeLg(d); bulkSays(words); };
+    BK_BUSY = true; lockBulk(true); head.focus(); bulkSays("Sent. Waiting for the answer…", true);
+    let r = null, data = null;
+    try { r = await fetch(RUN + path, { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) }); data = await r.json(); } catch (e) { /* no answer, or one that can't be read */ }
+    BK_BUSY = false; lockBulk(false);
+    if (r && r.ok && data && data.ok && (gone || Array.isArray(data.results))) {
+      if (gone) {
+        [COHORTS, ADDED] = [COHORTS, ADDED].map(list => list.filter(c => c.slug !== b.cohort));
+        TC_MINE.forEach(m => { m.want.delete(b.cohort); if (m.saved) m.saved = withTick(m.saved, b.cohort, false); });
+        syncCohortUI();
+        finish(name + " deleted. Its learners now count as UAT; nothing of theirs was removed.");
+      } else {
+        fillBulkCohorts();
+        const all = data.results.length, done = data.results.filter(x => x && !x.skipped).length, left = all - done;
+        finish(!all ? "Nobody in " + name + " was rolled back. The answer had no learners in it."
+          : "Rolled back " + done + " of " + all + " learners in " + name + "." + (done ? " Each one can be undone from their own saved points." : "") +
+            (left ? " " + left + (left === 1 ? " was" : " were") + " skipped." : ""));
       }
+      loadList(); loadOverview();
+      return;
+    }
+    const lost = fillBulkCohorts();
+    const code = data && data.error ? data.error : r ? r.status : "";
+    if (r && r.status < 500 && (r.status >= 400 || (data && data.error))) {
       const why = { confirm_too_soon: "The hold ended too early. Start again.", confirm_phrase_mismatch: "The phrase doesn't match.", confirm_required: "That confirmation expired. Start again." };
-      err.textContent = why[data && data.error] || "Could not finish (" + (data && data.error ? data.error : r.status) + ").";
-      if (data && data.error !== "confirm_phrase_mismatch") resetBulk();
-    } catch (e) { err.textContent = "Roster service is temporarily unavailable. Nothing was changed."; }
+      const words = why[code] || "Could not finish (" + code + ").";
+      if (!YOU.owner) { leave(words); return; }
+      if (code !== "confirm_phrase_mismatch") resetBulk(); else if (d.open && !lost) document.getElementById("bk-typed").focus();
+      bulkSays(words);
+      return;
+    }
+    // No clear answer. The phrase is spent, so the next thing to do is check.
+    const words = (r ? (r.ok ? "The service sent no answer we can read. " : "Could not finish (" + code + "). ") : "We didn’t hear back. ") + (gone
+      ? name + " may have been deleted. Wait a minute and reload this page. If it’s gone from Edit cohorts on the Logins tab, the delete went through."
+      : "Some or all of " + name + " may have been rolled back. To check, open a few of its learners from the Roster. Under Access, a new saved point that says “Before a rollback” means that learner was rolled back.");
+    leave(words, true);
   }
 
+  // ---- owner: what trainers did ----
+  let AUDIT = [], AUDIT_SHOWN = 0, AUDIT_SEQ = 0;
+  // Milliseconds, or null for anything that isn't a date.
+  const timeOf = at => { const t = +new Date(typeof at === "string" || typeof at === "number" ? at : NaN); return t > 0 ? t : null; };
+  const wordsOf = v => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
   async function loadAudit() {
-    const el = document.getElementById("au-list");
-    el.textContent = "Loading…";
-    try {
-      const r = await fetch(RUN + "/owner/audit", { headers: authHeaders() });
-      const data = await r.json();
-      if (!(r.ok && data && data.ok)) { el.textContent = "Could not load the log."; return; }
-      if (!data.entries.length) { el.textContent = "No changes logged yet."; return; }
-      el.innerHTML = data.entries.map(e =>
-        '<li><span class="muted">' + esc((e.at || "").slice(0, 16).replace("T", " ")) + ' UTC</span><span><b>' + esc(e.actorName || e.actorId) + '</b> ' + esc(e.action) +
-        (e.targetName ? ', ' + esc(e.targetName) : '') + (e.cohort ? ', cohort ' + esc(e.cohort) : '') + '</span></li>').join("");
-    } catch (e) { el.textContent = "Roster service is temporarily unavailable."; }
+    const msg = document.getElementById("au-msg"), seq = ++AUDIT_SEQ;
+    msg.textContent = "Loading…";
+    let r = null, data = null;
+    try { r = await fetch(RUN + "/owner/audit", { headers: authHeaders() }); data = await r.json(); } catch (e) { r = null; }
+    if (seq !== AUDIT_SEQ) return;
+    const good = r && r.ok && data && data.ok && Array.isArray(data.entries);
+    if (!good) { msg.textContent = (r ? "Could not load the log." : "Roster service is temporarily unavailable.") + (AUDIT.length ? " This is the list from before." : ""); return; }
+    AUDIT = data.entries.filter(Boolean).sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
+    AUDIT_SHOWN = 5;
+    msg.textContent = AUDIT.length ? "" : "No changes logged yet.";
+    drawAudit();
+  }
+  function olderAudit() {
+    const from = AUDIT_SHOWN;
+    AUDIT_SHOWN += 10;
+    drawAudit();
+    const next = document.querySelectorAll("#au-list li")[from];
+    if (next) next.focus();
+  }
+  function drawAudit() {
+    const year = new Date().getFullYear(), zone = document.getElementById("au-zone");
+    const when = at => { const t = timeOf(at) && new Date(timeOf(at)); return !t ? "No date" : t.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", ...(t.getFullYear() === year ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit" }); };
+    document.getElementById("au-list").innerHTML = AUDIT.slice(0, AUDIT_SHOWN).map(e =>
+      '<li tabindex="-1"><span><b>' + esc(wordsOf(e.actorName) || wordsOf(e.actorId) || "Someone") + "</b> " + esc(wordsOf(e.action) || "made a change") +
+      (wordsOf(e.targetName) ? ", " + esc(wordsOf(e.targetName)) : "") + (wordsOf(e.cohort) ? ", " + esc(labelOf(wordsOf(e.cohort))) : "") + '</span><span class="muted">' + esc(when(e.at)) + "</span></li>").join("");
+    document.getElementById("au-more").hidden = AUDIT.length <= AUDIT_SHOWN;
+    zone.hidden = !AUDIT.some(e => timeOf(e.at));
+    zone.textContent = "Times are in " + new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" }).formatToParts().find(p => p.type === "timeZoneName").value + ".";
+  }
+
+  // ---- for the course team: only the desk asks for this file, so a learner's pages never load it ----
+  function loadTeamList() {
+    const s = document.createElement("script");
+    s.src = "trainer-team.js";
+    s.onload = () => { if (window.FDETrainerTeam) window.FDETrainerTeam.mount(document.getElementById("tm-list")); };
+    document.body.appendChild(s);
   }
 
   // auth.js gates login + reloads on success; gate on role once identity exists.
