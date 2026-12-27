@@ -175,7 +175,7 @@
       '<p class="panel-sub cw-sub">Follows the chapter you are reading.' +
       (!figSpec && (L.diagrams || []).some(function (d) { return (d.nodes || []).some(function (n) { return n.detail; }); }) ? " Pick an underlined box for its detail." : "") + "</p>";
     // a day with its own figure (viz/figkit.js + viz/figs/<day>.js) draws that; the rest use the generic step diagram
-    if (figSpec) sd = window.FDEViz.figure(winPanel.querySelector(".sd-host"), L.diagrams || [], figSpec);
+    if (figSpec) sd = window.FDEViz.figure(winPanel.querySelector(".sd-host"), L.diagrams || [], figSpec, DECK ? { follow: true } : undefined);
     else if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || [], DECK ? { still: true } : undefined);
   } else winPanel.innerHTML =
     '<h2 class="sr-only">Context window</h2>' +
@@ -194,12 +194,14 @@
       '<p class="panel-sub cw-sub">Follows the chapter you are reading. Slice sizes are illustrative.</p>' +
     "</figure>";
 
-  var figState = -1;
+  var figState = -1, figSec = null;
   function figOf(s) { var f = s.getAttribute("data-fig"); return VIZ === "diagram" ? f : +f; }
   function setFigure(s, sec) {
     if (VIZ === "diagram") {
       if (s !== figState && s != null) { figState = s; var ps = String(s).split("."); if (sd) sd.set(+ps[0], +(ps[1] || 0)); }
+      else if (sec && sec !== figSec && sd && sd.place) sd.place();     // two chapters can share a drawing: bring its lit part back into view
       if (sec) {
+        figSec = sec;
         var t = sec.querySelector("h2");
         document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(t ? t.textContent : "") + "</a>";
       }
@@ -1116,6 +1118,12 @@
   var boardIdx = Math.max(0, Math.min(BOARDS.length - 1, +(ls().boardIdx || 0)));
   // Where the last run is saved: st.board, or the flow's own name (save), so a day given a new flow keeps the old flow's run.
   function runKey() { return BOARDS[boardIdx].save || "board"; }
+  // A week's shared flow can name the runs a day shows (runs); the rest are on their own days' pages.
+  function specOf(m, b) {
+    var all = m.default;
+    return b.runs ? Object.assign({}, all, { scenarios: all.scenarios.filter(function (x) { return b.runs.indexOf(x.id) > -1; }) }) : all;
+  }
+  var keepSaved = false;        // the saved run is one another day shows now: opening the flow leaves it, picking a run here replaces it
   var boardPick = document.getElementById("board-pick");
   function markBoardPick() {
     if (!boardPick) return;
@@ -1133,7 +1141,7 @@
       markBoardPick();
       if (!board) { ensureBoard(); return; }
       import(BOARDS[i].spec).then(function (m) {
-        SPEC = m.default; NODE = {};
+        SPEC = specOf(m, BOARDS[i]); NODE = {};
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         board.load(SPEC);
         say("The flow shows " + (BOARDS[i].name || SPEC.title) + ".");
@@ -1150,10 +1158,12 @@
     if (wait) wait.textContent = "Loading the flow…";
     Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
-        SPEC = m[1].default;
+        SPEC = specOf(m[1], BOARDS[boardIdx]);
         var saved = ls()[runKey()];                      // read before mount: mounting reports its first run, which is saved
+        var has = function (spec) { return spec.scenarios.some(function (x) { return x.id === saved.s; }); };
+        keepSaved = !!(saved && saved.p) && !has(SPEC) && has(m[1].default);
         // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
-        if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
+        if (saved && (!saved.p || !has(SPEC))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
@@ -1161,6 +1171,7 @@
         boardHost.removeAttribute("aria-busy");
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
         else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
+        keepSaved = false;
       })
       .catch(function () {
         boardLoading = false;
@@ -1195,7 +1206,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st[runKey()] = { s: info.scenario, v: info.variant, p: 1 }; });
+    if (!keepSaved) setLs(function (st) { st[runKey()] = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +

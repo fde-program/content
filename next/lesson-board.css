@@ -4,7 +4,7 @@
 .lesson-board { --maxw: 77.5rem; --tile: 52px; }
 
 /* ---------- the frame ---------- */
-.lesson-board .lesson { --wb-w: 31rem; --wb-gap: 40px; --row-gap: 68px; transition: none; }
+.lesson-board .lesson { --wb-w: min(31rem, 46vw); --wb-gap: 40px; --row-gap: 68px; transition: none; }
 .lesson-board .read { container-type: normal; padding-top: 0; }
 .lesson-board .steps { container-type: inline-size; }
 @media (min-width: 1024px) {
@@ -29,7 +29,7 @@
   .lesson-board .lesson[data-mode="step"][data-at-start] .steps { grid-column: 1 / -1; }
   .lesson-board .lesson[data-mode="step"][data-zone="board"] { --wb-gap: 28px; --row-gap: 40px; grid-template-columns: 340px minmax(0, 1fr); }
 }
-@media (min-width: 1024px) and (max-width: 1279px) { .lesson-board .lesson { --wb-w: 26rem; --wb-gap: 32px; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .lesson-board .lesson { --wb-w: min(26rem, 46vw); --wb-gap: 32px; } }
 /* the Ask button keeps a strip of its own at the right edge, so it never sits on the board */
 @media (min-width: 1024px) and (max-width: 1399px) { .lesson-board .lesson { padding-right: 84px; } }
 
@@ -75,6 +75,30 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
   .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] { flex: 0 0 var(--tile); min-width: 0; }
   .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] .step-a { display: flex; justify-content: center; padding: 8px; }
   .lesson-board .lesson:not([data-at-start]) .stepper li[data-named] .step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* a longer day (data-long: 8 or more in the row, "most": 10 or more): closer tiles; under 1280px only the current chapter
+   has its name and the video button its icon. Large text gives a name that no longer fits a line of its own. */
+@media (min-width: 768px) {
+  [data-long="most"] .stepper ol { --tile: 44px; gap: 4px; }
+  [data-long] .stepper ol { flex-wrap: wrap; }
+  .lesson-board [data-long] .stepper li:is([data-named], :has(.step-a[aria-current="step"])) { flex: 1 1 9.375rem; min-width: min(9.375rem, 100%); max-width: max-content; }
+  .lesson-board [data-long] .stepper .step-t { max-width: calc(17.5rem - 68px); overflow-wrap: anywhere; }   /* 68px: the number, the gap and the tile's padding */
+}
+@media (min-width: 1024px) { .lesson-row[data-long] { margin-bottom: clamp(20px, var(--row-gap) + 48px - 3rem, var(--row-gap)); } }   /* large text gets the room the gap would take */
+@media (min-width: 768px) and (max-width: 1279px) {
+  [data-long] .stepper ol { --tile: 44px; gap: 4px; }
+  .lesson-board .lesson:not([data-at-start]) [data-long] .stepper li[data-named] { flex: 0 0 var(--tile); min-width: 0; }
+  .lesson-board .lesson:not([data-at-start]) [data-long] .stepper li[data-named] .step-a { display: flex; justify-content: center; padding: 8px; }
+  .lesson-board .lesson:not([data-at-start]) [data-long] .stepper li[data-named] .step-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  [data-long] .row-video { padding: 0; }
+  [data-long] .row-video span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {   /* 10 or more leave no room beside them: the buttons take a line of their own, as on a phone */
+  [data-long="most"] { flex-wrap: wrap; }
+  [data-long="most"] :is(.stepper, .row-tools) { flex: 1 0 100%; }
+  [data-long="most"] .row-btn { min-height: 44px; }
+  [data-long="most"] .row-video { flex: 1; }
+  [data-long="most"] .row-video span { position: static; width: auto; height: auto; clip-path: none; }
 }
 @media (hover: hover) and (pointer: fine) { .lesson-board .step-a:hover, .row-btn:hover { background: var(--surface-3); } .lesson-board .step-a[aria-current="step"]:hover { background: var(--surface-1); } }
 
@@ -194,6 +218,21 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .lesson-board .ob-lab { max-width: 60%; }
 .lesson-board .ob-c { display: none; }   /* the line under the lanes has it in full */
 
+/* Diagram, on a day the figure kit draws a ladder (viz/figkit.js): white blocks, and only the ones you have reached */
+.lesson-board .fk .fk-rung:not([data-on]) { display: none; }
+.lesson-board .fk :is(.fk-card, .fk-rung) { --lip: var(--block-lip); --text: var(--block-ink); --text-muted: var(--block-dim); padding: 11px 16px 16px; border-radius: var(--r-panel); background: var(--block); color: var(--block-ink); box-shadow: inset 0 -5px 0 var(--lip); }
+.lesson-board .fk .fk-rung[data-now] { --lip: var(--deck-mark-lip); --text: var(--on-deck-mark); --text-muted: var(--on-deck-mark); background: var(--deck-mark); color: var(--on-deck-mark); }
+.lesson-board .fk-ladder { gap: 10px; }
+.lesson-board .fk-card { position: relative; margin-bottom: 2px; font-size: var(--t-label); }   /* over the rail, which starts under it */
+.lesson-board .fk-card-k { font-size: var(--t-label); }
+.lesson-board .fk .fk-line { min-height: 0; background: none; color: inherit; font-size: inherit; }
+.lesson-board .fk-rung-t { font-size: var(--t-small); line-height: 1.35; }
+.lesson-board .fk .fk-rung-d { font-size: var(--t-label); }
+.lesson-board :is(.fk-cap, .fk-frame) { font-size: var(--t-small); color: var(--deck-ink); }
+.lesson-board .fk-rail { width: 4px; margin-left: -1px; background: var(--deck-line); }
+.lesson-board .fk-packet { left: -7px; width: 18px; height: 18px; background: var(--deck-mark); }
+.lesson-board .fk-ladder:not(:has(.fk-rung[data-now])) .fk-packet { display: none; }
+
 /* the player */
 .lesson-board .vo-bar { gap: 8px; margin-top: 14px; }
 @media (min-width: 1024px) { .lesson-board #panel-window .vo-bar { position: sticky; bottom: -20px; z-index: 5; margin-block: 6px -8px; padding-block: 8px; background: var(--deck); } }
@@ -273,7 +312,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .lesson-board .notes-finish { margin: 0; }
 .lesson-board #panel-notes { padding: 20px; }
 
-.lesson-board .cloud-switch .chip { min-height: 44px; }
+.lesson-board :is(.cloud-switch .chip, .rag-tab, .prec-toggle) { min-height: 44px; }
 
 /* ---------- one page: every step under the last, the board beside them ---------- */
 .lesson-board .lesson[data-mode="scroll"] .step + .step { margin-top: 72px; }
@@ -332,6 +371,7 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
   .lesson-board .oa-n { width: 23.5%; }
   .lesson-board .nav-row .btn-primary { margin-left: 0; }
 }
+@media (max-width: 767px) { .lesson-board [data-long] .stepper ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } }
 @media (max-width: 359px) {
   .lesson-board .stepper ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
   .lesson-board #panel-window { padding-inline: 10px; }

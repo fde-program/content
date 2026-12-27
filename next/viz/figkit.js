@@ -155,7 +155,45 @@
 
   var TEMPLATES = { scorecard: scorecard, ladder: ladder, budget: budget };
 
-  function figure(host, specs, FIG) {
+  /* opts.follow (the board layout). Only the parts reached so far are drawn there, so the lit one is near the end, below the
+     screen when the board starts partway down the page. The panel is cut to end where the screen does and scrolled to show
+     the lit part and the caption, or the lit part alone when both don't fit. That happens on each step, each chapter
+     (place) and each new size, and as the page moves until the reader scrolls the panel by hand. */
+  function follow(host, stage, cap, api) {
+    var panel = host.closest(".panel"), board = host.closest(".wb"), GAP = 8, EDGE = 16, placed = 0, width = 0, draw = api.set;
+    function fit() {
+      if (getComputedStyle(board).position !== "sticky") { panel.style.maxHeight = ""; return; }   // a phone's sheet has its own height
+      var box = panel.getBoundingClientRect(), under = board.getBoundingClientRect().bottom - box.bottom;
+      panel.style.maxHeight = Math.max(160, Math.floor(window.innerHeight - EDGE - under - box.top)) + "px";
+    }
+    function show() {
+      if (!panel.clientWidth) return;
+      fit();
+      panel.scrollTop = 0;
+      var box = panel.getBoundingClientRect(), lit = stage.querySelector("[data-on] [data-now]:not(.fk-line)") || stage;
+      var foot = panel.style.maxHeight ? Math.min(box.bottom, window.innerHeight) : box.bottom;   // a closed sheet lies below the screen
+      var end = cap.getBoundingClientRect().bottom + GAP - foot, top = lit.getBoundingClientRect().top - GAP - box.top;
+      if (end > 0) panel.scrollTop = Math.max(0, Math.min(end, top));
+      placed = panel.scrollTop;
+    }
+    function keep() {
+      if (!panel.clientWidth) return;
+      if (Math.abs(panel.scrollTop - placed) > 1) fit(); else show();
+    }
+    api.place = function () { requestAnimationFrame(show); };
+    api.set = function (part, step) { draw(part, step); api.place(); };
+    window.addEventListener("scroll", keep, { passive: true });
+    window.addEventListener("resize", show);
+    if (!window.ResizeObserver) return;
+    var sizes = new ResizeObserver(function () {
+      var was = width;
+      width = panel.clientWidth;
+      if (width && width !== was && api.part > -1) api.set(api.part, api.step); else keep();   // the marker is placed by measuring
+    });
+    [panel, board, board.parentNode].forEach(function (el) { sizes.observe(el); });   // a name on two lines moves the board without resizing the panel
+  }
+
+  function figure(host, specs, FIG, opts) {
     host.innerHTML = "";
     var fig = h("figure", "fk");
     var stage = h("div", "fk-stage"); stage.setAttribute("role", "img");
@@ -200,6 +238,7 @@
       }
     };
     if (reduce && reduce.matches) fig.setAttribute("data-reduce", "");
+    if (opts && opts.follow) follow(host, stage, cap, api);
     return api;
   }
   window.FDEViz = window.FDEViz || {};

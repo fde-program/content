@@ -1,6 +1,7 @@
 "use strict";
 /* The board layout of a lesson page: one chapter row across the top, and one board beside the text. A week turns it on
    with layout: "board" in DAYS (build-lessons.cjs); every other week's page comes out of lesson.tpl.html unchanged.
+   o.lanes says whether the day's diagram has a second view, Lanes; lesson-board.js reads that off the button.
    This file changes the page's frame only. The lesson's own words stay in build-lessons.cjs. */
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -41,8 +42,10 @@ function apply(page, o) {
     '            <ul class="facts"><li><span>Day</span> <span class="num">' + o.dayN + " of 50</span></li>" + o.facts + "</ul>\n" +
     "            " + ask.text.trim() + "\n" +
     "          </div>\n        </details>\n      </div>\n";
+  // a row of 8 or more needs closer tiles, and one of 10 or more a second line on a tablet (lesson-board.css)
+  const long = (n) => n >= 10 ? ' data-long="most"' : n >= 8 ? ' data-long=""' : "";
   page = bar.page.replace(/<nav class="stepper"[\s\S]*?<\/nav>\n/, (nav) =>
-    '<div class="lesson-row">\n      ' + nav.replace("<ol><li><a class=\"step-a\"", "<ol><li><a class=\"step-a\" data-first").replace('<span class="step-t">', '<span class="step-t"><span class="step-go">Start: </span>') +
+    '<div class="lesson-row"' + long(nav.split("<li>").length - 1) + '>\n      ' + nav.replace("<ol><li><a class=\"step-a\"", "<ol><li><a class=\"step-a\" data-first").replace('<span class="step-t">', '<span class="step-t"><span class="step-go">Start: </span>') +
     tools + '      <p class="step-count num" id="step-count" aria-live="polite"></p>\n    </div>\n');
 
   // a note for one group reads under the row on the first page, and the menu leads back to it from a chapter
@@ -51,11 +54,11 @@ function apply(page, o) {
     page = note.page.replace('aria-live="polite"></p>\n    </div>\n', (row) => row + note.text);
   }
 
-  // one board: two ways to draw the step you're on, and a link to the full flow. No tabs, so the panels are plain regions.
+  // one board: the step you're on, drawn in each way the day has, and a link to the full flow. No tabs, so the panels are plain regions.
   const tabs = cut(page, '<div class="tabs" role="tablist"', "</div>");
   page = swap(page, tabs.text, '<div class="board-seg" id="board-seg" role="group" aria-label="How to show this step">\n' +
     '            <button type="button" data-view="trace" aria-pressed="true">Diagram</button>\n' +
-    '            <button type="button" data-view="lanes" aria-pressed="false">Lanes</button>\n' +
+    (o.lanes ? '            <button type="button" data-view="lanes" aria-pressed="false">Lanes</button>\n' : "") +
     '            <a href="#board" id="to-flow">Full flow' + OUT + "</a>\n          </div>");
   page = cut(page, '        <p class="follow" id="follow">', "</p>\n").page;
   page = swap(page, '      <div class="wb-head">', '      <p class="board-at" id="board-at"></p>\n      <div class="wb-head">');
@@ -65,7 +68,8 @@ function apply(page, o) {
   page = swap(page, 'id="wb" aria-label="Workbench"', 'id="wb" aria-label="Board"');
   page = swap(page, '<span class="peek-tab" id="peek-tab">Visualizer</span>', '<span class="peek-tab" id="peek-tab">Diagram</span>');
 
-  page = swap(page, "<dd>Visualizer, Flow, Progress</dd>", "<dd>Diagram, Lanes, Full flow</dd>");
+  page = o.lanes ? swap(page, "<dd>Visualizer, Flow, Progress</dd>", "<dd>Diagram, Lanes, Full flow</dd>")
+    : swap(page, "<kbd>1</kbd> to <kbd>3</kbd></dt><dd>Visualizer, Flow, Progress</dd>", "<kbd>1</kbd> <kbd>3</kbd></dt><dd>Diagram, Full flow</dd>");
   page = cut(page, "    <dt><kbd>f</kbd></dt>", "</dd>\n").page;
   return page;
 }

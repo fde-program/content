@@ -57,6 +57,7 @@
   }
 
   /* ---------- the board ---------- */
+  var LANES = !!$('#board-seg [data-view="lanes"]');      // does this day's diagram have the second view?
   function radio(v) { return $('.sd-host .vo-view input[value="' + v + '"]'); }
   function view() { var r = radio("lanes"); return r && r.checked ? "lanes" : "trace"; }
   function sync() { all("#board-seg [data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === view())); }); }
@@ -64,6 +65,7 @@
   function toFlow() { from = api.zone() === "window" ? chapter : from; }
   function key(n) {
     if (n === 3) { toFlow(); if (location.hash !== "#board") location.hash = "board"; return; }
+    if (n === 2 && !LANES) return;
     var v = n === 2 ? "lanes" : "trace";
     setView(v);
     if ($("#turn-board .sd-host")) { $("#turn-board").scrollIntoView({ block: "nearest" }); radio(v).focus({ preventScroll: true }); }
@@ -136,7 +138,7 @@
     var open = o.checks.filter(function (c) { return !c.done; }), done = o.checks.filter(function (c) { return c.done; });
     var kept = $("#panel-notes .left-done"), wasOpen = kept && kept.open;
     return '<ul class="left-list">' + open.map(item).join("") +
-      (o.deliverable ? row({ href: "#project", icon: api.icon, name: "Today’s deliverable", text: "Commit it to your project repo. This page can’t tell when you have." }) : "") + "</ul>" +
+      (o.deliverable ? row({ href: $("#project") ? "#project" : "#deliverable", icon: api.icon, name: "Today’s deliverable", text: "Commit it to your project repo. This page can’t tell when you have." }) : "") + "</ul>" +
       (done.length ? '<details class="left-done"' + (wasOpen ? " open" : "") + "><summary>Checks you answered, " + done.length + '</summary><ul class="left-list">' + done.map(item).join("") + "</ul></details>" : "") +
       '<p class="left-sum">Done: <span class="num">' + o.read + " of " + o.chapters + "</span> chapters reached, <span class=\"num\">" + done.length + " of " + o.checks.length + "</span> checks answered. Checks aren’t graded.</p>";
   }
@@ -157,7 +159,7 @@
 
   var TOUR = [
     { target: "#stepper", title: "Today’s chapters", text: "The Core 30 path, in order. A tick means you have reached it. Optional <b>Go deeper</b> reading opens in place, under its chapter." },
-    { target: function () { return api.isSheet() ? $("#wb-peek") : $("#board-seg"); }, title: "The board beside the text", text: "It shows the step you are reading. <b>Diagram</b> and <b>Lanes</b> draw the same step two ways, and <b>Full flow</b> plays the whole day." },
+    { target: function () { return api.isSheet() ? $("#wb-peek") : $("#board-seg"); }, title: "The board beside the text", text: "It shows the step you are reading. " + (LANES ? "<b>Diagram</b> and <b>Lanes</b> draw the same step two ways" : "<b>Diagram</b> draws it") + ", and <b>Full flow</b> plays the whole day." },
     { target: "#row-more", title: "More for this lesson", text: "Read as one page, see what’s left today, this week’s client ask, the keyboard shortcuts, and this tour again." },
     { target: ".ask-fab", title: "Ask", text: "Questions about this page go here. Ask knows which chapter you are on." }
   ];

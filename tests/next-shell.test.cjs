@@ -190,7 +190,7 @@ test("Days 2 to 5 use the shared templates and carry only clean markup", () => {
 });
 
 test("Week 2 uses the shared templates, the retrieval demos and the week's one flow", () => {
-  for (const [id, start] of [["w02d1", "ingest"], ["w02d2", "dims"], ["w02d3", "hybrid"], ["w02d4", "faith"], ["w02d5", "harness"]]) {
+  for (const [id, own] of [["w02d1", "ingest"], ["w02d2", "dims"], ["w02d3", "hybrid"], ["w02d4", "faith"], ["w02d5", "harness"]]) {
     const s = read(id + ".html");
     for (const f of ["stepdiagram", "walkthrough", "rag"]) assert.match(s, new RegExp('src="viz/' + f + '\\.js"'), id + " loads viz/" + f);
     assert.doesNotMatch(s, /interactive-rag\.js|FDE_RAG_URL|rag-live/, id + ": no live search from a lesson");
@@ -199,7 +199,7 @@ test("Week 2 uses the shared templates, the retrieval demos and the week's one f
     assert.doesNotMatch(steps, /\son[a-z]+=|\sstyle=|<script|<iframe|javascript:/i, id + ": lesson content is cleaned");
     const data = read(id + "-data.js");
     assert.match(data, /"spec":"\.\/board\/specs\/w02-rag-pipeline\.js"/, id);
-    assert.match(data, new RegExp('"start":"' + start + '"'), id + " opens the flow on its own run");
+    assert.match(data, new RegExp('"start":"happy","runs":\\["happy","' + own + '"\\]'), id + " opens the flow on the simple run, with its own run beside it");
   }
   assert.match(read("w01d5.html"), /href="w02d1\.html"/, "Week 1 Day 5 leads to the new Week 2 Day 1");
 });
@@ -262,7 +262,7 @@ test("every flow spec builds without errors, and each Week 2, Week 3 and Week 4 
     const spec = (await import(path.join(dir, "board", "specs", f))).default;
     const m = core.buildModel(spec);
     assert.deepEqual(m.errors, [], f);
-    if (f === "w02-rag-pipeline.js") for (const s of ["ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
+    if (f === "w02-rag-pipeline.js") for (const s of ["happy", "ingest", "dims", "hybrid", "faith", "harness"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (f === "w04-multi-agent-triage.js") for (const s of ["handoff", "resume", "port", "fanout", "defend"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
     if (/^w04d[1-5]-flow\.js$/.test(f)) assert.ok(m.scenarios.some((x) => x.id === "happy"), f + ": the run each Week 4 day opens on");
     if (f === "w03-single-agent.js") for (const s of ["loop", "tools", "framework", "memory", "prod"]) assert.ok(m.scenarios.some((x) => x.id === s), s);
@@ -538,8 +538,8 @@ test("lessons link only inside next/: placeholders say what is coming, and sourc
     assert.match(s, /<a class="next" href="(w\d\dd\d\.html|index\.html#week-\d+)"/, f + ": the next day is a next/ page");
   }
   assert.match(read("w01d2.html"), /<div class="part-brief"><p class="part-k">Part 2<\/p><h3 class="part-h">/, "Day 2's part brief opens its next chapter");
-  assert.match(read("w02d1.html"), /<p class="lede-where"><a href="index\.html#week-2">/, "the day line points at its own week");
-  assert.match(read("w03d1.html"), /<p class="lede-line"><a href="index\.html#week-3">/, "and so does the board layout's");
+  assert.match(read("w05d1.html"), /<p class="lede-where"><a href="index\.html#week-5">/, "the day line points at its own week");
+  for (const w of [2, 3]) assert.match(read(`w0${w}d1.html`), new RegExp(`<p class="lede-line"><a href="index\\.html#week-${w}">`), "and so does the board layout's");
 });
 
 test("the hub and client pages send News to the new news page", () => {

@@ -42,10 +42,11 @@ test("AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, wi
   assert.ok(lessons.length >= 25, "found " + lessons.length + " lesson pages");
   for (const f of lessons) {
     const s = read(f);
-    // the board layout ends every day in one order, under one title
+    // the board layout ends every day in one order, under one title; Week 2 has no cloud cert check and no project page
     if (/<body class="[^"]*lesson-board/.test(s)) {
-      const end = s.slice(s.indexOf('id="finish"'), s.indexOf('id="wb"'));
-      const at = ['>Finish the day</h2>', '>Checks</h3>', '>Your cloud cert check, about', 'class="deliv-now"', 'id="project"', '>Sources and further reading</h3>', 'class="next"'].map((x) => end.indexOf(x));
+      const end = s.slice(s.indexOf('id="finish"'), s.indexOf('id="wb"')), week2 = f.startsWith("w02");
+      assert.ok(!week2 || !/Your cloud cert check|id="project"/.test(s), f + ": neither of them");
+      const at = ['>Finish the day</h2>', '>Checks</h3>', ...(week2 ? ['class="deliv-now" id="deliverable"'] : ['>Your cloud cert check, about', 'class="deliv-now"', 'id="project"']), '>Sources and further reading</h3>', 'class="next"'].map((x) => end.indexOf(x));
       assert.ok(at.every((x) => x > -1) && at.join() === at.slice().sort((a, b) => a - b).join(), f + ": last page order " + at);
     } else assert.match(s, /Checks, notes and sources|Checks and sources/, f + ": last chapter title");
     assert.doesNotMatch(s, /class="finish js-only"/, f + ": no second Finish in the last chapter");

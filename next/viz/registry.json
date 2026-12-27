@@ -88,7 +88,7 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or share a week-long flow and show or open on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["Week 6 onward", "the public demo"]
     },
@@ -168,8 +168,8 @@
       "id": "rag-pipeline-flow",
       "decision": "template",
       "files": ["next/board/specs/w02-rag-pipeline.js"],
-      "shows": "The RAG pipeline as one working system for the whole of Week 2, with the same blocks as the Week 2 videos' board, and one run per day: a split fact, the dimension trap, raw scores against rank fusion, a plausible hallucination, and one knob changed and re-measured.",
-      "inputs": "Played by the flow board; each Week 2 page names the run it opens on.",
+      "shows": "The RAG pipeline as one working system for the whole of Week 2, with the same blocks as the Week 2 videos' board, a simple run every day shows, and one advanced run per day: a split fact, the dimension trap, raw scores against rank fusion, a plausible hallucination, and one knob changed and re-measured.",
+      "inputs": "Played by the flow board; each Week 2 page names the two runs it shows.",
       "used_in": ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["Week 3, where an agent calls retrieval as a tool", "the public demo"]
     },
