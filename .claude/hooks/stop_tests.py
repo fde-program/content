@@ -6,10 +6,12 @@ output back to the agent so it fixes the change instead of reporting it as done.
 The folder is the git checkout around the session's current directory, not the
 one the session was started from (CLAUDE_PROJECT_DIR): a session in a worktree
 answers for that worktree. Worktrees kept under .claude/worktrees belong to
-other work, so they are not a change to the folder that holds them.
+other work, so they are not a change to the folder that holds them. That also
+means a session that edits a worktree while its current directory is outside it
+is not checked there: change into the worktree first.
 
-Skips when nothing changed, when the folder has no tests, and when this stop was
-already continued by the hook once (stop_hook_active), so it can't loop.
+Skips when nothing changed, when the folder is gone or has no tests, and when
+this stop was already continued by the hook once (stop_hook_active), so it can't loop.
 """
 import json
 import os
@@ -29,7 +31,8 @@ def main() -> int:
         event = {}
     if event.get("stop_hook_active"):
         return 0
-    root = git(event.get("cwd") or os.getcwd(), "rev-parse", "--show-toplevel")
+    folder = event.get("cwd") or os.getcwd()
+    root = git(folder, "rev-parse", "--show-toplevel") if os.path.isdir(folder) else ""
     if not root or not os.path.isdir(os.path.join(root, "tests")):
         return 0
     if not git(root, "status", "--porcelain", "--", ".", ":(exclude).claude/worktrees"):

@@ -81,6 +81,14 @@ class StopHook(unittest.TestCase):
         self.assertEqual(self.stop(self.worktree, stop_hook_active=True).returncode, 0)
         with tempfile.TemporaryDirectory() as elsewhere:
             self.assertEqual(self.stop(elsewhere).returncode, 0)
+        gone = self.stop(elsewhere)
+        self.assertEqual((gone.returncode, gone.stderr), (0, ""), "a folder that was deleted")
+
+    def test_a_failing_node_test_stops_too(self):
+        (self.worktree / "tests/ok.test.cjs").write_text("require('node:test')('no', () => { throw new Error('node broke'); });\n")
+        run = self.stop(self.worktree)
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("node broke", run.stderr)
 
 
 class GuardGenerated(unittest.TestCase):
