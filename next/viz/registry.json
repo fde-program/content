@@ -281,7 +281,7 @@
       "files": ["next/reading.css", "next/reading.js"],
       "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
       "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store. System design's weekly brief panels (.rd-brief) fill from the program through next/sd-brief.js and next/live.js (/design/assignment).",
-      "used_in": ["alt-research-example", "system-design", "alt-research", "certifications", "atlas"],
+      "used_in": ["system-design", "certifications", "atlas"],
       "could_apply": []
     },
     {

@@ -21,7 +21,7 @@
     ] },
     { h: "Think and reflect", items: [
       ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
-      ["Alternative research", "alt-research.html", "Other tools and approaches worth knowing"],
+      ["Alternatives", "alternatives.html", "Which tools fit a client's needs, which don't, and why"],
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];

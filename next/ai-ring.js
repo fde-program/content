@@ -1,5 +1,5 @@
-/* One GET /me/progress per five minutes in a tab, for three readers: the ring (its ai part), learner.js (the saved cloud,
-   "fde-cloud-known") and hub.js (this week's work, window.FDE_WORK and "fde-work-known"). The ai limit is dollars per
+/* One GET /me/progress per five minutes in a tab, for four readers: the ring (its ai part), learner.js (the saved cloud,
+   "fde-cloud-known") plus hub.js and alternatives.js (this week's work, window.FDE_WORK and "fde-work-known"). The ai limit is dollars per
    Eastern day. Draws nothing when AI isn't metered or the service can't be reached. */
 (function (root) {
   "use strict";

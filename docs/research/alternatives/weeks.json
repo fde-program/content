@@ -1,0 +1,216 @@
+{
+ "how": [
+  "Every week you research the alternatives in that week's topic: the models, services and tools you would really weigh for a client. The aim isn't to pick the best tool. It's to defend one against real limits, such as cost, lock-in, how mature it is and where data is allowed to live.",
+  "Each week has <b>four alternatives</b> and there are <b>four of you</b>, so each of you is assigned <b>one</b>. Research the one you're assigned this week, then <b>present it to the group for about 10 minutes on Friday</b>. Across the weeks, the rotation shares out every slot.",
+  "<b>Week 4 is different.</b> Nobody is assigned one alone. The group researches all the options together and presents one shared comparison.",
+  "This page doesn't show who was assigned what. Mark the one you were given with \"This one is mine\". It's saved on this device only."
+ ],
+ "deliverable": "<b>What you hand in:</b> a short written comparison of <b>the alternative you were assigned</b> against the group's other options, and a talk of about 10 minutes to the group this <b>Friday</b>. Recommend one, and defend it in a paragraph tied to the client you were assigned.",
+ "weeks": [
+  {
+   "w": 1, "title": "LLM Engineering for Production", "tech": "model-host", "read": "2026-06-28",
+   "about": "This week is about apps that call a model in production. You compare models, the services that run them, and tools for prompts. Which model, and where it runs, is the first choice you make and the most expensive one.",
+   "alts": [
+    { "name": "Anthropic Claude, direct or through a cloud", "products": ["Claude API (direct)", "Amazon Bedrock", "Google Cloud Gemini platform"] },
+    { "name": "OpenAI GPT", "text": [
+     "It has the widest choice of code libraries and tools, and it's very mature. Reading text in cost less than on Claude Opus. <b>What the model writes is the bigger cost when an agent makes many calls</b>, so watch the price of output.",
+     "Lock-in is real, through the Responses API and the Agents SDK. OpenAI's public service runs in a single region by default. That causes friction for a regulated client, unless the calls go through Microsoft's Azure OpenAI for data location and a health-data agreement (a BAA).",
+     { "text": "Amazon Bedrock sells OpenAI models too.", "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html", "read": "2026-12-24" },
+     { "text": "So does Google Cloud.", "url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models", "read": "2026-12-24" },
+     "Which GPT models are current, and their prices: Not checked yet."] },
+    { "name": "An open model on a fast host", "products": ["vLLM"], "text": [
+     "Groq, Together and Fireworks run open models such as Llama, Qwen, DeepSeek and gpt-oss for you, far more cheaply. On June 28, 2026, gpt-oss-120B cost about $0.15 in and $0.60 out per million tokens on those hosts, and Llama 3.1 8B about $0.05 and $0.08. Today's prices: Not checked yet.",
+     "Groq is the fastest. Together and Fireworks add machines kept just for you. Ollama runs the model on your own computer, offline and free. Any of these is the cheapest way to do 40 hours of experiments."] },
+    { "name": "Google Gemini", "products": ["Google Cloud Gemini platform"] }
+   ],
+   "task": "Compare a current Claude Sonnet model on Amazon Bedrock with an open model (gpt-oss-120B) that you run on Bedrock or Ollama, for your client's intake assistant. Recommend one, with a one-paragraph reason. A healthcare client needs a signed health-data agreement (a BAA) and data that stays in their account. A finance client needs a record they can audit and a cost they can predict at high volume.",
+   "sources": [
+    ["Anthropic, models overview", "https://docs.anthropic.com/en/docs/about-claude/models/overview"],
+    ["Anthropic, plan prices", "https://www.anthropic.com/pricing"],
+    ["OpenRouter, GPT-5.2", "https://openrouter.ai/openai/gpt-5.2"],
+    ["Groq, prices and speeds", "https://groq.com/pricing"],
+    ["Amazon Bedrock, prices and providers", "https://aws.amazon.com/bedrock/pricing/"],
+    ["Google DeepMind, Gemini models", "https://deepmind.google/models/gemini/"]
+   ]
+  },
+  {
+   "w": 2, "title": "RAG & Knowledge Retrieval", "tech": "vector-store", "read": "2026-06-28",
+   "about": "This week is about finding the right passages for a model to answer from. You compare vector stores, embedding models and ways to search. Also ask whether you need retrieval at all.",
+   "alts": [
+    { "name": "pgvector", "products": ["pgvector"] },
+    { "name": "Pinecone", "products": ["Pinecone"] },
+    { "name": "Qdrant", "products": ["Qdrant"], "text": [
+     "<b>Embeddings are the other half of this choice.</b> The course uses Amazon Titan Text Embeddings V2 on Bedrock. It gives 1,024, 512 or 256 numbers per passage and stays in the account of a client already on Bedrock. Others to know: Voyage's voyage-4 family and its finance model voyage-finance-2, OpenAI's text-embedding-3, or BGE-M3 and nomic-embed, which you run yourself so nothing leaves.",
+     "<b>How you search matters too.</b> The usual best practice is to combine word search (BM25) with meaning search, then rerank the results. Anthropic's Contextual Retrieval work reports up to 67% fewer failed searches."] },
+    { "name": "Chroma", "products": ["Chroma"] }
+   ],
+   "task": "Compare pgvector, in your client's Postgres, with Pinecone Standard and its HIPAA add-on, as the vector store for your client's document search. Recommend one, with a one-paragraph reason. A healthcare client needs the HIPAA cover and control over where data lives. A finance client gains from keeping vectors next to their main records and audit data.",
+   "sources": [
+    ["pgvector, repository", "https://github.com/pgvector/pgvector"],
+    ["Pinecone, prices", "https://www.pinecone.io/pricing/"],
+    ["Qdrant, prices", "https://qdrant.tech/pricing/"],
+    ["Chroma, cloud prices (the service had closed by December 24, 2026)", "https://www.trychroma.com/pricing"],
+    ["Voyage AI, embedding and rerank prices", "https://docs.voyageai.com/docs/pricing"],
+    ["Anthropic, Contextual Retrieval", "https://www.anthropic.com/news/contextual-retrieval"]
+   ]
+  },
+  {
+   "w": 3, "title": "Single-Agent Design & Memory", "tech": "agent-framework", "read": "2026-06-28",
+   "about": "This week is about one agent that uses tools and remembers. You compare agent frameworks, ways to call tools (MCP included), and tools for tracing and scoring.",
+   "alts": [
+    { "name": "Agent SDK: OpenAI, Claude, LangGraph or PydanticAI", "products": ["OpenAI Agents SDK", "Claude Agent SDK", "LangGraph"], "text": [
+     "<b>PydanticAI</b> is the strictest about data types and the least tied to one supplier. Pausing for a person to approve is built in. It was also the newest of the four."] },
+    { "name": "Calling tools: built in, through a framework, or MCP", "text": [
+     "<b>MCP (Model Context Protocol)</b> is an open standard, often called USB-C for AI apps. The OpenAI Agents SDK, the Claude Agent SDK and PydanticAI all support it.",
+     "A model's own function calling is simplest for one app. A framework writes the tool descriptions for you. MCP gives you connectors you can reuse and swap. Choose it when a client wants the same records lookup or loan status tool in several assistants without rewriting it."] },
+    { "name": "Tracing and scoring: LangSmith, Langfuse or Phoenix", "products": ["LangSmith", "Langfuse", "Arize Phoenix"] },
+    { "name": "No framework: your own tool loop", "text": [
+     "The plain option: a <code>while</code> loop you write around the model's own function calling, with your own retries, memory and logs. You're tied to no framework and <b>everything is visible</b>. Every decision the agent makes is code an auditor can read line by line. That helps when a healthcare or finance reviewer asks what exactly the agent does.",
+     "It's also the best way to understand the loop that frameworks hide. The cost is that you rebuild retries, tracing and saved state yourself, so it rarely grows past one exercise, or one narrow agent that has to be checked very closely. Use it as the baseline you measure frameworks against, not the default for a six-week build."] }
+   ],
+   "task": "Compare the OpenAI Agents SDK with the Claude Agent SDK for your client's single intake agent. Recommend one, with a one-paragraph reason. For healthcare, the system runs Claude on Bedrock. For finance, being able to change models and to audit matters. In one sentence, say whether you'd trace it with LangSmith, or with Langfuse or Phoenix that you host, and why.",
+   "sources": [
+    ["OpenAI Agents SDK, overview", "https://openai.github.io/openai-agents-python/"],
+    ["Claude Agent SDK, overview", "https://docs.claude.com/en/api/agent-sdk/overview"],
+    ["PydanticAI, homepage", "https://ai.pydantic.dev/"],
+    ["Model Context Protocol, introduction", "https://modelcontextprotocol.io/introduction"],
+    ["Langfuse, repository", "https://github.com/langfuse/langfuse"]
+   ]
+  },
+  {
+   "w": 4, "title": "Multi-Agent & Knowledge Graphs", "tech": "agent-framework", "read": "2026-06-28", "group": true,
+   "about": "This week is about several agents working together, and a knowledge graph. You compare frameworks for running a team of agents, and graph databases. <b>You work as one group this week.</b> Nobody takes an option alone.",
+   "alts": [
+    { "name": "Running a team of agents", "products": ["LangGraph", "Microsoft Agent Framework"], "text": [
+     "The Day 3 reading already compares how each framework hands work over, so don't research or present that again. Your job is the part it leaves out: what it costs a real client to <b>start</b> with each one, and what <b>leaving</b> looks like when the work outlives the framework.",
+     "<b>CrewAI, most benefit:</b> the fastest way from nothing to a believable team with roles. Underwriter, reviewer and drafter fit loan work or intake directly. <b>Tradeoffs:</b> the model decides the routing and there's no graph to look at, which is thin when an auditor asks why a task went where it did.",
+     "<b>CrewAI, cost to start:</b> very little. You set a <code>Process</code> option and define the roles, and it doesn't need LangChain. <b>Cost to leave:</b> there's little code to move, but price in the pull toward their paid platform. The routing isn't written down anywhere you can hand to the next team, so research what survives a switch.",
+     "<b>AG2</b> is the community version that split from Microsoft's AutoGen. Don't cite the retired AutoGen repository."] },
+    { "name": "Graph database", "products": ["Neo4j", "Apache AGE", "Memgraph"], "text": [
+     "The readings don't settle this one, so go deepest here. It's where the group's research adds the most. Week 5 teaches Neo4j and Cypher."] }
+   ],
+   "taskTitle": "The group's task this Wednesday",
+   "task": "Work as <b>one research team</b> across both choices below. For every option, answer four questions together: <b>where does it help most</b>, <b>what are its honest tradeoffs</b>, <b>what does it cost to start</b> (effort, learning, new systems, licences), and <b>what does it cost to leave</b> (lock-in, the way out, what survives). Finish with one recommendation per client that any of you can defend alone. For finance, loan data already lives in PostgreSQL. For healthcare, patient data has to stay put and access roles must be mature.",
+   "deliverable": "<b>What you hand in:</b> <b>one shared comparison table</b> built by the whole group, with a row per option and columns for benefit, tradeoffs, cost to start and way out. Present it together in about 20 minutes this <b>Friday</b>. Split the research however you like, but everyone presents at least one part and <b>any of you can be asked to defend any cell</b>.",
+   "sources": [
+    ["LangGraph, product page", "https://www.langchain.com/langgraph"],
+    ["CrewAI, homepage", "https://www.crewai.com/"],
+    ["Microsoft Agent Framework, overview", "https://learn.microsoft.com/en-us/agent-framework/overview/agent-framework-overview"],
+    ["Neo4j, product page", "https://neo4j.com/product/neo4j-graph-database/"],
+    ["Apache AGE, homepage", "https://age.apache.org/"]
+   ]
+  },
+  {
+   "w": 5, "title": "Neo4j Knowledge Graphs & Context Engineering", "tech": "graph-database", "read": "2026-10-14",
+   "about": "This week is about modelling a graph, building it from documents, searching it, and giving an agent only the evidence it needs. Compare ways to search by starting from the client's question, not from a product you like.",
+   "alts": [
+    { "name": "VectorRetriever: search by meaning", "text": [
+     "Use it when similar wording is enough to find the things or passages the question needs. Of the four, it opens up the least for a query to reach. But similar isn't the same as related: it doesn't prove a business link or a rule that still applies. Ask for source IDs, a stated number of results, tests where there's no answer to find, and a check of how well it retrieves."] },
+    { "name": "VectorCypherRetriever: search, then follow known links", "text": [
+     "Search by meaning to find a starting point, then run a Cypher query you wrote, with parameters, to add a known owner, version, exception or source. You get flexible wording and a path somebody can review. The tradeoff is a slower graph step, and a schema and query your team must own."] },
+    { "name": "Text2CypherRetriever: the model writes the query", "text": [
+     "Use it only when questions vary so much that queries must be generated. Give it a short description of the schema and examples, allow reading only, limit queries and results, and test both safety and meaning. Valid Cypher can still answer the wrong business question. The model must never decide its own access to the database."] },
+    { "name": "Your own mix: Chroma plus fixed Neo4j queries", "products": ["Chroma", "Neo4j"], "text": [
+     "Keep search by meaning in Chroma, and call a small set of Neo4j queries your app owns for the connected evidence. It can be less flexible than letting the model write queries, but it's easier to test, to price and to limit who can reach what. The work is in keeping IDs the same in both stores, removing duplicates, staying fresh, and deciding what happens when they disagree."] }
+   ],
+   "task": "Build one shared decision table for the Week 5 client questions. For each option, score how well it fits the question, whether it needs a path through the graph, what it's allowed to reach, how hard it is to test, how slow it is and how far it spreads, where its evidence comes from, what it does when there's no answer, and the evidence that would make you switch. Recommend the simplest path you can defend for one healthcare question and one payments question.",
+   "sources": [
+    ["Neo4j GraphRAG, retrieval guide", "https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_rag.html"],
+    ["Neo4j GraphRAG, building a knowledge graph", "https://neo4j.com/docs/neo4j-graphrag-python/current/user_guide_kg_builder.html"],
+    ["Neo4j Cypher, planning and tuning", "https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/"],
+    ["Chroma, overview", "https://docs.trychroma.com/docs/overview/introduction"]
+   ]
+  },
+  {
+   "w": 6, "title": "Kafka & Event-Driven AI Pipelines", "tech": "event-streaming", "read": "2026-10-14",
+   "about": "This week is about how Kafka is built, what it costs when somebody else runs it, and AI systems that react to events. Compare ways to run Kafka separately from services that aren't Kafka. Judge them on needs, ownership, the work of moving, and prices with a date.",
+   "alts": [
+    { "name": "Amazon MSK, provisioned or serverless", "products": ["Apache Kafka"] },
+    { "name": "Apache Kafka you run yourself", "products": ["Apache Kafka"] },
+    { "name": "Google Cloud Managed Service for Apache Kafka", "products": ["Apache Kafka"] },
+    { "name": "Google Cloud Pub/Sub, which isn't Kafka", "products": ["Google Cloud Pub/Sub"] }
+   ],
+   "task": "Use the trainer's workload card to compare MSK, Kafka you run yourself, Google Cloud Managed Service for Apache Kafka, and Pub/Sub. Make one shared table covering compatibility, ownership, what you scale by, storage, network and data-out costs, identity, replay and order, moving to it, and what would change your mind. Don't set anything up or invent prices. Leave a price blank unless you have a dated source for it.",
+   "sources": [
+    ["Apache Kafka, documentation", "https://kafka.apache.org/documentation/"],
+    ["Amazon MSK, overview", "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html"],
+    ["Amazon MSK, prices", "https://aws.amazon.com/msk/pricing/"],
+    ["Google Managed Service for Apache Kafka, overview", "https://cloud.google.com/managed-service-for-apache-kafka/docs/overview"],
+    ["Google Managed Service for Apache Kafka, prices", "https://cloud.google.com/managed-service-for-apache-kafka/pricing"],
+    ["Google Cloud Pub/Sub, overview", "https://cloud.google.com/pubsub/docs/overview"]
+   ]
+  },
+  {
+   "w": 7, "title": "Terraform + Ansible & AI CI/CD", "tech": "infrastructure-as-code", "read": "2026-10-14",
+   "about": "This week is about cloud set-ups you can repeat and review. Compare tools that keep a record of what exists, a cloud's own templates, ways to configure machines, and review steps in the pipeline. Don't run anything against a real cloud.",
+   "alts": [
+    { "name": "Terraform with modules and saved plans", "products": ["Terraform"] },
+    { "name": "OpenTofu instead of Terraform", "products": ["OpenTofu"] },
+    { "name": "A cloud's own tool", "products": ["AWS CloudFormation and CDK"], "text": [
+     { "text": "On Google Cloud, the matching service is Infrastructure Manager. It runs Terraform files.", "url": "https://docs.cloud.google.com/infrastructure-manager/docs/overview", "read": "2026-12-24" }] },
+    { "name": "Setting up machines: Ansible, or images you replace", "text": [
+     "<b>Ansible</b> gives you machine lists, modules, roles and handlers that people can review, a check that shows what would change, and repeatable repair when a known machine drifts.",
+     "Building a fresh <b>image</b>, or letting a managed service do the first set-up, can mean less work on running machines. The time and the ownership of those images move somewhere else. A shell script bolted onto Terraform is rarely a safe shortcut. Compare whether a second run changes anything, how secrets are handled, how changes move between environments, undoing one, time to recover, which machines it covers, and who runs it."] }
+   ],
+   "task": "Use the trainer's made-up Project 2 workload to compare Terraform, OpenTofu, a cloud's own tool, and Ansible against replaceable images. Recommend one way to deliver on the client's main cloud. Say where state lives, which part is tied to that cloud, who reviews what, how you'd prove you can undo or rebuild it, and one fact that would reverse your choice. Don't initialize, connect, plan, apply, destroy or deploy anything.",
+   "sources": [
+    ["Terraform, providers", "https://developer.hashicorp.com/terraform/language/providers"],
+    ["Terraform, what state is for", "https://developer.hashicorp.com/terraform/language/state/purpose"],
+    ["Terraform, plan command", "https://developer.hashicorp.com/terraform/cli/commands/plan"],
+    ["OpenTofu, documentation", "https://opentofu.org/docs/"],
+    ["Ansible, playbooks", "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html"],
+    ["GitHub Actions, workflow permissions", "https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#permissions"]
+   ]
+  },
+  {
+   "w": 8, "title": "AI Observability, SRE & Reliability Guardrails", "tech": "tracing-evaluation", "read": "2026-06-28",
+   "about": "This week is about watching AI systems that don't answer the same way twice. You compare platforms for tracing and scoring, open tracing against a supplier's own format, and tools that spot drift.",
+   "alts": [
+    { "name": "Langfuse", "products": ["Langfuse"] },
+    { "name": "LangSmith", "products": ["LangSmith"] },
+    { "name": "Arize Phoenix", "products": ["Arize Phoenix"], "text": [
+     "<b>Drift is a separate job.</b> Evidently AI spots when data, embeddings or answers change over time. NannyML estimates how well a model is doing <i>before you know the right answers</i>. That suits a loan model, where you learn months later who couldn't pay. Soda has bought NannyML."] },
+    { "name": "Helicone", "text": [
+     "The least work to start. Helicone is a <b>proxy</b> that sits in front of your model calls, so you get logs, costs and speed by changing one web address. It has a free plan.",
+     "That same design is the catch to name. A regulated client's prompts, with health or financial data in them, would pass through another company, and a security review will question it. It also adds a step that can be slow or go down. You can host it yourself to keep data in. It's the quickest way to <i>see</i> your model traffic. Weigh that against the deeper scoring and test sets in Langfuse and Phoenix."] }
+   ],
+   "task": "Compare Langfuse that you host with LangSmith's hosted service for your client. Recommend one, with a one-paragraph reason that covers where data lives and whether health or personal data is exposed, the total cost at about 50,000 traces a month, who runs it, and how locked in you'd be after 12 months. As an extra, say whether you'd record traces with OpenTelemetry or OpenLLMetry underneath, so you could change the tool later.",
+   "sources": [
+    ["LangSmith, prices", "https://www.langchain.com/pricing-langsmith"],
+    ["Arize Phoenix, repository", "https://github.com/Arize-ai/phoenix"],
+    ["OpenTelemetry, naming for AI calls", "https://opentelemetry.io/docs/specs/semconv/gen-ai/"],
+    ["Evidently AI, homepage", "https://www.evidentlyai.com/"],
+    ["Langfuse, repository", "https://github.com/langfuse/langfuse"],
+    ["Helicone, prices", "https://www.helicone.ai/pricing"]
+   ]
+  },
+  {
+   "w": 9, "title": "Security, Governance & Responsible AI", "tech": "guardrails", "read": "2026-06-28",
+   "about": "This week is about keeping AI systems safe and within the rules. You compare guardrail tools, scanners for leaked secrets, and ways to enforce policy. The question that decides most of it is where the data goes.",
+   "alts": [
+    { "name": "Open source guardrails you host", "products": ["Presidio", "NeMo Guardrails"], "text": [
+     "Presidio hides personal data and NeMo Guardrails holds the rules. You run both yourself, which suits a client whose health or financial data can never leave.",
+     { "text": "Some NeMo Guardrails checks call a model or another company's service, so for that client pick the ones that stay local.", "url": "https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview", "read": "2026-12-24" },
+     "<b>Don't build on LLM Guard.</b> This page used to recommend it for spotting prompt attacks, hiding personal data and checking answers. Use it as the example of why you check who still looks after a tool.",
+     { "text": "LLM Guard's repository was archived on July 9, 2026 and is read-only.", "url": "https://github.com/protectai/llm-guard", "read": "2026-08-06" }] },
+    { "name": "Rules you write as code: NeMo Guardrails or Guardrails AI", "products": ["NeMo Guardrails", "Guardrails AI"] },
+    { "name": "A paid service: Lakera", "text": [
+     "<b>Lakera</b> is the paid, hosted end. It says it answers in under 50 milliseconds and learns from more than a million people trying to break its Gandalf game. Check Point has bought it, which brings a large company's backing and links to security teams' tools.",
+     "It also brings lock-in, and prompts that pass through another company. A healthcare or finance security review will look hard at that. For you it's mostly one to know about and try on the free plan. For the client it's a real choice between buying and building: weigh the service promise and the attack data honestly against sending data out."] },
+    { "name": "Scanning for secrets, and policy as code", "text": [
+     "Code written by AI multiplies leaked secrets and broken rules, so this is a layer of its own. <b>gitleaks</b> is fast, light and easy to add to a pipeline. <b>TruffleHog</b> checks whether a secret it found still works, which cuts the false alarms that make teams ignore scanners. <b>Semgrep</b> goes past code checks into secrets, dependencies and AI-written code. All three have a free version you can add to a GitHub Action today.",
+     "For rules, <b>Open Policy Agent</b> and its language, Rego, let you write policy once and use it anywhere. When we read about it on June 28, 2026, it was a Graduated project of the Cloud Native Computing Foundation (CNCF), and its own standard example was a rule for approving payments. Tie the whole layer to the NIST AI Risk Management Framework and the EU AI Act, so each tool answers a real duty."] }
+   ],
+   "task": "Compare the open source guardrails you host (Presidio plus NeMo Guardrails) with Lakera, from Check Point, for your client. Recommend one, with a one-paragraph reason that covers where data flows and whether any prompt leaves the client, upkeep against a supplier's service promise, cost, and how the client's security review would react. Add one sentence on which secret scanner you'd put in the pipeline, gitleaks or TruffleHog, and why.",
+   "sources": [
+    ["LLM Guard, repository (archived July 9, 2026, read August 6, 2026)", "https://github.com/protectai/llm-guard"],
+    ["NVIDIA NeMo Guardrails, repository", "https://github.com/NVIDIA/NeMo-Guardrails"],
+    ["Guardrails AI, homepage", "https://www.guardrailsai.com/"],
+    ["Lakera, homepage", "https://www.lakera.ai/"],
+    ["TruffleHog, repository", "https://github.com/trufflesecurity/trufflehog"],
+    ["Open Policy Agent, homepage", "https://www.openpolicyagent.org/"],
+    ["NIST AI Risk Management Framework", "https://www.nist.gov/itl/ai-risk-management-framework"]
+   ]
+  }
+ ]
+}

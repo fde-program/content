@@ -66,8 +66,8 @@ test("AC-SWITCH-7: a locked week's page shows learners only the notice, and its 
 
 test("retired old pages forward to their new page, keeping ?query and #hash", () => {
   const forwards = {
-    "index.html": "next/index.html", "alt-research.html": "next/alt-research.html",
-    "alt-research-example.html": "next/alt-research-example.html", "certifications.html": "next/certifications.html",
+    "index.html": "next/index.html", "alt-research.html": "next/alternatives.html",
+    "alt-research-example.html": "next/alternatives.html", "certifications.html": "next/certifications.html",
     "client-delivery.html": "next/client-lead.html", "client-lead.html": "next/client-lead.html",
     "coding-prep.html": "next/coding-prep.html", "delivery-track.html": "next/delivery.html",
     "estimating-delivery.html": "next/delivery.html", "fde-insights.html": "next/index.html",

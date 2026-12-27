@@ -1,17 +1,17 @@
-/* The five reading guides use the shared parts (next/shell.css) for notes, tabs and tags, and keep the ids learners' links and saved work depend on. */
+/* The four reading guides use the shared parts (next/shell.css) for notes, tabs and tags, and keep the ids learners' links and saved work depend on. */
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
-const GUIDES = ["alt-research", "alt-research-example", "certifications", "delivery", "system-design"];
+const GUIDES = ["alternatives", "certifications", "delivery", "system-design"];
 
 test("AC-RD-1 the guides use the shared note, and no local copy of it is left", () => {
   const old = /class="(rd-callout|rx-rule|rx-warn|rx-verdict|rx-scenario|rx-scen)"/;
   for (const g of GUIDES) assert.doesNotMatch(read(g + ".html"), old, g);
   assert.doesNotMatch(read("reading.css"), /\.(rd-callout|rx-rule|rx-verdict|rx-scenario|rd-pill|rx-pill)\b/);
-  for (const g of ["alt-research", "alt-research-example", "delivery", "system-design"]) assert.match(read(g + ".html"), /class="callout( is-plain)?/, g);
+  for (const g of ["alternatives", "delivery", "system-design"]) assert.match(read(g + ".html"), /class="callout( is-plain)?/, g);
 });
 
 test("AC-RD-2 a guide's tabs are the shared tab row; the atlas keeps its own", () => {

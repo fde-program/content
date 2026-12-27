@@ -277,9 +277,9 @@ class PlatformCore30Test(LessonPageChecks, unittest.TestCase):
             "client8": view(ROOT / "next/client-lead.html", "?w=8&p=finance"),
             "client9h": view(ROOT / "next/client-lead.html", "?w=9&p=healthcare"),
             "client9f": view(ROOT / "next/client-lead.html", "?w=9&p=finance"),
-            "alt7": view(ROOT / "next/alt-research.html", "?w=7"),
-            "alt8": view(ROOT / "next/alt-research.html", "?w=8"),
-            "alt9": view(ROOT / "next/alt-research.html", "?w=9"),
+            "alt7": view(ROOT / "next/alternatives.html", "?w=7"),
+            "alt8": view(ROOT / "next/alternatives.html", "?w=8"),
+            "alt9": view(ROOT / "next/alternatives.html", "?w=9"),
             "week9": view(ROOT / "weeks/w09/w09d1.html"),
         }
         trainer = json.dumps({"code": "T", "name": "Trainer Test", "role": "trainer"})

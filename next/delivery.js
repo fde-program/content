@@ -24,8 +24,20 @@
   }
   // A screen reader skips text outside an open dialog, so "Copied" goes along with the top panel.
   function moveLive() { if (live) (up[up.length - 1] || D.body).appendChild(live); }
+  // A panel with data-parts shows one section at a time: the one that holds el, else the learner's own week, else the first.
+  function showPart(panel, el) {
+    if (!panel.hasAttribute("data-parts")) return;
+    var parts = all("section", panel), week = String(window.FDE_WORK && window.FDE_WORK.week);
+    var part = parts.filter(function (s) { return s.contains(el); })[0] || parts.filter(function (s) { return s.getAttribute("data-week") === week; })[0] || parts[0];
+    parts.forEach(function (s) { s.hidden = s !== part; });
+    all("nav a", panel).forEach(function (a) {
+      if (a.getAttribute("href") === "#" + part.id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }
   function reveal(to) {
-    if (!to || to.el === to.panel) return;
+    if (!to) return;
+    showPart(to.panel, to.el);
+    if (to.el === to.panel) return;
     to.el.setAttribute("tabindex", "-1");
     to.el.scrollIntoView({ block: "start" });
     to.el.focus({ preventScroll: true });
@@ -35,7 +47,7 @@
     if (from) from.focus();
   }
   function sync() {
-    var want = wanted(), opened = false;
+    var want = wanted(), to = find(L.hash), opened = false;
     up.slice().reverse().forEach(function (panel) {
       if (want.indexOf(panel) >= 0) return;
       up.splice(up.indexOf(panel), 1);
@@ -44,6 +56,7 @@
     });
     want.forEach(function (panel) {
       if (up.indexOf(panel) >= 0) return;
+      showPart(panel, to && to.el);
       panel.classList.toggle("is-still", !moving);
       panel.showModal();
       panel.scrollTop = 0;
@@ -52,7 +65,8 @@
       opened = true;
     });
     moveLive();
-    if (opened) reveal(find(L.hash));
+    if (opened) reveal(to);
+    else if (to) showPart(to.panel, to.el);
   }
 
   D.addEventListener("click", function (e) {
@@ -89,6 +103,10 @@
   });
   window.addEventListener("popstate", sync);
   window.addEventListener("hashchange", sync);
+  D.addEventListener("fde-work-known", function () {
+    var to = find(L.hash);
+    if (to) showPart(to.panel, to.el);
+  });
   if (live && window.MutationObserver) {
     var fade = 0;
     new MutationObserver(function () {

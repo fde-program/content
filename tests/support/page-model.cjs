@@ -102,7 +102,10 @@ class Node {
   hasAttribute(name) { return this.attributes.has(name); }
   toggleAttribute(name, force = !this.hasAttribute(name)) { if (force) this.setAttribute(name, ""); else this.removeAttribute(name); return force; }
   appendChild(node) {
-    if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
+    if (node.parentNode) {
+      node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
+      if (node.contains(this.ownerDocument.activeElement)) this.ownerDocument.activeElement = this.ownerDocument.body;   // moving a node drops its focus
+    }
     node.parentNode = this;
     this.childNodes.push(node);
     return node;
@@ -274,7 +277,7 @@ function parseCompound(text) {
 
 function parseComplex(text) {
   const parts = [];
-  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+(?=(?:[^"]*"[^"]*")*[^"]*$)/);   // a space in a quoted value isn't a combinator
+  const tokens = splitTopLevel(text.replace(/\s*([>+~])\s*/g, " $1 ").replace(/\s/g, " "), " ");   // a space in a quoted value or in :is(a, b) isn't a combinator
   let combinator = " ";
   for (const token of tokens) {
     if ([">", "+", "~"].includes(token)) { combinator = token; continue; }
@@ -292,6 +295,8 @@ function matchPseudo(node, pseudo, states) {
   if (states.has(pseudo)) return true;
   if (pseudo === "root") return node.localName === "html";
   if (pseudo === "disabled") return Boolean(node.disabled);
+  const inner = /^(is|has)\((.*)\)$/.exec(pseudo);
+  if (inner) return inner[1] === "is" ? node.matches(inner[2]) : node.querySelector(inner[2]) !== null;
   const siblings = elementSiblings(node);
   const sameType = siblings.filter((sibling) => sibling.localName === node.localName);
   if (pseudo === "first-child") return siblings[0] === node;
@@ -418,6 +423,9 @@ function mediaMatches(query, env) {
       const value = (raw || "").trim();
       if (name === "max-width") return env.width <= parseFloat(value);
       if (name === "min-width") return env.width >= parseFloat(value);
+      const tall = parseFloat(value) * (/em$/.test(value) ? 16 : 1);   // a test that gives no height matches no height query
+      if (name === "max-height") return env.height <= tall;
+      if (name === "min-height") return env.height >= tall;
       if (name === "prefers-color-scheme") return value === env.colorScheme;
       if (name === "prefers-reduced-motion") return value === (env.reducedMotion ? "reduce" : "no-preference");
       if (name === "scripting") return value === "enabled";
@@ -565,14 +573,16 @@ class Clock {
 
 // The page's own entries only: back() at the first one stays put. moved() is told after back() and forward().
 function pageHistory(url, location, moved) {
-  const entries = [{ state: null, hash: location.hash }];
+  const entries = [{ state: null, hash: location.hash, search: location.search }];
   let at = 0;
-  const go = (step) => { if (!entries[at + step]) return; at += step; location.hash = entries[at].hash; moved(); };
+  const entry = (state, next) => { const to = new URL(next, new URL(url.pathname + location.search, url)); return { state, hash: to.hash, search: to.search }; };
+  const show = () => { location.hash = entries[at].hash; location.search = entries[at].search; };
+  const go = (step) => { if (!entries[at + step]) return; at += step; show(); moved(); };
   return {
     get state() { return entries[at].state; },
     get length() { return entries.length; },
-    replaceState(state, title, next) { entries[at] = { state, hash: new URL(next, url).hash }; location.hash = entries[at].hash; },
-    pushState(state, title, next) { at += 1; entries.splice(at, entries.length, { state, hash: new URL(next, url).hash }); location.hash = entries[at].hash; },
+    replaceState(state, title, next) { entries[at] = entry(state, next); show(); },
+    pushState(state, title, next) { const to = entry(state, next); at += 1; entries.splice(at, entries.length, to); show(); },
     back() { go(-1); },
     forward() { go(1); },
   };
@@ -581,22 +591,24 @@ function pageHistory(url, location, moved) {
 function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
 
 // answer may return a body (200), a promise of one, or { status, body } for an error.
-// files: { "news-data.js": "script text" } runs that text in place of the real file.
+// files: { "news-data.js": "script text" } uses that text in place of the real file, the page itself included.
 // imports: (url, window) => module answers the page scripts' own import() calls; without it they reject.
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
-  const url = new URL(relative, SITE);
-  const doc = new Document(readRepo(relative));
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, search = "", hash = "", now = Date.now(), width = 1280, colorScheme = "light", files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
+  const url = new URL(relative + search, SITE);
+  const doc = new Document(files[path.basename(relative)] ?? readRepo(relative));
   const clock = new Clock(now);
   const loaded = [], requests = [], listeners = new Map();
   const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
-  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
+  const location = { href: url.href + hash, pathname: url.pathname, search: url.search, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
   const window = {
-    document: doc, location, console, URL, Date: clock.Date,
+    document: doc, location, console, URL, URLSearchParams, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
     sessionStorage: storage({}),
     history: pageHistory(url, location, () => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate" }))),
     FDE_RUN_URL: SERVICE,
     addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
+    dispatchEvent(event) { (listeners.get(event.type) || []).forEach((listener) => listener(event)); },
+    Event: class { constructor(type) { this.type = type; } },
     matchMedia: (query) => ({ matches: mediaMatches(query, { width, colorScheme, reducedMotion: false }), addEventListener() {} }),
     getComputedStyle: () => ({ getPropertyValue: () => "" }),
     setTimeout: (task, ms) => clock.after(ms, task),
