@@ -12,9 +12,9 @@ const PAGES = ["ai-interview.html", "coding-prep.html", "survey.html", "persona-
 test("AC-PP-1: practice and persona pages use the shared title, switch, tabs and notes, with no copies of their own", () => {
   for (const f of PAGES) assert.match(read(f), /<div class="page-head is-work">\s*<div>\s*<h1>/, f + " uses the work-page title");
   const coding = read("coding-prep.html"), persona = read("persona-communications.html");
-  assert.match(coding, /class="switcher is-tall cd-tiers" role="tablist"/);
-  assert.equal((coding.match(/class="tabrow cd-mods" role="group" aria-label="Modules"><button /g) || []).length, 3);
-  assert.equal((coding.match(/class="callout is-plain cd-card"/g) || []).length, 3);
+  assert.match(coding, /class="switcher cd-tiers" role="tablist"/);
+  assert.equal((coding.match(/<nav class="cd-mods" aria-label="Modules, [^"]+">/g) || []).length, 3);
+  assert.equal((coding.match(/<details class="cd-bar" id="cd-bar">[\s\S]*?<\/details>/)[0].match(/<h2>The (bar|method|platform)<\/h2>/g) || []).length, 3);
   assert.match(persona, /class="switcher is-tall pcs-proj" role="tablist"/);
   assert.match(persona, /class="tabrow pcs-tabs" role="tablist"/);
   const css = read("practice.css") + read("persona.css");

@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:51964/next/coding-prep.html?batch=2567#two-pointers",
+  "rev": "d9be4323",
+  "path": "coding-prep.html",
+  "steps": [
+    {
+      "step": "goto path=\"coding-prep.html\"",
+      "url": "http://127.0.0.1:51964/next/coding-prep.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1200",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-opens-on-the-next-problem",
+      "file": "docs/pilot/proof/pr-screens-8-coding/01-opens-on-the-next-problem.png",
+      "ok": true
+    },
+    {
+      "step": "click css=.cd-next[href=\"#two-pointers\"]",
+      "ok": true
+    },
+    {
+      "step": "expect css=#two-pointers",
+      "seen": "Two pointers\nRead\n\nOpens right here.\n\nTwo pointers\nAbout 15 min\nWatch\nValid Palindrome, two pointers\nNeetCode, 15 min\n(opens in a new tab)\nSolve, 25 minutes each, out loud\n\nOpen ticks it for you. Then",
+      "ok": true
+    },
+    {
+      "step": "wait ms=400",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-another-module",
+      "file": "docs/pilot/proof/pr-screens-8-coding/02-another-module.png",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Think it through : Valid Palindrome\"",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=03-thinking-partner",
+      "file": "docs/pilot/proof/pr-screens-8-coding/03-thinking-partner.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /coach/start"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-8-coding"
+}
