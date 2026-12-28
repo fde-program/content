@@ -1,0 +1,16 @@
+Clean copy of the branch, Dec 27 2026
+
+python3 -m unittest discover -s tests
+Ran 195 tests, OK (skipped=1)
+
+node --test tests/*.test.cjs
+ℹ tests 710
+ℹ pass 709
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 35 problems, all in the baseline: yes
+ok   stylelint: 57 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0

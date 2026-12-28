@@ -1,0 +1,35 @@
+The branching picture, 4 days x 1440, 1024, 390 and 320 wide: broken words, clipped boxes, overlapping boxes
+d1 1024 13px hops 4 | broken words 0 | clipped 0 | overlaps 0
+d1 1440 13px hops 4 | broken words 0 | clipped 0 | overlaps 0
+d1 320 13px hops 4 | broken words 0 | clipped 0 | overlaps 0
+d1 390 13px hops 4 | broken words 0 | clipped 0 | overlaps 0
+d2 1024 13px hops 2 | broken words 0 | clipped 0 | overlaps 0
+d2 1440 13px hops 2 | broken words 0 | clipped 0 | overlaps 0
+d2 320 13px hops 2 | broken words 0 | clipped 0 | overlaps 0
+d2 390 13px hops 2 | broken words 0 | clipped 0 | overlaps 0
+d3 1024 13px hops 11 | broken words 0 | clipped 0 | overlaps 0
+d3 1440 13px hops 11 | broken words 0 | clipped 0 | overlaps 0
+d3 320 13px hops 11 | broken words 0 | clipped 0 | overlaps 0
+d3 390 13px hops 11 | broken words 0 | clipped 0 | overlaps 0
+d4 1024 13px hops 8 | broken words 0 | clipped 0 | overlaps 0
+d4 1440 13px hops 8 | broken words 0 | clipped 0 | overlaps 0
+d4 320 13px hops 8 | broken words 0 | clipped 0 | overlaps 0
+d4 390 13px hops 8 | broken words 0 | clipped 0 | overlaps 0
+
+The shortest arrow on phones, before | now
+d1 320 links 26 shortest 5 under8 10|d1 320 links 26 shortest 5 under8 10
+d1 390 links 26 shortest 6.5 under8 10|d1 390 links 26 shortest 6.5 under8 10
+d2 320 links 9 shortest 5 under8 6|d2 320 links 9 shortest 5 under8 6
+d2 390 links 9 shortest 6.5 under8 6|d2 390 links 9 shortest 6.5 under8 6
+d3 320 links 59 shortest 5 under8 8|d3 320 links 59 shortest 5 under8 8
+d3 390 links 59 shortest 6.5 under8 8|d3 390 links 59 shortest 6.5 under8 8
+d4 320 links 38 shortest 5 under8 10|d4 320 links 38 shortest 5 under8 10
+d4 390 links 38 shortest 6.5 under8 10|d4 390 links 38 shortest 6.5 under8 10
+
+Weeks 7 and 10 in the browser, wrong answer picked, the reason shown
+w07/w07d1 1440 {"q":true,"a":true,"side":false,"url":"/weeks/w07/w07d1.html"} |  | errors 0
+w07/w07d5 1440 {"q":false,"a":false,"side":false,"url":"/weeks/w07/w07d5.html"} | opt eek 6.The Weeks 1–5 client's code and records.Why It is a new client with its own system. Only what you learned in Weeks 1–5 comes with you. | errors 0
+w10/w10d5 1440 {"q":false,"a":false,"side":false,"url":"/weeks/w10/w10d5.html"} | opt across both projects.Two separate demos shown back to back.Why Week 6 is a new client, so the link is what you learned, not code or records. | errors 0
+w07/w07d1 390 {"q":true,"a":true,"side":false,"url":"/weeks/w07/w07d1.html"} |  | errors 0
+w07/w07d5 390 {"q":false,"a":false,"side":false,"url":"/weeks/w07/w07d5.html"} | opt and records.Only the Kafka topics from Week 6.Why It is a new client with its own system. Only what you learned in Weeks 1–5 comes with you. | errors 0
+w10/w10d5 390 {"q":false,"a":false,"side":false,"url":"/weeks/w10/w10d5.html"} | opt back to back.A shared repository name across both projects.Why Week 6 is a new client, so the link is what you learned, not code or records. | errors 0
