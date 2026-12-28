@@ -92,7 +92,7 @@
           <h3 class="cd-mod-h" id="cd-mh-0-0" tabindex="-1">Big-O, arrays and hashing</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Big-O cheat sheet</span><span class="cd-m num">About 12 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Rebuilds Big-O instinct in one sitting — a ranked complexity chart with one recognizable code example per class.</p><ul><li>Six classes matter: O(1), O(log n), O(n), O(n log n), O(n²), O(2ⁿ)/O(n!). Big-O is worst-case growth vs input size, independent of hardware.</li><li>Quick recognition: no input dependence = O(1); halving each step = O(log n); one loop = O(n); nested loops = O(n²); doubling work per unit = O(2ⁿ).</li><li>Worked examples: array index O(1), factorial loop O(n), binary search O(log n), pairwise match O(n²), naive Fibonacci O(2ⁿ).</li><li>Complexity comes from your approach, not the problem — an unnecessary loop turns O(1) into O(n).</li></ul><p><a href="https://www.freecodecamp.org/news/big-o-cheat-sheet-time-complexity-chart/" target="_blank" rel="noopener">Read the full article, freeCodeCamp<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -160,7 +160,7 @@
           <h3 class="cd-mod-h" id="cd-mh-0-1" tabindex="-1">Two pointers</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Two pointers</span><span class="cd-m num">About 15 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Teaches the two-pointer invariant properly — why monotonic pointers make a nested-looking loop O(n) — instead of as a memorized trick. (Toggle code samples to Python.)</p><ul><li>Core idea: two monotonic pointers that only move forward find a qualifying pair in linear time.</li><li>Sorted pair-sum: move left up when the sum is too small, right down when too big — O(n log n) vs O(n²) brute force.</li><li>Each pointer moves at most n times total, so the whole thing is amortized O(n).</li><li>The grow-right / shrink-left variant is the bridge into sliding window (next tier).</li></ul><p><a href="https://usaco.guide/silver/two-pointers" target="_blank" rel="noopener">Read the full article, USACO Guide<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -216,7 +216,7 @@
           <h3 class="cd-mod-h" id="cd-mh-0-2" tabindex="-1">Stack</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Stack cheat sheet</span><span class="cd-m num">About 5 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Five-minute refresher connecting stacks to recursion and DFS, plus a graded problem ladder.</p><ul><li>Stack = LIFO with O(1) push/pop/peek; in Python it’s just a list.</li><li>Stacks are the machinery behind nested calls and DFS — recursion is an implicit stack.</li><li>Corner cases to voice: popping empty, one-item, two-item stacks.</li><li>The ladder runs Valid Parentheses up to monotonic-stack classics like Daily Temperatures.</li></ul><p><a href="https://www.techinterviewhandbook.org/algorithms/stack/" target="_blank" rel="noopener">Read the full article, Tech Interview Handbook<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -296,7 +296,7 @@
           <h3 class="cd-mod-h" id="cd-mh-0-4" tabindex="-1">Linked lists</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Linked list cheat sheet</span><span class="cd-m num">About 10 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Every linked-list trick — dummy nodes, fast/slow pointers, in-place reversal — as one page of muscle-memory routines.</p><ul><li>Tradeoff to state up front: O(1) insert/delete at a known node, O(n) access/search.</li><li>Four routines cover most problems: count, reverse in place, fast/slow middle, merge two lists.</li><li>A sentinel/dummy head removes nearly all null-pointer edge-case code.</li><li>Expect to be asked for in-place O(1)-space versions — 'build a new list' is usually banned. Corner cases: empty, one node, two nodes, cycle.</li></ul><p><a href="https://www.techinterviewhandbook.org/algorithms/linked-list/" target="_blank" rel="noopener">Read the full article, Tech Interview Handbook<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -426,7 +426,7 @@
           <h3 class="cd-mod-h" id="cd-mh-1-0" tabindex="-1">Sliding window</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Sliding window, code template</span><span class="cd-m num">About 25 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>One fill-in-the-blanks expand/shrink template plus a 3-question checklist that turns every substring/subarray problem into the same solve.</p><ul><li>Sliding window prunes the O(n²) all-subarrays search to O(n): left and right pointers never move backward, so each element enters and leaves the window once.</li><li>Template: outer loop expands right and updates window state; inner while shrinks left when the constraint breaks; the answer updates at a defined spot.</li><li>Three questions to apply it: when to expand (and what to update on entry); when to shrink (and what to update on exit); when to record the answer.</li><li>Bugs come from asymmetric bookkeeping between the expand/shrink sites, not the algorithm. Python code tabs included.</li></ul><p><a href="https://labuladong.online/algo/en/essential-technique/sliding-window-framework/" target="_blank" rel="noopener">Read the full article, labuladong<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -516,7 +516,7 @@
           <h3 class="cd-mod-h" id="cd-mh-1-2" tabindex="-1">Binary search on answers</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Binary search (on the answer)</span><span class="cd-m num">About 20 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Levels binary search up from 'find x in a sorted array' to binary-searching any monotonic condition — the version interviews actually test. (Toggle code to Python.)</p><ul><li>Binary search works on any monotonic boolean f(x), not just sorted arrays — find the last x where f(x) is true, or the first where it flips.</li><li>Reusable lastTrue/firstTrue implementations with loop-invariant reasoning that kills off-by-one bugs.</li><li>Maps directly to Python’s bisect (lower/upper bound).</li><li>This is the frame for Rotated Sorted Array and Search a 2D Matrix below.</li></ul><p><a href="https://usaco.guide/silver/binary-search" target="_blank" rel="noopener">Read the full article, USACO Guide<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -596,7 +596,7 @@
           <h3 class="cd-mod-h" id="cd-mh-1-4" tabindex="-1">Trees and BSTs</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Recursion from a binary-tree perspective</span><span class="cd-m num">About 30 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Rebuilds recursion intuition around two mental models — traverse vs decompose — that make every tree problem feel like the same problem.</p><ul><li>Every tree problem yields to one of two mindsets: traverse the tree once with external state, or decompose — build the answer from subtree return values.</li><li>The universal question per node: what does this one node do, and in which position (pre/in/post-order)? Recursion handles the rest.</li><li>Preorder code runs on the way down; postorder runs on the way up with subtree results in hand.</li><li>BFS is level-order with a queue; DFS is the recursive skeleton — both carry straight into graphs (next tier).</li></ul><p><a href="https://labuladong.online/algo/en/essential-technique/binary-tree-summary/" target="_blank" rel="noopener">Read the full article, labuladong<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -652,7 +652,7 @@
           <h3 class="cd-mod-h" id="cd-mh-1-5" tabindex="-1">Heaps</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Heap cheat sheet</span><span class="cd-m num">About 5 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Five minutes on the one structure framework work never touches — when a heap beats sorting and how heapq thinks.</p><ul><li>Heap = complete binary tree where every parent beats its children; Python’s heapq is a min-heap (negate values for max).</li><li>Push/pop are O(log n), peek is O(1), heapify an array is O(n).</li><li>The interview trigger: 'k-th largest / smallest / closest / most frequent' → keep a heap of size k for O(n log k).</li><li>Corner cases: k equal to array length, duplicates, ties.</li></ul><p><a href="https://www.techinterviewhandbook.org/algorithms/heap/" target="_blank" rel="noopener">Read the full article, Tech Interview Handbook<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -730,7 +730,7 @@
           <h3 class="cd-mod-h" id="cd-mh-2-0" tabindex="-1">Graphs</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">Graph cheat sheet</span><span class="cd-m num">About 12 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>Copy-ready Python BFS/DFS matrix templates plus a blunt triage of which graph algorithms are actually asked (and which to skip).</p><ul><li>Interview graphs usually arrive as 2D matrices (cells = nodes, 4-directional moves) or edge lists you convert to a hash adjacency map.</li><li>BFS and DFS are both O(V+E); use collections.deque for BFS — list dequeue is O(n).</li><li>Triage: BFS/DFS common; topo sort and Dijkstra uncommon; Bellman-Ford/Floyd-Warshall/Prim/Kruskal almost never asked.</li><li>Top failure modes: forgetting the visited set (infinite loop) and skipping corner cases — empty graph, 1–2 nodes, disconnected components, cycles.</li></ul><p><a href="https://www.techinterviewhandbook.org/algorithms/graph/" target="_blank" rel="noopener">Read the full article, Tech Interview Handbook<span class="vh"> (opens in a new tab)</span></a></p></div>
@@ -830,7 +830,7 @@
           <h3 class="cd-mod-h" id="cd-mh-2-2" tabindex="-1">The full interview flow</h3>
           <div class="cd-study">
             <section>
-              <div class="cd-solve"><h4>Read</h4><p>Opens right here.</p></div>
+              <div class="cd-solve"><h4>Read</h4></div>
               <details class="cd-read">
                 <summary><span class="cd-t">UMPIRE interview strategy (full write-up)</span><span class="cd-m num">About 15 min</span><svg class="cd-ico cd-turn" aria-hidden="true"><use href="#cd-i-more"/></svg></summary>
                 <div class="cd-read-body"><p>The talk-through method end-to-end on a real problem — turns solving out loud from a performance into a repeatable procedure.</p><ul><li>Understand by generating test cases aloud (one happy path + edges) and asking clarifying questions ('in place?', 'does ordering matter?').</li><li>Match the problem to known categories and rate candidate patterns Likely / Neutral / Unlikely before writing anything.</li><li>Implement in layers: skeleton with numbered plan comments first, fill in each part second.</li><li>Review by tracing a concrete example with a variable watchlist, then Evaluate time/space and name the tradeoffs.</li></ul><p><a href="https://guides.codepath.com/compsci/UMPIRE-Interview-Strategy" target="_blank" rel="noopener">Read the full article, CodePath Guides<span class="vh"> (opens in a new tab)</span></a></p></div>
