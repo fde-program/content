@@ -665,6 +665,7 @@
       var ini = initials();
       return "mock-interview-" + (weeks.length ? weeks.map(function (w) { return "W" + w; }).join("-") : "practice") + (ini ? "-" + ini : "") + ".pdf";
     }
+    function askFinish() { return live().post("/interview/finish", { interviewId: iv.id }); }
     /* A finish reply, the first one or a later check. The interview's length is counted to the first. */
     function took(d) {
       iv.done = d; iv.doneAt = iv.doneAt || Date.now();
@@ -1275,7 +1276,7 @@
           retry.hidden = true;
           iv.queue.then(function () {
             end = ""; paint();
-            return live().post("/interview/finish", { interviewId: iv.id });
+            return askFinish();
           }).then(function (r) {
             if (!r.ok || !r.data || !r.data.ok) throw new Error("finish");
             took(r.data); show("results"); say("Your results are ready." + (iv.rep.state === "pending" ? " Your score is pending." : ""));
@@ -1356,7 +1357,7 @@
         if (check) check.onclick = function () {
           if (check.disabled) return;
           check.disabled = true; cmsg.textContent = "Checking\u2026";
-          live().post("/interview/finish", { interviewId: iv.id }).then(function (r) {
+          askFinish().then(function (r) {
             if (r.status !== 404 && (!r.ok || !r.data || !r.data.ok)) throw new Error("finish");
             if (!check.isConnected) return; // the learner went on to something else
             if (r.status === 404) { iv.gone = true; redraw(); return say(iv.rep.why); }
