@@ -65,7 +65,7 @@
   function drawDates() {
     var dates = N.upcoming(weeks, now).slice(0, 6);
     $("nw-dates").innerHTML = dates.map(function (d) {
-      return '<li><a href="' + N.hrefOf(d.story) + '"><time datetime="' + d.date + '">' + N.soon(d.date, now) + "</time><span>" + esc(d.label) + "</span></a></li>";
+      return '<li><a href="' + N.hrefOf(d.story) + '"><time datetime="' + d.date + '">' + N.soon(d.date, now) + "</time><span>" + esc(d.short || d.label) + "</span></a></li>";
     }).join("") || "<li>No dates ahead in the last " + weeks.length + " briefs.</li>";
   }
 

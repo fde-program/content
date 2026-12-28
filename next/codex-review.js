@@ -443,7 +443,6 @@
   /* ---------- the client workspace: two buttons and a picker ---------- */
   var ARM_WAIT = 450, ARM_MS = 6000;   // a double-click can't confirm, and a forgotten confirm puts itself back
   var NONE = "No open pull requests in your fork yet. A new one can take 15 minutes; then reload this page.";
-  var ABOUT = "Codex comments on it in about 4 minutes. It points out problems; you make the fixes.";
   var ui = null;
 
   function spark() {
@@ -471,8 +470,8 @@
     ui.live.setAttribute("role", "status");
     ui.daily.setAttribute("aria-haspopup", "dialog");
     [ui.daily, ui.final, ui.live].forEach(function (n) { list.appendChild(n); });
-    caption(ui.daily, "Any pull request, one a day", true);
-    caption(ui.final, "Dev into main, one a week", true);
+    caption(ui.daily, "Any pull request", true);
+    caption(ui.final, "Dev into main", true);
     ui.daily.addEventListener("click", openPicker);
     ui.final.addEventListener("click", pressFinal);
     ui.final.addEventListener("focusout", disarm);
@@ -494,8 +493,8 @@
   function readOn(d) { var p = d && pullOf(d.pr); return p ? ["Read what Codex said on ", link(p.url, "#" + p.number), ". "] : []; }
   function drawPicker(msg) {
     var s = ui.s, pulls = s.pulls || [], f = finalPull(), parts = [];
-    caption(ui.daily, s.usedToday ? askedOn(s.today, " today") : "Any pull request, one a day", !pulls.length);
-    caption(ui.final, s.finalUsed ? askedOn(s.final, s.final ? onDay(s.final.at) : "") : f ? "#" + f.number + ", dev into main, one a week" : "Dev into main, one a week", s.finalUsed || !f);
+    caption(ui.daily, s.usedToday ? askedOn(s.today, " today") : "Any pull request", !pulls.length);
+    caption(ui.final, s.finalUsed ? askedOn(s.final, s.final ? onDay(s.final.at) : "") : f ? "#" + f.number + ", dev into main" : "Dev into main", s.finalUsed || !f);
     if (msg) parts.push(msg + " ");
     else if (!pulls.length) parts.push(NONE + " ");
     if (s.finalFreed && s.finalFreed.pr) parts.push("Codex hit its usage limit on #" + s.finalFreed.pr + ", so you still have this week's final review. ");
@@ -505,7 +504,7 @@
   }
   function offPicker(text, again) {
     ui.s = null;
-    caption(ui.daily, "Any pull request, one a day", true); caption(ui.final, "Dev into main, one a week", true);
+    caption(ui.daily, "Any pull request", true); caption(ui.final, "Dev into main", true);
     var b = again ? el("button", "linkish", "Try again") : null;
     if (b) { b.type = "button"; b.setAttribute("data-again", ""); }
     say([text + " ", b]);
@@ -575,15 +574,14 @@
       d.addEventListener("change", function (e) {
         if (e.target.name !== "cx-pr") return;
         ui.pick = Number(e.target.value);
-        d.querySelector("[data-go]").textContent = "Ask Codex about #" + ui.pick;
       });
       D.body.appendChild(d);
     }
     h.id = "cx-pick-h";
     s.pulls.forEach(function (p) { ul.appendChild(option(p, can.indexOf(p) >= 0)); });
     var no = el("button", "btn btn-quiet", can.length ? "Cancel" : "Close"); no.type = "button"; no.setAttribute("data-no", ""); acts.appendChild(no);
-    if (can.length) { var go = el("button", "btn cx-go", "Ask Codex about #" + ui.pick); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
-    d.replaceChildren.apply(d, [h, ul].concat(can.length ? [el("p", "cx-b", ABOUT)] : [], [acts]));
+    if (can.length) { var go = el("button", "btn cx-go", "Ask Codex"); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
+    d.replaceChildren.apply(d, [h, ul, acts]);
     d.showModal();
     d.style.setProperty("--cx-top", Math.max(16, Math.min(ui.daily.getBoundingClientRect().bottom + 8, root.innerHeight - d.getBoundingClientRect().height - 16)) + "px");
     var first = d.querySelector("input:not([disabled])"); if (first) first.focus();

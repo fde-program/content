@@ -425,9 +425,18 @@ test("AC-STORY-LINES the 15 stories of 2026-W49 have lines the page can play, an
   const source = readRepo("next/news-data.js"), from = source.indexOf('{"week":"2026-W49"');
   let text = source.slice(from, source.indexOf(',{"week":"2026-W48"', from));
   for (const s of STORED.find((w) => w.week === "2026-W49").items) text = text.replace(',"lines":' + JSON.stringify(s.lines), () => "");
+  // The short label "Coming up" shows is the page's own wording, beside the saved label.
+  text = text.replace(/"short":"[^"]*",/g, "");
   // A later brief may mark one of these as updated; that is the one saved field that is allowed to change.
   text = text.replace(/"superseded":"(?!2026-w4\d-)\d{4}-w\d\d-[a-z]+-\d+"/g, '"superseded":null');
   assert.equal(crypto.createHash("sha256").update(text).digest("hex"), "7916271de6f9ff6a5e05eacc7b6639569a1a8105df98f3e8720659ea4f03519d", "the saved facts of 2026-W49 are as they were rechecked on " + CHECKED);
+});
+
+test("AC-NEWS-SOON: every date still ahead has a short label, so Coming up stays on one line", () => {
+  for (const s of STORED.flatMap((w) => w.items)) for (const d of s.dates || []) {
+    if (d.passed) continue;
+    assert.ok(d.short && d.short.length <= 45, s.id + " " + d.date + ": " + d.short);
+  }
 });
 
 // What a bar's shown words come to: "9%", "about 2,000", "about 4x" of the other bar, "about a week". Months with no number is at least two.

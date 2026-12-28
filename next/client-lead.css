@@ -33,7 +33,7 @@ html:not(.js) .cl-js-only { display: none; }
 /* ---------- the client bar: week, due date, views, in one row from the left ---------- */
 .cl-bar {
   position: relative; z-index: 30; display: flex; align-items: center; gap: 12px;
-  min-height: var(--cl-bar); padding: 6px var(--gutter-r) 6px var(--gutter-l);
+  min-height: var(--cl-bar); padding: 6px max(16px, env(safe-area-inset-right, 0px)) 6px max(16px, env(safe-area-inset-left, 0px));
   border-bottom: 1px solid var(--hairline); background: var(--surface-1);
 }
 .cl-bar-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -72,7 +72,7 @@ html:not(.js) .cl-js-only { display: none; }
   width: min(360px, calc(100% - 32px)); max-height: calc(100dvh - var(--cl-top, 52px) - var(--cl-bar) - 24px); overflow: auto; overscroll-behavior: contain;
   border: 1px solid var(--hairline); border-radius: var(--r-panel); background: var(--surface-1); box-shadow: var(--shadow-float);
 }
-.cl-menu { left: var(--gutter-l); padding: 8px; }
+.cl-menu { left: max(16px, env(safe-area-inset-left, 0px)); padding: 8px; }
 .cl-menu-g + .cl-menu-g { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hairline); }
 .cl-menu-h { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px 4px; font-size: var(--t-label); font-weight: 650; }
 .cl-menu-h span { color: var(--text-muted); font-weight: 500; }

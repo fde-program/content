@@ -210,7 +210,7 @@ test('AC-FPR-8: your review: line comments in the code, the list, checks before 
   assert.equal(T.draftFor('ada', 1, 'a'.repeat(40)), st, 'drafts kept per learner and week');
   const d = panel({ codex: cx() });
   const box = panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d)), 'gh');
-  assert.match(T.reviewHTML(d, st, 'Ada', T.stageOf(d)), /<\/div><p class="round">Round 1 of 2: first review<\/p><\/div><div role="tabpanel" id="fp-tp-gh"/, 'the round sits by the tabs');
+  assert.doesNotMatch(T.reviewHTML(d, st, 'Ada', T.stageOf(d)), /Round \d of/, 'no round line by the tabs');
   assert.match(box, /<div data-rv-lc><\/div>/, 'no line comments: nothing said');
   assert.match(box, /<label class="vh" for="fp-rv-body">Your words<\/label><textarea id="fp-rv-body" maxlength="4000" placeholder="What they did well, and what to fix first"><\/textarea>/);
   assert.deepEqual([...box.matchAll(/<button type="button" class="btn" data-rv-send="([A-Z_]+)" aria-describedby="fp-rv-say"><svg[^]*?<\/svg><span>([^<]+)<\/span><\/button>/g)].map((m) => [m[1], m[2]]), [['COMMENT', 'Comment'], ['REQUEST_CHANGES', 'Request changes'], ['APPROVE', 'Approve']]);
@@ -247,7 +247,8 @@ test('AC-FPR-Q: five scores out of 10 as numbers with short labels; a press show
   const h = T.qualityHTML(qa);
   assert.match(h, /^<span class="sc-h">Out of 10<\/span><ul class="scs">/);
   assert.match(h, /<button type="button" class="score" data-b="on" aria-expanded="false" aria-label="Matches the tickets, 8 out of 10" data-metric="Matches the tickets" data-why="Default &lt;b&gt;provider&lt;\/b&gt; set\."><b class="sn">8<\/b>/, 'the number itself, so color is never the only sign');
-  assert.match(T.blockHTML(panel({ quality: qa }), 2), /<p class="dk-muted fr-by">Scores and suggested comments by Claude Sonnet\.<\/p>/);
+  assert.equal(T.creditWord(panel({ quality: qa })), 'Ticket notes and scores by Sonnet.', 'said once, at the foot of the panel');
+  assert.equal(T.creditWord(panel({ quality: null })), '');
   assert.match(h, /<span class="gl">Tickets<\/span>/);
   assert.match(h, /data-b="watch"[^>]*data-metric="Input and errors"[\s\S]*?<span class="gl">Errors<\/span>/);
   assert.match(h, /data-b="off"[^>]*data-metric="Tests"/);
@@ -314,7 +315,6 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.match(all[1], new RegExp(top + '<p class="need"><b>Waiting on Ada’s update\\.</b> You requested changes, and Ada hasn’t pushed since\\.</p>'));
   assert.match(all[2], new RegExp(top + '<p class="need"><b>Approval needed\\.</b> Ada pushed their update on [^<]+\\. This is the final round\\.</p>'));
   const final = panel({ codex: cx({ changesRequestedAt: asked, headAt: '2026-12-11T19:30:00Z' }) });
-  assert.match(T.reviewHTML(final, st(), 'Ada', T.stageOf(final)), /<p class="round">Round 2 of 2: final PR\. Codex findings are from round 1\.<\/p>/);
   assert.match(T.armedOf(final, st(), T.stageOf(final), 'REQUEST_CHANGES', 0), / It would add a third round\.$/);
   assert.doesNotMatch(T.armedOf(final, st(), T.stageOf(final), 'APPROVE', 0) + T.armedOf(panel(), st(), T.stageOf(panel()), 'REQUEST_CHANGES', 0), /third round/, 'said only when it is true');
   assert.match(all[3], new RegExp(top + '<p class="need"><b data-ok>Approved [^<]+, not merged yet\\.</b></p>'));
@@ -656,14 +656,12 @@ test('AC-FPR-MOVE: work moved to a new pull request: the desk says Codex hasn’
   // Scoring sits with the scores, asking Codex with Codex.
   const all = (d) => T.blockHTML(d, 1) + T.reviewHTML(d, st, 'Ada', T.stageOf(d), []);
   const h = all(moved());
-  assert.match(h, /<p class="round">Round 2 of 2: a different pull request, not scored yet\.<\/p>/);
   assert.match(h, /<section class="fp-qa"[^]*<div class="fp-now" data-skip><button type="button" class="btn" data-skip-go><svg[^]*?<\/svg>Score the code<\/button><div class="conf" data-skip-confirm hidden><\/div><p class="out" data-skip-out role="status"><\/p><\/div><\/section>/);
   assert.match(h, /data-rv-cx>[^]*<div class="cxs" data-cxc hidden><div class="cx2" data-cx2><div data-cxs hidden><\/div><\/div>/);
   assert.match(T.skipConfirm(moved()), /^<p>Score #7 with Claude Sonnet now\? You get the scores, suggested comments to approve and the Monday questions\. Codex isn’t asked; Sonnet checks its findings from #4\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // After the run, the scores and the GitHub tab name whose findings they used.
   const done = moved({ quality: { codexPr: 4, early: true, scores: [{ metric: 'Tests', score: 7, why: 'x' }] }, run: { round: 2, roundsUsed: 2, open: true, moved: false, canScoreMoved: false, canScoreNow: false } });
   assert.match(T.qualityHTML(done.quality, ''), /<p class="sc-n">Scored with Codex’s findings from #4\.<\/p>/);
-  assert.match(all(done), /<p class="round">Round 2 of 2: final PR, scored with Codex’s findings from #4\.<\/p>/);
   assert.doesNotMatch(all(done), /data-skip-go/);
 
   // One POST that names the pull request; a failure leaves the scores and questions alone and says why.
@@ -692,7 +690,7 @@ test('AC-FPR-SKIP: any open pull request into main can be scored while a run is 
   assert.equal(T.canSkip(none()), true);
   // A run was used and this commit has its scores: score the same commit again, or spend a round.
   const scored = none({ questions: { items: [] }, quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] }, run: { round: 1, roundsUsed: 1, open: true, canScoreNow: true } });
-  assert.deepEqual(btns(scored), ['fp-re-go: Score again', 'skip-go: Score a new round']);
+  assert.deepEqual(btns(scored), ['fp-re-go: Rerun', 'skip-go: New round, 1 left']);
   // The press that spends a round names the one it spends; Friday's automatic score is past by then.
   assert.match(T.skipConfirm(scored), /Codex isn’t asked\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // A backend from before this change says canScoreMoved only.
@@ -705,12 +703,11 @@ test('AC-FPR-SKIP: any open pull request into main can be scored while a run is 
   const rev = none({ codex: cx(), run: run({ waitingOn: 'fix' }) });
   assert.deepEqual(btns(rev), ['fp-now-go: Score the code']);
   const again = Object.assign({}, scored, { codex: cx() });
-  assert.deepEqual(btns(again), ['fp-re-go: Score again', 'skip-go: Score a new round']);
+  assert.deepEqual(btns(again), ['fp-re-go: Rerun', 'skip-go: New round, 1 left']);
   assert.match(T.skipConfirm(again), /It uses Codex’s review and doesn’t wait for more fixes\. This uses the last of the 2 Sonnet runs this week\. The earlier scores are kept\.<\/p>/);
   // Not when the backend says no, on a PR into dev, once closed, or while the page scores it by itself.
   for (const d of [none({ run: run({ canScoreNow: false }) }), none({ view: 'dev', devPr: { number: 3 } }), none({ pr: Object.assign({}, panel().pr, { state: 'merged' }) }), none({ run: run({ open: true, waitingOn: null }) })]) assert.equal(T.canSkip(d), false);
   assert.match(T.qualityHTML({ noCodex: true, early: true, scores: [{ metric: 'Tests', score: 6, why: 'x' }] }, ''), /<p class="sc-n">Scored without a Codex review\.<\/p>/);
-  assert.equal(T.roundWord(none({ run: run({ round: 2, canScoreNow: false }) }), { final: true }), 'Round 2 of 2: final PR.', 'no claim about Codex findings that aren’t there');
 });
 
 test('AC-FPR-CXS-PRESS: starting Codex sends one request that names the pull request; the switch adds one score, Back adds nothing', async () => {
@@ -827,7 +824,7 @@ test('AC-FPR-SC-5: suggestion styles live under .fp8, the proof floats above the
 });
 
 // ---- Score again (Charles, Dec 18 4:28 PM: "a little refresh button, and it will rerun that score if need be") ----
-test('AC-FPR-RE-1: Score again shows only once this commit has its scores, and asks first', () => {
+test('AC-FPR-RE-1: Rerun shows only once this commit has its scores, and asks first', () => {
   const scored = (over) => panel(Object.assign({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true } }, over || {}));
   assert.equal(T.canRescore(scored()), true);
   assert.equal(T.canRescore(scored({ quality: null })), false, 'nothing scored yet: the first run writes it');
@@ -837,9 +834,9 @@ test('AC-FPR-RE-1: Score again shows only once this commit has its scores, and a
   assert.equal(T.canRescore(scored({ view: 'dev', devPr: { number: 3, state: 'open' } })), false);
   assert.equal(T.canRescore(scored({ pr: { state: 'missing' } })), false);
   const h = T.blockHTML(scored(), 1);
-  assert.match(h, /<\/ul>(<p class="sc-n">[^<]*<\/p>)?<p class="why1" aria-live="polite"><\/p><div class="fp-re" data-fp-re><button type="button" class="btn" data-fp-re-go><svg[^]*?<\/svg>Score again<\/button><div class="conf" data-fp-re-confirm hidden><\/div><p class="dk-muted" data-fp-re-msg role="status" hidden><\/p><\/div><\/section>/, 'beside the scores, inside their section');
+  assert.match(h, /<\/ul>(<p class="sc-n">[^<]*<\/p>)?<p class="why1" aria-live="polite"><\/p><div class="fp-re" data-fp-re><button type="button" class="btn" data-fp-re-go><svg[^]*?<\/svg>Rerun<\/button><div class="conf" data-fp-re-confirm hidden><\/div><p class="dk-muted" data-fp-re-msg role="status" hidden><\/p><\/div><\/section>/, 'beside the scores, inside their section');
   assert.doesNotMatch(T.blockHTML(scored({ quality: null }), 1), /data-fp-re/);
-  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Score #7 again? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>');
+  assert.equal(T.rescoreConfirm(scored()).replace(/<div class="acts">.*$/, ''), '<p>Rerun the scores for #7? Claude Sonnet reads the same commit again and writes new scores, Monday questions. If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit.</p>');
   assert.match(T.rescoreConfirm(scored({ suggested: { writtenAt: 't1', items: [sug()] } })), /new scores, Monday questions and suggested comments\. If it doesn’t work, what you see now stays\.[^<]* Comments you already approved stay in your review\.<\/p>/);
 });
 
@@ -853,7 +850,7 @@ function reBox(d) {
   return { go, post, back, conf, msg, qa, qb, box };
 }
 
-test('AC-FPR-RE-2: Score again posts fresh=1 once; a failed run leaves the scores, questions and suggestions as they were', async () => {
+test('AC-FPR-RE-2: Rerun posts fresh=1 once; a failed run leaves the scores, questions and suggestions as they were', async () => {
   const d = panel({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, run: { round: 1, roundsUsed: 1, open: true }, suggested: { writtenAt: 't1', items: [sug()] } });
   const before = JSON.stringify(d);
   const x = reBox(d);

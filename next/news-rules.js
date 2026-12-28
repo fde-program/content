@@ -71,7 +71,7 @@
         var key = k.date + " " + k.label;
         if (daysTo(k.date, now) < 0 || seen[key]) return;
         seen[key] = true;
-        list.push({ date: k.date, label: k.label, story: s });
+        list.push({ date: k.date, label: k.label, short: k.short, story: s });
       });
     });
     return list.sort(byDate);

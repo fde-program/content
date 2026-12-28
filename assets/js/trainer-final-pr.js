@@ -392,11 +392,19 @@
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="rv-top">' + weeksHTML(d.week, cur) + prHTML(d, isDev) + pickHTML(d) +
       (isDev ? "" : '<section class="fp-qa" aria-label="Scores">' + scoresHTML(d) + "</section>") + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
       '<div class="rv-cols"><section class="rv-list" aria-label="Tickets"><div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return openHere.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div>" +
-      '<div data-rv-nav>' + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : d.quality && d.quality.scores ? '<p class="dk-muted fr-by">Scores and suggested comments by Claude Sonnet.</p>' : "") + "</section>" +
+      '<div data-rv-nav>' + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "") + "</section>" +
       '<section class="rv-file" aria-label="The change"><p class="dk-muted" data-rv-none hidden></p></section></div>' +
       (isDev ? "" : '<section class="rv-bar" id="fp-rv" aria-label="Your review and questions"></section>') + "</div>";
   }
   function scoresHTML(d) { return qualityHTML(d.quality, scoreNote(d), d.qualityRound1, !!(d.run && d.run.briefOnEarlierCommit)) + scoreNowHTML(d) + rescoreHTML(d) + skipHTML(d); }
+  /* Who wrote the notes and scores, at the foot of the panel. */
+  function creditWord(d) {
+    return d.view === "dev" || !d.quality || !d.quality.scores ? "" : "Ticket notes and scores by Sonnet.";
+  }
+  function credit(box, d) {
+    var ld = box.closest && box.closest(".ld"), at = ld && ld.querySelector("[data-fp-by]"), word = creditWord(d);
+    if (at) at.innerHTML = word ? pic("ai") + "<span>" + word + "</span>" : "";
+  }
   function scoreNote(d) { return d.run && !d.run.open && d.run.waitingOn === "fix" ? HELD.waiting_on_fix() : ""; }
 
   /* The viewer for one changed file. Changes shows each change with 3 lines around it; unchanged stretches over 6 lines
@@ -532,8 +540,8 @@
       tell();
     }
     function tell() {
-      hint.hidden = !rv || !lines().length;
-      hint.textContent = "Press a line in a change to comment on it." + (rv && !offers(rv.d) ? " Suggested comments show here once it’s scored." : "");
+      hint.hidden = !rv || !lines().length || offers(rv.d);
+      hint.textContent = "Suggested comments show here once it’s scored.";
     }
     function lines() { return Array.prototype.slice.call(code.querySelectorAll("button.lnb[data-ck]")); }
     // One line is the Tab stop; the arrow keys, a press or a jump move it.
@@ -875,19 +883,13 @@
   /* Two tabs: the review and the Monday questions. Merged or closed: the questions alone, unless something written here
      was never posted, may have been, or was just posted as a comment. */
   function tabsOf(d, st, stg) { return stg.done && !written(st) && !st.unsure && (lastOf(d, st) || {}).kind !== "COMMENT" ? ["q"] : ["gh", "q"]; }
-  /* The line above the form: which round this is, and what changed since. */
+  /* The line above the form: where the pull request stands, and what changed since. */
   function standHTML(st, name, stg) {
     var who = esc(name), at = st.approvedAt || stg.approvedAt;
     if (at && !st.asked) return '<p class="need"><b data-ok>Approved ' + esc(when(at)) + ", not merged yet.</b>" + (stg.pushedAt && stg.at === "approved" && !st.approvedAt ? " " + who + " pushed again on " + esc(when(stg.pushedAt)) + ", after you approved." : "") + "</p>";
     if (stg.at === "wait" || st.asked) return '<p class="need"><b>Waiting on ' + who + "’s update.</b> You requested changes, and " + who + " hasn’t pushed since.</p>";
     if (stg.at === "final") return '<p class="need"><b>Approval needed.</b> ' + who + " pushed their update on " + esc(when(stg.pushedAt)) + ". This is the final round.</p>";
     return "";
-  }
-  function roundWord(d, stg) {
-    if (canMove(d)) return "Round 2 of 2: a different pull request, not scored yet.";
-    var q = d.quality;
-    if (q && q.codexPr && d.run && Number(d.run.round) >= 2 && !d.run.briefOnEarlierCommit) return "Round 2 of 2: final PR, scored with Codex’s findings from #" + esc(q.codexPr) + ".";
-    return stg.final ? "Round 2 of 2: final PR." + (d.codex && d.codex.status === "reviewed" ? " Codex findings are from round 1." : "") : "Round 1 of 2: first review";
   }
   function merges(d, st, stg) { return !stg.done && !st.asked && !!(st.approvedAt || stg.approvedAt) && !!d.pr && RV_URL.test(String(d.pr.url || "")); }
   function mergeHTML(d, st, stg, solid) {
@@ -913,12 +915,12 @@
         return '<button type="button" class="btn" data-rv-send="' + a[0] + '" aria-describedby="fp-rv-say">' + pic(a[2]) + "<span>" + a[1] + "</span></button>";
       }).join("") + mergeHTML(d, st, stg, false) + '</div><p class="rv-say" id="fp-rv-say" role="status"></p></div></div>';
   }
-  /* The line under the buttons while nothing is armed: what is missing, said before the press. */
+  /* The line under the buttons while nothing is armed. A press that is missing words says so and goes to the box. */
   function hintOf(d, st, stg) {
     if (st.comments.length > LIM.comments) return RV_FAIL.too_many_comments;
     var words = !!String(st.body || "").trim(), lines = st.comments.length;
     if (stg.done) return "This pull request is " + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits." + (words || lines ? "" : " It needs words first.");
-    return words ? "Each one asks once more before it sends." : lines ? "Request changes needs words first." : "Comment and Request changes need words first.";
+    return "";
   }
   /* The line under the buttons while one is armed: everything the second press will do. */
   function armedOf(d, st, stg, ev, left) {
@@ -932,12 +934,12 @@
     return '<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday</h3>' + (end ? '<span class="dk-muted">' + esc(end) + "</span>" : "") + '</div><div id="fp-q">' + mondayHTML(d, false, "") + "</div></div>";
   }
   function reviewHTML(d, st, name, stg, pend, here) {
-    var tabs = tabsOf(d, st, stg), round = stg.done || !d.sha ? "" : '<p class="round">' + roundWord(d, stg) + "</p>";
+    var tabs = tabsOf(d, st, stg);
     if (tabs.length < 2) return questionsHTML(d, stg);
     var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "Your review", q: "Questions" };
     return '<div class="rv-h"><div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
       return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + ">" + W[k] + "</button>";
-    }).join("") + "</div>" + round + "</div>" +
+    }).join("") + "</div></div>" +
       '<div role="tabpanel" id="fp-tp-gh" aria-labelledby="fp-tb-gh"' + (on === "gh" ? "" : " hidden") + ">" + (d.sha ? approvalHTML(d, st, name, stg, pend, here) : '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>') + "</div>" +
       '<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q"' + (on === "q" ? "" : " hidden") + ">" + questionsHTML(d, stg) + "</div>";
   }
@@ -1270,6 +1272,7 @@
       var rv = !dev && d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box, d) : null;
       box.innerHTML = blockHTML(d, cur || d.week, rv && rv.st);
       showWeek(box, focusWeek);
+      credit(box, d);
       var sel = box.querySelector("[data-fp-pr]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
       var v = viewOf({ box: box, l: l, api: api, cur: cur, d: d, q: q, dev: dev, rv: rv, name: firstName(l), doc: doc });
@@ -1502,7 +1505,7 @@
   /* The same button once a run was used or the work moved to another pull request: it scores this one and uses a round. */
   function skipHTML(d) {
     if (!canSkip(d) || canScoreNow(d)) return "";
-    return '<div class="fp-now" data-skip><button type="button" class="btn" data-skip-go>' + pic("spark") + (canRescore(d) ? "Score a new round" : "Score the code") + '</button><div class="conf" data-skip-confirm hidden></div><p class="out" data-skip-out role="status"></p></div>';
+    return '<div class="fp-now" data-skip><button type="button" class="btn" data-skip-go>' + pic("spark") + (canRescore(d) ? "New round, " + runsLeft(d) + " left" : "Score the code") + '</button><div class="conf" data-skip-confirm hidden></div><p class="out" data-skip-out role="status"></p></div>';
   }
   function wireSkip(box, l, api, d, q) {
     var wrap = box.querySelector("[data-skip]");
@@ -1520,7 +1523,7 @@
       });
     });
   }
-  /* Score again: the same commit, once it has its scores. What's on screen stays until the new run works. It uses no
+  /* Rerun: the same commit, once it has its scores. What's on screen stays until the new run works. It uses no
      round, but it counts toward the AI limit. */
   function canRescore(d) {
     if (!d || d.view === "dev" || !d.sha || !d.pr || d.pr.state === "missing" || !d.questions) return false;
@@ -1529,14 +1532,14 @@
   }
   function rescoreHTML(d) {
     if (!canRescore(d)) return "";
-    return '<div class="fp-re" data-fp-re><button type="button" class="btn" data-fp-re-go>' + pic("again") + "Score again</button>" +
+    return '<div class="fp-re" data-fp-re><button type="button" class="btn" data-fp-re-go>' + pic("again") + "Rerun</button>" +
       '<div class="conf" data-fp-re-confirm hidden></div><p class="dk-muted" data-fp-re-msg role="status" hidden></p></div>';
   }
   function rescoreConfirm(d) {
     var n = sugItems(d).length;
-    return "<p>Score #" + esc(d.pr.number) + " again? Claude Sonnet reads the same commit again and writes new scores, Monday questions" + (n ? " and suggested comments" : "") +
+    return "<p>Rerun the scores for #" + esc(d.pr.number) + "? Claude Sonnet reads the same commit again and writes new scores, Monday questions" + (n ? " and suggested comments" : "") +
       ". If it doesn’t work, what you see now stays. It doesn’t use a round, but it counts toward the AI limit." + (n ? " Comments you already approved stay in your review." : "") + "</p>" +
-      '<div class="acts"><button type="button" class="btn go" data-fp-re-post>Score again</button><button type="button" class="btn" data-fp-re-back>Back</button></div>';
+      '<div class="acts"><button type="button" class="btn go" data-fp-re-post>Rerun</button><button type="button" class="btn" data-fp-re-back>Back</button></div>';
   }
   function wireRescore(box, l, api, d, q) {
     var wrap = box.querySelector("[data-fp-re]");
@@ -1580,6 +1583,7 @@
       qa.innerHTML = (none && note ? qualityHTML(null, note, d.qualityRound1) + scoreNowHTML(d) + skipHTML(d) : scoresHTML(d));
       wireScoreNow(box, l, api, d, q); wireRescore(box, l, api, d, q); wireSkip(box, l, api, d, q);
     }
+    credit(box, d);
     if (qb) qb.innerHTML = mondayHTML(d, false, note);
     var v = box._fp;
     if (v && v.nav) { v.nav(); Object.keys(v.panes).forEach(function (p) { v.panes[p].view.hint(); }); }
@@ -1637,6 +1641,6 @@
     loadingHTML: loadingHTML,
     load: load, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, navHTML: navHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, hintOf: hintOf, armedOf: armedOf, reviewFail: reviewFail, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, wireChoices: wireChoices, skipConfirm: skipConfirm, skipHTML: skipHTML, startConfirm: startConfirm, canSkip: canSkip, roundWord: roundWord }
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, hintOf: hintOf, creditWord: creditWord, armedOf: armedOf, reviewFail: reviewFail, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, wireChoices: wireChoices, skipConfirm: skipConfirm, skipHTML: skipHTML, startConfirm: startConfirm, canSkip: canSkip }
   };
 })(typeof window !== "undefined" ? window : globalThis);

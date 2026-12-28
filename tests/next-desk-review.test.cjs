@@ -248,16 +248,16 @@ test("AC-REVIEW-LINE: every unsent line comment is listed, can be reached and re
 });
 
 /* ---- AC-REVIEW-SEND ---- */
-test("AC-REVIEW-SEND: what is missing is said before the press, and a press without it sends nothing", async () => {
+test("AC-REVIEW-SEND: a press without words goes to the box, says what is missing and sends nothing", async () => {
   const page = await open(), off = () => page.$$("[data-rv-send]").filter((b) => b.getAttribute("aria-disabled") === "true").map((b) => b.dataset.rvSend);
   assert.deepEqual(page.$$("[data-rv-send]").map(words), ["Comment", "Request changes", "Approve"]);
-  assert.equal(page.bar(), "Comment and Request changes need words first.");
+  assert.equal(page.bar(), "", "nothing is said until a press");
   assert.deepEqual(off(), ["COMMENT", "REQUEST_CHANGES"]);
   await page.send("REQUEST_CHANGES");
   page.hasFocus(page.$("#fp-rv-body"), "it takes the trainer to the words");
+  assert.equal(page.bar(), "Write a summary when you request changes.");
   await page.press("[data-sg-ok]");
   assert.deepEqual(off(), ["REQUEST_CHANGES"], "a line comment is enough for a comment");
-  assert.equal(page.bar(), "Request changes needs words first.");
   await page.write("   ");
   assert.deepEqual(off(), ["REQUEST_CHANGES"], "spaces are not words");
   await page.write("Fix the text.");
@@ -567,7 +567,7 @@ const STATES = {
   "no commit yet": [(d) => { unscored()(d); d.sha = null; d.files = null; }, /Reviews open once GitHub has/],
   "waiting for 2 PM Friday": [unscored({ waitingOn: "cutoff" }), /2 PM/], "waiting for a fix": [unscored({ waitingOn: "fix" }), /waits for their fix commit/],
   "a fork that isn't linked": [(d) => { d.fork = { repo: null, reason: "not_linked" }; d.files = { error: "not_linked" }; d.codex = null; }, /linked/],
-  "a different pull request than the one scored": [(d) => { unscored({ canScoreMoved: true, roundsUsed: 1 })(d); d.run.moved = { fromPr: 5 }; }, /Round 2 of 2: a different pull request, not scored yet\./],
+  "a different pull request than the one scored": [(d) => { unscored({ canScoreMoved: true, roundsUsed: 1 })(d); d.run.moved = { fromPr: 5 }; }, /Not scored yet/],
   "a pull request into dev": [(d) => Object.assign(d, { view: "dev", devPr: { number: 12, title: "Draft", state: "merged", url: GH + "/pull/12" }, devPrs: [{ number: 12, state: "merged" }] }), /needs no review/],
   "changes asked, no push since": [(d) => { d.codex.changesRequestedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-21T15:00:00Z"; }, /Waiting on Avery’s update/],
   "pushed after an approval": [(d) => { d.codex.approvedAt = "2026-12-22T15:00:00Z"; d.codex.headAt = "2026-12-23T15:00:00Z"; }, /pushed again/],
@@ -618,9 +618,9 @@ test("AC-REVIEW-STATES: a read that failed says so where it belongs, and never s
   assert.match(clear.say(".rv-cx"), /no findings/i, "a read that came back empty can say so");
 });
 
-test("AC-REVIEW-STATES: a third round is said before the send, and the round line keeps its place", async () => {
+test("AC-REVIEW-STATES: a third round is said before the send", async () => {
   const page = await open({ set: (d) => { d.codex.changesRequestedAt = "2026-12-21T15:00:00Z"; d.codex.headAt = "2026-12-22T15:00:00Z"; d.run.round = 2; d.run.roundsUsed = 2; } });
-  assert.match(page.say(".round"), /^Round 2 of 2: final PR\./);
+  assert.equal(page.$$(".round").length, 0);
   assert.match(page.say("[data-rv-stand]"), /Approval needed\. Avery pushed their update/);
   await page.write("Still two gaps.");
   await page.arm("REQUEST_CHANGES");
@@ -762,7 +762,7 @@ test("AC-REVIEW-SEND: a refusal is about one commit of one pull request, and goe
     assert.match(page.bar(), /^They pushed or opened/, "still true while nothing changed");
     page.state.set = next;
     await page.week(2); await page.week(3);
-    assert.equal(page.bar(), "Each one asks once more before it sends.");
+    assert.equal(page.bar(), "");
     assert.ok(!page.$("#fp-rv-say").hasAttribute("data-bad"));
   }
 });

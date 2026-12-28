@@ -51,11 +51,11 @@ test("each status says only what the service told us", () => {
   const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
   assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
   assert.deepEqual([tickets(ALL).status, tickets(ALL).state], ["Tickets done", "done"]);
-  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["", "open"], "none written isn't all done");
+  assert.deepEqual([tickets({ total: 0, done: 0 }).status, tickets({ total: 0, done: 0 }).state], ["None written yet", "open"], "none written isn't all done");
   assert.deepEqual([pr("merged").status, pr("merged").state], ["Pull request merged", "done"]);
   assert.deepEqual([pr("open").title, pr("open").status, pr("open").state], ["Merge your pull request", "Open, not merged yet", "open"]);
   assert.deepEqual([pr("closed").title, pr("closed").status, pr("closed").state], ["Open your pull request", "Closed without merging", "open"]);
-  assert.deepEqual([pr("none").status, pr(null).status], ["", ""]);
+  assert.deepEqual([pr("none").status, pr(null).status], ["Not opened yet", ""]);
 });
 
 test("late needs work known not to be done; the two practices are never late and never have a status", () => {

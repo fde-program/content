@@ -198,7 +198,6 @@ test('AC-TDESK-12: Roster is a .filt section, then a .tbl-wrap table.rt whose na
   assert.match(page, /if \(!t\.reviewed\) return nothing\("No tickets yet"\);/);
   assert.match(page, /tkh\.innerHTML = 'Tickets<span class="vh">, ' \+ \(wk && filter !== "__all" \? "week " \+ wk : "this week"\) \+ "<\/span>";/);
   assert.match(page, /deskApi\("\/trainer\/ticket-counts\?cohort=" \+ encodeURIComponent\(cohort\) \+ "&week=" \+ encodeURIComponent\(week\)\)/);
-  assert.match(page, /<p class="privacy">Hidden learners keep their login and all their work\. Only the desk stops listing them\.<\/p>/);
   assert.match(page, /class="linkish rname" data-open="/, 'the name is the .rname button');
   assert.doesNotMatch(page, /class="tr-ov"|class="ov-who"/, 'no old roster table');
 });
@@ -296,7 +295,7 @@ test('AC-TDESK-15: the learner panel is a drill-down, with an Access tab wired t
   assert.match(html, /<h3>Can’t sign in\?<\/h3>.*data-do="reissue">Issue new code<\/button><\/div><p class="code-out" id="dk-code-out" hidden><\/p>/);
   assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><section class="ld-blk ac-wide"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
   assert.doesNotMatch(html, /id="dk-mv"|Move to/, 'a learner stays in their cohort');
-  assert.match(html, /<p class="privacy">Chats stay private, except a flagged message\. You see counts, scores and what they hand in\.<\/p><\/div>$/, 'the last line on every tab');
+  assert.match(html, /<p class="privacy">Chats stay private, except a flagged message\. You see counts, scores and what they hand in\.<\/p><p class="fp-by" data-fp-by><\/p><\/div><\/div>$/, 'the last line on every tab');
   assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
   // A trainer login (owner view) opened from Logins: Access only, no rollback or move.
   const t = D._test.learnerHTML({ id: 't', name: 'Tess Trainer', role: 'trainer', cohort: '', _loginOnly: true }, null, 'access', false, { reset: true, move: false, rollback: false, only: true });
