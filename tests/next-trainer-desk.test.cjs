@@ -138,7 +138,7 @@ test('AC-TDESK-8: roster filters, and the interview count opens the roster filte
   assert.match(page, /<option value="quiet">Not in the last 60 days<\/option>/);
   assert.match(page, /<option value="back">A ticket sent back<\/option><option value="none">No tickets yet<\/option>/);
   assert.match(page, /<label class="chk"><input type="checkbox" id="ovf-hid"> Show hidden learners<\/label>/);
-  assert.match(page, /count\.textContent = "Showing " \+ rows\.length \+ " of " \+ inCohort\.length;/);
+  assert.match(page, /count\.textContent = rows\.length === inCohort\.length \? "" : "Showing " \+ rows\.length \+ " of " \+ inCohort\.length;/);
   assert.doesNotMatch(page, /data-ovf=/, 'the old chips are gone');
   assert.match(page, /<th scope="col" id="ov-sec-h">This section<\/th><th scope="col">Pace<\/th><th scope="col">Last active<\/th><th scope="col" id="ov-iv-h">AI interview<span class="vh">, this week<\/span><\/th>/);
   assert.match(page, /roster: function \(cohort, filter\) \{\n\s+if \(filter === "behind" \|\| filter === "due"\) setOvFilter\(filter === "due" \? \{ iv: "due" \} : \{ pace: "behind" \}\);/);

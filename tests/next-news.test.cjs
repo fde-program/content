@@ -435,7 +435,7 @@ test("AC-STORY-LINES the 15 stories of 2026-W49 have lines the page can play, an
 test("AC-NEWS-SOON: every date still ahead has a short label, so Coming up stays on one line", () => {
   for (const s of STORED.flatMap((w) => w.items)) for (const d of s.dates || []) {
     if (d.passed) continue;
-    assert.ok(d.short && d.short.length <= 45, s.id + " " + d.date + ": " + d.short);
+    assert.ok(d.short && d.short.length <= 40, s.id + " " + d.date + ": " + d.short);
   }
 });
 

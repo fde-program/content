@@ -79,7 +79,7 @@ test("AC-WORK-CODEX: the Codex picker sends only the pull request that was picke
   await page.click(page.$("#pg-codex-ask"));
   const dialog = page.$("#cx-pick"), radios = page.$$("#cx-pick input");
   assert.equal(dialog.open, true);
-  assert.deepEqual(radios.map((r) => [r.value, !!r.disabled]), [["4", false], ["3", false], ["5", true]], "the final one is asked for elsewhere");
+  assert.deepEqual(radios.map((r) => [r.value, !!r.disabled]), [["4", false], ["3", false]], "the final one is asked for elsewhere");
   radios[0].checked = false; radios[1].checked = true;
   radios[1].dispatchEvent({ type: "change", bubbles: true });
   assert.equal(words(page.$("[data-go]")), "Ask Codex");

@@ -776,7 +776,6 @@ html.cl-hold .cl-req { visibility: hidden; }
 .cx-o input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--text); }
 .cx-o input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cx-o b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.cx-open { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; }
 .cx-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 16px 20px 20px; }
 .cx-go { background: var(--text); color: var(--bg); }
 @media (max-width: 767px) {

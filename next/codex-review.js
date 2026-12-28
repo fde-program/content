@@ -272,7 +272,7 @@
   function acts(items) { var d = el("div", "pg-acts"); items.forEach(function (n) { if (n) d.appendChild(n); }); return d.childNodes.length ? d : null; }
 
   function check() { return button("Check again", "data-check"); }
-  function costs() { return "You get one a week. Codex comments on #" + fin.pick + " in about 4 minutes. It points out problems, and you make the fixes."; }
+  function costs() { return "Codex comments on #" + fin.pick + " in about 4 minutes. It points out problems, and you make the fixes."; }
 
   // { title, parts } of the open notice.
   function notice() {
@@ -540,7 +540,7 @@
     if (!ui.arm) {
       ui.final.setAttribute("data-arm", "");
       ui.final.querySelector("b").textContent = "Confirm final review";
-      ui.live.textContent = "Press again to ask for the final review of #" + f.number + ". You get one a week.";
+      ui.live.textContent = "Press again to ask for the final review of #" + f.number + ".";
       ui.final.focus();
       ui.arm = { pr: f.number, at: Date.now(), timer: root.setTimeout(disarm, ARM_MS) };
       return;
@@ -551,13 +551,12 @@
     send(pr, ui.final);
   }
 
-  function optionNote(p) { return sideMain(p) ? SIDE : p.final ? "Dev into main. Ask with Final Codex." : rowNote(p); }
+  function optionNote(p) { return sideMain(p) ? SIDE : rowNote(p); }
   function option(p, on) {
-    var li = el("li", "cx-o"), lab = el("label"), i = el("input"), t = el("span", "cx-ot"), a = link(p.url, "Open");
+    var li = el("li", "cx-o"), lab = el("label"), i = el("input"), t = el("span", "cx-ot");
     i.type = "radio"; i.name = "cx-pr"; i.value = String(p.number); i.checked = ui.pick === p.number; i.disabled = !on;
     t.appendChild(el("b", null, numbered(p))); t.appendChild(el("span", "cx-b", optionNote(p)));
     lab.appendChild(i); lab.appendChild(t); li.appendChild(lab);
-    if (a.tagName === "A") { a.className = "cx-open"; a.setAttribute("aria-label", "Open pull request " + p.number + " on GitHub"); li.appendChild(a); }
     return li;
   }
   function openPicker() {
@@ -578,7 +577,7 @@
       D.body.appendChild(d);
     }
     h.id = "cx-pick-h";
-    s.pulls.forEach(function (p) { ul.appendChild(option(p, can.indexOf(p) >= 0)); });
+    s.pulls.forEach(function (p) { if (!p.final || sideMain(p)) ul.appendChild(option(p, can.indexOf(p) >= 0)); });
     var no = el("button", "btn btn-quiet", can.length ? "Cancel" : "Close"); no.type = "button"; no.setAttribute("data-no", ""); acts.appendChild(no);
     if (can.length) { var go = el("button", "btn cx-go", "Ask Codex"); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
     d.replaceChildren.apply(d, [h, ul, acts]);

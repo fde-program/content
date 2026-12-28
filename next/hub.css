@@ -67,7 +67,7 @@
   padding: 8px;              /* room for the selected tab's ring and the focus ring */
   margin: -8px -8px 0;
 }
-.wk-tabs { display: flex; gap: 12px; }
+.wk-tabs { display: flex; gap: 16px; }
 /* hub.js sets --grow (a wide tab counts as 3, matching flex-grow below) and --small (how many narrow tabs). */
 .ph-grp {
   --tab-small: 64px;
@@ -157,7 +157,7 @@
 .day { flex: 1 0 auto; display: flex; min-width: 0; scroll-margin-top: calc(var(--header-h) + 16px); }
 .day-link {
   position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 16px; align-items: center;
-  padding: 8px 12px; border-radius: var(--r-ctl); text-decoration: none; color: inherit;
+  padding: 10px 12px; border-radius: var(--r-ctl); text-decoration: none; color: inherit;
   background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
   transition: transform var(--dur-press) var(--ease-out);
 }
@@ -213,7 +213,7 @@ a.day-link:active { transform: scale(0.99); }
 .due-ai svg { width: 16px; height: 16px; }
 .due-s { font-size: var(--t-small); color: var(--text-muted); }
 .due-row[data-state="late"] .due-when { font-weight: 600; color: var(--fault); }
-.due-row .btn { min-width: 144px; }
+.due-row .btn { min-width: 128px; }
 .due-next { background: var(--text); color: var(--bg); }
 @media (hover: hover) and (pointer: fine) { .due-next:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
 .due-done { display: flex; flex-wrap: wrap; gap: 0 24px; min-height: 32px; padding: 8px 12px 0; font-size: var(--t-small); color: var(--healthy); }
