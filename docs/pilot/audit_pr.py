@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 
-REPO = "2463-fde/content"
+REPO = "fde-program/content"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOG = os.path.join(ROOT, "docs", "pilot", "log.jsonl")
 
@@ -102,7 +102,19 @@ def is_code(path):
     return path.endswith((".html", ".js", ".cjs", ".mjs", ".css", ".py", ".json")) and not path.startswith(("docs/", ".github/"))
 
 
-def audit(body, diff, pr=None):
+def checks_state(runs):
+    """What GitHub's checks say about the PR's last commit. None ran (a branch older than checks.yml) and
+    cancelled (out of time) both show no red cross on the PR, so they are named here."""
+    if runs is None:
+        return "not read"
+    if not runs:
+        return "no GitHub checks ran"
+    bad = [f"{r['name']} {r['conclusion'] or r['status']}" for r in runs
+           if r["conclusion"] not in ("success", "skipped", "neutral")]
+    return ", ".join(bad) or "passed"
+
+
+def audit(body, diff, pr=None, runs=None):
     sec = sections(body)
     files, added, removed = parse_diff(diff)
     code = [p for p in files if is_code(p) and not is_test(p)]
@@ -140,8 +152,10 @@ def audit(body, diff, pr=None):
     # 4. Proof, not reading: every claim carries its proof.
     proof_claims = claims(sec.get("proof", ""))
     unproven = [c.splitlines()[0][:120] for c in proof_claims if not has_proof(c)]
-    mark("proof-not-reading", bool(proof_claims) and not unproven,
-         "no Proof section" if not proof_claims else f"{len(unproven)} claim(s) without proof")
+    checks = checks_state(runs)
+    mark("proof-not-reading", bool(proof_claims) and not unproven and checks in ("passed", "not read"),
+         "no Proof section" if not proof_claims else
+         f"{len(unproven)} claim(s) without proof" if unproven else checks)
 
     # 5. Short judgment review: the reviewer's time and verdict live on GitHub.
     mark("short-judgment-review", True, "", unknown=True)
@@ -175,6 +189,7 @@ def audit(body, diff, pr=None):
         "claims": len(proof_claims),
         "claims_without_proof": len(unproven),
         "unproven": unproven,
+        "checks": checks,
         "principles": principles,
         "skipped": skipped,
     }
@@ -196,13 +211,15 @@ def main(argv=None):
     ap.add_argument("--append", action="store_true", help=f"add the record to {os.path.relpath(LOG, ROOT)}")
     args = ap.parse_args(argv)
     if args.pr:
-        body = json.loads(gh(f"repos/{REPO}/pulls/{args.pr}")).get("body") or ""
+        pull = json.loads(gh(f"repos/{REPO}/pulls/{args.pr}"))
+        body = pull.get("body") or ""
+        runs = json.loads(gh(f"repos/{REPO}/commits/{pull['head']['sha']}/check-runs?per_page=100"))["check_runs"]
         diff = gh(f"repos/{REPO}/pulls/{args.pr}", "application/vnd.github.diff")
     elif args.body and args.diff:
-        body, diff = open(args.body).read(), open(args.diff).read()
+        body, diff, runs = open(args.body).read(), open(args.diff).read(), None
     else:
         ap.error("give --pr, or --body and --diff")
-    record = audit(body, diff, args.pr)
+    record = audit(body, diff, args.pr, runs)
     if args.ref:
         record["ref"] = args.ref
     print(json.dumps(record, indent=2))

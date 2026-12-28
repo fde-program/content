@@ -31,6 +31,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 | No new colors, sizes, radii, timings or inline styles outside the tokens in `next/shell.css`, and no new page on `assets/css/style.css` | `tests/next-design-tokens.test.cjs` (counts per file, can only go down) |
 | Run `./bump-css.sh` after editing `style.css` | PostToolUse hook `.claude/hooks/css_cache_bust.py` (a reminder; nothing fails yet) |
 | Learner-facing changes are proven in a browser | `verify-content` skill and feature map, cited in the PR's Proof; audit counts missing proof |
+| A pull request is not proven until GitHub's checks ran and passed: none ran means the branch is older than `checks.yml` (merge `dev` in), cancelled means out of time | `docs/pilot/audit_pr.py --pr <n>` reads them, tested by `tests/test_pilot_audit.py` |
 | Fix the change, not the test; no skips or raised baselines to get green | `docs/pilot/audit_pr.py` flags them on every PR |
 
 ## Maintaining this file
