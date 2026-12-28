@@ -1,10 +1,11 @@
 // The curriculum page in every state, service stubbed in the browser.
 //   . .audit-release/screens/env.sh; node .audit-release/screens/r14/home.mjs [filter]      (ROOT=<dir> CALLS=1: only print each role's requests)
+import {files} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../..")),out=path.join(here,"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0);
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/next/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const tok=r=>Buffer.from(JSON.stringify({sub:"lg_synthetic",role:r,exp:Date.now()+9e10})).toString("base64url")+".sig";
 const days=n=>Object.fromEntries(Array.from({length:n},(_,i)=>["w"+String(Math.floor(i/5)+1).padStart(2,"0")+"d"+(i%5+1),"completed"]));

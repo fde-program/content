@@ -1,10 +1,11 @@
 // Your progress in every state, service stubbed in the browser. Nothing leaves this machine.
 //   . screens/env.sh; ROOT=<dir> node screens/r22/progress.mjs [filter]
 //   CALLS=1: only the requests each flow makes.  STORE=1: only what each flow leaves in the browser.
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../../.claude/worktrees/progress")),out=path.join(here,"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/next/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const tok=Buffer.from(JSON.stringify({sub:"lg_synthetic",role:"learner",exp:Date.parse("2027-12-01")})).toString("base64url")+".sig";
@@ -126,6 +127,6 @@ async function one([name,o],[w,theme]){o={...o};
  if(o.hold){free();await p.waitForTimeout(700);if(await p.locator("#pg-body").isHidden())why.push("never filled in")}
  if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,theme].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
 const who=o=>!("who" in o)||o.who;
-const q=[];for(const e of Object.entries(S))for(const z of V)if(!only||new RegExp(only).test([e[0],...z].join("-")))q.push([e,z]);
+const q=[];for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);
 const n=q.length,t0=Date.now();await Promise.all(Array.from({length:4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(lines.sort().join("\n"));console.log("failed",bad,"of",n,"in",Math.round((Date.now()-t0)/1000)+"s");await b.close();s.close();process.exit(bad?1:0);

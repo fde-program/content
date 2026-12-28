@@ -1,9 +1,10 @@
 // News when a script never arrives, or JavaScript is off: the page must say so, not stay blank.
+import {files} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {chromium} from "playwright";
 const root=path.resolve(process.env.ROOT||path.join(import.meta.dirname,"../../..")),out=process.env.OUT;
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))});
+const s=http.createServer(files(root,T));
 await new Promise(k=>s.listen(0,"127.0.0.1",k));const o="http://127.0.0.1:"+s.address().port,b=await chromium.launch({executablePath:process.env.CHROME_PATH});let bad=0,n=0;
 for(const page of ["news.html","news-story.html#2026-w49-dev-01"])for(const mode of ["rules","pics","reduced","nojs","fine"]){
   const c=await b.newContext({javaScriptEnabled:mode!=="nojs",reducedMotion:mode==="reduced"?"reduce":"no-preference",viewport:{width:1280,height:800}}),p=await c.newPage();

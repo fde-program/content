@@ -1,4 +1,5 @@
 // The AI interview in every state, stubbed.  . ../env.sh; node interview.mjs [filter]   JOBS=4
+import {chosen} from "../serve.mjs";
 import fs from "fs";import path from "path";
 import {b,end,open,see,lobby,start,type,say,send,upTo,answers} from "./iv-lib.mjs";
 const out=path.join(import.meta.dirname,"iv"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
@@ -46,6 +47,6 @@ async function one([name,[o,f]],[w,th]){const x=await open(o,w,th),{c,p,E}=x,why
  if(/^(q|listen|check|typing|last|long|empty|noth)/.test(name)&&/97|graded|of 100|score/i.test(r.text))why.push("names a score mid-way");
  if(!await p.evaluate(()=>!!document.querySelector(".ivq"))){const u=await p.evaluate(()=>{const y=scrollY;document.documentElement.style.scrollBehavior="auto";scrollTo(0,1e6);const f=document.querySelector(".ask-fab").getBoundingClientRect(),z=[...document.querySelectorAll("main button,main a,main summary,main p")].filter(e=>e.checkVisibility()&&!e.closest(".vh,.sr-only,.page-head")).filter(e=>{const r=e.getBoundingClientRect();return Math.min(r.right,f.right)-Math.max(r.left,f.left)>1&&Math.min(r.bottom,f.bottom)-Math.max(r.top,f.top)>1}).map(e=>e.textContent.slice(0,20)).join();scrollTo(0,y);return z});if(u)why.push("Ask covers at the end: "+u)}
  await p.screenshot({path:`${out}/${name}-${w}-${th}.png`});if(w<900||/results|unsc|pdf|again/.test(name))await p.screenshot({path:`${out}/${name}-${w}-${th}-full.png`,fullPage:true});if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,th].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-for(const e of Object.entries(S))for(const z of V)if(!only||new RegExp(only).test([e[0],...z].join("-")))q.push([e,z]);
+for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);
 const n=q.length;await Promise.all(Array.from({length:+process.env.JOBS||4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(lines.sort().join("\n"));console.log("failed",bad,"of",n);await end(bad?1:0);

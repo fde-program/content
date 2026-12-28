@@ -1,11 +1,12 @@
 // The Architecture tab in every state (made by make-arch.py from r17/brief.mjs), service stubbed in the browser. Nothing leaves this machine.
 //   . .audit-release/screens/env.sh; node .audit-release/screens/r18/arch.mjs [filter]
 //   ROOT=<dir> CALLS=1: only print the requests each flow makes, in order, with bodies (run it on the old and the new page and compare)
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../..")),out=path.join(here,"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/next/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const tok=r=>Buffer.from(JSON.stringify({sub:"lg_synthetic",role:r,exp:Date.now()+9e10})).toString("base64url")+".sig";
@@ -130,6 +131,6 @@ async function one([name,o],[w,theme]){
  if(o.ctx?.javaScriptEnabled!==false){const u=await p.evaluate(()=>{const q=document.querySelector("#cl-p-arch");q.scrollTop=1e6;document.querySelector(".ca-side").scrollTop=1e6;scrollTo(0,1e6);const f=document.querySelector(".ask-fab");if(!f||!f.checkVisibility())return"";const a=f.getBoundingClientRect();return[...q.querySelectorAll("button,a,summary,input")].filter(e=>e.checkVisibility()).filter(e=>{const r=e.getBoundingClientRect();return Math.min(r.right,a.right)-Math.max(r.left,a.left)>1&&Math.min(r.bottom,a.bottom)-Math.max(r.top,a.top)>1}).map(e=>e.className+" "+e.textContent.slice(0,20)).join()});if(u)why.push("Ask covers at the end: "+u);await p.evaluate(()=>{document.querySelector("#cl-p-arch").scrollTop=0;document.querySelector(".ca-side").scrollTop=0;scrollTo(0,0)})}
  if(o.hold){free();await p.waitForFunction(()=>!document.querySelector("#sim-ws[aria-busy=true]")&&document.querySelector(".cl-brief,.cs-head")&&!document.querySelector(".cl-req-wait:not([hidden])"),null,{timeout:4000}).catch(()=>why.push("never filled in"));await p.waitForTimeout(400);const z=await p.evaluate(probe),near=(x,y)=>{const n=v=>(v.match(/-?\d+(?=,|$)/g)||[]).map(Number),a=n(x),c=n(y);return a.length===c.length&&a.every((v,i)=>Math.abs(v-c[i])<2)},mv=r.boxes.filter((x,i)=>!near(x,z.boxes[i]));if(mv.length&&!(o.mayShift&&mv.every(x=>o.mayShift.test(x))))why.push("moved "+mv.join(" ; ")+" -> "+z.boxes.filter((x,i)=>x!==r.boxes[i]).join(" ; "))}
  if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,theme].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if((!only||new RegExp(only).test(n))&&!(e[1].min>z[0]))q.push([e,z])}
+const q=[];for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if((chosen(only,n))&&!(e[1].min>z[0]))q.push([e,z])}
 const n=q.length,t0=Date.now();await Promise.all(Array.from({length:+process.env.JOBS||5},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(lines.sort().join("\n"));console.log("failed",bad,"of",n,"in",Math.round((Date.now()-t0)/1000)+"s");await b.close();s.close();process.exit(bad?1:0);
