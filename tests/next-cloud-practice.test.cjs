@@ -59,9 +59,9 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
   assert.deepEqual([...block.querySelectorAll("a")].map((a) => [words(a), a.getAttribute("href")]),
     [["Start practice", "certifications.html#practice-w3"], ["Your AWS exam and all five weeks", "certifications.html"]]);
   const groups = [...menu.querySelectorAll(".nm-col")].map((c) => [words(c.querySelector("h3")), [...c.querySelectorAll("a b")].map(words)]);
-  const want = [["With your client", ["Delivery", "Alternatives"]], ["Interview prep", ["Simulated practice", "System design", "Coding prep"]], ["Think", ["Mindset atlas", "Weekly feedback"]]];
+  const want = [["With your client", ["Delivery", "Alternatives"]], ["Interview prep", ["Simulated practice", "Coding prep"]], ["Think", ["Mindset atlas"]]];
   assert.deepEqual(groups, want);
-  assert.equal(words(menu.querySelector(".nm-all")), "All resources");
+  assert.equal(menu.querySelector(".nm-all"), null, "nothing under the groups");
   const sheet = p.doc.getElementById("tn-sheet").querySelector('details[data-sec="res"] .grp');
   assert.ok(sheet.querySelector("*") === sheet.querySelector(".nm-cloud"), "the phone's menu starts with it too");
   assert.deepEqual([...sheet.childNodes].filter((n) => /^(H3|A)$/.test(n.tagName)).map(words), want.flat(2), "same groups, same order on a phone");
@@ -69,11 +69,14 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
   assert.ok(readRepo("next/persona-communications.html").length > 0, "the page stays");
 });
 
-test("AC-CLOUD-MENU: until the week is known, and after Week 5, it names no week and opens the list of five", async () => {
+test("AC-CLOUD-MENU: with no open week known it still starts a practice, says which week, and never calls it this week", async () => {
   const p = await open({ page: "index.html", run: MENU });
   const vague = () => {
-    assert.doesNotMatch(words(p.menu()), /this week|Start practice/i);
-    assert.deepEqual([...p.menu().querySelectorAll("a")].map((a) => a.getAttribute("href")), ["certifications.html", "certifications.html#step-certs"]);
+    const [start, exam] = [...p.menu().querySelectorAll("a")], w = /#practice-w([1-5])$/.exec(start.getAttribute("href"));
+    assert.ok(w, start.getAttribute("href"));
+    assert.match(words(p.menu()), new RegExp("Week " + w[1] + " practice, about 15 minutes"));
+    assert.doesNotMatch(words(p.menu()), /this week/i);
+    assert.equal(exam.getAttribute("href"), "certifications.html");
   };
   vague();
   await p.week(7);
@@ -311,7 +314,7 @@ test("AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called
       assert.equal(p.$$(".cc-weeks [data-now]").length, 0, `${role}, Week ${w}`);
       assert.doesNotMatch(words(p.$(".cc-weeks")), /, now/);
       assert.equal(p.$("#cc-lead").innerHTML, plainLead, "the lead is the plain one again");
-      assert.match(words(p.menu()), /A short cloud practice each week/);
+      assert.match(words(p.menu()), /Week 4 practice, about 15 minutes/);
     }
     p.window.FDE_weekOpen = () => true;
     await p.week(5);

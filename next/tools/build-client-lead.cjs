@@ -48,12 +48,12 @@ function ico(k) { return '<svg class="cl-ico" viewBox="0 0 20 20" aria-hidden="t
 /* client-lead.js fills in the cohort's own days; without it each row keeps its usual weekday. */
 function datesList(w) {
   const rows = [
-    ["ask", "Monday", "Read the ask, then plan and break it down"],
-    ["check", "Tuesday", w === 1 ? "Email your user stories and tickets to your lead" : "Email your tickets to your stakeholders", w === 1 ? "From the Workspace tab. Your lead gives them a first pass." : ""],
-    w === 1 && ["build", "Wednesday and Thursday", "Build on a branch in your fork"],
-    ["due", "Friday, noon", "Open your pull request into <code>main</code>", w === 1 ? "In your fork, with everything under Deliver. Codex reviews it then. Week 1 Day 5 shows how." : ""],
-    w === 1 && ["fix", "Friday, about 2 PM", "Push your fixes for what Codex found"],
-    w === 1 && ["demo", "Monday, 10:30 AM", "Demo that pull request to your client"],
+    ["ask", "Monday", "Read the ask"],
+    ["check", "Tuesday", "Email your tickets"],
+    w === 1 && ["build", "Wednesday and Thursday", "Build on a branch"],
+    ["due", "Friday, noon", "Open your pull request into <code>main</code>"],
+    w === 1 && ["fix", "Friday, about 2 PM", "Push fixes for what Codex found"],
+    w === 1 && ["demo", "Monday, 10:30 AM", "Demo it to your client"],
   ].filter(Boolean);
   return '<ol class="cl-dates">' + rows.map(([k, day, what, more]) =>
     '<li data-step="' + k + '"><span class="cl-dates-d num">' + day + "</span><span><b>" + what + "</b>" + (more ? "<span>" + more + "</span>" : "") + "</span></li>").join("") + "</ol>";

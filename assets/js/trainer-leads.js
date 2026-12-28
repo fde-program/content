@@ -669,10 +669,10 @@
     var exp = el(doc, "select"); exp.id = "dk-bn-exp";
     EXPIRES.forEach(function (e) { var o = el(doc, "option", "", e[1]); o.value = String(e[0]); if (o.value === my.days) o.selected = true; exp.appendChild(o); });
     exp.value = my.days;
-    field(fields, "Title", title, "Up to 140 characters.");
+    field(fields, "Title", title);
     field(fields, "Message, if you need one", text);
     field(pair, "Show it for", exp);
-    field(pair, "Link, if you have one", link, "An https link, or a page here like /weeks/w01/.");
+    field(pair, "Link, if you have one", link);
     fields.appendChild(pair);
     var see = el(doc, "div", "an-see"), shown = el(doc, "div");
     see.append(el(doc, "p", "", "What they’ll see"), shown);
@@ -692,7 +692,7 @@
     form.appendChild(err);
     var acts = el(doc, "div", "lg-go");
     var post = el(doc, "button", "btn go", "Post to " + label); post.type = "submit";
-    acts.append(el(doc, "p", "dk-cf-h", "Every learner in " + label + " sees it at the top of the curriculum, lessons and client lead page, and in their bell, until they close it or it ends. The top of a page shows at most three at once."), post);
+    acts.append(el(doc, "p", "dk-cf-h", "Top of Home, lessons and the client page, and in their bell."), post);
     form.appendChild(acts);
     var recentBox = el(doc, "div", "an-past");
     form.appendChild(recentBox);

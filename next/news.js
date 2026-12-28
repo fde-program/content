@@ -60,12 +60,12 @@
     // The plain picture already says the days left.
     var left = next && P.own(s) ? "<b>" + N.daysLeft(next.date, now) + ".</b> " : "";
     box.innerHTML = '<a class="nw-lead" href="' + N.hrefOf(s) + '">' + P.pic(s, now) + '<div><h2' + (l.head ? ' class="is-short"' : "") + ">" + esc(N.headline(s)) + "</h2>" +
-      "<p>" + esc(l.why || N.firstSentence(s.summary)) + '</p><p class="nw-touch">' + left + esc(link ? N.lessonName(link, own) + ": " + link.t : N.SECTION[s.section]) + "</p></div></a>";
+      "<p>" + esc(l.why || N.firstSentence(s.summary)) + '</p><p class="nw-touch">' + left + esc(link ? N.lessonName(link, own) : N.SECTION[s.section]) + "</p></div></a>";
   }
   function drawDates() {
     var dates = N.upcoming(weeks, now).slice(0, 6);
     $("nw-dates").innerHTML = dates.map(function (d) {
-      return '<li><a href="' + N.hrefOf(d.story) + '"><time datetime="' + d.date + '">' + N.soon(d.date, now) + "</time><span>" + esc(d.label) + "</span></a></li>";
+      return '<li><a href="' + N.hrefOf(d.story) + '"><time datetime="' + d.date + '">' + N.soon(d.date, now) + "</time><span>" + esc(d.short || d.label) + "</span></a></li>";
     }).join("") || "<li>No dates ahead in the last " + weeks.length + " briefs.</li>";
   }
 

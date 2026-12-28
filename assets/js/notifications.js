@@ -40,11 +40,11 @@
   }
 
   function run() { return String(root.FDE_RUN_URL || FALLBACK_RUN).replace(/\/$/, ""); }
-  /* Every page that loads this file loads auth.js by its path from the site root. The home link can't say: on next/ it
-     points inside next/, and it gains a ?batch. */
+  /* The site root, from the path of auth.js or, on a page without it, of this file. The home link can't say: on next/
+     it points inside next/, and it gains a ?batch. */
   function siteRoot(doc) {
-    var s = doc.querySelector('script[src*="assets/js/auth.js"]');
-    return s ? s.getAttribute("src").split("assets/js/auth.js")[0] : "";
+    var s = doc.querySelector('script[src*="assets/js/auth.js"], script[src*="assets/js/notifications.js"]');
+    return s ? s.getAttribute("src").split(/assets\/js\/(?:auth|notifications)\.js/)[0] : "";
   }
   function routeOf(path) { return ROUTES[path] || ROUTES[path.replace(/\/$/, "")]; }
 

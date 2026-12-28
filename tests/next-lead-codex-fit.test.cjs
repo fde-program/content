@@ -17,11 +17,10 @@ test("CXFIT-1: the picker's list and the two buttons are one column that can shr
   for (const list of [".cx-os", ".cx-cs"]) assert.match(rule(list), /grid-template-columns:\s*minmax\(0,\s*1fr\)/, list);
 });
 
-test("CXFIT-2: a row and its title may shrink, so its GitHub link stays in the picker", () => {
+test("CXFIT-2: a row and its title may shrink, so a long title never pushes the picker sideways", () => {
   for (const part of [".cx-o", ".cx-c", ".cx-o label"]) assert.match(rule(part), /min-width:\s*0/, part);
   assert.match(rule(".cx-ct, .cx-ot"), /min-width:\s*0/);
   assert.match(rule(".cx-o label"), /flex:\s*1 1 auto/);
-  assert.match(rule(".cx-open"), /flex:\s*none/);
 });
 
 test("CXFIT-3: a long title gets two lines in the picker before it is cut, never a sideways scroll", () => {

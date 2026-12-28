@@ -13,7 +13,7 @@
 
   function tickets(t) {
     if (!t) return { state: "unknown", status: "" };
-    if (!(t.total > 0)) return { state: "todo", status: "" };
+    if (!(t.total > 0)) return { state: "todo", status: "None written yet" };
     if (t.done >= t.total) return { state: "done", status: "Tickets done" };
     return { state: "todo", status: t.done + " of " + t.total + " done" };
   }
@@ -21,7 +21,7 @@
     merged: { state: "done", status: "Pull request merged" },
     open: { state: "todo", status: "Open, not merged yet", title: "Merge your pull request" },
     closed: { state: "todo", status: "Closed without merging" },
-    none: { state: "todo", status: "" }
+    none: { state: "todo", status: "Not opened yet" }
   };
   var UNKNOWN = { state: "unknown", status: "" };
 

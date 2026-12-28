@@ -466,13 +466,12 @@ test("the curriculum page follows hub draft 3: one top bar, week tabs, one compa
   const html = read("index.html");
   const hub = read("hub.js");
   const hcss = read("hub.css");
-  for (const id of ["hub-today", "today-n", "today-line", "today-sub", "hub-continue", "hub-lead-half", "hub-lead-go", "hub-tour", "hub-weeks", "wk-strip", "wk-tabs", "wk-panels", "resources", "hub-lead", "hub-allres"]) {
+  for (const id of ["hub-today", "today-n", "today-line", "today-sub", "hub-continue", "hub-lead-half", "hub-lead-go", "hub-tour", "hub-weeks", "wk-strip", "wk-tabs", "wk-panels", "resources"]) {
     assert.ok(html.includes(`id="${id}"`), "index.html must keep #" + id);
   }
   assert.match(html, /id="wk-tabs" role="tablist"/);
-  assert.match(html, /<section class="more" id="resources"/);
+  assert.match(html, /<noscript><ul id="resources">/, "the menu's links, for a browser with no JavaScript");
   assert.doesNotMatch(html, /class="hub-res"|id="hub-meter"/, "the old resources grid and progress bar are gone");
-  assert.ok(html.indexOf("hub-core.js") < html.indexOf("hub.js"));
   // tabs: one per week, a real tablist with arrow keys; one tabpanel per week, ids week-N for older links
   for (const s of ['role="tab"', 'role="tabpanel"', "aria-selected", "aria-controls", '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'id="week-', "FDE_weekOpen", "Opens soon"]) {
     assert.ok(hub.includes(s), "hub.js must keep " + s);

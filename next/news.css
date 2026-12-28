@@ -58,7 +58,7 @@ html:not(.js) .nw-js { display: none; }
 
 /* ---------- front page ---------- */
 .nw-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 20px; }
-.nw-top h1 { font-size: var(--t-page); line-height: 1.1; }
+.nw-top h1 { font-size: var(--t-title); line-height: 1.1; }
 .nw-top p { color: var(--text-muted); }
 .nw-top .btn { margin-left: auto; }
 .nw-first { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 16px; }
@@ -74,10 +74,10 @@ html:not(.js) .nw-js { display: none; }
 .nw-lead .nw-touch { margin-top: 16px; color: var(--deck-ink); font-size: var(--t-small); font-weight: 600; }
 .nw-touch b { color: var(--deck-mark); }
 .nw-soon { display: flex; flex-direction: column; padding: 20px 12px 12px; border-radius: var(--r-panel); background: var(--surface-1); }
-.nw-soon h2 { padding: 0 12px 6px; font-size: var(--t-body); }
+.nw-soon h2 { padding: 0 12px 6px; font-size: var(--t-prose); }
 .nw-soon ul { flex: 1; display: grid; }
 .nw-soon li { display: grid; }
-.nw-soon a { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 44px; padding: 6px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; text-decoration: none; }
+.nw-soon a { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 44px; padding: 6px 12px; border-radius: var(--r-ctl); color: var(--text); line-height: 1.35; text-decoration: none; }
 .nw-soon time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .nw-soon li:not(:has(a)) { padding: 6px 12px; color: var(--text-muted); }
 

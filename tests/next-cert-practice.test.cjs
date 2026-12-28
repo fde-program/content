@@ -101,18 +101,12 @@ test("AC-CERT-3: the weekly cert review for Week 1 has a shared core part and a 
   assert.equal(all(doc, "[id^=review-w]").length, 1);
 });
 
-test("AC-CERT-4: the curriculum page links the cert review for each open week that has one", () => {
+test("AC-CERT-4: a week's row on the curriculum page says only that a locked week opens soon", () => {
   const hub = read("hub.js");
-  const weeks = JSON.parse(hub.match(/var CERT_REVIEW_WEEKS = (\[[^\]]*\]);/)[1]);
-  assert.deepEqual(weeks, [1]);
-  const doc = page();
-  for (const w of weeks) assert.ok(doc.getElementById("review-w" + w), "certifications.html has #review-w" + w);
-  assert.match(hub, /\+ note\(wk\.w, isOpen\) \+/);
-  const fn = hub.match(/function note\(w, isOpen\) \{[\s\S]*?\n  \}/)[0];
-  const note = vm.runInNewContext("var CERT_REVIEW_WEEKS = [1];" + fn + "; note", {});
-  assert.equal(note(1, true), '<p class="mat-note"><a class="mat-cert" href="certifications.html#review-w1">Cert review: about 20 minutes</a></p>');
-  assert.equal(note(2, true), "");
-  assert.equal(note(1, false), '<p class="mat-note">This week opens soon. Its days are listed so you can see what is coming.</p>');
+  assert.doesNotMatch(hub, /Cert review|CERT_REVIEW/);
+  const note = vm.runInNewContext(hub.match(/function note\(isOpen\) \{[\s\S]*?\n  \}/)[0] + "; note", {});
+  assert.equal(note(true), "");
+  assert.match(note(false), /This week opens soon/);
 });
 
 test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the tabs reach every step in order", () => {

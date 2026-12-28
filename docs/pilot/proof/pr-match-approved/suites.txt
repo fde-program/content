@@ -1,0 +1,3 @@
+python3 -m unittest discover -s tests   Ran 198 tests, OK (skipped=1)
+node --test tests/*.test.cjs            tests 1970, pass 1969, fail 0, skipped 1
+node tools/lint/run.cjs                 exit 0

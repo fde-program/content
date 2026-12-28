@@ -554,7 +554,7 @@
      notePart marks it done the moment the percent gets there, through the same path the summary used. */
   var notesPanel = document.getElementById("panel-notes");
   notesPanel.innerHTML = '<div id="notes-top"></div><div id="notes-bottom"></div>' +
-    '<section class="notes-finish" aria-label="How far into Day ' + L.day + '"><p class="still-open" id="still-open" hidden></p><div id="finish-row"></div></section>';
+    '<section class="notes-finish" aria-label="How far into this day"><p class="still-open" id="still-open" hidden></p><div id="finish-row"></div></section>';
   var notesTop = document.getElementById("notes-top"), notesBottom = document.getElementById("notes-bottom");
   function checkWord(q, rec) {
     return { state: !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done",
@@ -578,7 +578,7 @@
     // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
     var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
     notesTop.innerHTML = "<h2>Progress</h2>" +
-      '<p class="panel-sub">How far you are into Day ' + L.day + ".</p>" +
+      '<p class="panel-sub">How far you are into this day.</p>' +
       '<div class="rings rings-2">' + ring(reachedN, chN, "Chapters", "reached") + ring(cs.done, cs.total, "Checks", "answered") + "</div>";
     notesBottom.innerHTML =
       '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " answered. Not graded.</span></h3>" +
@@ -614,8 +614,8 @@
     renderSkip();
     var pc = nowPct(), done = F.dayState(DAY) === "done";
     var line = done
-      ? "Day " + L.day + " counts as finished. You are <b class=\"num\">" + pc + "%</b> through."
-      : "You are <b class=\"num\">" + pc + "%</b> through. Day " + L.day + " counts as finished at " + countsAt() + "%.";
+      ? "This day counts as finished. You are <b class=\"num\">" + pc + "%</b> through."
+      : "You are <b class=\"num\">" + pc + "%</b> through. This day counts as finished at " + countsAt() + "%.";
     var next = !DECK && L.next && L.next.href       // the last page of the board layout has its own Next link
       ? '<div class="fin-next"><a href="' + esc(L.next.href) + '"><span>Next lesson</span><b>' + esc(L.next.label || "Next day") + "</b></a></div>" : "";
     document.getElementById("finish-row").innerHTML = '<p class="fin-line">' + line + "</p>" + next;
@@ -628,7 +628,7 @@
     var raw = (F.readStore().days || {})[DAY];
     if (raw !== "done") {
       F.setDayState(DAY, "done");
-      say("Day " + L.day + " counts as finished." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next." : ""));
+      say("This day counts as finished." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next." : ""));
     }
     if (window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) !== "completed") window.FDE_PROGRESS.markCompleted(DAY);
   }

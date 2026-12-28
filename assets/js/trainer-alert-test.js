@@ -30,8 +30,8 @@
   }
 
   // recipients is the number of addresses, never the addresses.
-  var WHEN = "when the site reaches 80% or 100% of its daily AI ceiling, a learner nears or reaches their daily limit or is paused for a loop, or a message is flagged as an injection try.";
-  function whoText(n) { return n == null ? "Sent to the program’s alert addresses " + WHEN : "Sent to " + n + (n === 1 ? " person " : " people ") + WHEN; }
+  var WHEN = "when AI spending nears or hits its daily ceiling, a learner nears or hits their limit or is paused for a loop, or a message is flagged.";
+  function whoText(n) { return n == null ? "Sent " + WHEN : "Sent to " + n + (n === 1 ? " person " : " people ") + WHEN; }
   function clock() { return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); }
 
   async function send(btn, box) {
@@ -66,7 +66,7 @@
     el.parentNode.hidden = !read;
     if (!read) return;
     var a = AI.lastAlert(), d = a && new Date(a.at);
-    el.textContent = !a ? "none in the recent log" : a.what + (isNaN(d) ? "" : ", " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
+    el.textContent = !a ? "none lately" : a.what + (isNaN(d) ? "" : ", " + d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric" }));
   }
 
   function mount() {
@@ -79,7 +79,7 @@
     box.innerHTML =
       '<h2 id="al-h">Alert emails</h2>' +
       '<p data-alert-who></p>' +
-      '<p class="ad-mail"><span hidden>Last alert: <span data-alert-last></span>. </span><span>Last test: <span data-alert-test-last>none sent from here yet</span>.</span></p>' +
+      '<p class="ad-mail"><span hidden>Last alert: <span data-alert-last></span>. </span><span>Last test: <span data-alert-test-last>not sent yet</span>.</span></p>' +
       '<div class="row-acts"><button class="btn btn-quiet" type="button" data-alert-test-go>Send a test email</button></div>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
     box.querySelector("[data-alert-who]").textContent = whoText(null);

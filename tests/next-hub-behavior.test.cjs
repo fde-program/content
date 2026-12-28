@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { openPage } = require("./support/page-model.cjs");
 
-const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "open-weeks.js", "topnav.js", "cohort-days.js", "hub-core.js", "hub.js"];
+const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "open-weeks.js", "topnav.js", "cohort-days.js", "hub.js"];
 const WEDNESDAY = new Date(2026, 11, 9, 10).getTime();
 const LEARNER = { name: "Avery Quinn", role: "learner" };
 const DAYS = [1, 2, 3, 4, 5];
@@ -58,7 +58,7 @@ test("the button moves to the first unfinished day; a day at 80% counts as finis
   const hub = await openHub({ stored: progress({ w01d1: "in-progress", w01d2: "in-progress" }, { w01d1: { pct: 80 }, w01d2: { pct: 45 } }) });
   assert.deepEqual(nextButton(hub), ["Resume day 2", "w01d2.html"]);
   assert.match(text(hub, "#today-line"), /^Day 2, 45% through /);
-  assert.equal(text(hub, "#today-sub"), `About ${Math.round(hub.window.HUB_CORE.w01d2.req * 0.55)} min left.`);
+  assert.equal(text(hub, "#today-sub"), "Week 1, Tuesday.");
   assert.match(text(hub, "#w01d1"), /Done/);
   assert.match(text(hub, "#w01d2"), /45% through/);
   assert.match(text(hub, "#w01d3"), /Not started/);
@@ -73,16 +73,10 @@ test("a finished week hands over to the next one", async () => {
   assert.match(text(hub, "#tab-w1"), /5 of 5 days done$/);
 });
 
-test("AC-MIN-HOME: Home shows the source's required minutes for every day of Weeks 2 to 5", async () => {
-  const { readFileSync } = require("node:fs"), { join } = require("node:path");
-  const said = (id) => /~(\d+) min required/.exec(readFileSync(join(__dirname, "..", "weeks", id.slice(0, 3), `${id}.html`), "utf8"))[1];
-  for (const week of [2, 3, 4, 5]) {
-    const before = [1, 2, 3, 4, 5].slice(0, week - 1).flatMap((w) => DAYS.map((day) => [dayId(w, day), "done"]));
-    const hub = await openHub({ stored: progress(Object.fromEntries(before)) });
-    // a week learners can't open yet still lists its days and their minutes; only an open week names today
-    if (hub.window.FDE_OPEN_WEEKS.includes(week)) assert.equal(text(hub, "#today-sub"), `About ${said(dayId(week, 1))} min of required work.`);
-    for (const day of DAYS) assert.match(text(hub, `#${dayId(week, day)}`), new RegExp(`~${said(dayId(week, day))} min`), dayId(week, day));
-  }
+test("AC-HOME-PLAIN: Home gives no minutes, no cert review line and no row of other links, as the approved drawing", async () => {
+  const hub = await openHub();
+  assert.doesNotMatch(text(hub, "#main"), /\d+ min\b|Cert review|Outside the daily lessons/);
+  assert.equal(hub.doc.querySelectorAll('.foot-links a[href="survey.html"]').length, 1, "Weekly feedback stays one click away");
 });
 
 test("with every open day finished, the page says so and offers a review", async () => {
@@ -126,7 +120,6 @@ test("signed out, the client half opens the week's ask and nothing is fetched", 
   const hub = await openHub();
   assert.equal(text(hub, "#hub-lead-go"), "Read the client ask");
   assert.equal(hub.doc.getElementById("hub-lead-go").href, "client-lead.html#requirements");
-  assert.equal(hub.doc.getElementById("hub-lead").hidden, true);
   assert.deepEqual(hub.requests, []);
 });
 
@@ -136,8 +129,7 @@ test("signed in, the client half names the lead and returns to the chat", async 
   assert.equal(text(hub, "#lead-line"), "Your client lead Dana sent you new messages");
   assert.equal(text(hub, "#hub-lead-go"), "Return to Dana");
   assert.equal(hub.doc.getElementById("hub-lead-go").href, "client-lead.html#chat");
-  assert.equal(hub.doc.getElementById("hub-lead").hidden, false);
-  assert.equal(text(hub, "#lead-sub"), "Tickets were due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  assert.equal(text(hub, "#lead-sub"), "Pull request due Friday 12/11 at noon.");
 });
 
 test("signed in with the service down, the chat is still one click away", async () => {

@@ -259,6 +259,16 @@
     if (idt.role === "trainer") document.documentElement.classList.add("is-trainer");
     badge(idt);
     mirror();
+    loadBell(idt);
+  }
+  // auth.js brings the bell with it. The pages anyone can read without signing in (news, the atlas) don't load
+  // auth.js, so a signed-in person gets the bell from here. A QC login has no alerts to show.
+  function loadBell(idt) {
+    if (!SELF || idt.role === "qc" || document.querySelector('script[src*="assets/js/auth.js"]')) return;
+    var s = document.createElement("script");
+    s.src = SELF.replace(/next\/learner\.js.*$/, "assets/js/notifications.js");
+    s.onload = function () { if (window.FDENotifications) window.FDENotifications.init(document); };
+    document.head.appendChild(s);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();

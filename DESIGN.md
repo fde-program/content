@@ -141,6 +141,7 @@ Flat at rest. Shadows (`--shadow-thumb`, `--shadow-float`, `--shadow-sheet`) are
 - **Templates:** reading guides (`reading.css`/`reading.js`), practice pages (`practice.css`/`practice.js`). Before adding a visual, check `viz/registry.json`: reuse a template or record a one-off.
 
 ### Rules
+- **An approved drawing is the starting point.** Take its HTML and CSS, swap raw values for the tokens in `next/shell.css`, then connect the real data. Keep its spacing, wording and one-line captions. Anything the real page needs that the drawing lacks goes on a list for the program owner, never straight onto the page.
 - One h1 per page.
 - Motion on transform and opacity only, with `--ease-out` and the `--dur-*` tokens; every animation has a reduced-motion fallback.
 - Focus: the global `:focus-visible` ring, 3px `--accent`, 3px offset.

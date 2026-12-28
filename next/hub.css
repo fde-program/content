@@ -1,7 +1,7 @@
 /* hub.css: the curriculum page (next/index.html), ported from the approved hub draft (direction D, pass 4).
    Top (draft 3, Charles Dec 9): one full-width bar, the day to resume with its percent on the left and this week's
    client lead with the ticket and pull request dates on the right. Then a strip of Week 1 to Week 10 tabs, grouped
-   under light phase labels, the selected week beside "Weekly deadlines", and one compact row of other pages.
+   under light phase labels, then the selected week beside "Weekly deadlines".
    Every colour comes from shell.css; each phase's colour arrives from data.js as --pc, set by hub.js. */
 
 /* ---------- page column: as wide as a lesson; the shared top bar reads --maxw too ---------- */
@@ -15,6 +15,8 @@
 .hub main { padding-block: 16px 48px; }
 .hub .site-foot { margin-top: 32px; }
 .foot-in { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; }
+.foot-links { display: flex; gap: 20px; }
+.foot-links .linkish { display: inline-flex; align-items: center; min-height: 44px; }
 .weeks { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 8px); }
 .weeks:focus { outline: none; }
 
@@ -22,7 +24,6 @@
    One bar across the full width, two halves separated by space only: resume the day, return to the client lead.
    The visible page title and the days-done line went; the h1 stays for screen readers (index.html). */
 .hub-top { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 16px 20px; }
-.hub-tourbtn { margin-left: 12px; font-size: var(--t-small); }
 
 .today {
   --phase: var(--phase-foundations);
@@ -66,7 +67,7 @@
   padding: 8px;              /* room for the selected tab's ring and the focus ring */
   margin: -8px -8px 0;
 }
-.wk-tabs { display: flex; gap: 12px; }
+.wk-tabs { display: flex; gap: 16px; }
 /* hub.js sets --grow (a wide tab counts as 3, matching flex-grow below) and --small (how many narrow tabs). */
 .ph-grp {
   --tab-small: 64px;
@@ -156,7 +157,7 @@
 .day { flex: 1 0 auto; display: flex; min-width: 0; scroll-margin-top: calc(var(--header-h) + 16px); }
 .day-link {
   position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 2px 16px; align-items: center;
-  padding: 8px 12px; border-radius: var(--r-ctl); text-decoration: none; color: inherit;
+  padding: 10px 12px; border-radius: var(--r-ctl); text-decoration: none; color: inherit;
   background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline);
   transition: transform var(--dur-press) var(--ease-out);
 }
@@ -185,7 +186,6 @@ a.day-link:active { transform: scale(0.99); }
 .day[data-state="in-progress"] .day-st { color: var(--accent-ink); }
 .day[data-state="done"] .day-st { color: var(--healthy); }
 .day[data-state="done"] .day-t { color: var(--text-muted); }
-.day-min { color: var(--text-muted); white-space: nowrap; }
 .day-today { padding: 0 8px; border-radius: var(--r-ctl); background: var(--surface-1); color: var(--accent-ink); font-weight: 650; box-shadow: inset 0 0 0 1px currentColor; }
 .day[data-current] .day-link { background: var(--accent-wash); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--hairline)); }
 .day[data-locked] .day-link { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline); }
@@ -196,8 +196,6 @@ a.day-link:active { transform: scale(0.99); }
   a.day-link:hover .day-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--control-line); }
 }
 .mat-note { margin: 8px 0 0; font-size: var(--t-label); color: var(--text-muted); }
-.mat-note:has(> .mat-cert) { margin: 0; }
-.mat-cert { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ---------- weekly deadlines: the list keeps room for all four rows, so a finished row leaving moves nothing below ---------- */
 .due-h { padding: 4px 12px 8px; font-size: var(--t-body); font-weight: 650; }
@@ -215,7 +213,7 @@ a.day-link:active { transform: scale(0.99); }
 .due-ai svg { width: 16px; height: 16px; }
 .due-s { font-size: var(--t-small); color: var(--text-muted); }
 .due-row[data-state="late"] .due-when { font-weight: 600; color: var(--fault); }
-.due-row .btn { min-width: 144px; }
+.due-row .btn { min-width: 128px; }
 .due-next { background: var(--text); color: var(--bg); }
 @media (hover: hover) and (pointer: fine) { .due-next:hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
 .due-done { display: flex; flex-wrap: wrap; gap: 0 24px; min-height: 32px; padding: 8px 12px 0; font-size: var(--t-small); color: var(--healthy); }
@@ -244,21 +242,6 @@ a.day-link:active { transform: scale(0.99); }
   .day-link { grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; }
   .day-side { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 12px; text-align: start; }
 }
-
-/* ---------- outside the daily lessons: one compact row ---------- */
-.more {
-  margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--hairline);
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px;
-  scroll-margin-top: calc(var(--header-h) + 16px);
-}
-.more-h { margin: 0; font-size: var(--t-small); font-weight: 650; }
-.more-list { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
-.more-list li[hidden] { display: none; }
-.more-list a, .more-all {
-  display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small);
-  text-underline-offset: 3px; text-decoration-color: var(--control-line);
-}
-.more-all { font-weight: 600; }
 
 /* ---------- reduced motion: fades only ---------- */
 @media (prefers-reduced-motion: reduce) {

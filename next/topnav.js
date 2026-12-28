@@ -15,12 +15,10 @@
     ] },
     { h: "Interview prep", items: [
       ["Simulated practice", "ai-interview.html", "Interview and system design"],
-      ["System design", "system-design.html", "The weekly design challenge"],
       ["Coding prep", "coding-prep.html", "Problems for the coding round"]
     ] },
     { h: "Think", items: [
-      ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"],
-      ["Weekly feedback", "survey.html", "Tell us how the week went"]
+      ["Mindset atlas", "atlas.html", "How an FDE thinks through a client problem"]
     ] }
   ];
   // Each week's cloud practice, as titled in docs/research/certifications/cloud-practices.json.
@@ -72,10 +70,14 @@
     return b;
   }
 
-  // The learner's week comes from ai-ring.js and can arrive after the menu is built; until then the panel names no week.
-  function practiceWeek() {
-    var w = Number(window.FDE_WORK && window.FDE_WORK.week);
-    return PRACTICES[w - 1] && window.FDE_weekOpen && window.FDE_weekOpen(w) ? w : 0;
+  // The learner's week comes from ai-ring.js and can arrive after the menu is built; until then it is the week of their
+  // next lesson. A week with no open practice gets the last open one before it.
+  function practice() {
+    var isOpen = window.FDE_weekOpen || function (w) { return w === 1; }, F = window.FDE || {};
+    var now = Number(window.FDE_WORK && window.FDE_WORK.week), next = !now && F.currentDay ? F.currentDay() : null;
+    var w = Math.min(now || (next && next.w) || 1, PRACTICES.length);
+    while (w > 1 && !isOpen(w)) w--;
+    return { w: w, now: w === now };
   }
   function examWords() {
     var c = "";
@@ -83,11 +85,11 @@
     return ({ aws: "Your AWS exam", gcp: "Your Google Cloud exam", both: "Your two exams" }[c] || "Your exam") + " and all five weeks";
   }
   function cloudPanel() {
-    var w = practiceWeek(), d = el("div", "nm-cloud"), go = el("a", "btn nm-go", w ? "Start practice" : "See the five practices"), more = el("a", null, w ? examWords() : "See your exam map");
-    go.href = w ? CLOUD + "#practice-w" + w : CLOUD;
-    more.href = w ? CLOUD : CLOUD + "#step-certs";
-    d.append(el("h3", null, "Cloud and certifications"), el("b", null, w ? PRACTICES[w - 1] : "A short cloud practice each week"),
-      el("p", null, w ? "This week’s practice, about 15 minutes" : "Weeks 1 to 5, about 15 minutes each"), go, more);
+    var p = practice(), d = el("div", "nm-cloud"), go = el("a", "btn nm-go", "Start practice"), more = el("a", null, examWords());
+    go.href = CLOUD + "#practice-w" + p.w;
+    more.href = CLOUD;
+    d.append(el("h3", null, "Cloud and certifications"), el("b", null, PRACTICES[p.w - 1]),
+      el("p", null, (p.now ? "This week’s" : "Week " + p.w) + " practice, about 15 minutes"), go, more);
     return d;
   }
   function drawCloud() {
@@ -110,8 +112,6 @@
       col.items.forEach(function (it) { c.appendChild(link("nm-item", it[1], it[0], it[2])); });
       p.appendChild(c);
     });
-    var all = el("a", "nm-all", "All resources"); all.href = "index.html#resources";
-    p.appendChild(all);
     return p;
   }
 

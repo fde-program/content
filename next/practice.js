@@ -530,7 +530,11 @@
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
-    if (!iv.weeks.length && OPEN.length) iv.weeks = [OPEN[0]];
+    // Starts on the newest open week this learner has begun, so "this week's interview" asks about this week.
+    if (!iv.weeks.length && OPEN.length) {
+      var begun = !F.dayState ? [] : OPEN.filter(function (n) { return ((W[n - 1] || {}).days || []).some(function (_, i) { return F.dayState(slug(n, i)) !== "not-started"; }); });
+      iv.weeks = [begun.length ? Math.max.apply(null, begun) : OPEN[0]];
+    }
     var FINE = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
     var BANDS = ["", "Significant gaps", "Developing", "Benchmark", "Strong", "Client-ready"];
     function bandOfStep(i) { return i <= 2 ? 1 : i <= 5 ? 2 : i === 6 ? 3 : i <= 8 ? 4 : 5; }

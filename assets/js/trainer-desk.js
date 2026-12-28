@@ -531,13 +531,14 @@
       (rows.length ? "<ul>" + rows.map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
       (wait ? '<p class="' + (rows.length ? "dk-nd-wait" : "dk-nd-note") + '">Still checking<span' + (rows.length ? ' class="vh"' : "") + "> " + wait + "</span></p>" : "") + "</div></section>";
   }
-  /* The row stays short; every reason's detail is in its spoken label, and shown on hover or focus. */
+  /* The row says the main reason only. Every reason is in its spoken label, shown on hover or focus, and in the
+     learner's panel, which a press opens. */
   function needHTML(r, many) {
     var top = r.list[0], who = r.l.name + (many ? ", " + cohortWord(r.l.cohort) : ""), low = function (x, i) { return i ? x.t.charAt(0).toLowerCase() + x.t.slice(1) : x.t; };
-    var more = r.list.filter(function (x) { return x.d; }).map(function (x) { return " " + x.d + "."; }).join(""), tip = aheadOf(r.l) || r.list.some(function (x) { return x.k === "esc" || x.k === "scope"; });
+    var more = r.list.filter(function (x) { return x.d; }).map(function (x) { return " " + x.d + "."; }).join(""), tip = aheadOf(r.l) || r.list.length > 1 || r.list.some(function (x) { return x.k === "esc" || x.k === "scope"; });
     var label = who + ": " + r.list.map(low).join(", ") + r.at + "." + more;
     return '<li><button type="button" class="dk-nd-r" data-open="' + esc(r.l.id) + '"' + opensHTML(top) + (tip ? ' data-tip="' + esc(label) + '"' : "") + ' aria-label="' + esc(label) + '"><b>' + esc(r.l.name) + (many ? ' <span class="dk-nd-at">' + esc(cohortWord(r.l.cohort)) + "</span>" : "") + "</b> <span>" +
-      r.list.map(function (x, i) { return x.tone === "fault" ? '<span class="dk-nd-bad">' + esc(low(x, i)) + "</span>" : esc(low(x, i)); }).join(", ") + (r.at ? '<span class="dk-nd-at">' + r.at + "</span>" : "") + "</span></button></li>";
+      (top.tone === "fault" ? '<span class="dk-nd-bad">' + esc(top.t) + "</span>" : esc(top.t)) + (r.at ? '<span class="dk-nd-at">' + r.at + "</span>" : "") + "</span></button></li>";
   }
 
   /* Needs you: only what needs an action now. A circle gets the mark when a learner is behind (and
@@ -952,7 +953,7 @@
       '<div class="tabs" role="tablist" aria-label="About ' + esc(l.name) + '">' + keys.map(tabBtn).join("") + "</div>" +
       (acc.only ? "" : panel("overview", overviewHTML(l, lsch, lt)) + panel("work", work) + panel("practice", practiceHTML(l, hasLead))) +
       panel("access", accessHTML(l, acc)) +
-      '<p class="privacy">Chats stay private, except a flagged message. You see counts, scores and what they hand in.</p></div>';
+      '<div class="ld-foot"><p class="privacy">Chats stay private, except a flagged message. You see counts, scores and what they hand in.</p><p class="fp-by" data-fp-by></p></div></div>';
   }
   /* Tabs per the ARIA tabs pattern: click or arrow keys move the selection. */
   function wireTabs(d, onPick) {
