@@ -32,9 +32,8 @@
       lanes.forEach(function (id, i) { laneX[id] = (i + 0.5) / lanes.length * 100; });
       stage.style.setProperty("--n", String(Math.max(1, lanes.length)));
       if (scroller.scrollLeft) scroller.scrollLeft = 0;
-      var lit = p.lit.map(function (l) { return l.id; });
       head.innerHTML = lanes.map(function (id) {
-        return '<span class="ob-lane" data-l="' + esc(id) + '"' + (lit.indexOf(id) >= 0 ? " data-lit" : "") + ' style="left:' + laneX[id].toFixed(3) + "%;width:" + (100 / lanes.length - 1).toFixed(3) + '%">' + esc(node(id).label) + "</span>";
+        return '<span class="ob-lane" data-l="' + esc(id) + '" style="left:' + laneX[id].toFixed(3) + "%;width:" + (100 / lanes.length - 1).toFixed(3) + '%">' + esc(node(id).label) + "</span>";
       }).join("");
       var st = p.stops, atStop = st.map(function (s0) {
         for (var i = 0; i < es.length; i++) if (es[i].focus == null && Math.abs(es[i].at - s0.t) < 1e-9 && es[i].node === s0.id) return es[i];
@@ -94,9 +93,10 @@
         }));
       }
       Array.prototype.forEach.call(head.children, function (el) {
-        var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false };
+        var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false, lit: 0 };
         el.style.opacity = n.vis.toFixed(3);
         el.toggleAttribute("data-now", !!n.active);
+        el.toggleAttribute("data-lit", n.lit > 0.5);      // in focus from the step that lights it, not from the start
         if (n.active) onLane = el.getAttribute("data-l");
       });
       // Narrow, the lanes scroll sideways: the lane the request is on comes into view once each time it changes.
@@ -120,6 +120,7 @@
       for (var i = 0; i < st.length; i++) if (tt >= st[i].t) reached = i;
       if (!rd && pk && pk.a !== pk.b && pk.f > 0 && pk.f < 1) { travel = pk.i + 1; f = pk.f; }
       var cursor = travel >= 0 ? travel - 2 + f : reached - 1;
+      inner.querySelector(".ob-start").style.opacity = pk || reached >= 0 ? "1" : "0";   // no dot on a lane before the request sets off
       var els = rowEls(), labOn = {};
       shown.forEach(function (s) { labOn[s.e.stage] = s.op; });
       rows.forEach(function (r, ri) {

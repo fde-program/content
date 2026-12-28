@@ -95,8 +95,9 @@
       if (!w) return;
       var r = w.box.getBoundingClientRect(), ceil = box.getBoundingClientRect().top + GAP, floor = bar.getBoundingClientRect().top;
       var top = r.height <= floor - ceil ? r.top : r.bottom - w.last.offsetHeight;
-      if (r.bottom > floor) box.scrollTop += Math.min(r.bottom - floor, top - ceil);
-      else if (top < ceil) box.scrollTop += top - ceil;
+      // Words that fit sit on the player; words too tall for the space show their last part. Either way the box goes
+      // where this step's words need it, up or down, so a board left low by a hand keeps the map in view.
+      box.scrollTop += r.height <= floor - ceil ? r.bottom - floor : top - ceil;
       left = box.scrollTop;
     }
 

@@ -181,28 +181,37 @@
     var P = pace(o.pace), sc = map.scenes[si];
     var path = dedupePath(sc.p).filter(function (id) { return nodeOf(map, id); });
     var shown = uniq((sc.s || []).concat(path)).filter(function (id) { return nodeOf(map, id); });
-    var order = uniq(path.concat(shown));
+    var lit = (sc.l || []).filter(function (id) { return shown.indexOf(id) >= 0; });
+    if (!lit.length && !path.length) lit = shown.slice();
+    // What this step is about: the parts it lights, or the part its request starts from. The map coming in was a step
+    // of its own in which nothing was marked, so a chapter opened on a drawing that said nothing. Instead these parts
+    // are there and marked from the first frame, and the rest of the map comes in around them.
+    var head = lit.length ? lit : path.length ? [path[0]] : [];
+    var order = uniq(head.concat(path, shown));
     var prev = o.prevShown || [];
     var plan = { mode: "scene", scene: si, title: map.title, sceneCaption: sc.c || "", shown: order, hide: prev.filter(function (id) { return order.indexOf(id) < 0; }),
       reveal: [], lit: [], stops: [], marks: [], stages: [], frameFrom: o.frameFrom || null, frame: fitFrame(map, order), map: map };
     var j = 0, rEnd = 0;
     order.forEach(function (id) {
       if (prev.indexOf(id) >= 0) { plan.reveal.push({ id: id, t: -1 }); return; }
+      if (head.indexOf(id) >= 0) { plan.reveal.push({ id: id, t: -P.revealFade }); return; }   // in before the step opens
       var t = 0.15 + P.revealStep * j++;
       plan.reveal.push({ id: id, t: t });
       rEnd = Math.max(rEnd, t + P.revealFade);
     });
     rEnd = Math.max(rEnd, 0.3);
-    plan.stages.push({ kind: "reveal", start: 0, capAt: rEnd, motionAt: rEnd, node: null, cap: "The map for this chapter", names: order.slice() });
-    var t = rEnd + P.read;
-    var lit = (sc.l || []).filter(function (id) { return order.indexOf(id) >= 0; });
+    var t = 0;
     if (lit.length) {
-      lit.forEach(function (id) { plan.lit.push({ id: id, t: t }); });
-      plan.stages.push({ kind: "focus", start: t, capAt: t + P.focusFade, motionAt: t + P.focusFade, node: null, cap: "In focus: " + andList(lit.map(function (id) { return labelOf(map, id); })), names: lit.slice() });
-      t = t + P.focusFade + P.read;
+      lit.forEach(function (id) { plan.lit.push({ id: id, t: -P.focusFade }); });              // lit before the step opens
+      plan.stages.push({ kind: "focus", start: 0, capAt: 0, motionAt: 0, node: null, cap: "In focus: " + andList(lit.map(function (id) { return labelOf(map, id); })), names: lit.slice() });
+      t = P.read;
     }
-    if (path.length) pathStages(map, path, t, P, plan.stages, plan.stops);
-    return finish(plan, P);
+    if (path.length) pathStages(map, path, lit.length ? t : -P.lead, P, plan.stages, plan.stops);
+    plan.stages[0].start = 0;
+    var done = finish(plan, P);
+    var floor = rEnd + P.min;                        // the chapter runs at least until the whole map is in
+    if (done.duration < floor) { done.stages[done.stages.length - 1].end = floor; done.duration = floor; }
+    return done;
   }
 
   // The parts a step uses: the ones its request stops at, the ones it lights, and the ones side by side with a stop, on
@@ -262,11 +271,16 @@
     var active = null;
     for (var i = 0; i < plan.stops.length; i++) if (t >= plan.stops[i].t) active = plan.stops[i].id;
     if (stage && stage.kind === "row") active = stage.node;
+    // What the step is about, so both views can mark it: the part the request is on, or, on a stage that only lights
+    // parts, the parts it lights. Without this a chapter that walks nothing has no step to show.
+    var now = {};
+    if (active) now[active] = 1;
+    if (stage && (stage.kind === "focus" || stage.kind === "reveal")) { now = {}; stage.names.forEach(function (id) { now[id] = 1; }); }
     plan.reveal.forEach(function (r) {
       var vis = r.t < 0 ? 1 : reduce ? (t >= r.t ? 1 : 0) : ease((t - r.t) / P.revealFade);
       var since = sinceArrival(plan.stops, r.id, t), lit = 0, mk = markAt(plan.marks, r.id, t);
       plan.lit.forEach(function (l) { if (l.id === r.id) lit = reduce ? (t >= l.t ? 1 : 0) : ease((t - l.t) / P.focusFade); });
-      out.nodes[r.id] = { vis: vis, lit: lit, active: r.id === active, since: reduce ? null : since, state: mk ? mk.st : null };
+      out.nodes[r.id] = { vis: vis, lit: lit, active: !!now[r.id], since: reduce ? null : since, state: mk ? mk.st : null };
     });
     plan.hide.forEach(function (id) { out.nodes[id] = { vis: reduce ? 0 : 1 - ease(t / 0.3), lit: 0, active: false, since: null, state: null }; });
     var tr = traceAt(plan.stops, t, { trace: "eased", minTravel: P.minTravel, maxTravel: P.maxTravel });

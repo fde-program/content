@@ -63,7 +63,7 @@ function apply(page, o) {
     (o.lanes ? '            <button type="button" data-view="lanes" aria-pressed="false">Lanes</button>\n' : "") +
     '            <a href="#board" id="to-flow">Full flow' + OUT + "</a>\n          </div>");
   page = cut(page, '        <p class="follow" id="follow">', "</p>\n").page;
-  page = swap(page, '      <div class="wb-head">', '      <p class="board-at" id="board-at"></p>\n      <div class="wb-head">');
+  // The chapter's name is the panel's accessible name, kept up to date by lesson-board.js: the strip above says it on screen.
   page = swap(page, 'role="tabpanel" id="panel-window" aria-labelledby="tab-window"', 'id="panel-window" aria-label="This step, drawn"');
   page = swap(page, 'role="tabpanel" id="panel-board" aria-labelledby="tab-board"', 'id="panel-board" aria-label="The full flow"');
   page = swap(page, 'role="tabpanel" id="panel-notes" aria-labelledby="tab-notes"', 'id="panel-notes" aria-label="What’s left today"');

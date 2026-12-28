@@ -40,7 +40,7 @@
     var atStart = step.id === "start", zone = step.getAttribute("data-zone");
     name(atStart);
     place = nameOf(step);
-    $("#board-at").textContent = place;
+    $("#panel-window").setAttribute("aria-label", place ? "This step, drawn: " + place : "This step, drawn");
     if (zone === "window" && !atStart) chapter = step;
     if (zone !== "board") from = null;
     var back = $("#flow-back");

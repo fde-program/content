@@ -336,7 +336,7 @@ eachLadder("AC-LESSON-BOARD: a screen reader hears the drawing's own words: what
   assert.ok(heard.size > 2, "it changes with the step");
 });
 
-test("AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a phone and a laptop, a grid on a phone, and names that break inside their tile", async () => {
+test("AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a phone and a laptop, a grid on a phone, and a name that holds one line", async () => {
   assert.equal((await open("w04d1")).$(".lesson-row").getAttribute("data-long"), null, "seven in the row need none of it");
   assert.equal((await open("w01d1")).$(".lesson-row").getAttribute("data-long"), "", "but Day 1 asks for it: its names hold long words");
   for (const day of [...KIT, ...LADDERS]) {
@@ -349,7 +349,8 @@ test("AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a 
       assert.equal(look(list, "--tile"), "44px", why);
       assert.equal(look(list, "flex-wrap"), "wrap", why);
       assert.equal(look(next.querySelector(".step-t"), "position"), "absolute", why + ": only the chapter you are on has its name");
-      assert.equal(look(page.$('.step-a[aria-current="step"] .step-t'), "overflow-wrap"), "anywhere", why);
+      const own = page.$('.step-a[aria-current="step"] .step-t');
+      assert.deepEqual([look(own, "white-space"), look(own, "text-overflow")], ["nowrap", "ellipsis"], why + ": one line, cut with an ellipsis where there is no room");
       const below = most && width < 1024;
       assert.equal(look(row, "flex-wrap") === "wrap", below, why + ": the buttons go under a row of ten or more");
       assert.equal(look(video.querySelector("span"), "position"), below ? "static" : "absolute", why + ": the video button's word");
@@ -985,8 +986,9 @@ eachKit("AC-LESSON-BOARD: a part opened by hand gives way to the next step's own
 test("AC-LESSON-BOARD: Day 1's window follows the step, its words stand first with 3D or without, and a new chapter starts at the top of the board", async () => {
   const page = await open("w01d1"), cap = () => words(page.$("#cw-cap")), heard = new Map(), panel = page.$("#panel-window"), look = styles(page);
   for (const id of page.chapters) { panel.scrollTop = 90; await page.go(id); heard.set(page.$("#" + id).getAttribute("data-fig"), cap()); assert.equal(panel.scrollTop, 0, id); assert.ok(look.shows(page.$("#cw-cap")), id); }
-  await page.go("capabilities-limits"); const chapter = words(page.$("#board-at")); await page.go("predict");
-  assert.ok(/^2\. /.test(chapter) && words(page.$("#board-at")) === chapter, "the page between two chapters keeps the name the row shows");
+  const named = () => panel.getAttribute("aria-label").replace(/^This step, drawn: /, "");
+  await page.go("capabilities-limits"); const chapter = named(); await page.go("predict");
+  assert.ok(/^2\. /.test(chapter) && named() === chapter, "the page between two chapters keeps the name the row shows");
   assert.ok(heard.size > 3 && new Set(heard.values()).size === heard.size && [...heard.values()].every((t) => t.length > 20), "each state has its own words");
   const box = page.doc.createElement("div"); box.className = "cw3"; box.innerHTML = '<div class="cw3-view"></div><div class="cw3-meter"></div><div class="cw3-chips"></div>';
   page.$("#cw-stage").parentNode.insertBefore(box, page.$("#cw-stage"));
@@ -1071,23 +1073,27 @@ test("AC-LESSON-BOARD: \"Your turn\" stands in the project on the last page, pla
   }
 });
 
+// On a laptop the strip of chapters already names the chapter on screen, so the board carries that name for a screen
+// reader only, as the panel's own name; a phone has no strip in view, so its bar still says it.
 test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as the row does, in both reading modes", async () => {
   for (const day of DAYS) for (const width of [1280, 390]) {
-    const page = await open(day, { width }), look = styles(page, { width }), at = page.$(width < 1024 ? "#peek-cap" : "#board-at");
+    const page = await open(day, { width }), look = styles(page, { width }), bar = page.$("#peek-cap"), panel = page.$("#panel-window");
+    const said = () => (width < 1024 ? words(bar) : panel.getAttribute("aria-label").replace(/^This step, drawn: /, ""));
     const name = (id) => { const i = [...page.chapters, "board", "finish"].indexOf(id); return `${i + 1}. ${id === "board" ? "Full flow" : words(page.$(`#${id} .step-h`))}`; };
+    assert.ok(!page.$("#board-at"), `${day} ${width}: no chapter line over the board`);
     for (const id of [...page.chapters, "board", "finish"]) {
       await page.go(id);
-      assert.equal(words(at), name(id), `${day} ${width}`);
-      assert.ok(look.shows(at), `${day} ${width} ${id}: in view`);
+      assert.equal(said(), name(id), `${day} ${width}`);
+      if (width < 1024) assert.ok(look.shows(bar), `${day} ${width} ${id}: in view`);
       if (width < 1024) assert.equal(words(page.$("#peek-tab")), page.chapters.includes(id) ? "Diagram" : "What’s left today", `${day} ${id}: the bar says what it opens`);
     }
-    for (const t of page.$$("#steps > .step.try")) { await page.go(t.id); const all = page.$$("#steps > .step"), own = all.slice(0, all.indexOf(t)).filter((s) => page.chapters.includes(s.id)).pop().id; assert.ok(!/-try$/.test(t.id) || t.id === own + "-try"); assert.equal(words(at), name(own), "practice belongs to its chapter"); }
-    if (width < 1024) assert.equal(look.computed(at, "white-space"), "normal", "a long name wraps, never cut");
+    for (const t of page.$$("#steps > .step.try")) { await page.go(t.id); const all = page.$$("#steps > .step"), own = all.slice(0, all.indexOf(t)).filter((s) => page.chapters.includes(s.id)).pop().id; assert.ok(!/-try$/.test(t.id) || t.id === own + "-try"); assert.equal(said(), name(own), "practice belongs to its chapter"); }
+    if (width < 1024) assert.equal(look.computed(bar, "white-space"), "normal", "a long name wraps, never cut");
     await page.go("start");
     await page.onePage();
-    for (const id of [...page.chapters, "board", "finish"]) { await page.readTo(page.$("#" + id)); assert.equal(words(at), name(id), `${day} ${width} one page`); }
+    for (const id of [...page.chapters, "board", "finish"]) { await page.readTo(page.$("#" + id)); assert.equal(said(), name(id), `${day} ${width} one page`); }
     assert.equal(!page.$("#project"), ONE_VIEW.includes(day), "Weeks 1 and 2 have no project page");
-    if (page.$("#project")) { await page.readTo(page.$("#project")); assert.equal(words(at), "Now on your project"); }
+    if (page.$("#project")) { await page.readTo(page.$("#project")); assert.equal(said(), "Now on your project"); }
     assert.notEqual(look.computed(page.$(".lesson-row"), "position"), "sticky", "the row scrolls away");
   }
 });
