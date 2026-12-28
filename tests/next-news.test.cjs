@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const vm = require("node:vm");
 const { openPage, readRepo } = require("./support/page-model.cjs");
+const { inScript } = require("./support/text-of.cjs");
 require("../next/news-rules.js");
 require("../next/news-pics.js");
 const N = globalThis.FDE_NEWS, P = globalThis.FDE_NEWS_PICS;
@@ -49,7 +50,7 @@ const newer = (n) => [{ week: "2099-W02", from: "2099-01-05", to: "2099-01-11", 
 const FEEDS = { "stored briefs": STORED, "a thin new brief": newer(4), "a long new brief": newer(10) };
 
 const SHARED = ["data.js", "pages.js", "shell.js", "ask.js", "news-rules.js", "news-pics.js", "news-ask.js"];
-const data = (weeks) => (weeks ? { "news-data.js": "window.NEWS=" + JSON.stringify(weeks) } : {});
+const data = (weeks) => (weeks ? { "news-data.js": "window.NEWS=" + inScript(weeks) } : {});
 const front = ({ weeks, ...o } = {}) => openPage("next/news.html", { run: [...SHARED, "news-data.js", "news.js"], now: NOW, files: data(weeks), ...o });
 const detail = (id, { weeks, ...o } = {}) => openPage("next/news-story.html", { run: [...SHARED, "news-data.js", "news-story.js"], now: NOW, hash: id ? "#" + id : "", files: data(weeks), ...o });
 const storyIds = (page, q) => page.doc.querySelectorAll(q).map((a) => a.getAttribute("href").split("#")[1]);
@@ -576,7 +577,7 @@ test("AC-STORY-PLAY a step pressed while it plays is read out: the line listens 
 });
 
 test("AC-STORY-PLAY a story opened in a hidden tab starts to play when it is first seen", async () => {
-  const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])], { doc, wait } = await detail("a", { files: { "news-data.js": "document.hidden=true;window.NEWS=" + JSON.stringify(weeks) } });
+  const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])], { doc, wait } = await detail("a", { files: { "news-data.js": "document.hidden=true;window.NEWS=" + inScript(weeks) } });
   await wait(20000);
   assert.equal(pressed(doc), 0, "it waits on the first step");
   doc.hidden = false;
@@ -590,7 +591,7 @@ test("AC-STORY-PLAY a story opened in a hidden tab starts to play when it is fir
 });
 
 test("AC-STORY-PLAY a step picked in a hidden tab's story is kept when the page is seen", async () => {
-  const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])], { doc, wait } = await detail("a", { files: { "news-data.js": "document.hidden=true;window.NEWS=" + JSON.stringify(weeks) } });
+  const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])], { doc, wait } = await detail("a", { files: { "news-data.js": "document.hidden=true;window.NEWS=" + inScript(weeks) } });
   doc.querySelectorAll("[data-step]")[1].click();
   doc.hidden = false;
   doc.dispatch("visibilitychange");
@@ -600,7 +601,7 @@ test("AC-STORY-PLAY a step picked in a hidden tab's story is kept when the page 
 
 test("AC-STORY-PLAY turning on reduced motion while it plays goes to the finished picture", async () => {
   const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])];
-  const { doc, wait, window } = await detail("a", { files: { "news-data.js": "window.MOTION={matches:false,addEventListener:function(t,f){MOTION.turn=f}};window.matchMedia=function(q){return/reduce/.test(q)?MOTION:{matches:false,addEventListener:function(){}}};window.NEWS=" + JSON.stringify(weeks) } });
+  const { doc, wait, window } = await detail("a", { files: { "news-data.js": "window.MOTION={matches:false,addEventListener:function(t,f){MOTION.turn=f}};window.matchMedia=function(q){return/reduce/.test(q)?MOTION:{matches:false,addEventListener:function(){}}};window.NEWS=" + inScript(weeks) } });
   assert.equal(pressed(doc), 0);
   window.MOTION.matches = true;
   window.MOTION.turn({ matches: true });
@@ -641,7 +642,7 @@ test("AC-STORY-PLAY a story with nothing to step through shows a plain number an
 
 test("AC-STORY-PLAY with reduced motion it rests on the finished picture at once, and every step still shows", async () => {
   const weeks = [week([story("a", { lines: PLAYS.steps }), story("b")])];
-  const { doc, wait } = await detail("a", { files: { "news-data.js": "window.matchMedia=function(q){return{matches:/reduce/.test(q),addEventListener:function(){}}};window.NEWS=" + JSON.stringify(weeks) } });
+  const { doc, wait } = await detail("a", { files: { "news-data.js": "window.matchMedia=function(q){return{matches:/reduce/.test(q),addEventListener:function(){}}};window.NEWS=" + inScript(weeks) } });
   assert.deepEqual([pressed(doc), say(doc)], [2, "Sentence 3."]);
   doc.querySelectorAll("[data-step]")[0].click();
   await wait(20000);

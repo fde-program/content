@@ -240,7 +240,7 @@ test("AC-SIGNIN-STATES the code step names the address as plain text, keeps it n
   await p.type("#es-email", odd);
   assert.ok(words(p.at("p")).startsWith("If " + odd + " is on"));
   assert.ok(p.at("p b") === null, "never read as HTML");
-  assert.equal([...kept, ...said, p.window.location.href, p.window.location.hash].join(" ").includes("example.com"), false);
+  assert.doesNotMatch([...kept, ...said, p.window.location.href, p.window.location.hash].join(" "), /example\.com/);
 });
 
 test("AC-SIGNIN-STATES the code step fills on a phone, and takes a code pasted with its gap", async () => {

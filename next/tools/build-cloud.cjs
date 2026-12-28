@@ -13,7 +13,7 @@ const PAGE = path.join(NEXT, "certifications.html");
 const data = JSON.parse(fs.readFileSync(path.join(NEXT, "../docs/research/certifications/cloud-practices.json"), "utf8"));
 
 const curly = (s) => String(s).replace(/(\w)'/g, "$1’").replace(/(^|[\s(>])'/g, "$1‘").replace(/'/g, "’").replace(/(^|[\s(>])"/g, "$1“").replace(/"/g, "”");
-const safe = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const safe = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const esc = (s) => safe(curly(s));
 // {cloud} follows the learner's cloud (cloud.js); `code` keeps its straight quotes.
 const rich = (s) => String(s).split(/(`[^`]+`)/).map((part) => part[0] === "`" ? "<code>" + safe(part.slice(1, -1)) + "</code>"

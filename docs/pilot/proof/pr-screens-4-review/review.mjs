@@ -2,11 +2,12 @@
 //   . .audit-release/screens/env.sh; OUT=<new folder> node .audit-release/screens/r19/review.mjs [filter]
 //   ROOT=<dir> CALLS=1: print the requests of each flow. STORE=1: print what the page saved after each flow. Run both on
 //   the page before the change and on this one, and compare: flows know both pages. PRESS=1: only the arming checks.
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {answer,learners as BASE,browser as b} from "../desk-fixtures.mjs";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../..")),out=path.resolve(here,process.env.OUT||"review"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/",ME="28".repeat(16),hx=i=>(i+1).toString(16).padStart(2,"0").repeat(16),A=hx(0),B=hx(1);
 const named=BASE.map((l,i)=>({...l,name:["Avery Example","Jordan Sample","Casey Demo","Riley Test"][i]||l.name}));
@@ -184,7 +185,7 @@ async function open(o,w,theme){
  return{c,p,E,req,free}}
 const who=id=>async p=>{const n=p.locator("#ov-body .rname[data-open='"+id+"']");await n.first().click();await p.waitForTimeout(500)};
 if(process.env.STORE||process.env.CALLS){
- for(const w of [1440,390])for(const [n,o] of Object.entries(FLOW)){if(process.env.W&&+process.env.W!==w)continue;if(only&&!new RegExp(only).test(n))continue;const{c,p,req}=await open({...o,saved:{"fde-desk:kept":"kept","fde-theme":"light",...(o.saved||{})}},w,"light");let e="";await o.act(p).catch(x=>e=" FLOW FAILED "+x.message.split("\n")[0]);await p.waitForTimeout(250);
+ for(const w of [1440,390])for(const [n,o] of Object.entries(FLOW)){if(process.env.W&&+process.env.W!==w)continue;if(!chosen(only,n))continue;const{c,p,req}=await open({...o,saved:{"fde-desk:kept":"kept","fde-theme":"light",...(o.saved||{})}},w,"light");let e="";await o.act(p).catch(x=>e=" FLOW FAILED "+x.message.split("\n")[0]);await p.waitForTimeout(250);
   if(process.env.STORE)console.log(w+" "+n+e+"\n  "+await p.evaluate(()=>["localStorage","sessionStorage"].map(k=>k+" "+Object.keys(window[k]).sort().filter(x=>!/identity|session$/.test(x)).map(x=>x+"="+window[k][x]).join(" ; ")).join("\n  ")));
   else console.log(w+" "+n+e+"\n  "+req.filter(x=>/final|review/.test(x)&&!/final-prs/.test(x)).join("\n  "));
   await c.close()}
@@ -213,7 +214,7 @@ const PRESS={
  dblcodex:async p=>{const n=p.reqs.length,[x,y]=await mid(p,"[data-cx-go]");await p.mouse.dblclick(x,y);await p.waitForTimeout(200);say(!p.reqs.slice(n).some(x=>/^POST/.test(x)),"a double-click asked Codex")},
  arrows:async p=>{await p.locator('.lnb[data-ck="RIGHT:3"]').focus();await p.keyboard.press("ArrowDown");say(await p.evaluate(()=>document.activeElement.getAttribute("data-ck")==="RIGHT:4"),"the arrow key did not move down a line");await p.keyboard.press("Enter");await p.waitForTimeout(100);say(await p.locator(".cmt.edit textarea").count()===1,"Enter did not open a box")},
 };
-for(const [n,f] of Object.entries(PRESS)){if(only&&!new RegExp(only).test("press-"+n))continue;for(const w of [1440,390]){const{c,p,E,req}=await open(/codex/.test(n)?{d:NOCX}:{},w,"light");p.reqs=req;let e="";await f(p).catch(x=>e=x.message.split("\n")[0]);if(E.length)e+=" page errors "+E.join("; ");if(e)bad++;lines.push((e?"FAIL ":"ok   ")+"press-"+n+" "+w+(e?" | "+e:""));await c.close()}}
+for(const [n,f] of Object.entries(PRESS)){if(!chosen(only,"press-"+n))continue;for(const w of [1440,390]){const{c,p,E,req}=await open(/codex/.test(n)?{d:NOCX}:{},w,"light");p.reqs=req;let e="";await f(p).catch(x=>e=x.message.split("\n")[0]);if(E.length)e+=" page errors "+E.join("; ");if(e)bad++;lines.push((e?"FAIL ":"ok   ")+"press-"+n+" "+w+(e?" | "+e:""));await c.close()}}
 async function one([name,o],[w,theme]){
  const{c,p,E,free}=await open(o,w,theme),why=[];
  if(o.act)await o.act(p).catch(e=>why.push("could not act: "+e.message.split("\n")[0]));
@@ -226,6 +227,6 @@ async function one([name,o],[w,theme]){
   if(r.side>0)why.push("sideways "+r.side);if(r.solid.length>1)why.push("solid "+r.solid.join());if(!r.bar)why.push("the review bar is out of view")}
  if(E.length)why.push("page errors "+E.join("; "));
  free();if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,theme].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];if(!process.env.PRESS)for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if(!only||new RegExp(only).test(n))q.push([e,z])}
+const q=[];if(!process.env.PRESS)for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if(chosen(only,n))q.push([e,z])}
 const t0=Date.now();await Promise.all(Array.from({length:+process.env.JOBS||6},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(lines.sort().join("\n"));console.log("failed",bad,"of",lines.length,"in",Math.round((Date.now()-t0)/1000)+"s");await b.close();s.close();process.exit(bad?1:0);

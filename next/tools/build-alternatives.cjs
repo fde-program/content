@@ -15,7 +15,7 @@ const { slots, requirements } = read("alternatives.json");
 const { how, weeks, deliverable } = read("weeks.json");
 
 const curly = (s) => String(s).replace(/(\w)'/g, "$1’").replace(/(^|[\s(>])"/g, "$1“").replace(/"/g, "”");
-const esc = (s) => curly(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s) => curly(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Weekly text may hold these three tags and nothing else.
 const rich = (s) => esc(s).replace(/&lt;(\/?(?:b|i|code))&gt;/g, "<$1>");
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

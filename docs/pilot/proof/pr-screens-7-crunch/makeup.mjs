@@ -2,11 +2,12 @@
 //   . .audit-release/screens/env.sh; OUT=<new folder> node .audit-release/screens/r23/makeup.mjs [filter]
 //   ROOT=<dir> CALLS=1: print the requests and confirm words of each flow. STORE=1: print what the page saved after each flow.
 //   Run both on the page before the change and on this one, and compare. Flows know the old pop-up and the new one.
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {answer,learners as BASE,browser as b} from "../desk-fixtures.mjs";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../../.claude/worktrees/crunch")),out=path.join(here,process.env.OUT||"setup"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/",ME="28".repeat(16),hx=i=>(i+1).toString(16).padStart(2,"0").repeat(16);
 const NAMES=["Avery Example","Jordan Sample","Casey Demo","Riley Test","Morgan Mock","Taylor Trial","Alex Placeholder","Sam Fixture","Drew Specimen","Jamie Dummy","Robin Stub","Quinn Pattern"];
@@ -129,7 +130,7 @@ async function open(o,w,theme,saved){
  await p.goto(base+"next/trainer.html"+(o.q||""));await p.waitForTimeout(1100);if(o.big)await p.addStyleTag({content:"html{font-size:200%!important}"});
  return{c,p,E,req,free}}
 const optsOf=()=>({});
-const flows=()=>[1440,390].flatMap(w=>Object.entries(FLOW).filter(([n])=>!only||new RegExp(only).test(n)).map(([n,f])=>[w,n,f]));
+const flows=()=>[1440,390].flatMap(w=>Object.entries(FLOW).filter(([n])=>chosen(only,n)).map(([n,f])=>[w,n,f]));
 if(process.env.STORE||process.env.CALLS){
  const old={"fde-desk:kept":"kept","uprog_x":"{\"w01d1\":1}","fde-theme":"dark"};
  for(const [w,n,f] of flows()){const{c,p,req}=await open(optsOf(n),w,"light",process.env.STORE?old:null);let e="";const k=req.length;await f(p).catch(x=>e=" FLOW FAILED "+x.message.split("\n")[0]);await p.waitForTimeout(500);
@@ -152,6 +153,6 @@ async function one([name,o],[w,theme]){
   if(r.gradient.length)why.push("gradient "+r.gradient.join());if(r.small.length)why.push("small "+r.small.slice(0,5).join("; "));if(r.low.length)why.push("contrast "+r.low.slice(0,5).join("; "));if(r.solid.length>1)why.push("solid "+r.solid.join());if(r.ids.length)why.push("same id twice "+r.ids.join());if(r.slid&&/^(config|newcohort|nodates|ended|long|resend|newresend|cohorts.*)$/.test(name))why.push("it opened scrolled down by "+r.slid);if(r.wide>0&&!/^plus/.test(name))why.push("the pop-up is "+r.wide+" too wide");if(!r.foot)why.push("Save is out of reach")}
  if(E.length)why.push("page errors "+E.join("; "));
  if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,theme].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if((!only||new RegExp(only).test(n))&&!(e[1].wide&&z[0]<500))q.push([e,z])}
+const q=[];for(const e of Object.entries(S))for(const z of V){const n=[e[0],...z].join("-");if((chosen(only,n))&&!(e[1].wide&&z[0]<500))q.push([e,z])}
 const n=q.length,t0=Date.now();await Promise.all(Array.from({length:+process.env.JOBS||5},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(lines.sort().join("\n"));if(moved.length)console.log("headings that moved more than 40px once loaded:\n"+moved.sort().join("\n"));console.log("smallest day target by width",JSON.stringify(daysize));console.log("failed",bad,"of",n,"in",Math.round((Date.now()-t0)/1000)+"s");await b.close();s.close();process.exit(bad?1:0);

@@ -1,5 +1,6 @@
 // Every state of Coding prep at every width, light and dark, with checks.
 //   . .audit-release/screens/env.sh; ROOT=<checkout> node .audit-release/screens/r27/coding.mjs [state filter]
+import {chosen} from "../serve.mjs";
 import fs from "fs";import path from "path";import {open,end} from "../lib.mjs";import {probe} from "../probe.mjs";
 const out=import.meta.dirname,only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const click=q=>async p=>{await p.locator(q).locator("visible=true").first().click();await p.waitForTimeout(400)},then=(...f)=>async p=>{for(const g of f)await g(p)};
@@ -26,7 +27,7 @@ const S={
  signedout:{who:null}, reduced:{ctx:{reducedMotion:"reduce"},act:then(menu,click('.cd-mods a[href="#stack"]'),mod("stack"),url(/#stack$/),top)}, noscript:{ctx:{javaScriptEnabled:false}}
 };
 const V=[[1920,"light"],[1440,"light"],[1024,"light"],[768,"light"],[390,"light"],[320,"light"],[1440,"dark"],[390,"dark"]];
-let bad=0,n=0;const jobs=[];for(const e of Object.entries(S))if(!only||new RegExp(only).test(e[0]))for(const v of V)jobs.push([e,v]);
+let bad=0,n=0;const jobs=[];for(const e of Object.entries(S))if(chosen(only,e[0]))for(const v of V)jobs.push([e,v]);
 async function one([name,o],[w,theme]){const{c,p,E}=await open(o,w,theme),why=[];if(o.act)await o.act(p).catch(e=>why.push("could not act: "+e.message.split("\n")[0]));
  await p.mouse.move(0,0);await p.waitForTimeout(250);if(o.ctx?.javaScriptEnabled!==false){const r=await p.evaluate(probe);if(r.side>0)why.push("sideways "+r.side);for(const k of ["over","cut","small","low","gradient"])if(r[k].length)why.push(k+" "+r[k].slice(0,6).join("; "));if(r.solid.length>1)why.push("solid "+r.solid.join(" | "))}
  if(E.length)why.push("errors "+E);n++;await p.screenshot({path:`${out}/${name}-${w}-${theme}.png`});if(why.length){bad++;console.log("BAD "+name+" "+w+" "+theme+"\n   "+why.join("\n   "))}await c.close()}

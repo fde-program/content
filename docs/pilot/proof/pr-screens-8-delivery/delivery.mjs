@@ -1,4 +1,5 @@
 // Every state of the Delivery page at every size.   . ../env.sh; node delivery.mjs [filter]
+import {chosen} from "../serve.mjs";
 import path from "path";import {here,ctx,open,done} from "./lib.mjs";
 const N="/next/delivery.html",only=process.argv[2]||"";
 const fill=async(p,rows,g)=>{await p.click("#calc-clear");for(let i=0;i<rows.length;i++){if(i>3)await p.click("#calc-add");const c=p.locator("#calc-rows tr").nth(i).locator("input");for(let k=0;k<3;k++)await c.nth(k).fill(String(rows[i][k]))}await p.fill("#calc-new",String(g));await p.locator("#calc").scrollIntoViewIfNeeded()};
@@ -33,6 +34,6 @@ async function one([n,o],[w,t]){const c=await ctx({who:"who"in o?o.who:"learner"
  for(const k of["cut","small","low","over"])if(r[k].length)why.push(k+" "+r[k].slice(0,6).join("; "));if(r.side>0)why.push("sideways "+r.side);if(r.solid>1)why.push("solid "+r.solid);if(r.grad)why.push("gradient");if(r.nan)why.push("NaN");if(r.h1!==1)why.push("h1 "+r.h1);if(c.err.length)why.push("errors "+c.err);
  const f=`${here}/p/${n}-${w}-${t}`;if(!o.scan)await p.screenshot({path:f+".png",fullPage:!!o.full||(!o.hash&&w<800)});
  if(why.length)bad++;L.push((why.length?"FAIL ":"ok   ")+[n,w,t].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];for(const e of Object.entries(S))for(const z of V)if(!only||new RegExp(only).test([e[0],...z].join("-")))q.push([e,z]);const n=q.length;
+const q=[];for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);const n=q.length;
 await Promise.all(Array.from({length:4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;L.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(L.sort().join("\n"));console.log("failed",bad,"of",n);await done();process.exit(bad?1:0);

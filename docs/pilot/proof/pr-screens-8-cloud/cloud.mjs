@@ -1,4 +1,5 @@
 // Every state of Cloud and certifications and the Resources menu at every size.   . ../env.sh; node cloud.mjs [filter]
+import {chosen} from "../serve.mjs";
 import {here,ctx,open,done} from "./lib.mjs";
 const N="/next/certifications.html",only=process.argv[2]||"";
 const pick=(id,l)=>async p=>{await p.locator(`${id} input[value=${l}]`).check({force:true});await p.waitForTimeout(80)};
@@ -35,6 +36,6 @@ async function one([n,o],[w,t]){const c=await ctx({who:"who"in o?o.who:"learner"
  for(const k of["cut","small","low","over","out"])if(r[k].length&&!(o.print&&/small|low/.test(k)))why.push(k+" "+r[k].slice(0,6).join("; "));if(r.side>0)why.push("sideways "+r.side);if(r.solid.length>1&&!/noscript|print/.test(n))why.push("solid "+r.solid.join("; "));if(r.grad)why.push("gradient");if(r.h1!==1)why.push("h1 "+r.h1);if(c.err.length)why.push("errors "+c.err);
  if(!o.page&&r.views!==(/noscript/.test(n)?6:1))why.push("views "+r.views);
  await p.screenshot({path:`${here}/p/${n}-${w}-${t}.png`,fullPage:!m});if(why.length)bad++;L.push((why.length?"FAIL ":"ok   ")+[n,w,t].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];for(const e of Object.entries(S))for(const z of V)if(!only||new RegExp(only).test([e[0],...z].join("-")))q.push([e,z]);const n=q.length;
+const q=[];for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);const n=q.length;
 await Promise.all(Array.from({length:4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;L.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log(L.sort().join("\n"));console.log("failed",bad,"of",n);await done();process.exit(bad?1:0);

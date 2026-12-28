@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { loadPage, openPage, readRepo } = require("./support/page-model.cjs");
+const { textOf } = require("./support/text-of.cjs");
 
 const RUN = ["data.js", "pages.js", "shell.js", "learner.js", "reading.js", "alternatives.js", "delivery.js"];
 const DATA = JSON.parse(readRepo("docs/research/alternatives/alternatives.json"));
@@ -13,7 +14,7 @@ const NEEDS = DATA.requirements.map((need) => need.id);
 const NAMES = ["Data stays in their account", "AWS runs it", "Google Cloud runs it", "No servers to look after", "Open source only", "Works offline", "Free to switch later"];
 const TECH_OF_WEEK = { 1: "model-host", 2: "vector-store", 3: "agent-framework", 4: "agent-framework", 5: "graph-database", 6: "event-streaming", 7: "infrastructure-as-code", 8: "tracing-evaluation", 9: "guardrails" };
 const words = (node) => node.textContent.replace(/\s+/g, " ").trim();
-const straight = (text) => text.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/<\/?\w+>/g, "").replace(/\s+/g, " ").trim();
+const straight = (text) => textOf(text).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 const day = (iso) => { const [y, m, d] = iso.split("-").map(Number); return ["June", "October", "December"][[6, 10, 12].indexOf(m)] + " " + d + ", " + y; };
 const html = () => readRepo("next/alternatives.html");
 
@@ -230,7 +231,7 @@ test("AC-ALT-FACTS: every fact shows its link and the date it was read, or says 
     const at = doc.indexOf(`<h3><span class="al-name">${p.name}</span>`), body = doc.slice(at, doc.indexOf("</details>", at));
     assert.ok(at > 0, p.name);
     for (const f of p.facts) {
-      const li = body.match(/<li>[\s\S]*?<\/li>/g).find((one) => one.includes(`href="${f.url.replace(/&/g, "&amp;")}"`) && straight(one.replace(/<[^>]+>/g, "")).startsWith(f.text.replace(/&/g, "&amp;")));
+      const li = body.match(/<li>[\s\S]*?<\/li>/g).find((one) => one.includes(`href="${f.url.replace(/&/g, "&amp;")}"`) && straight(textOf(one)).startsWith(f.text.replace(/&/g, "&amp;")));
       assert.ok(li, p.name + ": " + f.text);
       assert.ok(li.includes(f.unchecked ? ">Not checked yet<" : `>Read ${day(f.read)}<`), f.text);
       unchecked += f.unchecked ? 1 : 0;
