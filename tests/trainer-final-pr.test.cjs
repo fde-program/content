@@ -7,6 +7,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { textOf } = require("./support/text-of.cjs");
 const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -39,7 +40,7 @@ test('AC-FPR-1: the top line names the pull request; the list holds their ticket
   assert.match(h, /<\/section><section class="rv-file" aria-label="The change">[^]*?<\/section><\/div><section class="rv-bar" id="fp-rv" aria-label="Your review and questions"><\/section><\/div>$/, 'the change beside the list, the review bar under both');
   const gh = (p) => '<a class="gh" href="https:\\/\\/github\\.com\\/fde-program\\/ada-fork\\/blob\\/abc1234\\/' + p + '" target="_blank" rel="noopener" aria-label="Open ' + p + ' on GitHub" title="Open on GitHub"><svg[^]*?<\\/a>';
   const nums = '<span class="fr-d num"><span class="a">\\+10<\\/span><span class="r">−2<\\/span><\\/span>';
-  assert.match(h, new RegExp('<details class="fr-more"><summary>Also changed, 2 files<\\/summary><ul class="fr-more-l"><li><span class="fr-more-p" title="README\\.md">README\\.md<\\/span>' + nums + gh('README\\.md').replace(/README\\\.md/g, 'README\\.md') + '<\\/li><li><span class="fr-more-p" title="package-lock\\.json">package-lock\\.json<\\/span>' + nums + gh('package-lock\\.json') + '<span class="fr-more-w">skipped, lock file<\\/span><\\/li><\\/ul><\\/details>'), 'folded, one line per file with its place on GitHub; a skipped file says why');
+  assert.match(h, new RegExp('<details class="fr-more"><summary>Also changed, 2 files<\\/summary><ul class="fr-more-l"><li><span class="fr-more-p" title="README\\.md">README\\.md<\\/span>' + nums + gh('README\\.md') + '<\\/li><li><span class="fr-more-p" title="package-lock\\.json">package-lock\\.json<\\/span>' + nums + gh('package-lock\\.json') + '<span class="fr-more-w">skipped, lock file<\\/span><\\/li><\\/ul><\\/details>'), 'folded, one line per file with its place on GitHub; a skipped file says why');
   // A changed file no ticket names has its own heading.
   assert.match(T.blockHTML(panel({ files: { review: [f1, file('src/spare.py')], also: [], skipped: [], total: 2 } }), 2), /<h4>Other changed files<\/h4><ul class="tks"><li><button type="button" class="tk fl vw" data-path="src\/spare\.py"><span class="tk-t">src\/spare\.py <span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><\/span><span class="tk-n">Week 1: intake form<\/span><\/button>/);
   assert.match(T.alsoHTML({ also: [], skipped: [file('a.lock', { why: [] })] }), /<span class="fr-more-w">skipped, generated or setup file<\/span>/);
@@ -776,7 +777,7 @@ test('AC-FPR-SC-2: the "?" shows the lines read, why it matters and why this one
     quality: { scores: [{ metric: 'Input and errors', score: 4, why: 'w' }] } });
   const h = T.sugWhyHTML(sug(), d);
   assert.match(h, /^<p class="sw-h">The lines it read<\/p><pre class="sw-code"><span class="sw-n">64<\/span>/);
-  assert.equal(h.split('</span>').slice(1).join('</span>').split('</pre>')[0].replace(/<[^>]+>/g, ''), '    data = [f.read() for f in &lt;files&gt;]', 'the line itself, colored like the code, still escaped');
+  assert.equal(textOf(h.split('</span>').slice(1).join('</span>').split('</pre>')[0]), '    data = [f.read() for f in &lt;files&gt;]', 'the line itself, colored like the code, still escaped');
   assert.match(h, /<p class="sw-h">Why it matters<\/p><p>Ticket 1 caps &lt;b&gt;uploads&lt;\/b&gt;\.<\/p><p class="sw-h">Why this one<\/p><p>Over naming nits\.<\/p>/);
   assert.match(h, /<p class="sw-t">Errors score, 4 of 10\. Ticket 1, Validate &lt;policy&gt; number\. Codex major finding, mitigated\.<\/p>$/);
   assert.equal(T.sugWhyHTML(sug({ quote: [], why: '', over: '', ties: {} }), d), '', 'nothing to show, nothing drawn');

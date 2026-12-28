@@ -1,10 +1,11 @@
 // The practice page in a stubbed browser: no request leaves this machine. Used by interview.mjs and its pair maker.
+import {files} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {chromium} from "playwright";
 const here=import.meta.dirname;
 export const root=path.resolve(process.env.ROOT||path.join(here,"../../../.claude/worktrees/interview"));
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 export const base="http://127.0.0.1:"+s.address().port+"/next/";
 export const b=await chromium.launch({executablePath:process.env.CHROME_PATH});

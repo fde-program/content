@@ -1,11 +1,12 @@
 // Sign-in and Your model key in every state, service stubbed in the browser. Nothing leaves this machine.
 //   . screens/env.sh; ROOT=<dir> node screens/r24/look.mjs [filter]
 //   CALLS=1: only the requests each flow makes.  STORE=1: only what each flow leaves in the browser.  OLD=1: pictures of the older pages' card.
+import {files as serve,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT||path.join(here,"../../../.claude/worktrees/signin")),out=path.join(here,process.env.OUT||"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const N=fs.readFileSync(path.join(root,"assets/js/auth.js"),"utf8").includes("nextLook"),files=[];
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript",webp:"image/webp"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});const d=fs.readFileSync(f);r.end(f.endsWith("roster.js")?d.toString().replace(/https:\/\/[\w.-]+/,"https://gateway.example"):d)}).listen(0,"127.0.0.1");
+const s=http.createServer(serve(root,T,(f,d)=>f.endsWith("roster.js")?d.toString().replace(/https:\/\/[\w.-]+/,"https://gateway.example"):d)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const base="http://127.0.0.1:"+s.address().port+"/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const t=Date.parse("2026-12-23T17:00:00Z"),tokFor=role=>Buffer.from(JSON.stringify({sub:"lg_synthetic",role,exp:Date.parse("2027-12-01")})).toString("base64url")+".sig";
@@ -106,7 +107,7 @@ if(process.env.CALLS||process.env.STORE){const seed={"fde_progress_SYNTHETIC":{w
  Object.assign(F,{"key NEW replace lost, back":key({act:seq(REPLACE,why("Pushed my example file"),BACK)},{"POST /gateway/key":"abort"}),"key NEW replace unsure, back":key({act:seq(REPLACE,why("Pushed my example file"),BACK)},{"POST /gateway/key":err(502,"x")}),"key NEW replace refused, back":key({act:seq(REPLACE,why("Pushed my example file"),BACK)},{"POST /gateway/key":err(409,"x")}),"key NEW note lost, back":key({act:seq(REPLACE,why("I keep pasting it"),BACK)},{"GET /gateway/key":L3,"POST /gateway/key":"abort"}),
   "key NEW make lost, pressed again":key({act:seq(MAKE,MAKE)},{"GET /gateway/key":(q,n)=>n?st():NONE,"POST /gateway/key":(q,n)=>n?err(400,"reason_required"):"abort"}),"desk NEW end lost, back":key({page:"next/trainer.html",who:"trainer",act:seq(desk,END,END,BACK)},{...TR,"/gateway/key/revoke":"abort"}),
   "dialog NEW made, Escape, open again":key({page:I,act:seq(dlg,MAKE,async p=>{await p.keyboard.press("Escape");await p.waitForTimeout(200)},dlg)},{"GET /gateway/key":(q,n)=>n?st():NONE})});
- const jobs=[];for(const w of[1440,390])for(const e of Object.entries(F))if(!only||new RegExp(only).test(e[0]))jobs.push([w,...e]);const res=[],q=[...jobs.entries()];
+ const jobs=[];for(const w of[1440,390])for(const e of Object.entries(F))if(chosen(only,e[0]))jobs.push([w,...e]);const res=[],q=[...jobs.entries()];
  await Promise.all(Array.from({length:4},async()=>{while(q.length){const[i,[w,n,o]]=q.shift(),{c,p,req}=await open(o,w,"light",seed);let e="";if(o.act)await o.act(p).catch(x=>e=" FLOW FAILED "+x.message.split("\n")[0]);await p.waitForTimeout(500);
   const L=[w+" "+n+e];if(process.env.CALLS)L.push(...req.sort().map(x=>"  "+x),"  address "+new URL(p.url()).hash);
   else{const now=await p.evaluate(()=>({...localStorage,...Object.fromEntries(Object.entries(sessionStorage).map(([k,v])=>["session:"+k,v]))}));for(const k of Object.keys(now).sort())L.push("  "+k+" "+now[k]);for(const k in seed)if(!(k in now))L.push("  GONE "+k);if(JSON.stringify(now).includes(KEY)||JSON.stringify(now).includes("avery@"))L.push("  LEAK")}
@@ -126,6 +127,6 @@ async function one([name,o],[w,theme]){
  if(process.env.TEXT)lines.push("     "+r.text.replace(/\n+/g," | ")+"  [focus "+r.focus+"]");
  await p.screenshot({path:`${out}/${name}-${w}-${theme}.png`,fullPage:!signing&&!/dlg/.test(name)});
  if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,theme].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
-const q=[];for(const e of Object.entries(S))for(const z of V)if(!only||new RegExp(only).test([e[0],...z].join("-")))q.push([e,z]);
+const q=[];for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);
 const n=q.length,t0=Date.now();await Promise.all(Array.from({length:4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
 console.log((process.env.TEXT?lines:lines.sort()).join("\n"));console.log("failed",bad,"of",n,"in",Math.round((Date.now()-t0)/1000)+"s");await b.close();s.close();process.exit(bad?1:0);

@@ -7,6 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { textOf } = require("./support/text-of.cjs");
 
 const ROOT = path.join(__dirname, "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -49,7 +50,7 @@ function page({ identity = null, storage = new Map(), withDialog = true } = {}) 
 }
 
 test("the setup steps' branch rules are Week 1 Day 1's launch-sequence words, unchanged", () => {
-  const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&#x27;|’/g, "'").replace(/\s+/g, " ").trim();
+  const plain = (html) => textOf(html).replace(/&#x27;|’/g, "'").replace(/\s+/g, " ").trim();
   const listed = /<strong>Set up your fork\.<\/strong> ([^<]+)<\/p>\s*<ol>([\s\S]*?)<\/ol>/;
   const step = /<section class="cs-step" data-setup-step="rules"[\s\S]*?<\/section>/.exec(read("next/client-lead.html"))[0];
   for (const f of ["next/w01d1.html", "weeks/w01/d1.html"]) {

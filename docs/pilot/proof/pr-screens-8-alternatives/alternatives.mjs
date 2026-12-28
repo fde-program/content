@@ -1,11 +1,12 @@
 // The Alternatives page in every state, service stubbed in the browser. Nothing leaves this machine.
 //   . .audit-release/screens/env.sh; ROOT=<checkout> node .audit-release/screens/r26/alt.mjs [filter]
 //   CALLS=1 or STORE=1 PAGE=<file>: print the requests a flow makes, or the saved data it leaves
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";import {createRequire} from "module";
 const {chromium}=await import(createRequire(path.join(import.meta.dirname,"../../r18/arch.mjs")).resolve("playwright")).then(m=>m.default||m);
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT),out=path.join(here,"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))}).listen(0,"127.0.0.1");
+const s=http.createServer(files(root,T)).listen(0,"127.0.0.1");
 await new Promise(r=>s.on("listening",r));
 const origin="http://127.0.0.1:"+s.address().port+"/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const t=Date.parse("2026-12-23T17:00:00Z"),tok=r=>Buffer.from(JSON.stringify({sub:"lg_synthetic",role:r,exp:t+9e10})).toString("base64url")+".sig";
@@ -68,7 +69,7 @@ if(process.env.CALLS||process.env.STORE){
  for(const w of [1440,390])for(const [n,f] of Object.entries(F)){if(old&&w===390&&n!=="load")continue;const{c,p,req}=await open({page,seed},w,"light");let e="";const k=req.length;await f(p).catch(x=>e=" FLOW FAILED "+x.message.split("\n")[0]);await p.waitForTimeout(400);
   console.log(w+" "+n+e);if(process.env.CALLS)console.log("  start "+req.slice(0,k).sort().join(" | ")+"\n  then  "+req.slice(k).join(" | "));else console.log(Object.entries(await p.evaluate(()=>({...localStorage}))).filter(([k])=>!/session|identity/.test(k)).sort().map(([k,v])=>"  "+k+" "+v+(seed[k]===v?"  (untouched)":"")).join("\n"));await c.close()}
  await b.close();s.close();process.exit(0)}
-let bad=0;const jobs=[];for(const e of Object.entries(S))if(!only||new RegExp(only).test(e[0]))for(const v of V)jobs.push([e,v]);
+let bad=0;const jobs=[];for(const e of Object.entries(S))if(chosen(only,e[0]))for(const v of V)jobs.push([e,v]);
 async function one([name,o],[w,theme]){const{c,p,E}=await open(o,w,theme),why=[];if(o.act)await o.act(p).catch(e=>why.push("could not act: "+e.message.split("\n")[0]));
  await p.mouse.move(0,0);const js=o.ctx?.javaScriptEnabled!==false;if(js){const r=await p.evaluate(probe);if(r.side>0)why.push("sideways "+r.side);for(const k of ["over","cut","small","low","gradient"])if(r[k].length)why.push(k+" "+r[k].slice(0,6).join("; "));if(r.solid.length>1)why.push("solid "+r.solid)}
  if(E.length)why.push("errors "+E);await p.screenshot({path:`${out}/${name}-${w}-${theme}.png`,fullPage:name==="noscript"&&w<500?false:false});if(why.length){bad++;console.log("BAD "+name+" "+w+" "+theme+"\n   "+why.join("\n   "))}await c.close()}

@@ -1,8 +1,9 @@
 // node margins.mjs <before root> <after root> <outdir>: every next/ page, both builds; lists elements newly past the right edge, newly clipped text, and page errors.
+import {files} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";import {chromium} from "playwright";
 const [,,B,F,out]=process.argv;fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json",mjs:"text/javascript"};
-const serve=root=>new Promise(k=>{const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});fs.createReadStream(f).pipe(r)}).listen(0,"127.0.0.1",()=>k("http://127.0.0.1:"+s.address().port+"/next/"))});
+const serve=root=>new Promise(k=>{const s=http.createServer(files(root,T)).listen(0,"127.0.0.1",()=>k("http://127.0.0.1:"+s.address().port+"/next/"))});
 const b0=await serve(B),b1=await serve(F),br=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const lessons=/^w\d\dd\d\.html$/,pages=fs.readdirSync(path.join(F,"next")).filter(f=>f.endsWith(".html")&&(!lessons.test(f)||/^w0[1-4]d1/.test(f)));
 const probe=()=>{const W=document.documentElement.clientWidth,o=new Set();for(const e of document.querySelectorAll("body *")){const r=e.getBoundingClientRect();if(!r.width||!r.height||e.closest(".sr-only,[hidden]"))continue;let p=e.parentElement,sc=false;for(;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p).overflowX;if(s!=="visible"){sc=true;break}}

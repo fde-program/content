@@ -1,11 +1,12 @@
 // The 15 stories of 2026-W49 and the front page, in every state, service stubbed in the browser. Nothing leaves this machine.
 //   . ../env.sh; ROOT=<checkout> node stories.mjs [filter]
 //   FRAMES=1  five moments of the motion for one step of each kind    CALLS=1 / STORE=1  print requests / saved data per flow
+import {files,chosen} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";
 import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT),out=path.join(here,"p"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))});
+const s=http.createServer(files(root,T));
 await new Promise(k=>s.listen(0,"127.0.0.1",k));
 const origin="http://127.0.0.1:"+s.address().port,base=origin+"/next/",b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const tok=r=>Buffer.from(JSON.stringify({sub:"lg_synthetic",role:r,exp:Date.now()+9e10})).toString("base64url")+".sig";
@@ -28,7 +29,7 @@ const w0={};new Function("window",fs.readFileSync(path.join(root,"next/news-data
 const W49=w0.NEWS[0].items.map(i=>i.id),at=new Date(2026,11,26,10);
 const V=[[1920],[1440],[1024],[768],[390],[320],[1440,"dark"],[390,"dark"]],TWO=[[1440],[390]],G="news-story.html#";
 const KIND={road:"dev-01",send:"dev-03",gate:"dev-08",route:"dev-05",fork:"dev-87",wide:"dev-88",stay:"dev-03",permit:"dev-10",join:"compliance-01",steps:"dev-04",path:"compliance-02",bars:"dev-09",open:"practice-01",number:"dev-81",compare:"dev-82"};
-const J=[],add=(name,o,views)=>views.forEach(([w,theme="light"])=>{const n=[name,w,theme].join("-");if(new RegExp(only).test(n))J.push({name:n,w,theme,...o})});
+const J=[],add=(name,o,views)=>views.forEach(([w,theme="light"])=>{const n=[name,w,theme].join("-");if(chosen(only,n))J.push({name:n,w,theme,...o})});
 async function open(o){
  const who="who" in o?o.who:"learner",c=await b.newContext({viewport:{width:o.w,height:o.w<500?844:o.w>1500?1080:900},colorScheme:o.theme||"light",timezoneId:"America/New_York",reducedMotion:o.still?"reduce":"no-preference",javaScriptEnabled:!o.nojs,hasTouch:o.w<500}),p=await c.newPage(),E=[],req=[];
  p.on("pageerror",e=>E.push(e.message));p.on("console",m=>{if(m.type()==="error"&&!/Failed to load resource|ERR_/.test(m.text()))E.push("console: "+m.text())});

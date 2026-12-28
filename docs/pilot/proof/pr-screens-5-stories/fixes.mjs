@@ -1,9 +1,10 @@
 // The learner-met bugs of the review, each played out in Chromium on the real page. Service stubbed; nothing leaves this machine.
 //   . ../env.sh; ROOT=<checkout> node fixes.mjs
+import {files} from "../serve.mjs";
 import http from "http";import fs from "fs";import path from "path";import {chromium} from "playwright";
 const here=import.meta.dirname,root=path.resolve(process.env.ROOT),out=path.join(here,"p");
 const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json"};
-const s=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}r.writeHead(200,{"content-type":T[f.split(".").pop()]||"application/octet-stream"});r.end(fs.readFileSync(f))});
+const s=http.createServer(files(root,T));
 await new Promise(k=>s.listen(0,"127.0.0.1",k));const home="http://127.0.0.1:"+s.address().port,b=await chromium.launch({executablePath:process.env.CHROME_PATH});
 const src=fs.readFileSync(path.join(here,"stories.mjs"),"utf8"),MADE=new Function(src.slice(src.indexOf("const base0="),src.indexOf("const w0={}"))+";return MADE")();
 let bad=0;const say=(ok,name,more)=>{if(!ok)bad++;console.log(ok?"ok  ":"FAIL",name,ok&&!process.env.ALL?"":more||"")};
