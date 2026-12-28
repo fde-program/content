@@ -19,6 +19,7 @@ function page(id, lesson) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="../../assets/js/to-next.js" data-to="../../next/index.html#week-${lesson.week}"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="fde-day" content="${id}">

@@ -1,0 +1,145 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:59930/next/news.html",
+  "rev": "2d9ed4e",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:59930/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/w01d1.html\"",
+      "url": "http://127.0.0.1:59930/next/w01d1.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde_identity",
+      "value": "{\"code\":\"SYNTHETIC-LEARNER\",\"name\":\"Synthetic Learner\",\"role\":\"learner\"}",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde_progress_SYNTHETIC-LEARNER",
+      "value": "{\"w01d1\":\"started\"}",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"weeks/w06/w06d1.html\"",
+      "url": "http://127.0.0.1:59930/next/index.html?batch=2567#week-6",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"#week-6\"",
+      "seen": "Kafka & Event-Driven AI Pipelines\nAsk about this week\nThis week’s material\nMon\n, Monday,\nDay 26\n:\nTeam handover + Kafka foundations\n.\nMorrowfield payments, team-primary ADR, topics, partitions, KRaft\n",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde_identity",
+      "value": "{\"code\":\"SYNTHETIC-LEARNER\",\"name\":\"Synthetic Learner\",\"role\":\"learner\"}",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde_progress_SYNTHETIC-LEARNER",
+      "value": "{\"w01d1\":\"started\"}",
+      "ok": true
+    },
+    {
+      "step": "shot name=week-6",
+      "file": "/private/tmp/claude-501/s/297843820641/scratchpad/drive/01-week-6.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"weeks/w03/w03d2.html\"",
+      "url": "http://127.0.0.1:59930/next/w03d2.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=w03d2",
+      "file": "/private/tmp/claude-501/s/297843820641/scratchpad/drive/02-w03d2.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"market-brief.html\"",
+      "url": "http://127.0.0.1:59930/next/news.html",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=brief",
+      "file": "/private/tmp/claude-501/s/297843820641/scratchpad/drive/03-brief.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "POST /uprog",
+      "POST /uprog/get",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /me/day-part",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /me/day-part"
+    ],
+    "blocked": [
+      "https://videos.jestercharles.com/fde-w01d1-lesson-dec6.mp4",
+      "https://videos.jestercharles.com/fde-w03d2-lesson-dec6.mp4"
+    ]
+  },
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "evidence": "/private/tmp/claude-501/s/297843820641/scratchpad/drive"
+}
