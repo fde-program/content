@@ -11,17 +11,20 @@ const VM = require("../next/viz/w3/viz-motion.js");
 const QC = require("../next/qc-export-core.js");
 
 const LADDERS = [1, 2, 3, 4, 5].map((d) => `w02d${d}`);      // Week 2: the figure kit's ladder, one view, no project page, no cloud cert check
-const MAPS = [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`));      // Weeks 3 and 4: the visualizer, in Diagram and Lanes
+const MAPS = [3, 4, 5].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`));      // Weeks 3 to 5: the visualizer, in Diagram and Lanes
+const HOPS = ["w05d1", "w05d2", "w05d3", "w05d4"];      // Week 5, Days 1 to 4: chapters that open one hop at a time (next/viz/w5/w5-hops.js)
 const KIT = [2, 3, 4, 5].map((d) => `w01d${d}`), WEEK1 = ["w01d1", ...KIT];      // Week 1: its own context window, then the figure kit's scorecard, budget and ladders in one or two parts
 const ONE_VIEW = [...WEEK1, ...LADDERS], DAYS = [...ONE_VIEW, ...MAPS];
+// Every numbered day is on this layout now, so the promises about a page off it are kept against the same day built
+// without the option (offLayout below), not against a day that happens to be left behind.
 const OTHERS = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f) && !DAYS.includes(f.slice(0, 5)));
 const weekOf = (day) => Number(day.slice(1, 3)), dayOf = (day) => Number(day.slice(4)), WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const source = (day) => `weeks/${day.slice(0, 3)}/${WEEK1.includes(day) ? day.slice(3) : day}.html`;
 const eachOf = (days) => (name, run) => { for (const day of days) test(`${name} (${day})`, () => run(day)); };
-const each = eachOf(["w01d1", "w01d4", "w02d3", "w03d3", "w04d3"]), eachMap = eachOf(["w03d3", "w04d3"]), eachLadder = eachOf(LADDERS), eachKit = eachOf(KIT);
+const each = eachOf(["w01d1", "w01d4", "w02d3", "w03d3", "w04d3", "w05d3"]), eachMap = eachOf(["w03d3", "w04d3", "w05d3", "w05d5"]), eachLadder = eachOf(LADDERS), eachKit = eachOf(KIT);
 const QUOTES = { "&rsquo;": "’", "&lsquo;": "‘", "&ldquo;": "“", "&rdquo;": "”" };      // the page model leaves these as written
 const words = (node) => node.textContent.replace(/&[lr][sd]quo;/g, (q) => QUOTES[q]).replace(/\s+/g, " ").trim();
-const VIZ = ["stepdiagram.js", "viz-motion.js", "viz-opt-detail.js", "w4-viz-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js", "cloudpath.js", "figkit.js"];      // rag.js, the text's own demos, has its own tests
+const VIZ = ["stepdiagram.js", "viz-motion.js", "viz-opt-detail.js", "w4-viz-detail.js", "w5-viz-detail.js", "viz-opt-core.js", "viz-opt-a.js", "viz-opt-b.js", "w3-viz.js", "w5-hops.js", "cloudpath.js", "figkit.js"];      // rag.js, the text's own demos, has its own tests
 const RUN = ["data.js", "walkthrough.js", "shell.js", "pages.js", "lesson-board.js", "day-part-core.js", "lesson.js", "code-colors.js", ...VIZ];
 // What the page model leaves out of a browser, as far as a lesson asks for it.
 const SETUP = `(function () {
@@ -124,11 +127,11 @@ function styles(page, { width = 1280, colorScheme = "light", medium = "screen" }
   return model;
 }
 
-async function open(day, { hash = "", saved, role = "learner", width = 1280, stored = {} } = {}) {
+async function open(day, { hash = "", saved, role = "learner", width = 1280, stored = {}, files = {} } = {}) {
   const setup = SETUP + readRepo("next/data.js"), asked = [];
   const page = await openPage(`next/${day}.html`, {
     imports: flow(asked),
-    run: [...RUN, `${day}-data.js`, `${day}-viz.js`, `${day}.js`], identity: role && { role, name: "Avery Example" }, hash, width, files: { "data.js": setup },
+    run: [...RUN, `${day}-data.js`, `${day}-viz.js`, `${day}.js`], identity: role && { role, name: "Avery Example" }, hash, width, files: { "data.js": setup, ...files },
     stored: { ...stored, ...(saved ? { "fde-d:v1": JSON.stringify(saved) } : {}) }, now: new Date(2026, 11, 23, 12).getTime(),
     answer: (route, init) => (route === "/me/day-part" ? { ok: true, kept: true, day: JSON.parse(init.body).day } : { ok: true }),
   });
@@ -161,7 +164,20 @@ async function open(day, { hash = "", saved, role = "learner", width = 1280, sto
   };
   return page;
 }
-const viz = (day) => { const box = {}; new Function("window", readRepo(`next/viz/${day.startsWith("w04") ? "w4" : "w3"}/${day}-viz.js`))(box); return box.W3VIZ; };
+const viz = (day) => { const box = {}; new Function("window", readRepo(`next/viz/w${weekOf(day)}/${day}-viz.js`))(box); return box.W3VIZ; };
+
+/* The same day built with no layout, so what a page off this layout promises is still proved on a real page. The real
+   builder does it, so the two pages differ in the option alone. */
+const offLayout = (() => {
+  const made = {};
+  return (day) => {
+    if (!made[day]) {
+      const out = require("../next/tools/build-lessons.cjs").build(day, { layout: undefined, counted: false });
+      made[day] = { [`${day}.html`]: out[`next/${day}.html`], [`${day}-data.js`]: out[`next/${day}-data.js`] };
+    }
+    return made[day];
+  };
+})();
 
 test("AC-LESSON-TOP: the row says which chapter you are on, names the next one, and ticks what you reached", async () => {
   for (const day of DAYS) {
@@ -189,7 +205,11 @@ test("AC-LESSON-TOP: title, week and reading time share a line, and the rest of 
     assert.ok(more.contains(page.$("#mode-switch")) && more.contains(page.$("#keys-open")) && more.contains(page.$(".tour-btn")), "one page, shortcuts and the tour");
     for (const fact of [`Day ${weekOf(day) * 5 - 5 + dayOf(day)} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
     assert.ok(more.querySelector('.lede-ask a[href^="client-lead.html"]'), "the client ask keeps its link");
-    assert.equal(page.$$(".lesson-row [data-dv-open]").length, 1, "the video opens from the row");
+    // a day whose video is published opens it from the row; a day still waiting for one has no button there, only
+    // the placeholder on its first page, so nothing in the row is dead
+    const published = !!JSON.parse(readRepo("next/tools/media.json")).lessons[day] || day === "w01d1";
+    assert.equal(page.$$(".lesson-row [data-dv-open]").length, published ? 1 : 0, `${day}: the video opens from the row`);
+    if (!published) assert.ok(page.$(".intro .intro-soon"), day + ": the day's video slot waits on the first page");
   }
 });
 
@@ -337,7 +357,10 @@ test("AC-LESSON-TOP: a long row stays in reach: small tiles that wrap between a 
     assert.equal(at(1280)(list, "--tile") === "44px", most, day + " on a laptop");
     for (const width of [360, 430, 767]) assert.deepEqual([at(width)(list, "display"), at(width)(list, "grid-template-columns")], ["grid", "repeat(auto-fill, minmax(44px, 1fr))"], `${day} at ${width}`);
   }
-  for (const day of MAPS) assert.equal((await open(day)).$(".lesson-row").getAttribute("data-long"), null, day + ": a short row needs none of it");
+  for (const day of MAPS) {      // the same rule by the row's own length, however many chapters the day has
+    const page = await open(day), n = page.$$("#stepper li").length;
+    assert.equal(page.$(".lesson-row").getAttribute("data-long"), n >= 10 ? "most" : n >= 8 ? "" : null, `${day}: ${n} in the row`);
+  }
 });
 
 test("AC-LESSON-BOARD: the buttons of the text's own demos are big enough to press", async () => {
@@ -440,7 +463,13 @@ eachLadder("AC-LESSON-BOARD: a step's block and words are on the screen however 
 eachMap("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn", async (day) => {
   const page = await open(day);
   await page.go(page.chapters[1]);
-  const drawn = () => page.$$(".vo-v").filter((v) => !v.hidden).map((v) => v.getAttribute("data-view"));
+  /* What is really on screen: a hidden parent hides the picture too, and on a chapter that opens one hop at a time the
+     branching view stands in for the Diagram (next/viz/w5/w5-hops.js), so neither button can work a hidden picture. */
+  const onScreen = (n) => { for (let p = n; p; p = p.parentNode) if (p.hidden) return false; return true; };
+  const drawn = () => {
+    const hv = page.$(".hv");
+    return (hv && onScreen(hv) ? ["trace"] : []).concat(page.$$(".vo-v").filter(onScreen).map((v) => v.getAttribute("data-view")));
+  };
   const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
   const is = (view, name) => { assert.deepEqual([drawn(), pressed()], [[view], [name]]); assert.equal(page.window.localStorage.getItem("fde_viz_view"), view, "the visualizer keeps the choice itself"); };
   page.$('#board-seg [data-view="lanes"]').click(); is("lanes", "Lanes");
@@ -452,6 +481,81 @@ eachMap("AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board,
   assert.equal(page.window.location.hash.replace("#", ""), "board", "3 opens the full flow");
   await page.go("board");
   assert.equal(page.$("#flow-back").getAttribute("href"), "#" + page.chapters[1], "and it knows the way back");
+});
+
+test("AC-LESSON-BOARD: every word of the branching view reads on the deck, in both themes, in this hop or outside it", async () => {
+  for (const day of HOPS) {
+    const V = viz(day), page = await open(day);
+    const sceneOf = (id) => Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
+    for (const id of page.chapters.filter((c) => (V.scenes[sceneOf(c)] || {}).hops)) {
+      await page.go(id);
+      for (let hop = 0; hop < V.scenes[sceneOf(id)].hops.length; hop += 1) {
+        if (hop) { page.$('.hv-bar [data-go="1"]').click(); await page.wait(200); }
+        for (const colorScheme of ["light", "dark"]) {
+          const look = styles(page, { colorScheme });
+          const under = (n) => { for (let p = n; p; p = p.parentNode) { const b = look.computed(p, "background"); if (b && /^#/.test(b)) return b; } return null; };
+          for (const node of [...page.$$(".hv-title, .hv-cap, .hv-count, .hv-list-h, .hv-list li b, .hv-list li span"),
+            ...page.$$(".hv-n:not([hidden])").flatMap((n) => [n.querySelector(".hv-box b"), n.querySelector(".hv-sub"), n.querySelector(".hv-end")])]) {
+            if (!node || !words(node)) continue;
+            const [ink, ground] = [look.computed(node, "color"), under(node)].map(hexRgb);
+            const box = node.closest(".hv-n");
+            if (box && box.hasAttribute("data-fade")) assert.equal(look.computed(box, "opacity"), "1", `${day} ${id} hop ${hop}: ${words(node)} is not dimmed away`);
+            assert.ok(contrast(ink, ground) >= 4.5, `${day} ${id} hop ${hop} ${colorScheme}: ${words(node).slice(0, 40)} ${contrast(ink, ground).toFixed(2)}`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test("AC-LESSON-BOARD: on a branching chapter Diagram opens the hops and Lanes draws the day's map, so neither button works a hidden picture", async () => {
+  for (const day of HOPS) {
+    const V = viz(day), page = await open(day);
+    const sceneOf = (id) => Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
+    const hops = page.chapters.filter((id) => (V.scenes[sceneOf(id)] || {}).hops);
+    assert.ok(hops.length > 0, day + ": has a branching chapter");
+    const shown = () => [!page.$(".hv").hidden, !page.$(".hv-base").hidden];
+    const pressed = () => page.$$('#board-seg [aria-pressed="true"]').map(words);
+    for (const id of hops) {
+      await page.go(id);
+      assert.deepEqual([shown(), pressed()], [[true, false], ["Diagram"]], `${day} ${id}: Diagram is this chapter's branching view`);
+      assert.equal(words(page.$(".hv-count")), "Hop 1 of " + V.scenes[sceneOf(id)].hops.length, `${day} ${id}: open on its first hop`);
+      page.$('#board-seg [data-view="lanes"]').click();
+      assert.deepEqual([shown(), pressed()], [[false, true], ["Lanes"]], `${day} ${id}: Lanes draws the day's map instead`);
+      assert.deepEqual(page.$$(".vo-v").filter((v) => !v.hidden).map((v) => v.getAttribute("data-view")), ["lanes"], `${day} ${id}`);
+      page.$('#board-seg [data-view="trace"]').click();
+      assert.deepEqual([shown(), pressed()], [[true, false], ["Diagram"]], `${day} ${id}: and back to the hops`);
+    }
+    // a chapter with no hops hands the whole board back to the player, in either view
+    for (const id of page.chapters.filter((x) => !hops.includes(x))) {
+      await page.go(id);
+      assert.deepEqual(shown(), [false, true], `${day} ${id}: the day's map, not the hops`);
+    }
+    // a hop named in the reading brings the branching view back, even from Lanes
+    const named = page.$(".w5-hops button[data-h]");
+    if (!named) continue;
+    await page.go(page.chapters.find((id) => page.$("#" + id).contains(named)));
+    page.$('#board-seg [data-view="lanes"]').click();
+    named.click();
+    assert.deepEqual([shown(), pressed()], [[true, false], ["Diagram"]], day + ": a hop asked for in the reading");
+    assert.equal(page.window.localStorage.getItem("fde_viz_view"), "lanes", day + ": and it is this chapter's view, not a new standing choice");
+  }
+});
+
+test("AC-LESSON-BOARD: a learner who chose Lanes gets the day's map, and the hops only where the chapter has them", async () => {
+  for (const day of HOPS) {
+    const V = viz(day), page = await open(day, { stored: { fde_viz_view: "lanes" } });
+    const sceneOf = (id) => Number(page.$("#" + id).getAttribute("data-fig").split(".")[1]);
+    const hops = page.chapters.filter((id) => (V.scenes[sceneOf(id)] || {}).hops);
+    for (const id of page.chapters) {
+      await page.go(id);
+      const hop = hops.includes(id);
+      assert.deepEqual([!page.$(".hv").hidden, !page.$(".hv-base").hidden], [false, true], `${day} ${id}: the chosen Lanes still draws the day's map`);
+      assert.deepEqual(page.$$('#board-seg [aria-pressed="true"]').map(words), ["Lanes"], `${day} ${id}: and the button says so`);
+      if (hop) { page.$('#board-seg [data-view="trace"]').click(); assert.ok(!page.$(".hv").hidden, `${day} ${id}: Diagram then opens the hops`); page.$('#board-seg [data-view="lanes"]').click(); }
+    }
+    assert.equal(page.window.localStorage.getItem("fde_viz_view"), "lanes", day + ": the choice is still theirs at the end");
+  }
 });
 
 test("AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of every day", async () => {
@@ -534,13 +638,13 @@ each("AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a ste
   page.$('[data-play="2"]').click();
   assert.deepEqual(moved(), ["f3-stage"], "the board, not the words under it");
   assert.equal(page.$("#plays .play[data-on]").id, "play-2");
-  const old = await open("w05d2", { width: 390 });
+  const old = await open("w05d2", { width: 390, files: offLayout("w05d2") });
   await old.go("board");
   await old.wait(400);
   old.$$("#plays .play").forEach((li) => { li.getBoundingClientRect = () => ({ top: 2000, bottom: 2100, height: 100 }); });
   old.window.__scrolled.length = 0;
   old.$('[data-play="2"]').click();
-  assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "a day off this layout keeps its own way");
+  assert.deepEqual(Array.from(old.window.__scrolled, (n) => n.id), ["play-2"], "the same day built off this layout keeps its own way");
 });
 
 const RAG = () => flow([])("./board/specs/w02-rag-pipeline.js").default.scenarios, RAG_RUNS = ["happy", "ingest", "dims", "hybrid", "faith", "harness"], ragVersion = (id) => versionsOf(RAG().find((s) => s.id === id))[0].id;
@@ -915,13 +1019,15 @@ test("AC-LESSON-BOARD: near a chapter's end Day 1's words stop at the top bar, o
   assert.equal(look.computed(said, "background"), look.computed(page.$("#wb"), "background"), "on solid ground");
 });
 
-test("AC-LESSON-TOP: on a Week 1 start page only Next is solid; Weeks 2 to 4 are as they were, one rule away", async () => {
+test("AC-LESSON-TOP: on a Week 1 start page only Next is solid; Weeks 2 to 5 are as they were, one rule away", async () => {
   for (const day of DAYS) for (const colorScheme of ["light", "dark"]) {
     const page = await open(day), look = styles(page, { colorScheme, width: 1440 }), play = page.$("#start .dv-play"), solid = look.computed(page.$("#start .btn-primary"), "background");
     assert.ok(play && look.shows(page.$("#start .btn-primary")), day);
     const ink = look.computed(play, "color");
-    assert.equal(look.computed(play, "background") !== solid, WEEK1.includes(day), `${day} ${colorScheme}`);
-    if (WEEK1.includes(day)) assert.ok(contrast(hexRgb(ink), hexRgb(look.computed(play, "background"))) >= 4.5);
+    // Week 1 keeps its play quiet by the rule; a day still waiting for its video shows a placeholder, never a solid button
+    const quiet = WEEK1.includes(day) || !page.$("#start [data-dv-open]");
+    assert.equal(look.computed(play, "background") !== solid, quiet, `${day} ${colorScheme}`);
+    if (quiet) assert.ok(contrast(hexRgb(ink), hexRgb(look.computed(play, "background"))) >= 4.5, `${day} ${colorScheme}: the quiet play reads`);
   }
   assert.equal((readRepo("next/lesson-board.css").match(/data-quiet-play\]/g) || []).length, 2, "the rule, and its comment");
 });
@@ -1220,7 +1326,10 @@ test("AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page 
 });
 
 each("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts", async (one) => {
-  const kept = async (day, use) => { const page = await open(day); await page.go(page.chapters[0]); await use(page); await page.wait(4000); return page; };
+  const kept = async (day, use, files) => { const page = await open(day, { files }); await page.go(page.chapters[0]); await use(page); await page.wait(4000); return page; };
+  // The same day built off this layout, so only the layout differs. Day 1 has its own builder and no off-layout build,
+  // so it is measured against a Week 5 day built off it.
+  const off = one === "w01d1" ? "w05d2" : one;
   const page = await kept(one, async (p) => {
     for (const q of [...(MAPS.includes(one) ? ['#board-seg [data-view="lanes"]'] : []), '#board-seg [data-view="trace"]', "#mode-switch", "#mode-switch"]) p.$(q).click();
     for (const k of ["2", "1", "3"]) p.press(k);
@@ -1228,11 +1337,11 @@ each("AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing 
     p.$('[data-play="1"]').click(); p.$$("#flow-pick button")[1].click();
     await p.go("finish");
   });
-  const old = await kept("w05d2", async (p) => {
+  const old = await kept(off, async (p) => {
     p.$("#mode-switch").click(); p.$("#mode-switch").click();
     await p.go("board"); await p.wait(400);
     p.$('[data-play="1"]').click(); await p.go("finish");
-  });
+  }, offLayout(off));
   assert.deepEqual([...page.window.__keys].sort(), [...old.window.__keys, ...(MAPS.includes(one) ? ["fde_viz_view"] : [])].sort(), "the storage keys of a day off this layout, and the visualizer's own choice where there is one");
   const asks = (p) => [...new Set(p.requests.map((r) => new URL(r.url, "https://site.test/").pathname))].sort();
   assert.deepEqual(asks(page), asks(old), "and the same requests");
@@ -1253,28 +1362,28 @@ each("AC-LESSON-BOARD: the window keeps no more clear at its foot than the gap u
   assert.equal(kept(390), 96, "a phone keeps its own, for the bar and Ask");
 });
 
-test("AC-LESSON-OTHERS: only Weeks 1 to 4 are on this layout; every other day loads none of it and keeps its own parts", () => {
-  assert.deepEqual(OTHERS.slice().sort(), [1, 2, 3, 4, 5].map((d) => `w05d${d}.html`));
-  for (const f of OTHERS) {
-    const s = readRepo("next/" + f);
-    assert.doesNotMatch(s, /lesson-board|board-seg|row-more|lesson-row|flow-how|deliv-now/, f);
-    for (const id of ["wb-tabs", "tab-window", "tab-board", "tab-notes", "follow", "mode-bar"]) assert.ok(s.includes(`id="${id}"`), `${f} keeps #${id}`);
-    assert.match(s, /<p class="lede-where">/, f);
-    if (fs.existsSync(path.join(ROOT, "next", f.replace(".html", "-data.js")))) assert.doesNotMatch(readRepo("next/" + f.replace(".html", "-data.js")), /"layout"/, f);
+test("AC-LESSON-OTHERS: every numbered day is on this layout, and a page built without the option loads none of it and keeps its own parts", () => {
+  assert.deepEqual(OTHERS, [], "no numbered day is left off this layout");
+  for (const day of [1, 2, 3, 4, 5].map((d) => `w05d${d}`)) {
+    const built = offLayout(day), s = built[`${day}.html`];
+    assert.doesNotMatch(s, /lesson-board|board-seg|row-more|lesson-row|flow-how|deliv-now/, day);
+    for (const id of ["wb-tabs", "tab-window", "tab-board", "tab-notes", "follow", "mode-bar"]) assert.ok(s.includes(`id="${id}"`), `${day} keeps #${id}`);
+    assert.match(s, /<p class="lede-where">/, day);
+    assert.doesNotMatch(built[`${day}-data.js`], /"layout"/, day);
   }
   for (const day of DAYS) assert.match(readRepo(`next/${day}.html`), /href="lesson-board\.css"[\s\S]*<body class="lesson-board"[\s\S]*src="lesson-board\.js"/);
 });
 
 test("AC-LESSON-OTHERS: a page off this layout runs the shared script on its own tabs, with today's names", async () => {
-  const page = await open("w05d2");
+  const page = await open("w05d2", { files: offLayout("w05d2") });
   assert.deepEqual(page.$$('#wb-tabs [role="tab"]').map(words), ["Visualizer", "Flow", "Progress"]);
   await page.go(page.chapters[0]);
   assert.equal(page.$("#tab-window").getAttribute("aria-selected"), "true");
   await page.go("finish");
   assert.equal(page.$("#tab-notes").getAttribute("aria-selected"), "true");
   assert.equal(words(page.$("#panel-notes h2")), "Progress");
-  assert.equal(page.$("#project"), null, "only Weeks 3 and 4 have a project page");
-  const kit = await open("w01d2"), own = kit.$("#steps > .step.try").id;      // no day off this layout has a practice now
+  assert.equal(page.$("#project").getAttribute("data-zone"), "window", "Weeks 3 to 5 end on the learner's own project, a page of its own off this layout");
+  const kit = await open("w01d2"), own = kit.$("#steps > .step.try").id;      // no day on this layout has a practice now
   await kit.go(own);
   assert.equal(kit.on(), own, "a practice stays a page of its own");
 });
@@ -1319,8 +1428,10 @@ test("AC-LESSON-BOARD: on every day's map the blocks stand clear of each other, 
 test("AC-LESSON-BOARD: each step lights the parts its own words are about, on every day", () => {
   const detail = require("../next/viz/w3/viz-opt-detail.js");
   require("../next/viz/w4/w4-viz-detail.js").addTo(detail);
+  require("../next/viz/w5/w5-viz-detail.js").addTo(detail);
   for (const day of MAPS) viz(day).scenes.forEach((scene, i) => {
-    const about = (detail.DAYS[weekOf(day) === 4 ? "w4d" + dayOf(day) : dayOf(day)].chapters[i].focus || []).map((f) => f.id);
+    const key = weekOf(day) === 3 ? dayOf(day) : `w${weekOf(day)}d${dayOf(day)}`;      // Week 3 keys its days by number, later weeks by name
+    const about = (detail.DAYS[key].chapters[i].focus || []).map((f) => f.id);
     for (const id of about) assert.ok(scene.l.includes(id), `${day} step ${i}: its words are about ${id}, which is not lit`);
     for (const id of scene.l) assert.ok(about.includes(id) || scene.p.includes(id), `${day} step ${i}: ${id} is lit, and neither its words nor its request go there`);
   });
@@ -1437,9 +1548,11 @@ test("AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, 
 });
 
 test("AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it", async () => {
+  assert.deepEqual(DAYS.filter((d) => /cohort-note/.test(readRepo(`next/${d}.html`))).sort(),
+    [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`)), "Weeks 3 and 4 carry a group note; Weeks 1, 2 and 5 carry none");
   for (const day of DAYS) {
     const page = await open(day), note = page.$(".cohort-note"), look = () => styles(page, { width: 390 });
-    if (ONE_VIEW.includes(day)) { assert.ok(!note && !page.$(".row-note"), day + ": Weeks 1 and 2 have no such note, and no link to one"); continue; }
+    if (!note) { assert.ok(!page.$(".row-note"), day + ": no such note, and no link to one"); continue; }
     const beside = note.parentNode.children;
     assert.ok(beside[beside.indexOf(note) - 1] === page.$(".lesson-row"), day + ": right under the row");
     assert.equal(look().shows(note), false, day + ": hidden until the group is known");
@@ -1471,9 +1584,9 @@ test("AC-LESSON-BOARD: on the 3D board a label gives way to one that matters mor
 });
 
 test("AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options", async () => {
-  const given = async (day) => { const page = await open(day); await page.go("board"); await page.wait(400); return [page.asked[0].tidyLabels, page.asked[0].wholeBoard]; };
-  for (const day of ["w01d1", "w01d2", "w02d1", "w03d1", "w04d3"]) assert.deepEqual(await given(day), [true, true], day);
-  assert.deepEqual(await given("w05d2"), [false, false]);
+  const given = async (day, files) => { const page = await open(day, { files }); await page.go("board"); await page.wait(400); return [page.asked[0].tidyLabels, page.asked[0].wholeBoard]; };
+  for (const day of ["w01d1", "w01d2", "w02d1", "w03d1", "w04d3", "w05d2"]) assert.deepEqual(await given(day), [true, true], day);
+  assert.deepEqual(await given("w05d2", offLayout("w05d2")), [false, false], "the same day built off this layout asks for neither");
   const asks = fs.readdirSync(path.join(ROOT, "next")).filter((f) => f.endsWith(".js") && /wholeBoard/.test(readRepo("next/" + f)));
   assert.deepEqual(asks, ["lesson.js"]);
 });
@@ -1484,7 +1597,8 @@ test("Core 30 and no JavaScript: the whole day reads in order in the page itself
     assert.ok(steps.length > 5 && steps.every((s) => !s.hidden && words(s).length > 40), day);
     assert.ok(doc.querySelectorAll("#finish .goal-list li").length && doc.querySelectorAll("#finish .deliv li").length, day + ": goals and deliverable");
     assert.equal(doc.querySelectorAll("#finish .deliv").length, 1, day + ": the deliverable is there once");
-    assert.ok(doc.querySelector(".row-video").classList === undefined || /js-only/.test(doc.querySelector(".row-video").className), "no dead video button");
+    const dv = doc.querySelector(".row-video");      // a day still waiting for its video has no button in the row at all
+    assert.ok(!dv || dv.classList === undefined || /js-only/.test(dv.className), day + ": no dead video button");
   }
 });
 

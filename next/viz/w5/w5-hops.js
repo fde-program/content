@@ -20,12 +20,12 @@
     });
   }
 
-  function stepDiagram(host) {
+  function stepDiagram(host, diagrams, o) {
     host.innerHTML = '<div class="hv-base"></div><div class="hv" hidden>' +
       '<p class="hv-title"></p><div class="hv-body"><div class="hv-main"><div class="hv-stage" role="group"><svg class="hv-edges" aria-hidden="true"><defs><marker id="hv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.8 L7 4 L0 7.2 Z"/></marker></defs></svg></div>' +
       '<div class="hv-bar"><button type="button" class="btn btn-outline" data-go="-1">Back</button><span class="hv-count"></span><button type="button" class="btn btn-outline" data-go="1">Next hop</button></div>' +
       '<p class="hv-cap" aria-live="polite"></p></div><div class="hv-list" hidden><p class="hv-list-h"></p><ol></ol></div></div></div>';
-    var baseHost = host.querySelector(".hv-base"), hv = host.querySelector(".hv"), map = base(baseHost);
+    var baseHost = host.querySelector(".hv-base"), hv = host.querySelector(".hv"), map = base(baseHost, diagrams, o);
     var stage = host.querySelector(".hv-stage"), svg = host.querySelector(".hv-edges"), cap = host.querySelector(".hv-cap"), title = host.querySelector(".hv-title");
     var list = host.querySelector(".hv-list"), listH = host.querySelector(".hv-list-h"), listOl = list.querySelector("ol"), count = host.querySelector(".hv-count");
     var body = host.querySelector(".hv-body"), main = host.querySelector(".hv-main");
@@ -34,6 +34,17 @@
 
     function quick() { return reduce.matches || !stage.animate || !stage.clientWidth; }
     function isHop(s) { return !!(V.scenes[s] && V.scenes[s].hops); }
+    /* The branching view is this chapter's Diagram, so the board's own Diagram and Lanes buttons always act on what is
+       drawn: Diagram opens the hops, Lanes draws the same step as lanes on the day's map. */
+    function wanted() { return isHop(scene) && map.view !== "lanes"; }
+    /* Asking for a hop asks for this chapter's Diagram, but it is not the learner's standing choice of view: switch
+       without writing it down (setView keeps the choice only when the learner clicks the radio), and tell the page so
+       the board's own buttons say what is drawn. */
+    function toDiagram() {
+      if (map.view === "trace") return;
+      map.setView("trace");
+      document.dispatchEvent(new CustomEvent("vo:view", { detail: { view: "trace", from: "w5-hops" } }));
+    }
     function showing(which) { hv.hidden = !which; baseHost.hidden = which; document.dispatchEvent(new CustomEvent("fde-viz-change")); }
     // when every hop has a check list, the list is the point: it goes under the buttons, above the picture, so it is in view
     function arrange(sc) {
@@ -128,7 +139,7 @@
       map.set(p, s);
       var fresh = s !== scene; scene = s;
       if (!isHop(s)) { hop = -1; showing(false); return; }
-      showing(true);
+      showing(wanted());
       if (fresh) { hop = -1; title.textContent = V.scenes[s].name; build(s); go(0); }
     }
     host.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) go(hop + +b.getAttribute("data-go")); });
@@ -139,9 +150,22 @@
       else if (e.key === "ArrowLeft" && !prev.disabled) { go(hop - 1); e.preventDefault(); }
     });
     document.addEventListener("w3:trace", function () { showing(false); });
-    document.addEventListener("w5:hop", function (e) { if (isHop(e.detail.scene)) { if (scene !== e.detail.scene) set(0, e.detail.scene); showing(true); go(e.detail.hop); } });
+    document.addEventListener("vo:view", function () { var w = wanted(); showing(w); if (w) draw(); });
+    document.addEventListener("w5:hop", function (e) {
+      if (!isHop(e.detail.scene)) return;
+      toDiagram();                                       // asking for a hop asks for the branching view
+      if (scene !== e.detail.scene) set(0, e.detail.scene);
+      showing(true); go(e.detail.hop); draw();
+    });
     if (window.ResizeObserver) new ResizeObserver(draw).observe(stage);
-    return { set: set, get count() { return 1; }, get part() { return map.part; }, get step() { return map.step; }, get hop() { return hop; }, get showing() { return hv.hidden ? "" : V.scenes[scene].name; } };
+    // everything else the player offers stays the player's: only the scene, the hop and the name of what is drawn differ
+    var self = Object.create(map);
+    Object.defineProperties(self, {
+      set: { value: set },
+      hop: { get: function () { return hop; } },
+      showing: { get: function () { return hv.hidden ? "" : V.scenes[scene].name; } }
+    });
+    return self;
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".w5-hops button[data-h]"); if (!b) return;

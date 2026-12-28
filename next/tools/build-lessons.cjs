@@ -280,8 +280,10 @@ function checksHtml(qs, skip) {
   return '<div class="checks">' + out + "</div>";
 }
 
-function build(id) {
-  const D = DAYS[id];
+/* over: what to change about the day, for a caller that wants the same day built another way. tests/next-lesson-board.test.cjs
+   builds a day with no layout, to keep the promises about a page off this layout now that every numbered day is on it. */
+function build(id, over) {
+  const D = over ? Object.assign({}, DAYS[id], over) : DAYS[id];
   const BOARD = D.layout === "board";
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
@@ -541,8 +543,8 @@ function build(id) {
 }
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const outputs = Object.assign({}, ...Object.keys(DAYS).filter((d) => !only.length || only.includes(d)).map(build));
-module.exports = { outputs, DAYS };
+const outputs = Object.assign({}, ...Object.keys(DAYS).filter((d) => !only.length || only.includes(d)).map((d) => build(d)));
+module.exports = { outputs, DAYS, build };
 
 if (require.main === module) {
   const check = process.argv.includes("--check");
