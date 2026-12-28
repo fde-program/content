@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const vm = require("node:vm");
 const { openPage, readRepo, Document, StyleModel, parseStylesheet, hexRgb, contrast, ROOT } = require("./support/page-model.cjs");
 const VM = require("../next/viz/w3/viz-motion.js");
 const QC = require("../next/qc-export-core.js");
@@ -183,7 +184,7 @@ test("AC-LESSON-TOP: the row says which chapter you are on, names the next one, 
 test("AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button", async () => {
   for (const day of DAYS) {
     const page = await open(day), more = page.$("#row-more");
-    assert.match(words(page.$(".lede-line")), new RegExp(`^Week ${weekOf(day)}, ${WEEKDAYS[dayOf(day) - 1]}\\. About \\d+ minutes ${WEEK1.includes(day) ? "of required work" : "to read"}$`));
+    assert.match(words(page.$(".lede-line")), new RegExp(`^Week ${weekOf(day)}, ${WEEKDAYS[dayOf(day) - 1]}\\. About \\d+ minutes of required work$`));
     assert.equal(page.$$(".lede > *").length, 2);
     assert.ok(more.contains(page.$("#mode-switch")) && more.contains(page.$("#keys-open")) && more.contains(page.$(".tour-btn")), "one page, shortcuts and the tour");
     for (const fact of [`Day ${weekOf(day) * 5 - 5 + dayOf(day)} of 50`, "Phase", "Client project", "Core 30, required", "This week"]) assert.ok(words(more).includes(fact), `${day}: ${fact}`);
@@ -254,6 +255,37 @@ eachLadder("AC-LESSON-BOARD: the ladder draws each step's own parts, with the st
     const look = styles(page);
     for (const r of rungs) assert.equal(look.shows(r), r.hasAttribute("data-on"), "a part you have not reached is not drawn yet");
   }
+});
+
+test("AC-W02-PATH: Week 2 Day 1's board runs from the store to the chunks that come back, lit where chapter 4 teaches it", async () => {
+  const page = await open("w02d1"), chapter = "ingestion-load-split-embed";
+  const rungs = (mark) => page.$$("#panel-window .fk-rung").filter((r) => r.hasAttribute(mark)).map((r) => words(r.querySelector(".fk-rung-t")));
+  const PATH = ["The user's question", "Question → vector", "Search the store: dense + BM25", "Top-k chunks come back"];
+  const shown = (where) => {
+    assert.deepEqual(rungs("data-now"), PATH, where + ": the path is what is lit");
+    assert.deepEqual(rungs("data-on").slice(-6), ["Embeddings → vectors", "Vector store", ...PATH], where + ": it follows the store, in order");
+    assert.match(words(page.$("#panel-window .fk-cap")), /same model turns the question into a vector, and the store returns the nearest chunks/);
+  };
+  await page.go(chapter);
+  assert.deepEqual(rungs("data-now"), ["Ingest"]);
+  const deeper = page.$(`#${chapter} details.deep-dive`);
+  deeper.open = true; page.$("#steps").dispatch("toggle", { target: deeper });
+  shown("Go deeper");
+  await page.go(chapter + "-try");
+  shown("practice");
+  for (const [id, lit] of [["two-kinds-of-memory", "Your corpus"], ["retrieval-vs-fine-tuning", "Retrieval vs fine-tuning?"], ["three-families-of-chunking", "Split: recursive ★"], ["overlap-stitching-context-across", "chunk_overlap 10–20%"]]) {
+    await page.go(id);
+    assert.equal(rungs("data-now")[0], lit, id + " keeps its own step");
+  }
+});
+
+test("AC-W02-PATH: the source page's own step diagram joins the question, its vector, the search and the chunks", () => {
+  const html = fs.readFileSync(path.join(ROOT, source("w02d1")), "utf8"), at = html.indexOf("window.DIAGRAM = {"), window = {};
+  vm.runInNewContext(html.slice(at, html.indexOf("\n};", at) + 3), { window });
+  const { nodes, edges } = window.DIAGRAM, joined = (from, to) => edges.some((e) => e.from === from && e.to === to && e.step === 7);
+  const label = (id) => nodes.find((n) => n.id === id).label;
+  for (const [id, says] of [["query", /user's question/], ["qvec", /question → vector\n\(same model\)/], ["dense", /search/], ["topk", /chunks back/]]) assert.match(label(id), says);
+  for (const [from, to] of [["query", "qvec"], ["qvec", "dense"], ["store", "dense"], ["dense", "topk"]]) assert.ok(joined(from, to), `${from} to ${to}`);
 });
 
 eachLadder("AC-LESSON-BOARD: every word of the ladder can be read, lit or not, light and dark", async (day) => {
@@ -943,8 +975,8 @@ test("AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as
 
 each("AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none", (one) => {
   for (const day of DAYS) {
-    const work = WEEK1.includes(day), said = (work ? /~(\d+)\s*min required/ : /~(\d+)\s*min read/).exec(readRepo(source(day)))[1];
-    assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes ${work ? "of required work" : "to read"}$`), day);
+    const said = /~(\d+)\s*min required/.exec(readRepo(source(day)))[1];
+    assert.match(words(new Document(readRepo(`next/${day}.html`)).querySelector(".lede-line")), new RegExp(`About ${said} minutes of required work$`), day);
   }
   if (one === "w01d1") {      // its own builder writes its files, so only the stop is tried here, with every write turned off
     const stop = spawnSync(process.execPath, ["-e", `
