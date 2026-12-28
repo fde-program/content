@@ -1,0 +1,110 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:60162/weeks/w06/w06d1.html?batch=2567",
+  "rev": "3976fae5",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:60162/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "shot name=home",
+      "file": "docs/pilot/proof/pr-screens-14-one-design/01-home.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/coding-prep.html\"",
+      "url": "http://127.0.0.1:60162/next/coding-prep.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"h1\"",
+      "seen": "Coding prep",
+      "ok": true
+    },
+    {
+      "step": "shot name=coding-prep",
+      "file": "docs/pilot/proof/pr-screens-14-one-design/02-coding-prep.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"system-blueprint.html\"",
+      "url": "http://127.0.0.1:60162/system-blueprint.html",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".topbar\"",
+      "seen": "FDE program\nHome\nFDE Mindset Atlas\nClient Delivery\nDelivery\nSystem Blueprint\nAI Interview",
+      "ok": true
+    },
+    {
+      "step": "shot name=system-blueprint",
+      "file": "docs/pilot/proof/pr-screens-14-one-design/03-system-blueprint.png",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"weeks/w06/w06d1.html\"",
+      "url": "http://127.0.0.1:60162/weeks/w06/w06d1.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "expect css=\"h1\"",
+      "seen": "Kafka foundations and event-driven judgement",
+      "ok": true
+    },
+    {
+      "step": "shot name=week-6",
+      "file": "docs/pilot/proof/pr-screens-14-one-design/04-week-6.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /uprog",
+      "POST /uprog/get",
+      "POST /uprog",
+      "GET /notifications/unread-count",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-14-one-design"
+}
