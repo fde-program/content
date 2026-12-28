@@ -28,17 +28,25 @@
     var baseHost = host.querySelector(".hv-base"), hv = host.querySelector(".hv"), map = base(baseHost);
     var stage = host.querySelector(".hv-stage"), svg = host.querySelector(".hv-edges"), cap = host.querySelector(".hv-cap"), title = host.querySelector(".hv-title");
     var list = host.querySelector(".hv-list"), listH = host.querySelector(".hv-list-h"), listOl = list.querySelector("ol"), count = host.querySelector(".hv-count");
+    var body = host.querySelector(".hv-body"), main = host.querySelector(".hv-main");
     var prev = host.querySelector('[data-go="-1"]'), next = host.querySelector('[data-go="1"]');
     var scene = -1, hop = -1, pick = null, els = {}, lines = [];
 
     function quick() { return reduce.matches || !stage.animate || !stage.clientWidth; }
     function isHop(s) { return !!(V.scenes[s] && V.scenes[s].hops); }
-    function showing(which) { hv.hidden = !which; baseHost.hidden = which; }
+    function showing(which) { hv.hidden = !which; baseHost.hidden = which; document.dispatchEvent(new CustomEvent("fde-viz-change")); }
+    // when every hop has a check list, the list is the point: it goes under the buttons, above the picture, so it is in view
+    function arrange(sc) {
+      var first = sc.hops.every(function (h) { return h.list; });
+      if (first === hv.hasAttribute("data-list-first")) return;
+      hv.toggleAttribute("data-list-first", first);
+      if (first) { main.appendChild(list); main.appendChild(stage); } else { main.prepend(stage); body.appendChild(list); }
+    }
 
     function build(s) {
       var sc = V.scenes[s];
       Object.keys(els).forEach(function (id) { els[id].remove(); });
-      lines.forEach(function (l) { l.el.remove(); }); els = {}; lines = []; pick = null;
+      lines.forEach(function (l) { l.el.remove(); }); els = {}; lines = []; pick = null; arrange(sc);
       stage.setAttribute("aria-label", sc.name);
       stage.style.setProperty("--rows", sc.rows || 5);
       sc.edges.forEach(function (e) {
@@ -118,9 +126,10 @@
     function set(p, s) {
       s = Math.max(0, Math.min(V.scenes.length - 1, s | 0));
       map.set(p, s);
-      if (!isHop(s)) { scene = s; hop = -1; showing(false); return; }
+      var fresh = s !== scene; scene = s;
+      if (!isHop(s)) { hop = -1; showing(false); return; }
       showing(true);
-      if (s !== scene) { scene = s; hop = -1; title.textContent = V.scenes[s].name; build(s); go(0); }
+      if (fresh) { hop = -1; title.textContent = V.scenes[s].name; build(s); go(0); }
     }
     host.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (b) go(hop + +b.getAttribute("data-go")); });
     host.addEventListener("keydown", function (e) {
@@ -132,7 +141,7 @@
     document.addEventListener("w3:trace", function () { showing(false); });
     document.addEventListener("w5:hop", function (e) { if (isHop(e.detail.scene)) { if (scene !== e.detail.scene) set(0, e.detail.scene); showing(true); go(e.detail.hop); } });
     if (window.ResizeObserver) new ResizeObserver(draw).observe(stage);
-    return { set: set, get count() { return 1; }, get part() { return map.part; }, get step() { return map.step; }, get hop() { return hop; } };
+    return { set: set, get count() { return 1; }, get part() { return map.part; }, get step() { return map.step; }, get hop() { return hop; }, get showing() { return hv.hidden ? "" : V.scenes[scene].name; } };
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".w5-hops button[data-h]"); if (!b) return;

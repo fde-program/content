@@ -430,10 +430,10 @@ test("W5VIZ-10: when every hop has a check list, the list comes before the pictu
 test("W5VIZ-11: the hop view names the picture on show, and says when that changes", () => {
   for (const d of DAYS) {
     const { doc, win, base } = hopPage(d, true); if (win.FDEViz.stepDiagram === base) continue;
-    const host = new El("div"), inst = win.FDEViz.stepDiagram(host); let told = 0;
-    doc.addEventListener("fde-viz-change", () => { told++; });
+    const host = new El("div"), inst = win.FDEViz.stepDiagram(host); let told = 0, heard = null;
+    doc.addEventListener("fde-viz-change", () => { told++; heard = inst.showing; });
     win.W3VIZ.scenes.forEach((sc, i) => {
-      inst.set(0, i); assert.equal(inst.showing, sc.hops ? sc.name : "", `d${d} ch${i + 1}`);
+      inst.set(0, i); assert.equal(inst.showing, sc.hops ? sc.name : "", `d${d} ch${i + 1}`); assert.equal(heard, inst.showing, "the name is right when the change is announced");
       if (!sc.hops) return;
       told = 0; doc.dispatchEvent({ type: "w3:trace" });
       assert.equal(inst.showing, "", "a \"Change one thing\" run is back on the day map"); assert.ok(told > 0);
