@@ -4,16 +4,16 @@
 .hv-stage { position: relative; height: calc(var(--rows, 5) * 82px); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; }
 .hv-edges { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hv-edges marker path { fill: var(--control-line); }
-.hv-e { fill: none; stroke: var(--control-line); stroke-width: 1.5; transition: opacity var(--dur-ui, 220ms) var(--ease-out); }
+.hv-e { fill: none; stroke: var(--control-line); stroke-width: 1.5; transition: opacity var(--dur-ui) var(--ease-out); }
 .hv-e[data-fade] { opacity: 0.16; }
-.hv-n { all: unset; box-sizing: border-box; position: absolute; width: 20%; transform: translate(-50%, -50%); cursor: pointer; border-radius: var(--r-ctl); transition: opacity var(--dur-ui, 220ms) var(--ease-out); }
+.hv-n { all: unset; box-sizing: border-box; position: absolute; width: 22%; transform: translate(-50%, -50%); cursor: pointer; border-radius: var(--r-ctl); transition: opacity var(--dur-ui) var(--ease-out); }
 .hv-n[hidden] { display: none; }
 .hv-n[data-fade] { opacity: 0.32; }
 .hv-n:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hv-box { display: block; min-height: 44px; box-sizing: border-box; padding: 7px 4px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--hairline); font-size: 12.5px; line-height: 1.25; text-align: center; overflow-wrap: break-word; }
+  box-shadow: inset 0 0 0 1px var(--hairline); font-size: var(--t-label); line-height: 1.25; text-align: center; overflow-wrap: break-word; }
 .hv-box b { display: block; font-weight: 600; }
-.hv-sub, .hv-end { display: block; font-size: 11.5px; line-height: 1.3; color: var(--text-muted); }
+.hv-sub, .hv-end { display: block; font-size: var(--t-label); line-height: 1.3; color: var(--text-muted); }
 .hv-sub:empty, .hv-end:empty { display: none; }
 .hv-n[data-lit] .hv-box { background: var(--accent-wash); }
 .hv-n[data-lit] .hv-box b { color: var(--accent-ink); }
@@ -42,7 +42,7 @@
   .hv[data-list-first] .hv-main { display: grid; grid-template: "stage list" auto "bar list" auto "cap list" 1fr / minmax(0, 1fr) 15rem; column-gap: 20px; }
   .hv[data-list-first] .hv-stage { grid-area: stage; margin-top: 0; } .hv[data-list-first] .hv-bar { grid-area: bar; margin-top: 12px; }
   .hv[data-list-first] .hv-cap { grid-area: cap; } .hv[data-list-first] .hv-list { grid-area: list; } }
-@container (max-width: 430px) { .hv-stage { height: calc(var(--rows, 5) * 92px); } .hv-n { width: 22%; } .hv-box { padding: 6px 2px; font-size: 11.5px; } .hv-sub, .hv-end { font-size: 11px; } }
+@container (max-width: 430px) { .hv-stage { height: calc(var(--rows, 5) * 104px); } .hv-box { padding: 6px 1px; font-size: var(--t-label); } }
 @media (min-width: 1024px) { .hv-long { display: none; } }
 
 /* the same hops as a list in the lesson text. It reads as plain steps with no script at all */

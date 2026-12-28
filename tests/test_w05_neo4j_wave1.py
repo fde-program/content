@@ -131,7 +131,11 @@ load(Object.entries(routes), 0);
             text = rendered[lesson_id]["text"]
             with self.subTest(route=lesson_id):
                 self.assertEqual(EXPECTED_TITLES[lesson_id], rendered[lesson_id]["title"])
-                self.assertIn("Neo4j Knowledge Graphs & Context Engineering", text)
+                # Dec 22: under the day's title, Week 5 names its theme in plain words, as Weeks 3 and 4 do.
+                # The week's own title stays in the breadcrumb, checked in the page's source below.
+                self.assertIn("Graphs that show their route", text)
+                crumb = ParsedPage(ROOT / "weeks" / "w05" / f"{lesson_id}.html").root.find_all("span", "crumb-week")
+                self.assertEqual(["Week 5 \u00b7 Neo4j Knowledge Graphs & Context Engineering"], [c.text().strip() for c in crumb])
                 self.assertNotIn("Spec-Driven Dev & Problem Scoping", text)
                 self.assertNotIn("JavaScript is required for this lesson", text)
             for term in terms:
@@ -292,7 +296,7 @@ load(Object.keys(pages), 0);
         self.assertIn(title, rendered["client"]["text"])
         self.assertIn(title, rendered["research"]["text"])
 
-    def test_browser_keeps_idempotency_as_prior_client_context(self) -> None:
+    def test_browser_places_the_idempotency_gap_in_the_payments_estate(self) -> None:
         chrome = find_chrome()
         if not chrome:
             self.skipTest("Chrome/Chromium is unavailable")
@@ -335,7 +339,9 @@ load(Object.entries(pages), 0);
         rendered = json.loads(html.unescape(match.group(1)))
         for surface, text in rendered.items():
             with self.subTest(surface=surface):
-                self.assertIn("prior client-system idempotency gap", text)
+                # Dec 22: Week 6 is a new client and nothing of Juniper Vale's carries over, so the gap is the payments team's own
+                self.assertRegex(text, r"idempotency gap (?:that )?is still open in the payments estate")
+                self.assertNotIn("prior client", text)
                 self.assertNotIn("W5 idempotency gap", text)
 
     def test_browser_renders_diagram_and_meaningful_no_js_fallback(self) -> None:
