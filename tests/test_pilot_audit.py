@@ -115,6 +115,27 @@ class PilotAudit(unittest.TestCase):
         record = audit_pr.audit(GOOD_BODY, diff, pr=4)
         self.assertIn("checks-before-prompts", record["skipped"])
 
+    def test_a_pr_whose_checks_never_ran_or_never_finished_is_not_proven(self):
+        def run(name, conclusion, status="completed"):
+            return {"name": name, "status": status, "conclusion": conclusion}
+
+        good = [run("lint", "success"), run("node-tests", "success")]
+        cases = {
+            "no GitHub checks ran": [],
+            "node-tests cancelled": [run("lint", "success"), run("node-tests", "cancelled")],
+            "python-tests failure": good + [run("python-tests", "failure")],
+            "python-tests in_progress": good + [run("python-tests", None, "in_progress")],
+        }
+        for why, runs in cases.items():
+            with self.subTest(why):
+                record = audit_pr.audit(GOOD_BODY, GOOD_DIFF, pr=6, runs=runs)
+                self.assertEqual(why, record["checks"])
+                self.assertIn("proof-not-reading", record["skipped"])
+        record = audit_pr.audit(GOOD_BODY, GOOD_DIFF, pr=6, runs=good)
+        self.assertEqual(("passed", []), (record["checks"], record["skipped"]))
+        # read from files, with no pull request to ask about
+        self.assertEqual("not read", audit_pr.audit(GOOD_BODY, GOOD_DIFF)["checks"])
+
 
 if __name__ == "__main__":
     unittest.main()
