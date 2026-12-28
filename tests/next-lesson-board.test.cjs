@@ -1125,6 +1125,11 @@ each("AC-LESSON-TOP: the row, its chapters and the way to the next day show at e
     const look = styles(page, { width });
     for (const q of [".lesson-row", "#row-more summary", "#finish .next"]) assert.ok(look.shows(page.$(q)), `${width} ${q}`);
     assert.ok(page.$$("#stepper .step-a").every((a) => look.shows(a)), `${width} chapters`);
+    /* The menu opens leftward from its own right edge, so it has to end the row: a day whose row has no video button
+       (every Week 5 day, next/tools/media.json) would otherwise start the row with it, and on a phone the menu would
+       open off the left of the window, drawn and unreadable, with nothing cut to show for it. */
+    assert.equal(look.computed(page.$("#row-more"), "margin-left"), "auto", `${width}: the menu ends the row`);
+    assert.equal(look.computed(page.$("#row-more .row-pop"), "right"), "0", `${width}: and opens from its right edge`);
   }
   page.doc.documentElement.classList.remove("js");
   for (const width of [1280, 390, 320]) {

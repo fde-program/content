@@ -108,7 +108,10 @@ html.js .lesson-board :is(.step-t, .step-m) { position: absolute; min-height: 0;
 .row-btn svg { flex: none; width: 22px; height: 22px; }
 .row-video svg { color: var(--accent); }
 @media (min-width: 768px) { .lesson[data-at-start][data-mode="step"] .row-video { display: none; } }   /* the first page shows the video itself */
-.row-more { position: relative; display: flex; }
+/* The menu opens leftward from its own right edge, so it has to sit at the row's right edge, where a day with a video
+   puts it. On a day with none (every Week 5 day: next/tools/media.json has no w05) it would start the row and the menu
+   would open off the left of a phone. */
+.row-more { position: relative; display: flex; margin-left: auto; }
 .row-more > summary { list-style: none; padding: 0; }
 .row-more > summary::-webkit-details-marker { display: none; }
 .row-pop { position: absolute; z-index: 30; right: 0; top: calc(100% + 8px); box-sizing: border-box; width: min(300px, calc(100vw - 32px)); padding: 8px; border-radius: var(--r-panel); background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); }
