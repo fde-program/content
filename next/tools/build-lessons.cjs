@@ -42,7 +42,7 @@ const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock 
 const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true, layout: "board", counted: true }, PROJECT);
 /* layout: the page's frame, see board-layout.cjs; a week without it keeps today's */
 const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board", counted: true });
-const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems" });
+const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems", layout: "board", counted: true });
 /* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day shows the simple run and its own advanced one. */
 const RAG_BOARD = (own) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start: "happy", runs: ["happy", own] }];
 /* Week 3 gives each day its own short flow on the practice client, Lakeside County Permit Office (made up), from the

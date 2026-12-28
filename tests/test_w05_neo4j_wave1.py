@@ -150,8 +150,13 @@ load(Object.entries(routes), 0);
                 self.assertGreater(words, 450)
                 self.assertLessEqual(words, core30.WORD_BUDGET)
                 self.assertEqual(1, len(core30.labels(article)))
+                # the board layout prints the day's own required minutes, so the label carries them; the figure itself
+                # is counted again, chapter by chapter, in tests/test_lesson_minutes.py
+                work = core30.work_in(article, "aws")
+                req_min = core30.total_minutes(work["words"], work["tasks"], 5, work["code"])
                 self.assertEqual(
-                    f"Core 30 \u00b7 ~{round(words / core30.WPM)} min read \u00b7 1 interaction \u00b7 5-Q check",
+                    f"Core 30 \u00b7 ~{round(words / core30.WPM)} min read \u00b7 1 interaction \u00b7 5-Q check"
+                    f" \u00b7 ~{req_min} min required",
                     text_of_label(article),
                 )
                 required = [n for n in core30.required_nodes(article, None) if "data-core-interaction" in n.attrs]

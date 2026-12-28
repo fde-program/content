@@ -1,4 +1,4 @@
-"""The minutes a learner sees in Weeks 2 to 4, counted again from the source pages.
+"""The minutes a learner sees in Weeks 2 to 5, counted again from the source pages.
 
 The builder counts them in next/tools/core30-minutes.cjs. This counts them a second time, in Python, and reads the
 figures off the built pages. Only the numbers in next/tools/core30-minutes.json are shared.
@@ -14,7 +14,7 @@ import unittest
 import core30
 
 ROOT = core30.ROOT
-DAYS = [f"w{week:02d}d{day}" for week in (2, 3, 4) for day in range(1, 6)]
+DAYS = [f"w{week:02d}d{day}" for week in (2, 3, 4, 5) for day in range(1, 6)]
 NUMBER = re.compile(r"about (\d+) min")
 
 
