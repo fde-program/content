@@ -565,7 +565,7 @@ async function results(replies, more = {}) {
 }
 
 for (const [kind, general, weeks] of [["one week", false, ["Week 3, 10 questions: Pending"]], ["mixed weeks", true, ["Week 3, 9 questions: Pending", "General, 1 question: 95, Client-ready"]]]) {
-  for (const [from, more] of [["", {}], [" and the service wrongly sends one", { interviewScore: 68, personalBestToday: true, overall: { summary: "Benchmark, 68 overall.", topStrengths: ["68 of 100"], focusAreas: [], softSkills: "" } }]]) {
+  for (const [from, more] of [["", {}], [" and the service wrongly sends one", { interviewScore: 68, personalBestToday: true, overall: { summary: "Overall interview score: 68/100 across 10 questions.", topStrengths: ["68 of 100"], focusAreas: [], softSkills: "" } }]]) {
     test(`AC-IV-PENDING: with a grade still coming nothing gives the overall score away, on the page or in the PDF (${kind}${from})`, async () => {
       const page = await results([reply(WAITING, more)], { general });
       assert.doesNotMatch(page.view(), GIVEAWAY);
@@ -598,8 +598,14 @@ test("AC-IV-PENDING: the waiting answer opens first and says so, and the grades 
 
 test("AC-IV-PENDING: more than one waiting answer is counted in words, and an unflagged count hides every week", async () => {
   const two = [95, "wait", 95, 35, "wait", 35, 95, 35, 95, 95];
-  const page = await results([reply(two)], { judge: (n) => (n === 2 || n === 5 ? "later" : "") });
+  const page = await results([reply(two), reply(WAITING)], { judge: (n) => (n === 2 || n === 5 ? "later" : "") });
   assert.match(page.deck(), /2 answers are still being graded\. They aren’t counted as 0/);
+  page.$(CHECK).focus();
+  await page.click(CHECK);
+  assert.match(page.deck(), /1 answer is still being graded\. It isn’t counted as 0/, "one of the two has landed");
+  assert.equal(words(page.$("#ivr-check-msg")), "Not yet. 1 answer is still being graded.");
+  assert.match(words(page.$("#ivr-one-h")), /^Question 2, 35, Developing/);
+  assert.ok(page.doc.activeElement === page.$(CHECK));
   const vague = await results([reply(withFifth(35), { pendingCount: 1, interviewScore: 65 })]);
   assert.equal(words(vague.$("#ivr-band")), "Score pending");
   assert.doesNotMatch(vague.view(), GIVEAWAY);
@@ -750,7 +756,9 @@ test("AC-IV-SETTLED: a late grade of 0 is a real score", async () => {
 });
 
 test("AC-IV-SETTLED: a service without late scoring reads as it does today, in the PDF too", async () => {
-  const page = await results([""], { judge: (n) => (n === 5 ? "fail" : "") });
+  const today = reply(withFifth(0), { interviewScore: 78 });
+  Object.assign(today.perQuestion[4], { strengths: [], improvements: ["Not answered."], delivery: "" });
+  const page = await results([today], { judge: (n) => (n === 5 ? "fail" : "") });
   assert.equal(words(page.$(".ivr-gap")), "1 answer couldn’t be scored. It counts as 0 in the score.");
   assert.match(page.deck(), /^Strong 78 of 100/);
   assert.ok(!page.$(CHECK));
