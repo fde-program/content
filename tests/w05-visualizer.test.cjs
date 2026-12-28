@@ -53,9 +53,9 @@ class El {
   get textContent() { return this._text + this.kids.map((c) => c.textContent).join(""); }
   set textContent(v) { this.kids = []; this._text = String(v); }
   set innerHTML(h) { this.kids = []; this._text = ""; parse(h, this); }
-  appendChild(e) { e.parentNode = this; this.kids.push(e); return e; }
+  appendChild(e) { e.remove(); e.parentNode = this; this.kids.push(e); return e; }
   remove() { if (this.parentNode) this.parentNode.kids = this.parentNode.kids.filter((k) => k !== this); this.parentNode = null; }
-  prepend(e) { e.parentNode = this; this.kids.unshift(e); }
+  prepend(e) { e.remove(); e.parentNode = this; this.kids.unshift(e); }
   matches(sel) { return sel.split(",").some((s) => matchOne(this, s.trim())); }
   all() { const out = []; const walk = (e) => e.kids.forEach((c) => { out.push(c); walk(c); }); walk(this); return out; }
   querySelectorAll(sel) { return this.all().filter((e) => e.tagName !== "#TEXT" && e.matches(sel)); }
@@ -373,15 +373,20 @@ test("W5VIZ-8: each branching chapter opens a few parts at a time, says where a 
   assert.ok(dayMap(1).scenes[0].hops[0].n.length <= 5, "the week opens on one short branch");
 });
 
+function hopPage(d, reduce) {
+  const doc = new El("#document"); doc.hidden = false; doc.createElement = (t) => new El(t); doc.createElementNS = (ns, t) => new El(t);
+  doc.dispatchEvent = (ev) => doc.fire(ev.type, { detail: ev.detail }); doc.querySelectorAll = () => [];
+  const calls = [], base = () => ({ set(p, s) { calls.push(s); this.part = p; this.step = s; } });
+  const win = { matchMedia: () => ({ matches: reduce }), document: doc, W3VIZ: dayMap(d), FDEViz: { stepDiagram: base },
+    CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } } };
+  win.window = win;
+  vm.runInContext(read(HOPS_JS), vm.createContext(win), { filename: HOPS_JS });
+  return { doc, win, calls, base };
+}
+
 test("W5VIZ-9: the branching view steps with its list and buttons, follows one branch, and hands other chapters to the player", () => {
   for (const d of DAYS) for (const reduce of [false, true]) {
-    const doc = new El("#document"); doc.hidden = false; doc.createElement = (t) => new El(t); doc.createElementNS = (ns, t) => new El(t);
-    doc.dispatchEvent = (ev) => doc.fire(ev.type, { detail: ev.detail }); doc.querySelectorAll = () => [];
-    const calls = [], base = () => ({ set(p, s) { calls.push(s); this.part = p; this.step = s; } });
-    const win = { matchMedia: () => ({ matches: reduce }), document: doc, W3VIZ: dayMap(d), FDEViz: { stepDiagram: base },
-      CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } } };
-    win.window = win;
-    vm.runInContext(read(HOPS_JS), vm.createContext(win), { filename: HOPS_JS });
+    const { doc, win, calls, base } = hopPage(d, reduce);
     const hopDays = win.W3VIZ.scenes.some((s) => s.hops);
     assert.equal(win.FDEViz.stepDiagram !== base, hopDays, `d${d}: only days with branching chapters change the diagram`);
     if (!hopDays) continue;
@@ -402,4 +407,46 @@ test("W5VIZ-9: the branching view steps with its list and buttons, follows one b
       last.fire("click"); assert.equal(last.getAttribute("aria-pressed"), "false");
     });
   }
+});
+
+test("W5VIZ-10: when every hop has a check list, the list comes before the picture; every other picture stays first", () => {
+  const first = [];
+  for (const d of DAYS) {
+    const { win, base } = hopPage(d, true); if (win.FDEViz.stepDiagram === base) continue;
+    const host = new El("div"), inst = win.FDEViz.stepDiagram(host);
+    // there and back again, so a chapter's order never depends on the one read before it
+    const order = win.W3VIZ.scenes.map((s, i) => i).filter((i) => win.W3VIZ.scenes[i].hops);
+    for (const i of order.concat([...order].reverse())) {
+      inst.set(0, i);
+      const all = host.all(), at = (s) => all.indexOf(host.querySelector(s)), listFirst = at(".hv-list") < at(".hv-stage");
+      assert.equal(listFirst, win.W3VIZ.scenes[i].hops.every((h) => h.list), `d${d} ch${i + 1}`);
+      assert.equal(at(".hv-bar") < at(".hv-stage"), listFirst, `d${d} ch${i + 1}: Back and Next hop stay put as the list grows`);
+      if (listFirst && !first.includes(`d${d} ch${i + 1}`)) first.push(`d${d} ch${i + 1}`);
+    }
+  }
+  assert.deepEqual(first, ["d3 ch3"], "the chapter about the order to check");
+});
+
+test("W5VIZ-11: the hop view names the picture on show, and says when that changes", () => {
+  for (const d of DAYS) {
+    const { doc, win, base } = hopPage(d, true); if (win.FDEViz.stepDiagram === base) continue;
+    const host = new El("div"), inst = win.FDEViz.stepDiagram(host); let told = 0;
+    doc.addEventListener("fde-viz-change", () => { told++; });
+    win.W3VIZ.scenes.forEach((sc, i) => {
+      inst.set(0, i); assert.equal(inst.showing, sc.hops ? sc.name : "", `d${d} ch${i + 1}`);
+      if (!sc.hops) return;
+      told = 0; doc.dispatchEvent({ type: "w3:trace" });
+      assert.equal(inst.showing, "", "a \"Change one thing\" run is back on the day map"); assert.ok(told > 0);
+      told = 0; doc.dispatchEvent({ type: "w5:hop", detail: { scene: i, hop: 0 } });
+      assert.equal(inst.showing, sc.name); assert.ok(told > 0);
+    });
+  }
+});
+
+test("W5D1-ORDER: the week plan sends learners to the chapter that lists the days in order", () => {
+  const html = read("w05d1.html"), secs = html.split(/(?=<section )/), start = secs.find((s) => s.includes("How the week runs")), chapter = secs.find((s) => s.includes("Each day answers a question"));
+  assert.match(start, /Tuesday to Thursday:<\/strong> build the parts, in the order the first chapter lists them\./);
+  assert.match(chapter, /data-core="0"/, "that is the first chapter");
+  const days = ["(Tuesday)", "(Wednesday)", "(Thursday)"].map((x) => chapter.indexOf(x));
+  assert.ok(days[0] > 0 && days[0] < days[1] && days[1] < days[2], "Tuesday, Wednesday, Thursday, in order");
 });
