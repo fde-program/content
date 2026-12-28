@@ -1,14 +1,8 @@
-/* viz/walkthrough.js: the first-visit walkthrough, a shared template (see viz/registry.json).
-   Grays the page, lights up one part at a time and says what it is for, with Back, Next and Skip.
-   Any page can use it, the lessons now and the public demo later:
-
-     FDEViz.walkthrough.firstVisit("lesson", steps)   // runs once per browser, then never again on its own
-     FDEViz.walkthrough.start("lesson", steps)        // runs now, for a "Show the tour" button
-     steps: [{ target: "#stepper" or an element or a function returning one, title: "...", text: "..." }, ...]
-
-   A step whose target is missing or hidden is skipped, so one list serves wide and narrow layouts.
-   Accessible: the card is a modal dialog (focus stays in it, Esc skips, focus returns where it was); the lit part is
-   also named in the card for screen readers. Done state: localStorage "fde-d:tour:<id>" plus a cookie, set when the tour first shows. Reduced motion: no glide. */
+/* FDEViz.walkthrough.firstVisit(id, steps)  runs once per browser
+   FDEViz.walkthrough.start(id, steps)       runs now
+   steps: [{ target: selector, element or function, title, text }]
+   A missing or hidden target is skipped, so one list serves wide and narrow layouts. Done state: localStorage
+   "fde-d:tour:<id>" and a cookie. */
 (function () {
   "use strict";
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -62,7 +56,6 @@
       var edge = 16, top, left;
       if (r.bottom + gap + ch < vh) { top = r.bottom + gap; left = r.left; }
       else if (r.top - gap - ch > 0) { top = r.top - gap - ch; left = r.left; }
-      // A tall target: beside it, else over its lower corner where it covers least.
       else if (r.right + gap + cw < vw - edge) { top = Math.max(edge, Math.min(r.top, vh - ch - edge)); left = r.right + gap; }
       else if (r.left - gap - cw > edge) { top = Math.max(edge, Math.min(r.top, vh - ch - edge)); left = r.left - gap - cw; }
       else { top = vh - ch - edge; left = vw - cw - edge; }
@@ -100,7 +93,7 @@
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(false); return; }
       if (e.key === "ArrowRight" && !e.target.closest("input, textarea")) { e.preventDefault(); e.stopPropagation(); if (k < list.length - 1) show(k + 1); else end(true); return; }
       if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); if (k > 0) show(k - 1); return; }
-      if (e.key === "Tab") {                                       // keep focus in the card
+      if (e.key === "Tab") {
         var f = Array.prototype.filter.call(card.querySelectorAll("button"), function (b) { return !b.hidden; });
         var i = f.indexOf(document.activeElement);
         if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }

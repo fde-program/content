@@ -5,4 +5,4 @@
 .cloud-pane { padding: 16px 18px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); }
 .cloud-pane + .cloud-pane { margin-top: 12px; }
 .cloud-h { margin: 0 0 10px; font-size: 1.02rem; line-height: 1.35; }
-.cloud-tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent-wash); color: var(--accent-ink); font: 600 var(--t-label)/1.6 var(--font-mono); letter-spacing: 0.04em; vertical-align: 1px; }
+.cloud-tag { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: var(--r-ctl); background: var(--accent-wash); color: var(--accent-ink); font: 600 var(--t-label)/1.6 var(--font-mono); letter-spacing: 0.04em; vertical-align: 1px; }

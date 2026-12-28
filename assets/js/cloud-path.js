@@ -1,22 +1,6 @@
-/* cloud-path.js — the learner's AWS / GCP / Both curriculum path.
-
-   One cloud is the expected route: the selected provider is the learner's
-   primary implementation plane and the other provider is the comparison
-   substrate (captain decision gcp-path-primary-plane = mirror, 2026-10-14).
-   "Both" shows every provider block and runs beyond the Core-30 guarantee.
-
-   Resolution order (pure, see resolve()):
-     1. ?cloud=aws|gcp|both on the URL      — a shared deep link, this tab only
-     2. the tab's session value             — set by (1), so the link follows navigation
-     3. the saved choice (localStorage)     — set only by an explicit picker change
-     4. unset                               — rendered as Both, with a one-time prompt
-   A deep link never overwrites the viewer's saved choice.
-
-   Markup contract (authoring):
-     <details class="cloud-block" data-cloud="aws|gcp" open><summary>…</summary>…</details>
-     <span class="core30-meta" data-cloud="aws|gcp">Core 30 · AWS · ~N min read · …</span>
-   Without JavaScript every block stays open and labelled, so nothing is hidden.
-   Storage access is wrapped: a blocked or private-mode store degrades to unset. */
+/* The chosen cloud leads and the other is the comparison. With no choice, both show. Order: ?cloud=aws|gcp|both in
+   the URL (this tab only), the tab's session value, then the saved choice. A shared link never overwrites the saved
+   choice. Without JavaScript every block stays open and labelled. */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -67,7 +51,6 @@
     try { if (store) store.setItem(key, value); return true; } catch (e) { return false; }
   }
 
-  /* Pure resolution: { selection: "aws"|"gcp"|"both"|null, source }. */
   function resolve(env) {
     env = env || {};
     var linked = fromSearch(env.search);
@@ -79,12 +62,11 @@
     return { selection: null, source: "unset" };
   }
 
-  /* Effective view: unset renders as Both so no content is hidden. */
+  /* Unset shows both, so nothing is hidden. */
   function effective(selection) {
     return selection === "aws" || selection === "gcp" ? selection : "both";
   }
 
-  /* Mirror semantics: the chosen cloud is primary, the other is the substrate. */
   function describe(selection) {
     if (selection === "aws" || selection === "gcp") {
       var other = selection === "aws" ? "gcp" : "aws";
@@ -112,7 +94,6 @@
     return blockCloud === view ? "primary" : "substrate";
   }
 
-  /* Questions tagged with a cloud only appear on that cloud's path. */
   function filterQuestions(quiz, selection) {
     if (!quiz || !Array.isArray(quiz.questions)) return quiz;
     var view = effective(selection);
@@ -125,7 +106,6 @@
     return copy;
   }
 
-  // ---- runtime state ---------------------------------------------------
   var state = { selection: null, source: "unset" };
 
   function env() {
@@ -159,8 +139,7 @@
 
   function each(list, fn) { Array.prototype.forEach.call(list || [], fn); }
 
-  /* Apply the view to provider blocks, labels and pickers (codeviewer.js and
-     quiz.js follow the fde-cloud-path-change event themselves). */
+  /* codeviewer.js and quiz.js follow the fde-cloud-path-change event themselves. */
   function apply(doc) {
     if (!doc || !doc.querySelectorAll) return;
     var view = current();
@@ -204,7 +183,6 @@
   var pickerCount = 0;
   var historyBound = false;
 
-  /* Accessible radio-group picker: AWS · GCP · Both. */
   function buildPicker(doc, compact) {
     pickerCount += 1;
     var id = "cloud-path-" + pickerCount;
@@ -252,7 +230,6 @@
   function mountPickers(doc) {
     var mount = doc.getElementById ? doc.getElementById("cloud-path-mount") : null;
     if (!mount && doc.getElementById && doc.getElementById("cal")) {
-      // Hub page without an explicit mount: place the choice above the calendar.
       var cal = doc.getElementById("cal");
       mount = doc.createElement("div");
       mount.id = "cloud-path-mount";
@@ -260,7 +237,6 @@
     }
     if (mount && !mount.querySelector(".cloud-picker")) mount.appendChild(buildPicker(doc, false));
 
-    // Lesson pages with provider blocks get a compact picker beside the label.
     var article = doc.querySelector ? doc.querySelector("article.reading-col") : null;
     if (article && article.querySelector(".cloud-block[data-cloud]") && !article.querySelector(".cloud-chip")) {
       var chip = doc.createElement("div");
@@ -273,7 +249,6 @@
     }
   }
 
-  /* Relative path from this page to the site root, derived from our own script tag. */
   function siteRoot(doc) {
     var script = doc.querySelector ? doc.querySelector("script[src*='cloud-path.js']") : null;
     var src = script ? script.getAttribute("src") : "";
@@ -281,7 +256,6 @@
     return match ? match[1] : "";
   }
 
-  /* Cache-busting query (?v=…) carried by our own script tag, if any. */
   function assetVersion(doc) {
     var script = doc.querySelector ? doc.querySelector("script[src*='cloud-path.js']") : null;
     var src = script ? script.getAttribute("src") : "";

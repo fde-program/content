@@ -160,41 +160,25 @@
   // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
-  // Cohort 2480's holiday weeks (Charles, Dec 16): the group finishes on Christmas Eve and New Year's Eve, so in the
-  // weeks of Dec 21 and Dec 28 tickets go for sign-off by Monday and the pull request is due Thursday at noon (Charles,
-  // Dec 17: "keep it noon for the holiday weeks as well... Same reason.").
-  // Every other cohort, and 2480 in every other week, keeps Tuesday and Friday at noon. Keys are the week's Monday.
-  var HOLIDAY_WEEKS = { "2480": ["2026-12-21", "2026-12-28"] };
   var COHORT = "";                                                  // the signed-in learner's cohort name, once known
-  function inCohort(name, want) {
-    var c = String(name || ""), w = String(want || "");
-    return /^[0-9A-Za-z-]{1,20}$/.test(w) && new RegExp("(^|[^0-9A-Za-z])" + w + "([^0-9A-Za-z]|$)").test(c);
-  }
-  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function holidayWeek(mon) {
-    for (var c in HOLIDAY_WEEKS) if (inCohort(COHORT, c) && HOLIDAY_WEEKS[c].indexOf(ymd(mon)) !== -1) return true;
-    return false;
-  }
+  // The usual days, for a browser that still holds a page from before cohort-days.js.
+  var USUAL = { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
   function weekDates(now) {
+    var DAYS = (typeof window !== "undefined" ? window : globalThis).FDE_COHORT_DAYS;
     var t = now || Date.now();
     var d = new Date(t); d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
-    if (holidayWeek(d)) {
-      var thu = new Date(d); thu.setDate(d.getDate() + 3);
-      return { crunch: true, tue: d, fri: thu, ticketsPast: t >= d.getTime() + 864e5, prPast: t >= thu.getTime() + 12 * 36e5 };
-    }
-    var tue = new Date(d); tue.setDate(d.getDate() + 1);
-    var fri = new Date(d); fri.setDate(d.getDate() + 4);
-    return { tue: tue, fri: fri, ticketsPast: t >= tue.getTime() + 864e5, prPast: t >= fri.getTime() + 12 * 36e5 };
+    var on = DAYS ? DAYS.days(COHORT, d) : USUAL;
+    var tix = new Date(d); tix.setDate(d.getDate() + on.tickets);
+    var pr = new Date(d); pr.setDate(d.getDate() + on.pr);
+    return { on: on, tix: tix, pr: pr, ticketsPast: t >= tix.getTime() + 864e5, prPast: t >= pr.getTime() + 12 * 36e5 };
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
   function leadHalf(now) {
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    sub.textContent = w.crunch
-      ? "Tickets " + (w.ticketsPast ? "were due" : "due") + " Monday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Thursday " + md(w.fri) + " at noon."
-      : "Tickets " + (w.ticketsPast ? "were due" : "due") + " Tuesday " + md(w.tue) + ". Pull request " + (w.prPast ? "was due" : "due") + " Friday " + md(w.fri) + " at noon.";
+    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
@@ -217,7 +201,7 @@
     leadHalf();
   });
 
-  // The learner's cohort, for the holiday weeks above: the same guard and answer as class-link.js (GET /me/class-link,
+  // The learner's cohort, for its holiday weeks (cohort-days.js): the same guard and answer as class-link.js (GET /me/class-link,
   // whose cohort the backend picks from the login). One fetch, no retry, nothing written. It reads the answer's top-level
   // cohort first, so a cohort with no class link saved still gets its dates; this never draws a Zoom button (class-link.js
   // does that, only for a checked link). Signed out, a trainer or an error: no name, so Tuesday and Friday stay.

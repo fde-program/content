@@ -1,17 +1,4 @@
-/* W1 D3: Prompt Engineering & Requirements Synthesis.
-   Board: a versioned prompt template to a schema-checked output, with the spec that decides it
-   and the regression fixture that gates every template version.
-   Lesson files read: weeks/w01/d3.html (whole page, including its two window.DIAGRAMS entries
-   "Prompt anatomy · interface design" and "Vague ask → testable spec", both deep dives, both code
-   modals and the 6-question check). weeks/w01/d3a.html and d3b.html are redirects to d3.html only.
-   Research read: docs/research/w01/w01-currency-2026-10-27.md (model ID and geo-profile note),
-   docs/research/w01/w01-v3-source-coverage.md (WED objectives #17 to #24),
-   docs/research/w01/d4-provider-paths.md (schema plus JSON MIME type vs JSON mode as a hint).
-   There is no day-level research file for Day 3. Checked 2026-12-02.
-   Overlap with Day 4 (specs/w01d4-output-hardening.js): Day 4 owns the bounded per-call retry with
-   the validation error fed back, refusal, the grounding check and the safe fallback. This board does
-   not retry single calls; its loops go back to the template version, where Day 3 puts the fix.
-   No run times (ms) are given: the clock is not used. Counts stay in words except the lesson's own. */
+/* This board doesn't retry single calls: Day 4's board owns that. No times are given. */
 
 const LENS_Q = "Which lens names this failure?";
 const LENSES = [
@@ -20,7 +7,6 @@ const LENSES = [
   "Grounding gap: answer only from the document, null if absent",
 ];
 
-// One live call through the pinned template version.
 const live = (ver, docNote = "arrived") => [
   { pass: "doc", note: docNote, log: "An incoming solicitation arrives: the one part that changes per call" },
   { go: "doc>template" },

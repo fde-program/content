@@ -1,0 +1,13 @@
+{
+  "name": "fde-content-lint",
+  "private": true,
+  "description": "Pinned linters for next/. Installed outside the repo by run.cjs; the site itself has no packages.",
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "html-validate": "11.4.0",
+    "stylelint": "17.16.0",
+    "stylelint-config-recommended": "18.0.0"
+  }
+}

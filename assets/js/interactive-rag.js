@@ -1,17 +1,3 @@
-/* interactive-rag.js — Week-2 (RAG) inline "Try it" widgets.
-   All client-side, no backend: each widget ships baked, pedagogically-tuned
-   sample data (the same pattern as ix-temp's fixed logits / ix-cost's math).
-   Declared via markup, auto-initialized on DOMContentLoaded.
-
-   Components:
-   1. Chunk splitter      <div class="ix-chunk" data-doc="sample" data-overlap="1" data-strategy="1"></div>
-   2. Similarity / metric <div class="ix-sim" data-mode="dims|metric"></div>
-   3. Retrieval engine    <div class="ix-retrieve" data-scenario="apikey" data-mode="hybrid|alpha|rerank|biencoder"></div>
-   4. Dimensionality      <div class="ix-dims"></div>
-   5. Precision@k         <div class="ix-precision"></div>
-   6. Faithfulness        <div class="ix-faith" data-scenario="refund"></div>
-   7. Ragas scorecard     <div class="ix-ragas"></div>
-*/
 (function () {
   const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -20,24 +6,19 @@
   const cosine = (a, b) => { const d = norm(a) * norm(b); return d ? dot(a, b) / d : 0; };
   const l2 = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) * (x - b[i]), 0));
 
-  /* ---------- 1. CHUNK SPLITTER ------------------------------------------ */
-  // A real (small) recursive/fixed splitter over a baked document. Shows where
-  // each strategy cuts, and — with overlap on — how a fact split across a
-  // boundary is recovered once overlap is large enough.
   const SAMPLE_DOC =
     "A retry is attempted with exponential backoff. The base delay doubles each " +
     "attempt and is capped at eight seconds. The maximum retry count is 5, after " +
     "which the job is marked failed and moved to the dead-letter queue. Operators " +
     "are paged only when the dead-letter queue depth exceeds fifty messages.";
 
-  // char-based splitter; approximates tokens at ~4 chars/token for the labels.
+  // Splits by characters; the labels assume about 4 characters a token.
   function splitFixed(text, size, overlap) {
     const out = []; let i = 0;
     while (i < text.length) { out.push(text.slice(i, i + size)); if (i + size >= text.length) break; i += Math.max(1, size - overlap); }
     return out;
   }
   function splitRecursive(text, size, overlap) {
-    // hierarchical: sentences, then merge greedily up to size, keep overlap tail.
     const sents = text.match(/[^.!?]+[.!?]+\s*/g) || [text];
     const chunks = []; let cur = "";
     for (const s of sents) {
@@ -72,7 +53,6 @@
       const tabs = Array.from(el.querySelectorAll(".rag-tab"));
       let strat = 0;
       const COLORS = ["#4c6ef5", "#12b886", "#f76707", "#ae3ec9", "#e8590c", "#1c7ed6", "#2f9e44"];
-      // the two halves of the classic split fact, for the recovery check.
       const FACT_A = "maximum retry count is", FACT_B = "5, after which the job is marked failed";
       function render() {
         const size = +czR.value; czV.textContent = size;
@@ -82,7 +62,6 @@
           `<div class="rag-chunk" style="border-left-color:${COLORS[i % COLORS.length]}">` +
           `<span class="rag-chunk-h" style="color:${COLORS[i % COLORS.length]}">chunk ${i + 1} · ~${Math.ceil(c.length / 4)} tok</span>` +
           `<div>${esc(c)}</div></div>`).join("");
-        // recovery check: does any single chunk contain the full fact?
         const whole = chunks.some(c => c.includes(FACT_A) && c.includes(FACT_B));
         const split = chunks.some(c => c.includes(FACT_A)) && chunks.some(c => c.includes(FACT_B));
         if (ovR) {
@@ -97,10 +76,7 @@
     });
   }
 
-  /* ---------- 2. SIMILARITY / METRIC EXPLORER --------------------------- */
-  // Baked 6-dim unit-ish vectors for a bank of phrases, hand-tuned so cosine
-  // matches intuition. mode="dims" adds a truncation slider; mode="metric"
-  // shows cosine / dot / L2 side by side.
+  // Made-up 6-number vectors, tuned by hand so cosine matches intuition.
   const PHRASES = {
     "how do I reset my password":        [0.62, 0.55, 0.10, 0.20, 0.05, 0.30],
     "steps to recover a forgotten login":[0.58, 0.60, 0.12, 0.18, 0.08, 0.28],
@@ -171,11 +147,8 @@
     });
   }
 
-  /* ---------- 3. RETRIEVAL ENGINE (hybrid / alpha / rerank / biencoder) -- */
-  // Baked scenarios: each doc carries a dense (semantic) score, a sparse (BM25/
-  // lexical) score, and a rerank (cross-encoder) score, all 0..1, hand-tuned so
-  // the pedagogy lands (exact-term queries reward sparse; paraphrases reward
-  // dense; rerank fixes ordering).
+  // Made-up scores from 0 to 1, tuned by hand: exact terms favour sparse, paraphrases favour dense, rerank fixes
+  // the order.
   const SCENARIOS = {
     apikey: {
       query: "how do I rotate the API key",
@@ -281,9 +254,6 @@
             : `⚠ The <b>gold</b> chunk ranked #${goldPos + 1}, below the top-${shortlist} cutoff. If it doesn't make the shortlist, no re-ranker downstream can save it — a recall failure that caps the whole pipeline.`}</p>`;
       }
 
-      // LIVE panel — opt-in via data-live, only when the backend URL is set.
-      // Additive: the sim above stays as the concept teacher; this runs a real
-      // query against Workers AI bge + Chroma Cloud so learners see real feedback.
       const RAG = window.FDE_RAG_URL;
       if (el.dataset.live && RAG) {
         const live = document.createElement("div");
@@ -320,11 +290,9 @@
     });
   }
 
-  /* ---------- 4. DIMENSIONALITY (recall vs storage) --------------------- */
   function dimsWidget(elist) {
     elist.forEach(el => {
-      // Amazon Titan Text Embeddings V2 selectable sizes + AWS-documented accuracy
-      // retention (512 ≈ 99%, 256 ≈ 97% of the 1024-dim accuracy).
+      // Amazon Titan Text Embeddings V2 sizes, and AWS's published accuracy against 1024 numbers.
       const DIMS = [1024, 512, 256];
       const RECALL = { 1024: 1.00, 512: 0.99, 256: 0.97 };
       el.innerHTML = `<div class="ix-k">▶ Try it <span class="ix-sub">Titan V2 Matryoshka · accuracy vs storage</span></div>` +
@@ -344,10 +312,8 @@
     });
   }
 
-  /* ---------- 5. PRECISION@K (drag to reorder) -------------------------- */
   function precisionWidget(elist) {
     elist.forEach(el => {
-      // baked retrieved list; learner toggles relevance + reorders.
       let items = [
         { t: "Refund window is 30 days from delivery", rel: true },
         { t: "Shipping and handling fees explained", rel: false },
@@ -361,7 +327,6 @@
       const list = el.querySelector(".prec-list"), out = el.querySelector(".prec-out");
       let dragI = null;
       function apAtK() {
-        // average precision — position-sensitive.
         let hits = 0, sum = 0, relTotal = items.filter(i => i.rel).length;
         items.forEach((it, i) => { if (it.rel) { hits++; sum += hits / (i + 1); } });
         return relTotal ? sum / relTotal : 0;
@@ -397,7 +362,6 @@
     });
   }
 
-  /* ---------- 6. FAITHFULNESS (claim decomposition) -------------------- */
   const FAITH = {
     refund: {
       answer: "You can return the item within 30 days for a full refund, and we'll also cover return shipping. Refunds are processed within 24 hours.",
@@ -435,9 +399,6 @@
         } else { go.textContent = `Next claim (${step}/${sc.claims.length}) ▸`; }
       });
 
-      // LIVE panel — opt-in via data-live. Ask a real question → the model answers
-      // ONLY from the retrieved corpus (/rag-answer), so learners see grounding in
-      // action, including it declining when the answer isn't in the sources.
       const RAG = window.FDE_RAG_URL;
       if (el.dataset.live && RAG) {
         const live = document.createElement("div");
@@ -471,10 +432,8 @@
     });
   }
 
-  /* ---------- 7. RAGAS SCORECARD --------------------------------------- */
   function ragasWidget(elist) {
     elist.forEach(el => {
-      // baked per-question metrics over a tiny labeled set.
       const Q = [
         { q: "What's the refund window?", recall: 1.0, precision: 0.83, faith: 1.0, noise: 0.10 },
         { q: "How is the API key rotated?", recall: 1.0, precision: 0.50, faith: 0.67, noise: 0.35 },
@@ -504,7 +463,6 @@
     });
   }
 
-  /* ---------- init ------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", () => {
     chunkWidget(document.querySelectorAll(".ix-chunk"));
     simWidget(document.querySelectorAll(".ix-sim"));

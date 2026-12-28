@@ -1,21 +1,7 @@
-/* interactive-agents.js — Week-3 agent-topic sims (deterministic, no backend).
-   Protocol + decision demos for MCP (D2), the framework landscape (D3), and
-   agent memory (D4). Same declare-in-markup + auto-init-on-DOMContentLoaded
-   pattern as interactive.js / interactive-rag.js. Baked data only — every
-   widget is genuinely functional offline. Widget kinds:
-     ix-mcp        tool inspector: tools/list → form → tools/call round-trip
-     ix-transport  stdio vs Streamable HTTP raw JSON-RPC frames
-     ix-consent    HITL consent gate + trusted/untrusted server annotations
-     ix-handoff    triage → transfer_to_* → specialist handoff
-     ix-frameworks 4-question framework-selector wizard (ranked)
-     ix-compress   context compaction: trim vs summarize at a token ceiling
-     ix-paging     MemGPT-style evict/recall between main context & archival store
-*/
 (function () {
   const esc = (s) => (s == null ? "" : String(s)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const j = (o) => JSON.stringify(o, null, 2);
 
-  /* ================= D2·1 — MCP tool inspector ================= */
   const MCP_TOOLS = [
     { name: "get_order", title: "Get order", desc: "Fetch an order by its id.",
       schema: { type: "object", properties: { order_id: { type: "string" } }, required: ["order_id"] },
@@ -62,7 +48,6 @@
     });
   }
 
-  /* ================= D2·2 — transport wire viewer ================= */
   function transportViewer(nodes) {
     nodes.forEach((root) => {
       root.innerHTML =
@@ -95,7 +80,6 @@
     });
   }
 
-  /* ================= D2·3 — consent gate ================= */
   function consentGate(nodes) {
     nodes.forEach((root) => {
       let trusted = false;
@@ -127,7 +111,6 @@
     });
   }
 
-  /* ================= D3·1 — handoff visualizer ================= */
   const HANDOFF_ROUTES = [
     { re: /(refund|money back|charge|billing|invoice)/i, agent: "refund_agent", tool: "transfer_to_refund_agent" },
     { re: /(broken|error|not working|bug|crash|install)/i, agent: "tech_agent", tool: "transfer_to_tech_agent" },
@@ -159,7 +142,6 @@
     });
   }
 
-  /* ================= D3·2 — framework selector wizard ================= */
   const FW = ["LangChain / LangGraph", "OpenAI Agents SDK", "CrewAI", "Microsoft Agent Framework"];
   const FW_Q = [
     { q: "Control model", a: ["Autonomous loop (let the model drive)", "Explicit graph (I author the control flow)"],
@@ -197,7 +179,6 @@
     });
   }
 
-  /* ================= D4·1 — context compaction ================= */
   function compaction(nodes) {
     nodes.forEach((root) => {
       const CEIL = 100;
@@ -239,7 +220,6 @@
     });
   }
 
-  /* ================= D4·2 — MemGPT paging ================= */
   function paging(nodes) {
     nodes.forEach((root) => {
       const SLOTS = 4;

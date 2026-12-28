@@ -48,7 +48,7 @@ test("AC-W1RHY-2: the Project lines land on the right days of the rhythm", () =>
 test("AC-W1RHY-3: reply-time lines name their channel: chat right away, email 5 to 30 minutes", () => {
   assert.match(projectLine(1), /chat replies come right away/);
   assert.match(projectLine(2), /first email reply of the day takes 20 to 30 minutes and later ones come faster/);
-  for (const p of ["next/client-delivery-data.js", "next/client-delivery.html"]) {
+  for (const p of ["next/client-delivery-data.js"]) {
     const s = read(p);
     assert.doesNotMatch(s, /15 to 30|15–30|15-30/, `${p} has no old 15 to 30 minute line`);
     assert.doesNotMatch(s, /deterministic/i, `${p} no longer calls the personas deterministic`);
@@ -58,7 +58,7 @@ test("AC-W1RHY-3: reply-time lines name their channel: chat right away, email 5 
 });
 
 test("AC-W1RHY-4: Week 1 names Dana as the only contact; stakeholders review tickets from Week 2", () => {
-  for (const p of ["next/client-delivery-data.js", "next/client-delivery.html"]) {
+  for (const p of ["next/client-delivery-data.js"]) {
     const s = read(p);
     assert.match(s, /In Week 1 the lead is your only contact/, p);
     assert.match(s, /stakeholders review tickets from Week 2/, p);
@@ -72,7 +72,10 @@ test("AC-W1RHY-5: the lead page's week strip says Monday plan, Tuesday tickets, 
   assert.equal((html.match(/Tickets to your lead by email/g) || []).length, 1, "Week 1 sends tickets to the lead");
   assert.ok((html.match(/Tickets to your stakeholders by email/g) || []).length >= 9, "Weeks 2-10 send tickets to stakeholders");
   const js = read("next/client-lead.js");
-  assert.match(js, /check = ask \+ 864e5/);
+  const box = {};
+  vm.runInNewContext(fs.readFileSync(path.join(root, "next/client-lead.js"), "utf8"), box);
+  const r = box.FDELeadWorkspace._test.rhythm(new Date(2026, 11, 7, 10, 0).getTime());
+  assert.equal(new Date(r.check).toDateString(), "Tue Dec 08 2026", "tickets are due Tuesday");
   assert.match(js, /\["check", "Tickets to " \+ who, r\.check\]/);
 });
 

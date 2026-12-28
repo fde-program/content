@@ -38,7 +38,7 @@ Less sharp, still today-specific, no network. (Reading pages sit behind the logi
 
 ## 2. The assistant
 
-Same modal grammar as the coding-prep thinking partner (`coding-coach.js`), and the same posture:
+Same modal grammar as the coding-prep thinking partner (in `next/practice.js`), and the same posture:
 
 - **Page context is server-side only.** The client sends a reading id (`w05d3`) and nothing else.
   The Worker looks it up in the generated catalog, fetches the published page off GitHub Pages,

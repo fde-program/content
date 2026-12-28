@@ -1,4 +1,3 @@
-/* Week 1 Day 3 figure (viz/figkit.js). Text from w01d3's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w01d3 = { parts: [
   { template: "ladder", tab: "Prompt anatomy", alt: "One engineered prompt, part by part",

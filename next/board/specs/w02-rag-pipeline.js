@@ -1,14 +1,5 @@
-/* W2: the RAG pipeline, one board for the whole week (Days 1 to 5), each day opening on its own run.
-   Lessons: weeks/w02/w02d1.html to w02d5.html. Wording and numbers come from those lessons and from the Week 2 lesson
-   videos' fact-checked scripts (fde-week2-videos/lessons/w02dN/script.json, checked 2026-12-02).
-   Blocks, columns and depths match the board the Week 2 videos play (boards/w02-rag.json), so the video and the page
-   show one system. One change: the re-ranker is drawn as a model call here, since a cross-encoder is a model.
-
-   Sourced numbers: overlap of 10 to 20% of chunk size; Titan Text Embeddings V2 at 1,024, 512 or 256 dimensions;
-   pgvector stores up to 16,000 dimensions per column and indexes up to 2,000 (halfvec to 4,000); RRF with k = 60;
-   a candidate pool on the order of a hundred, top three to ten kept; faithfulness = supported claims / total claims.
-   ILLUSTRATIVE: the example documents, questions and the 3,072-dimension model are made up for the runs.
-   No prices, quotas or latencies are stated. */
+/* Numbers come from the Week 2 lessons. Made up for the runs: the documents, the questions and the 3,072-dimension
+   model. The re-ranker is drawn as a model call, since a cross-encoder is a model. */
 
 const ask = (note, log) => [
   { run: "query", note, log },

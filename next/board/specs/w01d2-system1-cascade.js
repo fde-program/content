@@ -1,11 +1,5 @@
-/* W1 D2: Model Selection & API Patterns, "Walk the funnel" addition: System 1 vs System 2.
-   Lesson: weeks/w01/d2.html ("Walk the funnel, and never marry one model": pick per step, keep it swappable).
-   Research: research/w01-system1-system2.md (+ .factcheck.md), checked 2026-12-01/02 against Cloudflare's
-   Clairic blog post and changelog (2026-10-19), the Clairic model page and the Workers AI data-usage page.
-   Teaching example with a synthetic loss notice; no real client. Timings: the 0.46 s and 16.1 s figures are
-   Cloudflare's own small tests (0.46 s Clairic extract vs 16.1 s for GLM-5.3 doing the same extraction, 0.22 s decide, 16.4 s reply;
-   labelled as such on the board); every other ms value is illustrative, including the 16,100 ms on the System 2 step.
-   Confidence and p_null thresholds are illustrative: the lesson teaches that you set them from your own evals. */
+/* Made-up loss notice. 0.46 s and 16.1 s are Cloudflare's own small tests, labelled so on the board; every other ms
+   value and the thresholds are illustrative. */
 
 const intake = [
   { pass: "notice", note: "1 email", log: "A loss notice arrives as free text: what happened, when, how much, which policy", dur: 600 },

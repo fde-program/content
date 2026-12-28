@@ -1,12 +1,6 @@
-/* scrolly.js — scroll-driven diagram build + in-page section nav (TOC).
-   TOC groups steps by their diagram ("part"); on multi-diagram pages it's an
-   accordion: only the part you're currently in is expanded, so jumping parts
-   is obvious. Each <section class="step" data-diagram="i" data-step="n">
-   activates diagram i / step n and its TOC entry at viewport center. */
 (function () {
   const SCROLL_BEHAVIOR = typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  // short, scannable TOC label from a long section heading
   function shortLabel(t) {
     t = (t || "").trim();
     for (const sep of [" — ", " – ", ": ", " · "]) {
@@ -24,7 +18,6 @@
     const toc = document.querySelector(".toc");
     if (!steps.length) return;
 
-    // group consecutive steps by data-diagram into "parts"
     const groups = [];
     steps.forEach((s) => {
       const di = parseInt(s.dataset.diagram || "0", 10);
@@ -85,7 +78,6 @@
         const di = parseInt(e.target.dataset.diagram || "0", 10);
         if (!isNaN(n) && window.Diagram) window.Diagram.to(di, n);
         stepToLink.forEach((a, s) => a.classList.toggle("on", s === e.target));
-        // accordion: expand the part this step belongs to
         let gi = 0;
         for (let k = 0; k < groups.length; k++) { if (groups[k].items.includes(e.target)) { gi = k; break; } }
         openPart(gi);

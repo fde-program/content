@@ -202,3 +202,14 @@ test("AC-D3-6: a day the server pulls back to in progress stays finished when it
   const js = read("next/learner.js");
   assert.match(js, /if \(want !== "done" && F\.dayState\(d\) === "done" && F\.dayPct && \(F\.dayPct\(d\) \|\| 0\) >= \(\(window\.FDE_DAY_PART && window\.FDE_DAY_PART\.COUNTS\) \|\| 80\)\) return;/, "mirror() checks the day's percent before pulling a finished day back");
 });
+
+test("AC-BAR-1: on a phone the top bar's buttons never shrink, and a signed-in bar drops the logo's words to make room", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "next", "topnav.css"), "utf8");
+  const phone = css.slice(css.indexOf("@media (max-width: 479px) {\n  .is-signed-in"));
+  assert.match(phone, /\.topbar-in > \.icon-btn, \.topbar-in > \.search-btn \{ flex: none; \}/);
+  assert.match(phone, /\.is-signed-in \.topbar-in \.brand-text \{ display: none; \}/);
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "next")).filter((n) => n.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
+    if (html.includes('class="brand-text"')) assert.match(html, /<a class="brand"[^>]*aria-label="FDE program/, f + " names the logo link without its words");
+  }
+});

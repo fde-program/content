@@ -35,10 +35,12 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap">
-    <div class="page-head">
-      <h1>Persona communications</h1>
-      <p class="page-sub">Practice the conversation, not a model call. Chat with a deterministic technical-lead simulation, send local stakeholder messages, and review formative communication coaching. Juniper Vale and Morrowfield each use one shared fixture truth across every channel.</p>
-      <p class="pcs-mark"><span>Local synthetic simulation · no network authority · not graded</span><span>Browser identity: <strong id="pc-identity-name">checking…</strong></span></p>
+    <div class="page-head is-work">
+      <div>
+        <h1>Persona communications</h1>
+        <p class="page-sub">Practice the conversation, not a model call. Chat with a scripted technical lead, message stakeholders, and get coaching on how you wrote. Each client keeps the same facts in every channel.</p>
+        <p class="pcs-mark"><span>A local simulation with made-up clients. Nothing is sent and nothing is graded.</span> <span>Browser identity: <strong id="pc-identity-name">checking…</strong></span></p>
+      </div>
     </div>
 
     <div class="pcs" data-persona-app>
@@ -50,9 +52,9 @@
 
       <section class="pcs-exp" id="pc-experience" hidden aria-label="Persona communication simulation">
         <div class="pcs-bar">
-          <div class="pcs-proj" role="tablist" aria-label="Project scenario">
-            <button class="pcs-proj-tab" type="button" role="tab" data-project-tab="juniper-vale" aria-selected="true" tabindex="0"><b>Juniper Vale</b><span>P&amp;C insurance · legacy modernization</span></button>
-            <button class="pcs-proj-tab" type="button" role="tab" data-project-tab="morrowfield" aria-selected="false" tabindex="-1"><b>Morrowfield</b><span>Payments services · platform engagement</span></button>
+          <div class="switcher is-tall pcs-proj" role="tablist" aria-label="Project scenario">
+            <button type="button" role="tab" data-project-tab="juniper-vale" aria-selected="true" tabindex="0"><b>Juniper Vale</b><span>P&amp;C insurance, legacy modernization</span></button>
+            <button type="button" role="tab" data-project-tab="morrowfield" aria-selected="false" tabindex="-1"><b>Morrowfield</b><span>Payments services, platform engagement</span></button>
           </div>
           <div class="pcs-reset">
             <button class="btn btn-quiet pcs-reset-btn" id="pc-reset" type="button">Reset local simulation</button>
@@ -62,13 +64,13 @@
         </div>
 
         <div class="pcs-grid" id="pc-workspace">
-          <aside class="pcs-card pcs-context" aria-labelledby="pc-project-title">
+          <aside class="pcs-context" aria-labelledby="pc-project-title">
             <h2 id="pc-project-title">Juniper Vale Mutual · Loss Desk</h2>
             <p class="pcs-phase" id="pc-project-phase"></p>
             <p class="pcs-intro" id="pc-project-intro"></p>
             <h3>Shared scenario truth</h3>
             <ul class="pcs-facts" id="pc-facts"></ul>
-            <p class="pcs-boundary"><b>Simulation boundary.</b> Responses come only from these repository-authored synthetic facts. The technical lead has no tools, model, credential, production access, or authority to act.</p>
+            <p class="callout is-plain pcs-boundary"><b>Simulation boundary.</b> Responses come only from these repository-authored synthetic facts. The technical lead has no tools, model, credential, production access, or authority to act.</p>
           </aside>
 
           <div class="pcs-card pcs-desk">
@@ -78,10 +80,10 @@
               <button class="btn btn-outline" type="button" data-clock-advance="30">Advance 30 min</button>
               <span>Enabled only by <code>?simClock=accelerated</code>.</span>
             </div>
-            <div class="pcs-tabs" role="tablist" aria-label="Communication channel">
-              <button class="pcs-tab" type="button" role="tab" id="pc-tab-chat" aria-controls="pc-panel-chat" aria-selected="true" tabindex="0" data-channel-tab="chat">Technical-lead chat</button>
-              <button class="pcs-tab" type="button" role="tab" id="pc-tab-inbox" aria-controls="pc-panel-inbox" aria-selected="false" tabindex="-1" data-channel-tab="inbox">Stakeholder inbox</button>
-              <button class="pcs-tab" type="button" role="tab" id="pc-tab-coaching" aria-controls="pc-panel-coaching" aria-selected="false" tabindex="-1" data-channel-tab="coaching">Formative coaching</button>
+            <div class="tabrow pcs-tabs" role="tablist" aria-label="Communication channel">
+              <button type="button" role="tab" id="pc-tab-chat" aria-controls="pc-panel-chat" aria-selected="true" tabindex="0" data-channel-tab="chat">Technical-lead chat</button>
+              <button type="button" role="tab" id="pc-tab-inbox" aria-controls="pc-panel-inbox" aria-selected="false" tabindex="-1" data-channel-tab="inbox">Stakeholder inbox</button>
+              <button type="button" role="tab" id="pc-tab-coaching" aria-controls="pc-panel-coaching" aria-selected="false" tabindex="-1" data-channel-tab="coaching">Formative coaching</button>
             </div>
 
             <section class="pcs-panel pcs-chat" id="pc-panel-chat" role="tabpanel" aria-labelledby="pc-tab-chat" data-channel-panel="chat">
@@ -143,7 +145,7 @@
                 <span class="pcs-note" id="pc-coaching-status" role="status" aria-live="polite"></span>
               </div>
               <div class="pcs-coach" id="pc-coaching-results"></div>
-              <p class="pcs-boundary"><b>Hard boundary:</b> coaching does not determine, change, export, or feed grades, assessment results, progress completion, trainer manifests, or scored rubrics.</p>
+              <p class="callout is-plain pcs-boundary"><b>Hard boundary:</b> coaching does not determine, change, export, or feed grades, assessment results, progress completion, trainer manifests, or scored rubrics.</p>
             </section>
           </div>
         </div>

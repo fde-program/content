@@ -1,4 +1,3 @@
-/* Week 1 Day 2 figure (viz/figkit.js). Text from w01d2's diagram data and lesson; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w01d2 = { parts: [
   { template: "scorecard", tab: "Pick the model", alt: "Scorecard for one task",

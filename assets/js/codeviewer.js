@@ -1,14 +1,7 @@
-/* codeviewer.js — read-only VS Code-style code popups. Self-contained, no deps.
-   Renders any <div class="cv" data-file="ingest.py" data-lang="python"> whose
-   raw source lives in a child <pre class="cv-raw">…escaped code…</pre> into an
-   editor chrome (title bar + traffic-lights + filename label/tabs) with line numbers
-   and lightweight syntax highlighting. Meant to sit inside a .code-modal so the
-   reading length is unaffected until the learner opens it. */
 (function () {
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  // Language token specs. Order matters: earlier patterns win. Each match is
-  // wrapped in <span class="t-<type>">. Everything else is emitted verbatim.
+  // Order matters: earlier patterns win.
   const SPECS = {
     python: [
       ["com", /#[^\n]*/y],
@@ -67,8 +60,6 @@
   }
 
   function render(el) {
-    // One or more <pre class="cv-raw" data-file data-lang> children. Multiple ⇒
-    // editor tabs (click to switch); single ⇒ the original one-file view.
     const raws = Array.from(el.querySelectorAll(".cv-raw"));
     if (!raws.length) return;
     const files = raws.map((raw, i) => ({
@@ -94,7 +85,6 @@
         bodyEl.innerHTML = paint(f.code, f.lang);
       };
       tabEls.forEach(t => t.addEventListener("click", () => show(t)));
-      // Provider tabs (data-cloud on .cv-raw): open the selected path's tab.
       if (files.some(f => f.cloud)) {
         const follow = () => {
           const view = window.FDECloudPath ? window.FDECloudPath.current() : "both";

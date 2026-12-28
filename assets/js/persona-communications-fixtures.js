@@ -1,7 +1,4 @@
-/* Local synthetic Juniper Vale / Morrowfield communication fixtures.
-   This is the sole scenario-truth source for both chat and simulated email.
-   Facts are learner-visible adaptations of the current client-delivery packets
-   for the two active brownfield engagements; no other client case is active. */
+/* Made-up people and facts, and the only source for both the chat and the simulated email. */
 (function (root, factory) {
   var fixtures = factory();
   if (typeof module === "object" && module.exports) module.exports = fixtures;

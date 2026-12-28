@@ -1,15 +1,3 @@
-/* interactive.js — reusable inline learning widgets for reading pages.
-   Declared via markup; auto-initialized on DOMContentLoaded. Each replaces
-   passive prose with an active beat. All self-contained, no deps.
-
-   Components:
-   1. Predict-then-reveal:  <div class="ix-predict" data-q="..." data-a="..."></div>
-   2. Spot-the-problem:     <div class="ix-spot" data-snippet="..." data-q="..." data-a="..."></div>
-   3. Token counter:        <div class="ix-tokens" data-sample="..."></div>
-   4. Temperature slider:   <div class="ix-temp"></div>
-   5. Cost calculator:      <div class="ix-cost"></div>
-   6. Retry/backoff sim:    <div class="ix-retry"></div>
-*/
 (function () {
   const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -59,7 +47,7 @@
   }
 
   function tempSlider(elist) {
-    const logits = [3.2, 2.4, 1.9, 1.2, 0.6]; // fixed candidate "scores"
+    const logits = [3.2, 2.4, 1.9, 1.2, 0.6];
     const labels = ["approve", "review", "deny", "escalate", "defer"];
     elist.forEach((el, index) => {
       const rangeId = `ix-temperature-${index + 1}`;
@@ -133,10 +121,10 @@
       const btn = el.querySelector(".ix-btn"), log = el.querySelector(".ix-retry-log");
       btn.addEventListener("click", () => {
         const maxTries = 4;
-        const succeedAt = 1 + Math.floor(Math.random() * maxTries); // attempt 2-4, or 4 means all fail
+        const succeedAt = 1 + Math.floor(Math.random() * maxTries);
         let html = "", t = 0;
         for (let n = 0; n < maxTries; n++) {
-          const base = Math.min(30, 1 * Math.pow(2, n - 1)); // waits before attempts 2-4: ≤1, 2, 4s
+          const base = Math.min(30, 1 * Math.pow(2, n - 1));
           const wait = n === 0 ? 0 : +(Math.random() * base).toFixed(2);
           t += wait;
           const ok = n === succeedAt;
@@ -150,9 +138,7 @@
     });
   }
 
-  // LIVE "Try it" — actually calls Claude via the backend Worker, with hard
-  // limits enforced server-side (3 tries/user, low max_tokens). Degrades
-  // gracefully to an info note until window.FDE_RUN_URL is set.
+  // Calls Claude through the service, which caps the tries and the tokens.
   function runWidget(elist) {
     elist.forEach(el => {
       const id = el.dataset.id || "run";
@@ -162,19 +148,10 @@
       const yourTurn = el.dataset.yourturn || "";
       const yourTurnLabel = el.dataset.yourturnLabel || "✎ Your turn";
       const url = window.FDE_RUN_URL;
-      // tabs: the example prompts (ready to run) + a "Your turn" one the learner edits.
-      // data-labels (parallel to data-examples) and data-yourturn-label let each
-      // widget name its own tabs — e.g. "① Lazy practice" / "② Best practice".
-      // Preset example tabs are run-only (variant e0,e1,…) and their outputs are
-      // CACHED server-side; the editable "Your turn" tab (variant "edit") keeps the
-      // 3-try cap. Outputs persist, so a learner returning with usage spent still
-      // sees their last result.
+      // Variants e0, e1 and up are cached by the service; only "edit" uses one of the learner's 3 tries.
       const tabs = examples.map((x, i) => ({ label: labels[i] || ("Example " + (i + 1)), text: x, edit: false, variant: "e" + i }));
       if (yourTurn) {
-        // The authoring "✎ Your turn …" instruction was being buried INSIDE the
-        // textarea (where the learner edits over it and can't read it). Split it
-        // out: the text before the ✎ marker is the editable starter prompt; the
-        // ✎ part becomes a highlighted instruction block above the box.
+        // The ✎ instruction sits above the box, where editing can't overwrite it.
         const mark = yourTurn.indexOf("✎");
         const starter = mark >= 0 ? yourTurn.slice(0, mark).trim() : yourTurn;
         const note = mark >= 0 ? yourTurn.slice(mark).replace(/^✎\s*/, "").trim() : "";
@@ -198,7 +175,7 @@
       const note = el.querySelector(".run-note");
       let activePrompt = preset;
       const tabEls = Array.from(el.querySelectorAll(".run-tab"));
-      const cache = {};   // variant -> last output (server-backed, loaded below)
+      const cache = {};
       let cur = 0;
       function showOut(v) {
         if (cache[v] != null) { out.className = "run-out ok saved"; out.textContent = cache[v]; }
@@ -216,7 +193,7 @@
         editLabel.hidden = !t.edit;
         activePrompt = t.edit ? ta : preset;
         el.classList.toggle("is-locked", !t.edit);
-        if (note) {                            // visible "what to do" block (your-turn tab)
+        if (note) {
           if (t.note) { note.textContent = t.note; note.hidden = false; }
           else { note.hidden = true; note.textContent = ""; }
         }
@@ -227,7 +204,6 @@
       tabEls.forEach((t, i) => t.addEventListener("click", () => pick(i)));
       if (tabs.length) pick(0);
       if (!url) { go.disabled = true; out.className = "run-out info"; out.textContent = "Live demo not enabled yet — backend pending. (Everything else on the page works.)"; return; }
-      // Load saved outputs + remaining edit-tries so a returning learner sees results.
       (function () {
         const idt = window.FDE_getIdentity ? window.FDE_getIdentity() : null;
         const trainee = idt ? idt.code : "anon";
@@ -264,28 +240,19 @@
     });
   }
 
-  // LIVE agent loop — runs a REAL bounded ReAct loop server-side (POST /agent)
-  // and renders the full trajectory as a LangSmith-style trace tree: each Thought,
-  // the Action (tool + input), the Observation (tool_result), a live iteration +
-  // token HUD, and the terminating stop_reason. Presets are run-only and cached;
-  // the "Steer it" tab lets the learner edit the goal + flip tool_choice and re-run
-  // the real loop (3 tries). Degrades to an info note until FDE_RUN_URL is set.
   const TC_OPTS = [
     ["auto", "auto — model decides each turn"],
     ["any", "any — must call some tool"],
     ["tool:lookup_order", "tool — force lookup_order"],
     ["none", "none — no tools (answer from memory)"],
   ];
-  // Compact tool_choice options for the inline code editor (value shown as-is).
   const TC_CODE = [["auto", "auto"], ["any", "any"], ["tool:lookup_order", "tool:lookup_order"], ["none", "none"]];
-  // The safe, server-defined tool allowlist the learner may toggle (never extend).
+  // The service's tool allowlist: learners may switch these on or off, never add one.
   const AGENT_TOOLS_UI = [
     { name: "lookup_order", desc: "fetch an order" },
     { name: "lookup_customer", desc: "fetch a customer" },
     { name: "calculator", desc: "arithmetic" },
   ];
-  // Read-only view of the real loop mechanics — shown locked under the editable
-  // config so learners SEE what executes but can't touch it (the prod safety lesson).
   const LOCKED_CODE =
     'messages = [{"role": "user", "content": user_message}]\n' +
     'while True:\n' +
@@ -306,7 +273,7 @@
       const id = el.dataset.id || "agent";
       let presets = []; try { presets = JSON.parse(el.dataset.presets || "[]"); } catch (e) {}
       const steer = el.dataset.steer === "1" || el.dataset.steer === "true";
-      const steerSystem = el.dataset.steerSystem === "1"; // expose an editable system-prompt field on the steer tab
+      const steerSystem = el.dataset.steerSystem === "1";
       const toolsLine = el.dataset.tools || "lookup_order · lookup_customer · calculator";
       const sysDefault = el.dataset.system || "";
       const url = window.FDE_RUN_URL;
@@ -382,8 +349,7 @@
       }
       const dur = (a, b) => { const ms = new Date(b) - new Date(a); return ms >= 0 && ms < 1 ? "<1ms" : (ms >= 1000 ? (ms / 1000).toFixed(2) + "s" : ms + "ms"); };
       const pj = (x) => esc(JSON.stringify(x, null, 2));
-      // A Langfuse-style trace panel rendered inline from the SAME record we log to
-      // Langfuse (Langfuse's app can't be iframed — it sends frame-ancestors 'none').
+      // Drawn here because Langfuse can't be framed (it sends frame-ancestors 'none').
       function renderLf(d) {
         const spans = d.trace || [];
         if (!spans.length) { lfpanel.innerHTML = `<div class="lf-empty">No trace spans for this run.</div>`; return; }
@@ -479,7 +445,7 @@
         const tc = t.edit ? tcEl.value : t.tc;
         const sys = t.edit && sysEl ? sysEl.value.trim() : (t.system || "");
         const body = { trainee, id, goal, tool_choice: tc, system: sys, variant: t.variant };
-        if (t.edit) body.tools = toolboxEls.filter(b => b.checked).map(b => b.value);   // safe allowlist subset
+        if (t.edit) body.tools = toolboxEls.filter(b => b.checked).map(b => b.value);
         go.disabled = true; resultEl.hidden = false; setView("traj");
         iterEl.textContent = "running…"; tokEl.textContent = ""; stopEl.textContent = ""; stopEl.className = "ag-stop";
         trace.innerHTML = `<div class="ag-running">running the loop…</div>`; finalEl.innerHTML = ""; finalEl.classList.remove("show"); showTraceLink(null);
@@ -504,7 +470,6 @@
     });
   }
 
-  // consistent interaction key — the same vocabulary on every reading
   function legend(elist) {
     elist.forEach(el => {
       el.innerHTML =

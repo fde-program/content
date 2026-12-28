@@ -9,7 +9,7 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `data.js`: the 50-day program outline that search and Ask read.
 - `pages.js`: the pages search can open. A page is listed here in the same pull request that adds it.
 - `index.html`: the curriculum page. All ten weeks; open weeks link each day, locked weeks show what they cover.
-- `client-delivery.html`, `client-delivery.js`, `client-delivery.css`, `client-delivery-data.js`: the client page. The two brownfield projects as tabs, each week's packet (client message, handover, questions to dig into, stated problems, deliverable), and the client-work arc drawn with the step diagram. The data is the current page's `window.CLIENT`, copied unchanged; `tests/next-client-delivery.test.cjs` fails if the two drift, and the lesson builders read each week's client ask from it. `?w=` and `?p=` open a week, as on the current page.
+- `client-delivery.html`: retired. It forwards to `client-lead.html#requirements` and keeps `?w=`. `client-delivery-data.js` stays the source of each week's client text (`window.CLIENT`): `tools/build-client-lead.cjs`, the lesson builders, `client-lead.html` and `qc-export.js` read it. `client-delivery.js` and `client-delivery.css` are no longer loaded by any page.
 - `shell.html`: a specimen page that shows the tokens, type, controls, search and Ask.
 - `learner.js` / `learner.css`: sign-in, the signed-in badge, server progress mirrored into day states, and the end-of-day summary that completes a day (`/concept-check`). Reuses the current site's `auth.js`, `roster.js` and `progress.js`, so the trainer desk sees one record.
 - `open-weeks.js`: which weeks learners can open (`FDE_OPEN_WEEKS`), and `FDE_LEAD_PAGE`, which adds the Client lead link once `client-lead.html` is live.
@@ -22,6 +22,7 @@ This folder holds the redesigned FDE program site while it is built one pull req
 - `viz/`: the shared visual templates (step diagram, cloud switch, first-visit tour) and `viz/registry.json`, the list of every visual building block with its template-or-one-off decision. Read `viz/README.md` before adding a visual.
 - `lesson.css`, `lesson.js`, `board/`, `window3d.js`: the lesson layout, the window figure and the 3D flow. three.js is vendored under `assets/vendor/three/0.170.0/`, so the page loads nothing from outside the site.
 - `demos.css`, `demos.js`: the lessons' practice pieces (predict, spot the problem, temperature, cost, retry, provider choice), drawn in the new design. The live model call stays on the current lesson until sign-in reaches the new site.
+- `code-colors.js`: colors the lessons' code like VS Code, with bracket pairs and line numbers, when the page opens. The built pages keep plain code, so a rebuild can't lose the colors. The trainer desk's file viewer uses the same scanner.
 - `context/w01d1.md`: what Ask knows about the day.
 - `dayvideo.js`, `tools/video.part.html`, `tools/transcripts/`, `media/`: the day's video player, transcript and poster. Videos are hosted outside git; a day's player is only built in when `tools/media.json` names its file, and until then the page shows a placeholder.
 
@@ -41,7 +42,7 @@ This folder holds the redesigned FDE program site while it is built one pull req
 
 ## Viewing it
 
-Serve the repository root with any static server and open `/next/index.html` for the curriculum, `/next/client-delivery.html` for the client page, or `/next/w01d1.html` for a lesson. A day picked in search opens its new page when it exists, else its week on the curriculum page.
+Serve the repository root with any static server and open `/next/index.html` for the curriculum, `/next/client-lead.html` for the client section, or `/next/w01d1.html` for a lesson. A day picked in search opens its new page when it exists, else its week on the curriculum page.
 
 ## Checks
 

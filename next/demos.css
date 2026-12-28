@@ -1,6 +1,6 @@
 /* demos.css: the in-reading demos (demos.js). Shell tokens only, so both themes follow. */
 .demo { margin: 20px 0; padding: 16px 18px; border: 1px solid var(--hairline); border-radius: var(--r-card); background: var(--surface-1); }
-.demo-k { margin: 0 0 12px; font-size: var(--t-label); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-ink); }
+.demo-k { margin: 0 0 12px; font-size: var(--t-label); font-weight: 600; color: var(--accent-ink); }
 .demo-k span { margin-left: 8px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
 .demo-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .demo-row label { font-weight: 600; }
@@ -12,12 +12,12 @@
 .demo .demo-bars li::before { content: none; }
 .demo-bars li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 3rem; align-items: center; gap: 10px; font-size: var(--t-small); }
 .demo-l { font-family: var(--font-mono); }
-.demo-bar { height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.demo-bar { height: 10px; border-radius: var(--r-ctl); background: var(--surface-2); overflow: hidden; }
 .demo-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent-fill); transition: width var(--dur-2, 200ms) var(--ease-out, ease-out); }
 .demo-p { text-align: right; color: var(--text-muted); }
 .demo-snip { margin: 0 0 12px; padding: 12px 14px; overflow-x: auto; border-radius: var(--r-ctl); background: var(--surface-2); font: 0.875rem/1.5 var(--font-mono); white-space: pre; }
 .demo-q { margin: 0 0 12px; font-weight: 600; }
-.demo-a { margin-top: 12px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--accent-wash); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; }
+.demo-a { margin-top: 12px; padding: 12px 14px; background: var(--accent-wash); border-radius: var(--r-panel); }
 @media (prefers-reduced-motion: reduce) { .demo-bar i { transition: none; } }
 .demo-lbl, .demo-field-l { display: grid; gap: 4px; font-size: var(--t-small); font-weight: 600; }
 .demo-field { width: 100%; margin: 4px 0 12px; }

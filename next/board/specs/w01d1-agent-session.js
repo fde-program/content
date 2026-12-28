@@ -1,15 +1,4 @@
-/* W1 D1: How an LLM Actually Spends Its Attention (LLM fundamentals + Claude Code launch sequence).
-   Board: one bounded Claude Code session, read as a context-window manager wearing a terminal.
-   Lesson files used: /home/user/content/weeks/w01/d1.html (launch sequence, slices 1 to 5, token budget,
-     hallucination, "Claude Code is a window manager", the window.DIAGRAM scroll diagram, the ix-predict and ix-spot
-     interactions, the static Core 30 fallback).
-   Research used: /home/user/content/docs/research/w01/w01-v3-source-coverage.md (rows 2 to 6: install and auth,
-     CLAUDE.md, plan mode and spec-before-code, context windows, hallucination) and
-     /home/user/content/docs/research/w01/w01-currency-2026-10-27.md (context window facts).
-   Claude Code behaviour (compaction, what is re-read after it, plan mode, /context, rewind) is from official Anthropic
-     docs read 2026-12-02: code.claude.com/docs/en/how-claude-code-works, /context-window, /best-practices, /memory.
-   Checked 2026-12-02. All ms values are illustrative, not measured. No window sizes, prices or model ids on the board:
-     amounts stay in words. File and function names (services/utils.py) come from the lesson's own example. */
+/* All ms values are illustrative, not measured. No window sizes, prices or model ids: amounts stay in words. */
 
 const launch = [
   { pass: "launch", note: "signed in", ms: 0,

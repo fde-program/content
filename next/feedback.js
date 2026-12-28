@@ -1,9 +1,6 @@
-/* feedback.js: the Feedback button in the top bar, a shared template. shell.js loads it on every next/ page.
-   A learner picks Bug, Annoying or Enhancement and writes a few lines. The page fills in where they are: the page,
-   the section in view, the week and day, phone or desktop, light or dark. The service (fde-backend: POST /feedback)
-   files it on the program's public issue board without their name, and answers with the issue number.
-   Signed out, the sheet says to sign in. The service address comes only from window.FDE_RUN_URL (roster.js, loaded
-   here when a page doesn't load it). Everything the service returns is set with textContent, never as HTML. */
+/* POST /feedback files the text on the program's public issue board without the learner's name and answers with the
+   issue number. The service address comes only from window.FDE_RUN_URL. Everything the service returns is set with
+   textContent, never as HTML. */
 (function () {
   "use strict";
   if (window.FDE_FEEDBACK_READY) return;
@@ -20,7 +17,6 @@
   function run() { return String(window.FDE_RUN_URL || "").replace(/\/$/, ""); }
   function clean(s, max) { return String(s || "").replace(/\s+/g, " ").trim().slice(0, max || 120); }
 
-  /* ---------- where the learner is ---------- */
   function pageTitle() {
     var h = document.querySelector("main h1, h1");
     var t = clean(h && h.textContent, 80);
@@ -32,7 +28,7 @@
     var h = n.querySelector("h2, h3");
     return h ? clean(h.textContent, 80) : "";
   }
-  // The nearest section or heading with an id that starts above the middle of the screen.
+  // the nearest section or heading with an id that starts above the middle of the screen
   function currentSection() {
     var main = document.querySelector("main") || document.body;
     var list = main.querySelectorAll("section[id], article[id], h2[id], h3[id]");
@@ -70,7 +66,6 @@
     };
   }
 
-  /* ---------- service ---------- */
   function loadRoster() {
     return new Promise(function (resolve) {
       if (run()) return resolve();
@@ -100,7 +95,6 @@
     }).catch(function () { return { status: 0, data: {} }; });
   }
 
-  /* ---------- building ---------- */
   var btn, sheet, form, kindBox, area, countEl, chips, status, sendBtn, done, doneText, doneLink, signedOut, kind = "", busy = false;
 
   function build() {
@@ -225,8 +219,8 @@
     } else {
       sheet.hidden = true;
       btn.setAttribute("aria-expanded", "false");
-      // On phones the bar button is hidden and the menu's Send feedback opened this, so focus goes back to the menu button.
-      // Signed in, the button lives in the avatar menu instead (draft 3, learner.js), so focus goes back to the avatar.
+      // The button may be hidden (the phone menu or the avatar menu opened this), so focus goes back to whichever
+      // one shows.
       var vis = function (n) { return n && n.offsetParent !== null ? n : null; };
       var back = vis(btn) || vis(document.querySelector("header.topbar .menu-btn")) || vis(document.querySelector("header.topbar .av-btn"));
       if (back) back.focus();
@@ -257,7 +251,7 @@
     });
   }
 
-  // What the learner reads for each answer from the service. Only these words, never the service's own text.
+  // Only these words reach the learner, never the service's own text.
   function outcome(r) {
     var d = (r && r.data) || {}, st = r ? r.status : 0;
     if (st === 200 && d.ok) {

@@ -1,29 +1,7 @@
-/* viz-opt-core.js: the Week 3 visualizer's player, shared by its two views.
-   Same controls and clock as w3-viz.js v7 (v15): play, pause, step back and forward, a scrubber with one tick per
-   stage, replay, arrow keys on the scrubber, pause off screen and in a background tab, and reduced motion as a step
-   mode (Play cuts from stage to stage; a chapter opens on its last stage). It also plays the "Change one thing" runs.
-
-   New in v17: one player, two views of the same run on the same clock. Live trace (viz-opt-a.js, the map and its run
-   log) is the default; Sequence lanes (viz-opt-b.js) is the other. A two-way radio group above the view switches
-   between them. Switching only changes what is drawn: the time, the stage and play or pause stay as they are.
-   The choice is kept in this browser only (localStorage, key fde_viz_view, "trace" or "lanes"); nothing is sent
-   anywhere and nothing is tied to a learner. A missing or unknown value, or no storage, means Live trace.
-   It is read again each time a chapter loads, so a choice made on one day page applies on the next chapter and the
-   next day.
-
-   v18: each view takes only its own height. The view that is off is display: none (viz-opt-core.css .vo-v[hidden]),
-   never kept in the layout, and nothing reserves the taller view's height. On a switch the frame eases from the old
-   view's height to the new one's over 300 ms (--dur-swap), so what is below moves once and smoothly by the views'
-   natural difference; with reduced motion it cuts. (The v17 gap under Live trace was its own run log, not this frame:
-   see viz-opt-a.css.)
-
-   Timing comes from viz-motion.js (planScene, planTrace, sceneAt, captionStage); the detail from viz-opt-detail.js
-   (forPlan, forTrace, detailAt), so a line of detail never shows before its stage's caption time, in either view.
-
-   VizOpt.create(host, map, { day, views, pace, trace }) returns { set(part, step), play, pause, setView, view, ... }.
-   views: [{ key, label, renderer }], the first is the default. A renderer is { mount(body, ctx), load(plan, entries,
-   ctx), draw(view, t, shown, ctx), reset() }; view is VizMotion.sceneAt's output, shown is detailAt's.
-   Pure helpers (VizOpt.plan, VizOpt.PACES, VizOpt.readView, VizOpt.KEY) also load in Node for the tests. */
+/* The chosen view is kept in this browser only (localStorage fde_viz_view); nothing is sent. The hidden view is
+   display: none, so neither reserves room for the other.
+   VizOpt.create(host, map, { day, views, pace, trace }), views: [{ key, label, renderer }], the first the default
+   renderer: { mount(body, ctx), load(plan, entries, ctx), draw(view, t, shown, ctx), reset() } */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -33,16 +11,14 @@
   var VM = root.VizMotion || (typeof require === "function" ? require("./viz-motion.js") : null);
   var DT = root.W3VIZ_DETAIL || (typeof require === "function" ? require("./viz-opt-detail.js") : null);
 
-  // One pace for both views (viz-motion.js PACE overrides): a hop carries a line of detail, so it holds longer than
-  // v15's 1.45 s. Both views draw from the same plan, so a stage starts at the same second in either one.
+  // A hop carries a line of detail, so it holds longer than the default pace.
   var PACES = { v15: {}, view: { hop: 2.0, last: 2.8, read: 1.6 } };
   var KEY = "fde_viz_view", VIEWS = ["trace", "lanes"];
   function plan(map, si, o) {
     o = o || {};
     return VM.planScene(map, si, { pace: o.pace, prevShown: o.prevShown, frameFrom: o.frameFrom });
   }
-  // The stored view. A value that is not one of the two means Live trace. With no value (storage blocked or full),
-  // the choice made on this page (mem) holds until the page closes; with none either, Live trace.
+  // With storage blocked, the choice made on this page (mem) holds until it closes.
   function readView(store, mem) {
     var v = null;
     try { v = store ? store.getItem(KEY) : null; } catch (e) { v = null; }
@@ -55,7 +31,7 @@
 
   var reduceMQ = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  // the page's own text (with entities and `code`) as safe HTML: decode, escape, then mark code
+  // decode, escape, then mark code, so the page's text is safe as HTML
   var tx = function (s) { return esc(DT.decode(s)).replace(/`([^`]+)`/g, "<code>$1</code>"); };
   var store = (function () { try { return root.localStorage || null; } catch (e) { return null; } })(), mem = null;
   var ICON = {
@@ -108,7 +84,6 @@
       last = v;
       var shown = DT.detailAt(entries, rd ? (v.stage >= 0 ? P.stages[v.stage].capAt : -1) : t, { reduce: rd });
       R[cur].draw(v, t, shown, ctx);
-      // captions: the stage's line, from the stage's caption time (never before its motion); a run's row line under it
       if (v.stage !== lastStage) {
         lastStage = v.stage; nowEl.textContent = v.cap;
         if (P.mode === "trace") capEl.innerHTML = v.capHtml;
@@ -140,7 +115,6 @@
       if (!playing || !P) return;
       var dt = lastTs ? Math.min(0.1, (ts - lastTs) / 1000) : 0;
       lastTs = ts;
-      // with reduced motion the clock runs the same; sceneAt shows each stage settled, so Play cuts from stage to stage
       t = Math.min(P.duration, t + dt);
       draw();
       if (t >= P.duration) { setPlaying(false); return; }
@@ -164,7 +138,6 @@
       seek(settle(Math.max(0, Math.min(n - 1, to))));
     }
 
-    /* ---------- the view: what is drawn changes, the run does not ---------- */
     function setView(k, o) {
       o = o || {};
       if (keys.indexOf(k) < 0) k = keys[0];
@@ -179,7 +152,6 @@
       draw();
       ease(h0, body.offsetHeight || 0);
     }
-    // the frame's height eases from the old view's to the new one's (Web Animations, nothing kept afterwards)
     function ease(h0, h1) {
       if (swap) { var old = swap; swap = null; old.cancel(); body.style.overflow = ""; }
       if (!h0 || !h1 || Math.abs(h1 - h0) < 2 || reduce() || typeof body.animate !== "function") return;
@@ -188,7 +160,7 @@
       var done = function () { if (swap !== a) return; body.style.overflow = ""; swap = null; };
       swap = a; a.onfinish = done; a.oncancel = done;
     }
-    // a choice made here also switches any other visualizer on the same page (a page may hold more than one)
+    // also switches any other visualizer on the page
     Array.prototype.forEach.call(host.querySelectorAll(".vo-view input"), function (inp) {
       inp.addEventListener("change", function () {
         if (!inp.checked) return;
@@ -199,9 +171,7 @@
     function onOther(e) { if (e.detail && e.detail.from !== id) setView(e.detail.view); }
     document.addEventListener("vo:view", onOther);
 
-    /* ---------- loading a chapter or a run ---------- */
     function onScreen() { return last ? Object.keys(last.nodes).filter(function (nid) { return last.nodes[nid].vis > 0.5; }) : []; }
-    // autoplay from the start, or (reduced motion, or the reader paused) show stage `show`, the last by default
     function load(p, es, autoplay, show) {
       P = p; entries = es; lastStage = null; emitted = -1; autoPaused = false;
       ticks.innerHTML = P.stages.map(function (s) { return '<i style="left:' + (s.capAt / P.duration * 100).toFixed(3) + '%"></i>'; }).join("");
@@ -219,7 +189,6 @@
       var p = plan(V, s, { pace: pace, prevShown: onScreen(), frameFrom: last && last.frame });
       load(p, DT.forPlan(day, p), true);
     }
-    // a "Change one thing" run on the map: rows by first word -> parts (V.map), outcome from the row's ok
     function mapRow(k) { var w = String(k).split(/\s+/)[0], m = V.map || {}; return m[w] || m[k] || null; }
     function runTrace(d) {
       var sec = d.el && d.el.closest ? d.el.closest("section[data-fig]") : null;
@@ -232,12 +201,11 @@
       });
       userPaused = false;
       if (d.at == null) load(p, DT.forTrace(p, rows), true, 0);   // reduced motion opens a run on its first row
-      else load(p, DT.forTrace(p, rows), false, d.at);           // a row click: straight to that row, paused
+      else load(p, DT.forTrace(p, rows), false, d.at);
     }
     function onTrace(e) { runTrace(e.detail); }
     if (opts.trace) document.addEventListener("w3:trace", onTrace);
 
-    /* ---------- controls ---------- */
     playBtn.addEventListener("click", function () { if (playing) { userPaused = true; setPlaying(false); } else play(); });
     q('[data-act="back"]').addEventListener("click", function () { stepBy(-1); });
     q('[data-act="fwd"]').addEventListener("click", function () { stepBy(1); });
@@ -252,7 +220,6 @@
       else return;
       e.preventDefault();
     });
-    // pause off screen and in a background tab; pick up where it left off when it is back
     function sync() {
       if (!canRun() && playing) { autoPaused = true; setPlaying(false); }
       else if (canRun() && autoPaused && !userPaused) { autoPaused = false; setPlaying(true); }

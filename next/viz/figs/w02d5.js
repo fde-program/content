@@ -1,4 +1,3 @@
-/* Week 2 Day 5 figure (viz/figkit.js). Text from w02d5's diagram data; no new content. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w02d5 = { parts: [
   { template: "ladder", tab: "End-to-end RAG", alt: "End-to-end RAG, measured by the harness",

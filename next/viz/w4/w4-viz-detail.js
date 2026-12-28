@@ -1,12 +1,5 @@
-/* w4-viz-detail.js: what moves at each step of a Week 4 chapter, for the visualizer's two views (Live trace and
-   Sequence lanes, next/viz/w3/). It adds Week 4's days to Week 3's detail (viz-opt-detail.js, window.W3VIZ_DETAIL),
-   under the keys w4d1 to w4d5, which the Week 4 day maps name (next/viz/w4/w04dN-viz.js, window.W3VIZ_DAY), and adds
-   the Bramblewick ids to the shared GLOSS. Load it after viz-opt-detail.js and before viz-opt-core.js.
-
-   Same shape as viz-opt-detail.js: per day, lanes (the map's node ids, in lane order) and one chapter per scene of the
-   day map, each with beats (one per stop of the scene's path) and focus lines (one per highlighted part).
-   Every line is taken from that day's reading (weeks/w04/w04dN.html), shortened; nothing is new. Bramblewick Press
-   and everyone in it are made up. tests/w04-visualizer.test.cjs checks the beats line up with the maps. */
+/* Adds Week 4's days (w4d1 to w4d5) to window.W3VIZ_DETAIL in the shape viz-opt-detail.js uses. Load it after that
+   file and before viz-opt-core.js. Bramblewick Press and everyone in it are made up. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -14,7 +7,6 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // From each day's submission table (Start here).
   var GLOSS = {
     "BW-S-3107": "the band memoir: a retired rock bassist's memoir, with song lyrics in chapter 5",
     "BW-S-3120": "the family cookbook, which Odette is holding while the author revises the recipes",
@@ -32,7 +24,7 @@
             { k: "File check", note: "Are the required files attached? Plain code, no model call." },
             { k: "Route", note: "Code decides the order; a model reads the pitch to pick the readers." },
             { k: "Specialist reads", note: "Rights, fact-check or legal, whichever the manuscript touches." },
-            { k: "Editors", note: "Only an acquiring editor makes an offer on a book.", tone: "ok" }
+            { k: "Acquiring editor", note: "Only an acquiring editor makes an offer on a book.", tone: "ok" }
           ]
         },
         { // Same tech, different client: what changes
@@ -115,7 +107,7 @@
           focus: [{ id: "fan", t: "Fan out only work that doesn't depend on each other." }],
           beats: [
             { k: "Submission", note: "It needs three specialist reads." },
-            { k: "Budget check", note: "Runs before the fan-out starts more reads." },
+            { k: "Budget and cap", note: "Runs before the fan-out starts more reads." },
             { k: "fan_out", code: "[Send(\"review\", {...}) for d in state[\"readers\"]]", note: "One copy of the read per specialist." },
             { k: "One read", code: "{\"sub_id\": ..., \"reader\": d}", note: "The id and its reader, never the whole manuscript." },
             { k: "merge", note: "Runs once after all three; the reducer already gathered every finding.", tone: "ok" }

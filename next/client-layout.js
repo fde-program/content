@@ -1,24 +1,15 @@
-/* client-layout.js: the client workspace layout a learner sets for themselves (Charles, Dec 18: "maybe we also allow
-   the chat sections to be draggable & collapsible"; the clickable draft was approved the same day).
-
-   - Columns (1100px and wider): drag the edge of the conversations or notes column, or focus it and use the arrow
-     keys (Shift for bigger steps, Home and End for the limits, Enter hides it); double-click puts the usual width back.
-     The arrow in a column's header hides it and leaves a 48px strip with one button that brings it back.
-   - Notes cards (every width): a card's title folds it; its grip moves it, by dragging or with the up and down keys.
-
-   It all lives in this browser only (localStorage "fde-lead:layout-v1"). Nothing goes to the server, and no learner
-   data in D1 or KV is read or changed. client-lead.js draws the markup (data-card, data-fold, data-grip, the hide and
-   show buttons) and calls mount() once; this file handles the events and remembers the choices. */
+/* Kept in this browser only; nothing is sent to the service. client-lead.js draws the markup and calls mount()
+   once. */
 (function (root) {
   "use strict";
   var KEY = "fde-lead:layout-v1";
   var LIM = { rail: [220, 380, 288], side: [260, 460, 300] };    // [least, most, usual] in px
   var MAIN_MIN = 420, STRIP = 48, WIDE = "(min-width: 1100px)", CLOSE_PAST = 90;
-  var DEF_FOLD = { people: true };                                // People starts folded, as before
+  var DEF_FOLD = { people: true };
   var NAME = { rail: "conversations", side: "notes" };
 
   function blank() { return { rail: LIM.rail[2], side: LIM.side[2], railClosed: false, sideClosed: false, order: [], fold: {} }; }
-  /* Whatever is stored is checked before use: a hand-edited or older value falls back to the usual layout. */
+  /* A hand-edited or older value falls back to the usual layout. */
   function sane(x) {
     var b = blank();
     if (!x || typeof x !== "object") return b;
@@ -36,8 +27,7 @@
   function say(t) { if (typeof opts.say === "function") opts.say(t); }
   function wideNow() { return !!(root.matchMedia && root.matchMedia(WIDE).matches); }
   function folded(id) { return Object.prototype.hasOwnProperty.call(L.fold, id) ? L.fold[id] : !!DEF_FOLD[id]; }
-  /* items: [{ id, node }] in the page's usual order. Saved ids come first in their saved order; any other card keeps
-     its usual place after them. */
+  /* Saved cards come first in their saved order; any other keeps its usual place after them. */
   function arrange(items) {
     var rank = function (id) { var i = L.order.indexOf(id); return i < 0 ? L.order.length + 1 : i; };
     return items.filter(function (x) { return x && x.node; }).map(function (x, i) { return { x: x, i: i, r: rank(x.id) }; })
@@ -47,7 +37,6 @@
   /* client-lead.js asks before redrawing the notes; a redraw held during a drag runs once the card is dropped. */
   function hold() { if (dragging) { pending = true; return true; } return false; }
 
-  /* ------------------------------------------------------------------ columns */
   function railEl() { return ws.querySelector(".sim-rail"); }
   function sideEl() { return ws.querySelector(".sim-side"); }
   function widthOf(k) { return L[k + "Closed"] ? STRIP : L[k]; }
@@ -97,7 +86,7 @@
     function end(e) {
       if (!sp.hasAttribute("data-drag")) return;
       sp.removeAttribute("data-drag"); D.documentElement.removeAttribute("data-ws-drag");
-      if (w0 + sign * (e.clientX - x0) < LIM[k][0] - CLOSE_PAST) { L[k] = w0; setClosed(k, true); return; }   // dragged well past the least width
+      if (w0 + sign * (e.clientX - x0) < LIM[k][0] - CLOSE_PAST) { L[k] = w0; setClosed(k, true); return; }
       save(); say("The " + NAME[k] + " column is " + L[k] + " pixels wide.");
     }
     sp.addEventListener("pointerup", end); sp.addEventListener("pointercancel", end);
@@ -113,7 +102,6 @@
     return sp;
   }
 
-  /* ------------------------------------------------------------------ notes cards */
   function cardsOf(side) { return Array.prototype.filter.call(side.children, function (n) { return n.hasAttribute("data-card"); }); }
   function nameOf(card) { return card.getAttribute("data-name") || "This card"; }
   function commit(side) { L.order = cardsOf(side).map(function (n) { return n.getAttribute("data-card"); }); save(); }
@@ -133,8 +121,6 @@
     grip.focus({ preventScroll: true }); commit(side);
     say(nameOf(card) + " moved to place " + (j + 1) + " of " + list.length + ".");
   }
-  /* A pointer drag: the card lifts and follows the pointer; a dashed gap shows where it will land. Only transform
-     moves while dragging. */
   function dragMove(grip, e) {
     var card = grip.closest("[data-card]"), side = card && card.parentNode;
     if (!card || !side || e.button !== 0) return;
@@ -166,7 +152,6 @@
     grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", up); grip.addEventListener("pointercancel", up);
   }
 
-  /* ------------------------------------------------------------------ mount */
   function mount(wsEl, o) {
     if (!wsEl || ws === wsEl) return;
     ws = wsEl; D = ws.ownerDocument; opts = o || {};
@@ -191,7 +176,7 @@
       if (g && (e.key === "ArrowUp" || e.key === "ArrowDown")) keyMove(g, e);
     });
     ws.addEventListener("pointerdown", function (e) { var g = e.target.closest && e.target.closest("[data-grip]"); if (g) dragMove(g, e); });
-    // People is a native disclosure: remember its state when it opens or shuts (toggle does not bubble, so capture)
+    // toggle does not bubble, so capture it
     ws.addEventListener("toggle", function (e) {
       var d = e.target; if (!d || !d.hasAttribute || !d.hasAttribute("data-card")) return;
       var id = d.getAttribute("data-card"), f = !d.open;

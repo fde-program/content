@@ -1,15 +1,5 @@
-/* W3: the single agent, one board for the whole week (Days 1 to 5), each day opening on its own run.
-   Lessons: weeks/w03/w03d1.html to w03d5.html. Every fact, name and number comes from those lessons: the loop as a while
-   on stop_reason (Day 1), MCP tools/list, tools/call, isError and human consent (Day 2), the framework choice and the
-   create_agent spine (Day 3), working memory against the long-term store (Day 4), and the middleware stack,
-   response_format and traces (Day 5).
-
-   Sourced from the lessons: the multi-hop question about order A1002 and the tools lookup_order, lookup_customer and
-   issue_refund (the Day 1 agent and the Day 5 approval_gate.py fixture); "No order named A1099" (Day 2's
-   mcp_result_bridge.py); the $100 auto-refund limit and the $175 refund (approval_gate.py); the tenant-demo / user-0042
-   memory and its "short-lived service tokens" decision (Day 4's memory_scope.py).
-   ILLUSTRATIVE: the order of the runs' steps and the wording of the user's messages. Everything is synthetic: no run
-   here calls a provider, a real tool or a deployed service. No prices, quotas or latencies are stated. */
+/* Facts and numbers come from the Week 3 lessons; the order of steps and the users' wording are made up. Nothing
+   here calls a provider, a real tool or a deployed service. */
 
 const ask = (note, log) => [
   { run: "request", note, log },

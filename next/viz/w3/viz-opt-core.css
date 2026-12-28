@@ -13,9 +13,9 @@
 .vo-seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 2px; border-radius: var(--r-ctl); background: var(--surface-2); }
 .vo-opt { position: relative; display: grid; cursor: pointer; touch-action: manipulation; }
 .vo-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.vo-opt span { display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: var(--t-label); font-weight: 600;
+.vo-opt span { display: grid; place-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-ctl); font-size: var(--t-label); font-weight: 600;
   line-height: 1.2; text-align: center; color: var(--text-muted); white-space: nowrap; transition: transform var(--dur-press) var(--ease-out); }
-.vo-opt input:checked + span { background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-thumb); }
+.vo-opt input:checked + span { background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-thumb); }
 .vo-opt input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
 .vo-opt:active span { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .vo-opt input:not(:checked):hover + span { color: var(--text); } }

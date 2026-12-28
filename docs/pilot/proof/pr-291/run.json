@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:57761/next/trainer.html?batch=2567",
+  "rev": "645ee2a",
+  "path": "next/trainer.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/trainer.html\"",
+      "url": "http://127.0.0.1:57761/next/trainer.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\" exact=true",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Trainers only\"",
+      "seen": "Trainers only",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-291"
+}

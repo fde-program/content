@@ -10,7 +10,8 @@
      POST /trainer/learner/final-pr/questions?id=&week=[&fresh=1]   409 { error, runsAt } while Sonnet waits
    The Friday rhythm (Charles, Dec 10): PR due at noon and Codex reviews it then, fixes by about 2 PM, Sonnet
    scores once after 2 PM (and waits for the fix commit when Codex found a major problem), one more round
-   after the trainer requests changes, demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
+   after the trainer requests changes, or on the trainer's press when the work moved to another pull request
+   (&skip=1&pr=, Dec 24), demo Monday at 10:30 AM. Late PRs and late fixes are flagged.
      GET  /trainer/learner/final-pr/file?id=&week=&path=&view=changes|whole -> { text, url, ... }
    Fork code and model text are shown with textContent or escaped, never as HTML.
    Never shows Ask or lead chat text. */
@@ -58,7 +59,7 @@
     if (f && f.number) bits.push("#" + f.number);
     if (f && f.otherMain) bits.push(plural(f.otherMain, "other PR", "other PRs") + " into main not counted");
     bits.push(plural(dev, "PR", "PRs") + " into dev");
-    return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + " · " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
+    return '<button type="button" class="linkish fp-cell" data-open="' + esc(l.id) + '" data-tab="work"><span class="wst" data-s="' + esc(st.s) + '">W' + use.wk + ": " + esc(st.w) + '</span></button><span class="was">' + esc(bits.join(", ")) + "</span>";
   }
 
   /* One learner's final PR for one week as the roster loaded it: { s, w, number } or null if not loaded. */
@@ -106,7 +107,13 @@
   function seenOf(d) { try { return JSON.parse(root.localStorage.getItem(seenKey(d)) || "[]") || []; } catch (e) { return []; } }
   function seenSet(d, list) { try { root.localStorage.setItem(seenKey(d), JSON.stringify(list)); } catch (e) { /* private mode: marks last this view only */ } }
   var GH_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.82 1.23.82.72 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>';
-  function ghIcon(url, path) { return GH.test(String(url || "")) ? '<a class="gh" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(baseName(path)) + ' on GitHub" title="Open on GitHub">' + GH_ICON + "</a>" : '<span class="gh" aria-hidden="true"></span>'; }
+  /* The file's own place on the pull request's Files changed tab (backend prUrl; Charles, Dec 23), else at the commit. */
+  var GH_FILE = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+\/files#diff-[0-9a-f]{64}(?:R\d+)?$/;
+  function ghIcon(url, path, prUrl) {
+    var inPr = GH_FILE.test(String(prUrl || "")), href = inPr ? prUrl : url;
+    if (!inPr && !GH.test(String(url || ""))) return '<span class="gh" aria-hidden="true"></span>';
+    return '<a class="gh" href="' + esc(href) + '" target="_blank" rel="noopener" aria-label="Open ' + esc(baseName(path)) + (inPr ? " in the pull request" : "") + ' on GitHub" title="' + (inPr ? "Open in the pull request" : "Open on GitHub") + '">' + GH_ICON + "</a>";
+  }
   function addsHTML(f) { var r = Number(f.deletions) || 0; return '<span class="a">+' + (Number(f.additions) || 0) + "</span>" + (r ? '<span class="r">−' + r + "</span>" : ""); }
   /* One file to read: name (opens it in place), Reviewed once marked, its tickets, the line counts, GitHub. */
   /* Sonnet's suggested review comments (Charles, Dec 18: "3 and 5 comments, only addressing major issues",
@@ -136,7 +143,7 @@
       '<button type="button" class="fr-name vw" aria-expanded="false" aria-controls="' + id + '" data-path="' + esc(f.path) + '"' + (f.status === "removed" ? ' data-removed="1"' : "") + ' title="' + esc(f.path) + '">' + esc(f.path) + "</button>" +
       '<span class="fr-done"' + (seen.indexOf(f.path) > -1 ? "" : " hidden") + ">Reviewed</span>" +
       '<span class="fr-tk">' + (nums.length ? "Ticket " + nums.join(", ") : "") + "</span>" +
-      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path) + "</div>" + (f.why && f.why[0] || sg ? '<p class="fr-why">' + (f.why && f.why[0] ? esc(f.why[0]) + (sg ? ", " : "") : "") + sg + "</p>" : "") +
+      '<span class="fr-d num">' + addsHTML(f) + "</span>" + ghIcon(f.url, f.path, f.prUrl) + "</div>" + (f.why && f.why[0] || sg ? '<p class="fr-why">' + (f.why && f.why[0] ? esc(f.why[0]) + (sg ? ", " : "") : "") + sg + "</p>" : "") +
       '<div class="fv" id="' + id + '" role="region" aria-label="' + esc(f.path) + ' at their commit" hidden></div></li>';
   }
   /* What the tab shows while the PR loads: the panel's own frame, so nothing moves when it arrives. */
@@ -175,7 +182,7 @@
     var w = r1 && r1.scores ? r1.scores.filter(function (y) { return y.metric === metric; })[0] : null;
     return w ? clamp10(w.score) : null;
   }
-  function qualityHTML(qa, note, r1) {
+  function qualityHTML(qa, note, r1, old) {
     var two = !!(r1 && r1.scores && r1.scores.length);
     var top = '<div class="hrow"><h3>Code quality</h3><span class="dk-muted">Claude Sonnet, out of 10' + (two ? ", change since round 1" : "") + "</span></div>";
     if (!qa || !qa.scores || !qa.scores.length) return top + '<p class="dk-muted" role="status">' + esc(note || "Scored after 2 PM Friday, once Codex fixes are in.") + "</p>";
@@ -187,7 +194,7 @@
         '<svg viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="trk" cx="28" cy="28" r="24"/><circle class="val" cx="28" cy="28" r="24" stroke-dasharray="' + (GAUGE_C * n / 10).toFixed(1) + " " + GAUGE_C.toFixed(1) + '"/><text class="gn" x="28" y="33" text-anchor="middle">' + n + "</text></svg>" +
         '<span class="gl">' + esc(shortOf(x.metric)) + "</span>" + (two ? '<span class="gd"' + (dd < 0 ? " data-down" : "") + ">" + (dd ? (dd > 0 ? "+" : "−") + Math.abs(dd) : "") + "</span>" : "") + "</button></li>";
     }).join("") + "</ul>";
-    return top + rows + (qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
+    return top + rows + (old ? '<p class="dk-muted">Scored on an earlier commit.</p>' : qa.codexPr ? '<p class="dk-muted">Scored with Codex’s findings from #' + esc(qa.codexPr) + ".</p>" : qa.noCodex ? '<p class="dk-muted">Scored without a Codex review.</p>' : qa.early ? '<p class="dk-muted">Scored early, before any Codex fixes.</p>' : "") + '<p class="why1" aria-live="polite"></p>';
   }
 
   /* Codex: its counts, each opening its findings on hover, focus or a tap, then a GitHub link.
@@ -219,8 +226,15 @@
     var top = "<h3>Codex review</h3>";
     if (!c) return top + '<p class="dk-muted">Shows here once their fork can be read.</p>';
     if (c.error) return top + '<p class="dk-muted">Couldn’t read Codex’s review just now.</p>';
-    var link = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/.test(String(c.url || "")) ? '<a class="linkish cx-gh" href="' + esc(c.url) + '" target="_blank" rel="noopener">Open on GitHub</a>' : "";
-    if (c.status !== "reviewed") return top + '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed it yet.") + "</p>" + link;
+    var GH_CX = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/, link = GH_CX.test(String(c.url || "")) ? '<a class="linkish cx-gh" href="' + esc(c.url) + '" target="_blank" rel="noopener">Open on GitHub</a>' : "";
+    // Findings from another pull request into main this week, named, until this one has its own (Charles, Dec 24).
+    var e = c.status !== "reviewed" && c.earlier && c.earlier.fromPr ? c.earlier : null;
+    if (c.status !== "reviewed" && !e) return top + '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed this pull request.") + "</p>" + link;
+    if (e) {
+      top += '<p class="dk-muted">' + (c.status === "limited" ? "Codex hit its limit on this pull request." : "Codex hasn’t reviewed this pull request.") + " These findings are from #" + esc(e.fromPr) + ", reviewed " + esc(when(e.reviewedAt)) + ".</p>";
+      link = GH_CX.test(String(e.url || "")) ? '<a class="linkish cx-gh" href="' + esc(e.url) + '" target="_blank" rel="noopener">Open #' + esc(e.fromPr) + " on GitHub</a>" : "";
+      c = e;
+    }
     var fs = Array.isArray(c.findings) ? c.findings : [], counts = c.counts || null;
     var hovs = ["major", "minor", "unrated"].map(function (sev) {
       var list = fs.filter(function (f) { return (SEV[f.severity] ? f.severity : "minor") === sev; });
@@ -238,18 +252,20 @@
     return top + '<div class="hovs">' + hovs + "</div>" + link;
   }
 
-  /* Where the review stands, from GitHub (backend codex: changesRequestedAt, approvedAt, headAt):
-     form in round 1, waiting once changes were asked for and nothing new is pushed,
-     the final round with "Approval needed" once they push after that. Questions for Monday once
-     the PR is approved anywhere (the desk or GitHub), merged or closed, or its week is over
-     (Charles, Dec 21: past weeks and approvals made outside the desk showed the form instead). */
+  /* Where the pull request stands, from GitHub (backend codex: changesRequestedAt, approvedAt, headAt).
+     done: merged or closed, so there's nothing left to approve. While it's open the review form always shows
+     (Charles, Dec 23: "because this is still in a PR, I need to be able to approve or merge"), on any week and
+     after an approval; at says which line goes above it: first, wait (changes asked for, nothing pushed since),
+     final (they pushed after that) or approved. */
   function stageOf(d) {
     var c = d.codex || {}, asked = Date.parse(c.changesRequestedAt || "") || 0, head = Date.parse(c.headAt || "") || 0;
-    var ok = Date.parse(c.approvedAt || "") || 0, st = d.pr && d.pr.state;
-    if ((ok && ok > asked) || st === "merged" || st === "closed" || (d.cur && d.week < d.cur)) return { view: "mon", final: false, approvedAt: ok ? c.approvedAt : null };
-    if (asked && head > asked) return { view: "form", final: true, pushedAt: c.headAt };
-    if (asked) return { view: "wait", final: false };
-    return { view: "form", final: !!(d.run && Number(d.run.round) >= 2) };
+    var ok = Date.parse(c.approvedAt || "") || 0, state = d.pr && d.pr.state;
+    var approved = ok && ok > asked, out = { done: state === "merged" || state === "closed", at: "first", final: false, approvedAt: approved ? c.approvedAt : null };
+    if (approved) { out.at = "approved"; out.pushedAt = head > ok ? c.headAt : null; }
+    else if (asked && head > asked) { out.at = "final"; out.pushedAt = c.headAt; }
+    else if (asked) out.at = "wait";
+    out.final = out.at === "final" || !!(d.run && Number(d.run.round) >= 2);
+    return out;
   }
   /* A Monday question's source: a file line or Codex finding opens the file there. */
   function srcHTML(src, d) {
@@ -309,17 +325,18 @@
   }
 
   /* Week switch on Client work (Charles, Dec 21: "a previous and current week type ordeal. That way I can look
-     back at like the questions that had been generated for them."). Week 1 to this week, newest last; the same
-     segmented control as the news page (next/news.css .nw-weeks). The backend serves any week 1 to 10
+     back at like the questions that had been generated for them."). Week 1 to this week, newest last, on the
+     shared switch. The backend serves any week 1 to 10
      (fde-backend src/final-pr.js weekParam), so a past week shows its stored PR, files and Monday questions. */
   function weeksHTML(week, cur) {
     var last = Math.min(10, Math.max(cur || 0, week || 0));
     if (last < 2) return "";
     var h = "";
     for (var w = 1; w <= last; w++) {
-      h += '<button type="button" data-fp-wk="' + w + '" aria-pressed="' + (w === week) + '">Week ' + w + (w === cur ? " · this week" : "") + "</button>";
+      h += '<button type="button" data-fp-wk="' + w + '" aria-pressed="' + (w === week) + '">Week ' + w + (w === cur ? ", this week" : "") + "</button>";
     }
-    return '<div class="fp-weeks" role="group" aria-label="Week to review">' + h + "</div>";
+    // The shared switch for up to 4 weeks; more than that is the shared row of tabs (next/shell.css).
+    return '<div class="fp-weeks ' + (last > 4 ? "tabrow" : "switcher") + '" role="group" aria-label="Week to review">' + h + "</div>";
   }
   function blockHTML(d, cur, l) {
     var pr = d.pr;
@@ -348,11 +365,10 @@
       left = pickLine + (list.length ? '<ul class="files">' + list.map(function (f, i) { return reviewRow(f, i, d, seen); }).join("") + "</ul>" : '<p class="dk-muted">No changed file to read.</p>') +
         alsoHTML({ also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) });
     }
-    var stg = stageOf(d);
     var right = '<section class="fp-sec">' + ticketsHTML(d) + "</section>" + (isDev
       ? '<section class="fp-sec">' + codexHTML(d.codex, null) + '</section><section class="fp-sec"><p class="dk-muted">Code quality, your review and the Monday questions are for the pull request into main.</p></section>'
-      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1) + scoreNowHTML(d) + rescoreHTML(d) + "</section>" +
-      '<section class="fp-sec rv" id="fp-rv" data-view="' + stg.view + '"></section>') +
+      : '<section class="fp-sec fp-qa">' + qualityHTML(d.quality, "", d.qualityRound1, !!(d.run && d.run.briefOnEarlierCommit)) + scoreNowHTML(d) + rescoreHTML(d) + "</section>" +
+      '<section class="fp-sec rv" id="fp-rv"></section>') +
       '<p class="privacy fp-privacy">You see what they submitted and counts. Their Ask and lead chats stay private.</p>';
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + ">" + weeksHTML(d.week, cur) + '<div class="fp-top"><p class="dk-muted fp-sub">' + sub + "</p>" + pickHTML(d) + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
       '<div class="fp-cols"><div class="fp-col" role="region" aria-label="Changed files"><div class="hrow"><h3>' + (heading || "Changed files") + "</h3>" + count + "</div>" + left + "</div>" +
@@ -403,80 +419,10 @@
     return { rows: rows, hunks: hs.length, total: W ? W.length : 0, whole: !!W };
   }
   /* VS Code look for the viewer (Charles, Dec 9: "colorization that matches... the bracket colorizer and
-     how text is colorized in VS Code"). A small line scanner, not a parser: keywords, strings, comments,
-     numbers, function and type names, and brackets colored by depth like VS Code's bracket pairs.
-     Block comments, Python triple quotes and bracket depth carry from line to line in file order.
-     Output is a list of { c: class, t: text } drawn with textContent, never HTML. */
-  var KW = {
-    py: "and as assert async await class def del False global import in is lambda None nonlocal not or pass True with from self cls",
-    js: "class const let var function new this super typeof instanceof in of void delete async await import export from default extends static get set null undefined true false yield",
-    java: "class interface enum extends implements new this super public private protected static final abstract void int long double float boolean char byte short null true false import package var record",
-    go: "package import func var const type struct interface map chan go defer select nil true false",
-    sh: "function local export readonly declare in true false",
-    sql: "select from where join left right inner outer on as insert into values update set delete create table index primary key not null and or order group by having limit distinct alter drop references default"
-  };
-  var CTL = {
-    py: "if elif else for while break continue return try except finally raise yield",
-    js: "if else for while do break continue return try catch finally throw switch case",
-    java: "if else for while do break continue return try catch finally throw throws switch case",
-    go: "if else for range break continue return switch case fallthrough goto",
-    sh: "if then else elif fi for while do done case esac return exit",
-    sql: "case when then else end"
-  };
-  var LANG = { py: "py", js: "js", mjs: "js", cjs: "js", jsx: "js", ts: "js", tsx: "js", json: "json", java: "java", kt: "java", go: "go", sh: "sh", bash: "sh", yml: "yaml", yaml: "yaml", toml: "yaml", sql: "sql", css: "css" };
-  function setOf(str) { var m = {}; String(str || "").split(" ").forEach(function (w) { if (w) m[w] = 1; }); return m; }
-  var SPEC = {};
-  function specOf(path) {
-    var ext = (String(path).split("/").pop().split(".").pop() || "").toLowerCase(), k = LANG[ext];
-    if (!k) return null;
-    if (!SPEC[k]) {
-      var base = k === "json" || k === "yaml" || k === "css" ? "" : k;
-      SPEC[k] = { k: k, kw: setOf(KW[base]), ctl: setOf(CTL[base]), ci: k === "sql",
-        line: k === "py" || k === "sh" || k === "yaml" ? "#" : k === "sql" ? "--" : k === "json" ? "" : "//",
-        block: k === "js" || k === "java" || k === "go" || k === "css" ? ["/*", "*/"] : null, triple: k === "py" };
-    }
-    return SPEC[k];
-  }
-  var OPEN = "([{", CLOSE = ")]}", Q3 = ['"""', "'''"];
-  /* One line into colored parts. st = { blk: end marker of an open comment or string, or "", d: bracket depth }. */
-  function scanLine(t, sp, st) {
-    var out = [], i = 0, n = t.length, buf = "";
-    function push(c, x) { if (!x) return; if (buf) { out.push({ c: "", t: buf }); buf = ""; } out.push({ c: c, t: x }); }
-    while (i < n) {
-      if (st.blk) {
-        var e = t.indexOf(st.blk, i), kind = st.blk === "*/" ? "cm" : "st";
-        if (e < 0) { push(kind, t.slice(i)); i = n; break; }
-        push(kind, t.slice(i, e + st.blk.length)); i = e + st.blk.length; st.blk = ""; continue;
-      }
-      var ch = t.charAt(i), rest = t.slice(i);
-      if (sp.line && rest.indexOf(sp.line) === 0 && !(sp.k === "sh" && i > 0 && /\S/.test(t.charAt(i - 1)))) { push("cm", rest); break; }
-      if (sp.block && rest.indexOf(sp.block[0]) === 0) { st.blk = sp.block[1]; push("cm", sp.block[0]); i += 2; continue; }
-      if (sp.triple && (rest.indexOf(Q3[0]) === 0 || rest.indexOf(Q3[1]) === 0)) { st.blk = rest.slice(0, 3); push("st", st.blk); i += 3; continue; }
-      if (ch === '"' || ch === "'" || (ch === "`" && sp.k === "js")) {
-        var j = i + 1;
-        while (j < n && t.charAt(j) !== ch) j += t.charAt(j) === "\\" ? 2 : 1;
-        var str = t.slice(i, Math.min(n, j + 1));
-        // A JSON or YAML key reads as a name, like VS Code's property color.
-        push((sp.k === "json" || sp.k === "yaml") && /^\s*:/.test(t.slice(j + 1)) ? "pr" : "st", str); i += str.length; continue;
-      }
-      var num = /^\d[\w.]*/.exec(rest);
-      if (num && !/[\w$]/.test(t.charAt(i - 1) || "")) { push("nu", num[0]); i += num[0].length; continue; }
-      var id = /^[A-Za-z_$@][\w$]*/.exec(rest);
-      if (id) {
-        var w = id[0], lw = sp.ci ? w.toLowerCase() : w, after = t.slice(i + w.length);
-        var c = sp.ctl[lw] ? "ct" : sp.kw[lw] ? "kw" : w.charAt(0) === "@" ? "fn" : /^\s*\(/.test(after) ? "fn"
-          : sp.k === "yaml" && /^\s*:/.test(after) && !/\S/.test(t.slice(0, i).replace(/-/g, "")) ? "pr" : /^[A-Z][a-z]/.test(w) && sp.k !== "sql" ? "ty" : "";
-        if (c) push(c, w); else buf += w;
-        i += w.length; continue;
-      }
-      var o = OPEN.indexOf(ch), cl = CLOSE.indexOf(ch);
-      if (o > -1) { push("b" + (st.d % 3), ch); st.d++; i++; continue; }
-      if (cl > -1) { st.d = Math.max(0, st.d - 1); push("b" + (st.d % 3), ch); i++; continue; }
-      buf += ch; i++;
-    }
-    if (buf) out.push({ c: "", t: buf });
-    return out;
-  }
+     how text is colorized in VS Code"). The scanner is next/code-colors.js, shared with the lessons: one line in,
+     a list of { c: class, t: text } out, drawn with textContent, never HTML. trainer.html loads it first. */
+  var CC = root.FDECodeColors || require("../../next/code-colors.js");
+  var specOf = CC.specOf, scanLine = CC.scanLine;
   /* Color every line of a viewer model in file order. Removed lines are colored without moving the
      state on, since the lines after them belong to the new file. Skipped past 6000 lines. */
   function colorModel(model, path) {
@@ -538,7 +484,7 @@
     var view = "changes", model = null;
     pane.textContent = "";
     var bar = doc.createElement("div"); bar.className = "fv-bar";
-    var seg = doc.createElement("span"); seg.className = "seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
+    var seg = doc.createElement("span"); seg.className = "switcher seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Show");
     var bCh = doc.createElement("button"), bWh = doc.createElement("button");
     [[bCh, "Changes", "changes"], [bWh, "Whole file", "whole"]].forEach(function (p) {
       p[0].type = "button"; p[0].textContent = p[1]; p[0].setAttribute("aria-pressed", String(p[2] === view)); p[0].setAttribute("data-v", p[2]); seg.appendChild(p[0]);
@@ -601,7 +547,7 @@
      the trainer's name at the end). POST /trainer/learner/final-pr/review?id=&week= with
      { event, body, comments: [{ path, line, side, body }] }; the backend adds "From <name>, FDE trainer",
      sends it with DESK_REVIEW_TOKEN and writes a staff audit entry (who, learner, PR, kind, counts).
-     Drafts live in this page only (S.drafts), per learner and week, and are gone on reload. ---- */
+     It also carries pr and sha, the ones on screen: if they've moved, the backend sends nothing (pr_moved). ---- */
   var LIM = { body: 4000, comment: 2000, comments: 25 };
   var EVENT = { COMMENT: "comment", REQUEST_CHANGES: "request for changes", APPROVE: "approval" };
   var RV_URL = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/;
@@ -615,7 +561,8 @@
     token_refused: "GitHub refused the review key. It may have expired.", pr_not_found: "GitHub can’t find this pull request now.",
     no_final_pr: "There’s no pull request into main to review for this week.", not_linked: "They haven’t linked their fork.",
     not_reviewable: "This pull request can’t take a review from the desk.", github_unavailable: "GitHub didn’t answer. Try again shortly.",
-    rate_limited: "GitHub is busy. Try again in a few minutes."
+    rate_limited: "GitHub is busy. Try again in a few minutes.",
+    pr_moved: "They pushed or opened a new pull request since you opened this. Nothing was sent. Refresh the page; your comments are kept."
   };
   function keyOf(l) {
     if (l.k === "del") return l.o ? "LEFT:" + l.o : "";
@@ -623,9 +570,28 @@
   }
   function lineWord(key) { var p = String(key).split(":"); return (p[0] === "LEFT" ? "removed line " : "line ") + p[1]; }
   function baseName(p) { return String(p).split("/").pop(); }
+  /* A review being written is kept in this browser until it's posted (Charles, Dec 23: approved comments were
+     lost on a refresh), one per learner and week, with the commit it was written on. If they push, it stays and
+     says so, since a line may have moved. Nothing here is sent anywhere. */
+  function draftKey(id, week) { return "fde_fp_draft:" + id + ":" + week; }
+  function savedDraft(id, week) {
+    try {
+      var v = JSON.parse(root.localStorage.getItem(draftKey(id, week)) || "null");
+      if (!v || !Array.isArray(v.comments)) return null;
+      var ok = v.comments.filter(function (c) { return c && typeof c.path === "string" && typeof c.body === "string" && /^(LEFT|RIGHT):\d+$/.test(c.key) && Number(c.line) > 0; });
+      return { comments: ok, body: typeof v.body === "string" ? v.body : "", event: EVENT[v.event] ? v.event : "COMMENT", sha: String(v.sha || ""), sg: v.sg && typeof v.sg === "object" ? v.sg : {}, approvedAt: v.approvedAt || null, approvedSha: String(v.approvedSha || "") };
+    } catch (e) { return null; }
+  }
+  function saveDraft(st) {
+    if (!st.key) return;
+    try {
+      if (!st.comments.length && !st.body && !Object.keys(st.sg || {}).length && !st.approvedAt) root.localStorage.removeItem(st.key);
+      else root.localStorage.setItem(st.key, JSON.stringify({ comments: st.comments, body: st.body, event: st.event, sha: st.sha, sg: st.sg || {}, approvedAt: st.approvedAt || null, approvedSha: st.approvedSha || "" }));
+    } catch (e) { /* private mode: the review lasts as long as this page */ }
+  }
   function draftFor(id, week, sha) {
     var k = id + ":" + week, st = S.drafts[k];
-    if (!st) st = S.drafts[k] = { comments: [], body: "", event: "COMMENT", sha: sha || "" };
+    if (!st) { st = S.drafts[k] = savedDraft(id, week) || { comments: [], body: "", event: "COMMENT", sha: sha || "" }; st.key = draftKey(id, week); }
     st.stale = !!(st.comments.length && sha && st.sha && st.sha !== sha);
     if (!st.comments.length) st.sha = sha || "";
     return st;
@@ -687,7 +653,8 @@
         var t = doc.createElement("p"); t.textContent = c.body;
         var a = doc.createElement("span"); a.className = "cmt-acts";
         a.appendChild(ib("ib", PEN, "data-lc-edit", "Edit comment on " + lineWord(c.key))); a.appendChild(ib("ib x", XS, "data-lc-del", "Remove comment on " + lineWord(c.key)));
-        n.appendChild(t); n.appendChild(a);
+        var w = doc.createElement("span"); w.className = "cmt-w"; w.textContent = "Not on GitHub yet";
+        n.appendChild(t); n.appendChild(w); n.appendChild(a);
         code.insertBefore(n, after(ln).nextSibling);
       });
       rv.pending().forEach(function (s) {
@@ -707,7 +674,7 @@
     rv.paintAll = function () {
       Array.prototype.forEach.call(box.querySelectorAll(".code-in[data-path]"), function (c) { rv.paint(c, c.getAttribute("data-path")); });
     };
-    function changed() { rv.paintAll(); if (rv.onChange) rv.onChange(); }
+    function changed() { saveDraft(st); rv.paintAll(); if (rv.onChange) rv.onChange(); }
     function openForm(code, path, key, sid) {
       var ln = lnOf(code, key);
       if (!ln) return;
@@ -778,7 +745,12 @@
     rv.dismiss = function (id) { st.sg[id] = "no"; changed(); };
     rv.restore = function (id) { delete st.sg[id]; changed(); };
     rv.remove = function (i) { if (st.comments[i] && st.comments[i].from) delete st.sg[st.comments[i].from]; st.comments.splice(i, 1); changed(); };
-    rv.clear = function () { st.comments = []; st.body = ""; st.event = "COMMENT"; st.stale = false; rv.sugs.forEach(function (x) { if (!st.sg[x.id]) st.sg[x.id] = "done"; }); /* posted: the rest stay closed */ editing = {}; changed(); };
+    // Posted: those suggestions are done; the ones left out can still be shown again.
+    rv.clear = function () {
+      var sent = {}; st.comments.forEach(function (c) { if (c.from) sent[c.from] = 1; });
+      rv.sugs.forEach(function (x) { st.sg[x.id] = sent[x.id] || st.sg[x.id] === "ok" ? "done" : "no"; });
+      st.comments = []; st.body = ""; st.event = "COMMENT"; st.stale = false; editing = {}; changed();
+    };
     return rv;
   }
 
@@ -796,32 +768,62 @@
           return '<li><button type="button" class="linkish" data-fp-jump="' + esc(c.path) + '" data-line="' + esc(c.line) + '">' + esc(baseName(c.path) + " " + c.line) + "</button><span>" + esc(c.body) + "</span></li>";
         }).join("") + "</ul></div>" : "") + "</div></div>";
   }
-  /* The review section's three views (draft 8): the form, waiting on their update, Questions for Monday. */
-  /* Saved Monday questions under the form or the wait, folded, so they show whatever the review state (Dec 21). */
-  function monFold(d) {
-    var n = d.questions && d.questions.items ? d.questions.items.length : 0;
-    return n ? '<details class="mq-fold"><summary>Questions for Monday, ' + n + "</summary>" + mondayHTML(d, false, "") + "</details>" : "";
+  /* The review section: GitHub and Questions, as two tabs (Charles, Dec 23: "We should probably just have a
+     tab for questions and like GitHub approval"; "just put GitHub as the tab"). Merged or closed: the questions alone, unless comments written
+     here were never posted. */
+  function tabsOf(d, st, stg) { return stg.done && !st.comments.length ? ["q"] : ["gh", "q"]; }
+  /* The line above the form: which round this is, and what changed since. */
+  function standHTML(st, name, stg) {
+    var who = esc(name), at = st.approvedAt || stg.approvedAt;
+    if (at && !st.asked) return '<p class="need"><b data-ok>Approved ' + esc(when(at)) + ", not merged yet.</b>" + (stg.pushedAt && stg.at === "approved" && !st.approvedAt ? " " + who + " pushed again on " + esc(when(stg.pushedAt)) + ", after you approved." : "") + "</p>";
+    if (stg.at === "wait" || st.asked) return '<p class="need"><b>Waiting on ' + who + "’s update.</b> You requested changes, and " + who + " hasn’t pushed since.</p>";
+    if (stg.at === "final") return '<p class="need"><b>Approval needed.</b> ' + who + " pushed their update on " + esc(when(stg.pushedAt)) + ". This is the final round.</p>";
+    return "";
   }
-  function reviewHTML(d, st, name, stg, pend) {
-    var done = d.pr && (d.pr.state === "merged" || d.pr.state === "closed");
-    var ev = done ? "COMMENT" : st.event, view = st.view || stg.view;
-    if (view === "wait") return '<div class="wait"><div class="hrow"><h3>Waiting on ' + esc(name) + "’s update</h3><span class=\"dk-muted\">Round 1 of 2</span></div>" +
-      "<p>You requested changes. " + esc(name) + " has one round of updates; when they push, this comes back here for your approval.</p>" + monFold(d) + "</div>";
-    if (view === "mon") return '<div class="mon"><div class="hrow"><h3 tabindex="-1" id="fp-mon-h">Questions for Monday</h3><span class="dk-muted">' + (st.approvedAt || stg.approvedAt ? "Approved " + esc(when(st.approvedAt || stg.approvedAt)) : "") + "</span></div><div id=\"fp-q\">" + mondayHTML(d, false, "") + "</div></div>";
+  function roundWord(d, stg) {
+    if (canMove(d)) return "Round 2 of 2: a different pull request, not scored yet.";
+    var q = d.quality;
+    if (q && q.codexPr && d.run && Number(d.run.round) >= 2 && !d.run.briefOnEarlierCommit) return "Round 2 of 2: final PR, scored with Codex’s findings from #" + esc(q.codexPr) + ".";
+    return stg.final ? "Round 2 of 2: final PR." + (d.codex && d.codex.status === "reviewed" ? " Codex findings are from round 1." : "") : "Round 1 of 2: first review";
+  }
+  function mergeHTML(d, stg, top) {
+    if (stg.done || !d.pr || !RV_URL.test(String(d.pr.url || ""))) return "";
+    return '<div class="mg"' + (top ? " data-top" : "") + '><h3>Merge into main</h3><p class="dk-muted">Merging is on GitHub, once you’ve approved.</p>' +
+      '<a class="btn btn-outline btn-sm" href="' + esc(d.pr.url) + '" target="_blank" rel="noopener">Merge #' + esc(d.pr.number) + " on GitHub</a></div>";
+  }
+  function approvalHTML(d, st, name, stg, pend) {
+    var ev = stg.done ? "COMMENT" : st.event, n = st.comments.length;
     function opt(v, word) {
-      var off = done && v !== "COMMENT";
+      var off = stg.done && v !== "COMMENT";
       return '<label><input type="radio" name="fp-rv-ev" value="' + v + '"' + (ev === v ? " checked" : "") + (off ? " disabled" : "") + "> " + word + "</label>";
     }
-    var pushed = stg.final && stg.pushedAt ? " " + esc(name) + " pushed their update on " + esc(when(stg.pushedAt)) + "." : "";
-    return (stg.final ? '<p class="need"><b>Approval needed.</b>' + pushed + " This is the final round.</p>" : "") +
-      '<p class="round">' + (stg.final ? "Round 2 of 2: final PR. Codex findings are from round 1." : "Round 1 of 2: first review") + "</p>" +
-      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '<div class="cxs" data-cxs hidden></div></div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" +
+    // Once it's approved, merging is what's left, so it sits first; before that, under the form.
+    var top = !stg.done && !st.asked && !!(st.approvedAt || stg.approvedAt), mg = mergeHTML(d, stg, top);
+    return (stg.done ? "" : standHTML(st, name, stg)) + (top ? mg : "") +
+      (stg.done ? "" : '<p class="round">' + roundWord(d, stg) + "</p>") +
+      '<div class="pair"><div>' + codexHTML(d.codex, d.codexChecks) + '</div><div data-rv-lc>' + reviewListHTML(st, pend) + "</div></div>" + choicesHTML(d) +
       '<label class="vh" for="fp-rv-body">Summary</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well and what to fix first">' + esc(st.body) + "</textarea>" +
       "<fieldset><legend>Send as</legend>" + opt("COMMENT", "Comment") + opt("REQUEST_CHANGES", "Request changes") + opt("APPROVE", "Approve") + "</fieldset>" +
       '<p class="hint3" data-hint3' + (stg.final && ev === "REQUEST_CHANGES" ? "" : " hidden") + ">Requesting changes now would add a third round.</p>" +
-      (done ? '<p class="hint3">This pull request is ' + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits.</p>" : "") +
+      (stg.done ? '<p class="hint3">This pull request is ' + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits.</p>" : "") +
+      '<p class="topost" data-rv-n' + (n ? "" : " hidden") + ">" + toPost(n) + "</p>" +
       '<button type="button" class="btn btn-outline btn-sm" data-rv-check>Check and post</button>' +
-      '<div class="conf" data-rv-confirm hidden></div><p class="out" aria-live="polite"></p>' + monFold(d);
+      '<div class="conf" data-rv-confirm hidden></div><p class="out" data-rv-out aria-live="polite"></p>' + (top ? "" : mg);
+  }
+  function toPost(n) { return n ? plural(n, "comment isn’t", "comments aren’t") + " on GitHub yet. Check and post sends " + (n === 1 ? "it." : "them together.") : ""; }
+  function questionsHTML(d, stg) {
+    var end = d.pr && d.pr.state === "merged" ? "Merged" + (d.pr.mergedAt ? " " + when(d.pr.mergedAt) : "") : stg.done ? "Closed, not merged" : "";
+    return '<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday</h3>' + (end ? '<span class="dk-muted">' + esc(end) + "</span>" : "") + '</div><div id="fp-q">' + mondayHTML(d, false, "") + "</div></div>";
+  }
+  function reviewHTML(d, st, name, stg, pend) {
+    var tabs = tabsOf(d, st, stg);
+    if (tabs.length < 2) return questionsHTML(d, stg);
+    var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "GitHub", q: "Questions" };
+    return '<div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
+      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + ">" + W[k] + "</button>";
+    }).join("") + "</div>" +
+      '<div role="tabpanel" id="fp-tp-gh" aria-labelledby="fp-tb-gh"' + (on === "gh" ? "" : " hidden") + ">" + approvalHTML(d, st, name, stg, pend) + "</div>" +
+      '<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q"' + (on === "q" ? "" : " hidden") + ">" + questionsHTML(d, stg) + "</div>";
   }
   /* What the trainer will send, or a reason it can't go yet. */
   function reviewPlan(st, ev) {
@@ -849,46 +851,83 @@
     var open = (s.pulls || []).some(function (p) { return p.number === (d.pr && d.pr.number); });
     return open && d.pr.state === "open" ? { canStart: true } : null;
   }
+  /* The Codex step's two choices, side by side (Charles, Dec 24: "I don't see the ability to just say, do a Sonnet
+     review instead"): start Codex's final review, or "Skip to Sonnet" (his words) to score it now without Codex. Each asks first, and its confirm holds the detail. */
+  function runsLeft(d) { var r = (d && d.run) || {}; return Math.max(0, (Number(r.roundsMax) || 2) - (Number(r.roundsUsed) || 0)); }
+  // The backend decides: run.canScoreNow, or canScoreMoved (moved=1) from one before Dec 24's second change. Not while the page is about to score this pull request by itself.
+  function canSkip(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.pr.state === "open" && d.run && (d.run.canScoreNow || d.run.canScoreMoved) && (d.questions || !d.run.open)); }
+  function choicesHTML(d) {
+    var skip = canSkip(d);
+    return '<div class="cxs" data-cxc' + (skip ? "" : " hidden") + '><div class="cx2" data-cx2><div data-cxs hidden></div>' +
+      (skip ? '<button type="button" class="btn btn-outline btn-sm" data-skip-go>Skip to Sonnet</button>' : "") + "</div>" +
+      '<div class="conf" data-cxc-confirm hidden></div><p class="out" data-cxc-out aria-live="polite"></p></div>';
+  }
+  function skipConfirm(d) {
+    var c = d.codex || {}, e = c.status !== "reviewed" && c.earlier, n = runsLeft(d), auto = d.run && !d.run.roundsUsed && (d.run.waitingOn === "cutoff" || d.run.waitingOn === "fix");
+    return "<p>Score #" + esc(d.pr.number) + " with Claude Sonnet now? You get the scores, suggested comments to approve and the Monday questions. " +
+      (c.status === "reviewed" ? "It uses Codex’s review and doesn’t wait for more fixes." : "Codex isn’t asked" + (e ? "; Sonnet checks its findings from #" + esc(e.fromPr) + "." : ".")) +
+      " " + (n === 1 ? "This uses the last of the 2 Sonnet runs this week." : n + " of 2 Sonnet runs are left this week, and this uses one.") +
+      (auto ? " It takes the place of Friday’s automatic score." : "") + (d.run && d.run.roundsUsed ? " The earlier scores are kept." : "") + "</p>" +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-skip-post>Score with Sonnet</button><button type="button" class="btn btn-quiet btn-sm" data-cxc-back>Back</button></div>';
+  }
   function startHTML(st) {
     if (st.used) return '<p class="dk-muted">Codex final review: ' + esc(st.used) + "</p>";
-    return '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label>' +
-      '<button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review</button>' +
-      '<div class="conf" data-cx-confirm hidden></div><p class="out" aria-live="polite"></p>';
+    return '<button type="button" class="btn btn-outline btn-sm" data-cx-go>Start Codex final review</button>';
   }
-  function wireStart(box, el, l, api, d, q) {
-    var slot = el.querySelector("[data-cxs]");
-    if (!slot || !d.pr || !d.pr.number || (d.codex && d.codex.status === "reviewed")) return;
+  /* Nothing scored yet: the switch to score now as well (Charles, Dec 18), off by default. */
+  function startConfirm(d, name) {
+    var scored = !!d.questions || canMove(d);
+    return "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
+      (scored ? " Scoring with Sonnet stays a separate press." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
+      (scored ? "" : '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label><p class="dk-muted" data-cx-early hidden>Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes.</p>') +
+      '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cxc-back>Back</button></div>';
+  }
+  function wireChoices(box, el, l, api, d, q) {
+    var wrap = el.querySelector("[data-cxc]");
+    if (!wrap) return;
+    var row = wrap.querySelector("[data-cx2]"), slot = wrap.querySelector("[data-cxs]"), conf = wrap.querySelector("[data-cxc-confirm]"), out = wrap.querySelector("[data-cxc-out]"), skip = wrap.querySelector("[data-skip-go]");
+    function close() { conf.hidden = true; conf.innerHTML = ""; row.hidden = false; }
+    // One question at a time, in the buttons' place.
+    function openConf(html, from, first) {
+      out.textContent = ""; conf.innerHTML = html; conf.hidden = false; row.hidden = true;
+      conf.querySelector("[data-cxc-back]").addEventListener("click", function () { close(); from.focus(); });
+      var b = conf.querySelector(first); b.focus();
+      return b;
+    }
+    if (skip) skip.addEventListener("click", function () {
+      openConf(skipConfirm(d), skip, "[data-skip-post]").addEventListener("click", function () {
+        var go = slot.querySelector("[data-cx-go]");
+        close(); skip.disabled = true; if (go) go.disabled = true;
+        out.textContent = "Scoring #" + d.pr.number + " with Claude Sonnet…";
+        ask(box, l, api, d, q, false, false, function (err) { skip.disabled = false; if (go) go.disabled = false; out.textContent = err; skip.focus(); });
+      });
+    });
+    if (!d.pr || !d.pr.number || (d.codex && d.codex.status === "reviewed")) return;
     var name = firstName(l), path = "/trainer/learner/codex-final?id=" + encodeURIComponent(l.id);
     call(api, path).then(function (res) {
       if (!box.contains(slot)) return;
       var st = startState(res && res.ok ? res.data : null, d, name);
       if (!st) return;
-      slot.innerHTML = startHTML(st); slot.hidden = false;
-      if (st.used) return;
-      var go = slot.querySelector("[data-cx-go]"), now = slot.querySelector("[data-cx-now]"), conf = slot.querySelector("[data-cx-confirm]"), out = slot.querySelector(".out");
+      slot.innerHTML = startHTML(st); slot.hidden = false; wrap.hidden = false;
+      if (st.used) { slot.setAttribute("data-used", ""); return; } // a line of text: the full width, above the Sonnet button
+      var go = slot.querySelector("[data-cx-go]");
+      if (skip && skip.disabled) go.disabled = true; // a score is already running
       go.addEventListener("click", function () {
-        out.textContent = "";
-        var early = now.checked;
-        conf.innerHTML = "<p>Start Codex’s final review on #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
-          (early ? " Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
-          '<div class="acts"><button type="button" class="btn btn-primary btn-sm" data-cx-post>Start review</button><button type="button" class="btn btn-quiet btn-sm" data-cx-back>Back</button></div>';
-        conf.hidden = false; go.hidden = true; now.disabled = true;
-        var post = conf.querySelector("[data-cx-post]"), back = conf.querySelector("[data-cx-back]");
-        post.focus();
-        back.addEventListener("click", function () { conf.hidden = true; conf.innerHTML = ""; go.hidden = false; now.disabled = false; go.focus(); });
+        var post = openConf(startConfirm(d, name), go, "[data-cx-post]"), now = conf.querySelector("[data-cx-now]"), note = conf.querySelector("[data-cx-early]");
+        if (now) now.addEventListener("change", function () { note.hidden = !now.checked; });
         post.addEventListener("click", function () {
-          post.disabled = true; back.disabled = true; post.textContent = "Starting…";
+          var early = !!(now && now.checked);
+          post.disabled = true; conf.querySelector("[data-cxc-back]").disabled = true; if (now) now.disabled = true; post.textContent = "Starting…";
           call(api, path, { method: "POST", body: JSON.stringify({ pr: d.pr.number }) }).then(function (r) {
             if (!box.contains(slot)) return;
             var data = r && r.data || {};
-            conf.hidden = true; conf.innerHTML = "";
+            close();
             if (r && r.ok && data.ok) {
-              now.closest("label").hidden = true;
+              slot.hidden = true;
               out.textContent = "Codex is reviewing #" + d.pr.number + ". Its findings show here once it posts." + (early ? " Scoring is running now." : "");
-              if (early && !d.questions) ask(box, l, api, d, q, false, true);
+              if (early && !d.questions) { if (skip) skip.disabled = true; ask(box, l, api, d, q, false, true); }
               return;
             }
-            go.hidden = false; now.disabled = false;
             var f = CX_FAIL[data.error];
             out.textContent = r && r.status === 403 ? "That learner isn’t in your cohorts." : f ? f(name) : "Couldn’t start it (" + (data.error || (r ? r.status : "no answer")) + "). Nothing was sent.";
             go.focus();
@@ -897,20 +936,55 @@
       });
     });
   }
+  // This week's scores are all from another pull request the work moved from (backend run.canScoreMoved).
+  function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
+  /* The two tabs: a press or the arrow keys, as on the desk's own tabs. The pick lasts while the page is open. */
+  function wireTabs(el, st) {
+    var tabs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-tab]"));
+    function pick(b, focus) {
+      st.tab = b.getAttribute("data-rv-tab");
+      tabs.forEach(function (x) {
+        var on = x === b, p = el.querySelector("#" + x.getAttribute("aria-controls"));
+        x.setAttribute("aria-selected", String(on));
+        if (on) x.removeAttribute("tabindex"); else x.setAttribute("tabindex", "-1");
+        if (p) p.hidden = !on;
+      });
+      if (focus) b.focus();
+    }
+    tabs.forEach(function (b, i) {
+      b.addEventListener("click", function () { pick(b); });
+      b.addEventListener("keydown", function (e) {
+        var n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (n == null) return;
+        e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true);
+      });
+    });
+  }
   function wireReview(box, l, api, d, q, rv) {
     var el = box.querySelector("#fp-rv");
     if (!el) return;
     var st = rv.st, name = firstName(l), stg = stageOf(d);
+    // An approval or change request made here shows at once; GitHub's own answer is read again a few minutes later.
+    if (st.approvedAt && st.approvedSha && st.approvedSha !== d.sha) st.approvedAt = null;
     el.innerHTML = reviewHTML(d, st, name, stg, rv.pending ? rv.pending() : []);
-    el.setAttribute("data-view", st.view || stg.view);
-    wireStart(box, el, l, api, d, q);
+    wireTabs(el, st);
+    wireChoices(box, el, l, api, d, q);
     var ta = el.querySelector("#fp-rv-body");
-    if (!ta) return; // waiting or Monday view
-    var list = el.querySelector("[data-rv-lc]"), out = el.querySelector(".out"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
-    rv.onChange = function () { if (!box.contains(list)) return; list.innerHTML = reviewListHTML(st, rv.pending()); };
-    list.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("[data-sg-back]") : null; if (!b) return; rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); rv.paintAll(); rv.onChange(); });
-    ta.addEventListener("input", function () { st.body = ta.value; });
-    el.querySelectorAll('input[name="fp-rv-ev"]').forEach(function (r) { r.addEventListener("change", function () { if (r.checked) st.event = r.value; if (hint) hint.hidden = !(stg.final && r.value === "REQUEST_CHANGES" && r.checked); }); });
+    if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
+      rv.onChange = function () { if (st.comments.length && box.contains(el)) { st.tab = "gh"; wireReview(box, l, api, d, q, rv); } };
+      return;
+    }
+    var list = el.querySelector("[data-rv-lc]"), out = el.querySelector("[data-rv-out]"), conf = el.querySelector("[data-rv-confirm]"), go = el.querySelector("[data-rv-check]"), hint = el.querySelector("[data-hint3]");
+    var nPost = el.querySelector("[data-rv-n]");
+    rv.onChange = function () {
+      if (!box.contains(list)) return;
+      var n = st.comments.length;
+      list.innerHTML = reviewListHTML(st, rv.pending());
+      if (nPost) { nPost.textContent = toPost(n); nPost.hidden = !n; }
+    };
+    list.addEventListener("click", function (e) { var b = e.target && e.target.closest ? e.target.closest("[data-sg-back]") : null; if (!b) return; rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); saveDraft(st); rv.paintAll(); rv.onChange(); });
+    ta.addEventListener("input", function () { st.body = ta.value; saveDraft(st); });
+    el.querySelectorAll('input[name="fp-rv-ev"]').forEach(function (r) { r.addEventListener("change", function () { if (r.checked) { st.event = r.value; saveDraft(st); } if (hint) hint.hidden = !(stg.final && r.value === "REQUEST_CHANGES" && r.checked); }); });
     function lock(on) {
       ta.disabled = on;
       el.querySelectorAll('input[name="fp-rv-ev"]').forEach(function (r) { r.disabled = on || (r.value !== "COMMENT" && d.pr && (d.pr.state === "merged" || d.pr.state === "closed")); });
@@ -923,6 +997,7 @@
       var s = plan.send, n = s.comments.length, left = rv.pending().length;
       // Counts only, for the staff audit (backend fromSuggested): how many sent comments started as suggestions.
       var orig = {}; rv.sugs.forEach(function (x) { orig[x.id] = x.body; });
+      s.pr = d.pr.number; s.sha = d.sha;
       s.suggestedOffered = rv.sugs.length;
       s.suggestedKept = st.comments.filter(function (c) { return c.from && c.body === orig[c.from]; }).length;
       s.suggestedEdited = st.comments.filter(function (c) { return c.from && orig[c.from] != null && c.body !== orig[c.from]; }).length;
@@ -941,12 +1016,11 @@
           if (res && res.ok && data.ok) {
             var kind = s.event, url = data.review && data.review.url;
             rv.clear();
-            // Approve turns the section into Questions for Monday; Request changes waits on their update.
-            if (kind === "APPROVE") { st.view = "mon"; st.approvedAt = new Date().toISOString(); }
-            else if (kind === "REQUEST_CHANGES" && !stg.final) st.view = "wait";
+            if (kind === "APPROVE") { st.approvedAt = new Date().toISOString(); st.approvedSha = d.sha; st.asked = false; }
+            else if (kind === "REQUEST_CHANGES") { st.asked = true; st.approvedAt = null; }
+            saveDraft(st);
             wireReview(box, l, api, d, q, rv);
-            if (st.view === "mon") { var h = el.querySelector("#fp-mon-h"); if (h) h.focus(); return; }
-            var o = el.querySelector(".out");
+            var o = el.querySelector("[data-rv-out]");
             if (!o) return;
             o.textContent = "Posted to GitHub. ";
             if (RV_URL.test(String(url || ""))) { var a = (box.ownerDocument || root.document).createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Open it on GitHub"; o.appendChild(a); }
@@ -954,7 +1028,7 @@
           }
           conf.hidden = true; conf.innerHTML = ""; go.hidden = false; lock(false);
           var code = data.error || (res ? res.status : 0);
-          out.textContent = res && res.status === 403 ? "That learner isn’t in your cohorts." : code === "github_rejected" ? "GitHub turned it down" + (data.message ? ": " + String(data.message).slice(0, 200) : ".") : (RV_FAIL[code] || "Couldn’t post it (" + code + "). Nothing was sent.");
+          out.textContent = res && res.status === 403 ? "That learner isn’t in your cohorts." : code === "github_rejected" ? "GitHub turned it down" + (data.why ? ": " + String(data.why).slice(0, 300) : ".") + " Nothing was sent, and your comments are kept." : RV_FAIL[code] || (code ? "Couldn’t post it (" + code + "). Your comments are kept." : "No answer came back, so it may have posted. Check the pull request on GitHub before you post again.");
           go.focus();
         });
       });
@@ -982,7 +1056,6 @@
       if (!res || !res.ok || !res.data) { box.innerHTML = '<div class="ld-blk fp fp8">' + weeksHTML(wk, cur) + '<p class="dk-muted">' + (res && res.status === 403 ? "That learner isn’t in your cohorts." : "Couldn’t load their final PR (" + esc((res && res.data && res.data.error) || (res ? res.status : "no answer")) + ").") + "</p></div>"; showWeek(box, focusWeek); return; }
       var d = res.data;
       d.learnerId = l.id;
-      d.cur = cur || d.week; // the cohort's week today: an earlier week opens on its Monday questions (stageOf)
       box.innerHTML = blockHTML(d, cur || d.week);
       showWeek(box, focusWeek);
       var dev = d.view === "dev" && d.devPr;
@@ -1223,27 +1296,34 @@
     waiting_on_fix: function () { return "Codex found a major problem, so Claude Sonnet waits for their fix commit."; },
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
     rounds_used: function () { return "Both rounds are scored for this pull request."; },
-    early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; }
+    early_not_allowed: function () { return "Scoring already ran this week, so it can’t start early."; },
+    pr_moved: function () { return "Their pull request changed since you opened this. Open the learner again."; }
   };
   /* Writes the scores and the Monday questions once per commit (one Sonnet call). The scores show at once;
-     the questions show when the trainer approves. */
-  function ask(box, l, api, d, q, fresh, now) {
+     the questions show when the trainer approves. skipFail: "Skip to Sonnet";
+     what's on screen stays until it works, and skipFail says why if it doesn't. */
+  function ask(box, l, api, d, q, fresh, now, skipFail) {
     var qb = box.querySelector("#fp-q"), qa0 = box.querySelector(".fp-qa");
-    if (qb && !fresh) qb.innerHTML = mondayHTML(d, true, "");
+    // One run at a time: no other scoring button works while this one is out.
+    function hold(on) { if (box.querySelectorAll) Array.prototype.forEach.call(box.querySelectorAll("[data-skip-go], [data-fp-now-go], [data-fp-re-go]"), function (b) { b.disabled = on; }); }
+    hold(true);
+    if (qb && !fresh && !skipFail) qb.innerHTML = mondayHTML(d, true, "");
     if (now && qa0) qa0.innerHTML = qualityHTML(null, "Scoring the code now…", d.qualityRound1);
-    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : ""), { method: "POST" }).then(function (res) {
+    call(api, "/trainer/learner/final-pr/questions" + q + d.week + (fresh ? "&fresh=1" : "") + (now ? "&now=1" : "") + (skipFail ? "&skip=1&moved=1&pr=" + encodeURIComponent(d.pr.number) : ""), { method: "POST" }).then(function (res) {
       if (!box._fp || box._fp.d !== d) return;
+      hold(false);
       var qa = box.querySelector(".fp-qa"), err = "";
       if (res && res.ok && res.data && res.data.questions) {
         d.questions = res.data.questions; d.tickets = res.data.tickets || d.tickets; d.quality = res.data.quality || null;
         if (res.data.run) d.run = res.data.run;
         // New suggested comments sit on their files, so the block is drawn again from the panel (drafts are kept).
         if (res.data.suggested !== undefined) d.suggested = res.data.suggested;
-        if ((fresh || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
+        if ((fresh || skipFail || now || sugItems(res.data).length) && box._fpMount) { box._fpMount(); return; }
         if (qa) { qa.innerHTML = qualityHTML(d.quality, "", d.qualityRound1) + rescoreHTML(d); wireRescore(box, l, api, d, q); }
       } else {
         var e = res && res.data && res.data.error;
         err = res && res.status === 409 && HELD[e] ? HELD[e](res.data.runsAt) : e === "ai_paused" || (res && res.status === 429) ? "The AI limit is reached for now. Try again later." : "Couldn’t score it this time. Open the learner again to retry.";
+        if (skipFail) { skipFail(err); return; }
         if (fresh) {
           // A rerun that didn't work: everything on screen stays; say so beside the button.
           var re = box.querySelector("[data-fp-re]");
@@ -1265,7 +1345,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, cellHTML: cellHTML, mount: mount, weekState: weekState,
-    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, monFold: monFold, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
-      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow }
+    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, ticketsHTML: ticketsHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, reviewRow: reviewRow, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+      keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, choicesHTML: choicesHTML, wireChoices: wireChoices, skipConfirm: skipConfirm, startConfirm: startConfirm, canSkip: canSkip, roundWord: roundWord }
   };
 })(typeof window !== "undefined" ? window : globalThis);

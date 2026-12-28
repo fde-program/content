@@ -63,10 +63,10 @@ test("the popup's fork steps are Week 1 Day 1's launch-sequence words, unchanged
   assert.equal(words.repo, REPO);
 });
 
-test("every lesson page and the client delivery page load the popup, and the repo link opens in a new tab", () => {
+test("every lesson page loads the popup, and the repo link opens in a new tab", () => {
   const lessons = fs.readdirSync(path.join(ROOT, "next")).filter((f) => /^w\d\dd\d\.html$/.test(f));
   assert.ok(lessons.length >= 25);
-  for (const f of [...lessons, "client-delivery.html"]) {
+  for (const f of lessons) {
     assert.match(read("next/" + f), /<script src="brownfield-setup\.js"><\/script>/, f);
   }
   assert.match(src, /go\.target = "_blank";\s*go\.rel = "noopener";/);

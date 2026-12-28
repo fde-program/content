@@ -1,10 +1,4 @@
-/* survey.js — weekly time-on-task + experience survey.
-   Page defines window.SURVEY = {
-     week: "01", title, topics: [ "Day 1 — ...", ... ]  // rows to time
-   }
-   Captures per-topic minutes + difficulty + confidence, plus weekly questions
-   incl. whether the $20 Claude Pro quota was a limiter. Stores to localStorage
-   and POSTs to window.FDE_TRACK_URL if set. */
+/* The page sets window.SURVEY = { week: "01", title, topics: ["Day 1 ...", ...] }. */
 (function () {
   const LSID = "fde_trainee_id";
   const LSKEY = "fde_surveys";
@@ -40,9 +34,8 @@
     gate.innerHTML = "<label>Trainee ID / GitHub handle:</label>";
     const idIn = document.createElement("input"); idIn.type = "text"; idIn.value = idt ? idt.code : (localStorage.getItem(LSID) || ""); idIn.placeholder = "e.g. jsmith";
     gate.appendChild(idIn); host.appendChild(gate);
-    if (idt) gate.style.display = "none";  // identity already set via login
+    if (idt) gate.style.display = "none";
 
-    // per-topic time rows
     const tbl = document.createElement("div"); tbl.className = "sv-table";
     const head = document.createElement("div"); head.className = "sv-row sv-head";
     head.innerHTML = "<div>Reading / activity</div><div>Minutes</div><div>Difficulty (1 easy–5 hard)</div><div>Confidence after (1–5)</div>";
@@ -58,7 +51,6 @@
     });
     host.appendChild(tbl);
 
-    // weekly questions
     const wk = document.createElement("div"); wk.className = "sv-week";
     wk.innerHTML =
       '<div class="sv-q"><label>Total hours on the program this week</label><input type="number" min="0" step="0.5" data-k="hours" placeholder="e.g. 38"></div>' +

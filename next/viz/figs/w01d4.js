@@ -1,4 +1,4 @@
-/* Week 1 Day 4 figure (viz/figkit.js). Text from w01d4's diagram data; bar lengths are the token counts in that data. */
+/* Bar lengths are the token counts in the lesson's diagram data. */
 (window.FDEViz = window.FDEViz || {}).figs = window.FDEViz.figs || {};
 window.FDEViz.figs.w01d4 = { parts: [
   { template: "budget", tab: "Trim the window", alt: "The same context window, trimmed lever by lever", max: 12500,

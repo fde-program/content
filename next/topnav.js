@@ -1,15 +1,6 @@
-/* topnav.js: the top bar's menus, a shared template (see viz/registry.json). shell.js loads it on every next/ page.
-   It enhances the bar each page already has, so pages keep working without it:
-     Resources  opens a three-column menu of every program page (no scrolling the hub to find one).
-     Client     opens this week's client lead: chat, email and the week's ask. No red number badges (Charles, Dec 9
-                review of PR 202): new client email shows in the notifications bell as a Client message instead.
-     Phone      under 640px the links fold into a menu sheet behind a chat icon. The sheet ends with
-                Send feedback when feedback.js is on the page.
-   Counts come from the client lead service (fde-backend: GET /leads/unread), only for a signed-in learner and only
-   while the lead page is switched on (open-weeks.js sets FDE_LEAD_PAGE). They are only read out to screen readers
-   ("2 new") and passed to the curriculum page (hub.js). Any failure just drops them.
-   The lead page clears them (POST /leads/seen) and fires "fde-lead-seen" when it does.
-   Everything the service returns is set with textContent, never as HTML. */
+/* GET /leads/unread is read only for a signed-in learner while the lead page is on (FDE_LEAD_PAGE). The counts are
+   read out to screen readers and passed to hub.js; any failure drops them. The lead page clears them and fires
+   "fde-lead-seen". Everything the service returns is set with textContent, never as HTML. */
 (function () {
   "use strict";
   if (window.FDE_TOPNAV_READY) return;
@@ -17,7 +8,6 @@
   var PHONE = window.matchMedia ? window.matchMedia("(max-width: 639px)") : { matches: false, addEventListener: function () {} };
   var REFRESH_MS = 60000;
 
-  // The program pages, grouped. Every one is a page in next/, beside this file.
   var RES = [
     { h: "Delivery", items: [
       ["Estimating delivery", "estimating-delivery.html", "Sizing work you can stand behind"],
@@ -36,8 +26,7 @@
       ["Weekly feedback", "survey.html", "Tell us how the week went"]
     ] }
   ];
-  // A QC auditor's login (role "qc") reads lessons and client briefs only (owner, Dec 18: "Lessons and briefs
-  // only"), so the practice interview and the lead chat and email are left out of the menus for them.
+  // A QC login reads lessons and briefs only, so it gets no practice interview, lead chat or email.
   function isQC() { try { var i = JSON.parse(localStorage.getItem("fde_identity")); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   window.FDE_isQC = isQC;
   if (isQC()) RES.forEach(function (c) { c.items = c.items.filter(function (it) { return it[1] !== "ai-interview.html"; }); });
@@ -61,7 +50,6 @@
 
   var header, nav, panels = {}, triggers = {}, sheet, menuBtn, clientIcon, open = null, state = { chat: 0, email: 0, lead: null, client: null };
 
-  /* ---------- building ---------- */
   function trigger(key, label) {
     var b = el("button", "nav-trigger");
     b.type = "button";
@@ -94,7 +82,6 @@
     return p;
   }
 
-  // Rebuilt when the counts or the lead arrive.
   function clientItems(short) {
     var out = [];
     if (leadOn() && !isQC()) {
@@ -105,7 +92,6 @@
       mail.appendChild(srCount("email"));
       out.push(chat, mail);
     }
-    // The week's ask is the lead page's Requirements tab (as on the curriculum page, hub.js).
     out.push(link("nm-item", "client-lead.html#requirements", "This week's client ask", short ? null : "Requirements and what to deliver by Friday"));
     return out;
   }
@@ -140,7 +126,7 @@
       if (key) sheet.appendChild(section(key, keepOpen[key]));
       else if (n.tagName === "A") { var a = el("a", null, n.textContent); a.href = n.getAttribute("href"); if (n.getAttribute("aria-current")) a.setAttribute("aria-current", n.getAttribute("aria-current")); sheet.appendChild(a); }
     });
-    // On phones the Feedback button (feedback.js) lives here, since the bar has no room for it.
+    // The bar has no room for it on phones.
     if (window.FDE_feedback) {
       var fb = el("button", "nm-fb", "Send feedback");
       fb.type = "button";
@@ -168,7 +154,6 @@
     return d;
   }
 
-  /* ---------- counts ---------- */
   function paint() {
     var n = { chat: state.chat, email: state.email, total: state.chat + state.email };
     header.querySelectorAll("[data-count-sr]").forEach(function (s) {
@@ -195,14 +180,13 @@
       state.client = b.client && b.client.name ? String(b.client.name).slice(0, 80) : null;
       fillClient(panels.client);
       fillSheet();
-      // The curriculum page's top bar names the lead and the new-message count from this same answer (hub.js).
+      // hub.js names the lead and the count from this same answer.
       try { document.dispatchEvent(new CustomEvent("fde-lead-info", { detail: { name: state.lead ? state.lead.name : "", chat: state.chat, email: state.email } })); } catch (x) {}
     } catch (e) {
       state.chat = state.email = 0; paint();
     } finally { inflight = false; }
   }
 
-  /* ---------- opening and closing ---------- */
   function setOpen(key) {
     if (open === key) return;
     if (open) {
@@ -217,7 +201,6 @@
     panels[key].hidden = false;
     if (panels[key].classList.contains("small")) placeUnder(panels[key], triggers[key]);
   }
-  // A small menu opens under its own button, kept inside the page.
   function placeUnder(p, btn) {
     var hb = header.getBoundingClientRect(), bb = btn.getBoundingClientRect();
     var w = p.offsetWidth, max = hb.width - 16 - w;
@@ -266,7 +249,7 @@
       header.appendChild(panels.client);
     }
 
-    // Phone: a chat icon (no number on it; new client email shows in the notifications bell), and a menu button for the sheet.
+    // No number on the icon: new client email shows in the notifications bell.
     var search = bar.querySelector(".search-btn");
     // Its word is hidden on phones, so the button keeps a name of its own.
     if (search && !search.getAttribute("aria-label")) search.setAttribute("aria-label", "Search");

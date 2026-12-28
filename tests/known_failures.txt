@@ -1,0 +1,3 @@
+# Python tests that already failed on main when .github/workflows/checks.yml was added.
+# tests/run_python_suite.py fails on any failure not listed here, and on any listed test that passes.
+# Only delete lines. Never add one.

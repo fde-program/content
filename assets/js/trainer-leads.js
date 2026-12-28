@@ -106,11 +106,6 @@
     });
     return t;
   }
-  /* Dec 10 (Charles: "when I go to molly's client lead page I see 0 of 0 signed off"): since
-     fde-backend PR 66 tickets are signed off as verdicts (lead_ticket_review), not as lead items, so
-     tickets() above counts 0 for every learner. The panel now reads the same verdict counts as the
-     roster's "Tickets, week N" column: GET /trainer/ticket-counts (src/desk-hide.js), this learner's
-     row. Only verdicts already shown to the learner are counted (visible_at), as on the roster. */
   function verdictRow(data, id) {
     var rows = data && Array.isArray(data.learners) ? data.learners : null;
     if (!rows) return null;
@@ -333,7 +328,7 @@
 
       /* head: Client lead · Dana, and the week the counts are for */
       var top = el(doc, "div", "wl-top");
-      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? " · " + leadName(c.week) : "")));
+      top.appendChild(el(doc, "h3", "", "Client lead" + (c.week ? ", " + leadName(c.week) : "")));
       if (c.week) top.appendChild(pill("Week " + c.week, "data-s", "submitted"));
       blk.appendChild(top);
 
@@ -636,7 +631,7 @@
         var ban = res.data.banner || {}, closed = Array.isArray(res.data.closed) ? res.data.closed.length : 0;
         var total = closed + (Array.isArray(res.data.open) ? res.data.open.length : 0);
         var ended = ban.expiresAt && Number(ban.expiresAt) <= Date.now();
-        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + " · closed by " + closed + " of " + total;
+        st.textContent = (ended ? "Ended" : ban.expiresAt ? "Ends " + when(ban.expiresAt) : "Showing until you end it") + ". Closed by " + closed + " of " + total;
         if (!ended) endButton(li, b.id);
       }
     }

@@ -1,0 +1,18 @@
+// Serve main on 8991 and this branch on 8992, then: node forwards.mjs
+import pw from "playwright";import fs from "node:fs";
+const b=await pw.chromium.launch({executablePath:process.env.CHROME_PATH});for(const d of ["before","after"])fs.mkdirSync(d,{recursive:true});
+const SAVED={"fde-d:client-week":"2","fde_results":'{"w01d1":{"score":4}}',"fde-d:w01d1":'{"done":true,"note":"kept"}',"fde-d:bf-setup:juniper-vale:x":"1"};let bad=0;
+const visit=async(port,url,role,w=1440,scheme="light",js=true)=>{const base=`http://127.0.0.1:${port}/`,x=await b.newContext({viewport:{width:w,height:900},reducedMotion:"reduce",colorScheme:scheme,javaScriptEnabled:js});
+ await x.route(u=>!u.href.startsWith(base),r=>{const u=r.request().url();if(!u.includes("workers.dev"))return r.abort();r.fulfill({status:r.request().method()==="OPTIONS"?204:200,contentType:"application/json",headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"*"},body:JSON.stringify(u.includes("/leads/state")?{ok:true,week:3,messages:[],lead:{name:"Sample Lead",title:"Client lead"}}:{ok:true,items:[],chat:0,email:0})})});
+ const p=await x.newPage(),er=[];p.on("pageerror",e=>er.push(e.message));if(js){await p.goto(base+"assets/favicon.svg");await p.evaluate(([s,r])=>{for(const k in s)localStorage.setItem(k,s[k]);if(r){localStorage.setItem("fde_session","tok");localStorage.setItem("fde_identity",JSON.stringify({code:"SYNTHETIC",name:"Synthetic learner",role:r,token:"t"}))}},[SAVED,role])}
+ await p.goto(base+url);await p.waitForTimeout(800);return{p,x,er}};
+const jobs=[];for(const role of [null,"learner","trainer","qc"])for(const page of ["next/client-delivery.html","client-delivery.html"])for(const q of ["","?w=1","?w=2","?w=3&p=healthcare","?w=4","?w=7&p=finance","?w=2#packet"])jobs.push([role,page+q]);
+let n=0;const rows=[];await Promise.all([0,1,2,3,4,5].map(async()=>{while(jobs.length){const [role,u]=jobs.shift();const{p,x,er}=await visit(8992,u,role);const m=/w=(\d+)/.exec(u),want=m&&+m[1]<=3?+m[1]:3;
+ const r=await p.evaluate(s=>({at:location.pathname,hash:location.hash,wk:[...document.querySelectorAll(".cl-week")].filter(e=>e.checkVisibility()).map(e=>+e.dataset.week),tab:document.body.dataset.clView,kept:Object.keys(s).every(k=>localStorage.getItem(k)===s[k])}),SAVED);
+ const ok=r.at==="/next/client-lead.html"&&r.hash==="#requirements"&&r.tab==="requirements"&&r.wk.join()===String(want)&&r.kept&&!er.length;n++;if(!ok){bad++;rows.push([role,u,JSON.stringify(r),er[0]])}await x.close()}}));
+console.log(`forwards: ${n} visits, ${bad} wrong`);rows.forEach(r=>console.log(r.join(" ")));
+{const{p,x}=await visit(8992,"next/client-delivery.html",null,1440,"light",false);console.log("without JavaScript:",p.url().replace(/^.*?\/next/,"next"));await x.close()}
+for(const [port,d] of [[8991,"before"],[8992,"after"]]){const{p,x}=await visit(port,"next/index.html","learner");await p.keyboard.press("Escape");await p.keyboard.press("/");await p.keyboard.type("client");await p.waitForTimeout(400);
+ console.log(d,"search for client:",await p.evaluate(()=>[...document.querySelectorAll('[role="option"]')].filter(e=>e.checkVisibility()).map(e=>e.textContent.trim().slice(0,60)).join(" | ")));await p.keyboard.press("Escape");await p.click('[data-menu="client"]');console.log(d,"Client menu:",await p.evaluate(()=>[...document.querySelectorAll("#tn-client a")].map(a=>a.getAttribute("href")).join(" ")));await x.close();
+ for(const w of [390,1440])for(const t of ["light","dark"]){const{p,x}=await visit(port,"next/client-delivery.html?w=2","learner",w,t);await p.screenshot({path:`${d}/ret-${w}-${t}.png`});await x.close()}}
+await b.close();

@@ -1,27 +1,9 @@
-/* usage-notice.js — budget reminders for the chat assistants.
- *
- * Every assistant response carries the learner's remaining daily budget (the
- * shared cross-assistant pot the Worker meters). This file turns that number
- * into a heads-up at each 20% of the day's budget spent.
- *
- * IMPORTANT: this is entirely local. No model call, no Worker call, no tokens.
- * The notice is composed here from a number the response already contained, and
- * it is rendered as a system line the assistant never sees — it is not appended
- * to the transcript, so it can never end up in a later prompt.
- *
- * Fires once per threshold per day. The mark is stored per local date, so it
- * resets on its own and a reload or a second assistant doesn't re-announce a
- * threshold the learner already saw.
- *
- * Public API:
- *   window.FDE_usageNotice(left, total) -> { pct, left, total, text } | null
- *     Returns a notice the FIRST time a 20% threshold is crossed, otherwise
- *     null. Returns null for uncapped (practice) identities, which send null.
- */
+/* Made here from a number the reply already held: no model call, and the assistant never sees the line.
+   FDE_usageNotice(left, total) returns { pct, left, total, text } the first time a day passes each 20%, else null. */
 (function () {
   "use strict";
 
-  var STEPS = [20, 40, 60, 80];   // 100% isn't here — that's the cap message
+  var STEPS = [20, 40, 60, 80];   // 100% has its own message, at the cap
 
   function today() {
     var d = new Date();
@@ -47,8 +29,7 @@
       "One pot across every assistant on the site.";
   }
 
-  // left/total come straight off the Worker's response. left === null means an
-  // uncapped identity, so there is nothing to warn about.
+  // left is null for a login with no daily limit.
   window.FDE_usageNotice = function (left, total) {
     if (left == null || !total) return null;
     var used = Math.max(0, total - left);
@@ -59,7 +40,7 @@
     if (!hit) return null;
 
     var mark = getMark();
-    if (hit <= mark) return null;       // already announced this threshold today
+    if (hit <= mark) return null;
     setMark(hit);
     return { pct: hit, left: left, total: total, text: phrase(hit, left, total) };
   };

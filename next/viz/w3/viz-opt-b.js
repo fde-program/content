@@ -1,19 +1,5 @@
-/* viz-opt-b.js: the Sequence lanes view of the Week 3 visualizer, the other of its two views.
-   The chapter's parts become lanes across the top (Clerk, Your server, Agent loop, Model, ...), each with a lifeline;
-   time runs down. Every hop of the request is a message drawn from one lifeline to the next as the packet travels it,
-   with a small payload label (the kind of step and the call) that comes in when the message lands. A part that holds
-   the request gets an activation bar; a step that waits (the approval pause) keeps its bar open until the request comes
-   back, so the pause and its round trip to the reviewer read at a glance. Messages that go back toward the clerk are
-   dashed, like replies. Under the lanes, the current step's line, with each id's short description.
-   The view scrolls down with the newest message, as a pure function of time, so scrubbing and stepping work. It draws
-   the same plan as Live trace, so switching views keeps the time and the stage. Phone width: the lanes keep a least
-   width and scroll sideways, following the lane the request is on; the step's line under them stays full width.
-   v18: the waits come from VizDetail.holds, the same list Live trace holds its parts by, so a wait starts and ends at
-   the same second in both views. Every wait for a person now gets the amber bar, also one the request never comes back
-   from (v17 drew those two, Day 1's status change and Day 3's guard chapter, in grey), and the bar carries data-holding
-   while the wait is open.
-   Timing: viz-motion.js; detail: viz-opt-detail.js; player and the view toggle: viz-opt-core.js. Only transform and
-   opacity animate. */
+/* Drawn only from the time, so scrubbing and stepping work. Waits come from VizDetail.holds, so both views start
+   and end them together. */
 (function () {
   "use strict";
   if (!window.VizOpt || !window.VizMotion) return;
@@ -48,8 +34,6 @@
       head.innerHTML = lanes.map(function (id) {
         return '<span class="ob-lane" data-l="' + esc(id) + '"' + (lit.indexOf(id) >= 0 ? " data-lit" : "") + ' style="left:' + laneX[id].toFixed(3) + "%;width:" + (100 / lanes.length - 1).toFixed(3) + '%">' + esc(node(id).label) + "</span>";
       }).join("");
-      // one row per hop (the first stop gets a start mark in row 0). A stop's line of detail is the one that comes in
-      // as the request reaches it: a chapter's beat for that hop, or the row of a "Change one thing" run that moved it.
       var st = p.stops, atStop = st.map(function (s0) {
         for (var i = 0; i < es.length; i++) if (es[i].focus == null && Math.abs(es[i].at - s0.t) < 1e-9 && es[i].node === s0.id) return es[i];
         return null;
@@ -61,8 +45,7 @@
         rows.push({ k: k, a: a, b: b2, x0: x0, x1: x1, back: x1 < x0, al: md < 30 ? "l" : md > 70 ? "r" : "c", e: atStop[k] });
       }
       nRows = Math.max(1, rows.length);
-      // activation bars: a part holds the request from its arrival to the next hop; a wait for a person (VizDetail.holds)
-      // holds until the request comes back, and is amber whether it comes back or not
+      // A wait is amber whether or not the request comes back.
       holds = p.mode === "trace" ? [] : ctx.DT.holds(p, es);
       for (var j = 0; j < st.length; j++) {
         var id = st[j].id, end = j + 1, hd = null;
@@ -98,7 +81,6 @@
 
     R.draw = function (v, t, shown, ctx) {
       var rd = ctx.reduce(), tt = v.t, st = plan.stops;
-      // lanes: in as the map's parts come in; the lane the request is on is marked
       var onLane = null;
       Array.prototype.forEach.call(head.children, function (el) {
         var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false };
@@ -106,7 +88,7 @@
         el.toggleAttribute("data-now", !!n.active);
         if (n.active) onLane = el.getAttribute("data-l");
       });
-      // narrow, the lanes scroll sideways: keep the lane the request is on in view, once each time it changes
+      // Narrow, the lanes scroll sideways: the lane the request is on comes into view once each time it changes.
       if (onLane !== lastLane) {
         lastLane = onLane;
         var sw = scroller.scrollWidth || 0, cw = scroller.clientWidth || 0;
@@ -123,7 +105,6 @@
         var n = v.nodes[el.getAttribute("data-l")] || { vis: 0 };
         el.style.opacity = n.vis.toFixed(3);
       });
-      // which message is travelling, and how far; cursor = where the newest message is, in rows
       var pk = st.length ? VM.packetAt(st, tt, plan.duration, pkOpt) : null, reached = -1, travel = -1, f = 0;
       for (var i = 0; i < st.length; i++) if (tt >= st[i].t) reached = i;
       if (!rd && pk && pk.a !== pk.b && pk.f > 0 && pk.f < 1) { travel = pk.i + 1; f = pk.f; }
@@ -136,7 +117,7 @@
         msg.style.opacity = p > 0 ? "1" : "0";
         line.style.transform = "scaleX(" + p.toFixed(4) + ")";
         tip.style.opacity = p >= 1 ? "1" : "0";
-        var op = r.e ? (labOn[r.e.stage] || 0) : 0;      // the label lands with the message, never before
+        var op = r.e ? (labOn[r.e.stage] || 0) : 0;
         lab.style.opacity = op.toFixed(3);
         lab.style.transform = "translate(" + BASE[r.al] + ", " + ((1 - op) * 4).toFixed(2) + "px)";
         el.toggleAttribute("data-cur", r.k === reached && op > 0);
@@ -149,14 +130,11 @@
         el.style.transform = "scaleY(" + Math.max(on ? 0.0001 : 0, g).toFixed(4) + ")";
         el.toggleAttribute("data-holding", !!a.hold && a.hold === open);
       });
-      // the dot rides the message being drawn
       var cur = travel >= 0 ? rows[travel - 1] : null;
       if (cur) { dot.style.opacity = "1"; dotl.style.transform = "translate(" + VM.lerp(cur.x0, cur.x1, f).toFixed(3) + "%, " + ((travel - 1) * ROW + 30) + "px)"; }
       else dot.style.opacity = "0";
-      // the view follows the newest message, eased between rows (a pure function of time, so scrubbing works)
       var off = Math.max(0, Math.min(nRows - VIS, cursor + 1 - (VIS - 1))) * ROW;
       inner.style.transform = off > 0 ? "translateY(" + (-off).toFixed(1) + "px)" : "";
-      // the detail strip: the current step, or the chapter's focus lines
       var curE = null, foc = [];
       shown.forEach(function (s) { if (!s.cur) return; if (s.e.focus != null) foc.push(s); else curE = s; });
       var key = curE ? "b" + curE.e.stage : foc.length ? "f" + foc[0].e.stage : "";
@@ -176,7 +154,6 @@
       var dop = curE ? curE.op : foc.length ? foc[0].op : 0;
       detail.style.opacity = dop.toFixed(3);
     };
-    // on switching to this view: draw the detail line and follow the lane again
     R.reset = function () { lastKey = null; lastLane = null; };
     return R;
   }

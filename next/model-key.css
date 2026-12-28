@@ -3,20 +3,20 @@
    shadow is a shell.css token; the rules are the draft's own <style> rules, with its draft-only state buttons dropped. */
 .mk main { padding-block: 0 48px; }
 .mk-wrap { width: 100%; max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r)); margin-inline: auto; padding-inline: var(--gutter-l) var(--gutter-r); }
-.mk .page-head { padding-block: 28px 0; }
 .mk .muted { color: var(--text-muted); }
-.kp { max-width: 40rem; margin: 24px 0 56px; display: grid; gap: 16px; }
+.kp { max-width: 40rem; margin: 24px 0 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .kp-card { background: var(--surface-1); border-radius: var(--r-panel); padding: 20px; box-shadow: var(--shadow-thumb); }
 .kp-card h2 { font-size: var(--t-title); line-height: 1.2; margin: 0 0 6px; }
-.kp-card p { margin: 0 0 12px; }
+.kp-card p { margin: 0 0 12px; overflow-wrap: break-word; }
 .kp-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 .kp-key { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
 .kp-key code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 15px; }
 .kp-meter { display: grid; gap: 6px; margin: 8px 0 14px; }
 .kp-meter b { font-size: 22px; }
-.kp-bar { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.kp-bar { height: 6px; border-radius: var(--r-ctl); background: var(--surface-2); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
-.kp-env { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 14px; line-height: 1.6; overflow-x: auto; }
+.kp-env { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kp-env code { padding: 0; background: none; font-size: inherit; white-space: inherit; }
 .kp-fine { font-size: var(--t-small); color: var(--text-muted); }
 .kp-err { color: var(--danger, var(--text)); font-size: var(--t-small); min-height: 1em; margin: 8px 0 0; }
 .kp [hidden], .kp-card[hidden] { display: none; }
@@ -38,14 +38,14 @@
 .kp-kname { display: grid; gap: 2px; }
 .kp-kname code { font-size: var(--t-small); }
 .kp-kname .kp-fine { margin: 0; }
-.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
+.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
 .kp .wst[data-on="on"] { color: var(--healthy); }
 /* Dec 15: the roomier window and its example view, from the approved draft (fde-program/week2-gateway/design/dec15/
    key-dialog-draft.html; his words: "more responsive and fill up more of the page with the modal", "example page should use
    the same modal and use the colorized text like we did for week 3 code", "modal still requires too much side scrolling").
    On the page and the trainer desk the same cards stay in one column: only the dialog body is a size container. */
-.kp-grid { display: grid; gap: 16px; }
-.kp-main, .kp-side { display: grid; gap: 16px; align-content: start; }
+.kp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.kp-main, .kp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .kp-envhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .kp-envhead h2 { margin: 0; }
 .kp-more { margin: 12px 0 0; }
@@ -87,15 +87,14 @@
   :root:not([data-theme="light"]) .kp .w3-code { --ed-bg: #1e1e1e; --ed-gutter: #858585; color: #d4d4d4; }
   :root:not([data-theme="light"]) .kp .w3-code span[style] { color: var(--shiki-dark) !important; }
 }
-/* No sideways scrolling in the window: keys and .env lines break anywhere; grid children may shrink. */
-.kp-wide .kp-env, .kp-wide .kp-env code { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+/* No sideways scrolling in the window: a long key drops its button below; grid children may shrink. */
 .kp-wide .kp-key { flex-wrap: wrap; }
 .kp-wide .kp-grid > *, .kp-wide .kp-code > * { min-width: 0; }
 @media (max-width: 599px) {
   .kp-dlg.kp-wide { width: 100%; max-height: 100dvh; }
   .kp-wide .bf-head { padding: 18px 12px 0 20px; }
   .kp-wide .bf-body { padding: 4px 20px 24px; }
-  .kp .w3-code { font-size: 0.78rem; }
+  .kp .w3-code { font-size: var(--t-label); }
   .kp .w3-code .line { padding-left: 3.2em; text-indent: -3.2em; }
   .kp .w3-code .line::before { width: 2.4em; padding-right: 0.8em; }
 }

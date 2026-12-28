@@ -1,12 +1,5 @@
-/* viz/cloudpath.js: the cloud path switch, a shared template (see viz/registry.json).
-   Lessons teach one pattern on two clouds. Markup (written by the lesson builder):
-     <div class="cloudpath">
-       <section class="cloud-pane" data-cloud="aws"><h3 class="cloud-h"><span class="cloud-tag">AWS</span> ...</h3> ...</section>
-       <section class="cloud-pane" data-cloud="gcp">...</section>
-     </div>
-   This adds one switch above the panes: AWS, Google Cloud or both. The pick is shared with the current site
-   (localStorage "fde_cloud_path", the same key assets/js/cloud-path.js uses), so a learner picks once.
-   Without JavaScript both panes show. ?cloud=aws|gcp|both in the address picks for this visit. */
+/* The pick is shared with assets/js/cloud-path.js (same localStorage key). ?cloud= picks for this visit only.
+   Without JavaScript both panes show. */
 (function () {
   "use strict";
   var KEY = "fde_cloud_path", NAMES = { aws: "AWS", gcp: "Google Cloud", both: "Both" };

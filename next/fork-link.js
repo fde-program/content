@@ -1,16 +1,6 @@
-/* fork-link.js: "Your fork" — the learner tells the platform which fork in fde-program is theirs.
-   Charles, Dec 7: learners fork the starter repository into the fde-program organization (he adds them to the org),
-   and "Repo name will just include their initials in front of original name no initials overlap". Then, 9:33 AM ET:
-   "Why do you need their initials if you have their name? I think we just ask them to link their repo".
-   So the learner pastes one thing: their fork's GitHub link (github.com/fde-program/<repo>) or its
-   owner/name. The page checks only that the owner is fde-program and the name isn't the starter repository itself;
-   it doesn't check initials or the name's shape (the backend's parse does the same, fde-backend PR 42).
-   It sends fde-program/<name> to the backend's POST /leads/fork, which saves it and reads it on GitHub
-   (fde-backend src/leads/index.js:119-125, src/leads/fork.js), and shows the answer as linked, not found, private,
-   or not a fork of the starter repository.
-   - Opened from the avatar menu (learner.js loads this file on demand) and from the client lead page's prompt.
-   - GET /leads/state gives this week's starter repository (client.repo) and the saved fork, if any.
-   - A native <dialog> with the brownfield setup popup's look (learner.css .bf). Nothing here is sent anywhere else. */
+/* Sends the fork's fde-program/<name> to POST /leads/fork, which saves it and checks it on GitHub. GET /leads/state
+   gives this week's starter repository (client.repo) and the saved fork. This page checks only that the owner is
+   fde-program and that the name isn't the starter's own. */
 (function (root) {
   "use strict";
   var D = root.document;
@@ -36,17 +26,15 @@
     return PART.test(owner) && PART.test(name) && name !== "." && name !== ".." ? { owner: owner, name: name } : null;
   }
   function example(repo) { return "github.com/" + ORG + "/AB-" + (repo || "starter-repository"); }
-  // What the learner typed -> { fork: "fde-program/<name>" } or { err: "what to fix" }.
   function check(v, repo) {
     var f = parse(v);
     if (!f) return { err: "Paste your fork's link, like " + example(repo) + "." };
     if (f.owner.toLowerCase() !== ORG) return { err: "That repository isn't in fde-program. Fork the starter repository into the fde-program organization, then link that fork." };
     if (repo && f.name.toLowerCase() === String(repo).toLowerCase()) return { err: "That's the starter repository itself. Link your fork of it." };
-    // No check on the name beyond GitHub's rules (fde-backend PR 42 does the same): whether it really is a fork of
-    // the starter is the backend's parent check on GitHub's own answer (src/leads/fork.js readFork).
+    // Whether it really is a fork is the service's check, from GitHub's own answer.
     return { fork: ORG + "/" + f.name };
   }
-  // The backend's answer -> one of: linked, not_found, not_a_fork, private, busy.
+  // One of: linked, not_found, not_a_fork, private, busy, or error with no answer.
   function stateOf(body) {
     var f = body && body.fork;
     if (!f) return { key: "error" };

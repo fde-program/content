@@ -1,19 +1,10 @@
-/* quiz.js — end-of-reading comprehension check.
-   Non-punitive: each question grades + reveals the answer IMMEDIATELY on answer,
-   and the check AUTO-COMPLETES the moment the last question is answered — no
-   Submit button. (mcq "select all" is the one exception: it needs a small per-
-   question "Check answer" button, since multi-select can't grade on one click.)
-   Completing unlocks the next-reading nav (enforces order so we can track who did
-   what) and fires `fde-quiz-done`. Tester/trainer roles bypass the gate.
-
-   Question types:
-     scq   {type:"scq",  stem, options[], answer:<idx>, explain}
-     mcq   {type:"mcq",  stem, options[], answer:[idx,...], explain}   // multi-select
-     tf    {type:"tf",   stem, answer:true|false, explain}
-     match {type:"match",stem, pairs:[{l,r},...], explain}
-     open  {type:"open", stem, hint?, model}                          // self-graded
-   window.QUIZ = { id, title, questions:[...] }
-   window.FDE_NEXT = { label, href }  drives the gated next link. */
+/* window.QUIZ = { id, title, questions: [...] }; window.FDE_NEXT = { label, href } is the next link this check
+   unlocks.
+   scq   { type, stem, options[], answer: index, explain }
+   mcq   { type, stem, options[], answer: [index, ...], explain }
+   tf    { type, stem, answer: true|false, explain }
+   match { type, stem, pairs: [{ l, r }, ...], explain }
+   open  { type, stem, hint?, model }, graded by the learner */
 (function () {
   const LSID = "fde_trainee_id", LSRES = "fde_results";
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -21,18 +12,13 @@
   function getResults() { try { return JSON.parse(localStorage.getItem(LSRES) || "{}"); } catch (e) { return {}; } }
   function doneBadge() { const s = document.createElement("span"); s.className = "done-check"; s.textContent = "✓ Completed"; return s; }
   function record(rec) {
-    // Key by PAGE, not by Q.id. Quiz ids are reused across days ("task" is on
-    // d1, d2a, w02d1, w02d2; "ex" on d3a/d4a/d4b), so id-keying let a later
-    // same-id quiz overwrite an earlier day's record — flipping its `page` and
-    // breaking that day's completion gate (day-summary quizDone() matches by
-    // page). Page is unique per reading, so every day keeps its own record. (BUG 1)
+    // Keyed by page, not Q.id: ids repeat across days, so one day's record would overwrite another's.
     try { const all = getResults(); all[rec.page] = rec; localStorage.setItem(LSRES, JSON.stringify(all)); } catch (e) {}
     const url = window.FDE_TRACK_URL;
     if (url && navigator.sendBeacon) { try { navigator.sendBeacon(url, new Blob([JSON.stringify(rec)], { type: "application/json" })); } catch (e) {} }
     else if (url) { try { fetch(url, { method: "POST", body: JSON.stringify(rec), headers: { "Content-Type": "application/json" }, keepalive: true }); } catch (e) {} }
   }
 
-  // ---- gated "next" nav ----
   function setNextGate(unlocked) {
     const n = window.FDE_NEXT || {};
     const link = document.querySelector(".snav-next");
@@ -54,7 +40,6 @@
     }
   }
 
-  // ---- mark the quiz launcher activity-card as completed ----
   function markLauncherDone() {
     document.querySelectorAll('.activity-card[data-modal="quiz-modal"]').forEach(function (card) {
       if (card.classList.contains("is-done")) return;
@@ -77,7 +62,7 @@
     const idt = window.FDE_getIdentity ? window.FDE_getIdentity() : null;
     const trainee = idt ? idt.code : (localStorage.getItem(LSID) || "anon");
     const bypass = idt && (idt.role === "tester" || idt.role === "trainer");
-    const already = !!getResults()[location.pathname]; // page-keyed, matches record() + quizDone()
+    const already = !!getResults()[location.pathname];
     host.innerHTML = "";
 
     const h = document.createElement("h2"); h.textContent = Q.title || "Check your understanding";
@@ -94,9 +79,7 @@
     const state = Q.questions.map(() => ({ done: false, correct: null }));
     let finalized = false;
 
-    // Progress hint only — no Submit button. Each question grades on answer, and
-    // the check auto-completes (records + unlocks the next-reading nav + fires
-    // fde-quiz-done) the moment the last question is answered.
+    // No Submit button: each question grades on answer, and the last answer completes the check.
     const bar = document.createElement("div"); bar.className = "quiz-submitbar";
     const hint = document.createElement("span"); hint.className = "qs-hint";
     bar.appendChild(hint);
@@ -121,7 +104,6 @@
       markLauncherDone();
       try { window.dispatchEvent(new CustomEvent("fde-quiz-done", { detail: { page: location.pathname } })); } catch (e) {}
     }
-    // Called by each question once it's been answered+graded.
     function onAnswered() {
       const n = state.filter(s => s.done).length, total = Q.questions.length;
       hint.textContent = n < total ? `${n}/${total} answered` : "";
@@ -133,20 +115,16 @@
     host.appendChild(summary);
     onAnswered();
 
-    // gate state on load
     setNextGate(bypass || already);
   }
 
-  // Build one question that grades IMMEDIATELY on answer — reveals the correct
-  // answer + explanation and locks the choices — then calls done() so render()
-  // can auto-complete the check once every question has been answered.
   function buildQ(q, qi, state, done) {
     const qd = document.createElement("div"); qd.className = "q q-" + (q.type || "scq");
     const stem = document.createElement("div"); stem.className = "stem";
     const kind = { scq: "Choose one", mcq: "Select all that apply", tf: "True or false", match: "Match each pair", open: "Write & self-check" }[q.type] || "";
     stem.innerHTML = `<span class="q-kind">${kind}</span>${qi + 1}. ${q.stem}`;
     qd.appendChild(stem);
-    let graded = false; // one-shot per question; retry is whole-quiz via "Try again"
+    let graded = false;
 
     if (q.type === "open") {
       const ta = document.createElement("textarea"); ta.className = "q-open"; ta.rows = 2; ta.placeholder = q.hint || "Write your answer, then reveal the model answer.";
@@ -176,7 +154,6 @@
         wrap.appendChild(row);
       });
       const ex = explainEl(q);
-      // Grade automatically the moment every pair has a selection.
       wrap.querySelectorAll("select").forEach(s => s.addEventListener("change", () => {
         if (graded) return;
         const sels = Array.from(wrap.querySelectorAll("select"));
@@ -190,8 +167,7 @@
     }
 
     if (q.type === "mcq") {
-      // Multi-select can't grade on a single click, so it gets one small "Check
-      // answer" button — the only per-question click in the whole quiz.
+      // Several picks can't grade on one click, so this type has a "Check answer" button.
       const order = shuffle(q.options.map((o, i) => ({ o, i })));
       const opts = [];
       const ans = new Set(q.answer);
@@ -224,7 +200,6 @@
       return qd;
     }
 
-    // scq + tf — single decisive answer: grade the instant they pick.
     let options, answerIdx;
     if (q.type === "tf") { options = ["True", "False"]; answerIdx = q.answer ? 0 : 1; }
     else { options = q.options; answerIdx = q.answer; }
@@ -254,8 +229,6 @@
   document.addEventListener("DOMContentLoaded", () => {
     const host = document.getElementById("quiz");
     if (host && window.QUIZ) {
-      // Questions tagged with a cloud ({cloud:"aws"|"gcp"}) only appear on that
-      // provider's path (cloud-path.js); untagged questions are shared.
       const spec = () => window.FDECloudPath
         ? window.FDECloudPath.filterQuestions(window.QUIZ, window.FDECloudPath.explicit())
         : window.QUIZ;
@@ -265,7 +238,6 @@
         if (shown && shown.length === Q.questions.length && shown.every((q, i) => q === Q.questions[i])) return;
         shown = Q.questions.slice();
         render(host, Q);
-        // keep the quiz launcher card's question count in sync with the spec
         const n = Q.questions.length;
         document.querySelectorAll(".quiz-count").forEach(e => e.textContent = n);
         const card = document.querySelector('.activity-card[data-modal="quiz-modal"] .ac-t');

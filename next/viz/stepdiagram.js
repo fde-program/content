@@ -1,14 +1,7 @@
-/* viz/stepdiagram.js: the step diagram, a shared template (see viz/registry.json).
-   Draws a lesson's step-by-step diagram in the platform's own look: shell tokens only, so light and dark both follow.
-   Input is the lesson's diagram data, the same shape the current site uses in window.DIAGRAMS:
-     { title, width, height, nodes: [{ id, step, x, y, w, h, label, kind?, detail? }],
-       edges: [{ id, step, from, to, label?, bend?, dir?, lx?, ly? }], captions: [html, ...] }
-   kind "example" draws a payload card (monospace, left aligned). A node with detail opens it below the figure.
-
-   Use:  var d = FDEViz.stepDiagram(host, [specA, specB], { onDetail: fn });
-         d.set(part, step)   // shows part's diagram, built up to step: earlier steps stay, this step is highlighted
-   Everything up to the step is drawn; later steps are hidden. Without JavaScript the host stays empty and the
-   reading still carries the content. */
+/* { title, width, height, nodes: [{ id, step, x, y, w, h, label, kind?, detail? }],
+     edges: [{ id, step, from, to, label?, bend?, dir?, lx?, ly? }], captions: [html, ...] }
+   var d = FDEViz.stepDiagram(host, [specA, specB], { onDetail: fn }); d.set(part, step)
+   Everything up to the step is drawn; later steps are hidden. */
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";

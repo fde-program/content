@@ -1,9 +1,5 @@
-/* system-blueprint.js — interaction layer for the System Blueprint page.
-   All drill content, correct answers, and feedback strings are authored in the
-   page HTML (data attributes + <details> bodies); this file never invents
-   curriculum claims and renders only authored strings via textContent.
-   Without JavaScript the page stays complete: every drill's diagnosis path is
-   readable through its native <details> element. */
+/* Every answer and feedback line is written in the page's HTML; this file never adds curriculum claims. Without
+   JavaScript the <details> still show each drill's path. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -19,8 +15,6 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  /* Evaluate one drill fieldset. Returns an authored-feedback result object;
-     never reads free text, only which authored radio is checked. */
   function evaluateDrill(fieldset) {
     if (!fieldset) return { state: "empty", message: "Pick an option first." };
     var options = fieldset.querySelectorAll ? fieldset.querySelectorAll("input[type=radio]") : [];
@@ -39,7 +33,6 @@
     return { state: "wrong", message: "Not the first look: " + why };
   }
 
-  /* Count solved drills inside a section for its score line. */
   function scoreboard(section) {
     if (!section || !section.querySelectorAll) return { solved: 0, total: 0 };
     var drills = section.querySelectorAll("fieldset[data-drill]");
@@ -77,11 +70,7 @@
     });
   }
 
-  /* Week strip: plain anchors without JS; with JS they also open the target
-     details entry and move focus to its summary. The anchor's default fragment
-     navigation runs after this handler and resets the document's focus, so an
-     immediate summary.focus() is not durable; when the view can schedule work
-     after that navigation, the focus move is deferred past it. */
+  /* The anchor's own jump runs after this handler and resets focus, so the focus move waits for it. */
   function focusSummary(target) {
     var summary = target.querySelector ? target.querySelector("summary") : null;
     if (summary && summary.focus) summary.focus();

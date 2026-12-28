@@ -1,6 +1,4 @@
-/* learning-chrome.js — shared accessibility and trainer chrome for reading pages.
-   Objectives and expected outputs are copied from each page's existing canonical
-   goals/deliverable fields; this file never invents lesson content. */
+/* Objectives and expected outputs are copied from the page's own fields; this file never adds lesson content. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

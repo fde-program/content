@@ -1,20 +1,10 @@
-/* privacy-notice.js — first-login privacy notice for learners.
- *
- * auth.js loads this for signed-in learners only. It asks the Worker whether the
- * learner has accepted the current notice (GET /auth/privacy). If not, it shows the
- * notice once; ticking the box and pressing Continue records the version and time
- * on the learner's profile (POST /auth/privacy/ack), where trainers can see it.
- *
- * NOTICE_VERSION must match PRIVACY_NOTICE_VERSION in fde-backend. Bump both, and
- * next/privacy.html, whenever the wording changes, so every learner sees it again.
- *
- * It never blocks learning on a failure: if the Worker doesn't have the route yet
- * or can't be reached, the page carries on and the learner is asked next time.
- */
+/* The first-login privacy notice, for signed-in learners. NOTICE_VERSION must match the service's version: when the
+   wording changes, bump both and next/privacy.html, so every learner sees it again. If the service can't be reached
+   the page carries on, and the learner is asked next time. */
 (function () {
   "use strict";
 
-  var NOTICE_VERSION = "2026-12-15";
+  var NOTICE_VERSION = "2026-12-24";
   var OK_KEY = "fde_privacy_ok";
   var RUN = (window.FDE_RUN_URL || "https://fde-backend.jestercharles.workers.dev").replace(/\/$/, "");
   var BASE = document.currentScript && document.currentScript.src
@@ -25,6 +15,7 @@
     ["What we keep", "your name and access code, your email address if you sign in by email, your progress, check and quiz answers, surveys, daily summaries, interview and system design results, and what you type or say to the site's assistants and client leads. We also keep the cloud you picked (AWS or Google Cloud), your fork's link, the pull requests into your fork's main branch each week, and how many AI requests you made each day and what they cost. For each lesson day, we keep which chapters you reached and which checks you answered, by position only and not what you wrote, so your trainer can see how far into each day you got."],
     ["How long", "the plan is to delete your detailed data, including progress, answers, chats, scores, reports and AI call logs, 14 days after your cohort's last class day. That automatic deletion isn't switched on yet, so until it is, your data stays until the FDE program team deletes it. Your trainer can have it deleted for you at any time."],
     ["After deletion", "the FDE program may keep a short record, with your name, cohort, dates, days completed and best interview, design and pair scores, to answer later recruiting inquiries. What that record holds and how long it's kept are still being decided, and you'll be asked to read this notice again when they are."],
+    ["Backups", "We copy learner data to a private backup every night and delete each copy after 35 days. If your data is deleted, it can stay in those copies until then."],
     ["Who sees it", "you, your trainers and the program owner. Client leads and other learners don't see your interview or design results."],
     ["AI providers", "your messages go to Anthropic's Claude API to get a reply. Before anything is sent, the site removes text that looks like an email address, phone number, card or ID number, or key. Each call is logged in Langfuse under a coded id instead of your name, and trainers can match that id to you to review and fix problems. Your trainers and the program owner may also read your chats and these logs to improve the lessons, prompts and the site. Your name can still appear in the chat text itself, for example when a client lead greets you. The FDE program doesn't use your data to train AI models, and Anthropic doesn't train on API data."],
     ["Your app's AI calls", "when your own app calls a model with your gateway key, the FDE program's gateway sends it to Amazon Bedrock after the same text removal, and logs the text your app sent and the reply in Langfuse under your coded id."],
@@ -139,9 +130,9 @@
     if (remembered()) return;
     try {
       var r = await request("/auth/privacy");
-      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // route not live yet, or no session
+      if (!r || r.status !== 200 || !r.data || !r.data.ok) return; // no answer or no session: ask next time
       if (!r.data.needed) { remember(); return; }
-      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // stale page; next load picks up the new text
+      if (r.data.version && r.data.version !== NOTICE_VERSION) return; // an old page; the next load has the new text
       show();
     } catch (e) { /* never block learning on a failure */ }
   }

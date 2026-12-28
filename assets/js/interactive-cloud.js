@@ -1,18 +1,4 @@
-/* interactive-cloud.js — provider decision check (predict-then-check).
-
-   Progressive enhancement over static, readable markup:
-     <div class="ix-cloud" data-core-interaction data-cloud="aws|gcp">
-       <div class="ix-k">✓ Practice · …</div>
-       <p class="ix-cloud-q">Question…</p>
-       <ol class="ix-cloud-options">
-         <li data-correct data-why="…">Option</li>
-         <li data-why="…">Option</li>
-       </ol>
-       <details class="ix-cloud-answer"><summary>Show the answer</summary>…</details>
-     </div>
-   Without JavaScript the question, options and answer stay readable. With it,
-   the options become a radio group with a Check button, per-option feedback,
-   and the answer revealed after the first check. Nothing leaves the page. */
+/* Without JavaScript the question, options and answer stay readable; this turns them into a check. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -26,7 +12,6 @@
   "use strict";
   var count = 0;
 
-  /* Pure grading: which option ids are correct, and the verdict for a pick. */
   function grade(options, pickedIndex) {
     var picked = options[pickedIndex];
     if (!picked) return { status: "unanswered", correct: false, why: "" };

@@ -1,31 +1,19 @@
-/* qc-export-core.js: turns a week's lesson pages into one Markdown file for a QC auditor (owner, Dec 18: "Let's make
-   their week report to extract be a MD output too to ease with claude code on what happens. Also, given the content
-   now include client briefs on the weekly reports, the work they do can be counted, but dont include client
-   specifics. This may poison the context of their QC and ask about specific client details rather than come up
-   with their own scenarios and focus on tech & impl").
-   Used by next/qc-export.js in the browser and by tests/qc-export.test.cjs in node, so both run the same code.
-
-   What goes in: each day's title, goals, the Core chapters and optional deeper reads (headings, prose, lists,
-   code, cloud-cert notes) and the check questions with their options. What stays out:
-   - which option is right, feedback, hints and model answers (nothing in data-* attributes is read);
-   - interactive widgets, the visualizer board, videos, images, buttons and navigation;
-   - the day's client project step, the client ask line, cohort notes and the "Serves your project" note;
-   - client specifics anywhere else: any paragraph, list item, table or heading that names a client, a client's
-     person or a record id is left out; inside code, names and ids are swapped for neutral stand-ins.
-   Client and people names come from three places: the names already public on the site (BASE_TERMS), the
-   client data files (window.CLIENT, window.CLIENT_LEAD), and proper names found in each day's own client
-   blocks, so a new week's client and lead are caught without editing this file.
-   A last pass checks the finished text and replaces anything that still matches. */
+/* Runs in the browser (qc-export.js) and in Node (tests/qc-export.test.cjs). Left out of the file:
+   - which option is right, feedback, hints and model answers: nothing in data-* is read;
+   - widgets, the board, media, buttons and navigation;
+   - the project step, the client ask and cohort notes;
+   - anything naming a client, a client's person or a record id; in code they become stand-ins.
+   Names come from BASE_TERMS, the client data files and each day's own client blocks, so a new week's client is
+   caught without editing this file. A last pass replaces anything that still matches. */
 (function (root) {
   "use strict";
 
-  // Names already public on the site's open weeks. Add a week's practice client here when it ships if its
-  // lesson pages don't name it in the project step (the harvest below covers the usual case).
+  // Kept by hand: add a week's practice client here if its pages don't name it in the project step.
   var BASE_TERMS = ["Juniper Vale", "Juniper", "JVM", "Morrowfield", "Lakeside", "Dana",
     "Whitfield", "Marcus Ibarra", "Ibarra", "Kwame", "Luis"];
   // Record ids like LK-P-2041, JVM-HO-22118, BW-S-3102, INS-501.
   var ID_RE = /\b[A-Z]{2,5}(?:-[A-Z]{1,3})?-\d{2,6}\b/g;
-  // Words that look like names but are tech, days or ordinary sentence starts; never treated as client terms.
+  // Capitalised words that are tech, days or sentence starts, never client terms.
   var STOP = ("A An And As At Before But By Claude Client Code Codex Core Day Each Email Every For From GitHub " +
     "Google Cloud AWS If In It LangChain LangGraph Monday Tuesday Wednesday Thursday Friday Saturday Sunday " +
     "Now On Once One Project Python Read Repo Repository Run So Ticket Tickets The Then This Today Use Week " +
@@ -54,8 +42,7 @@
     });
   }
 
-  // A small HTML parser: enough for the site's own generated lesson pages. Returns { tag, attrs, kids } nodes
-  // and text strings.
+  // Enough for this site's own generated pages, not HTML in general.
   function parse(html) {
     var rootNode = { tag: "#root", attrs: {}, kids: [] }, stack = [rootNode], re = /<!--[\s\S]*?-->|<(\/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>\/"']+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>"'=]+))?)*)\s*(\/?)>|([^<]+)|</g, m;
     function top() { return stack[stack.length - 1]; }
@@ -101,7 +88,6 @@
   function squash(s) { return String(s).replace(/[ \t\r\n\u00a0]+/g, " ").trim(); }
   function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 
-  // ---- client terms ----
   function dataTerms(w) {
     var out = [];
     w = w || {};
@@ -128,9 +114,8 @@
     Object.keys(P).forEach(function (k) { addName(P[k] && P[k].label); out.push(k); });
     return out;
   }
-  // Proper names found in the day's own client blocks (the ask line and the project step).
-  // A word counts only if the page never uses it in lower case, so ordinary words that start a phrase
-  // ("Model", "Remember") are not taken for names.
+  // A word counts only if the page never uses it in lower case, so "Model" or "Remember" at the start of a phrase
+  // isn't taken for a name.
   function harvest(blocks, pageText) {
     var out = [], lower = {};
     String(pageText || "").replace(/\b[a-z][a-z\u00e0-\u00ff]+\b/g, function (w) { lower[w] = 1; return w; });
@@ -179,7 +164,6 @@
   function mentions(s, re) { return names(s, re) || hasId(s); }
   function noIds(s) { return String(s).replace(ID_RE, "EXAMPLE-ID").replace(PREFIX_RE, "EXAMPLE-"); }
 
-  // ---- Markdown ----
   var SKIP_CLASS = ["js-only", "hint", "fb", "why", "q-n", "board-step", "stepper", "mode-bar", "lede-ask",
     "lede-where", "cohort-note", "mindset", "intro", "plays-wrap", "next", "dd-pool", "dd-targets", "dd-chip",
     "dd-drop", "dd-slot", "dd-empty", "match-q", "reveal", "reveal-body", "model-a", "step-kicker", "dd-m",
@@ -216,8 +200,7 @@
   }
 
   function Ctx(re, stats) { this.re = re; this.stats = stats; }
-  // Prose: left out if it names a client or a person; ids alone are swapped for EXAMPLE-ID. Tables of records
-  // (anything with an id) are scenario data, so a table goes if it has either.
+  // Prose goes if it names a client or a person; an id alone becomes EXAMPLE-ID. A table goes if it has either.
   Ctx.prototype.keep = function (s, kind) {
     var cut = kind === "tables" ? mentions(s, this.re) : names(s, this.re);
     if (cut) { this.stats[kind || "blocks"]++; return false; }
@@ -306,8 +289,7 @@
     n.kids.forEach(function (k) { blocks(k, ctx, out, depth); });
   }
 
-  // A heading with nothing under it (its chapter was an interactive exercise, or all of it named a client) is
-  // left out too.
+  // Its chapter was an exercise, or all of it named a client.
   function prune(list) {
     return list.filter(function (b, i) {
       if (!b.h) return true;
@@ -336,7 +318,6 @@
     }).filter(Boolean).join("\n\n");
   }
 
-  // One built lesson page (the whole HTML) to Markdown for its day.
   function dayToMarkdown(html, opts) {
     opts = opts || {};
     var doc = parse(String(html));
@@ -393,7 +374,6 @@
     return found;
   }
 
-  // A whole week. days: [{ day, html }]. Returns { md, stats, terms }.
   function weekToMarkdown(days, opts) {
     opts = opts || {};
     var allTerms = [], parts = [], totals = { blocks: 0, tables: 0, checks: 0, headings: 0, code: 0, ids: 0 }, clientDays = 0;

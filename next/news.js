@@ -1,17 +1,8 @@
-/* News: the weekly AI market brief. Reads window.NEWS (news-data.js, built from the weekly brief files).
-   - One week at a time, newest first. The top story leads in a large card; the rest sit in a grid of cards.
-   - The main filter follows the learner's place in the course: stories for the week they're in, ones about lessons
-     already covered, and ones that can wait for a later week. Topic chips narrow further.
-   - Each card: a thumbnail (the source's own image on the live site when the pipeline has one, otherwise a tile
-     drawn from the source and topic), a one-line description, the lesson it touches, a link to the article and Ask.
-   - Ask answers from the briefs on this page: it searches every week, cites the stories it used as [1], [2],
-     carries their freshness flags, and says so when the archive doesn't cover the question.
-   No network calls. A story links to its article (its first source's url, https only, new tab, rel=noopener) when
-   the brief data has one; otherwise the headline is plain text and there is no Read link. Lesson links go to the
-   next/ lesson page when it exists (pages.js), otherwise to that week on the curriculum. */
+/* Ask searches every week's briefs on this page, cites the stories it used and says so when they don't cover the
+   question. No network calls. A headline links out only when the brief has an https address for it. */
 (function () {
   "use strict";
-  /* today on the learner's own clock, as YYYY-MM-DD, so "Coming up" and "passed" move with the calendar */
+  /* The learner's own clock, so "Coming up" and "passed" move with the calendar. */
   var now = new Date(), N = window.NEWS || [],
     TODAY = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
   var root = document.getElementById("nw");
@@ -32,7 +23,6 @@
   };
   var ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SPARK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l1.3 3.2 3.2 1.3-3.2 1.3L8 11.5 6.7 8.3 3.5 7l3.2-1.3z" fill="currentColor"/></svg>';
-  // big faint mark per topic on the drawn thumbnail
   var GLYPH = {
     dev: '<path d="M38 30L22 50l16 20M62 30l16 20-16 20" />',
     practice: '<circle cx="50" cy="50" r="26"/><path d="M50 24v8M50 68v8M24 50h8M68 50h8M44 56l4-12 12-4-4 12z"/>',
@@ -61,7 +51,6 @@
     { v: "done", t: "Already covered" }
   ];
 
-  /* ---------- week tabs ---------- */
   var tabs = $("#nw-weeks");
   tabs.innerHTML = N.map(function (w, i) {
     return '<button type="button" role="tab" id="nw-t' + i + '" aria-controls="nw-feed" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '" data-i="' + i + '">' +
@@ -80,13 +69,11 @@
     render();
   }
 
-  /* ---------- the learner's week ---------- */
   var sel = $("#nw-cw");
   sel.innerHTML = (window.WEEKS || [{ w: 1 }]).map(function (w) { return '<option value="' + w.w + '">Week ' + w.w + "</option>"; }).join("");
   sel.value = String(state.cw);
   sel.addEventListener("change", function () { state.cw = +sel.value; render(); });
 
-  /* ---------- clicks ---------- */
   root.addEventListener("click", function (e) {
     var c = e.target.closest("[data-f]");
     if (c) { state[c.getAttribute("data-f")] = c.getAttribute("data-v"); render(); return; }
@@ -97,7 +84,6 @@
     });
   }
 
-  /* ---------- a story ---------- */
   function hash(t) { var h = 7; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return h; }
   function thumb(it, big) {
     var org = it.sources[0] ? it.sources[0].org : "", h = hash(it.id);
@@ -165,7 +151,6 @@
       (placeTag(it) ? '<div class="nw-tail">' + placeTag(it) + "</div>" : "") + actions(it, true) + "</div></article>";
   }
 
-  /* ---------- render ---------- */
   var ORDER = { act_now: 0, plan: 1, fyi: 2, background: 3 };
   function render() {
     var w = N[state.week];
@@ -198,7 +183,6 @@
     $("#nw-glance").innerHTML = "<b>" + all.length + "</b> stories · <b>" + act + "</b> to act on now · <b>" + mine + "</b> for your week";
   }
 
-  /* ---------- coming up: every key date ahead, across weeks ---------- */
   (function () {
     var seen = {}, all = [];
     N.forEach(function (w) { w.items.forEach(function (it) { if (!it.superseded) it.dates.forEach(function (k) {
@@ -224,7 +208,6 @@
     return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return (b.strong - a.strong) || (a.id < b.id ? -1 : 1); });
   }
 
-  /* ---------- Ask answers from the briefs ---------- */
   var STOP = "what does this mean that with from have will which about there their them they your into when where does should would could make need".split(" ");
   function terms(s) { return (String(s).toLowerCase().match(/[a-z0-9.]{3,}/g) || []).filter(function (w) { return STOP.indexOf(w) < 0; }); }
   var DOCS = [];

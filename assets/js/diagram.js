@@ -1,16 +1,7 @@
-/* diagram.js — declarative SVG diagram(s) with hand-drawn (Excalidraw-style)
-   wobble + per-step draw-in animation. No dependencies.
-
-   Page defines EITHER window.DIAGRAM = {width,height,nodes,edges,captions}
-   (single, legacy) OR window.DIAGRAMS = [ {title?,width,height,nodes,edges,captions}, ... ].
-
-   Node: { id, step, x, y, w, h, label, kind? }   kind:"example" => dark monospace
-         payload card (show what a user/client actually sends), left-aligned.
-   Edge: { id, step, from, to, label?, bend?, dir?, lx?, ly? }   lx/ly nudge the label.
-
-   Reading steps: <section class="step" data-diagram="i" data-step="n">. The sticky
-   panel swaps to diagram i and builds to step n. Edge labels render in a TOP layer
-   so they never hide behind nodes. */
+/* Data: window.DIAGRAM = { width, height, nodes, edges, captions }, or window.DIAGRAMS = [ { title?, … }, … ].
+   Node: { id, step, x, y, w, h, label, kind? }. kind "example" is a dark, left-aligned payload card.
+   Edge: { id, step, from, to, label?, bend?, dir?, lx?, ly? }. lx and ly nudge the label.
+   Page: <section class="step" data-diagram="i" data-step="n"> builds diagram i to step n. */
 
 (function () {
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -103,7 +94,7 @@
     g.appendChild(p);
     g._path = p;
     e._g = g;
-    // label goes in a TOP layer so it never hides behind a node
+    // labels go in a top layer so they never hide behind a node
     if (e.label) {
       const mx = (pa.x + pb.x) / 2 + (e.lx || 0);
       const my = (pa.y + pb.y) / 2 + (e.bend ? e.bend / 2 : 0) - 6 + (e.ly || 0);
@@ -156,7 +147,6 @@
     });
   }
 
-  // apply show/dim/hot state to an element group (and reset when hidden)
   function setState(g, st, n, forward, isPrimary) {
     g.classList.remove("hot", "dim");
     if (st <= n) {

@@ -1,18 +1,7 @@
-/* viz-opt-detail.js: what actually moves at each step of a Week 3 chapter, for the visualizer's two views (Live trace,
-   viz-opt-a.js, and Sequence lanes, viz-opt-b.js).
-
-   Every line here is taken from that day's reading (w03dN.html: the permit table at the top, the worked examples and
-   the code), shortened; nothing is new. Permit ids and people always come with their short description from the
-   day's table (v14-tools/permits.md), so a reader never has to scroll back up to the table.
-
-   Shape, per day d (1 to 5):
-     lanes:    the order of the lanes in the Sequence lanes view (the day map's node ids)
-     chapters: one per scene of the day map (w03dN-viz.js), in order:
-       beats: one per stop of the scene's path (after repeats are merged, like VizMotion.planScene), each
-              { k: what kind of thing moves, code: the call or value as the page shows it, note: one short line,
-                ids: identifiers named in it, tone: "ok" | "bad" | "wait" | undefined,
-                hold: for a step that waits for a person, { who: who it waits on, why: one short line }, both from the page }
-       focus: for the scene's highlighted parts, { id: part, t: one short line } (shown with the "In focus" stage)
+/* Per day: lanes (the map's node ids, in lane order) and chapters, one per scene of the day map, each with
+     beats: one per stop of the scene's path (repeats merged): { k: kind, code, note, ids, tone: ok, bad or wait,
+            hold: { who, why } on a step that waits for a person }
+     focus: { id: part, t: one short line } for the highlighted parts
    GLOSS: the short description of every id the beats name. */
 (function (root, factory) {
   var api = factory();
@@ -21,7 +10,6 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  // From permits.md ("The six permits" and "People and other ids") and the pages that name them.
   var GLOSS = {
     "LK-P-2041": "home addition, District 2; footing not passed, so framing can’t be booked yet",
     "LK-P-2042": "new deck, District 2; framing failed, needs a re-inspection",
@@ -316,16 +304,14 @@
 
   function dedupe(p) { var out = []; (p || []).forEach(function (id) { if (out[out.length - 1] !== id) out.push(id); }); return out; }
 
-  // The ids a line mentions, in order of first mention: from ids, and any GLOSS key found in code or note.
   function idsOf(b) {
     var out = (b.ids || []).slice(), txt = (b.code || "") + " " + (b.note || "") + " " + (b.t || "");
     Object.keys(GLOSS).forEach(function (k) { if (txt.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
     return out;
   }
 
-  // Detail for one chapter, lined up with a VizMotion plan: one entry per stage of the plan.
-  //   stage kind start/hop: the beat for that stop; focus: the focus lines; reveal: none.
-  // Each entry { stage, at (= the stage's caption time, never earlier), k, code, note, tone, node, gloss: [[id, text]] }.
+  // One entry per stage of the plan: { stage, at, k, code, note, tone, node, gloss: [[id, text]] }. at is the
+  // stage's caption time, never earlier.
   function forPlan(day, plan) {
     var D = DAYS[day], C = D && D.chapters[plan.scene], out = [];
     if (!C) return out;
@@ -346,9 +332,7 @@
     return out;
   }
 
-  // A "Change one thing" run (w3-change.js) lined up with a VizMotion.planTrace plan: one entry per row, from the row's
-  // own words on the day page (its first word and its text). Entities in the page's text are decoded; `code` spans stay
-  // marked for the views. tone: ok for a row that passed, bad for one that failed, none for a step in between.
+  // One entry per row. tone: ok for a row that passed, bad for one that failed, none for a step in between.
   var ENT = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c", hellip: "\u2026", nbsp: "\u00a0", ndash: "\u2013", rarr: "\u2192", larr: "\u2190" };
   function decode(s) {
     return String(s == null ? "" : s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, function (m, e) {
@@ -368,13 +352,8 @@
     return out;
   }
 
-  // The holds of a plan: every step that waits for a person (a beat with tone "wait"), one per such stop, on the plan's
-  // own clock, for both views. A hold starts when the request reaches the waiting part and lasts until the request
-  // comes back to that part (the reviewer answered), or, if it never comes back, until it reaches the next part; on the
-  // last stop it lasts to the end of the chapter. Sequence lanes draws this as the amber activation bar on the waiting
-  // part's lifeline; Live trace holds that part (and the packet, while it sits there) in amber and logs who it waits on
-  // and why. Each { i, node, stop, back (index of the stop it comes back on, or -1), from, to, stage, e (the step's
-  // entry), who, why, gloss: [[id, text]] }.
+  // A hold starts when the request reaches the waiting part and lasts until it comes back, or until it reaches the
+  // next part, or to the end of the chapter on the last stop. back is the stop it comes back on, or -1.
   function holds(plan, entries) {
     var st = plan.stops || [], out = [];
     st.forEach(function (s0, j) {
@@ -390,16 +369,14 @@
     });
     return out;
   }
-  // The hold open at t, or null (a hold is open from its start, up to but not at its end; at the chapter's own end it
-  // stays open, since the run is still waiting).
+  // A hold on the last stop stays open at the chapter's end: the run is still waiting.
   function holdAt(hs, t, end) {
     // exact comparisons, like detailAt and the stages, so a hold and its step's line come in on the same frame
     for (var i = 0; i < hs.length; i++) if (t >= hs[i].from && (t < hs[i].to || (end != null && hs[i].to >= end))) return hs[i];
     return null;
   }
 
-  // What detail shows at time t: every entry whose stage has been reached (at <= t), and its fade (0 to 1).
-  // Never ahead of the motion: an entry is invisible before its stage's caption time. Reduced motion: no fade.
+  // An entry is invisible before its stage's caption time.
   function detailAt(entries, t, o) {
     o = o || {};
     var fade = o.fade == null ? 0.25 : o.fade, cur = -1, out = [];
@@ -412,14 +389,13 @@
     return out;
   }
 
-  // Words a reader meets in one chapter's detail (beats and focus lines, code included, gloss text included once per id).
   function words(day, si) {
     var C = DAYS[day].chapters[si], n = 0, seen = {};
     var count = function (s) { return String(s || "").split(/\s+/).filter(Boolean).length; };
     C.beats.concat(C.focus || []).forEach(function (b) {
       n += count(b.k) + count(b.code) + count(b.note) + count(b.t);
       idsOf(b).forEach(function (id) { if (!seen[id]) { seen[id] = 1; n += count(GLOSS[id]); } });
-      if (b.hold) {                               // Live trace's hold line: "Waiting on" + who, and why
+      if (b.hold) {
         n += 2 + count(b.hold.who) + count(b.hold.why);
         idsOf({ note: b.hold.who + " " + b.hold.why }).forEach(function (id) { if (!seen[id]) { seen[id] = 1; n += count(GLOSS[id]); } });
       }

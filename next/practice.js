@@ -1,4 +1,4 @@
-/* Practice pages template: persona, interview, coding and survey pages.
+/* Practice pages template: interview, coding and survey pages.
    Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts);
    Coding prep writes its modules into the page itself, so its outside links are plain new-tab anchors.
    No network calls. Storage is per-viewer convenience only, under "fde-d:pr-", and every access is wrapped. */
@@ -46,24 +46,9 @@
     return function (t) { node.textContent = ""; setTimeout(function () { node.textContent = t; }, 40); };
   }
   function clockText(ms) { var s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-  function cap(s) { s = String(s || ""); return s.charAt(0).toUpperCase() + s.slice(1); }
   function scrollToTop(el) {
     var top = el.getBoundingClientRect().top;
     if (top < 60 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
-  }
-  function copyText(text, btn, say) {
-    var label = btn.getAttribute("data-label") || btn.textContent;
-    btn.setAttribute("data-label", label);
-    function done() { btn.textContent = "Copied"; say("Copied to the clipboard."); setTimeout(function () { btn.textContent = label; }, 1800); }
-    function fallback() {
-      var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      var ok = false; try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      if (ok) done(); else say("Copy did not work here. Open the prompt and select the text instead.");
-    }
-    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); }
-    catch (e) { fallback(); }
   }
 
   /* ---------- stepper: one pre-rendered section at a time, with pips, Previous/Next and arrow keys ---------- */
@@ -73,7 +58,6 @@
     bar.hidden = false;
     var cur = Math.max(0, Math.min(secs.length - 1, ls(key, 0) | 0));
     secs.forEach(function (s, i) { if ("#" + s.id === location.hash) cur = i; });
-    function title(i) { return $(".pr-step-h", secs[i]).textContent; }
     function go(i, user) {
       i = Math.max(0, Math.min(secs.length - 1, i));
       var dir = i < cur ? "back" : "fwd";
@@ -119,307 +103,6 @@
       tabs[n].focus();
       activate(tabs[n]);
     });
-  }
-
-  /* =================================================================== persona */
-  function persona() {
-    var E = window.FDEPersonaCommunications, A = window.CLIENT_ASKS || PR.asks;
-    var host = document.getElementById("pc");
-    if (!E || !A || !host) return;
-    host.hidden = false;
-    var book = E.fixtureBook, PROJECTS = Object.keys(book.scenarios);
-    var say = announcer("pc-live");
-    var saved = ls("persona", null);
-    var S = saved && saved.state && saved.state.version === book.version ? saved
-      : { state: E.initialState(), offset: 0, found: {}, week: {}, read: {}, reveal: false, sel: {} };
-    var st = S.state, composing = false, view = "list";
-    PROJECTS.forEach(function (p) {
-      S.found[p] = S.found[p] || {}; if (S.week[p] == null) S.week[p] = 0;
-      st.projects[p].threads.forEach(function (t) { if (S.read[t.id] == null) S.read[t.id] = true; });
-    });
-    if (["chat", "inbox", "coach"].indexOf(S.tab) < 0) S.tab = "chat";
-    function persist() { save("persona", S); }
-    function now() { return Date.now() + (S.offset || 0); }
-    function P() { return st.selectedProject; }
-    function scen() { return E.getScenario(P()); }
-    function proj() { return st.projects[P()]; }
-    function weeksOf(p) { return Object.keys(A.weeks).map(Number).filter(function (w) { return A.weeks[w].e === p; }).sort(function (a, b) { return a - b; }); }
-    function weekOfFact(p, factId) { return weeksOf(p)[E.getScenario(p).factOrder.indexOf(factId)]; }
-    function fmt(ms) {
-      var d = new Date(ms), t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      return d.toDateString() === new Date(now()).toDateString() ? t : d.toLocaleDateString([], { month: "short", day: "numeric" }) + ", " + t;
-    }
-    var INTENT = { clarify: "a clarifying question", negotiate: "a negotiation", pushback: "pushback" };
-
-    /* engagement switcher */
-    var eng = $("#pc-eng");
-    eng.innerHTML = PROJECTS.map(function (p) {
-      var e = A.engagements[p] || {};
-      return '<button type="button" role="tab" class="pc-eng-tab" id="pc-e-' + p + '" data-p="' + p + '" aria-controls="pc-brief">' +
-        "<b>" + esc(e.label || book.scenarios[p].projectLabel) + "</b><span>" + esc(e.phase || "") + "</span></button>";
-    }).join("");
-    function pickProject(p) { st.selectedProject = p; composing = false; view = "list"; persist(); renderAll(); }
-    eng.addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (b) pickProject(b.getAttribute("data-p")); });
-    tabKeys(eng, "[role=tab]", function (b) { pickProject(b.getAttribute("data-p")); });
-
-    /* week chips */
-    var weeksHost = $("#pc-weeks");
-    weeksHost.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-wi]"); if (!b) return;
-      S.week[P()] = +b.getAttribute("data-wi"); persist(); renderWeeks(); renderBrief();
-    });
-    function renderWeeks() {
-      var p = P(), sc = scen();
-      weeksHost.innerHTML = weeksOf(p).map(function (w, i) {
-        var f = S.found[p][sc.factOrder[i]];
-        return '<button type="button" class="chip pc-week" data-wi="' + i + '" aria-pressed="' + (S.week[p] === i) + '"' + (f ? " data-found" : "") + '>' +
-          '<span class="pc-tick" aria-hidden="true"></span>Week ' + w + (f ? ", " + esc(sc.facts[sc.factOrder[i]].label) : "") +
-          '<span class="vh">' + (f ? ", requirement worked out" : ", requirement not worked out yet") + "</span></button>";
-      }).join("");
-    }
-
-    /* the brief: this week's ask and the requirement under it */
-    var brief = $("#pc-brief");
-    function renderBrief() {
-      var p = P(), sc = scen(), wi = S.week[p], w = weeksOf(p)[wi], ask = A.weeks[w], factId = sc.factOrder[wi], fact = sc.facts[factId];
-      var found = !!S.found[p][factId], show = found || S.reveal;
-      var n = sc.factOrder.filter(function (f) { return S.found[p][f]; }).length;
-      brief.innerHTML =
-        '<h2 id="pc-brief-h">This week’s ask</h2>' +
-        '<p class="pc-from">Week ' + w + " of " + (A.engagements[p] || {}).label + ", in the client’s words</p>" +
-        '<blockquote class="pc-ask"><p>' + esc(ask.ask) + "</p></blockquote>" +
-        '<div class="pc-req"' + (found ? " data-found" : "") + '><h3>The requirement under the ask</h3>' +
-        (show
-          ? '<dl><dt>' + esc(fact.label) + "</dt><dd>" + esc(fact.text) + "</dd><dt>What the client needs</dt><dd>" + esc(cap(fact.businessOutcome)) +
-            '.</dd><dt>Smallest safe step</dt><dd>' + esc(cap(fact.safeStep)) + ".</dd></dl>" +
-            (found ? "" : '<p class="pr-hint">Shown from the scenario facts. You have not surfaced it in conversation yet.</p>')
-          : '<p class="pr-hint">Not worked out yet. Ask the technical lead about this ask in chat, or write to the sponsor. When a reply turns on this week’s requirement, it shows here.</p>') +
-        "</div>" +
-        '<div class="pc-progress"><span class="num">Worked out: ' + n + " of " + sc.factOrder.length + '</span><span class="pc-pbar" aria-hidden="true"><i style="--p:' + (n / sc.factOrder.length) + '"></i></span></div>' +
-        '<label class="pc-switch"><input type="checkbox" role="switch" id="pc-reveal"' + (S.reveal ? " checked" : "") + "> Show every scenario fact, as the live page does</label>" +
-        '<p><button type="button" class="btn btn-quiet" id="pc-reset">Reset this engagement</button></p>';
-    }
-    brief.addEventListener("change", function (e) { if (e.target.id === "pc-reveal") { S.reveal = e.target.checked; persist(); renderBrief(); $("#pc-reveal").focus(); } });
-    brief.addEventListener("click", function (e) {
-      if (e.target.id !== "pc-reset") return;
-      st.projects[P()] = E.initialState().projects[P()];
-      S.found[P()] = {}; composing = false; view = "list";
-      persist(); renderAll(); say("This engagement is back to its start.");
-    });
-
-    function markFound(p, factId) {
-      if (!factId || S.found[p][factId]) return false;
-      S.found[p][factId] = true;
-      var w = weekOfFact(p, factId), sc = E.getScenario(p);
-      if (p === P()) { S.week[p] = sc.factOrder.indexOf(factId); renderWeeks(); renderBrief(); }
-      say("Requirement worked out: " + sc.facts[factId].label + ", Week " + w + ".");
-      return true;
-    }
-
-    /* channel tabs */
-    var TABS = [["chat", "Technical-lead chat"], ["inbox", "Stakeholder inbox"], ["coach", "Formative coaching"]];
-    var tabsHost = $("#pc-tabs");
-    function unread() { return proj().threads.filter(function (t) { return S.read[t.id] === false; }).length; }
-    function renderTabs() {
-      var u = unread();
-      tabsHost.innerHTML = TABS.map(function (t) {
-        return '<button type="button" role="tab" class="pc-tab" id="pc-tab-' + t[0] + '" data-tab="' + t[0] + '" aria-controls="pc-panel-' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '" tabindex="' + (S.tab === t[0] ? 0 : -1) + '">' +
-          t[1] + (t[0] === "inbox" && u ? ' <span class="pc-badge num" aria-label="' + u + ' unread">' + u + "</span>" : "") + "</button>";
-      }).join("");
-      TABS.forEach(function (t) { $("#pc-panel-" + t[0]).hidden = S.tab !== t[0]; });
-    }
-    function pickTab(t, focus) {
-      if (S.tab === t) return;
-      S.tab = t; persist(); if (t === "inbox") renderInbox(); else renderTabs(); enter($("#pc-panel-" + t), "fade");
-      if (focus) $("#pc-tab-" + t).focus();
-    }
-    tabsHost.addEventListener("click", function (e) { var b = e.target.closest("[data-tab]"); if (b) pickTab(b.getAttribute("data-tab")); });
-    tabKeys(tabsHost, "[role=tab]", function (b) { pickTab(b.getAttribute("data-tab"), true); });
-
-    /* ----- chat with the technical lead ----- */
-    var chat = $("#pc-panel-chat");
-    function msgHtml(m, isNew) {
-      if (m.from === "found") {
-        var sc = scen();
-        return '<li class="pc-found"' + (isNew ? " data-new" : "") + '>Requirement worked out: ' + esc(sc.facts[m.factId].label) + ", Week " + weekOfFact(P(), m.factId) + "</li>";
-      }
-      var lead = m.from !== "learner";
-      return '<li class="pc-msg" data-from="' + (lead ? "lead" : "learner") + '"' + (isNew ? " data-new" : "") + '><span class="pc-msg-meta">' +
-        (lead ? esc(scen().technicalLeadLabel) + (m.intent ? ", reading your message as " + INTENT[m.intent] : "") : "You") + ", " + fmt(m.at) +
-        "</span><p>" + esc(m.text) + "</p></li>";
-    }
-    function renderChat() {
-      var sc = scen();
-      chat.innerHTML =
-        '<div class="pc-panel-head"><h3>' + esc(sc.technicalLeadLabel) + '</h3><p class="pr-hint">Ask for clarification, negotiate scope, or test respectful pushback. The lead answers from the same scenario facts every time.</p></div>' +
-        '<ol class="pc-log" id="pc-log" aria-label="Chat with the technical lead">' + proj().chat.map(function (m) { return msgHtml(m); }).join("") + "</ol>" +
-        '<p class="pc-typing" id="pc-typing"></p>' +
-        '<form class="pc-compose" id="pc-chat-form"><div class="pc-sugg" aria-label="Suggested messages">' +
-        sc.chatPrompts.map(function (q) { return '<button type="button" class="chip" data-sugg>' + esc(q) + "</button>"; }).join("") + "</div>" +
-        '<label class="sr-only" for="pc-chat-in">Message the technical lead</label><div class="pc-row">' +
-        '<textarea id="pc-chat-in" rows="2" placeholder="' + esc(PR.chatHint || "") + '"></textarea>' +
-        '<button type="submit" class="btn btn-primary">Send</button></div></form>';
-      var log = $("#pc-log"); log.scrollTop = log.scrollHeight;
-    }
-    function appendChat(m) {
-      var log = $("#pc-log"); if (!log) return;
-      log.insertAdjacentHTML("beforeend", msgHtml(m, !reduced()));
-      log.scrollTop = log.scrollHeight;
-    }
-    chat.addEventListener("click", function (e) {
-      var s = e.target.closest("[data-sugg]"); if (!s) return;
-      var inp = $("#pc-chat-in"); inp.value = s.textContent; inp.focus();
-    });
-    chat.addEventListener("keydown", function (e) {
-      if (e.target.id === "pc-chat-in" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#pc-chat-form").requestSubmit(); }
-    });
-    chat.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var inp = $("#pc-chat-in"), text = inp.value.trim(), p = P();
-      if (!text) { inp.focus(); return; }
-      var m = { from: "learner", at: now(), text: text };
-      proj().chat.push(m); appendChat(m); inp.value = ""; persist();
-      $("#pc-typing").textContent = "The lead is typing…";
-      setTimeout(function () {
-        var r = E.generateChatReply(p, text), reply = { from: "lead", at: now(), text: r.text, factId: r.factId, intent: r.intent };
-        st.projects[p].chat.push(reply);
-        var isNew = markFound(p, r.factId);
-        if (isNew) st.projects[p].chat.push({ from: "found", at: now(), factId: r.factId });
-        persist();
-        if (P() !== p) return;
-        var t = $("#pc-typing"); if (t) t.textContent = "";
-        appendChat(reply); if (isNew) appendChat({ from: "found", factId: r.factId });
-        say("The lead replied.");
-      }, reduced() ? 250 : 750);
-    });
-
-    /* ----- stakeholder inbox: list, reading pane, compose, delayed replies ----- */
-    var inbox = $("#pc-panel-inbox");
-    function status(t) { return E.threadStatus(t, now()); }
-    function statusWord(s) { return s === "replied" ? "Replied" : s === "sent" ? "Sent" : "Awaiting reply"; }
-    function sortedThreads() { return proj().threads.slice().sort(function (a, b) { return last(b).at - last(a).at || (b.sentAt || 0) - (a.sentAt || 0); }); }
-    function last(t) { return t.messages[t.messages.length - 1]; }
-    function selThread() {
-      var ts = sortedThreads(), id = S.sel[P()];
-      return ts.filter(function (t) { return t.id === id; })[0] || ts[0] || null;
-    }
-    function wide() { return !!(window.matchMedia && matchMedia("(min-width: 768px)").matches); }
-    function waitLeft(t) { return Math.max(0, Math.ceil((t.deliverAt - now()) / 60000)); }
-    function renderInbox() {
-      var sc = scen(), cur = selThread();
-      if (cur) S.sel[P()] = cur.id;
-      if (cur && !composing && S.tab === "inbox" && (view === "read" || wide())) S.read[cur.id] = true;
-      var rows = sortedThreads().map(function (t) {
-        var s = status(t), l = last(t), fromSponsor = l.from === "stakeholder";
-        return '<li><button type="button" class="pc-thread" data-th="' + esc(t.id) + '"' + (cur && t.id === cur.id && !composing ? ' aria-current="true"' : "") + (S.read[t.id] === false ? " data-unread" : "") + ">" +
-          '<span class="pc-dot" aria-hidden="true"></span><span class="pc-t-from">' + (fromSponsor ? esc(sc.stakeholderLabel) : "To: " + esc(sc.stakeholderLabel)) + "</span>" +
-          '<span class="pc-t-time num">' + fmt(l.at) + "</span>" +
-          '<span class="pc-t-sub">' + (S.read[t.id] === false ? '<span class="vh">Unread. </span>' : "") + esc(t.subject) + "</span>" +
-          '<span class="pc-t-snip"><span class="pc-status" data-s="' + s + '">' + statusWord(s) + (s !== "replied" ? ", about " + waitLeft(t) + " min" : "") + "</span>. " + esc(l.text) + "</span></button></li>";
-      }).join("");
-      var read;
-      if (composing) {
-        read = '<form class="pc-cform" id="pc-cform"><button type="button" class="btn btn-quiet pc-back" data-back>Back to inbox</button><h3>' + (composing.re ? "Reply" : "New message") + "</h3>" +
-          '<div class="pc-crow"><label for="pc-to">To</label><input id="pc-to" type="text" readonly value="' + esc(sc.stakeholderLabel) + '"></div>' +
-          '<div class="pc-crow"><label for="pc-sub">Subject</label><input id="pc-sub" type="text" maxlength="140" required value="' + esc(composing.subject || "") + '"></div>' +
-          '<label class="sr-only" for="pc-body">Message</label><textarea id="pc-body" maxlength="3000" required placeholder="' + esc(PR.composeHint || "") + '"></textarea>' +
-          '<div class="pc-row"><button type="submit" class="btn btn-primary">Send in simulation</button><button type="button" class="btn btn-quiet" data-discard>Discard</button></div>' +
-          '<p class="pr-hint">Nothing leaves this browser. The sponsor’s reply arrives 15 to 30 minutes after you send, on the clock below.</p></form>';
-      } else if (cur) {
-        var s = status(cur);
-        read = '<button type="button" class="btn btn-quiet pc-back" data-back>Back to inbox</button><h3>' + esc(cur.subject) + '</h3><p class="pc-status" data-s="' + s + '">' + statusWord(s) + "</p>" +
-          cur.messages.map(function (m) {
-            var mine = m.from === "learner";
-            return '<article class="pc-mail-msg"><p class="pc-mail-head"><span><b>' + (mine ? "You" : esc(sc.stakeholderLabel)) + "</b> to " + (mine ? esc(sc.stakeholderLabel) : "you") + '</span><span class="num">' + fmt(m.at) + "</span></p><p>" + esc(m.text) + "</p></article>";
-          }).join("") +
-          (s !== "replied" && cur.deliverAt
-            ? '<div class="pc-wait" role="status"><p><b>Reply arrives in about ' + waitLeft(cur) + " min.</b> The sponsor answers 15 to 30 minutes after you send, as on the live page. Use the demo clock to skip ahead.</p>" +
-              '<span class="pc-wait-bar" aria-hidden="true"><i style="--p:' + Math.min(1, (now() - cur.sentAt) / (cur.deliverAt - cur.sentAt)).toFixed(3) + '"></i></span></div>'
-            : '<p><button type="button" class="btn btn-outline" data-reply>Reply</button></p>');
-      } else {
-        read = '<p class="pr-hint">Compose a message to start a thread with the sponsor.</p>';
-      }
-      inbox.innerHTML =
-        '<div class="pc-mail" data-view="' + (composing || view === "read" ? "read" : "list") + '"><div class="pc-mlist"><div class="pc-mtool"><h3>Inbox</h3><button type="button" class="btn btn-primary" data-compose>Compose</button></div>' +
-        '<ul class="pc-threads" aria-label="Threads with the sponsor">' + rows + "</ul></div>" +
-        '<div class="pc-read" id="pc-read">' + read + "</div></div>" +
-        '<div class="pc-clock"><span>Demo clock <b class="num">' + fmt(now()) + "</b></span>" +
-        '<button type="button" class="btn btn-outline" data-adv="15">Advance 15 min</button><button type="button" class="btn btn-outline" data-adv="30">Advance 30 min</button>' +
-        (S.offset ? '<button type="button" class="btn btn-quiet" data-adv="0">Back to real time</button>' : "") +
-        "<span>The live page shows this clock only in its test mode.</span></div>";
-      renderTabs();
-    }
-    inbox.addEventListener("click", function (e) {
-      var b;
-      if ((b = e.target.closest("[data-th]"))) { S.sel[P()] = b.getAttribute("data-th"); composing = false; view = "read"; persist(); renderInbox(); var h = $("#pc-read h3"); if (h) { h.tabIndex = -1; h.focus(); } return; }
-      if (e.target.closest("[data-compose]")) { composing = { subject: "" }; renderInbox(); $("#pc-sub").focus(); return; }
-      if (e.target.closest("[data-reply]")) { var t = selThread(); composing = { re: true, subject: /^re:/i.test(t.subject) ? t.subject : "Re: " + t.subject }; renderInbox(); $("#pc-body").focus(); return; }
-      if (e.target.closest("[data-discard]")) { composing = false; renderInbox(); $("[data-compose]", inbox).focus(); return; }
-      if (e.target.closest("[data-back]")) { composing = false; view = "list"; renderInbox(); var r = $(".pc-thread[aria-current]", inbox) || $("[data-compose]", inbox); r.focus(); return; }
-      if ((b = e.target.closest("[data-adv]"))) {
-        var m = +b.getAttribute("data-adv");
-        S.offset = m ? (S.offset || 0) + m * 60000 : 0;
-        persist(); tick(true);
-        say(m ? "Demo clock moved ahead " + m + " minutes." : "Demo clock is back to real time.");
-        var again = $('[data-adv="' + m + '"]', inbox) || $("[data-adv]", inbox); if (again) again.focus();
-      }
-    });
-    inbox.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var subject = $("#pc-sub").value.trim(), body = $("#pc-body").value.trim();
-      if (!subject) { $("#pc-sub").focus(); return; }
-      if (!body) { $("#pc-body").focus(); return; }
-      var t = E.createEmailThread(P(), { subject: subject, body: body }, now(), P() + "-thread-" + (st.nextThreadNumber++));
-      t.status = "awaiting";
-      proj().threads.push(t); S.sel[P()] = t.id; S.read[t.id] = true; composing = false; view = "read";
-      persist(); renderInbox();
-      say("Sent in the simulation. The sponsor replies in about " + waitLeft(t) + " minutes.");
-      var h = $("#pc-read h3"); if (h) { h.tabIndex = -1; h.focus(); }
-    });
-
-    /* delayed replies: the live page's own deterministic deliverAt, revealed by the real rules */
-    function tick(force) {
-      var pending = {};
-      PROJECTS.forEach(function (p) { st.projects[p].threads.forEach(function (t) { if (!t.messages.some(function (m) { return m.from === "stakeholder"; })) pending[t.id] = p; }); });
-      var changed = E.revealDueReplies(st, now()), arrived = 0;
-      Object.keys(pending).forEach(function (id) {
-        var p = pending[id], t = st.projects[p].threads.filter(function (x) { return x.id === id; })[0];
-        var r = t && t.messages.filter(function (m) { return m.from === "stakeholder"; })[0];
-        if (r) { S.read[id] = false; arrived++; markFound(p, r.factId); }
-      });
-      if (changed || force) { persist(); if (!composing) renderInbox(); else renderTabs(); }
-      if (arrived) say(arrived === 1 ? "New reply from the sponsor." : arrived + " new replies from the sponsor.");
-    }
-    setInterval(function () { tick(S.tab === "inbox" && !composing); }, 15000);
-
-    /* ----- formative coaching ----- */
-    var coach = $("#pc-panel-coach");
-    function renderCoach() {
-      coach.innerHTML = '<div class="pc-panel-head"><h3>Communication coaching</h3><p class="pr-hint">Review your chat and stakeholder messages for clarity, question quality, persuasion, respectful pushback, expectation-setting, and rapport. This is formative practice only.</p></div>' +
-        '<p><button type="button" class="btn btn-primary" id="pc-coach-run">Review my communication</button></p><p class="pr-hint" id="pc-coach-stat" aria-live="polite"></p><ul class="pc-coach" id="pc-coach-list"></ul>' +
-        '<p class="pr-hint"><b>Hard boundary:</b> coaching does not determine, change, export, or feed grades, assessment results, progress completion, trainer manifests, or scored rubrics.</p>';
-    }
-    coach.addEventListener("click", function (e) {
-      if (e.target.id !== "pc-coach-run") return;
-      var text = E.transcriptText(st, P()), stat = $("#pc-coach-stat"), list = $("#pc-coach-list");
-      if (!text.trim()) { list.innerHTML = ""; stat.textContent = "Send a chat message or an email first. Coaching reads only what you wrote."; return; }
-      var r = E.coachTranscript(text), n = r.criteria.filter(function (c) { return c.signal === "evidence-present"; }).length;
-      stat.textContent = "Showing in your messages: " + n + " of " + r.criteria.length + ". Formative only, nothing is scored.";
-      list.innerHTML = r.criteria.map(function (c) {
-        var ok = c.signal === "evidence-present";
-        return '<li class="pc-crit" data-s="' + c.signal + '"><b>' + esc(c.label) + '</b><span class="state" data-state="' + (ok ? "done" : "not-started") + '">' + (ok ? "Showing" : "Try next") + "</span><p>" + esc(c.message) + "</p></li>";
-      }).join("");
-    });
-
-    function renderAll() {
-      $$(".pc-eng-tab", eng).forEach(function (b) {
-        var on = b.getAttribute("data-p") === P();
-        b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1;
-      });
-      renderWeeks(); renderBrief(); renderChat(); renderInbox(); renderCoach(); renderTabs();
-    }
-    renderAll();
-    tick(false);
   }
 
   /* =================================================================== interview */
@@ -2278,6 +1961,6 @@
   }
 
   var page = document.body.getAttribute("data-page");
-  var run = { persona: persona, interview: interview, coding: coding, survey: survey }[page];
+  var run = { interview: interview, coding: coding, survey: survey }[page];
   if (run) run();
 })();

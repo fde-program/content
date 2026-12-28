@@ -1,6 +1,3 @@
-/* flow3d-icons.js: small lit 3D icons that sit on a block and say what kind of thing it is.
-   Shapes follow the icons engineers already know: a database is a stack of discs, a queue is
-   a row of messages, a guard is a shield. Each icon is normalised to the same footprint. */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -29,32 +26,32 @@ export function makeIcon(kind, M) {
   const { main: m, accent: a, dark: k } = M;
 
   switch (kind) {
-    case "db": // three stacked discs
+    case "db":
       for (let i = 0; i < 3; i++) { cyl(0.28, 0.13, m, 0, 0.07 + i * 0.165, 0); cyl(0.285, 0.018, a, 0, 0.14 + i * 0.165, 0); }
       break;
-    case "vector": // a short database with an embedding constellation above it
+    case "vector":
       for (let i = 0; i < 2; i++) cyl(0.28, 0.12, m, 0, 0.06 + i * 0.15, 0);
       { const P = [V(-0.3, 0.5, 0.02), V(-0.02, 0.7, -0.06), V(0.3, 0.56, 0.04), V(0.1, 0.42, 0.14), V(-0.12, 0.86, 0.1)];
         P.forEach(p => sph(0.055, a, p.x, p.y, p.z));
         [[0, 1], [1, 2], [2, 3], [3, 0], [1, 4]].forEach(([i, j]) => rod(P[i], P[j], 0.012, a)); }
       break;
-    case "keyword": { // a page of terms under a magnifier: keyword search, BM25
+    case "keyword": {
       ext(docShape(0.46, 0.6, 0.12), 0.06, m, -0.06, 0.02, -0.04);
       lines(-0.08, 0.48, 4, 0.28, k, 0.02);
       add(new THREE.TorusGeometry(0.13, 0.035, 12, 32), a, 0.12, 0.26, 0.1);
       rod(V(0.21, 0.17, 0.1), V(0.33, 0.04, 0.1), 0.035, a);
       break; }
-    case "cache": { // a lightning bolt
+    case "cache": {
       ext(poly([[0.06, 0.62], [-0.2, 0.26], [-0.02, 0.26], [-0.1, 0], [0.2, 0.38], [0.02, 0.38], [0.12, 0.62]]), 0.12, m);
       break; }
-    case "llm": { // a model chip with a spark above it
+    case "llm": {
       box(0.5, 0.09, 0.5, m, 0, 0.06, 0, 0.03); box(0.3, 0.03, 0.3, k, 0, 0.115, 0, 0.01);
       for (let i = -1; i <= 1; i++) for (const [x, z] of [[0.3, i * 0.14], [-0.3, i * 0.14], [i * 0.14, 0.3], [i * 0.14, -0.3]]) box(0.06, 0.03, 0.06, a, x, 0.04, z, 0.01);
       const s = new THREE.Shape(); const R = 0.2, r = 0.05;
       for (let i = 0; i < 8; i++) { const ang = Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r : R; s[i ? "lineTo" : "moveTo"](Math.cos(ang) * rr, Math.sin(ang) * rr); }
       s.closePath(); ext(s, 0.07, a, 0, 0.42, 0);
       break; }
-    case "shield": { // a guard
+    case "shield": {
       const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.28, 0.1, 0.28, 0.4); s.lineTo(0.28, 0.58); s.quadraticCurveTo(0.14, 0.58, 0, 0.66); s.quadraticCurveTo(-0.14, 0.58, -0.28, 0.58); s.lineTo(-0.28, 0.4); s.quadraticCurveTo(-0.28, 0.1, 0, 0);
       ext(s, 0.12, m);
       ext(checkShape(0.42, 0, 0.18), 0.04, a, 0, 0, 0.07);
@@ -68,20 +65,20 @@ export function makeIcon(kind, M) {
       add(new THREE.TorusGeometry(0.13, 0.05, 12, 28), m, -0.18, 0.3, 0);
       box(0.4, 0.07, 0.07, m, 0.13, 0.3, 0, 0.02); box(0.06, 0.12, 0.07, m, 0.22, 0.22, 0, 0.02); box(0.06, 0.09, 0.07, m, 0.31, 0.235, 0, 0.02);
       break; }
-    case "check": // a passing check
+    case "check":
       ext(checkShape(), 0.12, m);
       break;
-    case "schema": // a document validated against a schema
+    case "schema":
       ext(docShape(0.46, 0.6, 0.12), 0.06, m, -0.04, 0.02, -0.04); lines(-0.06, 0.48, 3, 0.26, k, 0.02);
       ext(checkShape(0.45, 0.16, 0.02), 0.06, a, 0, 0, 0.06);
       break;
-    case "dedupe": // two copies, one kept
+    case "dedupe":
       ext(docShape(0.4, 0.52, 0.1), 0.05, a, -0.1, 0.12, -0.08); ext(docShape(0.4, 0.52, 0.1), 0.05, m, 0.08, 0.02, 0.04); lines(0.06, 0.42, 3, 0.22, k, 0.08);
       break;
-    case "doc": // an answer or report
+    case "doc":
       ext(docShape(0.48, 0.64, 0.13), 0.06, m); lines(-0.02, 0.5, 4, 0.3, k, 0.05);
       break;
-    case "input": { // a message coming in
+    case "input": {
       const s = new THREE.Shape(); const w = 0.62, hh = 0.42, r = 0.1, y0 = 0.14;
       s.moveTo(-w / 2 + r, y0); s.lineTo(w / 2 - r, y0); s.quadraticCurveTo(w / 2, y0, w / 2, y0 + r); s.lineTo(w / 2, y0 + hh - r); s.quadraticCurveTo(w / 2, y0 + hh, w / 2 - r, y0 + hh);
       s.lineTo(-w / 2 + r, y0 + hh); s.quadraticCurveTo(-w / 2, y0 + hh, -w / 2, y0 + hh - r); s.lineTo(-w / 2, y0 + r); s.quadraticCurveTo(-w / 2, y0, -w / 2 + r, y0);
@@ -89,7 +86,7 @@ export function makeIcon(kind, M) {
       ext(s, 0.12, m); ext(tail, 0.12, m);
       for (let i = -1; i <= 1; i++) sph(0.04, k, i * 0.13, y0 + hh / 2, 0.08);
       break; }
-    case "bell": { // an alert
+    case "bell": {
       const prof = [V(0, 0.62), V(0.05, 0.6), V(0.12, 0.54), V(0.17, 0.4), V(0.2, 0.22), V(0.29, 0.1), V(0.3, 0.07), V(0, 0.07)].map(p => new THREE.Vector2(p.x, p.y));
       add(new THREE.LatheGeometry(prof, 36), m); sph(0.06, a, 0, 0.04, 0); sph(0.04, a, 0, 0.65, 0);
       break; }
@@ -97,26 +94,26 @@ export function makeIcon(kind, M) {
       box(0.62, 0.04, 0.3, k, 0, 0.02, 0, 0.015);
       [[-0.2, 0.26, a], [0, 0.42, m], [0.2, 0.6, m]].forEach(([x, h, mm]) => box(0.14, h, 0.16, mm, x, 0.04 + h / 2, 0, 0.03));
       break;
-    case "router": { // a fork: one path in, two out
+    case "router": {
       const A = V(0, 0.08, 0), B = V(0, 0.34, 0), L = V(-0.22, 0.6, 0), R = V(0.22, 0.6, 0);
       rod(A, B, 0.04, m); rod(B, L, 0.04, m); rod(B, R, 0.04, m);
       sph(0.08, m, A.x, A.y, A.z); sph(0.09, a, L.x, L.y, L.z); sph(0.09, a, R.x, R.y, R.z);
       break; }
-    case "pr": { // a pull request
+    case "pr": {
       const t = V(-0.18, 0.56, 0), b = V(-0.18, 0.1, 0), rb = V(0.18, 0.1, 0), rt = V(0.18, 0.46, 0);
       rod(t, b, 0.035, m); rod(rb, rt, 0.035, m); rod(V(0.18, 0.46, 0), V(0.02, 0.56, 0), 0.035, m);
       add(new THREE.ConeGeometry(0.07, 0.14, 14), m, -0.02, 0.58, 0, 0, 0, Math.PI / 2 + 0.55);
       sph(0.075, a, t.x, t.y, t.z); sph(0.075, a, b.x, b.y, b.z); sph(0.075, a, rb.x, rb.y, rb.z);
       break; }
-    case "person": // a person
+    case "person":
       sph(0.13, m, 0, 0.52, 0);
       add(new THREE.SphereGeometry(0.24, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.06, 0).scale.set(1, 1.1, 0.8);
       break;
-    case "queue": // messages in a row, flowing one way
+    case "queue":
       for (let i = 0; i < 4; i++) box(0.09, 0.42, 0.34, i === 3 ? a : m, -0.27 + i * 0.15, 0.25, 0, 0.025);
       add(new THREE.ConeGeometry(0.08, 0.16, 16), a, 0.33, 0.25, 0, 0, 0, -Math.PI / 2);
       break;
-    case "service": { // a running service
+    case "service": {
       const s = new THREE.Shape(), T = 9, Ro = 0.3, Ri = 0.23;
       for (let i = 0; i < T * 4; i++) { const ang = i / (T * 4) * Math.PI * 2, r = (i % 4 < 2) ? Ro : Ri; s[i ? "lineTo" : "moveTo"](Math.cos(ang) * r, Math.sin(ang) * r + 0.32); }
       s.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0.32, 0.09, 0, Math.PI * 2, true); s.holes.push(hole);
@@ -129,7 +126,7 @@ export function makeIcon(kind, M) {
       cyl(0.025, 0.66, k, -0.2, 0.33, 0);
       ext(poly([[-0.18, 0.62], [0.26, 0.5], [-0.18, 0.36]]), 0.05, m);
       break;
-    case "timer": // a delay
+    case "timer":
       cyl(0.28, 0.1, m, 0, 0.34, 0, Math.PI / 2); cyl(0.23, 0.02, a, 0, 0.34, 0.055, Math.PI / 2);
       box(0.03, 0.15, 0.02, k, 0, 0.4, 0.07, 0.01); box(0.12, 0.03, 0.02, k, 0.05, 0.34, 0.07, 0.01);
       box(0.08, 0.06, 0.08, m, 0, 0.66, 0, 0.02);
@@ -138,11 +135,10 @@ export function makeIcon(kind, M) {
       box(0.62, 0.42, 0.08, m, 0, 0.25, 0, 0.03);
       rod(V(-0.29, 0.44, 0.045), V(0, 0.24, 0.045), 0.02, k); rod(V(0.29, 0.44, 0.045), V(0, 0.24, 0.045), 0.02, k);
       break;
-    default: // unknown kind: a plain marker
+    default:
       add(new THREE.OctahedronGeometry(0.22, 0), m, 0, 0.26, 0);
   }
 
-  // normalise every icon to one footprint, standing on y = 0
   const bb = new THREE.Box3().setFromObject(g), size = bb.getSize(V(0, 0, 0));
   const s = Math.min(0.78 / Math.max(size.x, size.z * 0.9, 0.01), 0.6 / Math.max(size.y, 0.01));
   const inner = new THREE.Group(); inner.add(...g.children); inner.scale.setScalar(s);

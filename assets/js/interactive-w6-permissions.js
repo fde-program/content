@@ -1,4 +1,3 @@
-/* Week 6 permission-rule practice. Deterministic, synthetic, and fully local. */
 (function (root, factory) {
   "use strict";
   const implementation = factory();

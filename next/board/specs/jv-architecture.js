@@ -1,11 +1,5 @@
-/* Juniper Vale Mutual Loss Desk: the inherited system, as the Week 1 handover describes it (Project 1, brownfield).
-   Board: the modules of the one modular monolith that the Week 1 ask touches, the SQLite database under them, the
-     handover files, and the model-written summary the client wants (not built yet, drawn greyed on its own lane).
-   Source (read only): next/client-delivery-data.js, window.CLIENT.insurance.weeks[1]: the client ask, the handover
-     (starter repository, the risk partner's message, the records manager's note, model access), the questions to dig into, and the known problems as stated. Every file named here is in
-     the starter repository fde-program/fde-pc-insurance-modernization.
-   Rules kept: only learner-visible fields are used (never the trainer-only hidden list or facilitator notes); no
-     timing is drawn, so every ms is 0. Checked 2026-12-07 with buildModel(spec).errors (empty). */
+/* Uses only learner-visible fields of window.CLIENT.insurance.weeks[1]: never the trainer-only list or facilitator
+   notes. No timing is drawn, so every ms is 0. */
 
 const DIG = {
   where: "The last contractor left a placeholder 'summary' that no screen shows yet. Find it: what does it actually do, and where would a supervisor want to see something better?",
@@ -123,10 +117,8 @@ export default {
   ],
 };
 
-/* Mockup of a planned feature (client page, pass 4): "Show this week's approved changes".
-   Two changes the Week 1 deliverable names, drawn as ghost blocks on top of the inherited system. They are proposals,
-   not facts about the client's system: each is labelled with who approved it, and the client page checks the
-   learner's own decisions on record before calling it approved. The default export above is unchanged. */
+/* Mockup of a planned feature, "Show this week's approved changes": two proposed changes drawn as ghost blocks, not
+   facts about the client's system. The client page checks the learner's own decisions before calling one approved. */
 export const proposals = {
   week: 1,
   items: [

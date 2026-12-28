@@ -38,7 +38,7 @@
     <div class="page-head rd-head">
       <h1>Delivery track</h1>
       <p class="page-sub">How you're scored and what's expected each week, given to you before you start. Every Monday you demo to the client and get scored against this page. <b>The trend is what counts, not any single Monday.</b></p>
-      <p class="rd-callout">Weeks 9–10 are delivery weeks. There are no additional technical reading pages for those weeks; this Delivery Track is the syllabus for handover,
+      <p class="callout">Weeks 9–10 are delivery weeks. There are no additional technical reading pages for those weeks; this Delivery Track is the syllabus for handover,
       freeze, and showcase work.</p>
     </div>
     <div class="rd-guide" data-guide="delivery">
@@ -95,7 +95,7 @@
     the client reacts to the interface (the thing they can actually judge) while the backend
     finishes behind it. Done well the feature lands the day the backend is done, instead of weeks
     later while the UX is still being argued about.</p>
-<div class="rx-rule">Whichever path, <b>say the state first, before you show anything.</b></div>
+<div class="callout is-plain">Whichever path, <b>say the state first, before you show anything.</b></div>
 <div class="rx-say">"This works today. Here is what I need more time to make robust, and here is
     how long."</div>
 <p class="rx-note">Silence reads as either nothing happened or everything is finished. Both are
@@ -166,7 +166,7 @@
 <div class="rx-ss">What leaks, what it costs them, and a date. Plus last week's estimate:
         estimated, actual, off by how much, why.</div></div>
 </div>
-<div class="rx-rule">The requirements you receive Monday are on the
+<div class="callout is-plain">The requirements you receive Monday are on the
       <a href="client-lead.html#requirements">Requirements tab</a>
       of your client lead page, the same day. <b>Re-spec against them Tuesday.</b></div>
 <details class="rd-eg" data-eg=""><summary><span class="rd-eg-l">See examples</span><span class="rd-eg-n">4</span></summary><div aria-label="The 12 minutes, said out loud" class="rd-eg-track"><article aria-label="Example 1 of 4" class="rd-slide">
@@ -229,12 +229,12 @@
 
 
 <div class="rx-rhythm">
-<div class="rx-day"><div class="rx-dn">Mon</div><div><div class="rx-dt">Demo and planning.</div><div class="rx-ds">Demo Friday's PR against the rubric at 10:30 AM. Say last week's estimate next to what it really took. Leave with this week's ask.</div></div></div>
-<div class="rx-day"><div class="rx-dn">Tue</div><div><div class="rx-dt">Re-spec, then email your tickets.</div><div class="rx-ds">Work out what the new ask changes: what it adds, what it breaks, what it makes pointless. Your tickets reach the client by end of day.</div></div></div>
-<div class="rx-day"><div class="rx-dn">Wed</div><div><div class="rx-dt">Lock your number and its before value.</div><div class="rx-ds">Write down the result you'll show Monday before the work is done, so it can't be fitted afterwards. It has to come from something other than your own code, the same rule as your Week 2 eval harness.</div></div></div>
-<div class="rx-day"><div class="rx-dn">Wed to Thu</div><div><div class="rx-dt">Build with the Claude loop.</div><div class="rx-ds">Intent, Claude drafts the prompt, a fresh session critiques it, run it, feed back the real result. File a blocker card the day a roadblock shows up, not the day before you present.</div></div></div>
-<div class="rx-day"><div class="rx-dn">Fri</div><div><div class="rx-dt">Pre-mortem, rehearse, open your PR.</div><div class="rx-ds">Fill in the pre-mortem, then answer the hostile-client questions out loud in a fresh session and fix your weakest dimension. Your PR to your fork's main is due at noon. Codex reviews it then, and your fixes are due by about 2 PM. From Week 9, no pre-mortem means no demo slot.</div></div></div>
-<div class="rx-day"><div class="rx-dn">Weekly<small>from Week 8</small></div><div><div class="rx-dt">Two translation pairs in your client update.</div><div class="rx-ds">The same claim written twice, once for an engineer and once for the client, and the number stays in both.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Mon</div><div><div class="rx-dt">Demo and planning</div><div class="rx-ds">Demo Friday's PR against the rubric at 10:30 AM. Say last week's estimate next to what it really took. Leave with this week's ask.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Tue</div><div><div class="rx-dt">Re-spec, then email your tickets</div><div class="rx-ds">Work out what the new ask changes: what it adds, what it breaks, what it makes pointless. Your tickets reach the client by end of day.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Wed</div><div><div class="rx-dt">Lock your number and its before value</div><div class="rx-ds">Write down the result you'll show Monday before the work is done, so it can't be fitted afterwards. It has to come from something other than your own code, the same rule as your Week 2 eval harness.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Wed to Thu</div><div><div class="rx-dt">Build with the Claude loop</div><div class="rx-ds">Intent, Claude drafts the prompt, a fresh session critiques it, run it, feed back the real result. File a blocker card the day a roadblock shows up, not the day before you present.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Fri</div><div><div class="rx-dt">Pre-mortem, rehearse, open your PR</div><div class="rx-ds">Fill in the pre-mortem, then answer the hostile-client questions out loud in a fresh session and fix your weakest dimension. Your PR to your fork's main is due at noon. Codex reviews it then, and your fixes are due by about 2 PM. From Week 9, no pre-mortem means no demo slot.</div></div></div>
+<div class="rx-day"><div class="rx-dn">Weekly<small>from Week 8</small></div><div><div class="rx-dt">Two translation pairs in your client update</div><div class="rx-ds">The same claim written twice, once for an engineer and once for the client, and the number stays in both.</div></div></div>
 </div>
 <div class="rd-table-wrap"><table class="rd-table"><caption>A translation pair</caption><thead><tr><th>Engineer voice</th><th>Client voice</th><th>The number</th></tr></thead><tbody>
 <tr><td>"Added a per-request token ceiling and cached embeddings, so we re-embed on change instead of per run."</td><td>"A busy day can't produce a surprise bill any more. There's a hard ceiling per request, and we stopped paying twice for the same document."</td><td>Cost per 1,000 assists $4.10 to $0.90</td></tr>
@@ -481,21 +481,20 @@
 </div>
 </details>
 </div>
-<div class="rd-sec" data-from="8" id="habits"><p class="rd-layer-h">Adds in Week 8</p>
-<h2>Four habits under the score</h2>
-<p class="rx-lede">Each one is a thing that actually happened on demo day, kept because it worked or
+<div class="rd-sec" data-from="8" id="habits"><h2>Four habits under the score</h2>
+<p class="rx-lede">Adds in Week 8. Each one is a thing that actually happened on demo day, kept because it worked or
     because its absence cost someone.</p>
 <div class="rx-habits">
-<div class="rx-habit"><div class="rx-hn">01</div><div class="rx-ht">Track your client's regulator.</div>
+<div class="rx-habit"><div class="rx-ht">Track your client's regulator</div>
 <div class="rx-hb">The sharpest exchange of demo day happened because the client had read the
         news and the engineer had not. Know what moved this month.</div></div>
-<div class="rx-habit"><div class="rx-hn">02</div><div class="rx-ht">Audit the handover artifact.</div>
+<div class="rx-habit"><div class="rx-ht">Audit the handover artifact</div>
 <div class="rx-hb">The brief you are given is a claim, not evidence. One of you ran the client's
         own worked example and found it didn't reproduce. Do that by default.</div></div>
-<div class="rx-habit"><div class="rx-hn">03</div><div class="rx-ht">Write down what you refused, and why.</div>
+<div class="rx-habit"><div class="rx-ht">Write down what you refused, and why</div>
 <div class="rx-hb">Every one of you declined an ask and was right to. The ones that landed were
         written down and said out loud. The ones that didn't were only ever in the code.</div></div>
-<div class="rx-habit"><div class="rx-hn">04</div><div class="rx-ht">Test data is still a finding.</div>
+<div class="rx-habit"><div class="rx-ht">Test data is still a finding</div>
 <div class="rx-hb">A card number or a patient record in a repo is a finding regardless of
         provenance, because nobody reading it can tell it's fake. Remove it and say why.</div></div>
 </div>
@@ -508,14 +507,14 @@
     identification of failure causes by roughly 30% over asking "what could go wrong." The past
     tense is doing the work, so write it that way. <b>From W9 this is a gate: no pre-mortem, no
     presentation slot.</b></p>
-<div class="rx-scen">
+<div class="callout is-plain rx-scen">
 <span>About the examples on this tab</span>
-      Each carousel holds <b>three different made-up scenarios</b>: a support-ticket assistant
+      Each set of examples holds <b>three different made-up scenarios</b>: a support-ticket assistant
       (<b>W2/W3</b>), a customer-360 view (<b>W4</b>), and a brownfield billing migration
-      (<b>W6</b>). None of them is your project. Swipe through them to see what belongs in each box,
+      (<b>W6</b>). None of them is your project. Read them to see what belongs in each box,
       not what to write.
     </div>
-<div class="rd-formbar"></div>
+<div class="rd-formbar js-only" data-formbar></div>
 <h3>1. The obituary</h3>
 <p class="rx-note">"It is Monday morning. The demo died in front of the
     client. Here is why." Five reasons, ranked by <b>likelihood</b>, not by how uncomfortable they
@@ -549,7 +548,7 @@
 <h3>2. The three checks that catch most of it</h3>
 <p class="rx-note">Do these with the clock running, not from memory.</p>
 <div class="rd-table-wrap"><table class="rd-table"><thead><tr><th scope="col"></th><th scope="col">Check</th><th scope="col">Pass =</th></tr></thead><tbody><tr><td><input aria-label="Field" data-f="pm.ck1" type="checkbox"/></td><td><b>Is it on <code>main</code>?</b> Not "ready to merge." Merged.</td><td><code>git log origin/main</code> shows it</td></tr><tr><td><input aria-label="Field" data-f="pm.ck2" type="checkbox"/></td><td><b>Can a person click to it?</b> Open the product cold, from the login screen, and reach the thing without touching a terminal.</td><td>you did it just now, start to finish</td></tr><tr><td><input aria-label="Field" data-f="pm.ck3" type="checkbox"/></td><td><b>Does the number reproduce?</b> Re-run the measurement. Same order of magnitude?</td><td>you re-ran it Friday, not Tuesday</td></tr></tbody></table></div>
-<div class="rx-rule">If any of the three is false, <b>that is what you say first on Monday</b>,
+<div class="callout is-plain">If any of the three is false, <b>that is what you say first on Monday</b>,
     before you show anything: <i>"This works today. Here is what I need more time to make robust,
     and here is how long."</i></div>
 <h3>3. The failure script</h3>
@@ -562,7 +561,7 @@
     or in the <i>work</i>. ③ Be somewhere useful within 60 seconds: a chaptered recording, a second
     screen, the next capability. <b>Never live debugging.</b> ④ Repair it in writing the same day:
     one paragraph, what broke, why, and that it is fixed.</p>
-<div class="rx-warn"><b>Do not apologise more than once.</b> The second apology is when the room
+<div class="callout"><b>Do not apologise more than once.</b> The second apology is when the room
     starts believing you.</div>
 <details class="rd-eg" data-eg=""><summary><span class="rd-eg-l">See examples</span><span class="rd-eg-n">3</span></summary><div aria-label="Filled failure scripts" class="rd-eg-track"><article aria-label="Example 1 of 3" class="rd-slide">
 <div class="rx-egtags"><span class="rx-wk">Scenario A</span><span class="rx-wk">ticket assistant</span></div>
@@ -586,9 +585,8 @@
             into a prepared one. Do that for any question you'd rather not get.</p>
 </article></div></details>
 <div class="rx-layer" data-from="8">
-<div class="rx-lhead"><span class="rx-wkchip">Adds in Week 8</span></div>
 <h3>4. The golden path</h3>
-<p class="rx-note">Which screens, in what order, against what data. Seed
+<p class="rx-note">Adds in Week 8. Which screens, in what order, against what data. Seed
     the data <b>before</b> the room is watching: "let me just create a record" is dead air. Tell
     them what to watch for <i>before</i> you click, not after.</p>
 <div class="rd-table-wrap"><table class="rd-table"><thead><tr><th scope="col">#</th><th scope="col">Screen</th><th scope="col">The data</th><th scope="col">What I say</th><th scope="col">Watch-for I name up front</th></tr></thead><tbody><tr><td>1</td><td><input aria-label="Screen, row 1" class="rx-in" data-f="pm.gp1.a"/></td><td><input aria-label="The data, row 1" class="rx-in" data-f="pm.gp1.b"/></td><td><input aria-label="What I say, row 1" class="rx-in" data-f="pm.gp1.c"/></td><td><input aria-label="Watch-for I name up front, row 1" class="rx-in" data-f="pm.gp1.d"/></td></tr><tr><td>2</td><td><input aria-label="Screen, row 2" class="rx-in" data-f="pm.gp2.a"/></td><td><input aria-label="The data, row 2" class="rx-in" data-f="pm.gp2.b"/></td><td><input aria-label="What I say, row 2" class="rx-in" data-f="pm.gp2.c"/></td><td><input aria-label="Watch-for I name up front, row 2" class="rx-in" data-f="pm.gp2.d"/></td></tr><tr><td>3</td><td><input aria-label="Screen, row 3" class="rx-in" data-f="pm.gp3.a"/></td><td><input aria-label="The data, row 3" class="rx-in" data-f="pm.gp3.b"/></td><td><input aria-label="What I say, row 3" class="rx-in" data-f="pm.gp3.c"/></td><td><input aria-label="Watch-for I name up front, row 3" class="rx-in" data-f="pm.gp3.d"/></td></tr></tbody></table></div>
@@ -616,9 +614,8 @@
 </article></div></details>
 </div>
 <div class="rx-layer" data-from="9">
-<div class="rx-lhead"><span class="rx-wkchip">Adds in Week 9</span></div>
 <h3>5. The claims audit</h3>
-<p class="rx-note">Every comparative word you plan to say (<i>faster,
+<p class="rx-note">Adds in Week 9. Every comparative word you plan to say (<i>faster,
     better, more performant, cheaper, safer</i>) goes in this table or gets cut.</p>
 <div class="rd-table-wrap"><table class="rd-table"><thead><tr><th scope="col">The claim</th><th scope="col">The number</th><th scope="col">The baseline</th><th scope="col">Where it came from</th><th scope="col">Who could dispute it</th></tr></thead><tbody><tr><td><input aria-label="The claim" class="rx-in" data-f="pm.cl1.a"/></td><td><input aria-label="The number" class="rx-in" data-f="pm.cl1.b"/></td><td><input aria-label="The baseline" class="rx-in" data-f="pm.cl1.c"/></td><td><input aria-label="Where it came from" class="rx-in" data-f="pm.cl1.d"/></td><td><input aria-label="Who could dispute it" class="rx-in" data-f="pm.cl1.e"/></td></tr><tr><td><input aria-label="The claim" class="rx-in" data-f="pm.cl2.a"/></td><td><input aria-label="The number" class="rx-in" data-f="pm.cl2.b"/></td><td><input aria-label="The baseline" class="rx-in" data-f="pm.cl2.c"/></td><td><input aria-label="Where it came from" class="rx-in" data-f="pm.cl2.d"/></td><td><input aria-label="Who could dispute it" class="rx-in" data-f="pm.cl2.e"/></td></tr><tr><td><input aria-label="The claim" class="rx-in" data-f="pm.cl3.a"/></td><td><input aria-label="The number" class="rx-in" data-f="pm.cl3.b"/></td><td><input aria-label="The baseline" class="rx-in" data-f="pm.cl3.c"/></td><td><input aria-label="Where it came from" class="rx-in" data-f="pm.cl3.d"/></td><td><input aria-label="Who could dispute it" class="rx-in" data-f="pm.cl3.e"/></td></tr></tbody></table></div>
 <p class="rx-note"><b>The oracle rule:</b> the number must come from
@@ -649,8 +646,8 @@
 </article></div></details>
 </div>
 <div class="rx-layer" data-from="10">
-<div class="rx-lhead"><span class="rx-wkchip">Adds in Week 10</span></div>
 <h3>6. The one question I hope they don't ask</h3>
+<p class="rx-note">Adds in Week 10.</p>
 <div class="rd-form"><div class="rd-frow"><label for="f-pm-q">Q</label><span class="rd-hint" id="f-pm-q-h">Write it down.</span><textarea aria-describedby="f-pm-q-h" class="rx-ta" data-f="pm.q" id="f-pm-q" placeholder="The question you are hoping nobody asks…"></textarea></div><div class="rd-frow"><label for="f-pm-a">A</label><span class="rd-hint" id="f-pm-a-h">Two sentences.</span><textarea aria-describedby="f-pm-a-h" class="rx-ta" data-f="pm.a" id="f-pm-a" placeholder="Two sentences. If you can't, that is Monday's real risk, not the demo."></textarea></div></div>
 <p class="rx-note">The answer is allowed to be <i>"I don't know. Here's
     how I'd find out, and I'll have it by Tuesday."</i> That scores a 4 on honest state.
@@ -688,7 +685,7 @@
 <p class="rx-lede">This is the artifact behind <b>Path B</b>. A POC without one of these is not a
     delivery, it is a demo; the card is what makes it honest. File one <b>the day a roadblock
     appears</b>, not the day before you present. Bring them Monday.</p>
-<div class="rd-formbar"></div>
+<div class="rd-formbar js-only" data-formbar></div>
 <div class="rd-form"><div class="rd-frow"><label for="f-bc-item">Item</label><input class="rx-in" data-f="bc.item" id="f-bc-item" placeholder="e.g. reply-from-assistant"/></div><div class="rd-frow"><label for="f-bc-what">What's blocked</label><span class="rd-hint" id="f-bc-what-h">One line, in client language.</span><input aria-describedby="f-bc-what-h" class="rx-in" data-f="bc.what" id="f-bc-what" placeholder='Not "the write endpoint" but "replying to a ticket from the assistant."'/></div><div class="rd-frow"><label for="f-bc-why">Why</label><span class="rd-hint" id="f-bc-why-h">The actual dependency, named.</span><textarea aria-describedby="f-bc-why-h" class="rx-ta" data-f="bc.why" id="f-bc-why" placeholder="Not &quot;IT hasn't got back to me&quot; but the specific thing that has to exist before you can build."></textarea></div><div class="rd-frow"><label for="f-bc-likely">Likely</label><input class="rx-in" data-f="bc.likely" id="f-bc-likely" placeholder="3 days"/></div><div class="rd-frow"><label for="f-bc-bad">Bad case</label><span class="rd-hint" id="f-bc-bad-h">And what would cause it.</span><input aria-describedby="f-bc-bad-h" class="rx-in" data-f="bc.bad" id="f-bc-bad" placeholder="8 days, if it goes to security review"/></div><div class="rd-frow"><label for="f-bc-action">The unblocking action</label><span class="rd-hint" id="f-bc-action-h">The specific next thing that has to happen.</span><input aria-describedby="f-bc-action-h" class="rx-in" data-f="bc.action" id="f-bc-action" placeholder="30 minutes to agree the scope the service account needs"/></div><div class="rd-frow"><label for="f-bc-owner">Who owns that action</label><span class="rd-hint" id="f-bc-owner-h">A named person. "IT" is not a person.</span><input aria-describedby="f-bc-owner-h" class="rx-in" data-f="bc.owner" id="f-bc-owner" placeholder="Dana, IT platform: asked for Thursday, chasing Wednesday"/></div><div class="rd-frow"><label for="f-bc-meanwhile">What I'm doing meanwhile</label><span class="rd-hint" id="f-bc-meanwhile-h">The honest answer is rarely "waiting."</span><textarea aria-describedby="f-bc-meanwhile-h" class="rx-ta" data-f="bc.meanwhile" id="f-bc-meanwhile" placeholder="What you are building, drafting or narrowing while it's blocked."></textarea></div><div class="rd-frow"><label for="f-bc-convert">Conversion date</label><span class="rd-hint" id="f-bc-convert-h">When Path B becomes Path A.</span><input aria-describedby="f-bc-convert-h" class="rx-in" data-f="bc.convert" id="f-bc-convert" placeholder="Week 9, Monday"/></div></div>
 <details class="rd-eg" data-eg=""><summary><span class="rd-eg-l">See examples</span><span class="rd-eg-n">4</span></summary><div aria-label="Filled blocker cards" class="rd-eg-track"><article aria-label="Example 1 of 4" class="rd-slide">
 <div class="rx-egtags"><span class="rx-wk rx-good">Good</span><span class="rx-wk">access dependency</span></div>
@@ -743,7 +740,7 @@
 <p class="rx-lede">Every blocker card asks for two numbers. This section teaches how to produce numbers worth
     believing: <b>one layer per week</b>. Week 7 is a single rule you can use on Monday. By Week 10 you can defend an
     estimate to a client's finance lead.</p>
-<div class="rx-rule"><b>Sizing a whole feature, not just a blocker?</b> Read
+<div class="callout is-plain"><b>Sizing a whole feature, not just a blocker?</b> Read
       <a href="estimating-delivery.html">Estimating Delivery, Not
       Effort</a>: where the buffer goes, what you say to the client, and why "we'll work late" is not a plan. Every
       claim in it is sourced.</div>
@@ -755,7 +752,7 @@
 </div>
 
 <div class="rx-layer" data-from="7">
-<div class="rx-lhead"><span class="rx-wkchip">Week 7</span><h3>Two numbers, never one</h3></div>
+<h3>Week 7: Two numbers, never one</h3>
 <p>When something is blocked, a client needs two numbers from you, not one:</p>
 <div class="rx-two">
 <div class="rx-def">
@@ -769,7 +766,7 @@
 <div class="rx-dw">And you say <b>what that thing is</b>. That half is the point.</div>
 </div>
 </div>
-<div class="rx-rule">One number is a guess. <b>Two numbers plus the reason for the second one</b>
+<div class="callout is-plain">One number is a guess. <b>Two numbers plus the reason for the second one</b>
         is something a client can plan around.</div>
 <div class="rx-ex">
 <div class="rx-bad">
@@ -796,7 +793,7 @@
 
 
 <div class="rx-layer" data-from="8">
-<div class="rx-lhead"><span class="rx-wkchip">Week 8</span><h3>Check yourself against what happened</h3></div>
+<h3>Week 8: Check yourself against what happened</h3>
 <p>Every Monday, for every estimate you gave, write four things: what you said, what it took, the gap, and why. Nobody is scored on accuracy. You're scored on whether the gap shrinks and whether you can say why it missed.</p>
 <div class="rd-table-wrap"><table class="rd-table"><caption>Three weeks, done right</caption><thead><tr><th>Item</th><th>Said</th><th>Took</th><th>Off by</th><th>Why</th></tr></thead><tbody>
 <tr><td>Re-index the ticket corpus</td><td>2d</td><td>5d</td><td>+3</td><td>Didn't know about the dependency: nobody had exported tickets since 2024, so the export job had to be rebuilt first.</td></tr>
@@ -813,7 +810,7 @@
 <p class="rx-note"><b>Track two clocks.</b> Calendar time from start to merged, and the hours your hands were on it. With an agent running unattended they drift apart fast. The client cares about the first; your calibration needs the second.</p>
 </div>
 <div class="rx-layer" data-from="9">
-<div class="rx-lhead"><span class="rx-wkchip">Week 9</span><h3>Split the work before you put a number on it</h3></div>
+<h3>Week 9: Split the work before you put a number on it</h3>
 <p>The parts you forgot are what blow an estimate, not the part you thought about. So never estimate a whole item. List its parts, put numbers on each, and add them up. The parts people leave out every time are merge, review and deploy: an agent writes the code in an afternoon, and none of those three get faster.</p>
 <p>Give each part three numbers: best, likely and bad. Naming the best case stops you anchoring on it, and the spread between best and bad shows your uncertainty. The standard formula weights the middle: <b>expected = (best + 4 × likely + bad) ÷ 6</b>. The formula is optional. Writing the parts down separately isn't.</p>
 <div class="rd-table-wrap"><table class="rd-table"><caption>"Let the assistant post a reply back to the ticket", split</caption><thead><tr><th>Part</th><th>Best</th><th>Likely</th><th>Bad</th><th>What makes it the bad case</th></tr></thead><tbody>
@@ -825,7 +822,7 @@
 <p>That's about six days likely and fifteen in the bad case, and every row names its own risk. Compare "should be a couple of weeks", which has no bad case and nothing the client can plan around. What to do with the gap between that total and the date you promise is in <a href="estimating-delivery.html">Estimating Delivery, Not Effort</a>: hold it as one buffer, never as padding on each part.</p>
 </div>
 <div class="rx-layer" data-from="10">
-<div class="rx-lhead"><span class="rx-wkchip">Week 10</span><h3>Quote the likely number, commit to the bad one</h3></div>
+<h3>Week 10: Quote the likely number, commit to the bad one</h3>
 <p>Teams that deliver predictably don't estimate better than you. They promise the pessimistic number and look reliable when it lands early. To defend a number to someone senior, know that both your sources bend, in opposite directions:</p>
 <div class="rd-table-wrap"><table class="rd-table"><thead><tr><th>Who's estimating</th><th>Which way it bends</th><th>Why</th></tr></thead><tbody>
 <tr><td>You, about your own work</td><td>Too low, even when you know about the bias</td><td>In the classic study, people gave dates they were 50%, 75% and 99% sure of. Only 13% finished by their 50% date, and 45% by their 99% date.</td></tr>
@@ -942,7 +939,7 @@ observed incident? If none of the three, mark it CUT. Return only the table.</pr
 <pre id="p3">Don't evaluate it. Explain it back to me as if you were the client's eng lead repeating it
 to their own team, using only what I gave you. Then list what you had to guess at.</pre>
 </div>
-<div class="rx-warn">If you ask <b>"is this good?"</b> you will get a
+<div class="callout">If you ask <b>"is this good?"</b> you will get a
     compliment. That is a measured property of these models, not an accident.
     <b>Assign a hostile role and a rubric instead.</b></div>
 </div>

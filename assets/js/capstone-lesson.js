@@ -1,4 +1,3 @@
-/* capstone-lesson.js — shared Core-30 renderer for authoritative Weeks 9–10. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;

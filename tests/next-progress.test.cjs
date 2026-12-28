@@ -150,7 +150,7 @@ test("AC-PROG-6: the page is in the shell, linked from the avatar menu and liste
   assert.equal((read("progress-data.js").match(/fetch\(/g) || []).length, 1, "one call site, for GET /me/progress and GET /me/report");
   assert.doesNotMatch(read("progress-data.js"), /innerHTML/);
   const css = read("progress.css");
-  for (const r of [".pg .ld-grid", ".pg .ld-blk", ".pg .ld-sp", ".pg .sp-bar", ".pg .wl-top", ".pg .wst", ".pg .rt", ".pg .tbl-wrap", ".pg .tr-head"]) assert.ok(css.includes(r + " {"), r + " is in progress.css");
+  for (const r of [".pg .ld-grid", ".pg .ld-blk", ".pg .ld-sp", ".pg .sp-bar", ".pg .wl-top", ".pg .wst", ".pg .rt", ".pg .tbl-wrap"]) assert.ok(css.includes(r + " {"), r + " is in progress.css");
   assert.match(css, /\.pg \.tbl-wrap \{ overflow-x: auto;/, "the table scrolls inside its block on a phone");
   assert.doesNotMatch(css.replace(/@media print[^]*$/, ""), /#[0-9a-f]{3,6}\b/i, "colours come from shell.css");
 });
@@ -179,12 +179,11 @@ test("AC-PROG-11: the weekly report shows Focus next week and Action items as te
   assert.equal(doc.getElementById("pg-focus-h").textContent, "Focus next week");
   assert.equal(doc.getElementById("pg-actions-h").textContent, "Action items");
   assert.doesNotMatch(box.textContent, /Weak points|weak/i, "the owner's heading, not the desk's");
-  assert.equal(doc.getElementById("pg-focus").textContent, "Retries and backoff · <img src=x onerror=alert(1)>", "report text is set as text");
+  assert.deepEqual(doc.querySelectorAll("#pg-focus li").map((li) => li.textContent), ["Retries and backoff", "<img src=x onerror=alert(1)>"], "report text is set as text");
   assert.deepEqual(doc.querySelectorAll("#pg-actions li").map((li) => li.textContent), ["Add jitter <b>now</b>.", "Rewrite one ticket."]);
   assert.equal(box.querySelectorAll("img, b").length, 0, "no markup from the report becomes an element");
   assert.equal(doc.getElementById("pg-report-date").textContent, "Fri, Dec 11", "made Friday evening Eastern");
   assert.equal(doc.querySelector("#pg-report-h .pg-ex"), null);
-  assert.match(read("progress.js"), /focus\.textContent = r\.focus\.join\(" · "\)/);
   assert.match(read("progress.js"), /list\.appendChild\(el\("li", null, t\)\)/);
   for (const r of [{ status: 404, body: { ok: false, error: "not_found" } }, { status: 200, body: { ok: true, report: null } }, { status: 200, body: reportBody({ focus: [], actionItems: [] }) }, { status: 500, body: null }]) {
     const out = await render({ identity: SIGNED, reply: both(r) });
@@ -312,4 +311,20 @@ test("AC-PROG-9: signed out there is no request; a failed or refused request lea
   const page = { window: {} }; page.window.window = page.window; page.window.document = { getElementById: () => null };
   vm.runInNewContext(read("progress.js"), page.window);
   assert.match(page.window.FDE_PROGRESS_PAGE._test.noteText({ ...bad.data, signedIn: true }), /couldn't be loaded just now/);
+});
+
+test("AC-PROG-14: the page uses the shared title and note, says the learner's day once, and keeps every fact", async () => {
+  const both = (u) => (u.endsWith("/me/report") ? { status: 200, body: reportBody() } : { status: 200, body: routeBody() });
+  const { doc } = await render({ identity: SIGNED, done: ["w01d1", "w01d2"], reply: both });
+  const main = doc.getElementById("main"), text = main.textContent, css = read("progress.css");
+  assert.ok(doc.getElementById("pg-head").classList.contains("is-work"), "the shared work-page title");
+  assert.ok(doc.getElementById("pg-note").classList.contains("callout"), "the shared note");
+  assert.equal(text.match(/Week 1, Day 3/g).length, 1, "the learner's day is said once");
+  assert.doesNotMatch(text, / · /, "commas and lists, not middle dots");
+  for (const own of [".tr-kicker", ".pg-wrap", "box-shadow", "border: 1px"]) assert.ok(!css.includes(own), own + " is gone: the blocks sit on the page");
+  assert.doesNotMatch(css, /font-size: (0\.\d+rem|1[0-2]px)/, "no text under 13px");
+  for (const fact of ["Days finished", "2 of 50", "PRs merged to main", "Tickets done", "4 of 6", "AI used today", "$0.02 of $1.00",
+    "Foundation AI Engineering", "Delivery and Handover", "Retries and backoff", "Add jitter to the retries.", "Merged", "Midnight ET", "AWS Certified Generative AI Developer"]) {
+    assert.ok(text.includes(fact), fact);
+  }
 });
