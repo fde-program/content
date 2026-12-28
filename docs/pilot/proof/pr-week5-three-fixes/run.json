@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:49726/next/w05d1.html?batch=2567",
+  "rev": "6d5a6f96",
+  "path": "next/w05d1.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/w05d1.html\"",
+      "url": "http://127.0.0.1:49726/next/w05d1.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=heading name=\"Week 5 opens soon\"",
+      "seen": "Week 5 opens soon",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /me/day-part",
+      "POST /uprog",
+      "POST /uprog/get",
+      "POST /uprog",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-week5-three-fixes"
+}

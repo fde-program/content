@@ -287,6 +287,15 @@ function xf(n, ctx) {
   }
   if (tag === "p" && has(n, "ix-cloud-q")) return '<p class="ix-cloud-q">' + kids(n, ctx).trim() + "</p>";
   if (tag === "ol" && has(n, "ix-cloud-options")) return '<ol class="ix-cloud-options">' + kids(n, ctx) + "</ol>";
+  // MAP (Week 5): ol.w5-hops is the list that opens the branching view one hop at a time (next/viz/w5/w5-hops.js): each
+  // item is a button with a title (b) and a sentence (span). Only the scene and hop numbers come over, as digits.
+  if (tag === "ol" && has(n, "w5-hops")) {
+    const num = (v) => /^\d{1,2}$/.test(v || "") ? v : "0";
+    return '<ol class="w5-hops" data-scene="' + num(n.attrs["data-scene"]) + '">' + all(n, (x) => x.tag === "button").map((b) => {
+      const t = first(b, (x) => x.tag === "b"), s = first(b, (x) => x.tag === "span");
+      return '<li><button type="button" data-h="' + num(b.attrs["data-h"]) + '"><b>' + escText(t ? textOf(t).trim() : "") + "</b><span>" + escText(s ? textOf(s).trim() : "") + "</span></button></li>";
+    }).join("") + "</ol>";
+  }
   if (tag === "pre") return "<pre>" + escText(textOf(n)).replace(/\s+$/, "") + "</pre>";
   if (KEEP.has(tag)) {
     const at = (KEEP_ATTR[tag] || []).filter((a) => n.attrs[a] !== undefined)

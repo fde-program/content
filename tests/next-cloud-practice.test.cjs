@@ -327,28 +327,39 @@ test("AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called
 // Each row of the exam map: its lessons, then what Google's exam covers that they don't. Weeks 3 and 4 follow the
 // lessons' own "Your cloud cert" parts, which the next test reads.
 const MAP = {
-  "aws-1.1": ["w01d3 w04d1"], "aws-1.2": ["w01d1 w01d2 w02d2"], "aws-1.3": ["w02d1"], "aws-1.4": ["w02d2 w02d5"], "aws-1.5": ["w02d1 w02d2 w02d3"], "aws-1.6": ["w01d3 w01d4"],
-  "aws-2.1": ["w03d1 w04d2"], "aws-2.2": ["w01d2 w10d1"], "aws-2.3": ["w06d1 w06d4"], "aws-2.4": ["w01d2 w01d5"], "aws-2.5": ["w01d1"],
+  "aws-1.1": ["w01d3 w04d1"], "aws-1.2": ["w01d1 w01d2 w02d2"], "aws-1.3": ["w02d1 w05d2"], "aws-1.4": ["w02d2 w02d5"], "aws-1.5": ["w02d1 w02d2 w02d3 w05d1 w05d3"], "aws-1.6": ["w01d3 w01d4"],
+  "aws-2.1": ["w03d1 w04d2 w05d4"], "aws-2.2": ["w01d2 w10d1"], "aws-2.3": ["w06d1 w06d4"], "aws-2.4": ["w01d2 w01d5"], "aws-2.5": ["w01d1"],
   "aws-3.1": ["w01d4 w03d2 w08d4 w09d4"], "aws-3.2": ["w03d4 w09d2 w09d3 w09d4"], "aws-3.3": ["w03d3 w09d3 w09d5"], "aws-3.4": ["w09d3 w09d5"],
-  "aws-4.1": ["w01d4 w04d3 w08d1 w10d1"], "aws-4.2": ["w01d2"], "aws-4.3": ["w04d4 w08d1 w08d2"], "aws-5.1": ["w02d4 w03d5 w08d4"], "aws-5.2": ["w02d4 w04d5 w08d3"],
+  "aws-4.1": ["w01d4 w04d3 w08d1 w10d1"], "aws-4.2": ["w01d2"], "aws-4.3": ["w04d4 w08d1 w08d2"], "aws-5.1": ["w02d4 w03d5 w05d5 w08d4"], "aws-5.2": ["w02d4 w04d5 w08d3"],
   "gcp-1.1": ["w01d3", "Prompt templates are taught; Gemini Enterprise's low-code tools are not."],
   "gcp-1.2": ["w02d1", "Connecting data for retrieval is taught; Gemini Enterprise itself is not."],
   "gcp-2.1": ["w01d1 w01d5", "Antigravity, GKE and Cloud Workstations are not taught."],
   "gcp-2.2": ["w01d1", "Antigravity and Agents CLI are not taught."],
   "gcp-3.1": ["w01d2 w03d1 w04d2", "ADK and Agents CLI are not taught; the lessons use LangChain and LangGraph."],
-  "gcp-3.2": ["w02d2 w02d3 w03d4"],
+  "gcp-3.2": ["w02d2 w02d3 w03d4 w05d1 w05d2"],
   "gcp-3.3": ["w04d1", "A2A is only mentioned, not taught."],
-  "gcp-4.1": ["w02d4 w03d5 w04d5 w07d4 w08d4"],
+  "gcp-4.1": ["w02d4 w03d5 w04d5 w05d3 w05d5 w07d4 w08d4"],
   "gcp-4.2": ["w04d3 w08d1 w08d3", "Agent Runtime, Cloud Run and GKE are not compared."],
   "gcp-5.1": ["w03d3 w04d4 w09d2", "Principal Access Boundary, Agent Gateway and Agent Registry are not taught."],
-  "gcp-5.2": ["w01d4 w03d2 w09d3", "Guardrails and human review are taught on any cloud; Agent Gateway is not."],
+  "gcp-5.2": ["w01d4 w03d2 w05d4 w09d3", "Guardrails and human review are taught on any cloud; Agent Gateway is not."],
 };
 
 test("AC-CLOUD-KEEP: every exam objective is there with its lessons and what they leave out", async () => {
   const p = await open({ cloud: "both" });
+  /* A lesson that has a page in a week learners can't open yet is named, not linked: open-weeks.js says so in words,
+     once per week and after the whole line, so naming several of that week's days never breaks the list. */
+  const OPEN = JSON.parse(/FDE_OPEN_WEEKS = (\[[^\]]*\])/.exec(readRepo("next/open-weeks.js"))[1]);
+  const shutWeek = (id) => (!OPEN.includes(+id.slice(1, 3)) && fs.existsSync(path.join(ROOT, "next", id + ".html")) ? +id.slice(1, 3) : 0);
+  const naming = (ids) => {
+    const said = [];
+    for (const id of ids) { const w = shutWeek(id); if (w && !said.includes(w)) said.push(w); }
+    const one = said.length === 1 && ids.filter((id) => shutWeek(id)).length === 1;
+    return ids.map((id) => `Week ${+id.slice(1, 3)}, Day ${id.slice(4)}` + (one && shutWeek(id) ? `Week ${shutWeek(id)} opens soon` : ""))
+      .join(", ") + (one ? "" : said.map((w) => `Week ${w} opens soon`).join(""));
+  };
   const rows = p.$$(".rd-objs [data-lessons]").map((n) => {
     const li = n.closest("li"), gap = li.querySelector(".rd-obj-gap"), ids = n.getAttribute("data-lessons");
-    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + ids.split(" ").map((id) => `Week ${+id.slice(1, 3)}, Day ${id.slice(4)}`).join(", "), "the links name the same lessons");
+    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + naming(ids.split(" ")), "the links name the same lessons");
     return [n.getAttribute("data-objective"), gap ? [ids, text(gap)] : [ids]];
   });
   assert.deepEqual(Object.fromEntries(rows), MAP);
@@ -365,7 +376,7 @@ test("AC-CLOUD-KEEP: a lesson with a cloud cert part is on the map exactly where
     }
     if (/Today also touches/.test(readRepo("next/" + file))) touched.push(id);
   }
-  assert.deepEqual(Object.keys(claimed), [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`)), "Weeks 3 and 4 have the part, and no other lesson does");
+  assert.deepEqual(Object.keys(claimed), [3, 4, 5].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`)), "Weeks 3 to 5 have the part, and no other lesson does");
   assert.deepEqual(touched.filter((id) => !claimed[id]), []);
   for (const [id, objectives] of Object.entries(claimed)) {
     assert.equal(objectives.length, 2, id + " claims one objective for each cloud");

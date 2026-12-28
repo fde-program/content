@@ -494,13 +494,13 @@
         { "plain": "Models, data and compliance", "official": "Foundation Model Integration, Data Management, and Compliance", "weight": 31, "objectives": [
           { "id": "1.1", "plain": "Design the solution", "official": "Analyze requirements and design GenAI solutions", "lessons": ["w01d3", "w04d1"] },
           { "id": "1.2", "plain": "Pick a model", "official": "Select and configure FMs", "lessons": ["w01d1", "w01d2", "w02d2"] },
-          { "id": "1.3", "plain": "Prepare the data", "official": "Implement data validation and processing pipelines for FM consumption", "lessons": ["w02d1"] },
+          { "id": "1.3", "plain": "Prepare the data", "official": "Implement data validation and processing pipelines for FM consumption", "lessons": ["w02d1", "w05d2"] },
           { "id": "1.4", "plain": "Set up the vector store", "official": "Design and implement vector store solutions", "lessons": ["w02d2", "w02d5"] },
-          { "id": "1.5", "plain": "Find the right passage", "official": "Design retrieval mechanisms for FM augmentation", "lessons": ["w02d1", "w02d2", "w02d3"] },
+          { "id": "1.5", "plain": "Find the right passage", "official": "Design retrieval mechanisms for FM augmentation", "lessons": ["w02d1", "w02d2", "w02d3", "w05d1", "w05d3"] },
           { "id": "1.6", "plain": "Write and manage prompts", "official": "Implement prompt engineering strategies and governance for FM interactions", "lessons": ["w01d3", "w01d4"] }
         ] },
         { "plain": "Building and connecting", "official": "Implementation and Integration", "weight": 26, "objectives": [
-          { "id": "2.1", "plain": "Build agents and tools", "official": "Implement agentic AI solutions and tool integrations", "lessons": ["w03d1", "w04d2"] },
+          { "id": "2.1", "plain": "Build agents and tools", "official": "Implement agentic AI solutions and tool integrations", "lessons": ["w03d1", "w04d2", "w05d4"] },
           { "id": "2.2", "plain": "Deploy a model", "official": "Implement model deployment strategies", "lessons": ["w01d2", "w10d1"] },
           { "id": "2.3", "plain": "Connect to company systems", "official": "Design and implement enterprise integration architectures", "lessons": ["w06d1", "w06d4"] },
           { "id": "2.4", "plain": "Call model APIs", "official": "Implement FM API integrations", "lessons": ["w01d2", "w01d5"] },
@@ -518,7 +518,7 @@
           { "id": "4.3", "plain": "Monitor it", "official": "Implement monitoring systems for GenAI applications", "lessons": ["w04d4", "w08d1", "w08d2"] }
         ] },
         { "plain": "Testing and troubleshooting", "official": "Testing, Validation, and Troubleshooting", "weight": 11, "objectives": [
-          { "id": "5.1", "plain": "Evaluate it", "official": "Implement evaluation systems for GenAI", "lessons": ["w02d4", "w03d5", "w08d4"] },
+          { "id": "5.1", "plain": "Evaluate it", "official": "Implement evaluation systems for GenAI", "lessons": ["w02d4", "w03d5", "w05d5", "w08d4"] },
           { "id": "5.2", "plain": "Find what went wrong", "official": "Troubleshoot GenAI applications", "lessons": ["w02d4", "w04d5", "w08d3"] }
         ] }
       ]
@@ -547,16 +547,16 @@
         ] },
         { "plain": "Custom agents", "official": "Developing custom agents", "weight": 33, "objectives": [
           { "id": "3.1", "plain": "Build agents in code", "official": "Designing and building agentic workflows in code", "lessons": ["w01d2", "w03d1", "w04d2"], "gap": "ADK and Agents CLI are not taught; the lessons use LangChain and LangGraph." },
-          { "id": "3.2", "plain": "Add company knowledge", "official": "Integrating enterprise domain knowledge", "lessons": ["w02d2", "w02d3", "w03d4"] },
+          { "id": "3.2", "plain": "Add company knowledge", "official": "Integrating enterprise domain knowledge", "lessons": ["w02d2", "w02d3", "w03d4", "w05d1", "w05d2"] },
           { "id": "3.3", "plain": "Coordinate several agents", "official": "Orchestrating and coordinating agentic workflows", "lessons": ["w04d1"], "gap": "A2A is only mentioned, not taught." }
         ] },
         { "plain": "Evaluating and deploying", "official": "Evaluating and deploying agentic workflows", "weight": 22, "objectives": [
-          { "id": "4.1", "plain": "Evaluate agents", "official": "Evaluating agents in development and in production", "lessons": ["w02d4", "w03d5", "w04d5", "w07d4", "w08d4"] },
+          { "id": "4.1", "plain": "Evaluate agents", "official": "Evaluating agents in development and in production", "lessons": ["w02d4", "w03d5", "w04d5", "w05d3", "w05d5", "w07d4", "w08d4"] },
           { "id": "4.2", "plain": "Deploy and scale", "official": "Deploying and scaling production workloads", "lessons": ["w04d3", "w08d1", "w08d3"], "gap": "Agent Runtime, Cloud Run and GKE are not compared." }
         ] },
         { "plain": "Securing and governing", "official": "Securing and governing agentic workflows", "weight": 15, "objectives": [
           { "id": "5.1", "plain": "Set security and rules", "official": "Configuring agent security and governance", "lessons": ["w03d3", "w04d4", "w09d2"], "gap": "Principal Access Boundary, Agent Gateway and Agent Registry are not taught." },
-          { "id": "5.2", "plain": "Keep its actions safe", "official": "Implementing secure agent behavior and execution", "lessons": ["w01d4", "w03d2", "w09d3"], "gap": "Guardrails and human review are taught on any cloud; Agent Gateway is not." }
+          { "id": "5.2", "plain": "Keep its actions safe", "official": "Implementing secure agent behavior and execution", "lessons": ["w01d4", "w03d2", "w05d4", "w09d3"], "gap": "Guardrails and human review are taught on any cloud; Agent Gateway is not." }
         ] }
       ]
     }

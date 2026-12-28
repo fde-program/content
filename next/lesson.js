@@ -721,11 +721,13 @@
     document.getElementById("peek-tab").textContent = (DECK && activeTab === "window" && DECK.view() === "lanes" ? "Lanes" : TAB_NAMES[activeTab]) + (pinned ? ", pinned" : "");
     var cap = "";
     if (DECK) cap = DECK.placeName() || nowPct() + "%, " + checkStats().done + " of " + checkStats().total + " checks";
-    else if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
+    else if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.showing) || (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
     else if (activeTab === "board") cap = boardNow.item ? "Step " + (boardNow.k + 1) + " of " + boardNow.total + ", " + (boardNow.item.name || boardNow.item.title) : "Pick a session and step through it";
     else cap = nowPct() + "% through, " + checkStats().done + " of " + checkStats().total + " checks";
     document.getElementById("peek-cap").textContent = cap;
   }
+
+  document.addEventListener("fde-viz-change", updatePeek);   // the hop view (viz/w5/w5-hops.js) and the day map trade places
 
   /* ---------- following the reading ---------- */
   var stepper = document.getElementById("stepper");
