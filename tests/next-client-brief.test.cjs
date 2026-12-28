@@ -54,9 +54,9 @@ const linkedState = () => state({ fork: { repo: MINE } });
 test("AC-BRIEF-DATES: Week 1 lists six dates once, with the pull request marked as the next one", async () => {
   const page = await open({ leads: linkedState });
   assert.deepEqual(dates(page, 1), [
-    ["Mon, Dec 7", "Read the ask, then plan and break it down"], ["Tue, Dec 8", "Email your user stories and tickets to your lead"],
-    ["Wed and Thu", "Build on a branch in your fork"], ["Fri, Dec 11, noon", "Open your pull request into main"],
-    ["Fri, about 2 PM", "Push your fixes for what Codex found"], ["Mon, Dec 14, 10:30 AM", "Demo that pull request to your client"]]);
+    ["Mon, Dec 7", "Read the ask"], ["Tue, Dec 8", "Email your tickets"],
+    ["Wed and Thu", "Build on a branch"], ["Fri, Dec 11, noon", "Open your pull request into main"],
+    ["Fri, about 2 PM", "Push fixes for what Codex found"], ["Mon, Dec 14, 10:30 AM", "Demo it to your client"]]);
   assert.deepEqual(page.$$("#cl-w1 .cl-dates [aria-current]").map((li) => li.getAttribute("data-step")), ["due"]);
   assert.equal(words(page.$("#cl-w1-del")), "Deliver by Friday noon");
 });

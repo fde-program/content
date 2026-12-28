@@ -537,6 +537,7 @@ html.cl-hold .cl-req { visibility: hidden; }
 [data-steps] .cs-steps { border-radius: var(--r-card); background: var(--surface-1); }
 [data-steps] .cs-step h4 { font-size: var(--t-title); }
 .cs-acts { display: flex; }
+.cs-acts .btn-primary, .cs-acts .btn-primary:not(:disabled):hover { background: var(--text); color: var(--bg); }
 .cs-step p.cs-acts { max-width: none; }
 .cs-link .fk-form { margin-top: 16px; max-width: 52rem; }
 .cs-out { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; padding-right: 72px; font-size: var(--t-small); color: var(--text-muted); }
