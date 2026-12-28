@@ -27,7 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 WORD_BUDGET = 1800
-WPM = 150
+MINUTES = json.loads((ROOT / "next" / "tools" / "core30-minutes.json").read_text(encoding="utf-8"))
+WPM = MINUTES["wordsPerMinute"]
 SELECTIONS = ("aws", "gcp")
 EXCLUDED_TAGS = {"pre", "script", "button", "svg"}
 EXCLUDED_CLASSES = {"reading-sources", "ix-future", "trifecta-auditor"}
@@ -227,7 +228,6 @@ def measure(path: Path, selection: str) -> dict:
     }
 
 
-MINUTES = json.loads((ROOT / "next" / "tools" / "core30-minutes.json").read_text(encoding="utf-8"))
 DEMO_CLASSES = {"ix-predict", "ix-spot", "ix-cost", "ix-retry", "ix-temp"} | {
     "ix-chunk", "ix-sim", "ix-retrieve", "ix-dims", "ix-precision", "ix-faith", "ix-ragas"}
 
@@ -239,7 +239,7 @@ def total_minutes(words: int, interactions: int, questions: int, code_lines: int
 
 
 def work_in(top: Element, selection: str | None) -> dict:
-    """Required words, non-blank code lines and things to try under one element."""
+    """Required words, code lines and things to try under one element, as a learner with scripts on sees it."""
     texts: list[str] = []
     work = {"code": 0, "tasks": 0}
 
@@ -247,6 +247,8 @@ def work_in(top: Element, selection: str | None) -> dict:
         for child in node.children:
             if isinstance(child, str):
                 texts.append(child)
+            elif child.tag == "noscript":
+                continue
             elif child.tag == "pre" and child.attrs.get("data-core") != "optional" and not other_cloud(child, selection):
                 work["code"] += sum(1 for line in raw_text(child).splitlines() if line.strip())
             elif is_optional(child, selection):

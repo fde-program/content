@@ -4,7 +4,7 @@
 "use strict";
 const RULE = require("./core30-minutes.json");
 
-const SKIP_TAG = new Set(["script", "button", "svg"]);
+const SKIP_TAG = new Set(["script", "noscript", "button", "svg"]);
 const SKIP_CLASS = ["reading-sources", "ix-future", "trifecta-auditor"];
 const LINES = (text) => text.split("\n").filter((l) => l.trim()).length;
 

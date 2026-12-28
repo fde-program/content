@@ -513,7 +513,7 @@ function flattenInside(n) {
     if (isExpander(c)) { n.children[i] = opened(c, 4); flattenInside(n.children[i]); } else flattenInside(c);
   }
 }
-const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / 150));
+const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / require("./core30-minutes.json").wordsPerMinute));
 /* a day is rewritten for the new design when it has a note in next/tools/rewritten/ (see content-check.cjs) */
 const isRewritten = (id) => require("fs").existsSync(path.join(__dirname, "rewritten", id + ".md"));
 // Practice out of Go deeper (Charles, Dec 9): each interactive in a chapter's deep dive moves to its own step right after

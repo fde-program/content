@@ -17,6 +17,6 @@ window.FDEViz.figs.w02d1 = { parts: [
       { at: 6, t: "Vector store", d: "pgvector HNSW / IVFFlat · Chroma (MiniLM 384d)" },
       { at: 7, cls: "req", t: "The user's question" },
       { at: 7, t: "Question → vector", d: "Same embedding model as the chunks" },
-      { at: 7, t: "Search the store: dense + BM25", d: "Nearest vectors, plus exact terms" },
+      { at: 7, t: "Search the store: dense + BM25", d: "Nearest vectors, plus the question's exact words" },
       { at: 7, cls: "key", t: "Top-k chunks come back", d: "→ grounded answer" }] }
 ] };

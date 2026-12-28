@@ -1,5 +1,5 @@
 {
-  "about": "What a lesson's required minutes are made of. The builder (core30-minutes.cjs) and the tests (tests/core30.py) both read this file, and nothing else holds these numbers. check: minutes by the number of questions.",
+  "about": "What a lesson's required minutes are made of. The builder (core30-minutes.cjs) and the tests (tests/core30.py) both read this file. check: minutes by the number of questions.",
   "wordsPerMinute": 150,
   "diagram": 3,
   "interaction": 4,

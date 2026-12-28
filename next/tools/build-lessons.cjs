@@ -102,7 +102,7 @@ const DAYS = {
     next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday." } }, WEEK1),
   w02d1: Object.assign({ week: 2, day: 1, weekday: "Monday", short: "RAG fundamentals & chunking",
     fig: true, inline: { "retrieval-vs-fine-tuning": [0], "size-the-corpus-first": [1], "three-families-of-chunking": [2] },
-    deeperFig: { "ingestion-load-split-embed": "0.7" },      // its topics and its practice run from the vectors to the chunks that come back
+    deeperFig: { "ingestion-load-split-embed": "0.7" },
     video: "RAG: A Library Card for the Model", boards: RAG_BOARD("ingest"),
     next: { label: "Day 2: Embeddings & vector stores", href: "w02d2.html", note: "Week 2, Tuesday." } }, WEEK2),
   w02d2: Object.assign({ week: 2, day: 2, weekday: "Tuesday", short: "Embeddings & vector stores",
@@ -290,7 +290,6 @@ function build(id) {
   const saidRead = num(/~(\d+)\s*min read/), saidWork = num(/~(\d+)\s*min required/);
   const READ_MIN = saidRead || 10;
   const REQ_MIN = saidWork || 30;
-  // Home prints the same "min required" line (build-hub-core.cjs), so it is never a default here.
   if (BOARD && !saidWork) throw new Error(src + ": gives no minutes for the day");
   const dayTime = 'About <span class="num">' + saidWork + "</span> minutes of required work";
   const PACE = (meta.words || 1500) / READ_MIN;
@@ -323,7 +322,6 @@ function build(id) {
     const chapters = coreSteps.map((s) => ({ node: s.node, checks: (inline[slug(s.h)] || []).length }));
     for (const cloud of ["aws", "gcp", "both"]) work[cloud] = core30.count(lib, R.article, chapters,
       R.quiz.questions.filter((q) => cloud === "both" || !q.cloud || q.cloud === cloud).length, cloud);
-    // the page prints one figure for a day and for a chapter, so the clouds have to agree on them
     if (JSON.stringify([work.aws.total, work.aws.chapters]) !== JSON.stringify([work.gcp.total, work.gcp.chapters])) throw new Error(src + ": AWS and GCP take different minutes, and the page prints one figure");
   }
   const facts = "<li><span>Phase</span> " + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
