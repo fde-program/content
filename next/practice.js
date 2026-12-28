@@ -488,13 +488,19 @@
     function slug(w, d) { return "w" + String(w).padStart(2, "0") + "d" + (d + 1); }
     function judge(r) {
       var L = live(), body = { interviewId: iv.id, questionId: r.q.id, transcript: r.text, delivery: r.delivery };
-      function once() { return L.post("/judge", body).then(function (x) { if (!x.ok || !x.data || !x.data.ok) throw new Error("judge"); return x.data; }); }
+      function once() { return L.post("/judge", body).then(function (x) {
+        if (x.data && x.data.pending === true) r.late = true; // saved, to be graded later
+        if (!x.ok || !x.data || !x.data.ok) throw new Error("judge");
+        return x.data;
+      }); }
       return once().catch(function () { return once(); }).then(function (d) { r.fb = d; }, function () { r.fb = null; });
     }
-    /* What the wait after the last answer says. end is "failed" when the call for the overall score didn't come back. */
-    function waitView(left, failed, total, end) {
-      var graded = total - left - failed, first = graded ? "done" : "bad";
-      var lost = failed ? failed + " answer" + (failed > 1 ? "s" : "") + " couldn\u2019t be graded." : "";
+    function answersWord(n) { return n + " answer" + (n > 1 ? "s" : ""); }
+    /* What the wait after the last answer says. failed counts every answer with no grade, late the ones among them
+       that are saved to be graded later. end is "failed" when the call for the overall score didn't come back. */
+    function waitView(left, failed, late, total, end) {
+      var graded = total - left - failed, first = graded ? "done" : late ? "next" : "bad", gone = failed - late;
+      var lost = [gone ? answersWord(gone) + " couldn\u2019t be graded." : "", late ? answersWord(late) + " will be graded later" + (left || end ? "." : ", so your score will show as pending.") : ""].filter(Boolean).join(" ");
       if (left) {
         var count = graded ? graded + " of " + total + (graded > 1 ? " are" : " is") + " graded." : "";
         return { head: left > 1 ? "Grading your last " + left + " answers" : "Grading your final answer", line: (count + " " + lost).trim(), steps: ["now", "next", "next"] };
@@ -532,7 +538,7 @@
     var FINE = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
     var BANDS = ["", "Significant gaps", "Developing", "Benchmark", "Strong", "Client-ready"];
     function bandOfStep(i) { return i <= 2 ? 1 : i <= 5 ? 2 : i === 6 ? 3 : i <= 8 ? 4 : 5; }
-    function band(sc) { return bandOfStep(Math.floor(Math.max(0, Math.min(100, sc | 0)) / 10)); }
+    function band(sc) { return sc == null ? 0 : bandOfStep(Math.floor(Math.max(0, Math.min(100, sc | 0)) / 10)); }
     var ICON = {
       worked: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
       improve: '<path d="M7 17L17 7M9 7h8v8"/>',
@@ -639,7 +645,7 @@
       L.post("/interview/start", { passcode: L.code(), days: days, cumulative: iv.cum, count: iv.count }).then(function (r) {
         var dd = r.data || {};
         if (r.ok && dd.ok && dd.questions && dd.questions.length) {
-          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.graded = null; iv.done = null;
+          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.graded = null; iv.done = null; iv.doneAt = 0; iv.gone = false;
           iv.runWeeks = iv.weeks.slice(); iv.runCum = iv.cum; iv.t0 = Date.now();
           if (!iv.practice && iv.left != null) iv.left = Math.max(0, iv.left - 1);
           paintLeft();
@@ -663,39 +669,81 @@
       var ini = initials();
       return "mock-interview-" + (weeks.length ? weeks.map(function (w) { return "W" + w; }).join("-") : "practice") + (ini ? "-" + ini : "") + ".pdf";
     }
+    function askFinish() { return live().post("/interview/finish", { interviewId: iv.id }); }
+    /* A finish reply, the first one or a later check. The interview's length is counted to the first. */
+    function took(d) {
+      iv.done = d; iv.doneAt = iv.doneAt || Date.now();
+      (d.perQuestion || []).forEach(function (p) {
+        if (p.pending === true) iv.recs.forEach(function (r) { if (r.q.id === p.questionId) r.late = true; });
+      });
+    }
+    /* Proposed wording for the owner: what the score says once every late try has failed. */
+    var SETTLED = {
+      badge: "Not scored",
+      worked: "The scorer didn\u2019t answer for this one.",
+      improve: "It isn\u2019t counted. Your answer is still below.",
+      note: function (n, of) { return answersWord(n) + " couldn\u2019t be graded, so " + (n > 1 ? "they aren\u2019t" : "it isn\u2019t") + " counted. This score is from " + (of - n) + " of " + of + " questions."; },
+      head: "No score this time",
+      said: "Grading has finished. No score this time.",
+      why: function (n) { return (n > 1 ? "None of your answers could be graded" : "Your answer couldn\u2019t be graded") + ", so there\u2019s nothing to average. This doesn\u2019t count as 0."; }
+    };
+    function stillGrading(n) { return answersWord(n) + (n > 1 ? " are" : " is") + " still being graded."; }
+    /* pending: its grade is still coming. uncounted: every late try failed. unscored: a service without late
+       scoring, which counts it as 0. There a 0 has no notes; a real 0 has notes or was seen waiting.
+       "Not answered." on an answer /judge saved means the reply lost track of it, so it still waits. */
+    function statusOf(p, r, notes) {
+      if (p.pending === true || (r.late && !r.fb && !p.score && String(p.improvements) === "Not answered.")) return "pending";
+      if (!r.text) return "skip";
+      if (typeof p.score !== "number") return "uncounted";
+      return r.fb || r.late || p.score || notes ? "ok" : "unscored";
+    }
+    var SAYS = {
+      skip: { badge: "Not answered", worked: "Nothing to score.", improve: "Answer it next time. It counted as 0.", deliv: "No answer to rate." },
+      unscored: { badge: "Not scored", worked: "The scorer didn\u2019t answer for this one.", improve: "It counted as 0. Your answer is still below." },
+      uncounted: SETTLED,
+      pending: { badge: "Pending", worked: "This answer is still being graded.", improve: "Not graded yet. It isn\u2019t counted as 0, and your answer is still here.", deliv: "Not rated yet." }
+    };
     function report() {
       var d = iv.done || {}, ov = d.overall || {}, byId = {}, wk = {};
       iv.recs.forEach(function (r) { if (r.q) byId[r.q.id] = r; });
       iv.qs.forEach(function (q) { wk[q.id] = q.week; });
       function arr(a) { return Array.isArray(a) ? a.map(String).filter(Boolean) : []; }
       var per = (d.perQuestion || []).map(function (p) {
-        var r = byId[p.questionId] || {}, text = r.text || "", score = Math.max(0, Math.min(100, p.score | 0)), w = wk[p.questionId];
-        var st = !text ? "skip" : !r.fb && !score ? "unscored" : "ok", s = arr(p.strengths), m = arr(p.improvements);
+        var r = byId[p.questionId] || {}, w = wk[p.questionId], s = arr(p.strengths).join(" "), m = arr(p.improvements).filter(function (x) { return x !== "Not answered."; }).join(" ");
+        var st = statusOf(p, r, s + m + (p.delivery || "")), says = SAYS[st] || {}, score = st === "pending" || st === "uncounted" ? null : Math.max(0, Math.min(100, p.score | 0));
         return {
           n: (p.idx | 0) + 1, prompt: String(p.prompt || ""), week: typeof w === "number" ? w : null, wl: weekLabel(w), score: score, status: st,
-          badge: st === "skip" ? "Not answered" : st === "unscored" ? "Not scored" : BANDS[band(score)],
-          worked: st === "skip" ? "Nothing to score." : st === "unscored" ? "The scorer didn\u2019t answer for this one." : s.join(" ") || "Nothing stood out this time.",
-          improve: st === "skip" ? "Answer it next time. It counted as 0." : st === "unscored" ? "It counted as 0. Your answer is still below." : m.filter(function (x) { return x !== "Not answered."; }).join(" ") || "Nothing major.",
-          deliv: st === "skip" ? "No answer to rate." : String(p.delivery || "Not rated."),
-          answer: text, model: (r.fb && r.fb.modelAnswer) || ""
+          badge: says.badge || BANDS[band(score)], worked: st === "pending" && iv.gone ? "It was still being graded at the last check." : says.worked || s || "Nothing stood out this time.", improve: says.improve || m || "Nothing major.",
+          deliv: says.deliv || String(p.delivery || "Not rated."), answer: r.text || "", model: (r.fb && r.fb.modelAnswer) || ""
         };
       }).sort(function (a, z) { return a.n - z.n; });
+      function count(st) { return per.filter(function (p) { return p.status === st; }).length; }
+      var skip = count("skip"), uns = count("unscored"), out = count("uncounted"), flagged = count("pending"), pend = Math.max(flagged, d.pendingCount | 0);
+      /* While a grade is coming there is no overall number, whatever the reply says. */
+      var state = pend ? "pending" : typeof d.interviewScore === "number" ? "scored" : "none";
       var by = {};
-      per.forEach(function (p) { if (p.week != null) (by[p.week] = by[p.week] || []).push(p.score); });
+      per.forEach(function (p) { if (p.week != null) (by[p.week] = by[p.week] || []).push(p); });
       var byWeek = Object.keys(by).sort(function (a, z) { return (+a || 99) - (+z || 99); }).map(function (k) {
-        var a = by[k], avg = Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length);
-        return { label: weekLabel(+k) + ", " + a.length + " question" + (a.length > 1 ? "s" : ""), avg: avg };
+        var a = by[k], got = a.filter(function (p) { return p.score != null; }).map(function (p) { return p.score; });
+        var wait = pend > flagged || a.some(function (p) { return p.status === "pending"; }), avg = wait || !got.length ? null : Math.round(got.reduce(function (x, y) { return x + y; }, 0) / got.length);
+        return { label: weekLabel(+k) + ", " + (avg != null && got.length < a.length ? got.length + " of " : "") + a.length + " question" + (a.length > 1 ? "s" : ""), avg: avg, word: wait ? "Pending" : avg == null ? SETTLED.badge : "" };
       });
-      var skip = per.filter(function (p) { return p.status === "skip"; }).length, uns = per.filter(function (p) { return p.status === "unscored"; }).length, notes = [];
+      var notes = [];
       if (skip) notes.push(skip === 1 ? "1 question wasn\u2019t answered." : skip + " questions weren\u2019t answered.");
       if (uns) notes.push(uns === 1 ? "1 answer couldn\u2019t be scored." : uns + " answers couldn\u2019t be scored.");
-      var mins = Math.max(1, Math.round((Date.now() - (iv.t0 || Date.now())) / 60000));
+      if (notes.length) notes.push(skip + uns > 1 ? "They count as 0 in the score." : "It counts as 0 in the score.");
+      if (out && state === "scored") notes.push(SETTLED.note(out, per.length));
+      var why = state === "pending" ? (iv.gone ? "Your score can\u2019t be fetched here any more. At the last check, " + answersWord(pend) + (pend > 1 ? " were" : " was") + " still being graded." : stillGrading(pend)) +
+          (pend > 1 ? " They aren\u2019t counted as 0" : " It isn\u2019t counted as 0") + (iv.gone ? "." : ", and your score waits for " + (pend > 1 ? "their grades." : "its grade."))
+        : state === "none" ? (out === per.length ? SETTLED.why(out) : "Your overall score is missing. The score for each question is still here.") : "";
+      var end = iv.doneAt || Date.now(), mins = Math.max(1, Math.round((end - (iv.t0 || end)) / 60000));
       var asked = per.length + " question" + (per.length === 1 ? "" : "s");
-      var day = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      var day = new Date(end).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       return {
-        total: Math.max(0, Math.min(100, d.interviewScore | 0)), best: !!d.personalBestToday,
+        state: state, pending: pend, head: state === "pending" ? "Score pending" : state === "none" ? SETTLED.head : "", why: why,
+        total: state === "scored" ? Math.max(0, Math.min(100, d.interviewScore | 0)) : null, best: state === "scored" && !!d.personalBestToday,
         summary: String(ov.summary || ""), strengths: arr(ov.topStrengths), focus: arr(ov.focusAreas), soft: String(ov.softSkills || ""),
-        per: per, byWeek: byWeek, gapNote: notes.length ? notes.join(" ") + (skip + uns > 1 ? " They count as 0 in the score." : " It counts as 0 in the score.") : "",
+        per: per, byWeek: byWeek, gapNote: notes.join(" "),
         meta: [joinWeeks(iv.runWeeks) + (iv.runCum ? " with earlier weeks" : ""), day, asked, mins + " minute" + (mins > 1 ? "s" : "")].filter(Boolean).join(" \u00b7 "),
         title: runTitle(), when: day + ". " + asked + ", " + mins + " minute" + (mins > 1 ? "s" : "") + ".",
         file: fileName(iv.runWeeks)
@@ -724,21 +772,23 @@
     function pdfReport(J, R) {
       var doc = new J({ unit: "pt", format: "letter" }), PW = 612, PH = 792, M = 48, CW = PW - 2 * M, BOT = PH - M - 12, y = M;
       var INK = [28, 30, 34], MUTED = [85, 91, 100], LINE = [227, 230, 235];
-      var FILL = [null, [201, 59, 59], [238, 138, 26], [242, 194, 48], [35, 130, 75], [21, 94, 117]];
-      var ON = [null, [255, 255, 255], INK, INK, [255, 255, 255], [255, 255, 255]];
-      var BINK = [null, [194, 42, 42], [163, 82, 0], [122, 92, 0], [36, 107, 50], [21, 94, 117]];
+      var FILL = [MUTED, [201, 59, 59], [238, 138, 26], [242, 194, 48], [35, 130, 75], [21, 94, 117]];
+      var ON = [[255, 255, 255], [255, 255, 255], INK, INK, [255, 255, 255], [255, 255, 255]];
+      var BINK = [MUTED, [194, 42, 42], [163, 82, 0], [122, 92, 0], [36, 107, 50], [21, 94, 117]];
       function tint(c) { return c.map(function (v) { return Math.round(v * 0.14 + 255 * 0.86); }); }
       function font(sz, st, col) { doc.setFont("helvetica", st || "normal"); doc.setFontSize(sz); doc.setTextColor(col[0], col[1], col[2]); }
       function wrap(s, w, sz, st) { font(sz, st, INK); return doc.splitTextToSize(pdfText(s), w); }
       function lh(sz) { return Math.round(sz * 1.4); }
       function txt(s, x, yy, opt) { doc.text(s, x, yy, Object.assign({ baseline: "top" }, opt || {})); }
       function fill(c) { doc.setFillColor(c[0], c[1], c[2]); }
-      function badgeW(p) { font(8.5, "bold", INK); return doc.getTextWidth(String(p.score)) + 4 + doc.getTextWidth(pdfText(p.badge)) + 14; }
+      function numW(p) { font(8.5, "bold", INK); return p.score == null ? 0 : doc.getTextWidth(String(p.score)) + 4; }
+      function badgeW(p) { return numW(p) + doc.getTextWidth(pdfText(p.badge)) + 14; }
       function badge(p, xr, yy) {
         var b = band(p.score), w = badgeW(p), x = xr - w;
         fill(FILL[b]); doc.roundedRect(x, yy, w, 15, 7.5, 7.5, "F");
-        font(8.5, "bold", ON[b]); txt(String(p.score), x + 7, yy + 3.5);
-        font(8.5, "normal", ON[b]); txt(pdfText(p.badge), x + 7 + doc.getTextWidth(String(p.score)) + 4, yy + 3.5);
+        var nw = numW(p);
+        if (nw) { font(8.5, "bold", ON[b]); txt(String(p.score), x + 7, yy + 3.5); }
+        font(8.5, "normal", ON[b]); txt(pdfText(p.badge), x + 7 + nw, yy + 3.5);
         return w;
       }
       function newPage() { doc.addPage(); y = M; }
@@ -758,23 +808,29 @@
       /* page 1: title, score with band and bar, summary */
       font(20, "bold", INK); txt("AI interview practice", M, y); y += 28;
       font(10, "normal", MUTED); txt(pdfText(R.meta), M, y); y += 26;
-      var tb = band(R.total), top = y, LW = 200, x0 = M;
-      font(40, "bold", BINK[tb]); txt(String(R.total), x0, y);
-      var sw = doc.getTextWidth(String(R.total));
-      font(12, "normal", MUTED); txt("/ 100", x0 + sw + 6, y + 24);
-      y += 50;
-      font(14, "bold", BINK[tb]); txt(BANDS[tb], x0, y); y += 20;
-      if (R.best) { font(9.5, "normal", MUTED); txt("Personal best today", x0, y); y += 16; }
-      var filled = Math.max(1, Math.floor(R.total / 10)), segW = (LW - 9 * 3) / 10;
-      for (var i = 1; i <= 10; i++) { fill(i <= filled ? FILL[bandOfStep(i)] : LINE); doc.roundedRect(x0 + (i - 1) * (segW + 3), y, segW, 7, 2, 2, "F"); }
-      y += 14;
-      font(8, "normal", MUTED);
-      doc.splitTextToSize("0-29 Significant gaps, 30-59 Developing, 60-69 Benchmark, 70-89 Strong, 90+ Client-ready", LW).forEach(function (l) { txt(l, x0, y); y += 11; });
-      var leftEnd = y, rx = M + LW + 28, RW = CW - LW - 28;
-      y = top;
-      font(12, "bold", INK); txt("Summary", rx, y); y += 18;
-      wrap(R.summary || "No summary came back for this run.", RW, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, rx, y); y += lh(10.5); });
-      y = Math.max(y, leftEnd) + 22;
+      if (R.state !== "scored") {
+        font(20, "bold", INK); txt(pdfText(R.head), M, y); y += 28;
+        wrap(R.why + (R.state === "pending" ? " This PDF was saved before grading finished." : ""), CW, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, M, y); y += lh(10.5); });
+        y += 22;
+      } else {
+        var tb = band(R.total), top = y, LW = 200, x0 = M;
+        font(40, "bold", BINK[tb]); txt(String(R.total), x0, y);
+        var sw = doc.getTextWidth(String(R.total));
+        font(12, "normal", MUTED); txt("/ 100", x0 + sw + 6, y + 24);
+        y += 50;
+        font(14, "bold", BINK[tb]); txt(BANDS[tb], x0, y); y += 20;
+        if (R.best) { font(9.5, "normal", MUTED); txt("Personal best today", x0, y); y += 16; }
+        var filled = Math.max(1, Math.floor(R.total / 10)), segW = (LW - 9 * 3) / 10;
+        for (var i = 1; i <= 10; i++) { fill(i <= filled ? FILL[bandOfStep(i)] : LINE); doc.roundedRect(x0 + (i - 1) * (segW + 3), y, segW, 7, 2, 2, "F"); }
+        y += 14;
+        font(8, "normal", MUTED);
+        doc.splitTextToSize("0-29 Significant gaps, 30-59 Developing, 60-69 Benchmark, 70-89 Strong, 90+ Client-ready", LW).forEach(function (l) { txt(l, x0, y); y += 11; });
+        var leftEnd = y, rx = M + LW + 28, RW = CW - LW - 28;
+        y = top;
+        font(12, "bold", INK); txt("Summary", rx, y); y += 18;
+        wrap(R.summary || "No summary came back for this run.", RW, 10.5).forEach(function (l) { font(10.5, "normal", INK); txt(l, rx, y); y += lh(10.5); });
+        y = Math.max(y, leftEnd) + 22;
+      }
 
       /* the 2x2: strengths, focus areas, delivery, by week */
       var GW = (CW - 28) / 2, gx = [M, M + GW + 28];
@@ -786,18 +842,18 @@
           if (!c.rows.length) { font(10, "normal", MUTED); txt("Not available for this run.", x, yy); return yy + 14; }
           c.rows.forEach(function (w) {
             var b = band(w.avg); font(10, "normal", INK); txt(pdfText(w.label), x, yy);
-            font(10, "bold", BINK[b]); txt(w.avg + " " + BANDS[b], x + GW, yy, { align: "right" }); yy += 16;
+            font(10, "bold", BINK[b]); txt(w.word || w.avg + " " + BANDS[b], x + GW, yy, { align: "right" }); yy += 16;
           });
           return yy;
         }
         wrap(c.text, GW, 10).forEach(function (l) { font(10, "normal", INK); txt(l, x, yy); yy += lh(10); });
         return yy;
       }
-      [[{ h: "Strengths", list: R.strengths }, { h: "Focus areas", list: R.focus }],
-        [{ h: "Delivery and soft skills", text: R.soft || "Not rated this time." }, { h: "By week", rows: R.byWeek }]].forEach(function (row) {
-        var h = Math.max(cellH(row[0]), cellH(row[1]));
-        room(h); var a = cell(row[0], gx[0], y), b = cell(row[1], gx[1], y);
-        y = Math.max(a, b) + 18;
+      var weeks = { h: "By week", rows: R.byWeek };
+      (R.state !== "scored" ? [[weeks]] : [[{ h: "Strengths", list: R.strengths }, { h: "Focus areas", list: R.focus }],
+        [{ h: "Delivery and soft skills", text: R.soft || "Not rated this time." }, weeks]]).forEach(function (row) {
+        room(Math.max.apply(null, row.map(cellH)));
+        y = Math.max.apply(null, row.map(function (c, i) { return cell(c, gx[i], y); })) + 18;
       });
 
       /* question scores: a tinted row per question with its band badge */
@@ -1212,7 +1268,7 @@
         var steps = $(".ivw-steps", el).children, cells = $(".ivw-cells", el).children, head = $("#iv-s-h", el), msg = $("#iv-s-msg", el), retry = $("#iv-s-retry", el);
         function paint() {
           var left = iv.recs.filter(function (r) { return r.fb === undefined; }).length, failed = iv.recs.filter(function (r) { return r.fb === null; }).length;
-          var v = waitView(left, failed, n, end), now = iv.recs.findIndex(function (r) { return r.fb === undefined; });
+          var v = waitView(left, failed, iv.recs.filter(function (r) { return r.fb === null && r.late; }).length, n, end), now = iv.recs.findIndex(function (r) { return r.fb === undefined; });
           iv.recs.forEach(function (r, i) { cells[i].toggleAttribute("data-done", !!r.fb); cells[i].toggleAttribute("data-now", i === now); });
           v.steps.forEach(function (st, i) {
             steps[i].setAttribute("data-st", st); steps[i].lastChild.textContent = { done: ", done", next: "", bad: ", failed", now: ", in progress" }[st];
@@ -1228,43 +1284,52 @@
           retry.hidden = true;
           iv.queue.then(function () {
             end = ""; paint();
-            return live().post("/interview/finish", { interviewId: iv.id });
+            return askFinish();
           }).then(function (r) {
             if (!r.ok || !r.data || !r.data.ok) throw new Error("finish");
-            iv.done = r.data; show("results"); say("Your results are ready.");
+            took(r.data); show("results"); say("Your results are ready." + (iv.rep.state === "pending" ? " Your score is pending." : ""));
           }).catch(function () { end = "failed"; paint(); retry.hidden = false; $("button", retry).focus(); });
         }
         $("button", retry).onclick = function () { finish(); head.focus(); };
         paint(); finish();
       },
       /* Results: the score, one row per answer, and the feedback for the row that is pressed. Save as PDF draws
-         the whole report into a file on this device (pdfReport below). Nothing here is stored. */
-      results: function (el) {
-        var R = iv.rep = report(), per = R.per, tb = band(R.total), FROM = [0, 0, 30, 60, 70, 90];
+         the whole report into a file on this device (pdfReport below). Nothing here is stored. keep is set when a
+         check for a late grade draws it again: the row that was open and what had the focus. */
+      results: function (el, keep) {
+        var R = iv.rep = report(), per = R.per, tb = band(R.total), FROM = [0, 0, 30, 60, 70, 90], checking = R.state === "pending" && !iv.gone;
         var got = per.filter(function (p) { return p.status === "ok"; }).map(function (p) { return p.score; }), low = Math.min.apply(null, got), some = got.length > 1 && Math.max.apply(null, got) > low;
-        var first = Math.max(0, per.findIndex(function (p) { return p.status !== "ok"; })), odd = per.length && per[first].status !== "ok";
-        if (!odd) first = Math.max(0, per.findIndex(function (p) { return p.score === low; }));
+        function find(f) { return per.findIndex(f); }
+        var first = find(function (p) { return p.status === "pending"; });
+        if (first < 0) first = find(function (p) { return p.status !== "ok"; });
+        if (first < 0) first = Math.max(0, find(function (p) { return p.score === low; }));
+        if (keep) first = keep.open;
         function list(a) { return a.length ? "<ul>" + a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>None this time.</p>"; }
         function mark(p) { return p.status === "ok" ? p.score + ", " + p.badge : p.badge.toLowerCase(); }
         function name(p) { return "Question " + p.n + weekUnlessInTitle(p.week) + ", " + mark(p); }
         el.innerHTML = '<div class="ivr"><header class="ivr-head"><h2 id="iv-r-h">' + esc(R.title) + "</h2><p>" + esc(R.when) + '</p><p id="ivp-dl-h" role="status">Downloads ' + esc(R.file) + '</p><button type="button" class="btn" id="iv-dl">Save as PDF</button></header>' +
           (R.gapNote ? '<p class="ivr-gap">' + esc(R.gapNote) + "</p>" : "") +
-          '<div class="ivr-cols"><section class="ivd" aria-labelledby="ivr-band"><h3 id="ivr-band">' + BANDS[tb] + '</h3><p class="ivr-score"><b class="num">' + R.total + "</b> of 100</p>" +
-          "<p>" + (R.best ? "Your best today. " : "") + BANDS[tb] + (tb < 5 ? " is " + FROM[tb] + " to " + (FROM[tb + 1] - 1) + ". " + BANDS[tb + 1] + " starts at " + FROM[tb + 1] + "." : " starts at 90, the top band.") + "</p>" +
-          '<p class="ivr-sum">' + esc(R.summary || "No summary came back for this run.") + "</p>" +
-          "<h4>Strengths</h4>" + list(R.strengths) + "<h4>Focus areas</h4>" + list(R.focus) + "<h4>Delivery and soft skills</h4><p>" + esc(R.soft || "Not rated this time.") + "</p>" +
-          '<p class="ivr-keep">This isn\u2019t saved. Save the PDF before you leave.' + (iv.practice ? "" : " " + leftText(iv.left)) + "</p>" +
-          '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
+          '<div class="ivr-cols"><section class="ivd" aria-labelledby="ivr-band"><h3 id="ivr-band" tabindex="-1">' + (R.head || BANDS[tb]) + "</h3>" +
+          (R.state !== "scored" ? '<p class="ivr-sum">' + esc(R.why) + "</p>" :
+            '<p class="ivr-score"><b class="num">' + R.total + "</b> of 100</p>" +
+            "<p>" + (R.best ? "Your best today. " : "") + BANDS[tb] + (tb < 5 ? " is " + FROM[tb] + " to " + (FROM[tb + 1] - 1) + ". " + BANDS[tb + 1] + " starts at " + FROM[tb + 1] + "." : " starts at 90, the top band.") + "</p>" +
+            '<p class="ivr-sum">' + esc(R.summary || "No summary came back for this run.") + "</p>" +
+            "<h4>Strengths</h4>" + list(R.strengths) + "<h4>Focus areas</h4>" + list(R.focus) + "<h4>Delivery and soft skills</h4><p>" + esc(R.soft || "Not rated this time.") + "</p>") +
+          (checking ? '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivr-check">Check for my score</button></div><p class="ivr-sum" id="ivr-check-msg"></p>' +
+            "<p>Grading is tried again about 5 minutes, 35 minutes, 3.5 hours and 15.5 hours after you answered. Check after one of those, and at least every 6 hours: after that the score can\u2019t be fetched here.</p>" : "") +
+          '<p class="ivr-keep">' + (checking ? "Keep this page open. Leaving it or starting another run loses this report, and you can\u2019t check the score anywhere else. A PDF saved now says the score is pending." : "This isn\u2019t saved. Save the PDF before you leave.") + (iv.practice ? "" : " " + leftText(iv.left)) + "</p>" +
+          '<div class="ivq-acts"><button type="button" class="btn' + (checking ? "" : " ivd-on") + '" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
           '<button type="button" class="btn" data-show="lobby">Change weeks</button></div><p id="ivp-dock-msg" role="status"></p></section>' +
           '<section class="ivr-card" aria-labelledby="ivr-ans"><h3 id="ivr-ans">Your ' + per.length + " answer" + (per.length === 1 ? "" : "s") + '</h3><ol class="ivr-rows">' + per.map(function (p, i) {
             return '<li><button type="button" data-q="' + i + '" aria-pressed="false"' + (some && p.status === "ok" && p.score === low ? " data-low" : "") + '><span class="ivr-q"><span class="vh">Question </span>' + p.n + ". " + esc(p.prompt) + "</span>" +
               (p.status === "ok" ? '<i aria-hidden="true" style="--w: ' + p.score / 100 + '"></i><b class="num">' + p.score + '<span class="vh">, ' + p.badge + "</span></b>" : "<b>" + p.badge + "</b>") + "</button></li>";
-          }).join("") + '</ol><p class="pr-hint">' + (some ? "Orange is your lowest. " : "") + "Press one to read its feedback.</p>" +
-          "<h3>By week</h3>" + (R.byWeek.length ? "<ul>" + R.byWeek.map(function (w) { return "<li>" + esc(w.label) + ": <b>" + w.avg + ", " + BANDS[band(w.avg)] + "</b></li>"; }).join("") + "</ul>" : '<p class="pr-hint">Not available for this run.</p>') + "</section>" +
+          }).join("") + '</ol><p class="pr-hint">' + (some ? "Orange is your lowest" + (checking ? " so far. " : ". ") : "") + "Press one to read its feedback.</p>" +
+          "<h3>By week</h3>" + (R.byWeek.length ? "<ul>" + R.byWeek.map(function (w) { return "<li>" + esc(w.label) + ": <b>" + (w.word || w.avg + ", " + BANDS[band(w.avg)]) + "</b></li>"; }).join("") + "</ul>" : '<p class="pr-hint">Not available for this run.</p>') + "</section>" +
           '<section class="ivr-card" id="ivr-one" aria-labelledby="ivr-one-h"></section></div></div>';
-        var one = $("#ivr-one", el), dmsg = $("#ivp-dock-msg", el), pmsg = $("#ivp-dl-h", el), rows = $$("[data-q]", el);
+        var at = first, one = $("#ivr-one", el), dmsg = $("#ivp-dock-msg", el), pmsg = $("#ivp-dl-h", el), rows = $$("[data-q]", el);
         function open(i) {
           var p = per[i]; if (!p) { one.hidden = true; return; }
+          at = i;
           rows.forEach(function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
           one.innerHTML = '<h3 id="ivr-one-h">' + esc(name(p)) + "</h3><p><b>" + esc(p.prompt) + '</b></p><div class="ivr-do"><h4>To improve</h4><p>' + esc(p.improve) + "</p></div>" +
             '<div class="ivr-two"><div><h4>What worked</h4><p>' + esc(p.worked) + "</p></div><div><h4>Delivery</h4><p>" + esc(p.deliv) + "</p></div></div>" +
@@ -1272,6 +1337,7 @@
             (p.model ? "<details><summary>Show a strong answer</summary><p>" + esc(p.model) + "</p></details>" : '<p class="pr-hint">There isn\u2019t a strong answer for this question.</p>');
         }
         open(first);
+        if (keep) { var had = keep.focus && $(keep.focus, el); (had || $("#ivr-check", el) || $("#ivr-band", el)).focus({ preventScroll: !!had }); }
         // a button that was off while it worked has lost the focus; give it back unless the learner moved on
         function refocus(b) { if (document.activeElement === document.body) b.focus(); }
         $("#iv-dl", el).onclick = function () {
@@ -1285,6 +1351,32 @@
           var b = this; if (b.disabled) return;
           b.disabled = true; dmsg.textContent = "Starting\u2026"; iv.weeks = iv.runWeeks.slice();
           startRun(function (t) { dmsg.textContent = t; b.disabled = !iv.practice && iv.left === 0; refocus(b); });
+        };
+        /* The late grades are only looked for when the learner asks: the same finish call, then the report again. */
+        var check = $("#ivr-check", el), cmsg = $("#ivr-check-msg", el);
+        function redraw() {
+          var f = document.activeElement, q = f && f.getAttribute("data-q");
+          RENDER.results(el, { open: at, focus: q ? '[data-q="' + q + '"]' : f && f.id && f !== check ? "#" + f.id : "" });
+        }
+        function told(text) {
+          var b = $("#ivr-check", el);
+          b.disabled = false; $("#ivr-check-msg", el).textContent = text; say(text); refocus(b);
+        }
+        if (check) check.onclick = function () {
+          if (check.disabled) return;
+          check.disabled = true; cmsg.textContent = "Checking\u2026";
+          askFinish().then(function (r) {
+            if (r.status !== 404 && (!r.ok || !r.data || !r.data.ok)) throw new Error("finish");
+            if (!check.isConnected) return; // the learner went on to something else
+            if (r.status === 404) { iv.gone = true; redraw(); return say(iv.rep.why); }
+            took(r.data);
+            var N = report();
+            if (N.state !== "pending" || N.pending !== R.pending) redraw();
+            if (N.state === "pending") told("Not yet. " + stillGrading(N.pending));
+            else say(N.state === "scored" ? "Your score is in. " + N.total + " of 100, " + BANDS[band(N.total)] + "." : SETTLED.said);
+          }).catch(function () {
+            if (check.isConnected) told("That check didn\u2019t go through, so nothing has changed. Try again in a moment.");
+          });
         };
         el.onclick = function (e) {
           var b = e.target.closest("[data-q]"); if (!b) return;

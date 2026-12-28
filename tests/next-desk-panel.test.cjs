@@ -340,6 +340,14 @@ test("AC-PANEL-PRACTICE: Client work is the review and their repo; the scores, A
   assert.match(page.say("#dk-lead"), /Past decisions.*Change this decision.*Notes to the lead/);
 });
 
+test("AC-PANEL-PRACTICE: an interview still being graded says its score is pending, beside the best one if there is one", async () => {
+  const card = async (more) => { const page = await open({ learners: [one(1, "Avery Example", 13, more)] }); await page.learner(1); await page.tab("practice"); return words(page.$(".pr-c")); };
+  assert.equal(await card({ interviewBest: null, interviewPending: true }), "AI interviewScore pendingThis week’s is done");
+  assert.equal(await card({ interviewBest: 80, interviewPending: true }), "AI interview80 best scoreA newer score is pendingThis week’s is done");
+  assert.equal(await card({ interviewBest: null, interviewPending: false }), "AI interviewNo score yetThis week’s is done");
+  assert.equal(await card({ interviewBest: 80 }), "AI interview80 best scoreThis week’s is done");
+});
+
 test("AC-PANEL-PRACTICE: limit, unpause, a try, pausing the lead, a note and a new decision keep their requests and words", async () => {
   const paused = { reason: "limit", at: "2026-12-23T15:00:00Z" };
   const page = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: { ...METER, paused } }, "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), name: "Avery Example", cohort: "C-A", today: METER.today, limit: 1, paused, trend: METER.trend }], events: [] } }, leadMore: { signoffs: [{ signoff_id: id("d"), week: 2, decision: "changes", summary: "One gap.", criteria: [], created_at: 1 }] } });

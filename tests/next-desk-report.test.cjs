@@ -646,3 +646,31 @@ test("AC-REPORT-PRIVATE: a class is read once per learner, four at a time, and o
   await page.click("#rp-back"); await page.click("#rp-open");
   assert.equal(page.reads("/trainer/learner/progress"), 15, "read less than a minute ago");
 });
+
+test("AC-REPORT-PENDING: an interview score still being graded says so, and a best score stays", async () => {
+  const page = await open({ learners: [one(1, "Avery Example", 13, { interviewBest: 80, sdBest: 70, interviewPending: true }), one(2, "Blake Sample", 13, { interviewPending: true }), one(5, "Morgan Mock", 13, { interviewPending: "yes" })] });
+  await page.report();
+  assert.deepEqual(page.rows(".rp-every").map((r) => r[5]), ["80, a newer one is pending", "Score pending", "No score yet"]);
+  assert.deepEqual(page.$$(".rp-sc li").map(words), ["Avery ExampleInterview: 80Design: 70", "Blake SampleInterview: Score pendingDesign: No score yet", "Morgan MockNo scores yet"]);
+  assert.equal(page.tiles()[2], "80 and 70 | average best interview and design, for 1 of 3 learners");
+  await page.click("#rp-csv");
+  assert.match(page.files[0], /"Avery Example",.*,"80","70",/);
+  assert.match(page.files[0], /"Blake Sample",.*,"Score pending","No score yet",/);
+  await page.click("#rp-get");
+  assert.match(page.files[1], /80, a newer one is pending/);
+  await page.click(`.rp-hm [data-rp-one="${id(1)}"]`);
+  assert.match(words(page.card("Best scores")), /Interview: 80.*A newer interview score is pending\.$/);
+  await page.click("#rp-back");
+  await page.click(`.rp-hm [data-rp-one="${id(2)}"]`);
+  assert.match(words(page.card("Best scores")), /Interview: Score pending.*Design: No score yet/);
+  assert.equal(page.tiles()[2], "Score pending | best interview, no design score yet");
+});
+
+test("AC-REPORT-PENDING: with only pending scores the cohort's scores say pending, not none", async () => {
+  const page = await open({ learners: [one(2, "Blake Sample", 13, { interviewPending: true })] });
+  await page.report();
+  assert.match(words(page.card("Best scores")), /Interview: Score pending/);
+  const design = await open({ learners: [one(2, "Blake Sample", 13, { sdBest: 70, interviewPending: true })] });
+  await design.report(2);
+  assert.equal(design.tiles()[2], "Score pending and 70 | best interview and design");
+});

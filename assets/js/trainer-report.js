@@ -106,7 +106,9 @@
       return range(PER_WEEK).filter(function (i) { var d = (w - 1) * PER_WEEK + i; return d <= far && !missed[d]; }).length;
     }) };
   }
-  function score(v) { return v === null ? { none: true, w: "No score yet" } : known(v) ? { n: v, w: String(v) } : { w: UNKNOWN }; }
+  // wait: a newer interview is still being graded, so its overall score isn't in yet.
+  function score(v, wait) { return v === null ? { none: true, wait: wait, w: wait ? "Score pending" : "No score yet" } : known(v) ? { n: v, wait: wait, w: String(v) } : { w: UNKNOWN }; }
+  function noneYet(l) { return l.iv.none && !l.iv.wait && l.sd.none; }
   function weakOf(l) {
     var seen = {};
     if (!Array.isArray(l.weakConcepts)) return null;
@@ -148,7 +150,7 @@
     });
     var tk = rows.filter(function (r) { return r.t; }), ai = rows.filter(function (r) { return r.ai != null; });
     return { id: l.id, name: String(l.name || "").trim().replace(/\s+/g, " ") || "No name", days: daysOf(l, c.weeks), last: lastOf(l),
-      iv: score(l.interviewBest), sd: score(l.sdBest), pair: score(l.collabBest), weak: weakOf(l), rows: rows,
+      iv: score(l.interviewBest, l.interviewPending === true), sd: score(l.sdBest), pair: score(l.collabBest), weak: weakOf(l), rows: rows,
       is: ok && rows.some(function (r) { return r.pr.s === "loading"; }) ? "wait" : read.is, status: read.status, pr: prSum(rows.map(function (r) { return r.pr; })),
       tk: { done: sum(tk.map(function (r) { return r.t.done; })), total: sum(tk.map(function (r) { return r.t.total; })), lost: rows.length - tk.length },
       ai: ai.length ? sum(ai.map(function (r) { return r.ai; })) : null, aiLost: rows.length - ai.length };
@@ -219,6 +221,7 @@
   function ticketWord(l) { return off(l, l.tk.total ? l.tk.done + " of " + l.tk.total + lostWeeks(l.tk.lost) : l.tk.lost ? UNKNOWN : "None yet"); }
   function aiWord(l) { return off(l, !l.rows.length ? "No weeks yet" : l.ai == null ? UNKNOWN : usd(l.ai) + lostWeeks(l.aiLost)); }
   function pairWord(a, b, both, one, two) {
+    if (a.none && a.wait) return b.none ? [a.w, one] : [a.w + " and " + b.w, both];
     if (a.n == null && b.n == null) return [a.none && b.none ? "No scores yet" : UNKNOWN, both];
     return a.none ? [b.w, two] : b.none ? [a.w, one] : [a.w + " and " + b.w, both];
   }
@@ -283,9 +286,9 @@
       }).join("") + "</tbody></table>" + foot("Each number is days finished, out of 5." + running);
   }
   function scoresHTML(c) {
-    if (c.ls.every(function (l) { return l.iv.none && l.sd.none; })) return none("No scores yet.");
+    if (c.ls.every(noneYet)) return none("No scores yet.");
     return '<ul class="rp-sc">' + c.ls.map(function (l) {
-      return "<li><span>" + esc(l.name) + "</span>" + (l.iv.none && l.sd.none ? "<p>No scores yet</p>" : "<div>" + bar(1, l.iv, "Interview") + bar(2, l.sd, "Design") + "</div>") + "</li>";
+      return "<li><span>" + esc(l.name) + "</span>" + (noneYet(l) ? "<p>No scores yet</p>" : "<div>" + bar(1, l.iv, "Interview") + bar(2, l.sd, "Design") + "</div>") + "</li>";
     }).join("") + "</ul>";
   }
   function weakHTML(c) {
@@ -304,7 +307,7 @@
   }
   function everyHTML(c, file) {
     return tableHTML("rp-every", "Every learner", ["Learner", "Days", "Days due", "Pull requests", "Tickets", "Interview", "Design", "AI spend", "Last visit"], c.ls.map(function (l) {
-      return [nameHTML(l, file), daysWord(l), shortOf(c, l), prWord(l), ticketWord(l), esc(l.iv.w), esc(l.sd.w), aiWord(l), l.last];
+      return [nameHTML(l, file), daysWord(l), shortOf(c, l), prWord(l), ticketWord(l), esc(l.iv.w) + (l.iv.wait && !l.iv.none ? ", a newer one is pending" : ""), esc(l.sd.w), aiWord(l), l.last];
     }));
   }
   function waiting(c) { return c.ls.some(function (l) { return l.is === "wait"; }); }
@@ -367,7 +370,7 @@
       "<h4>Still weak on</h4>" + (!l.weak ? none("Not known.") : l.weak.length ? '<p class="rp-chips">' + l.weak.map(function (x) { return '<span class="rp-chip">' + esc(x) + "</span>"; }).join(" ") + "</p>" : none("None recorded.")));
   }
   function bestHTML(l) {
-    return '<ul class="rp-best">' + [["Interview", l.iv, 1], ["Design", l.sd, 2], ["Pair session", l.pair, 0]].map(function (x) { return "<li><span>" + x[0] + "</span>" + bar(x[2], x[1], x[0]) + "</li>"; }).join("") + "</ul>";
+    return '<ul class="rp-best">' + [["Interview", l.iv, 1], ["Design", l.sd, 2], ["Pair session", l.pair, 0]].map(function (x) { return "<li><span>" + x[0] + "</span>" + bar(x[2], x[1], x[0]) + "</li>"; }).join("") + "</ul>" + (l.iv.wait && !l.iv.none ? foot("A newer interview score is pending.") : "");
   }
   function prHTML(pr) { return pr.s === "loading" ? WAIT : '<span class="rp-pr" data-s="' + pr.s + '">' + (ICON[pr.s] ? icon(pr.s) : "") + esc(pr.w) + "</span>"; }
   function weeksHTML(c, l) {
