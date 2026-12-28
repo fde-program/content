@@ -376,12 +376,14 @@ test("W5VIZ-8: each branching chapter opens a few parts at a time, says where a 
 function hopPage(d, reduce) {
   const doc = new El("#document"); doc.hidden = false; doc.createElement = (t) => new El(t); doc.createElementNS = (ns, t) => new El(t);
   doc.dispatchEvent = (ev) => doc.fire(ev.type, { detail: ev.detail }); doc.querySelectorAll = () => [];
-  const calls = [], base = () => ({ set(p, s) { calls.push(s); this.part = p; this.step = s; } });
+  // Stands in for the player w5-hops.js wraps (next/viz/w3/viz-opt-core.js), with the two view fields it offers.
+  const calls = [], views = [], base = () => ({ view: "trace", set(p, s) { calls.push(s); this.part = p; this.step = s; },
+    setView(k) { this.view = k; views.push(k); } });
   const win = { matchMedia: () => ({ matches: reduce }), document: doc, W3VIZ: dayMap(d), FDEViz: { stepDiagram: base },
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } } };
   win.window = win;
   vm.runInContext(read(HOPS_JS), vm.createContext(win), { filename: HOPS_JS });
-  return { doc, win, calls, base };
+  return { doc, win, calls, views, base };
 }
 
 test("W5VIZ-9: the branching view steps with its list and buttons, follows one branch, and hands other chapters to the player", () => {

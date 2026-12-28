@@ -22,13 +22,13 @@
 
   function stepDiagram(host, diagrams, o) {
     host.innerHTML = '<div class="hv-base"></div><div class="hv" hidden>' +
-      '<p class="hv-title"></p><div class="hv-body"><div class="hv-main"><div class="hv-stage" role="group"><svg class="hv-edges" aria-hidden="true"><defs><marker id="hv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.8 L7 4 L0 7.2 Z"/></marker></defs></svg></div>' +
+      '<p class="hv-title"></p><div class="hv-body"><div class="hv-main"><div class="hv-stage" role="group"><svg class="hv-edges" aria-hidden="true"><defs><marker id="hv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0.8 L7 4 L0 7.2 Z"/></marker></defs></svg><div class="hv-layer" aria-hidden="true"></div></div>' +
       '<div class="hv-bar"><button type="button" class="btn btn-outline" data-go="-1">Back</button><span class="hv-count"></span><button type="button" class="btn btn-outline" data-go="1">Next hop</button></div>' +
       '<p class="hv-cap" aria-live="polite"></p></div><div class="hv-list" hidden><p class="hv-list-h"></p><ol></ol></div></div></div>';
     var baseHost = host.querySelector(".hv-base"), hv = host.querySelector(".hv"), map = base(baseHost, diagrams, o);
     var stage = host.querySelector(".hv-stage"), svg = host.querySelector(".hv-edges"), cap = host.querySelector(".hv-cap"), title = host.querySelector(".hv-title");
     var list = host.querySelector(".hv-list"), listH = host.querySelector(".hv-list-h"), listOl = list.querySelector("ol"), count = host.querySelector(".hv-count");
-    var body = host.querySelector(".hv-body"), main = host.querySelector(".hv-main");
+    var body = host.querySelector(".hv-body"), main = host.querySelector(".hv-main"), layer = host.querySelector(".hv-layer");
     var prev = host.querySelector('[data-go="-1"]'), next = host.querySelector('[data-go="1"]');
     var scene = -1, hop = -1, pick = null, els = {}, lines = [];
 
@@ -123,9 +123,10 @@
       });
       lines.forEach(function (l) { l.on = cur.n.indexOf(l.a) >= 0 && cur.n.indexOf(l.b) >= 0 && linkOn(l, cur); l.el.style.display = l.on ? "" : "none"; });
       draw(); paint();
+      layer.textContent = "";      // a dot belongs to the hop that sent it; one left from the hop before is stale
       if (!still && forward) lines.forEach(function (l) {  // one small dot per new link, all at once: that is the branching
         if (!l.on || !l.p || fresh.indexOf(l.b) < 0 && fresh.indexOf(l.a) < 0) return;
-        var d = document.createElement("span"); d.className = "hv-dot"; stage.appendChild(d);
+        var d = document.createElement("span"); d.className = "hv-dot"; layer.appendChild(d);
         var u = l.f === l.a ? l.p : l.q, v = l.f === l.a ? l.q : l.p;
         d.animate([{ opacity: 0, transform: "translate(" + n1(u.x) + "px," + n1(u.y) + "px)" }, { opacity: 1, offset: 0.5 }, { opacity: 0, transform: "translate(" + n1(v.x) + "px," + n1(v.y) + "px)" }], { duration: 420, easing: EASE }).finished.then(function () { d.remove(); }, function () { d.remove(); });
       });

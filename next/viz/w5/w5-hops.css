@@ -20,6 +20,8 @@
 .hv-n[aria-pressed="true"] .hv-box { box-shadow: inset 0 0 0 2px var(--accent); }
 .hv-n[data-end] .hv-box { background: none; box-shadow: none; outline: 1.5px dashed var(--control-line); outline-offset: -1.5px; }
 .hv-n[data-end] .hv-end { color: var(--fault); font-weight: 600; }
+/* the dots travel inside their own layer, as the day map's do, so one still in flight never stretches the stage */
+.hv-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .hv-dot { position: absolute; left: 0; top: 0; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); opacity: 0; pointer-events: none; }
 .hv-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 0; }
 .hv-bar .btn { min-height: 44px; }
