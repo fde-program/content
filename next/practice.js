@@ -685,9 +685,10 @@
     };
     function stillGrading(n) { return answersWord(n) + (n > 1 ? " are" : " is") + " still being graded."; }
     /* pending: its grade is still coming. uncounted: every late try failed. unscored: a service without late
-       scoring, which counts it as 0. There a 0 has no notes; a real 0 has notes or was seen waiting. */
+       scoring, which counts it as 0. There a 0 has no notes; a real 0 has notes or was seen waiting.
+       "Not answered." on an answer /judge saved means the reply lost track of it, so it still waits. */
     function statusOf(p, r, notes) {
-      if (p.pending === true) return "pending";
+      if (p.pending === true || (r.late && !r.fb && !p.score && String(p.improvements) === "Not answered.")) return "pending";
       if (!r.text) return "skip";
       if (typeof p.score !== "number") return "uncounted";
       return r.fb || r.late || p.score || notes ? "ok" : "unscored";

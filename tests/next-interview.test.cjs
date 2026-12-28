@@ -712,6 +712,17 @@ test("AC-IV-PENDING: once the interview is gone from the service the page says s
   assert.doesNotMatch(await page.pdf(), GIVEAWAY);
 });
 
+test("AC-IV-PENDING: a finish that lost track of a saved answer still shows no overall score", async () => {
+  const lost = reply(withFifth(0));
+  Object.assign(lost.perQuestion[4], { strengths: [], improvements: ["Not answered."], delivery: "" });
+  const page = await results([lost, reply(withFifth(45))]);
+  assert.equal(words(page.$("#ivr-band")), "Score pending");
+  assert.doesNotMatch(page.view(), GIVEAWAY);
+  assert.doesNotMatch(await page.pdf(), GIVEAWAY);
+  await page.click(CHECK);
+  assert.match(page.deck(), /66 of 100/);
+});
+
 test("AC-IV-SETTLED: when every late try failed, the score is the average of the rest and says how many", async () => {
   const page = await results([reply(WAITING), reply(withFifth(null))]);
   await page.click(CHECK);
