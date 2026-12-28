@@ -35,8 +35,9 @@ async function render(state, post) {
 test("AC-CXR-UI-1: the block follows the draft's Code review block and loads only from the session", () => {
   assert.match(html, /<section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>/);
   assert.match(html, /<div class="wl-top"><h2 id="pg-codex-h">Codex review<\/h2><span class="wst" id="pg-codex-state"><\/span><\/div>/);
-  // Charles, Dec 9: Code review sits at the top of the right column, above Week by week.
-  assert.ok(html.indexOf('id="pg-codex"') < html.indexOf('id="pg-weeks"'), "Code review comes before Week by week");
+  // Charles, Dec 9: Code review sits at the top of the right column, under this week's pull request.
+  assert.ok(html.indexOf('id="pg-pr"') < html.indexOf('id="pg-codex"'), "Code review comes under the pull request row");
+  assert.ok(html.indexOf('id="pg-codex"') < html.indexOf('id="pg-ai"'), "and above AI help today");
   assert.match(html, /<script src="codex-review.js"><\/script>/);
   const src = read("codex-review.js");
   assert.match(src, /"\/me\/codex-review"/);

@@ -203,8 +203,20 @@
     clear.hidden = !left && mark.hidden;
   }
 
+  // Plain rows to begin with: one button turns them into fields, and only then can anything be typed.
+  function edit() {
+    var calc = D.getElementById("calc");
+    if (calc.hasAttribute("data-edit")) return;
+    calc.setAttribute("data-edit", "");
+    all("input", calc).forEach(function (box) { box.removeAttribute("readonly"); box.removeAttribute("tabindex"); });
+    paint();
+  }
   if (body) {
-    all("input", D.getElementById("calc")).forEach(function (box) { box.removeAttribute("readonly"); });
+    all("input", D.getElementById("calc")).forEach(function (box) { box.setAttribute("tabindex", "-1"); });
+    D.getElementById("calc-edit").addEventListener("click", function () {
+      edit();
+      body.querySelector("input").focus();
+    });
     D.getElementById("calc").addEventListener("input", function (e) {
       var tr = e.target.closest("tr");
       e.target.removeAttribute("data-example");
@@ -213,10 +225,13 @@
     });
     var empty = function (box) { box.removeAttribute("data-example"); box.value = ""; };
     D.getElementById("calc-add").addEventListener("click", function () {
+      edit();
       var rows = all("tr", body), tr = D.createElement("tr");
       tr.innerHTML = rows[0].innerHTML;
       all("input", tr).forEach(function (box) {
         empty(box);
+        box.removeAttribute("readonly");
+        box.removeAttribute("tabindex");
         box.removeAttribute("value");
         box.removeAttribute("aria-invalid");
         box.setAttribute("aria-label", box.getAttribute("aria-label").replace(/\d+$/, String(rows.length + 1)));
@@ -226,6 +241,7 @@
       tr.querySelector("input").focus();
     });
     clear.addEventListener("click", function () {
+      edit();
       var gone = all("[data-example]", D.getElementById("calc"));
       gone.forEach(empty);
       paint();

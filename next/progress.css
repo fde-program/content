@@ -1,7 +1,8 @@
 /* progress.css: the Your progress page (next/progress.html). The title, the note and the buttons are the shared parts in
    shell.css. The next steps sit on the deck; beside them are this week's client work, AI help and the certification,
-   and under them every week so far. The right column is one stack, so opening the final review's notice never leaves
-   a hole on the left. progress.js sets the six section colours on their rows. */
+   and under them the interview and design scores. The right column is one stack, so opening the final review's notice
+   never leaves a hole on the left. The totals that Week by week used to hold sit inside the days opener.
+   progress.js sets the six section colours on their rows. */
 body.pg { --maxw: 120rem; }
 .pg main { padding-bottom: 64px; }
 .pg .muted { color: var(--text-muted); }
@@ -55,7 +56,10 @@ body.pg { --maxw: 120rem; }
 .pg .pg-rep .pg-big li + li { margin-top: 8px; }
 .pg .pg-rep .pg-big[data-long] { display: grid; text-wrap: pretty; gap: 4px; max-width: var(--measure); padding-left: 1.2em; list-style: disc; font-size: var(--t-body); font-weight: 600; line-height: 1.45; }
 .pg-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: pg-step; }
-.pg-steps li, .pg .pg-step { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 64px; padding: 10px 16px; border-radius: var(--r-ctl); background: var(--deck-2); font-size: var(--t-body); overflow-wrap: anywhere; }
+.pg-steps li, .pg .pg-step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 64px; padding: 10px 12px 10px 16px; border-radius: var(--r-ctl); background: var(--deck-2); font-size: var(--t-body); overflow-wrap: anywhere; }
+/* one solid action at a time: the first step's button is filled, the rest sit flat on their row */
+.pg-steps .btn { background: var(--deck-2); color: var(--deck-ink); }
+.pg-steps li:first-child .btn { background: var(--block); color: var(--block-ink); }
 .pg-steps li { counter-increment: pg-step; }
 .pg-steps li::before { content: counter(pg-step); color: var(--deck-mark); font-size: var(--t-title); font-weight: 700; line-height: 1; }
 #pg-actions-more { counter-reset: pg-step 5; margin-top: 8px; }
@@ -132,25 +136,26 @@ body.pg { --maxw: 120rem; }
 #pg-ai[data-tone="off"] { --pc: var(--fault); }
 #pg-certname { display: block; font-size: var(--t-body); font-weight: 650; }
 
-.pg-tiles { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; font-size: var(--t-small); }
+.pg-tiles { display: grid; gap: 4px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: var(--t-small); }
+.pg-fold #pg-weeks-note { margin-top: 8px; }
 .pg-tile { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .pg-tile dt { color: var(--text-muted); }
 .pg-tile dd { margin: 0; font-weight: 600; }
-.pg .tbl-wrap { overflow-x: auto; }
-.pg .tbl-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.pg .rt { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-.pg .rt th, .pg .rt td { padding: 12px 16px 12px 0; border-top: 1px solid var(--hairline); text-align: left; }
-.pg .rt thead th { padding-top: 0; border-top: 0; font-weight: 600; color: var(--text-muted); }
-.pg .rt tbody th { font-weight: 650; white-space: nowrap; }
-.pg .rt .wst { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
-.pg .rt .wst svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.pg .rt td:last-child { width: 30%; padding-right: 0; }
-.pg .rt td > span:not(.wst) { white-space: nowrap; }
-.pg-sq { display: inline-flex; gap: 4px; margin-right: 8px; vertical-align: middle; }
-.pg-sq i { width: 12px; height: 12px; border-radius: 4px; background: var(--surface-3); }
-.pg-sq i[data-on] { background: var(--healthy); }
-.pg-ain { display: grid; grid-template-columns: 32px minmax(0, 200px); gap: 8px; align-items: center; }
-.pg-bar { display: block; width: var(--w); min-width: 4px; height: 10px; border-radius: var(--r-ctl); background: var(--text-muted); }
+/* Interview and design scores: two lines, the pass mark dashed across, every point labelled */
+.pg-key { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: var(--t-small); }
+.pg-key span { display: flex; align-items: center; gap: 8px; }
+.pg-key i { width: 10px; height: 10px; border-radius: 50%; background: var(--sq-1); }
+.pg-key i[data-s="d"], .pg .pg-sv [data-s="d"] { --pc: var(--sq-2); }
+.pg-key i[data-s="d"] { background: var(--sq-2); }
+.pg-chart { min-width: 0; }
+.pg .pg-sv { display: block; width: 100%; height: auto; overflow: visible; }
+.pg .pg-sv .pg-line { fill: none; stroke: var(--pc, var(--sq-1)); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.pg .pg-sv .pg-dot { fill: var(--pc, var(--sq-1)); stroke: var(--surface-1); stroke-width: 2; }
+.pg .pg-sv .pg-pass { stroke: var(--control-line); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.pg .pg-sv text { fill: var(--text-muted); font: 400 var(--t-small) var(--font-body); }
+.pg .pg-sv .pg-val { fill: var(--text); font-weight: 650; }
+.pg .pg-sv .pg-wk { fill: var(--text); font-size: var(--t-prose); }
+.pg-empty { display: grid; justify-items: start; gap: 14px; }
 
 html:not(.js) #pg-load, html:not(.js) #pg-days-wait { display: none; }
 .pg-bone { display: block; width: 40%; height: 16px; border-radius: var(--r-ctl); background: var(--surface-3); }
@@ -171,17 +176,8 @@ html:not(.js) #pg-load, html:not(.js) #pg-days-wait { display: none; }
   .pg .pg-step { grid-template-columns: minmax(0, 1fr); }
   .pg .pg-step .btn { justify-self: start; }
   .pg-notice { padding: 18px 16px; }
-  /* each week is one stacked row, its labels in front of the numbers */
-  .pg .rt, .pg .rt tbody { display: block; }
-  .pg .rt thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .pg .rt tr { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--hairline); }
-  .pg .rt tbody th, .pg .rt td { padding: 0; border: 0; }
-  .pg .rt td { grid-column: 2; }
-  .pg .rt td:last-child { width: auto; }
-  .pg .rt td[data-label]::before { content: attr(data-label) " "; color: var(--text-muted); }
-  .pg-sq { margin-left: 4px; }
-  .pg-ain { display: inline; }
-  .pg-bar { display: none; }
+  .pg-steps li { grid-template-columns: 24px minmax(0, 1fr); }
+  .pg-steps li .btn { grid-column: 2; justify-self: start; }
   .pg .pg-rep .pg-big:not([data-long]) { font-size: var(--t-page); }
 }
 @media print { .pg #pg-tour, .pg .row-acts, .pg #pg-final, .pg #pg-retry { display: none; } }

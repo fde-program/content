@@ -43,7 +43,10 @@ test("AC-DELIV-PAGE: five steps in order, one name, and every part one press awa
   const page = await open();
   assert.equal(words(page.$("h1")), "Delivery");
   assert.deepEqual(page.$$(".dv-steps h2").map(words), ["Meet the client", "Get the groundwork in", "Write the spec", "Build it with Claude", "Prove it works"]);
-  assert.deepEqual(page.$$(".dv-btns a").map(words), ["Fill in the pre-mortem", "Report a blocker", "How Monday is scored", "Weeks 9 and 10"]);
+  // Charles, Dec 28: the steps read clean, so the four links under them and How to estimate sit here instead.
+  assert.deepEqual(page.$$(".dv-btns a").map(words), ["Fill in the pre-mortem", "Report a blocker", "How Monday is scored", "Weeks 9 and 10",
+    "How to estimate", "How to say a number to a client", "Reachable and numbered", "When you're asked to work late", "Prompts for working with Claude"]);
+  assert.equal(page.$$(".dv-steps a").length, 0, "and no link clutters a step");
   assert.deepEqual(page.$$("dialog.dv-panel").map((d) => d.id), PANELS);
   const from = new Set(page.$$('main a[href^="#"]').filter((a) => !a.closest("dialog")).map((a) => a.getAttribute("href").slice(1)));
   for (const id of PANELS) assert.ok(from.has(id), id + " has a link on the page itself");
@@ -426,7 +429,7 @@ test("AC-DELIV-KEEP: three lessons of the old habits list are each said once, on
 // What each part says, links to and shows as a hint. A failure here means teaching changed: read the change, and store
 // the new value only if it was meant.
 const SAYS = {
-  steps: "cb7f5da0cb714c08",
+  steps: "2f65deb0d0873329",   // Dec 28: the four links moved to "When you need them"; every word of the steps is as it was
   contract: "1f20819564373792",
   rubric: "3ac61524168bc25e",
   "weeks-9-10": "35257a59edd75af9",

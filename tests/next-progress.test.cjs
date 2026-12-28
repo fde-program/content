@@ -88,12 +88,13 @@ test("AC-PROG-2: a signed-in learner with no work and no record sees every block
   assert.equal(doc.getElementById("pg-pace").textContent, "You're on Week 1, Day 1.");
   assert.equal(doc.getElementById("pg-report").hidden, true, "no report route answer: the block is hidden");
   assert.equal(doc.getElementById("pg-day").hidden, false, "the next lesson stands in for the report");
-  assert.equal(doc.getElementById("pg-weeks-off").hidden, false, "week by week says it couldn't be loaded");
-  assert.equal(doc.querySelectorAll("#pg-tbody th").length, 0);
+  assert.equal(doc.getElementById("pg-scores-chart").hidden, true, "no scores to draw");
+  assert.equal(doc.getElementById("pg-scores-none").textContent, "Your scores couldn't be loaded just now.", "and it says so instead of drawing zeros");
   const out = (await render()).doc;
-  assert.deepEqual(out.querySelectorAll(".pg-tile dt").map((t) => t.childNodes[0].data), ["Pull requests merged to main", "Tickets done"]);
-  assert.deepEqual(out.querySelectorAll("#pg-thead th").map((t) => t.textContent), ["Week", "Pull request", "Tickets done", "AI requests"]);
-  assert.deepEqual(out.querySelectorAll("#pg-tbody th").map((t) => t.textContent), ["Week 4", "Week 3", "Week 2", "Week 1"], "newest first, as far as the example work goes");
+  assert.deepEqual(out.querySelectorAll(".pg-tile dt").map((t) => t.childNodes[0].data), ["Pull requests merged to main", "Tickets done", "AI requests"],
+    "Week by week's three facts are totals inside the days opener");
+  assert.deepEqual(out.querySelectorAll("#pg-scores-rows th").map((t) => t.textContent), ["Week 1", "Week 2", "Week 3"], "the chart has the same numbers as a table");
+  assert.deepEqual(out.querySelectorAll("#pg-scores-rows tr")[2].querySelectorAll("td").map((t) => t.textContent), ["Not tried yet", "68"], "a week with no interview score draws no point");
 });
 
 test("AC-PROG-3: finished days count at once; the kicker, sections and pace follow", async () => {
@@ -108,19 +109,15 @@ test("AC-PROG-3: finished days count at once; the kicker, sections and pace foll
   assert.equal(first.querySelector(".num").textContent, "3 of 10");
   assert.equal(first.querySelector(".sp-bar i").getAttribute("style"), "width:30%");
   assert.equal(doc.querySelector("#pg-sections-h .pg-ex"), null);
-  const now = doc.querySelector('#pg-tbody tr[aria-current="true"]');
-  assert.equal(now.querySelector("th").textContent, "Week 1");
 });
 
 test("AC-PROG-4: signed out, everything is example work, the note asks them to sign in, and nothing is fetched", async () => {
   const { doc, tours, fetched } = await render({ reply: () => ({ status: 200, body: routeBody() }) });
   assert.equal(fetched.length, 0);
   assert.match(doc.getElementById("pg-note").textContent, /not signed in, so everything here is example work/);
-  for (const id of ["pg-days", "pg-sections-h", "pg-next-h", "pg-week-h", "pg-ai-h", "pg-cert-h", "pg-weeks-h"]) assert.ok(doc.querySelector("#" + id + " .pg-ex"), id + " is labelled Example");
+  for (const id of ["pg-days", "pg-sections-h", "pg-next-h", "pg-week-h", "pg-ai-h", "pg-cert-h", "pg-scores-h"]) assert.ok(doc.querySelector("#" + id + " .pg-ex"), id + " is labelled Example");
   assert.equal(doc.getElementById("pg-report").hidden, false);
   assert.equal(doc.getElementById("pg-cloud").textContent, "AWS");
-  const now = doc.querySelector("#pg-tbody tr.is-now th");
-  assert.equal(now && now.textContent, "Week 4", "the highlighted week matches the example kicker, Week 4");
   assert.equal(tours.length, 0, "no first-visit tour without a learner to remember it for");
 });
 
@@ -129,7 +126,7 @@ test("AC-PROG-5: the first-visit tour runs once per learner, skips missing parts
   assert.equal(tours.length, 1);
   assert.equal(tours[0].how, "first");
   assert.equal(tours[0].id, "progress-fde-19", "keyed to this learner's hashed login id, not to the browser alone");
-  assert.deepEqual([...tours[0].steps.map((s) => s.title)], ["Your progress", "A note on this page", "Days finished", "Work on this next", "This week", "AI help today", "Your certification", "Week by week", "Your totals", "Come back any time"]);
+  assert.deepEqual([...tours[0].steps.map((s) => s.title)], ["Your progress", "A note on this page", "Days finished", "Work on this next", "This week", "AI help today", "Your certification", "Interview and design scores", "Come back any time"]);
   for (const s of tours[0].steps) if (typeof s.target === "string") assert.ok(doc.querySelector(s.target), s.target + " is on the page");
   const btn = doc.getElementById("pg-tour");
   assert.equal(btn.hidden, false);
@@ -156,8 +153,7 @@ test("AC-PROG-6: the page is in the shell, linked from the avatar menu and liste
   assert.equal((read("progress-data.js").match(/fetch\(/g) || []).length, 1, "one call site, for GET /me/progress and GET /me/report");
   assert.doesNotMatch(read("progress-data.js"), /innerHTML/);
   const css = read("progress.css");
-  for (const r of [".pg .ld-grid", ".pg .ld-blk", ".pg .ld-sp", ".pg .sp-bar", ".pg .wl-top", ".pg .wst", ".pg .rt", ".pg .tbl-wrap"]) assert.ok(css.includes(r + " {"), r + " is in progress.css");
-  assert.match(css, /\.pg \.tbl-wrap \{ overflow-x: auto;/, "the table scrolls inside its block on a phone");
+  for (const r of [".pg .ld-grid", ".pg .ld-blk", ".pg .ld-sp", ".pg .sp-bar", ".pg .wl-top", ".pg .wst", ".pg .pg-sv"]) assert.ok(css.includes(r + " {"), r + " is in progress.css");
   assert.doesNotMatch(css.replace(/@media print[^]*$/, ""), /#[0-9a-f]{3,6}\b/i, "colours come from shell.css");
 });
 
@@ -186,11 +182,11 @@ test("AC-PROG-11: the weekly report shows Focus next week and Action items as te
   assert.equal(doc.getElementById("pg-actions-h").textContent, "Action items");
   assert.doesNotMatch(box.textContent, /Weak points|weak/i, "the owner's heading, not the desk's");
   assert.deepEqual(doc.querySelectorAll("#pg-focus li").map((li) => li.textContent), ["Retries and backoff", "<img src=x onerror=alert(1)>"], "report text is set as text");
-  assert.deepEqual(doc.querySelectorAll("#pg-actions li").map((li) => li.textContent), ["Add jitter <b>now</b>.", "Rewrite one ticket."]);
+  assert.deepEqual(doc.querySelectorAll("#pg-actions li span").map((n) => n.textContent), ["Add jitter <b>now</b>.", "Rewrite one ticket."]);
   assert.equal(box.querySelectorAll("img, b").length, 0, "no markup from the report becomes an element");
   assert.equal(doc.getElementById("pg-report-date").textContent, ", Fri, Dec 11", "made Friday evening Eastern");
   assert.equal(doc.querySelector("#pg-next-h .pg-ex"), null);
-  assert.match(read("progress.js"), /list\.appendChild\(el\("li", null, t\)\)/);
+  assert.match(read("progress.js"), /items\.forEach\(function \(t\) \{ list\.appendChild\(el\("li", null, t\)\); \}\);/);
   for (const r of [{ status: 404, body: { ok: false, error: "not_found" } }, { status: 200, body: { ok: true, report: null } }, { status: 200, body: reportBody({ focus: [], actionItems: [] }) }, { status: 500, body: null }]) {
     const out = await render({ identity: SIGNED, reply: both(r) });
     assert.equal(out.doc.getElementById("pg-report").hidden, true, JSON.stringify(r));
@@ -249,6 +245,7 @@ function routeBody(over) {
       ai: { n: 41, usd: 0.12 }, tickets: { total: 6, done: 4, open: 2, byKind: { task: 3, requirement: 1, user_story: 2 } } }), wk(2, { ai: { n: 9, usd: 0.02 } })],
     forks: [{ client: "juniper", repo: "fde-program/AQ-x", read: true, readable: true, reason: null, readAt: "2026-12-14T15:00:00Z" }],
     codex: { available: false, reason: "not_connected" },
+    scores: [{ week: 1, interview: 72, design: 70 }, { week: 2, interview: null, design: 68 }],
     ai: { metered: true, today: { usd: 0.02, n: 9, byFeature: {} }, limit: 1, paused: null, trend: [] } }, over || {});
 }
 // The backend's GET /me/report (fde-backend draft PR 53, src/progress.js "/me/report").
@@ -333,7 +330,8 @@ test("AC-PROG-14: the page uses the shared title and note, says the learner's da
   for (const own of [".tr-kicker", ".pg-wrap", "box-shadow", "border: 1px"]) assert.ok(!css.includes(own), own + " is gone: the blocks sit on the page");
   assert.doesNotMatch(css, /font-size: (0\.\d+rem|1[0-2]px)/, "no text under 13px");
   for (const fact of ["Days finished", "2 of 50", "Pull requests merged to main", "1 of 1 due", "Tickets done", "4 of 6", "AI help today", "$0.02 of $1.00",
-    "Foundation AI Engineering", "Delivery and Handover", "Retries and backoff", "Add jitter to the retries.", "Merged", "midnight ET", "AWS Certified Generative AI Developer"]) {
+    "Foundation AI Engineering", "Delivery and Handover", "Retries and backoff", "Add jitter to the retries.", "AI requests",
+    "Interview and design scores", "You need 75", "midnight ET", "AWS Certified Generative AI Developer"]) {
     assert.ok(text.includes(fact), fact);
   }
 });

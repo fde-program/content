@@ -42,26 +42,27 @@
     </div>
     <div class="dv-grid">
       <ol class="dv-card dv-steps">
-        <li><div><h2>Meet the client</h2><p>Leave the first meeting with their goal in their words, who decides, what you need access to, and what's off limits.</p><p class="dv-links"><a href="#saying" aria-haspopup="dialog">How to say a number to a client</a></p></div></li>
+        <li><div><h2>Meet the client</h2><p>Leave the first meeting with their goal in their words, who decides, what you need access to, and what's off limits.</p></div></li>
         <li><div><h2>Get the groundwork in</h2><p>The project runs, the tests run, and every change gets checked before it merges. Do this before the first feature.</p></div></li>
-        <li><div><h2>Write the spec</h2><p>One ticket per outcome, with a "done when" your client signs.</p><p class="dv-links"><a href="#contract" aria-haspopup="dialog">Reachable and numbered</a><a href="#crunch" aria-haspopup="dialog">When you're asked to work late</a></p></div></li>
-        <li><div><h2>Build it with Claude</h2><p>Have Claude read the code and plan first. Then build in small steps, and check each one before the next.</p><p class="dv-links"><a href="#claude" aria-haspopup="dialog">Prompts for working with Claude</a></p></div></li>
+        <li><div><h2>Write the spec</h2><p>One ticket per outcome, with a "done when" your client signs.</p></div></li>
+        <li><div><h2>Build it with Claude</h2><p>Have Claude read the code and plan first. Then build in small steps, and check each one before the next.</p></div></li>
         <li><div><h2>Prove it works</h2><p>Run the tests, click through it yourself, and bring one number from before and after.</p></div></li>
       </ol>
       <section class="dv-card dv-calc" id="calc" aria-labelledby="calc-h">
         <h2 id="calc-h">How long will it take?</h2>
         <p>Claude usually guesses high. Check its number against your own finished tickets.</p>
-        <p class="dv-exnote" id="calc-note"><b>These four are examples.</b> <span class="js-only">Type over them with your own. Count the days from start to merged, waiting included.</span></p>
         <div class="rd-table-wrap"><table class="dv-table"><thead><tr><th scope="col">Ticket</th><th scope="col">Claude's guess</th><th scope="col">What it took</th></tr></thead><tbody id="calc-rows">
 <tr><th scope="row"><input class="dv-in" data-c="t" data-example aria-label="Ticket, row 1" value="JV-131" maxlength="40" autocomplete="off" readonly></th><td><span class="dv-days"><input class="dv-in dv-n" data-c="g" data-example aria-label="Claude's guess in days, row 1" value="4" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td><td><span class="dv-days"><input class="dv-in dv-n" data-c="k" data-example aria-label="What it took in days, row 1" value="2" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td></tr>
 <tr><th scope="row"><input class="dv-in" data-c="t" data-example aria-label="Ticket, row 2" value="JV-134" maxlength="40" autocomplete="off" readonly></th><td><span class="dv-days"><input class="dv-in dv-n" data-c="g" data-example aria-label="Claude's guess in days, row 2" value="3" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td><td><span class="dv-days"><input class="dv-in dv-n" data-c="k" data-example aria-label="What it took in days, row 2" value="2" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td></tr>
 <tr><th scope="row"><input class="dv-in" data-c="t" data-example aria-label="Ticket, row 3" value="JV-138" maxlength="40" autocomplete="off" readonly></th><td><span class="dv-days"><input class="dv-in dv-n" data-c="g" data-example aria-label="Claude's guess in days, row 3" value="6" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td><td><span class="dv-days"><input class="dv-in dv-n" data-c="k" data-example aria-label="What it took in days, row 3" value="3" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td></tr>
 <tr><th scope="row"><input class="dv-in" data-c="t" data-example aria-label="Ticket, row 4" value="JV-140" maxlength="40" autocomplete="off" readonly></th><td><span class="dv-days"><input class="dv-in dv-n" data-c="g" data-example aria-label="Claude's guess in days, row 4" value="5" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td><td><span class="dv-days"><input class="dv-in dv-n" data-c="k" data-example aria-label="What it took in days, row 4" value="3" inputmode="decimal" maxlength="8" autocomplete="off" readonly><span>days</span></span></td></tr>
         </tbody></table></div>
-        <div class="dv-acts js-only"><button type="button" class="btn btn-quiet" id="calc-add">Add a ticket</button><button type="button" class="btn btn-quiet" id="calc-clear">Clear the examples</button></div>
         <div class="dv-new"><label for="calc-new">Claude's guess for the new work, in days <span class="dv-m" id="calc-eg">(example)</span></label><input class="dv-in dv-n" id="calc-new" data-example value="12" inputmode="decimal" maxlength="8" autocomplete="off" readonly></div>
         <div role="status"><p class="dv-big" id="calc-big">Likely 7 days. Promise 8.</p><p class="dv-m" id="calc-why">The four example tickets took 10 days against a guess of 18. The one closest to its guess took two thirds of it, so 8 covers a bad one.</p></div>
-        <div class="dv-foot"><p class="dv-m js-only">Rows aren't saved. They clear when you leave.</p><p class="dv-links"><a href="#estimate" aria-haspopup="dialog">How to estimate</a></p></div>
+        <!-- The four rows read as plain text until Use your own tickets turns them into fields (delivery.js) -->
+        <div class="dv-acts js-only"><button type="button" class="btn btn-quiet" id="calc-edit">Use your own tickets</button><button type="button" class="btn btn-quiet" id="calc-add">Add a ticket</button><button type="button" class="btn btn-quiet" id="calc-clear">Clear the examples</button></div>
+        <p class="dv-exnote" id="calc-note"><b>These four are examples.</b> <span class="js-only">Type over them with your own. Count the days from start to merged, waiting included.</span></p>
+        <p class="dv-m dv-keep js-only">Rows aren't saved. They clear when you leave.</p>
       </section>
     </div>
     <section class="dv-card dv-need" aria-labelledby="need-h">
@@ -71,6 +72,11 @@
         <a class="btn btn-quiet" href="#blocker" aria-haspopup="dialog">Report a blocker</a>
         <a class="btn btn-quiet" href="#rubric" aria-haspopup="dialog">How Monday is scored</a>
         <a class="btn btn-quiet" href="#weeks-9-10" aria-haspopup="dialog">Weeks 9 and 10</a>
+        <a class="btn btn-quiet" href="#estimate" aria-haspopup="dialog">How to estimate</a>
+        <a class="btn btn-quiet" href="#saying" aria-haspopup="dialog">How to say a number to a client</a>
+        <a class="btn btn-quiet" href="#contract" aria-haspopup="dialog">Reachable and numbered</a>
+        <a class="btn btn-quiet" href="#crunch" aria-haspopup="dialog">When you're asked to work late</a>
+        <a class="btn btn-quiet" href="#claude" aria-haspopup="dialog">Prompts for working with Claude</a>
       </div>
     </section>
     <p class="dv-links dv-src"><a href="#sources" aria-haspopup="dialog">Sources</a></p>

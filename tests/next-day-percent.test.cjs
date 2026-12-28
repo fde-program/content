@@ -127,36 +127,45 @@ function dayUse(opts, data) {
   return U._test;
 }
 
-test('AC-DAYPCT-8: least used card: counts only, fewest first, under half marked, real chapter names', () => {
-  const U = dayUse({ cohort: () => 'C14', classDay: () => 3 }, {
+// Charles, Dec 28: "Least used. Perfect. Exactly where I want that." One list on Admin, lowest first.
+test('AC-DAYPCT-8: least used card: counts only, one list fewest first, under half marked, real names', () => {
+  const U = dayUse({ cohort: () => 'C14', cohorts: () => [{ slug: 'C14', name: 'Cohort A' }], classDay: () => 3 }, {
     ok: true, day: 'w01d2', learners: 9, opened: 7,
     chapters: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ i, reached: [7, 7, 6, 6, 5, 3, 3, 2, 2][i] })),
     checks: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ i, answered: [5, 5, 4, 4, 3, 3, 2, 1, 1][i] })),
   });
   assert.deepEqual(Array.from(U.days()), ['w01d1', 'w01d2', 'w01d3']);
   const h = U.cardHTML();
-  assert.match(h, /7 of 9 learners opened this day\./);
+  assert.match(h, /<h2>Least used in a day<\/h2>/);
+  assert.match(h, /7 of 9 opened this day\./);
   assert.match(h, /<option value="w01d2" selected>Week 1, Day 2<\/option>/);
-  const ch = h.slice(h.indexOf('<h3>Chapters</h3>'), h.indexOf('<h3>Checks</h3>'));
-  assert.match(ch, /^<h3>Chapters<\/h3><div class="du-row low"><span>Idempotency: make a retry safe to send<\/span>/, 'fewest first, by real name');
-  const counts = [...ch.matchAll(/class="n">(\d+) of 9/g)].map((m) => +m[1]);
+  assert.doesNotMatch(h, /<h3>Chapters<\/h3>|<h3>Checks<\/h3>/, 'chapters and checks share one list');
+  const counts = [...h.matchAll(/class="n">(\d+) of 9/g)].map((m) => +m[1]);
+  assert.equal(counts.length, 5, 'the lowest five, with the rest behind a press');
   assert.deepEqual(counts, [...counts].sort((a, b) => a - b), 'sorted fewest first');
-  assert.match(ch, /<span class="n">2 of 9<span class="vh"> learners reached it, under half the cohort<\/span><\/span>/);
-  assert.match(ch, /<div class="du-row"><span>&quot;Which model should we use\?&quot; is a framework, not a leaderboard<\/span>/);
-  assert.match(h, /<span>Check 8, Cloud path check \(AWS or Google Cloud version\)<\/span>/);
+  assert.match(h, /<span class="n">1 of 9<span class="vh"> learners used it, under half the cohort<\/span><\/span>/);
+  assert.match(h, /<div class="du-row low"><span class="du-n" title="Check 8, Cloud path check \(AWS or Google Cloud version\)">/);
+  assert.match(h, /id="du-all" aria-expanded="false">Show all 18<\/button>/);
   assert.doesNotMatch(h, /Mira Okafor|Sam Hartley|learner_id|"id"/, 'no names or ids');
 });
 
-test('AC-DAYPCT-9: least used card asks for one cohort under "All cohorts" and says so when nobody opened the day', () => {
-  assert.match(dayUse({ cohort: () => '__all', classDay: () => 0 }).cardHTML(), /Pick one cohort at the top/);
-  const U = dayUse({ cohort: () => 'C14', classDay: () => 3 }, { ok: true, day: 'w01d2', learners: 4, opened: 0, chapters: [], checks: [] });
-  assert.match(U.cardHTML(), /Nobody in this cohort has opened Week 1, Day 2 on the new lesson page since the percent started\./);
+test('AC-DAYPCT-9: on Admin the card picks a cohort itself, and says when nobody opened the day', () => {
+  assert.match(dayUse({ cohort: () => '__all', cohorts: () => [], classDay: () => 0 }).cardHTML(), /No cohorts yet\./);
+  const two = [{ slug: 'C14', name: 'Cohort A' }, { slug: 'C15', name: 'Cohort B' }];
+  const picks = dayUse({ cohort: () => '__all', cohorts: () => two, classDay: () => 3 });
+  assert.match(picks.cardHTML(), /<select id="du-cohort"><option value="C14" selected>Cohort A<\/option>/, 'the first cohort, since Admin has no picker of its own');
+  assert.doesNotMatch(dayUse({ cohort: () => 'C14', cohorts: () => [two[0]], classDay: () => 3 }).cardHTML(), /id="du-cohort"/, 'one cohort needs no picker');
+  const U = dayUse({ cohort: () => 'C14', cohorts: () => [{ slug: 'C14', name: 'Cohort A' }], classDay: () => 3 }, { ok: true, day: 'w01d2', learners: 4, opened: 0, chapters: [], checks: [] });
+  assert.match(U.cardHTML(), /Nobody has opened this day yet\./);
 });
 
-test('AC-DAYPCT-10: the desk page loads the helper and names file before the desk scripts, and mounts the card on the Roster tab', () => {
+test('AC-DAYPCT-10: the desk page loads the helper and names file before the desk scripts, and mounts the card on Admin', () => {
   const h = read('next/trainer.html');
   assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
-  assert.match(h, /id="du-card"><h2 class="sub-h">Least used in a day<\/h2>/);
+  assert.match(h, /id="du-card"><h2>Least used in a day<\/h2>/);
+  const admin = h.slice(h.indexOf('id="panel-admin"'), h.indexOf('Outside the admin panel'));
+  assert.ok(admin.includes('id="du-card"'), 'the card sits on the Admin tab');
+  assert.ok(!h.slice(0, h.indexOf('id="panel-admin"')).includes('id="du-card"'), 'and is gone from the Roster tab');
   assert.match(h, /window\.FDETrainerDayUse\.onCohort\(\)/);
 });
 

@@ -84,10 +84,39 @@ test("AC-WORK-CODEX: the Codex picker sends only the pull request that was picke
   radios[1].dispatchEvent({ type: "change", bubbles: true });
   assert.equal(words(page.$("[data-go]")), "Ask Codex");
   assert.deepEqual(page.sent(), [], "picking sends nothing");
+  // Charles, Dec 28: Ask Codex takes two presses, and the first says how many are left.
+  await page.click(page.$("[data-go]"));
+  assert.equal(words(page.$("[data-go]")), "Confirm, 1 of 1 today");
+  assert.deepEqual(page.sent(), [], "the first press sends nothing");
+  await page.click(page.$("[data-go]"));
+  assert.deepEqual(page.sent(), [], "and nor does the rest of a double-click");
+  await page.wait(600);
   await page.click(page.$("[data-go]"));
   assert.deepEqual(page.sent(), [{ pr: 3 }]);
   assert.equal(dialog.open, false);
   assert.match(words(page.$("#pg-codex-note")), /Asked\. Codex comments on pull request #3/);
+});
+
+test("AC-WORK-CODEX: an armed Ask Codex puts itself back on another pick, on Cancel and on close", async () => {
+  const page = await open();
+  await page.click(page.$("#pg-codex-ask"));
+  const arm = async () => { await page.wait(600); await page.click(page.$("[data-go]")); assert.equal(words(page.$("[data-go]")), "Confirm, 1 of 1 today"); };
+  await arm();
+  const radios = page.$$("#cx-pick input");
+  radios[1].checked = true;
+  radios[1].dispatchEvent({ type: "change", bubbles: true });
+  assert.equal(words(page.$("[data-go]")), "Ask Codex", "picking another pull request puts it back");
+  await arm();
+  await page.click(page.$("#cx-pick [data-no]"));
+  assert.deepEqual(page.sent(), [], "Cancel sends nothing");
+  await page.click(page.$("#pg-codex-ask"));
+  assert.equal(words(page.$("[data-go]")), "Ask Codex", "and it opens unarmed");
+  await arm();
+  page.$("#cx-pick").close();
+  await page.settle();
+  await page.click(page.$("#pg-codex-ask"));
+  assert.equal(words(page.$("[data-go]")), "Ask Codex", "closing it puts it back too");
+  assert.deepEqual(page.sent(), []);
 });
 
 test("AC-WORK-CODEX: Cancel in the picker sends nothing", async () => {
