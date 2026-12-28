@@ -28,9 +28,14 @@ jobs:
       - name: ESLint, Stylelint and HTML-validate
         run: node tools/lint/run.cjs
 
+  # In three parts: the browser tests outgrew one runner, and a part that runs out of time shows as cancelled, not failed.
   node-tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: node --test tests/*.test.cjs
+      - run: node --test --test-shard=${{ matrix.part }}/3 tests/*.test.cjs
 
   python-tests:
     runs-on: ubuntu-latest
