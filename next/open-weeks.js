@@ -37,11 +37,16 @@ window.FDE_LEAD_PAGE = true;
       s.className = (a.className ? a.className + " " : "") + "is-locked";
       s.setAttribute("aria-disabled", "true");
       s.innerHTML = a.innerHTML;
-      var note = document.createElement("span");
-      note.className = "lock-note";
-      note.textContent = "Week " + w + " opens soon";
-      s.appendChild(note);
-      a.parentNode.replaceChild(s, a);
+      // one note per week in a line, so a row that names several of a closed week's days says it once
+      var said = "Week " + w + " opens soon", up = a.parentNode;
+      var twice = Array.prototype.some.call(up.querySelectorAll(".lock-note"), function (n) { return n.textContent === said; });
+      if (!twice) {
+        var note = document.createElement("span");
+        note.className = "lock-note";
+        note.textContent = said;
+        s.appendChild(note);
+      }
+      up.replaceChild(s, a);
     });
   }
 

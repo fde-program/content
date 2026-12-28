@@ -343,16 +343,18 @@ const MAP = {
 
 test("AC-CLOUD-KEEP: every exam objective is there with its lessons and what they leave out", async () => {
   const p = await open({ cloud: "both" });
-  // A lesson that has a page in a week learners can't open yet is named, not linked: open-weeks.js says so in words.
+  /* A lesson that has a page in a week learners can't open yet is named, not linked: open-weeks.js says so in words,
+     once per week in a row however many of that week's days the row names. */
   const OPEN = JSON.parse(/FDE_OPEN_WEEKS = (\[[^\]]*\])/.exec(readRepo("next/open-weeks.js"))[1]);
-  const named = (id) => {
-    const week = +id.slice(1, 3);
-    const shut = !OPEN.includes(week) && fs.existsSync(path.join(ROOT, "next", id + ".html"));
-    return `Week ${week}, Day ${id.slice(4)}` + (shut ? `Week ${week} opens soon` : "");
-  };
+  const shutWeek = (id) => (!OPEN.includes(+id.slice(1, 3)) && fs.existsSync(path.join(ROOT, "next", id + ".html")) ? +id.slice(1, 3) : 0);
+  const naming = (ids) => { const said = new Set(); return ids.map((id) => {
+    const week = shutWeek(id), first = week && !said.has(week);
+    if (week) said.add(week);
+    return `Week ${id.slice(1, 3) * 1}, Day ${id.slice(4)}` + (first ? `Week ${week} opens soon` : "");
+  }); };
   const rows = p.$$(".rd-objs [data-lessons]").map((n) => {
     const li = n.closest("li"), gap = li.querySelector(".rd-obj-gap"), ids = n.getAttribute("data-lessons");
-    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + ids.split(" ").map(named).join(", "), "the links name the same lessons");
+    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + naming(ids.split(" ")).join(", "), "the links name the same lessons");
     return [n.getAttribute("data-objective"), gap ? [ids, text(gap)] : [ids]];
   });
   assert.deepEqual(Object.fromEntries(rows), MAP);
