@@ -533,7 +533,8 @@
   function sync() {
     if (!S.el) return;
     var f = desk().report.now(), at = S.want;
-    S.btn.hidden = !f.slug;
+    S.btn.disabled = !f.slug;
+    S.btn.hidden = !f.slug && f.load !== "loading";      // it keeps its place while the desk loads, so nothing below it jumps
     if (S.on && f.slug !== S.slug) close(true);
     if (at && f.load !== "loading") {
       S.want = null;

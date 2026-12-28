@@ -119,6 +119,16 @@ test("AC-REPORT-CLASS: who is behind and on what, with practice logins left out"
   assert.doesNotMatch(page.say("#rp-view"), /Quinn/);
 });
 
+test("AC-REPORT-CLASS: Cohort report keeps its place while the desk loads, and can be pressed once a cohort is there", async () => {
+  let go; const page = await open({ hold: { on: /cohorts|overview/, until: new Promise((k) => { go = k; }) } }), b = page.$("#rp-open");
+  assert.ok(page.shown(b), "a button that arrives late pushes the roster down");
+  assert.ok(b.disabled || b.hasAttribute("disabled"), "nothing to report on yet");
+  go(); await page.settleAll();
+  assert.ok(page.shown(b));
+  await page.report();
+  assert.ok(page.shown(page.$("#rp-view")));
+});
+
 test("AC-REPORT-CLASS: all cohorts have no report, another cohort closes this one, and an empty or hidden cohort says so", async () => {
   const two = { cohorts: [COHORT("C-A", "Cohort A"), COHORT("C-B", "Cohort B")] };
   const all = await open({ ...two, picked: "__all" });
