@@ -175,7 +175,7 @@ html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
 /* ---------- weeks that are not open yet (open-weeks.js) ---------- */
 .is-locked { cursor: default; opacity: 0.72; }
-.is-locked .lock-note { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.lock-note { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
 .lock-gate { max-width: var(--measure); padding-block: 72px; display: grid; gap: 14px; justify-items: start; }
 .lock-gate h1 { margin: 0; font-size: var(--t-headline); line-height: 1.1; }
 .lock-gate p { margin: 0; color: var(--text-muted); font-size: var(--t-body); }

@@ -373,11 +373,11 @@ test("W5VIZ-8: each branching chapter opens a few parts at a time, says where a 
   assert.ok(dayMap(1).scenes[0].hops[0].n.length <= 5, "the week opens on one short branch");
 });
 
-function hopPage(d, reduce) {
+function hopPage(d, reduce, view) {
   const doc = new El("#document"); doc.hidden = false; doc.createElement = (t) => new El(t); doc.createElementNS = (ns, t) => new El(t);
   doc.dispatchEvent = (ev) => doc.fire(ev.type, { detail: ev.detail }); doc.querySelectorAll = () => [];
   // Stands in for the player w5-hops.js wraps (next/viz/w3/viz-opt-core.js), with the two view fields it offers.
-  const calls = [], views = [], base = () => ({ view: "trace", set(p, s) { calls.push(s); this.part = p; this.step = s; },
+  const calls = [], views = [], base = () => ({ view: view || "trace", set(p, s) { calls.push(s); this.part = p; this.step = s; },
     setView(k) { this.view = k; views.push(k); } });
   const win = { matchMedia: () => ({ matches: reduce }), document: doc, W3VIZ: dayMap(d), FDEViz: { stepDiagram: base },
     CustomEvent: class { constructor(type, o) { this.type = type; this.detail = o && o.detail; } } };
@@ -442,6 +442,20 @@ test("W5VIZ-11: the hop view names the picture on show, and says when that chang
       told = 0; doc.dispatchEvent({ type: "w5:hop", detail: { scene: i, hop: 0 } });
       assert.equal(inst.showing, sc.name); assert.ok(told > 0);
     });
+  }
+});
+
+test("W5VIZ-12: a hop asked for in the reading turns this chapter to the branching view, and asks the player not to keep the choice", () => {
+  for (const d of DAYS) {
+    const { doc, win, base, views } = hopPage(d, true, "lanes");      // the learner chose Lanes earlier
+    if (win.FDEViz.stepDiagram === base) continue;
+    const host = new El("div"), inst = win.FDEViz.stepDiagram(host);
+    const hop = win.W3VIZ.scenes.findIndex((sc) => sc.hops);
+    inst.set(0, hop);
+    assert.equal(inst.showing, "", `d${d}: Lanes draws the day's map, not the hops`);
+    doc.dispatchEvent({ type: "w5:hop", detail: { scene: hop, hop: 0 } });
+    assert.equal(inst.showing, win.W3VIZ.scenes[hop].name, `d${d}: and a hop asked for in the reading opens them`);
+    assert.deepEqual(views, ["trace"], `d${d}: by setView, which keeps the choice only when the learner clicks the radio`);
   }
 });
 

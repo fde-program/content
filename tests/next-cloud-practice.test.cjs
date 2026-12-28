@@ -344,17 +344,19 @@ const MAP = {
 test("AC-CLOUD-KEEP: every exam objective is there with its lessons and what they leave out", async () => {
   const p = await open({ cloud: "both" });
   /* A lesson that has a page in a week learners can't open yet is named, not linked: open-weeks.js says so in words,
-     once per week in a row however many of that week's days the row names. */
+     once per week and after the whole line, so naming several of that week's days never breaks the list. */
   const OPEN = JSON.parse(/FDE_OPEN_WEEKS = (\[[^\]]*\])/.exec(readRepo("next/open-weeks.js"))[1]);
   const shutWeek = (id) => (!OPEN.includes(+id.slice(1, 3)) && fs.existsSync(path.join(ROOT, "next", id + ".html")) ? +id.slice(1, 3) : 0);
-  const naming = (ids) => { const said = new Set(); return ids.map((id) => {
-    const week = shutWeek(id), first = week && !said.has(week);
-    if (week) said.add(week);
-    return `Week ${id.slice(1, 3) * 1}, Day ${id.slice(4)}` + (first ? `Week ${week} opens soon` : "");
-  }); };
+  const naming = (ids) => {
+    const said = [];
+    for (const id of ids) { const w = shutWeek(id); if (w && !said.includes(w)) said.push(w); }
+    const one = said.length === 1 && ids.filter((id) => shutWeek(id)).length === 1;
+    return ids.map((id) => `Week ${+id.slice(1, 3)}, Day ${id.slice(4)}` + (one && shutWeek(id) ? `Week ${shutWeek(id)} opens soon` : ""))
+      .join(", ") + (one ? "" : said.map((w) => `Week ${w} opens soon`).join(""));
+  };
   const rows = p.$$(".rd-objs [data-lessons]").map((n) => {
     const li = n.closest("li"), gap = li.querySelector(".rd-obj-gap"), ids = n.getAttribute("data-lessons");
-    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + naming(ids.split(" ")).join(", "), "the links name the same lessons");
+    assert.equal(words(li.querySelector(".rd-obj-l")), "Taught in " + naming(ids.split(" ")), "the links name the same lessons");
     return [n.getAttribute("data-objective"), gap ? [ids, text(gap)] : [ids]];
   });
   assert.deepEqual(Object.fromEntries(rows), MAP);

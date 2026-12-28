@@ -554,6 +554,19 @@ test("AC-LESSON-BOARD: a learner who chose Lanes gets the day's map, and the hop
       assert.deepEqual(page.$$('#board-seg [aria-pressed="true"]').map(words), ["Lanes"], `${day} ${id}: and the button says so`);
       if (hop) { page.$('#board-seg [data-view="trace"]').click(); assert.ok(!page.$(".hv").hidden, `${day} ${id}: Diagram then opens the hops`); page.$('#board-seg [data-view="lanes"]').click(); }
     }
+    // a hop asked for in the reading opens the hops for that chapter, and the next chapter is back on their Lanes
+    const named = page.$(".w5-hops button[data-h]");
+    if (named) {
+      const on = page.chapters.find((id) => page.$("#" + id).contains(named));
+      await page.go(on);
+      named.click();
+      assert.deepEqual([!page.$(".hv").hidden, page.$$('#board-seg [aria-pressed="true"]').map(words)], [true, ["Diagram"]], day + ": the hop they asked for");
+      const next = page.chapters[page.chapters.indexOf(on) + 1];
+      if (next) {
+        await page.go(next);
+        assert.deepEqual([!page.$(".hv").hidden, page.$$('#board-seg [aria-pressed="true"]').map(words)], [false, ["Lanes"]], day + ": and the next chapter is back on their Lanes");
+      }
+    }
     assert.equal(page.window.localStorage.getItem("fde_viz_view"), "lanes", day + ": the choice is still theirs at the end");
   }
 });
