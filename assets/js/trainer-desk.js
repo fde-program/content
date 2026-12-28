@@ -781,7 +781,7 @@
 
   function hasStarted(l) {
     return !!(l.lastActive || reachOf(l) || Object.keys(openedSet(l)).length || Object.keys(l.dayPct || {}).length || (l.privacyAck && l.privacyAck.at) ||
-      l.interviewBest != null || l.sdBest != null || l.collabBest != null || l.weeklyInterviewDone);
+      l.interviewBest != null || l.sdBest != null || l.collabBest != null || l.interviewPending === true || l.weeklyInterviewDone);
   }
   function usedOf(l, prog) {
     var AI = root.FDETrainerAI;
@@ -915,9 +915,9 @@
   }
 
   function scoresHTML(l) {
-    var card = function (icon, title, v, note) { return '<section class="ld-blk pr-c"><h3>' + ic(icon) + title + "</h3><p>" + (v == null ? '<span class="dk-muted">No score yet</span>' : '<b class="num">' + esc(v) + "</b> best score") + "</p>" + (note ? '<p class="dk-muted">' + note + "</p>" : "") + "</section>"; };
+    var card = function (icon, title, v, note, wait) { return '<section class="ld-blk pr-c"><h3>' + ic(icon) + title + "</h3><p>" + (v == null ? '<span class="dk-muted">' + (wait ? "Score pending" : "No score yet") + "</span>" : '<b class="num">' + esc(v) + "</b> best score") + "</p>" + (wait && v != null ? '<p class="dk-muted">A newer score is pending</p>' : "") + (note ? '<p class="dk-muted">' + note + "</p>" : "") + "</section>"; };
     var weak = l.weakConcepts || [];
-    return card("mic", "AI interview", l.interviewBest, !scored(l) ? "" : l.weeklyInterviewDone ? "This week’s is done" : "This week’s isn’t done yet") +
+    return card("mic", "AI interview", l.interviewBest, !scored(l) ? "" : l.weeklyInterviewDone ? "This week’s is done" : "This week’s isn’t done yet", l.interviewPending === true) +
       card("sliders", "System design", l.sdBest, l.sdMastered ? "Mastered" : "") + card("scope", "Pair work", l.collabBest, "") +
       '<section class="ld-blk pr-c"><h3>Weak spots</h3><p>' + (weak.length ? weak.slice(0, 6).map(esc).join(", ") : '<span class="dk-muted">None open</span>') + "</p></section>";
   }
