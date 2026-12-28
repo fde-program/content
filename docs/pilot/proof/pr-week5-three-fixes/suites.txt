@@ -1,0 +1,37 @@
+Clean copy of the tree committed as 6d5a6f96
+
+python3 -m unittest discover -s tests
+Ran 186 tests in 44.080s
+FAILED (failures=13, errors=1, skipped=1)
+exit 1
+
+node --test tests/*.test.cjs
+✔ W5VIZ-10: when every hop has a check list, the list comes before the picture; every other picture stays first (4.956208ms)
+✔ W5VIZ-11: the hop view names the picture on show, and says when that changes (3.902416ms)
+✔ W5D1-ORDER: the week plan sends learners to the chapter that lists the days in order (0.321083ms)
+ℹ tests 640
+ℹ pass 639
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+The base without this change: the same 14 Python tests fail
+ERROR: test_browser_exposes_project_progression_and_ordered_navigation (test_weeks5_7_production_wave.Weeks57ProductionWaveTest.test_browser_exposes_project_progression_and_ordered_navigation)
+FAIL: test_batch_and_cloud_selection_stay_paired_across_history_and_reload (test_curriculum_hub_w09_w10.CurriculumHubTransferTests.test_batch_and_cloud_selection_stay_paired_across_history_and_reload)
+FAIL: test_batch_selection_swaps_model_and_survives_navigation_history (test_curriculum_hub_w09_w10.CurriculumHubTransferTests.test_batch_selection_swaps_model_and_survives_navigation_history)
+FAIL: test_browser_keeps_idempotency_as_prior_client_context (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_keeps_idempotency_as_prior_client_context) (surface='delivery')
+FAIL: test_browser_renders_a_representative_route_and_essential_diagram (test_curriculum_hub_w09_w10.CurriculumHubTransferTests.test_browser_renders_a_representative_route_and_essential_diagram)
+FAIL: test_browser_renders_the_accepted_daily_scope (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_the_accepted_daily_scope) (route='w05d1')
+FAIL: test_browser_renders_the_accepted_daily_scope (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_the_accepted_daily_scope) (route='w05d2')
+FAIL: test_browser_renders_the_accepted_daily_scope (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_the_accepted_daily_scope) (route='w05d3')
+FAIL: test_browser_renders_the_accepted_daily_scope (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_the_accepted_daily_scope) (route='w05d4')
+FAIL: test_browser_renders_the_accepted_daily_scope (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_the_accepted_daily_scope) (route='w05d5')
+FAIL: test_browser_renders_week5_across_hub_trainer_and_delivery_surfaces (test_w05_neo4j_wave1.Week5Neo4jWave1Tests.test_browser_renders_week5_across_hub_trainer_and_delivery_surfaces)
+FAIL: test_learner_trainer_client_and_week9_continuity_surfaces (test_platform_weeks_core30.PlatformCore30Test.test_learner_trainer_client_and_week9_continuity_surfaces)
+FAIL: test_no_javascript_preserves_the_static_hub_fallback (test_curriculum_hub_w09_w10.CurriculumHubTransferTests.test_no_javascript_preserves_the_static_hub_fallback)
+FAIL: test_unsupported_batch_cannot_render_2567_client_delivery_packets (test_curriculum_hub_w09_w10.CurriculumHubTransferTests.test_unsupported_batch_cannot_render_2567_client_delivery_packets)
+
+The three new tests on the commit before the fix
+✖ W5VIZ-10
+✖ W5VIZ-11
+✖ W5D1-ORDER
