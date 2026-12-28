@@ -28,6 +28,8 @@
 .hv-cap { margin: 12px 0 0; min-height: 3.2em; font-size: var(--t-small); line-height: 1.5; color: var(--text); }
 .hv-hint { color: var(--text-muted); }
 .hv-list { margin: 16px 0 0; }
+.hv[data-list-first] .hv-stage { margin-top: 16px; }
+.hv[data-list-first] .hv-bar { margin-top: 0; }
 .hv-list-h { margin: 0 0 6px; font-size: var(--t-small); font-weight: 600; color: var(--text); }
 .hv-list ol { margin: 0; padding: 0 0 0 1.6em; font-size: var(--t-small); line-height: 1.4; color: var(--text); }
 .hv-list li { padding: 5px 0; }
@@ -35,7 +37,11 @@
 .hv-list li span { display: block; color: var(--text-muted); font-size: var(--t-label); }
 .hv-list li[data-s="off"] b { text-decoration: line-through; font-weight: 400; color: var(--text-muted); }
 .hv-list li[data-s="now"] b { color: var(--accent-ink); }
-@container (min-width: 700px) { .hv[data-list] .hv-body, .hv-body:has(.hv-list:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 20px; } .hv-list { margin: 0; } }
+@container (min-width: 700px) { .hv[data-list]:not([data-list-first]) .hv-body { display: grid; grid-template-columns: minmax(0, 1fr) 15rem; gap: 20px; } .hv-list { margin: 0; }
+  /* room for both side by side: the picture, then its buttons, with the list beside them */
+  .hv[data-list-first] .hv-main { display: grid; grid-template: "stage list" auto "bar list" auto "cap list" 1fr / minmax(0, 1fr) 15rem; column-gap: 20px; }
+  .hv[data-list-first] .hv-stage { grid-area: stage; margin-top: 0; } .hv[data-list-first] .hv-bar { grid-area: bar; margin-top: 12px; }
+  .hv[data-list-first] .hv-cap { grid-area: cap; } .hv[data-list-first] .hv-list { grid-area: list; } }
 @container (max-width: 430px) { .hv-stage { height: calc(var(--rows, 5) * 92px); } .hv-n { width: 22%; } .hv-box { padding: 6px 2px; font-size: 11.5px; } .hv-sub, .hv-end { font-size: 11px; } }
 @media (min-width: 1024px) { .hv-long { display: none; } }
 
