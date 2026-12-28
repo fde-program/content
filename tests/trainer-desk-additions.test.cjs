@@ -144,7 +144,7 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
   assert.match(el.innerHTML, /Where everyone is: Cohort 12/, 'one board per cohort with dates');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><ul><li>.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
+  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><ul><li class="dk-nd-r">.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
   assert.equal(el.innerHTML.match(/class="dk-nd"/g).length, 1, 'one list, not one per cohort');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');

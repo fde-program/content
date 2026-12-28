@@ -93,7 +93,7 @@ async function open({ owner = true, over = {}, hidden = [], counts = { "C-A": 3 
 }
 
 /* ---- AC-ADMIN-SEES ---- */
-test("AC-ADMIN-SEES: only an admin gets the tab, and it opens on four cards without sending anything", async () => {
+test("AC-ADMIN-SEES: only an admin gets the tab, and it opens on five cards without sending anything", async () => {
   const other = await open({ owner: false });
   assert.ok(!other.shown(other.$("#tab-admin")));
   assert.deepEqual(other.sent("/owner/audit"), [], "a trainer never asks for the log");
@@ -101,7 +101,7 @@ test("AC-ADMIN-SEES: only an admin gets the tab, and it opens on four cards with
   const before = page.requests.length;
   await page.admin();
   assert.equal(page.requests.length, before);
-  assert.deepEqual(page.$$("#panel-admin .ad-cards h2").map(words), ["Who sees which cohort", "What trainers did", "Change a whole cohort", "Alert emails"]);
+  assert.deepEqual(page.$$("#panel-admin .ad-cards h2").map(words), ["Who sees which cohort", "What trainers did", "Change a whole cohort", "Alert emails", "Least used in a day"]);
   assert.ok(page.$$("#panel-admin .btn.go").every((b) => b.closest("dialog")), "no solid button on the tab itself");
   assert.deepEqual(page.up(), []);
 });

@@ -76,7 +76,8 @@
 .dk-cf-cal [data-today] b { margin: 0 -6px; padding: 0 6px; border-radius: var(--r-ctl); background: var(--accent-fill); color: var(--on-fill); }
 .dk-cf-w { position: absolute; top: 8px; right: 8px; color: var(--text-muted); font-size: var(--t-label); }
 .dk-cf-kd, .dk-cf-pr { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-label); white-space: nowrap; }
-.dk-cf-kd { font-weight: 600; }
+.dk-cf-kd { flex-wrap: wrap; font-weight: 600; }
+.dk-cf-tt { flex-basis: 100%; color: var(--text-muted); font-weight: 400; }
 .dk-cf-two { align-self: end; }
 .dk-cf-pr { grid-row: 3; color: var(--text-muted); }
 .dk-cf-cal [data-k="off"] .dk-cf-pr { color: inherit; }
@@ -92,6 +93,9 @@
 .dk-cf-k button:disabled { color: var(--text-muted); cursor: not-allowed; }
 .dk-cf-k button[aria-pressed="true"]:disabled { background: var(--surface-3); color: var(--text); }
 .dk-cf-r { min-height: 3em; }
+.dk-cf-tm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; margin: 12px 0; }
+.dk-cf-tm label { font-weight: 600; font-size: var(--t-small); }
+.dk-cf-tm .dk-cf-x { grid-column: 1 / -1; margin: 0; }
 .dk-cf-ty { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; margin-top: 16px; }
 .dk-cf-ty label { grid-column: 1 / -1; font-weight: 600; font-size: var(--t-small); }
 .dk-cf-day .dk-cf-x:not(:empty) { margin-top: 6px; }

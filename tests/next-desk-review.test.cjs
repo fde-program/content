@@ -248,20 +248,31 @@ test("AC-REVIEW-LINE: every unsent line comment is listed, can be reached and re
 });
 
 /* ---- AC-REVIEW-SEND ---- */
-test("AC-REVIEW-SEND: a press without words goes to the box, says what is missing and sends nothing", async () => {
+// Charles, Dec 28: "write your comment here before you can click comment or change. This is good."
+test("AC-REVIEW-SEND: a press without words goes to the box, says to write there first and sends nothing", async () => {
   const page = await open(), off = () => page.$$("[data-rv-send]").filter((b) => b.getAttribute("aria-disabled") === "true").map((b) => b.dataset.rvSend);
+  const bad = () => page.$("#fp-rv-body").getAttribute("aria-invalid");
   assert.deepEqual(page.$$("[data-rv-send]").map(words), ["Comment", "Request changes", "Approve"]);
   assert.equal(page.bar(), "", "nothing is said until a press");
-  assert.deepEqual(off(), ["COMMENT", "REQUEST_CHANGES"]);
+  assert.deepEqual(off(), [], "every button takes a press, so the empty box is told about");
+  assert.equal(page.$("#fp-rv-say").getAttribute("role"), "status", "and the words are read out");
   await page.send("REQUEST_CHANGES");
   page.hasFocus(page.$("#fp-rv-body"), "it takes the trainer to the words");
-  assert.equal(page.bar(), "Write a summary when you request changes.");
-  await page.press("[data-sg-ok]");
-  assert.deepEqual(off(), ["REQUEST_CHANGES"], "a line comment is enough for a comment");
-  await page.write("   ");
-  assert.deepEqual(off(), ["REQUEST_CHANGES"], "spaces are not words");
+  assert.equal(page.bar(), "Write what to change here first.");
+  assert.equal(bad(), "true", "the box is marked");
   await page.write("Fix the text.");
-  assert.deepEqual(off(), []);
+  assert.equal(page.bar(), "", "typing clears it");
+  assert.equal(bad(), null);
+  await page.write("");
+  await page.send("COMMENT");
+  page.hasFocus(page.$("#fp-rv-body"));
+  assert.equal(page.bar(), "Write your comment here first.");
+  assert.equal(bad(), "true");
+  await page.press("[data-sg-ok]");
+  assert.equal(bad(), null, "a line comment clears the mark too");
+  await page.write("   ");
+  await page.send("REQUEST_CHANGES");
+  assert.equal(page.bar(), "Write what to change here first.", "spaces are not words");
   assert.deepEqual(page.posts(), []);
 });
 

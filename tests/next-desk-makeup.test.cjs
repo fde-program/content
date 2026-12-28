@@ -110,7 +110,7 @@ test("AC-MAKEUP-SHOW: Or type dates steps aside for an open day off and comes ba
   assert.ok(page.shown(".dk-cf-ty") && !page.shown(".dk-cf-mu"));
   await page.press(FEB15);
   assert.ok(page.shown(".dk-cf-mu"));
-  await page.click('[data-t=""]');
+  await page.click('[data-t="off"]');
   assert.ok(page.shown(".dk-cf-ty") && !page.shown(".dk-cf-mu"));
   assert.equal(page.label("2027-02-16"), "Tuesday, Feb 16. Week 7, Day 2", "undone, the first plan is back");
 });
@@ -157,7 +157,7 @@ test("AC-MAKEUP-TOLD: a saved Shift that can't stand any more is named with its 
     assert.equal(page.say("#dk-s-line"), "The last class day stays Fri, Mar 12.");
     await page.off("2027-02-08");
     assert.equal(page.say("#dk-s-line"), "Feb 9 is now crunched, because Shift opens after Wed, Feb 10. The last class day stays Fri, Mar 12.");
-    await page.click('[data-t=""]');
+    await page.click('[data-t="off"]');
     assert.equal(page.say("#dk-s-line"), "The last class day stays Fri, Mar 12.", "undone, the Shift is back");
     await page.click('[data-t="off"]');
     await page.save();
@@ -178,7 +178,7 @@ test("AC-MAKEUP-TOLD: a moved first class day names every Shift it undoes, and m
 test("AC-MAKEUP-TOLD: a Shift that loses its spare day, or no longer needs one, is named too", async () => {
   const four = [FEB15, "2027-02-16", "2027-02-22", "2027-03-01"], page = await config({ cohort: { holidays: four, shiftedDays: four } });
   await page.press("2027-03-01");
-  await page.click('[data-t=""]');
+  await page.click('[data-t="off"]');
   await page.off("2027-03-02");
   await page.choose("shift");
   assert.equal(page.say("#dk-s-line"), "The last class day stays Fri, Mar 12.");
@@ -187,7 +187,7 @@ test("AC-MAKEUP-TOLD: a Shift that loses its spare day, or no longer needs one, 
 
   const two = [FEB15, "2027-03-08"], freed = await config({ cohort: { holidays: two, shiftedDays: two } });
   await freed.press(FEB15);
-  await freed.click('[data-t=""]');
+  await freed.click('[data-t="off"]');
   assert.equal(freed.say("#dk-s-line"), "Mar 8 is now covered by Week 10’s spare days, because no lesson falls then. The last class day stays Fri, Mar 12.");
 });
 
@@ -367,7 +367,7 @@ test("AC-MAKEUP-EDGE: from noon on the Thursday before, the choice is closed, sh
   await kept.press(FEB15);
   assert.equal(kept.say("#dk-cf-mu-by"), "This choice closed at noon on Thu, Feb 11.");
   assert.deepEqual(kept.table()[0], ["Dates", "Shift"]);
-  await kept.click('[data-t=""]');
+  await kept.click('[data-t="off"]');
   await kept.press(FEB15);
   await kept.click('[data-t="off"]');
   assert.deepEqual(kept.table()[0], ["Dates", "Shift"], "off and on again leaves the saved choice");
@@ -470,7 +470,7 @@ test("AC-MAKEUP-EDGE: a crunched day given back midweek leaves the taught days a
   const page = await config({ today: "2027-02-17", cohort: { holidays: ["2027-02-19"] } });
   assert.equal(page.label("2027-02-18"), "Thursday, Feb 18. Week 7, Day 5, pull request due at noon");
   await page.press("2027-02-19");
-  await page.click('[data-t=""]');
+  await page.click('[data-t="off"]');
   assert.equal(page.label("2027-02-17"), "Wednesday, Feb 17. Week 7, Day 4, today");
   assert.equal(page.label("2027-02-18"), "Thursday, Feb 18. Week 7");
   assert.equal(page.label("2027-02-19"), "Friday, Feb 19. Week 7, pull request due at noon");
@@ -527,7 +527,7 @@ test("AC-MAKEUP-SAVE: the choice goes with the days off on the one Save, and ope
   await page.click("#dk-sched");
   await page.press(FEB15);
   assert.deepEqual(page.picked(), ["Shift"]);
-  await page.click('[data-t=""]');
+  await page.click('[data-t="off"]');
   await page.save();
   assert.deepEqual(page.sent()[1], { cohort: "C-M", holidays: [], start: "2027-01-04", shiftedDays: [] }, "a day that's back takes its choice with it");
 });

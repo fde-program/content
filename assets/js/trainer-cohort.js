@@ -3,10 +3,16 @@
 (function (root) {
   "use strict";
 
-  /* What a class day can be. */
-  var KINDS = [{ k: "", w: "Class day", i: "ok" }, { k: "off", w: "No class", i: "x" }];
+  /* What a day can be marked. Pressing the mark a day already has clears it, so there is no "class day" mark.
+     The three timed ones are drawn only for a cohort record that carries an events list. */
+  var OFF = { k: "off", w: "No class", i: "x" };
+  var TIMED = [{ k: "qc", w: "QC", i: "eye" }, { k: "portfolio", w: "Portfolio", i: "tree" }, { k: "meeting", w: "Meeting", i: "cal" }];
+  var ZONE = "America/New_York"; // every time typed here is US Eastern, and the panel says so
+  function kindsOf(marks) { return marks ? [OFF].concat(TIMED) : [OFF]; }
   var P = {
     ok: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+    eye: '<path d="M2.5 12S6 6.2 12 6.2 21.5 12 21.5 12 18 17.8 12 17.8 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+    tree: '<rect x="3.5" y="3.5" width="5" height="5" rx="1"/><rect x="15.5" y="3.5" width="5" height="5" rx="1"/><rect x="9.5" y="15.5" width="5" height="5" rx="1"/><path d="M6 8.5v3.5h12V8.5M12 12v3.5"/>',
     x: '<path d="M6.5 6.5l11 11M17.5 6.500l-11 11"/>',
     miss: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.2 2.2"/>',
     bad: '<path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
@@ -22,6 +28,9 @@
   /* What was sent and never confirmed, until the page closes: new cohorts by number (as typed), and dates by cohort. */
   var adds = new Map(), saves = new Map();
 
+  function copy(o) { var out = {}; Object.keys(o).forEach(function (k) { out[k] = o[k]; }); return out; }
+  /* "14:30" as the trainer reads it back. */
+  function clock(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? (Number(m[1]) % 12 || 12) + ":" + m[2] + " " + (Number(m[1]) < 12 ? "AM" : "PM") : ""; }
   function and(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function plain(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -41,7 +50,7 @@
     '<div class="dk-cf-mu-sw"><button type="button" data-mk="crunch" aria-pressed="false">Crunch</button><button type="button" data-mk="shift" aria-pressed="false" aria-describedby="dk-cf-mu-by">Shift</button></div>' +
     '<p class="dk-cf-mu-say" role="status"></p><div class="dk-cf-mu-t"></div><p class="dk-cf-h" id="dk-cf-mu-by"></p></div>';
 
-  function skeleton(kit, rec, start, zoom, keeps) {
+  function skeleton(kit, rec, start, zoom, keeps, marks) {
     var esc = kit.esc, st = function (k) { return '<span class="dk-cf-st" data-st="' + k + '"></span>'; };
     var entry = function (k, name, id, field, help) {
       return '<div class="dk-cf-e" data-e="' + k + '"><div class="dk-cf-l">' + (field ? '<label for="' + id + '">' + name + "</label>" : "<span>" + name + "</span>") + st(k) + "</div>" +
@@ -56,14 +65,16 @@
         entry("start", "First class day", "dk-start", '<input id="dk-start" type="date" value="' + esc(start) + '" aria-describedby="dk-start-h">', "") +
         entry("zoom", "Class Zoom link", "dk-zoom", '<input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" value="' + esc(zoom) + '" aria-describedby="dk-zoom-h">', "Adds a Join class button. Empty hides it.") +
       "</div>" +
-      '<section class="dk-cf-off" data-e="dates" aria-labelledby="dk-off-h"><div class="dk-cf-oh"><div><h3 id="dk-off-h" tabindex="-1">Days off</h3>' +
-        '<p class="dk-cf-h" id="dk-off-help">Holidays and other weekdays with no class.</p><p class="dk-cf-x" id="dk-off-x" role="status" aria-live="polite" aria-atomic="true"></p></div>' +
+      '<section class="dk-cf-off" data-e="dates" aria-labelledby="dk-off-h"><div class="dk-cf-oh"><div><h3 id="dk-off-h" tabindex="-1">' + (marks ? "Special dates" : "Days off") + "</h3>" +
+        '<p class="dk-cf-h" id="dk-off-help">' + (marks ? "Days off, plus the QC, portfolio and meeting days learners see on Home." : "Holidays and other weekdays with no class.") +
+        '</p><p class="dk-cf-x" id="dk-off-x" role="status" aria-live="polite" aria-atomic="true"></p></div>' +
         '<label class="chk" hidden><input type="checkbox" id="dk-none" aria-describedby="dk-off-x"> No days off</label>' + st("dates") + "</div>" +
         '<div class="dk-cf-left" id="dk-left" hidden></div>' +
         '<p class="dk-cf-first">' + ic("cal") + "<span><b>Pick the first class day first.</b> The calendar opens here once it’s in.</span></p>" +
         '<div class="dk-cf-cols" hidden><div class="dk-cf-cal"></div><div class="dk-cf-day" role="group" aria-label="Picked days">' +
-          '<div class="dk-cf-now" role="status"></div><div class="dk-cf-k" role="group" aria-label="What kind of day">' +
-          KINDS.map(function (k) { return '<button type="button" data-t="' + k.k + '" aria-pressed="false">' + ic(k.i) + k.w + "</button>"; }).join("") + "</div>" +
+          '<div class="dk-cf-now" role="status"></div><div class="dk-cf-k" role="group" aria-label="How this day is marked">' +
+          kindsOf(marks).map(function (k) { return '<button type="button" data-t="' + k.k + '" aria-pressed="false">' + ic(k.i) + k.w + "</button>"; }).join("") + "</div>" +
+          (marks ? '<div class="dk-cf-tm" hidden><label for="dk-time">Time, US Eastern</label><input id="dk-time" type="time" aria-describedby="dk-cf-tm-x"><p class="dk-cf-x" id="dk-cf-tm-x" role="status"></p></div>' : "") +
           '<p class="dk-cf-r" role="status"></p>' + (keeps ? MAKE_UP : "") +
           '<div class="dk-cf-ty"><label for="dk-type">Or type dates</label><input id="dk-type" type="text" placeholder="Jan 18, Feb 2 to Feb 4" autocomplete="off" spellcheck="false" aria-describedby="dk-type-x"><button type="button" class="btn" data-pick>Pick</button></div>' +
           '<p class="dk-cf-x" id="dk-type-x" role="status"></p></div></div></section></div>' +
@@ -82,15 +93,18 @@
     var num = "", start = (rec && rec.start) || "", zoom = (rec && rec.zoom) || "", off = rec && Array.isArray(rec.holidays) ? rec.holidays.slice() : [], none = false;
     /* A record with a shiftedDays list can keep how each day off is made up. Without one, everything below works as if there were no choice. */
     var MU = root.FDEMakeUp, keeps = !!(MU && rec && Array.isArray(rec.shiftedDays)), shifted = keeps ? rec.shiftedDays.slice() : [];
+    /* The same for events: a record that carries the list can mark QC, portfolio and meeting days. Entries this
+       trainer doesn't touch go back exactly as they came, extra fields and all. */
+    var marks = !!(rec && Array.isArray(rec.events)), events = marks ? rec.events.map(copy) : [];
     var cal = null, picked = [], over = true, focus = "", anchor = "", view = "", several = false, from = "", dragged = false;
     var tried = false, busy = false, asked = "", back = null, held = [];
     var typedDays = ""; // days picked by typing with no kind yet: "new", then "told" once Save has stopped for them
-    var was = plan(), had = choices(was), last = rec && saves.get(rec.slug);
-    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; }
+    var was = plan(), had = choices(was), hadEvents = eventsJSON(), last = rec && saves.get(rec.slug);
+    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; if (marks && last.events) events = last.events.map(copy); }
 
     var d = kit.dialog("dk-sched-dlg", "dk-s-h dk-s-sub");
     d.classList.add("dk-setup");
-    d.innerHTML = skeleton(kit, rec, start, zoom, keeps);
+    d.innerHTML = skeleton(kit, rec, start, zoom, keeps, marks);
     var form = d.querySelector("#dk-s-form"), $ = function (q) { return form.querySelector(q); };
     var first = now();
 
@@ -140,11 +154,19 @@
     function standing(p) { return shiftedOff().filter(function (s) { return !p || !p.up.how[s] || p.up.how[s] === "shift"; }); }
     function choices(p) { return keeps ? JSON.stringify([off.slice().sort(), standing(p)]) : ""; }
     function typing() { return $("#dk-type").value.trim(); }
-    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff()]); }
+    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff(), eventsJSON()]); }
     function inside(s) { return !!cal && !weekend(s) && s >= cal.from && s <= cal.last; }
     function can(s) { return inside(s) && s > today; }
-    function kindOf(s) { return off.indexOf(s) > -1 ? "off" : ""; }
-    function marked() { return off.filter(function (s, i) { return inside(s) && off.indexOf(s) === i; }); }
+    function eventAt(s) { return events.filter(function (e) { return e.date === s; })[0] || null; }
+    function eventsOut() { return events.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
+    function eventsJSON() { return marks ? JSON.stringify(eventsOut()) : ""; }
+    /* The one mark a day carries: a day off, one timed event, or nothing. */
+    function kindOf(s) { return off.indexOf(s) > -1 ? "off" : (eventAt(s) || {}).kind || ""; }
+    function kindAt(s) { var k = kindOf(s); return kindsOf(marks).filter(function (x) { return x.k === k; })[0] || null; }
+    /* Every marked weekday inside the class days: the days off and the timed events together. */
+    function marked() { var all = off.concat(events.map(function (e) { return e.date; })); return all.filter(function (s, i) { return inside(s) && all.indexOf(s) === i; }); }
+    /* A timed event inside the class days still waiting for its time. */
+    function timeless() { return events.filter(function (e) { return inside(e.date) && !/^\d{1,2}:\d{2}$/.test(e.time || ""); }).map(function (e) { return e.date; }).sort(); }
     function outside() { return off.filter(function (s, i) { return real(s) && !inside(s) && off.indexOf(s) === i; }).sort(); }
     function range(a, b) { var out = []; if (a > b) { var c = a; a = b; b = c; } for (var s = a; s <= b; s = add(s, 1)) if (can(s)) out.push(s); return out; }
     function due(s) { return kit.dueOn(rec ? (rec.label || rec.slug) + " " + rec.slug : num, s); }
@@ -154,19 +176,22 @@
       if (!rec && (!num.trim() || taken())) out.push("num");
       if (start ? !real(start) : fresh || rec.start || typing() || typedDays) out.push("start");
       if (zoom.trim() && !kit.zoomOk(zoom.trim())) out.push("zoom");
-      if (fresh && !marked().length && !none) out.push("dates");
+      if (timeless().length || (fresh && !marked().length && !none)) out.push("dates");
       return out;
     }
     function taken() { return adds.has(numberOf(num)) ? null : named(kit.cohorts(), num); }
     var NAMES = { num: "cohort number", start: "first class day", zoom: "Zoom link", dates: "days off" };
+    function datesName() { return timeless().length ? "a time" : "days off"; }
     function trouble(k) {
       if (k === "num") return num.trim() ? called(num) + " is already here. Change it with Configure in Edit cohorts." : "Enter a cohort number.";
       if (k === "start") return start ? "Pick a valid first class day." : "Pick the first class day.";
       if (k === "zoom") return "Paste the class link from Zoom. It starts with https:// and is on zoom.us.";
+      if (timeless().length) return "Set a time for " + and(timeless().map(short)) + ".";
       return cal ? "Mark at least one day, or tick “No days off”." : "";
     }
     function state(k, miss) {
       var n = marked().length;
+      if (k === "dates" && timeless().length) return ["bad", "Needs a time"];
       if (k === "dates") return n ? ["ok", n + " marked"] : miss ? ["miss", "Needs an entry"] : fresh ? ["ok", "None this time"] : cal ? ["ok", "None marked"] : null;
       if (k === "zoom") return !zoom.trim() ? ["opt", "Optional"] : miss ? ["bad", "Check the link"] : ["ok", "Filled in"];
       if (k === "num" && miss && num.trim()) return ["bad", "Already here"];
@@ -187,7 +212,7 @@
       $("#dk-start-h").textContent = cal && cal.first !== start ? "No class that day, so class starts " + kit.fmt(cal.first) + "." : "Every lesson and due date counts from here.";
       $(".dk-cf-oh .chk").hidden = !fresh || !cal || !!marked().length;
       $("#dk-s-sub").textContent = rec ? kit.about(rec) : "New cohort";
-      var line = miss.length ? "Before you save: " + and(miss.map(function (k) { return NAMES[k]; })) + "." : (cal && keeps ? undone() : "") + effect();
+      var line = miss.length ? "Before you save: " + and(miss.map(function (k) { return k === "dates" ? datesName() : NAMES[k]; })) + "." : (cal && keeps ? undone() : "") + effect();
       if ($("#dk-s-line").textContent !== line) $("#dk-s-line").textContent = line;
       $("#dk-s-line").toggleAttribute("data-miss", !!miss.length);
       if (asked && asked !== now()) ask(false);
@@ -235,15 +260,21 @@
       drawOutside(); paint();
     }
     function months() { var out = [], m = cal.from.slice(0, 7), end = cal.last.slice(0, 7); for (; m <= end; m = add(m + "-28", 7).slice(0, 7)) out.push(m); return out; }
+    /* The timed mark a day carries. A day off already says "No class" in its own words. */
+    function markWords(s) {
+      var k = kindAt(s), ev = k && k.k !== "off" ? eventAt(s) : null;
+      return ev ? ", " + k.w + (clock(ev.time) ? " at " + clock(ev.time) + " US Eastern" : "") : "";
+    }
     function label(s, at) {
-      return kit.fmt(s, true) + ". " + at.words + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
+      return kit.fmt(s, true) + ". " + at.words + markWords(s) + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
     }
     function dayHTML(s) {
       var i = Number(s.slice(8)), at = cal.at(s), flag = at.due ? '<span class="dk-cf-pr">' + ic("due") + "<span>PR due</span></span>" : "";
       if (!inside(s)) return "<td><span>" + i + "</span>" + (flag && '<span class="vh">, pull request due at noon</span>' + flag.replace("<span>PR", '<span aria-hidden="true">PR')) + "</td>";
-      var k = KINDS.find(function (x) { return x.k === kindOf(s); }), wk = at.week ? '<span class="dk-cf-w">W<span>eek </span>' + at.week + "</span>" : "", two = at.two ? '<span class="dk-cf-kd dk-cf-two">' + ic("two") + "<span>2 lessons</span></span>" : "";
-      return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s, at) + '"' + (k.k ? ' data-k="' + k.k + '"' : "") +
-        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + (k.k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span></span>" : two) + flag + "</button></td>";
+      var k = kindAt(s), ev = k && k.k !== "off" ? eventAt(s) : null, wk = at.week ? '<span class="dk-cf-w">W<span>eek </span>' + at.week + "</span>" : "", two = at.two ? '<span class="dk-cf-kd dk-cf-two">' + ic("two") + "<span>2 lessons</span></span>" : "";
+      var mark = k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span>" + (ev && clock(ev.time) ? '<span class="dk-cf-tt">' + clock(ev.time) + "</span>" : "") + "</span>" : two;
+      return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s, at) + '"' + (k ? ' data-k="' + k.k + '"' : "") +
+        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + mark + flag + "</button></td>";
     }
     function drawMonth() {
       var ms = months();
@@ -287,11 +318,37 @@
       if (now._was !== html) { now.innerHTML = html; now._was = html; }
       form.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-t") === k)); b.disabled = locked; });
       var dues = k === "off" ? list.filter(function (x) { return cal.at(x).due; }) : [];
+      var timed = TIMED.some(function (x) { return x.k === k; });
       var rule = !list.length ? "" : locked ? (s === today ? "Only days after today can change." : "This day has passed, so it can’t change.") :
         k === "off" ? keeps ? "" : "Lessons after " + (one ? "it move one class day later." : "these move " + list.length + " class days later.") + (dues.length ? " The pull request is still due " + (one ? "that day" : and(dues.map(function (x) { return kit.fmt(x); }))) + " at noon." : "") :
-        k === "" ? (one ? "A normal class day." : "Normal class days.") + (list.some(function (x) { return cal.at(x).taught; }) ? " The days already taught this week don’t change." : "") : "Some of these are days off. Pick one to set them all.";
+        timed ? (k === "meeting" ? "An extra meeting outside the daily class link. " : "") + "Still a class day, so lessons and due dates stay where they are." :
+        k === "" ? (one ? "A normal class day." : "Normal class days.") + (list.some(function (x) { return cal.at(x).taught; }) ? " The days already taught this week don’t change." : "") : "These days are marked differently. Pick one mark to set them all.";
       if ($(".dk-cf-r").textContent !== rule) $(".dk-cf-r").textContent = rule;
+      drawTime(timed && !locked ? list : []);
       if (keeps) drawMakeUp(k === "off" ? list : []);
+    }
+    /* The time box belongs to the picked days while they all carry the same timed mark. */
+    function drawTime(list) {
+      var box = $(".dk-cf-tm");
+      if (!box) return;
+      box.hidden = !list.length;
+      if (!list.length) return;
+      var times = list.map(function (x) { return (eventAt(x) || {}).time || ""; }), one = times.every(function (t) { return t === times[0]; });
+      if ($("#dk-time").value !== (one ? times[0] : "")) $("#dk-time").value = one ? times[0] : "";
+      var bad = tried && times.some(function (t) { return !t; }) ? "Set a time." : "";
+      root.FDETrainerUI.setFieldError($("#dk-time"), $("#dk-cf-tm-x"), bad, false);
+    }
+    /* Save stops for a mark with no time: it picks the first one and goes to the box. */
+    function goTime() {
+      var s = timeless()[0];
+      picked = [s]; anchor = focus = s; over = false; typedDays = "";
+      if (s.slice(0, 7) !== view) view = s.slice(0, 7);
+      drawDates();
+      $("#dk-time").focus();
+    }
+    function setTime(t) {
+      picked.filter(can).forEach(function (s) { var e = eventAt(s); if (e) e.time = t; });
+      drawDates();
     }
 
     function weekName(w) { return "Week " + w; }
@@ -443,11 +500,16 @@
       if (!more || !picked.length) typedDays = "";
       go(s); drawDay();
     }
+    /* Charles, Dec 28: there is no "class day" mark. Pressing the mark every picked day already has clears it. */
     function setKind(k) {
       var days = picked.filter(can);
+      if (days.length && days.every(function (s) { return kindOf(s) === k; })) k = "";
       off = off.filter(function (s) { return days.indexOf(s) < 0; });
       if (k === "off") off = off.concat(days);
-      else if (keeps) shifted = shifted.filter(function (s) { return days.indexOf(s) < 0 || rec.shiftedDays.indexOf(s) > -1; });
+      // A day that keeps its entry keeps every field the service sent with it.
+      if (k && k !== "off") days.forEach(function (s) { var e = eventAt(s); if (e) e.kind = k; else events.push({ date: s, kind: k, time: "", zone: ZONE }); });
+      else events = events.filter(function (e) { return days.indexOf(e.date) < 0; });
+      if (k !== "off" && keeps) shifted = shifted.filter(function (s) { return days.indexOf(s) < 0 || rec.shiftedDays.indexOf(s) > -1; });
       if (off.length && none) { $("#dk-none").checked = false; setNone(false); }
       over = true; typedDays = ""; typed("");
       cal = plan();
@@ -490,7 +552,7 @@
       if (!cal || (!typing() && typedDays !== "new")) return false;
       if (typing() && !pickTyped(true)) return true;
       typedDays = "told";
-      $("#dk-type-x").textContent = "Choose Class day or No class for " + runs(picked.slice().sort()) + ", then save.";
+      $("#dk-type-x").textContent = "Pick a mark for " + runs(picked.slice().sort()) + ", then save.";
       $('[data-t="off"]').focus(); $("#dk-type-x").scrollIntoView({ block: "nearest" });
       return true;
     }
@@ -542,7 +604,9 @@
       if (stopForTyped()) return;
       var miss = missing();
       if (miss.length) {
-        tried = true; paint();
+        tried = true;
+        if (miss[0] === "dates" && timeless().length) { goTime(); return; }
+        paint();
         ({ num: $("#dk-num"), start: $("#dk-start"), zoom: $("#dk-zoom"), dates: $("#dk-none") }[miss[0]]).focus();
         return;
       }
@@ -554,7 +618,9 @@
       if (why) { lock(false); paint(); tell(why); return; }
       var before = saves.get(rec.slug), body = kit.body(rec, start, off.slice().sort(), zoom, !!before && before.sentZoom);
       if (choices(cal) !== had || (before && before.sentChoices)) body.shiftedDays = standing(cal);
-      saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body, shifted: keeps ? standing(cal) : null, sentChoices: "shiftedDays" in body });
+      if (marks && (eventsJSON() !== hadEvents || (before && before.sentEvents))) body.events = eventsOut();
+      saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body, shifted: keeps ? standing(cal) : null, sentChoices: "shiftedDays" in body,
+        events: marks ? eventsOut() : null, sentEvents: "events" in body });
       var res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) }), unsure = !res.ok && !refused(res);
       if (unsure) first = now(); // it opens again with these, so closing loses nothing
       else if (!res.ok && before) saves.set(rec.slug, before);
@@ -584,6 +650,7 @@
     });
     form.addEventListener("change", function (e) {
       if (e.target.id === "dk-none") { setNone(!!e.target.checked); cal = plan(); tell(""); drawDates(); }
+      if (e.target.id === "dk-time") { tell(""); setTime(e.target.value); }
       if (e.target.id !== "dk-start") return;
       start = e.target.value; tell("");
       // The date box reports each digit of the year, so an unfinished date only closes the calendar once focus leaves.

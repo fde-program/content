@@ -78,3 +78,13 @@
   #lg-bulk .hold { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .tm summary svg { transition: none; } }
+
+/* Least used in a day */
+.ad-cards .du-head h2 { margin: 0; }
+.ad-cards .du-head { margin-bottom: 8px; }
+.ad-cards .du-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-cards .du-row { font-size: var(--t-body); }
+.ad-cards .du-row .n { font-size: var(--t-small); }
+.ad-cards .du-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; }
+.ad-cards .du-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .ad-cards .du-n { white-space: normal; overflow-wrap: anywhere; } }
