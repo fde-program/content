@@ -1,7 +1,8 @@
 // The interview score while a grade is still coming, then landed, settled and gone; and the trainer desk. All stubbed.
 //   PLAYWRIGHT=<folder of the playwright package> CHROME_PATH=<browser> node pending.mjs [filter]
 import fs from "fs";import path from "path";import {registerHooks} from "module";import {pathToFileURL} from "url";
-const here=import.meta.dirname,only=new RegExp(process.argv[2]||"");
+const here=import.meta.dirname,only=process.argv[2];
+const {chosen}=await import("../serve.mjs");
 process.env.ROOT=path.join(here,"../../../..");
 registerHooks({resolve:(s,c,next)=>next(s==="playwright"&&process.env.PLAYWRIGHT?pathToFileURL(process.env.PLAYWRIGHT+"/index.mjs").href:s,c)});
 const {b,base,end,open,see,start,upTo}=await import("../pr-screens-5-interview/iv-lib.mjs");
@@ -58,7 +59,7 @@ async function desk(name,[w,th]){const c=await b.newContext({viewport:{width:w,h
  await p.waitForTimeout(500);const r=await p.evaluate(probe);if(E.length)why.push("errors "+E);if(r.side>0)why.push("sideways "+r.side+" "+r.wide);
  const must={card:/80 best score[\s\S]*A newer score is pending/,cardnone:/Score pending/,report:/80, a newer one is pending[\s\S]*Score pending/,reportprint:/80, a newer one is pending[\s\S]*Score pending/,reportone:/A newer interview score is pending\./}[name];if(!must.test(r.text))why.push("doesn't say "+must);
  await p.screenshot({path:path.join(here,file),fullPage:/report/.test(name)});done(`${name} ${w} ${th}`,why,file);await c.close()}
-const jobs=[...Object.keys(IV).flatMap(k=>V.filter(v=>v[0]!==320).map(v=>[interview,k,v])),...["card","cardnone","report","reportone","reportprint"].flatMap(k=>V.filter(v=>v[0]!==320).map(v=>[desk,k,v]))].filter(j=>only.test(j[1]+"-"+j[2].join("-")));
+const jobs=[...Object.keys(IV).flatMap(k=>V.filter(v=>v[0]!==320).map(v=>[interview,k,v])),...["card","cardnone","report","reportone","reportprint"].flatMap(k=>V.filter(v=>v[0]!==320).map(v=>[desk,k,v]))].filter(j=>chosen(only,j[1]+"-"+j[2].join("-")));
 await Promise.all([0,1,2,3].map(async()=>{while(jobs.length){const [f,k,v]=jobs.shift();await f(k,v).catch(e=>done(k+" "+v.join(" "),[e.message.split("\n")[0]]))}}));
 steps.sort((a,c)=>a.step<c.step?-1:1);for(const s of steps)console.log(s.ok?"ok  ":"FAIL",s.step,s.why?"| "+s.why.join(" | "):"");
 if(!process.argv[2])fs.writeFileSync(path.join(here,"run.json"),JSON.stringify({ok:!bad.length,path:"next/ai-interview.html, next/trainer.html",service:"stubbed in the browser; nothing left this machine",steps,network:{stubbed:[...asked].sort()}},null,1)+"\n");
