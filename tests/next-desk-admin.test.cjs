@@ -864,7 +864,7 @@ test("AC-ANNOUNCE: with no answer it never says it failed, keeps the words, and 
 
 test("AC-ANNOUNCE: the places it names really show announcements", async () => {
   const page = await announce();
-  assert.match(page.say("#dk-banner-dlg .lg-go"), /Every learner in Cohort A sees it at the top of the curriculum, lessons and client lead page, and in their bell, until they close it or it ends\. The top of a page shows at most three at once\./);
+  assert.match(page.say("#dk-banner-dlg .lg-go"), /Top of Home, lessons and the client page, and in their bell\./);
   assert.match(read("assets/js/notifications.js"), /items\.slice\(0, 3\)/);
   for (const f of ["next/index.html", "next/w01d1.html", "next/w03d2.html", "next/client-lead.html"]) assert.match(read(f), /assets\/js\/auth\.js/, f);
   assert.match(read("assets/js/auth.js"), /notifications\.js/);
