@@ -73,13 +73,14 @@ test("a finished week hands over to the next one", async () => {
   assert.match(text(hub, "#tab-w1"), /5 of 5 days done$/);
 });
 
-test("AC-MIN-HOME: Home shows the source's required minutes for every day of Weeks 2 to 4", async () => {
+test("AC-MIN-HOME: Home shows the source's required minutes for every day of Weeks 2 to 5", async () => {
   const { readFileSync } = require("node:fs"), { join } = require("node:path");
   const said = (id) => /~(\d+) min required/.exec(readFileSync(join(__dirname, "..", "weeks", id.slice(0, 3), `${id}.html`), "utf8"))[1];
-  for (const week of [2, 3, 4]) {
+  for (const week of [2, 3, 4, 5]) {
     const before = [1, 2, 3, 4, 5].slice(0, week - 1).flatMap((w) => DAYS.map((day) => [dayId(w, day), "done"]));
     const hub = await openHub({ stored: progress(Object.fromEntries(before)) });
-    assert.equal(text(hub, "#today-sub"), `About ${said(dayId(week, 1))} min of required work.`);
+    // a week learners can't open yet still lists its days and their minutes; only an open week names today
+    if (hub.window.FDE_OPEN_WEEKS.includes(week)) assert.equal(text(hub, "#today-sub"), `About ${said(dayId(week, 1))} min of required work.`);
     for (const day of DAYS) assert.match(text(hub, `#${dayId(week, day)}`), new RegExp(`~${said(dayId(week, day))} min`), dayId(week, day));
   }
 });

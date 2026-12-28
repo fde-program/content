@@ -51,9 +51,9 @@ See the Core-30 section of `docs/week-fanout-plan.md`; the reference page is
 
 - Per provider: shared required words + that provider's block ≤ 1,800; label
   minutes = `round(words / 150)`; interaction and check counts are that path's.
-- "min required" (Weeks 1 to 4) follows `next/tools/core30-minutes.json`: reading,
-  the diagram, each interaction, the check, and in Weeks 2 to 4 the required code.
-  `tests/test_lesson_minutes.py` counts Weeks 2 to 4 again and fails on a wrong label.
+- "min required" (Weeks 1 to 5) follows `next/tools/core30-minutes.json`: reading,
+  the diagram, each interaction, the check, and in Weeks 2 to 5 the required code.
+  `tests/test_lesson_minutes.py` counts Weeks 2 to 5 again and fails on a wrong label.
 - Make room by moving prose into `details.deep[data-core="optional"]`, never by
   deleting it.
 - Every provider claim traces to `docs/research/<week>/<page>-provider-paths.md`

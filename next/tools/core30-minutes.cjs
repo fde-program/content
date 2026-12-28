@@ -1,4 +1,4 @@
-/* Counts a lesson's required minutes from its source page (Weeks 2 to 4): the day's total and each chapter's own.
+/* Counts a lesson's required minutes from its source page (Weeks 2 to 5): the day's total and each chapter's own.
    What counts as required is tests/core30.py's rule, plus two things the lesson page adds: every chapter it numbers counts,
    even one the source keeps inside an optional wrapper (Week 2, Days 4 and 5), and so does a live demo inside a chapter. */
 "use strict";
