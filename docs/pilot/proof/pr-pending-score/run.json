@@ -1,0 +1,247 @@
+{
+ "ok": true,
+ "path": "next/ai-interview.html, next/trainer.html",
+ "service": "stubbed in the browser; nothing left this machine",
+ "steps": [
+  {
+   "step": "card 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/card-1440-dark.png"
+  },
+  {
+   "step": "card 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/card-1440-light.png"
+  },
+  {
+   "step": "card 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/card-390-light.png"
+  },
+  {
+   "step": "cardnone 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/cardnone-1440-dark.png"
+  },
+  {
+   "step": "cardnone 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/cardnone-1440-light.png"
+  },
+  {
+   "step": "cardnone 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/cardnone-390-light.png"
+  },
+  {
+   "step": "failed 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/failed-1440-dark.png"
+  },
+  {
+   "step": "failed 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/failed-1440-light.png"
+  },
+  {
+   "step": "failed 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/failed-390-light.png"
+  },
+  {
+   "step": "gone 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/gone-1440-dark.png"
+  },
+  {
+   "step": "gone 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/gone-1440-light.png"
+  },
+  {
+   "step": "gone 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/gone-390-light.png"
+  },
+  {
+   "step": "landed 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/landed-1440-dark.png"
+  },
+  {
+   "step": "landed 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/landed-1440-light.png"
+  },
+  {
+   "step": "landed 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/landed-390-light.png"
+  },
+  {
+   "step": "none 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/none-1440-dark.png"
+  },
+  {
+   "step": "none 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/none-1440-light.png"
+  },
+  {
+   "step": "none 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/none-390-light.png"
+  },
+  {
+   "step": "pending 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/pending-1440-dark.png"
+  },
+  {
+   "step": "pending 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/pending-1440-light.png"
+  },
+  {
+   "step": "pending 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/pending-390-light.png"
+  },
+  {
+   "step": "report 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/report-1440-dark.png"
+  },
+  {
+   "step": "report 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/report-1440-light.png"
+  },
+  {
+   "step": "report 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/report-390-light.png"
+  },
+  {
+   "step": "reportone 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportone-1440-dark.png"
+  },
+  {
+   "step": "reportone 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportone-1440-light.png"
+  },
+  {
+   "step": "reportone 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportone-390-light.png"
+  },
+  {
+   "step": "reportprint 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportprint-1440-dark.png"
+  },
+  {
+   "step": "reportprint 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportprint-1440-light.png"
+  },
+  {
+   "step": "reportprint 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/reportprint-390-light.png"
+  },
+  {
+   "step": "settled 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/settled-1440-dark.png"
+  },
+  {
+   "step": "settled 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/settled-1440-light.png"
+  },
+  {
+   "step": "settled 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/settled-390-light.png"
+  },
+  {
+   "step": "stale 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/stale-1440-dark.png"
+  },
+  {
+   "step": "stale 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/stale-1440-light.png"
+  },
+  {
+   "step": "stale 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/stale-390-light.png"
+  },
+  {
+   "step": "still 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/still-1440-dark.png"
+  },
+  {
+   "step": "still 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/still-1440-light.png"
+  },
+  {
+   "step": "still 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/still-390-light.png"
+  },
+  {
+   "step": "waiting 1440 dark",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/waiting-1440-dark.png"
+  },
+  {
+   "step": "waiting 1440 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/waiting-1440-light.png"
+  },
+  {
+   "step": "waiting 390 light",
+   "ok": true,
+   "file": "docs/pilot/proof/pr-pending-score/waiting-390-light.png"
+  }
+ ],
+ "network": {
+  "stubbed": [
+   "GET /auth/email/status",
+   "GET /auth/list",
+   "GET /gateway/key",
+   "GET /gateway/keys",
+   "GET /leads/unread",
+   "GET /notifications",
+   "GET /notifications/banners",
+   "GET /trainer/attempts",
+   "GET /trainer/burn",
+   "GET /trainer/cohorts",
+   "GET /trainer/day-use",
+   "GET /trainer/final-prs",
+   "GET /trainer/hidden",
+   "GET /trainer/leads/escalations",
+   "GET /trainer/leads/facts",
+   "GET /trainer/leads/learner",
+   "GET /trainer/leads/scope-changes",
+   "GET /trainer/learner/final-pr",
+   "GET /trainer/learner/progress",
+   "GET /trainer/notifications/markers",
+   "GET /trainer/overview",
+   "GET /trainer/report",
+   "GET /trainer/ticket-counts",
+   "POST /interview/finish",
+   "POST /interview/start",
+   "POST /judge"
+  ]
+ }
+}
