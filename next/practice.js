@@ -675,9 +675,12 @@
     }
     /* Proposed wording for the owner: what the score says once every late try has failed. */
     var SETTLED = {
-      row: "It isn\u2019t counted. Your answer is still below.",
+      badge: "Not scored",
+      worked: "The scorer didn\u2019t answer for this one.",
+      improve: "It isn\u2019t counted. Your answer is still below.",
       note: function (n, of) { return answersWord(n) + " couldn\u2019t be graded, so " + (n > 1 ? "they aren\u2019t" : "it isn\u2019t") + " counted. This score is from " + (of - n) + " of " + of + " questions."; },
       head: "No score this time",
+      said: "Grading has finished. No score this time.",
       why: function (n) { return (n > 1 ? "None of your answers could be graded" : "Your answer couldn\u2019t be graded") + ", so there\u2019s nothing to average. This doesn\u2019t count as 0."; }
     };
     function stillGrading(n) { return answersWord(n) + (n > 1 ? " are" : " is") + " still being graded."; }
@@ -692,7 +695,7 @@
     var SAYS = {
       skip: { badge: "Not answered", worked: "Nothing to score.", improve: "Answer it next time. It counted as 0.", deliv: "No answer to rate." },
       unscored: { badge: "Not scored", worked: "The scorer didn\u2019t answer for this one.", improve: "It counted as 0. Your answer is still below." },
-      uncounted: { badge: "Not scored", worked: "The scorer didn\u2019t answer for this one.", improve: SETTLED.row },
+      uncounted: SETTLED,
       pending: { badge: "Pending", worked: "This answer is still being graded.", improve: "Not graded yet. It isn\u2019t counted as 0, and your answer is still here.", deliv: "Not rated yet." }
     };
     function report() {
@@ -718,7 +721,7 @@
       var byWeek = Object.keys(by).sort(function (a, z) { return (+a || 99) - (+z || 99); }).map(function (k) {
         var a = by[k], got = a.filter(function (p) { return p.score != null; }).map(function (p) { return p.score; });
         var wait = pend > flagged || a.some(function (p) { return p.status === "pending"; }), avg = wait || !got.length ? null : Math.round(got.reduce(function (x, y) { return x + y; }, 0) / got.length);
-        return { label: weekLabel(+k) + ", " + (avg != null && got.length < a.length ? got.length + " of " : "") + a.length + " question" + (a.length > 1 ? "s" : ""), avg: avg, word: wait ? "Pending" : avg == null ? "Not scored" : "" };
+        return { label: weekLabel(+k) + ", " + (avg != null && got.length < a.length ? got.length + " of " : "") + a.length + " question" + (a.length > 1 ? "s" : ""), avg: avg, word: wait ? "Pending" : avg == null ? SETTLED.badge : "" };
       });
       var notes = [];
       if (skip) notes.push(skip === 1 ? "1 question wasn\u2019t answered." : skip + " questions weren\u2019t answered.");
@@ -1365,7 +1368,7 @@
             var N = report();
             if (N.state !== "pending" || N.pending !== R.pending) redraw();
             if (N.state === "pending") told("Not yet. " + stillGrading(N.pending));
-            else say(N.state === "scored" ? "Your score is in. " + N.total + " of 100, " + BANDS[band(N.total)] + "." : "Grading has finished. " + N.head + ".");
+            else say(N.state === "scored" ? "Your score is in. " + N.total + " of 100, " + BANDS[band(N.total)] + "." : SETTLED.said);
           }).catch(function () {
             if (check.isConnected) told("That check didn\u2019t go through, so nothing has changed. Try again in a moment.");
           });
