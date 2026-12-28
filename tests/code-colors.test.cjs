@@ -122,13 +122,27 @@ test('every color has a rule and a token in both themes, and reads at 4.5 to 1 o
   }
 });
 
-test('the trainer desk uses the same scanner, and its colors match the lessons\'', () => {
+test('the trainer desk uses the same scanner and the same one list of colors, and reads at 4.5 to 1 on every line it paints', () => {
   const page = read('next/trainer.html');
   assert.match(page, /<script src="code-colors\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-final-pr\.js"><\/script>/);
   require('../assets/js/trainer-final-pr.js');
   assert.equal(globalThis.FDETrainerFinalPR._test.scanLine, C.scanLine);
-  const desk = read('assets/css/trainer-desk.css'), shell = read('next/shell.css');
-  const light = Object.fromEntries([...desk.slice(desk.indexOf('.fv { --sx-kw')).split('\n')[0].matchAll(/--sx-([a-z0-9]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
-  assert.ok(Object.keys(light).length >= 10);
-  for (const [k, v] of Object.entries(light)) if (k !== 'b1') assert.ok(shell.includes('--code-' + k + ': ' + v + ';'), k + ': b1 alone differs, darkened to read on white');
+  const desk = read('assets/css/trainer-desk.css'), shell = read('next/shell.css'), dark = shell.indexOf('@media (prefers-color-scheme: dark)');
+  assert.doesNotMatch(desk + read('next/trainer.css') + shell, /--sx-|--code-[a-z0-9]+:(?=[^}]*\.fp8)/, 'no second list');
+  const rules = Object.fromEntries([...desk.matchAll(/\.fp8 \.cc-([a-z0-9]+) \{ color: color-mix\(in srgb, var\(--code-([a-z0-9]+)\) (\d+)%, var\(--code-text\)\); \}/g)].map((m) => { assert.equal(m[1], m[2]); return [m[1], Number(m[3]) / 100]; }));
+  const tint = (k, t) => Number(new RegExp('\\.fp8 \\.ln\\[data-k="' + k + '"\\] \\{ background: color-mix\\(in srgb, var\\(--' + t + '\\) (\\d+)%, transparent\\); \\}').exec(desk)[1]) / 100;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, p) => a.map((x, i) => x * p + b[i] * (1 - p));
+  const lum = (c) => c.map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const part of [shell.slice(shell.indexOf(':root {'), dark), shell.slice(dark)]) {
+    const of = (n) => rgb(new RegExp('--' + n + ':\\s*(#[0-9a-f]{6})', 'i').exec(part)[1]);
+    const names = [...new Set([...part.matchAll(/--code-([a-z0-9]+):/g)].map((m) => m[1]))].filter((n) => !['bg', 'text', 'ln'].includes(n));
+    assert.deepEqual(Object.keys(rules).sort(), names.sort(), 'every color on the list has its rule here');
+    const base = of('surface-1');
+    const grounds = { plain: base, quote: of('surface-2'), added: mix(of('healthy'), base, tint('add', 'healthy')), removed: mix(of('fault'), base, tint('del', 'fault')) };
+    for (const [g, bg] of Object.entries(grounds)) {
+      for (const n of names) { const r = ratio(mix(of('code-' + n), of('code-text'), rules[n]), bg); assert.ok(r >= 4.5, n + ' on ' + g + ' is ' + r.toFixed(2)); }
+      for (const n of ['code-text', 'text-muted']) { const r = ratio(of(n), bg); assert.ok(r >= 4.5, n + ' on ' + g + ' is ' + r.toFixed(2)); }
+    }
+  }
 });

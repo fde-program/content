@@ -74,9 +74,10 @@ test("AC-CLOUD-3: learners get a Your cloud row in the avatar menu; trainers and
 
 test("AC-CLOUD-4: the trainer desk shows each learner's cloud and a running count, with no assignment", () => {
   const html = read("next/trainer.html");
-  // Roster-cleanup draft 4 (Dec 9) dropped the Cloud column from the logins table; the running count below it stays.
+  // The logins table has no Cloud column (Dec 9). The running count is a list of three beside it (Dec 26).
   assert.doesNotMatch(html, /<th scope="col">Cloud<\/th>/);
-  assert.match(html, /<p class="muted" id="cloud-count" role="status" hidden><\/p>/);
+  assert.match(html, /<h2 id="lg-cl-h">Clouds picked<\/h2><dl id="cloud-count"><\/dl>/);
+  assert.match(html, /factRow\("AWS", n\.aws\) \+ factRow\("Google Cloud", n\.gcp\) \+ factRow\("Not picked yet", n\.none\)/);
   const fn = html.slice(html.indexOf("const CLOUD_NAMES"), html.indexOf("function cloudCount(list)"));
   const ctx = {}; vm.runInNewContext(fn + "; this.cloudCounts = cloudCounts; this.cloudCell = cloudCell;", ctx);
   ctx.esc = (s) => s;

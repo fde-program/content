@@ -22,7 +22,8 @@ html.js .fk [data-at]:not([data-on]) { opacity: 0; transform: translateY(6px); p
 .fk-task { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
 .fk-task-t { margin: 0; font-weight: 650; font-size: 15px; }
 .fk-task-m { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
-.fk-grid { display: grid; grid-template-columns: minmax(84px, 0.9fr) repeat(3, minmax(0, 1fr)); column-gap: 6px; row-gap: 4px; align-items: stretch; }
+.fk-grid { display: grid; grid-template-columns: minmax(84px, 0.9fr) repeat(var(--n, 3), minmax(0, 1fr)); column-gap: 6px; row-gap: 4px; align-items: stretch; }
+.fk-names { display: none; }
 .fk-corner { font-size: 12px; color: var(--text-muted); align-self: end; padding-bottom: 6px; }
 .fk-cand { position: relative; display: grid; align-content: end; gap: 1px; padding: 8px; border-radius: var(--r-ctl) var(--r-ctl) 0 0;
   background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); transition: opacity var(--dur-ui) var(--ease-out); }

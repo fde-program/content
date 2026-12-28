@@ -1,6 +1,5 @@
-/* Least used in a day: the Roster tab card from the day-percent draft (fde-program/site-redesign-d/d/day-pct-draft.html,
-   "Least used in a day"; owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
-   being there"; approved "Build it").
+/* Least used in a day: the Roster tab card (owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
+   being there").
    Data, counts only (fde-backend PR 65, src/progress.js): GET /trainer/day-use?day=w01d3&cohort=<slug> ->
    { day, learners, opened, chapters: [{ i, reached }], checks: [{ i, answered }] }. No ids, names or answers.
    Chapter and check names come from next/day-parts.js (built from the lesson pages by next/tools/build-day-parts.cjs).

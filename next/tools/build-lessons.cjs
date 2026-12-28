@@ -27,6 +27,7 @@ const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 const lib = require("./lesson-lib.cjs");
+const core30 = require("./core30-minutes.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -34,21 +35,25 @@ const esc = lib.escAttr;
 const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
 
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
-const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code" }, PROJECT);
-const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true }, PROJECT);
-const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems" });
+/* quietPlay: on the first page the video's button isn't solid, so Next is the only solid one there */
+const WEEK1 = Object.assign({ weekTitle: "Production LLM Engineering on Bedrock & Claude Code", layout: "board", quietPlay: true }, PROJECT);
+/* counted: a chapter's minutes come from core30-minutes.cjs, code and checks included. The day's total is the source's own
+   "min required" line, which tests/test_lesson_minutes.py counts again */
+const WEEK2 = Object.assign({ weekTitle: "RAG & Knowledge Retrieval", rag: true, layout: "board", counted: true }, PROJECT);
+/* layout: the page's frame, see board-layout.cjs; a week without it keeps today's */
+const WEEK3 = Object.assign({ weekTitle: "Single-Agent Design & Memory" }, PROJECT, { phase: "Agentic Systems", layout: "board", counted: true });
 /* Week 5 keeps its diagrams, checks and decision labs in its own script, not in the pages (see weekData below). */
 const WEEK5 = Object.assign({}, PROJECT, { weekTitle: "Neo4j Knowledge Graphs & Context Engineering", phase: "Agentic Systems",
   script: "assets/js/curriculum-week5.js", depthSteps: true });
 /* Week 5 shares one flow, the governed GraphRAG service the week builds; each day opens on its own run. */
 const GRAPH_BOARD = (start) => [{ spec: "w05-graphrag-service.js", name: "The governed GraphRAG service", start }];
-/* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day opens on its own run. */
-const RAG_BOARD = (start) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start }];
+/* Week 2 shares one flow, the RAG pipeline the Week 2 videos play; each day shows the simple run and its own advanced one. */
+const RAG_BOARD = (own) => [{ spec: "w02-rag-pipeline.js", name: "The RAG pipeline", start: "happy", runs: ["happy", own] }];
 /* Week 3 gives each day its own short flow on the practice client, Lakeside County Permit Office (made up), from the
    approved draft v18. save: these pages opened the week's one flow until Dec 22, and learners' last run on it is in their
    browser as st.board. The day flows keep their run under st.dayFlow, so that saved run is never overwritten. */
 const W3_DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Lakeside permit desk, Day " + n, start: "happy", save: "dayFlow" }];
-const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems" });
+const WEEK4 = Object.assign({ weekTitle: "Multi-Agent Systems & Architecture Defense" }, PROJECT, { phase: "Agentic Systems", layout: "board", counted: true });
 /* Week 4 gives each day its own short flow on the practice client, Bramblewick Press (made up), from the approved draft. */
 const DAY_FLOW = (id, n) => [{ spec: id + "-flow.js", name: "Bramblewick year-end rush, Day " + n, start: "happy" }];
 /* Week 3's visualizer (w3viz below), in draft v18's order: the day's map, then the engine, the detail, the player,
@@ -60,11 +65,12 @@ const W3VIZ_JS = ["viz-motion.js", "viz-opt-detail.js", "viz-opt-core.js", "viz-
 const vizScripts = (D, id) => D.week === 4
   ? ["w4/" + id + "-viz.js"].concat(W3VIZ_JS.map((f) => "w3/" + f)).flatMap((f) => f === "w3/viz-opt-detail.js" ? [f, "w4/w4-viz-detail.js"] : [f])
   : [id + "-viz.js"].concat(W3VIZ_JS).map((f) => "w3/" + f);
-/* One entry per day. boards: the flow specs for the Flow tab (start: the run a flow opens on; save: the name its last run is saved under, when not "board").
+/* One entry per day. boards: the flow specs for the Flow tab (start: the run a flow opens on; runs: the ones the day shows, when not all; save: the name its last run is saved under, when not "board").
    next: where the page's "Next day" card goes. video: the title the day's video carries.
    rag: the day uses the Week 2 retrieval demos (next/viz/rag.js).
    bridges: Week 3 on, a source-bridge brief (by its id) that keeps only its first paragraphs, with a note for the rest.
    fig: the day's figure is drawn by the figure kit (next/viz/figkit.js) from next/viz/figs/<day>.js, not the generic step diagram.
+   figWord: a word swap in the figure's captions, where the source names a colour the figure no longer has.
    w3viz: Week 3's visualizer (next/viz/w3/, from draft v18): the day's map next/viz/w3/<day>-viz.js played in two views,
    Live trace and Sequence lanes, with a toggle kept in localStorage fde_viz_view. It stands in for the step diagram
    (w3-viz.js sets FDEViz.stepDiagram), so a w3viz day has no fig. tests/w03-visualizer.test.cjs guards it.
@@ -80,11 +86,13 @@ const DAYS = {
   w01d3: Object.assign({ week: 1, day: 3, weekday: "Wednesday", short: "Prompt engineering & requirements synthesis",
     fig: true, inline: { "a-prompt-is-an": [1], "problem-identification-through-structured": [3], "three-lenses-structured-deterministic": [4] },
     video: "Prompt Engineering & Requirements Synthesis",
+    figWord: [/\bdark card\b/g, "card"],
     boards: [{ spec: "w01d3-prompt-template.js", name: "A versioned prompt template" }],
     next: { label: "Day 4: Token optimization & output guardrails", href: "w01d4.html", note: "Week 1, Thursday." } }, WEEK1),
   w01d4: Object.assign({ week: 1, day: 4, weekday: "Thursday", short: "Token optimization & output guardrails",
     fig: true, inline: { "prompt-caching-stop-paying": [0], "carry-less-and-measure": [1], "valid-json-can-still": [3, 4] },
     video: "Token Optimization & Output Guardrails",
+    figWord: [/\bdark (part|bar)\b/g, "filled $1"],
     boards: [{ spec: "w01d4-output-hardening.js", name: "One hardened model call" }],
     next: { label: "Day 5: Build the LLM API client", href: "w01d5.html", note: "Week 1, Friday." } }, WEEK1),
   w01d5: Object.assign({ week: 1, day: 5, weekday: "Friday", short: "Build the LLM API client",
@@ -94,6 +102,7 @@ const DAYS = {
     next: { label: "Week 2, Day 1: RAG fundamentals & chunking", href: "w02d1.html", note: "Week 2, Monday." } }, WEEK1),
   w02d1: Object.assign({ week: 2, day: 1, weekday: "Monday", short: "RAG fundamentals & chunking",
     fig: true, inline: { "retrieval-vs-fine-tuning": [0], "size-the-corpus-first": [1], "three-families-of-chunking": [2] },
+    deeperFig: { "ingestion-load-split-embed": "0.7" },
     video: "RAG: A Library Card for the Model", boards: RAG_BOARD("ingest"),
     next: { label: "Day 2: Embeddings & vector stores", href: "w02d2.html", note: "Week 2, Tuesday." } }, WEEK2),
   w02d2: Object.assign({ week: 2, day: 2, weekday: "Tuesday", short: "Embeddings & vector stores",
@@ -202,19 +211,20 @@ function clientAsk(week) {
     '<a href="client-lead.html?w=' + week + '#requirements">&ldquo;' + lib.escText(firstSentence(ask.replace(/^Welcome to [^!]*!\s*/, ""))).replace(/[.!?]$/, "") + "…&rdquo;</a>";
 }
 
-function loadSpec(file) {
+function loadSpec(file, runs) {
   const ctx = { module: {} };
   vm.createContext(ctx);
   vm.runInContext(read("next/board/specs/" + file).replace(/export default/, "module.exports ="), ctx, { timeout: 1000 });
-  return ctx.module.exports;
+  const spec = ctx.module.exports;
+  if (!runs) return spec;
+  return Object.assign({}, spec, { scenarios: runs.map((id) => {
+    const run = spec.scenarios.find((s) => s.id === id);
+    if (!run) throw new Error(file + ": has no run " + id);
+    return run;
+  }) });
 }
 
-/* how to use the flow, above its steps. A day flow has two levels, named in its runs ("Simple: ", "Advanced, optional: "),
-   and the board shows one card per run, so the sentence names both levels and says which one to start with. */
-const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && spec.scenarios.some((s) => /^Advanced, optional: /.test(s.name));
-const flowHow = (specs) => specs.every((b) => hasLevels(b.data))
-  ? "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows what happens when something goes wrong. Pick one on the flow, then step through it."
-  : "Pick a run in the flow, then step through it:";
+const flowHow = (specs) => specs.every((b) => lib.hasLevels(b.data)) ? lib.levelsHow(specs[0].data) : "Pick a run in the flow, then step through it:";
 
 /* a check question, as Day 1 writes them; the matching wording is general here */
 function questionHtml(q, i, label) {
@@ -267,17 +277,21 @@ function checksHtml(qs, skip) {
 
 function build(id) {
   const D = DAYS[id];
+  const BOARD = D.layout === "board";
   const src = srcOf(D);
   const dayN = (D.week - 1) * 5 + D.day;
   const R = lib.readLesson(read(src), src, null, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
-  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "") : v));
+  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(...(D.figWord || ["", ""])) : v));
 
   const meta = R.coreMeta[0] || { words: 0, text: "" };
   const num = (re) => { const m = re.exec(meta.text); return m ? +m[1] : null; };
-  const READ_MIN = num(/~(\d+)\s*min read/) || 10;
-  const REQ_MIN = num(/~(\d+)\s*min required/) || 30;
+  const saidRead = num(/~(\d+)\s*min read/), saidWork = num(/~(\d+)\s*min required/);
+  const READ_MIN = saidRead || 10;
+  const REQ_MIN = saidWork || 30;
+  if (BOARD && !saidWork) throw new Error(src + ": gives no minutes for the day");
+  const dayTime = 'About <span class="num">' + saidWork + "</span> minutes of required work";
   const PACE = (meta.words || 1500) / READ_MIN;
   const minutes = (n) => Math.max(1, Math.round(n / PACE));
 
@@ -301,11 +315,22 @@ function build(id) {
     : '<figure class="intro"><div class="intro-box intro-soon" aria-describedby="intro-cap"><span class="dv-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Today\'s video is on its way</span></span></div>' +
       '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> The day\'s video appears here once it is published. Until then, start with the reading.</figcaption></figure>';
 
+  const coreSteps = steps.filter((s) => !s.optional), inline = D.inline || {};
+  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  const work = {};
+  if (D.counted) {
+    const chapters = coreSteps.map((s) => ({ node: s.node, checks: (inline[slug(s.h)] || []).length }));
+    for (const cloud of ["aws", "gcp", "both"]) work[cloud] = core30.count(lib, R.article, chapters,
+      R.quiz.questions.filter((q) => cloud === "both" || !q.cloud || q.cloud === cloud).length, cloud);
+    if (JSON.stringify([work.aws.total, work.aws.chapters]) !== JSON.stringify([work.gcp.total, work.gcp.chapters])) throw new Error(src + ": AWS and GCP take different minutes, and the page prints one figure");
+  }
+  const facts = "<li><span>Phase</span> " + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
+    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span>" +
+    (D.counted && work.both.total !== REQ_MIN ? ', or <span class="num">' + work.both.total + "</span> with both clouds" : "") + "</li>";
   let html =
     '<section class="step" id="start" data-zone="window" data-fig="0.0" data-path aria-labelledby="start-h">' +
     '<div class="start-grid"><div class="start-text"><p class="summary">' + R.summary + "</p>" +
-    '<ul class="facts"><li><span>Phase</span> ' + lib.escText(D.phase) + "</li><li><span>Client project</span> " + lib.escText(D.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul>" +
+    (BOARD ? "" : '<ul class="facts">' + facts + "</ul>") +
     (R.dayNote ? '<aside class="mindset day-note" role="note"><p class="mindset-k">' + lib.escText(R.dayNote.label) + "</p>" + R.dayNote.html + "</aside>" : "") +
     (R.progress ? '<aside class="mindset"><p class="mindset-k">' + lib.escText(R.progress.label) + "</p>" + R.progress.html + "</aside>" : "") +
     "</div>" + introFigure + "</div>" +
@@ -313,7 +338,6 @@ function build(id) {
     '<div class="prose">' + launch.html + "</div></div></section>";
 
   // checks that sit right after their chapter (D.inline: chapter id -> question indexes)
-  const inline = D.inline || {};
   const inlineQs = new Set();
   for (const [ch, list] of Object.entries(inline)) for (const k of list) {
     const q = R.quiz.questions[k];
@@ -328,12 +352,10 @@ function build(id) {
     inlinePlaced.add(sid);
     return '<div class="checks checks-inline">' + inline[sid].map((k) => questionHtml(R.quiz.questions[k], k)).join("") + "</div>";
   };
-  const coreSteps = steps.filter((s) => !s.optional);
   const items = [];
   let parent = "start", coreN = 0, pathN = -1, briefN = 0;
   const seen = {};
   const uid = (base) => { let u = base, k = 2; while (seen[u]) u = base + "-" + k++; seen[u] = 1; return u; };
-  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
   let partBrief = "", partWords = 0;
   for (const s of R.seq) {
     if (s.kind === "brief") {
@@ -365,7 +387,7 @@ function build(id) {
     if (!s.optional) {
       coreN++; pathN++;
       parent = sid;
-      const total = mins + (partWords ? minutes(partWords) : 0);
+      const total = D.counted ? work.aws.chapters[coreN - 1] : mins + (partWords ? minutes(partWords) : 0);
       html += '<section class="step core" id="' + sid + '" data-zone="window" data-fig="' + fig + '" data-core="' + pathN + '" data-path aria-labelledby="' + sid + '-h">' +
         '<p class="step-kicker"><i aria-hidden="true"></i>Core 30, chapter ' + coreN + " of " + coreSteps.length + ', <span class="num">about ' + total + " min</span></p>" +
         '<h2 id="' + sid + '-h" class="step-h">' + s.h + "</h2>" + partBrief + '<div class="prose">' + s.html + "</div>" + checksAfter(sid) + "</section>";
@@ -378,11 +400,11 @@ function build(id) {
   if (partBrief) throw new Error(id + ": a part brief has no required step after it");
   for (const ch of Object.keys(inline)) if (!inlinePlaced.has(ch)) throw new Error(id + ": inline checks name chapter " + ch + ", which is not a required chapter of the day");
   // a rewritten day: one click to go deeper under each chapter (lesson-lib oneClick)
-  if (lib.isRewritten(id)) html = lib.oneClick(html);
+  if (lib.isRewritten(id)) html = lib.oneClick(html, D.deeperFig);
   items.forEach((it, n) => { it.n = n; });
 
   // the flow board: one step, with a picker when the day has two flows
-  const specs = D.boards.map((b) => Object.assign({}, b, { spec: "./board/specs/" + b.spec, data: loadSpec(b.spec) }));
+  const specs = D.boards.map((b) => Object.assign({}, b, { spec: "./board/specs/" + b.spec, data: loadSpec(b.spec, b.runs) }));
   const legend = '<div class="nojs-only board-legend"><h3 class="sub-h">What is in the flow</h3>' + specs.map((b) =>
     (specs.length > 1 ? "<h4>" + lib.escText(b.name) + "</h4>" : "") + '<dl class="legend">' + b.data.nodes.map((nd) =>
       "<div><dt>" + lib.escText(nd.name) + "</dt><dd>" + lib.escText(nd.does || "") + "</dd>" + (nd.fails ? '<dd class="legend-fails">' + lib.escText(nd.fails) + "</dd>" : "") + "</div>").join("") + "</dl>").join("") +
@@ -390,18 +412,21 @@ function build(id) {
   const picker = specs.length > 1 ? '<div class="board-pick js-only" id="board-pick" role="group" aria-label="Pick a flow">' + specs.map((b, k) =>
     '<button type="button" class="chip" data-board="' + k + '" aria-pressed="' + (k === 0) + '">' + lib.escText(b.name) + "</button>").join("") + "</div>" : "";
   const boardN = pathN + 1;
+  const how = '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => lib.hasLevels(b.data)) ? " Each" : " each") + " step below lights up its block.</p>";
+  const boardT = specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system";
+  const noDay = (t) => { const x = t.replace(/^Day \d+: /, ""); return x.charAt(0).toUpperCase() + x.slice(1); };   // the top line already names the day
   html += '<section class="step board-step" id="board" data-zone="board" data-core="' + boardN + '" data-path aria-labelledby="board-h">' +
-    '<h2 id="board-h" class="step-h">' + lib.escText(specs.length > 1 ? "Today, as two working systems" : specs[0].data.title || "Today, as a working system") + "</h2>" +
-    '<p class="step-sub">The day&rsquo;s idea as a workflow. ' + flowHow(specs) + (specs.every((b) => hasLevels(b.data)) ? " Each" : " each") + ' step below lights up its block.</p>' + picker +
+    '<h2 id="board-h" class="step-h">' + lib.escText(BOARD ? noDay(boardT) : boardT) + "</h2>" + (BOARD ? "" : how) + picker +
     '<div class="board-slot" id="board-slot"></div>' +
-    '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' + legend + "</section>";
-  items.push({ href: "#board", t: specs.length > 1 ? "Two working systems" : "As a working system", m: "Play it", n: boardN });
+    '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' +
+    (BOARD ? '<details class="flow-how" id="flow-how"><summary>How this flow works</summary>' + how + "</details>" : "") + legend + "</section>";
+  items.push({ href: "#board", t: BOARD ? "Full flow" : specs.length > 1 ? "Two working systems" : "As a working system", m: "Play it", n: boardN });
 
   const deep = R.deepDives.map((d) => '<details class="more"><summary>' + d.title + (d.meta ? ' <span class="more-meta">' + lib.escText(d.meta.replace(/\.$/, "")) + "</span>" : "") +
     '</summary><div class="more-body">' + d.html + "</div></details>").join("");
   // The last chapter is checks, notes and sources. Goals, the deliverable and Finish (the day summary) live in the
   // Notes panel beside it (Charles, Dec 3, 5:36 PM); the grid below shows only without JavaScript and in print.
-  const finishT = R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
+  const finishT = BOARD ? "Finish the day" : R.closures.length || deep ? "Checks, notes and sources" : "Checks and sources";
   // Week 3 on: the cloud cert step takes its cloud's exam-style check; the rest of the checks keep their place
   const placed = new Set(inlineQs);
   let certHtml = "";
@@ -417,21 +442,32 @@ function build(id) {
   }
   const rest = R.quiz.questions.some((q, k) => !placed.has(k));
   const nextLink = '<a class="next" href="' + D.next.href + '"><span class="next-label">Next</span><b>' + lib.escText(D.next.label.replace(/^(.*Day \d+):\s*/, "$1, ")) + "</b><span>" + lib.escText(D.next.note) + "</span></a>";
-  html += '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
-    '<h2 id="finish-h" class="step-h">' + finishT + '</h2>' +
-    (rest || !R.cert ? '<h3 class="sub-h">' + (inlineQs.size ? "More checks" : "Check your understanding") + "</h3>" + checksHtml(R.quiz.questions, placed) : "") + certHtml +
-    '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
-    '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + R.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
-    R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") +
-    (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "") +
-    (R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-    (R.last ? "" : nextLink) + "</section>";
+  const checksT = BOARD ? "Checks" : inlineQs.size ? "More checks" : "Check your understanding";
+  let checks = "";
+  if (rest || !R.cert) checks = '<h3 class="sub-h">' + checksT + "</h3>" + checksHtml(R.quiz.questions, placed);
+  else if (BOARD) checks = '<h3 class="sub-h">' + checksT + '</h3><p>Today&rsquo;s checks are in the chapters, and your cloud cert check is below.<span class="js-only"> What&rsquo;s left today lists any you haven&rsquo;t done.</span></p>';
+  const deliver = R.deliverable.map((d) => "<li>" + d + "</li>").join("");
+  const goals = '<h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + R.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul>";
+  const deliverable = '<h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + deliver + "</ul>";
+  const delivId = R.last ? "" : ' id="deliverable"';   // with no project on the page, "what's left today" leads here
+  const project = R.last ? '<section class="step core" id="project" data-zone="window" data-fig="' + R.last.fig + '" data-core="' + (boardN + 2) + '" data-path aria-labelledby="project-h">' +
+    '<p class="step-kicker"><i aria-hidden="true"></i>Your project, last step</p><h2 id="project-h" class="step-h">' + R.last.h + "</h2>" + (BOARD ? '<div class="turn-board js-only" id="turn-board"></div>' : "") + '<div class="prose">' + R.last.html + "</div>" + (BOARD ? "" : nextLink) + "</section>" : "";
+  const notes = R.closures.map((c) => '<h3 class="sub-h">' + c.h + '</h3><div class="prose">' + c.html + "</div>").join("") + (deep ? '<h3 class="sub-h">Deep dives, optional</h3>' + deep : "");
+  const sources = R.sources.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + R.sources.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "";
+  const finishOpen = '<section class="step" id="finish" data-zone="notes" data-core="' + (boardN + 1) + '" data-path aria-labelledby="finish-h">' +
+    '<h2 id="finish-h" class="step-h">' + finishT + "</h2>";
   items.push({ href: "#finish", t: finishT, m: "Wrap up", n: boardN + 1 });
-  // Week 3 on: the learner's own project comes last, and the Next link moves into it
-  if (R.last) {
-    html += '<section class="step core" id="project" data-zone="window" data-fig="' + R.last.fig + '" data-core="' + (boardN + 2) + '" data-path aria-labelledby="project-h">' +
-      '<p class="step-kicker"><i aria-hidden="true"></i>Your project, last step</p><h2 id="project-h" class="step-h">' + R.last.h + '</h2><div class="prose">' + R.last.html + "</div>" + nextLink + "</section>";
-    items.push({ href: "#project", t: lib.decode(tagFree(R.last.h)), m: "Your client", n: boardN + 2 });
+  if (BOARD) {
+    // Every day ends in one order: checks, your cloud's check, today's deliverable, notes, sources, the next day. The project
+    // keeps its own step number and its #project address inside this page, so saved work and links still find it.
+    const names = R.closures.map((c, k) => k ? c.h.charAt(0).toLowerCase() + c.h.slice(1) : c.h).concat(deep ? [R.closures.length ? "deep dives" : "Deep dives"] : []);
+    html += finishOpen + checks + certHtml.replace("Your cloud cert, about", "Your cloud cert check, about") +
+      '<div class="nojs-only">' + goals + '</div><div class="deliv-now"' + delivId + ">" + deliverable + "</div>" + project +
+      (notes ? '<details class="finish-notes"><summary>' + names.join(", and ") + "</summary>" + notes + "</details>" : "") + sources + nextLink + "</section>";
+  } else {
+    html += finishOpen + checks + certHtml + '<div class="finish-grid nojs-only"><div>' + goals + "</div><div>" + deliverable + "</div></div>" + notes + sources + (R.last ? "" : nextLink) + "</section>" + project;
+    // Week 3 on: the learner's own project comes last, and the Next link moves into it
+    if (R.last) items.push({ href: "#project", t: lib.decode(tagFree(R.last.h)), m: "Your client", n: boardN + 2 });
   }
 
   const stepper = "<ol>" + items.map((it) =>
@@ -441,8 +477,8 @@ function build(id) {
   const LESSON = {
     id, week: D.week, day: D.day, dayOf: "Day " + dayN + " of 50", dayTitle: D.short, weekTitle: D.weekTitle,
     phase: D.phase, project: D.project, title: R.title, where: "Week " + D.week + ", Day " + D.day,
-    viz: "diagram", diagrams, links: {}, atlas: {}, fig: D.fig ? id : undefined,
-    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {}, b.save ? { save: b.save } : {})),
+    viz: "diagram", layout: D.layout, diagrams, links: {}, atlas: {}, fig: D.fig ? id : undefined,
+    boards: specs.map((b) => Object.assign({ spec: b.spec, name: b.name }, b.start ? { start: b.start } : {}, b.runs ? { runs: b.runs } : {}, b.save ? { save: b.save } : {})),
     text: { match: MATCH_TEXT },
     core: { words: meta.words, readMin: READ_MIN, text: meta.text },
     goals: R.goals, deliverable: R.deliverable, next: { label: D.next.label, href: D.next.href },
@@ -457,7 +493,7 @@ function build(id) {
       .replace("@VIDEO_TITLE@", () => lib.escText(D.video));
     video = transcript ? video.replace("@TRANSCRIPT@", () => transcript) : video.replace(/\s*<details class="dv-tr">[\s\S]*?<\/details>/, "");
   }
-  const page = read("next/tools/lesson.tpl.html")
+  let page = read("next/tools/lesson.tpl.html")
     .replace("@CONCEPTS@", () => conceptsOf(read(src)))
     .replace("@GEN_NOTE@", "Generated by next/tools/build-lessons.cjs from next/tools/lesson.tpl.html and " + src + ". Edit those, not this file.")
     .replace("@PAGE_TITLE@", "Week " + D.week + " Day " + D.day + " Lesson")
@@ -487,6 +523,9 @@ function build(id) {
     // Week 3 on: a note for one cohort sits under the lede, and cohort-note.js shows it to that cohort only
     .replace("    </header>\n\n    <nav class=\"stepper\"", () => "    </header>\n" + (R.cohortNote ? "    " + R.cohortNote + "\n" : "") + "\n    <nav class=\"stepper\"")
     .replace('<script src="open-weeks.js"></script>\n', () => '<script src="open-weeks.js"></script>\n' + (R.cohortNote ? '<script src="cohort-note.js"></script>\n' : ""));
+  if (BOARD) page = require("./board-layout.cjs").apply(page, {
+    hub: LINKS.hub, week: D.week, weekday: D.weekday, dayN, dayTime, facts, video: !!BASE, lanes: !!D.w3viz, quietPlay: !!D.quietPlay, where: "Week " + D.week + ", " + D.weekday + ". Day " + dayN + " of 50.",
+  });
   const data = "/* Generated by next/tools/build-lessons.cjs from " + src + ". Do not edit by hand. */\n" +
     "window.LESSON = " + JSON.stringify(LESSON).replace(/</g, "\\u003c") + ";\n" +
     "window.QUIZ = " + JSON.stringify(R.quiz).replace(/</g, "\\u003c") + ";\n";

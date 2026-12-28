@@ -6,9 +6,10 @@
   var VM = window.VizMotion;
   var ROW = 54, VIS = 6;                     // px per message row (as .ob-row in viz-opt-b.css), rows in view
 
-  function renderer() {
+  function renderer(o) {
+    var still = !!(o && o.still);
     var R = {}, V, D, plan, entries, lanes = [], laneX = {}, rows = [], acts = [], body, head, view, inner, detail, dot, dotl;
-    var lastKey = null, pkOpt = null, nRows = 0, scroller, stage, lastLane = null, holds = [];
+    var lastKey = null, pkOpt = null, nRows = 0, scroller, stage, lastLane = null, holds = [], headW = 0;
     function node(id) { for (var i = 0; i < V.nodes.length; i++) if (V.nodes[i].id === id) return V.nodes[i]; return { label: id }; }
 
     R.mount = function (b, ctx) {
@@ -20,12 +21,13 @@
     };
 
     R.load = function (p, es, ctx) {
-      plan = p; entries = es; lastKey = null; lastLane = null;
+      plan = p; entries = es; lastKey = null; lastLane = null; headW = 0;
       var esc = ctx.esc, P = VM.PACE;
       pkOpt = { lead: P.lead, tail: 0.3, fade: true, minTravel: P.minTravel, maxTravel: P.maxTravel };
       var order = (D && D.lanes) || V.nodes.map(function (n) { return n.id; });
-      lanes = order.filter(function (id) { return p.shown.indexOf(id) >= 0; });
-      p.shown.forEach(function (id) { if (lanes.indexOf(id) < 0) lanes.push(id); });
+      var show = still ? VM.usedBy(p) : p.shown;
+      lanes = order.filter(function (id) { return show.indexOf(id) >= 0; });
+      show.forEach(function (id) { if (lanes.indexOf(id) < 0) lanes.push(id); });
       laneX = {};
       lanes.forEach(function (id, i) { laneX[id] = (i + 0.5) / lanes.length * 100; });
       stage.style.setProperty("--n", String(Math.max(1, lanes.length)));
@@ -81,7 +83,16 @@
 
     R.draw = function (v, t, shown, ctx) {
       var rd = ctx.reduce(), tt = v.t, st = plan.stops;
-      var onLane = null;
+      var onLane = null, wide = still ? stage.clientWidth || 0 : 0;
+      if (wide !== headW) {      // names that don't fit side by side stand on end
+        headW = wide;
+        stage.removeAttribute("data-upright");
+        stage.toggleAttribute("data-upright", Array.prototype.some.call(head.children, function (el) {
+          var r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().width > el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2;
+        }));
+      }
       Array.prototype.forEach.call(head.children, function (el) {
         var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false };
         el.style.opacity = n.vis.toFixed(3);
@@ -154,6 +165,7 @@
       var dop = curE ? curE.op : foc.length ? foc[0].op : 0;
       detail.style.opacity = dop.toFixed(3);
     };
+    R.words = function () { return lastKey ? { key: lastKey, box: detail, last: detail } : null; };
     R.reset = function () { lastKey = null; lastLane = null; };
     return R;
   }

@@ -1,7 +1,7 @@
 "use strict";
 // next/brownfield-setup.js: the first time a learner opens the Juniper Vale starter repository from the site, a popup
-// shows Week 1 Day 1's fork setup steps (Charles, Dec 7). Checks the words match Day 1, the pages load it, and the
-// real script shows the popup once per learner and then lets the link through.
+// names the four setup steps (Charles, Dec 7). Checks the branch rules on the client page match Day 1's, the pages load
+// it, and the real script shows the popup once per learner and then lets the link through.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -45,22 +45,31 @@ function page({ identity = null, storage = new Map(), withDialog = true } = {}) 
     handler(ev);
     return ev.defaultPrevented;
   }
-  return { words: win.FDE_BF_SETUP, click, opened: () => opened, storage };
+  return { click, opened: () => opened, storage, made };
 }
 
-test("the popup's fork steps are Week 1 Day 1's launch-sequence words, unchanged", () => {
-  const { words } = page();
-  const day1 = read("next/w01d1.html");
-  const day1Source = read("weeks/w01/d1.html").replace(/\s+/g, " ");
-  assert.equal(words.steps.length, 4);
-  for (const s of [words.lead, ...words.steps]) {
-    const html = s.replace(/'/g, "&#x27;");
-    assert.ok(day1.includes(s) || day1.includes(html), "next/w01d1.html is missing: " + s.slice(0, 60));
-    assert.ok(day1Source.includes(s), "weeks/w01/d1.html is missing: " + s.slice(0, 60));
+test("the setup steps' branch rules are Week 1 Day 1's launch-sequence words, unchanged", () => {
+  const plain = (html) => html.replace(/<[^>]+>/g, "").replace(/&#x27;|’/g, "'").replace(/\s+/g, " ").trim();
+  const listed = /<strong>Set up your fork\.<\/strong> ([^<]+)<\/p>\s*<ol>([\s\S]*?)<\/ol>/;
+  const step = /<section class="cs-step" data-setup-step="rules"[\s\S]*?<\/section>/.exec(read("next/client-lead.html"))[0];
+  for (const f of ["next/w01d1.html", "weeks/w01/d1.html"]) {
+    const [, lead, list] = listed.exec(read(f).replace(/\s+/g, " "));
+    const rules = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]));
+    assert.equal(rules.length, 4, f);
+    for (const words of [plain(lead), ...rules]) assert.ok(plain(step).includes(words), f + ": the client page is missing " + words.slice(0, 60));
   }
-  // the fork line is the client delivery page's own starter wording
-  assert.ok(read("next/client-delivery-data.js").includes(words.intro.replace(/^Fork it/, "fork it")));
-  assert.equal(words.repo, REPO);
+});
+
+test("AC-BRIEF-FORK: the pop-up names four steps and offers the guided steps, the repository, Day 1's rules and Later", () => {
+  const p = page({ identity: { code: "ABC123" } });
+  p.click(REPO);
+  const by = (tag) => p.made.filter((n) => n.tagName === tag.toUpperCase());
+  assert.equal(by("li").length, 4);
+  assert.deepEqual(by("a").map((a) => [a.textContent, a.href]), [
+    ["Week 1 Day 1’s launch sequence", "w01d1.html#start"], ["Just open the repository", REPO], ["Set it up", "client-lead.html?w=1#requirements"]]);
+  assert.ok(read("next/w01d1.html").includes('id="start"'), "the link lands on the launch sequence");
+  assert.deepEqual(by("button").map((b) => b.textContent || b.attrs["aria-label"]), ["Close", "Later"]);
+  assert.doesNotMatch(src, /Rulesets|Enforcement/, "GitHub's own steps are not in the pop-up");
 });
 
 test("every lesson page loads the popup, and the repo link opens in a new tab", () => {

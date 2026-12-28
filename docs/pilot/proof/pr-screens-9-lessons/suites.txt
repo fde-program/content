@@ -1,0 +1,92 @@
+Clean copy of the tree committed as 34eae21f
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 64.289s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-LAYOUT-1: nothing stored gives the usual layout: 288px conversations, 300px notes, People folded, the rest open (2.430417ms)
+✔ AC-LAYOUT-2: a stored layout is checked before use: widths clamp, junk is dropped, bad JSON falls back (1.6925ms)
+✔ AC-LAYOUT-3: the learner's order comes first; cards it doesn't name keep their usual place after it; missing cards drop out (1.431708ms)
+✔ AC-LAYOUT-4: a fold the learner chose wins over the usual one (0.341959ms)
+✔ AC-LAYOUT-5: the layout stays in this browser: one localStorage key, no network, no learner data (0.178167ms)
+✔ AC-LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace (0.150875ms)
+✔ AC-LAYOUT-7: every notes card folds by its title and moves by a labelled grip; the column header hides notes (0.40525ms)
+✔ AC-LAYOUT-8: the widths come from the learner's layout at 1100px and wider; a hidden column keeps a strip to bring it back (0.174167ms)
+✔ AC-LESSON-TOP: the row says which chapter you are on, names the next one, and ticks what you reached (3910.947833ms)
+✔ AC-LESSON-TOP: title, week and reading time share a line, and the rest of today's top is under the more button (754.425458ms)
+✔ AC-LESSON-BOARD: one board with Diagram, Lanes and Full flow; the choice is the visualizer's own and is kept (511.102791ms)
+✔ AC-LESSON-BOARD: the way back from the full flow names the chapter you left, and only then (723.691541ms)
+✔ AC-LESSON-BOARD: the Lanes button and keys 1, 2 and 3 switch the board, and what's pressed is what's drawn (403.839292ms)
+✔ AC-LESSON-BOARD: Diagram and Lanes agree on what a step uses, in every step of all five days (2508.466375ms)
+✔ AC-LESSON-BOARD: an outlined block is readable, and every label is sized by its own longest word (389.573417ms)
+✔ AC-LESSON-BOARD: the key names the pause only in a step that shows one, and is read outside the picture (3318.003209ms)
+✔ AC-LESSON-BOARD: a phone reads the flow in order: heading, runs, board, the step's words, the player, the other steps (572.538625ms)
+✔ AC-LESSON-BOARD: on a phone a press on the player moves nothing, and a step picked from the list brings the board back (364.803458ms)
+✔ AC-LESSON-BOARD: the second run is named Advanced, and its line starts with Optional (932.2845ms)
+✔ AC-LESSON-BOARD: "Your turn" stands in the project on the last page, plays its own scene, and goes back to the board after (2698.002167ms)
+✔ AC-LESSON-TOP: the board and the phone bar name the chapter you are on, as the row does, in both reading modes (13783.572084ms)
+✔ AC-LESSON-TOP: the minutes are the source's own, and the builder stops when a day has none (114.755791ms)
+✔ AC-LESSON-TOP: the row, its chapters and the way to the next day show at every width; without scripts every chapter has its name (959.395333ms)
+✔ AC-LESSON-KEEP: paper has the day's facts, the client ask, how the flow works, the deliverable and the notes, once each (898.706833ms)
+✔ AC-LESSON-KEEP: the last page says only what is true, on every day, with and without scripts and in the trainer's file (2810.062667ms)
+✔ AC-LESSON-TOP: the menu closes on a press, and Escape closes it and keeps your place (118.917375ms)
+✔ AC-LESSON-BOARD: a block on the picture carries the number of its step (238.729958ms)
+✔ AC-LESSON-BOARD: code wraps under its own indent and the wrap is never in the text (156.988333ms)
+✔ AC-LESSON-KEEP: every question, source, step number and address of the day is on its page (54.692917ms)
+✔ AC-LESSON-KEEP: every address opens its page, the project's own opens the last one, and Next names what comes (4116.099417ms)
+✔ AC-LESSON-KEEP: the last page lists each check not done and today's deliverable; a finished check moves out (451.13675ms)
+✔ AC-LESSON-SAVED: a half-finished day saved before this layout opens where it was, and nothing in it is rewritten (266.385917ms)
+✔ AC-LESSON-SAVED: a day left at the project opens the last page, and reaching the project marks its own number (385.846833ms)
+✔ AC-LESSON-SAVED: a jump to the bottom marks the project too, and one page saves the last part you read to (3335.675417ms)
+✔ AC-LESSON-SAVED: using the layout stores nothing new and asks for nothing new; the day sends the same three counts (1010.764958ms)
+✔ AC-LESSON-OTHERS: only Week 4 is on this layout; every other day loads none of it and keeps its own parts (8.943375ms)
+✔ AC-LESSON-OTHERS: a Week 3 page runs the shared script on its own tabs, with today's names (256.426917ms)
+✔ AC-LESSON-OTHERS: Week 3 keeps every part in both views, its moving map, its names, and no key (2656.322542ms)
+✔ AC-LESSON-OTHERS: a matching question still takes a match and saves it (128.234084ms)
+✔ AC-LESSON-BOARD: on the 3D board a label gives way to one that matters more, and the block in focus always has its name (0.448583ms)
+✔ AC-LESSON-OTHERS: only this layout asks the 3D board for its label and camera options (324.964792ms)
+✔ AC-LAYOUT-1: from 1024px the reading column is at most 58rem and the side panel takes the rest (0.435125ms)
+✔ AC-LAYOUT-2: a Notes ring shows its count on one line and an empty ring shows no dot (0.086ms)
+✔ AC-LAYOUT-3: the Progress panel (draft 3, Dec 9) holds rings and checks, then how far into the day and the next lesson (0.371209ms)
+✔ AC-LAYOUT-4: every lesson's last chapter is checks (notes) and sources, with goals and deliverable for no-JS only (9.044458ms)
+✔ AC-LAYOUT-5: Mindset Atlas pointers in a chapter sit side by side (0.179667ms)
+ℹ tests 1400
+ℹ pass 1399
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+Lesson builders with --check
+build-lessons exit 0
+build-w01d1 exit 0
+
+Every Week 4 page state, 1920 to 320, light and dark
+failed 0 of 620 in 420s
+
+Every step of every board, Diagram and Lanes
+ok   w04d5 320 250 frames, 5 steps  
+frames 5400 failed runs 0 of 20
+
+Saved work, requests and addresses, today against new
+ok   w04d1 Back and Forward [["board","board"],["same-tech-different-client","same-tech-different-client"],["board","board"],["project","finish"]]
+failed 0 of 155
+
+Chapter names on the board and the phone bar
+states 504 failed 0 of 60
+
+Every question on all 25 days of Weeks 1 to 5, today against new
+failed 0 of 25 {"scq":122,"match":10,"mcq":9,"open":11,"tf":8}
+
+Weeks 1, 2, 3 and 5, today against new
+failed 2 of 260
+
+The 2 of 260 are Week 3 Day 1 pictures (1440 dark, 390 light), where one side had not scrolled to the chapter.
+Run again alone, today against new, 3 times: failed 0 of 13 each time
+Run again with 12 busy loops on the machine, 8 times: today against new failed 1 of 13 once, today against today failed 1 of 13 once (a different picture)
+In the 1440 dark pair the new page missed the scroll. In the 390 light pair from the busy run, today's page missed it.

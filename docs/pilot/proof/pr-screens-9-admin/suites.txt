@@ -1,0 +1,93 @@
+Clean copy of the tree committed as ea75b995
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 45.039s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-ADMIN-SEES: only an admin gets the tab, and it opens on four cards without sending anything (472.665625ms)
+✔ AC-ADMIN-SEES: one row a trainer and one column a cohort, and every tick has a name (179.507375ms)
+✔ AC-ADMIN-SEES: a tick saves at once with the whole row, and says so (190.496125ms)
+✔ AC-ADMIN-SEES: a refused tick goes back and says so (155.193084ms)
+✔ AC-ADMIN-SEES: with no answer the list is read again, and it is never called a failure (245.202583ms)
+✔ AC-ADMIN-SEES: a tick with no answer stays as they left it and goes with the next save, for ticking and for unticking (246.282083ms)
+✔ AC-ADMIN-SEES: a later read that agrees settles an unconfirmed tick, and one that doesn't leaves it (189.148708ms)
+✔ AC-ADMIN-SEES: a refused tick after an unconfirmed one takes back only itself (184.393042ms)
+✔ AC-ADMIN-SEES: a list read that began before a tick or its answer never draws over it, nor gets into the next save (464.4365ms)
+✔ AC-ADMIN-SEES: without the cohorts there is nothing to tick, since a save sends the whole row (72.669917ms)
+✔ AC-ADMIN-SEES: a row waiting for its answer takes no second tick, and a cohort the desk doesn't list isn't dropped (88.776958ms)
+✔ AC-ADMIN-SEES: what trainers did is newest first, dated, and an unknown kind shows its own words (91.825833ms)
+✔ AC-ADMIN-SEES: older entries open in place with no request, markup stays text, and a failed read keeps the list (90.736125ms)
+✔ AC-ADMIN-SEES: an entry with no usable date shows none and sorts last, odd fields get plain words, and the zone is named once (180.098ms)
+✔ AC-ADMIN-SEES: an older answer for the log doesn't replace a newer one (94.171542ms)
+✔ AC-ADMIN-SAFE: a finger that slides off the button sends nothing, though a touch is held to where it began (182.946459ms)
+✔ AC-ADMIN-SAFE: the roll back sends today's two requests, in order, after the phrase and ten full seconds (154.197917ms)
+✔ AC-ADMIN-SAFE: the delete sends today's two requests and the cohort leaves the desk (144.423ms)
+✔ AC-ADMIN-SAFE: nothing but the exact phrase arms the hold (157.812ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the finger lifts (121.834541ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the finger slides off (112.922458ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the system takes the touch (187.552042ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the button loses focus (165.897959ms)
+✔ AC-ADMIN-SAFE: nothing is sent when a second finger lands (181.080459ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the phrase isn't the one on screen any more (168.705833ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the pick isn't the one on screen any more (151.667ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the cohort leaves the list (258.761125ms)
+✔ AC-ADMIN-SAFE: nothing is sent when admin rights end (204.262667ms)
+✔ AC-ADMIN-SAFE: nothing is sent when any key is pressed (154.369458ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the tab is hidden (129.56425ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the window loses focus (180.308541ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the pop-up closes (194.629459ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the cohort changes (191.610875ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the date changes (123.182834ms)
+✔ AC-ADMIN-SAFE: nothing is sent when the phrase changes (129.743708ms)
+✔ AC-ADMIN-SAFE: letting go says nothing was sent, and the next hold starts from zero (200.701875ms)
+✔ AC-ADMIN-SAFE: a right button, a second finger or a hidden page can't start a hold (160.6175ms)
+✔ AC-ADMIN-SAFE: Space or Enter held works, a repeat never starts one, and letting the key go stops it (400.871791ms)
+✔ AC-ADMIN-SAFE: a finger or mouse pressed while a key is held stops the hold (143.145083ms)
+✔ AC-ADMIN-SAFE: while a change is out, X and Escape leave the pop-up up and it says it's waiting (201.275459ms)
+✔ AC-ADMIN-SAFE: a 200 that can't be read, or has no list in it, is never called done (724.556ms)
+✔ AC-ADMIN-SAFE: an error inside a 200 is a refusal (103.924625ms)
+✔ AC-ADMIN-SAFE: a cohort that leaves the list says so and clears the step, but a change already out keeps its answer (468.206042ms)
+✔ AC-ADMIN-SAFE: when admin rights end, the pop-up closes, or stays for the answer if a change is out (469.431125ms)
+✔ AC-ADMIN-SAFE: one hold sends once, and nothing can be sent or changed while it waits (148.328292ms)
+✔ AC-ADMIN-SAFE: nothing is picked for them, focus starts on the cohort, and Continue asks for what's missing (168.671417ms)
+✔ AC-ADMIN-SAFE: changing the cohort or the date clears the phrase and the hold (201.495292ms)
+✔ AC-ADMIN-SAFE: a phrase that comes back for an older pick is dropped (96.86425ms)
+✔ AC-ADMIN-SAFE: the pop-up names the change, the cohort, how many learners, and counts hidden ones (100.986959ms)
+✔ AC-ADMIN-SAFE: when the count isn't known the pop-up gives none (249.988084ms)
+✔ AC-ADMIN-SAFE: no answer is never called a failure; it says what may have happened and how to check (341.195875ms)
+✔ AC-ADMIN-SAFE: each refusal keeps today's words, and only a wrong phrase keeps the step (688.106958ms)
+✔ AC-ADMIN-SAFE: the hold button keeps its width while its words change (0.288333ms)
+✔ AC-ADMIN-KEEP: the test email sends once a press and says only what came back (66.939708ms)
+✔ AC-ANNOUNCE: the preview is the very piece learners get, and what's typed stays text (88.164208ms)
+✔ AC-ANNOUNCE: a page link opens the same real page from every page that shows announcements, in a subfolder too (66.709375ms)
+✔ AC-ANNOUNCE: the bell, the banner and the desk's preview use that one answer, and older pages keep the word Close (85.844833ms)
+✔ AC-ANNOUNCE: a link learners' pages would drop is refused with the reason (81.923458ms)
+✔ AC-ANNOUNCE: an answer that comes back with another cohort's pop-up up says nothing there, and a posted draft is gone (84.60975ms)
+✔ AC-ANNOUNCE: a double press posts once with today's fields, then the post is listed and can be ended (79.896625ms)
+✔ AC-ANNOUNCE: the pop-up itself holds back a second post, not only the desk's own guard on requests (64.342584ms)
+✔ AC-ANNOUNCE: a missing title or a bad link sends nothing (80.893625ms)
+✔ AC-ANNOUNCE: closing keeps what was typed for that cohort only, and saves nothing in the browser (76.873666ms)
+✔ AC-ANNOUNCE: with no answer it never says it failed, keeps the words, and posting again is a separate choice (179.860709ms)
+✔ AC-ANNOUNCE: the places it names really show announcements (64.487625ms)
+✔ AC-TEAM-LIST: every trainer gets one closed line at the foot of the Roster, dated, never called current (124.376333ms)
+✔ AC-TEAM-LIST: each line keeps its status and its own lessons, and each link names the lesson it opens (59.103042ms)
+✔ AC-TEAM-LIST: every lesson it links to is there, and no other page loads the file (71.089333ms)
+ℹ tests 1489
+ℹ pass 1488
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Every state at 1920, 1440, 1024, 768, 390 and 320 light, 1440 and 390 dark, in a real browser with every reply made up
+208 views, 0 with a problem
+exit 0
+
+Existing journeys on the desk, old page against new
+requests: no difference in 78 lines, every flow at 1440 and 390
+saved browser data: no difference in 78 lines, every flow at 1440 and 390

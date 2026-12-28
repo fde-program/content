@@ -69,12 +69,12 @@ export function mount(fig, opts = {}) {
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(4, 2, -3); scene.add(fill);
 
   const C = {};
-  const css = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
+  const css = (n, f) => getComputedStyle(fig).getPropertyValue(n).trim() || f;   // the figure's own ground: a lesson's board is dark in both themes
   function readColors() {
     C.text = css("--text", "#1c1e22"); C.muted = css("--text-muted", "#5b6170"); C.hair = css("--hairline", "#dadee4");
     C.accent = css("--accent", "#e8590c"); C.fault = css("--fault", "#c22a2a"); C.amber = css("--degraded", "#a35200");
     C.guard = css("--f3-k-guard", "#c2477a"); C.model = css("--f3-k-model", "#7a52d9"); C.data = css("--f3-k-data", "#1d8aa0"); C.flow = css("--f3-k-flow", "#8a7a60");
-    C.surface = css("--surface-1", "#ffffff"); C.dark = (document.documentElement.getAttribute("data-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+    C.surface = css("--surface-1", "#ffffff"); C.dark = !!opts.dark || (document.documentElement.getAttribute("data-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
   }
   readColors();
 
@@ -287,21 +287,31 @@ export function mount(fig, opts = {}) {
     if (state >= 1 && state <= 5) {
       for (let i = pieces.length - 1; i >= 0; i--) { const p = pieces[i]; if (p.it.at === state && p.to && !p.to.hide && !p.to.gone) { newest = p; break; } }
     }
-    const nt = tagEls.newest;
-    if (newest) {
-      const [x, y] = project(SW / 2 + 0.12, newest.cur.y, SD / 2);
-      nt.textContent = state === 4 ? "History, turn " + Math.min(6, phase) : newest.it.name;
-      at(nt, x, y, 1);
-    } else at(nt, 0, 0, 0);
-    { const [x, y] = project(-W / 2, H + 0.03, D / 2); at(tagEls.ceil, x, y, 1, "left"); }
-    { const [x, y] = project(W / 2 + 0.95, H * 0.62 + 0.36, 0.2); at(tagEls.fact, x, y, state >= 8 ? 1 : 0, "center"); }
-    { const p = pieces[0]; const [x, y] = project(0, p.cur.y, p.cur.z + SD / 2); at(tagEls.out, x, y, state >= 4 && phase >= 7 && p.cur.o < 0.5 ? 1 : 0, "center"); }
+    if (newest) tagEls.newest.textContent = state === 4 ? "History, turn " + Math.min(6, phase) : newest.it.name;
+    const front = pieces[0], cube = 0.42 * fact.scale.x;
+    at(tagEls.newest, newest, () => [[0, newest.cur.y, 0], [SW, newest.it.h, SD]], "right");
+    at(tagEls.ceil, true, () => [[0, H + 0.03, 0], [W + 0.12, 0.06, D + 0.12]], "left");
+    at(tagEls.fact, state >= 8, () => [fact.position.toArray(), [cube, cube, cube]], "top");
+    at(tagEls.out, state >= 4 && phase >= 7 && front.cur.o < 0.5, () => [[0, front.cur.y, front.cur.z], [SW, front.it.h, SD]], project(0, front.cur.y, front.cur.z)[0] < vw / 2 ? "left" : "right");
   }
-  function at(el, x, y, o, align) {
-    el.style.opacity = String(o);
-    if (!o) return;
-    const dx = align === "left" ? -el.offsetWidth - 8 : align === "center" ? -el.offsetWidth / 2 : 8;
-    el.style.transform = "translate(" + Math.round(x + dx) + "px," + Math.round(y - el.offsetHeight / 2) + "px)";
+  // A label stands beside its block, on the far side when the near one has no room, clear of the Straighten button and
+  // always whole inside the view.
+  function at(el, on, box, side) {
+    el.style.opacity = on ? "1" : "0";
+    if (!on) return;
+    const [mid, size] = box(), tw = el.offsetWidth, th = el.offsetHeight, xs = [], ys = [];
+    for (let k = 0; k < 8; k++) {
+      const [x, y] = project(...mid.map((c, i) => c + size[i] * (k >> i & 1 ? 0.5 : -0.5)));
+      xs.push(x); ys.push(y);
+    }
+    const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
+    const spot = { left: [l - tw - 8, (t + b - th) / 2], right: [r + 8, (t + b - th) / 2], top: [(l + r - tw) / 2, t - th - 4], bottom: [(l + r - tw) / 2, b + 4] };
+    const under = reset.offsetTop + reset.offsetHeight + 4, onReset = ([x, y]) => !reset.hidden && x + tw > reset.offsetLeft - 4 && y < under;
+    if (onReset(spot.right)) spot.right[1] = under;
+    const fits = p => p[0] >= 2 && p[1] >= 2 && p[0] + tw <= vw - 2 && p[1] + th <= vh - 2 && !onReset(p);
+    const [x, y] = [side, { left: "right", right: "left", top: "bottom" }[side]].map(s => spot[s]).find(fits) || spot[side];
+    const into = (v, max) => Math.round(Math.max(2, Math.min(v, max - 2)));
+    el.style.transform = "translate(" + into(x, vw - tw) + "px," + into(y, vh - th) + "px)";
   }
 
   const REST = { yaw: -0.52, pitch: 0.2 };

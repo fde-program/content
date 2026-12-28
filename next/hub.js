@@ -2,9 +2,9 @@
    Draws, from data.js (WEEKS, PHASES), hub-core.js (HUB_CORE):
      - the top bar (draft 3, Charles Dec 9): left half is the next open day with its percent and one Start or Resume
        button (#hub-continue); right half is this week's client lead with the ticket and pull request dates;
-     - a strip of ten week tabs grouped by phase, five progress ticks each (a real tablist: arrow keys, Home, End);
-     - one week at a time: its five days. (The "This week with the client" block went in draft 3; its dates are in the
-       top bar's right half and the full ask stays one click away on the client page.)
+     - a strip of ten week tabs grouped by phase (a real tablist: arrow keys, Home, End);
+     - one week at a time: its five days;
+     - "Weekly deadlines" (deadlines.js): always this calendar week's work, whichever week is on show.
    Open weeks (open-weeks.js) link their days; a locked week's tab says it opens soon and its days show unlinked.
    Day states come from the shell (and, when signed in, the server's progress via learner.js, which fires
    "fde-learner-progress"). Links: #week-3 or #w3 opens a week; #w03d2 opens its week and focuses the day. */
@@ -20,9 +20,13 @@
   var open = window.FDE_weekOpen || function (w) { return w === 1; };
   var have = {};
   (window.PAGES || []).forEach(function (p) { have[p.file] = true; });
-  var selected = 0;
+  var selected = 0, picked = false;
 
   function id(w, d) { return "w" + String(w).padStart(2, "0") + "d" + d; }
+  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
+  var MIC = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
+  var MERGE = svg('<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5v9M18 16.5V10a4 4 0 0 0-4-4h-3M13 3l-3 3 3 3"/>');
+  function shellIcon(name) { return (F.icons && F.icons[name]) || ""; }
   function esc(s) { return F.esc ? F.esc(s) : String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function state(dayId) { return F.dayState ? F.dayState(dayId) : "not-started"; }
   // How far into an unfinished day (shell dayPct, kept by the lesson page): 1 to 99, or 0 when not measured or done.
@@ -57,9 +61,10 @@
   /* ---------- the weekly cert review (certifications.html#review-wN) ----------
      Weeks whose review is written. A week's review ships with that week, so this grows as weeks open. */
   var CERT_REVIEW_WEEKS = [1];
-  function certReview(w) {
+  function note(w, isOpen) {
+    if (!isOpen) return '<p class="mat-note">This week opens soon. Its days are listed so you can see what is coming.</p>';
     if (CERT_REVIEW_WEEKS.indexOf(w) < 0) return "";
-    return ' <a class="mat-cert" href="certifications.html#review-w' + w + '">Cert review: about 20 minutes</a>';
+    return '<p class="mat-note"><a class="mat-cert" href="certifications.html#review-w' + w + '">Cert review: about 20 minutes</a></p>';
   }
 
   /* ---------- the five days ---------- */
@@ -72,6 +77,7 @@
       '<span class="sr-only">: </span></span>' +
       '<span class="day-main"><span class="day-t">' + esc(day.t) + "</span>" +
       (day.star ? '<span class="day-mile">' + FLAG + "Milestone</span>" : "") +
+      (d === wk.days.length ? '<span class="sr-only">. </span><span class="day-also"><span>' + MIC + 'Interview</span><span class="sr-only">, </span><span>' + shellIcon("system") + "System design</span></span>" : "") +
       '<span class="sr-only">. </span><span class="day-s">' + esc(topics(day.s)) + "</span>" +
       "</span>" +
       '<span class="sr-only">. </span><span class="day-side">' +
@@ -90,18 +96,21 @@
     var days = wk.days.map(function (_, i) { return dayRow(wk, i, nd, isOpen); }).join("");
     return '<section class="wk-sec" id="week-' + wk.w + '" role="tabpanel" aria-labelledby="tab-w' + wk.w + '" data-w="' + wk.w + '"' + pcStyle(wk) + ">" +
       // Dec 9 review of PR 202 (Charles): no "Week N of 10, phase, N of 5 done" line under the title (the tab strip
-      // already shows the week, phase and ticks); the class Zoom link sits beside Ask (class-link.js fills .wk-zoom).
-      '<div class="wk-head"><div class="wk-hgroup"><h2 class="wk-title" id="w' + wk.w + '-h">' + esc(wk.title) + "</h2></div>" +
-      '<div class="wk-acts"><span class="wk-zoom" hidden></span>' +
-      '<button type="button" class="btn btn-quiet wk-askbtn" data-ask-open data-ask-week="' + wk.w + '">Ask about this week</button></div></div>' +
+      // already shows the week, phase and ticks).
+      '<h2 class="wk-title" id="w' + wk.w + '-h">Week ' + wk.w + ": " + esc(wk.title) + "</h2>" +
       '<div class="wk-body">' +
-      '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="mat-h" id="w' + wk.w + '-mat">This week’s material</h3>' +
-      '<ol class="days">' + days + "</ol>" +
-      '<p class="mat-note">' + (isOpen ? (wk.w === 1 ? "AI interview every day from Tuesday." : "AI interview every day.") + certReview(wk.w)
-        : "This week opens soon. Its days are listed so you can see what is coming.") + "</p></section></div></section>";
+      '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="sr-only" id="w' + wk.w + '-mat">This week’s material</h3>' +
+      '<ol class="days">' + days + "</ol>" + note(wk.w, isOpen) + "</section></div></section>";
   }
 
   /* ---------- the week strip ---------- */
+  // Short enough for one line over a single tab.
+  var SHORT_PHASE = { obs: "Observe", sec: "Security", cap: "Delivery" };
+  function tabSize(w, nd) {
+    if (!open(w)) return "locked";
+    var at = nd ? nd.w : 1;
+    return w < at - 2 || w > at ? "small" : "wide";
+  }
   function strip(nd) {
     var groups = [];
     WEEKS.forEach(function (wk) {
@@ -114,16 +123,19 @@
       var tabs = g.weeks.map(function (wk) {
         var isOpen = open(wk.w);
         var now = !!(nd && !nd.all && nd.w === wk.w);
-        var done = 0;
+        var size = tabSize(wk.w, nd), done = 0;
         var ticks = wk.days.map(function (_, i) { var k = id(wk.w, i + 1), s = state(k), p = part(k); if (s === "done") done++; return '<i data-state="' + s + '"' + (p ? ' style="--p:' + p / 100 + '"' : "") + "></i>"; }).join("");
         return '<button type="button" role="tab" class="wk-tab" id="tab-w' + wk.w + '" data-w="' + wk.w + '" aria-controls="week-' + wk.w + '" aria-selected="false" tabindex="-1"' +
-          (now ? " data-now" : "") + (isOpen ? "" : " data-locked") + ">" +
-          '<span class="tab-n">Week ' + wk.w + "</span>" +
-          (isOpen ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>" : '<span class="tab-soon">Opens soon</span>') +
-          '<span class="sr-only">, ' + [ph.label || "", isOpen ? done + " of " + wk.days.length + " days done" : "opens soon", now ? "this week" : ""].filter(Boolean).map(esc).join(", ") + "</span></button>";
+          ' data-size="' + size + '"' + (now ? " data-now" : "") + (isOpen ? "" : ' data-locked title="Week ' + wk.w + ', opens soon"') + ">" +
+          '<span class="tab-n">' + (isOpen ? "Week " : '<span class="sr-only">Week </span>') + wk.w + "</span>" +
+          (size === "wide" ? '<span class="tab-ticks" aria-hidden="true">' + ticks + "</span>"
+            : size === "small" && done === wk.days.length ? '<span class="tab-ok" aria-hidden="true">' + shellIcon("progress") + "</span>" : "") +
+          '<span class="sr-only">, ' + (isOpen ? [ph.label || "", done + " of " + wk.days.length + " days done", now ? "this week" : ""] : ["opens soon", ph.label || ""]).filter(Boolean).map(esc).join(", ") + "</span></button>";
       }).join("");
-      return '<div class="ph-grp" role="presentation" data-phase="' + esc(g.phase) + '" style="--n:' + g.weeks.length + (ph.c ? ";--pc:" + esc(ph.c) : "") + '">' +
-        '<span class="ph-lbl" aria-hidden="true"><span class="pm"></span>' + esc(ph.label || "") + "</span>" +
+      var n = { wide: 0, small: 0, locked: 0 };
+      g.weeks.forEach(function (wk) { n[tabSize(wk.w, nd)]++; });
+      return '<div class="ph-grp" role="presentation" data-phase="' + esc(g.phase) + '" style="--grow:' + (n.wide * 3 + n.locked) + ";--small:" + n.small + (ph.c ? ";--pc:" + esc(ph.c) : "") + '">' +
+        '<span class="ph-lbl" aria-hidden="true">' + esc((g.weeks.length === 1 && SHORT_PHASE[g.phase]) || ph.label || "") + "</span>" +
         '<div class="ph-tabs" role="presentation">' + tabs + "</div></div>";
     }).join("");
   }
@@ -160,25 +172,18 @@
   // Signed in with the lead page on, it returns to the chat and names the lead once the top bar has fetched it
   // (topnav.js fires "fde-lead-info"); otherwise it opens the week's ask. Names are set as text, never as HTML.
   var LEAD = { name: "", chat: 0, email: 0 };
-  var COHORT = "";                                                  // the signed-in learner's cohort name, once known
-  // The usual days, for a browser that still holds a page from before cohort-days.js.
-  var USUAL = { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" };
+  var COHORT = (typeof window !== "undefined" && window.FDE_COHORT) || "";
+  // Null when the browser still caches a cohort-days.js without week().
   function weekDates(now) {
     var DAYS = (typeof window !== "undefined" ? window : globalThis).FDE_COHORT_DAYS;
-    var t = now || Date.now();
-    var d = new Date(t); d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - (d.getDay() + 6) % 7);                   // this week's Monday
-    var on = DAYS ? DAYS.days(COHORT, d) : USUAL;
-    var tix = new Date(d); tix.setDate(d.getDate() + on.tickets);
-    var pr = new Date(d); pr.setDate(d.getDate() + on.pr);
-    return { on: on, tix: tix, pr: pr, ticketsPast: t >= tix.getTime() + 864e5, prPast: t >= pr.getTime() + 12 * 36e5 };
+    return DAYS && DAYS.week ? DAYS.week(COHORT, now) : null;
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
   function leadHalf(now) {
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
+    if (w) sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
@@ -201,29 +206,43 @@
     leadHalf();
   });
 
-  // The learner's cohort, for its holiday weeks (cohort-days.js): the same guard and answer as class-link.js (GET /me/class-link,
-  // whose cohort the backend picks from the login). One fetch, no retry, nothing written. It reads the answer's top-level
-  // cohort first, so a cohort with no class link saved still gets its dates; this never draws a Zoom button (class-link.js
-  // does that, only for a checked link). Signed out, a trainer or an error: no name, so Tuesday and Friday stay.
-  function loadCohort() {
-    var root = typeof window !== "undefined" ? window : null;
-    if (!root || typeof root.fetch !== "function") return;
-    var run = String(root.FDE_RUN_URL || "").replace(/\/$/, "");
-    var signed = false;
-    try { signed = !!(root.localStorage.getItem("fde_identity") || root.localStorage.getItem("fde_session")); } catch (e) { signed = false; }
-    if (!run || !signed) return;
-    var tok = typeof root.FDE_ensureSession === "function" ? root.FDE_ensureSession(false) : Promise.resolve((function () { try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; } })());
-    Promise.resolve(tok).then(function (t) {
-      if (!t) return null;
-      return root.fetch(run + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" });
-    }).then(function (res) { return res && res.ok ? res.json() : null; }).then(function (body) {
-      // The top-level cohort (fde-backend, Dec 17) comes even when no Zoom link is saved; link.cohort is the older answer.
-      var c = body && body.ok && (body.cohort || (body.link && body.link.cohort));
-      if (!c) return;
-      COHORT = String(c).slice(0, 40);
-      leadHalf();
-    }).catch(function () {});
+  var STAFF = { qc: 1, trainer: 1, admin: 1, owner: 1 };
+  var DUE_ICON = { tickets: "task", design: "system" };
+  function dueRow(r, first) {
+    var icon = r.key === "pr" ? MERGE : r.key === "interview" ? MIC : shellIcon(DUE_ICON[r.key]);
+    return '<li class="due-row" data-due="' + r.key + '" data-state="' + r.state + '">' + icon +
+      '<div class="due-t"><b>' + r.title + (r.ai ? ' <span class="due-ai" title="Uses AI">' + shellIcon("ai") + '<span class="sr-only">, uses AI</span></span>' : "") + "</b>" +
+      '<span class="due-s"><span class="due-when">' + r.when + (r.status || r.state === "late" ? "." : "") + "</span>" + (r.status ? " <span>" + r.status + "</span>" : "") + "</span></div>" +
+      '<a class="btn ' + (first ? "due-next" : "btn-quiet") + '" href="' + r.href + '">' + r.action + '<span class="sr-only">: ' + r.title + "</span></a></li>";
   }
+  function drawDue() {
+    var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");
+    if (!box || !D) return;
+    var me = null;
+    try { me = JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) {  }
+    var w = weekDates(), show = !!w && !(me && STAFF[me.role]);
+    box.hidden = !show;
+    if (go) { go.classList.toggle("btn-primary", !show); go.classList.toggle("btn-quiet", show); }
+    if (!show) return;
+    var work = me && window.FDE_WORK || null, focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-due]");
+    var rows = D.rows(work, w.on, w), todo = rows.filter(function (r) { return r.state !== "done"; });
+    var key = focus && focus.getAttribute("data-due");
+    document.getElementById("due-week").textContent = work && work.week !== selected ? "Week " + work.week : "";
+    document.getElementById("due-list").innerHTML = todo.map(function (r, i) { return dueRow(r, i === 0); }).join("");
+    document.getElementById("due-done").innerHTML = rows.filter(function (r) { return r.state === "done"; }).map(function (r) {
+      return "<li>" + shellIcon("progress") + r.status + "</li>";
+    }).join("");
+    var back = key && document.querySelector('[data-due="' + key + '"] .btn');
+    if (back) back.focus({ preventScroll: true });
+  }
+  document.addEventListener("fde-work-known", drawDue);
+
+  // class-link.js asks for the cohort once for the whole page and sets FDE_COHORT.
+  document.addEventListener("fde-cohort", function () {
+    COHORT = window.FDE_COHORT || "";
+    leadHalf();
+    drawDue();
+  });
 
   /* ---------- render ---------- */
   function render() {
@@ -236,8 +255,8 @@
     var focused = document.activeElement && document.activeElement.id;
     tablist.innerHTML = strip(nd);
     panels.innerHTML = WEEKS.map(function (wk) { return weekSection(wk, nd); }).join("");
-    if (!selected) selected = nd ? nd.w : 1;
-    select(selected, { hash: false });
+    if (!picked) selected = nd ? nd.w : 1;
+    select(selected, { auto: true });
     if (focused && /^tab-w\d+$/.test(focused)) { var f = document.getElementById(focused); if (f) f.focus(); }
   }
 
@@ -259,6 +278,7 @@
     opts = opts || {};
     if (!WEEKS[w - 1]) return;
     var changed = w !== selected;
+    if (!opts.auto) picked = true;
     selected = w;
     tabs().forEach(function (t) {
       var on = +t.getAttribute("data-w") === w;
@@ -272,6 +292,8 @@
       p.classList.remove("is-entering");
       if (on) panel = p;
     });
+    document.body.setAttribute("data-ask-week", w);
+    drawDue();
     if (changed && opts.animate && panel) { void panel.offsetWidth; panel.classList.add("is-entering"); }
     var tab = document.getElementById("tab-w" + w);
     if (opts.focus && tab) tab.focus();
@@ -394,11 +416,10 @@
     var lead = document.getElementById("hub-lead");
     if (lead && leadOn()) lead.hidden = false;
     var h = parseHash(location.hash.slice(1));
-    if (h) selected = h.w;
+    if (h) { selected = h.w; picked = true; }
     wireTabs();
     wireAllResources();
     render();
-    loadCohort();
     if (location.hash === "#resources") { var r = document.getElementById("resources"); if (r) r.scrollIntoView(); }
     else fromHash(false);
     window.addEventListener("hashchange", function () { fromHash(true); });

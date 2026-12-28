@@ -1,0 +1,50 @@
+Clean copy of the tree committed as 3dbb2bab
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 46.696s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-ARCH-PANEL: before the first step the panel gives the walk-through's full name, what it follows and its steps (358.825ms)
+✔ AC-ARCH-PANEL: the two tabs carry short names that start their full ones, and picking one starts that walk-through (314.519916ms)
+✔ AC-ARCH-PANEL: each step says what the spec says, with the client's words, and the last one asks the closing questions (618.59475ms)
+✔ AC-ARCH-PANEL: a clicked block shows its kind, what its color means, what it does, where it runs and its walk-throughs (187.612542ms)
+✔ AC-ARCH-PANEL: Escape, a second press and the next step all leave the block, and focus goes back to it from the panel (177.139667ms)
+✔ AC-ARCH-PANEL: a block clicked while the walk-through plays pauses it, and its Play button plays from the start (182.603458ms)
+✔ AC-ARCH-PANEL: only the panel announces, and the board's cards, run log, block drawer and key are not shown (86.530958ms)
+✔ AC-ARCH-LIST: About this system opens the starter repository text, and the way back returns to the step (88.199083ms)
+✔ AC-ARCH-PANEL: a walk-through tab and the timeline both leave the block (97.707375ms)
+✔ AC-ARCH-PANEL: a block's Play button starts its walk-through again even when it is the one already open (104.862708ms)
+✔ AC-ARCH-PANEL: nothing plays on while the learner reads about the system or is on another tab (189.635917ms)
+✔ AC-ARCH-LIST: Read it as a list puts every block and step in place of the board, and a button brings the board back (140.455292ms)
+✔ AC-ARCH-LIST: the list written in the page is the one the spec makes, and it reads without the script (105.182459ms)
+✔ AC-ARCH-LOAD: the board's engine is asked for only when the tab opens, once, for every role (476.533875ms)
+✔ AC-ARCH-LOAD: the walk-through picked last time opens again, under the same key and in the same shape (204.749541ms)
+✔ AC-ARCH-LOAD: without WebGL the list shows and the steps still play (69.50075ms)
+✔ AC-ARCH-LOAD: a 3D view that arrives late leaves a reader's list open, and gives the board to someone stepping (134.01975ms)
+✔ AC-ARCH-LOAD: a 3D view that fails while the list is open keeps the list, and focus stays on something shown (64.7955ms)
+✔ AC-ARCH-LOAD: when the engine or the spec can't load, the whole list shows with the text about the system (132.456834ms)
+ℹ tests 820
+ℹ pass 819
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 52 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts, same copy (brief and work are the other two tabs; the rest are earlier pages)
+brief: failed 0 of 296 in 64s
+work: failed 0 of 462 in 104s
+news: failed 0 of 251 in 33s
+home: failed 0 of 160 in 15s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42

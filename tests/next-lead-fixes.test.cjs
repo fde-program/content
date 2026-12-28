@@ -26,7 +26,7 @@ test("AC-LEADFIX-2: no 'sent a message' pop-up for a message already on screen",
   assert.equal(t.looking(mail, "workspace"), false, "an email while on the chat still pops up");
   t.state.view = "email";
   assert.equal(t.looking(mail, "workspace"), true);
-  assert.match(read("client-lead.js"), /toast: !first && !looking\(m\)/);
+  assert.match(read("client-lead.js"), /if \(first \|\| looking\(m\)\) return;/);
 });
 
 test("AC-LEADFIX-3: the pop-up's close button draws its X", () => {
@@ -57,12 +57,14 @@ test("AC-LEADFIX-4: Requirements dates follow the week shown, and a Monday befor
 test("AC-LEADFIX-6: Requirements say delivery is Friday at noon, the PR to the fork's main, with Codex fixes by about 2 PM and a Monday 10:30 AM demo", () => {
   const html = read("client-lead.html");
   assert.doesNotMatch(html, /Next Monday|Deliver by Monday/);
-  assert.match(html, /data-date="due">Friday<\/span><b>Delivery: PR to your fork’s main<\/b>/);
+  const dates = html.match(/<ol class="cl-dates">.*?<\/ol>/g);
+  assert.equal(dates.length, 10, "every week lists its dates");
+  for (const list of dates) assert.match(list, /<li data-step="due"><span class="cl-dates-d num">Friday, noon<\/span><span><b>Open your pull request into <code>main<\/code><\/b>/);
+  assert.match(dates[0], /In your fork, with everything under Deliver\. Codex reviews it then\./);
   assert.match(html, /Deliver by Friday noon<\/h4>/);
   assert.doesNotMatch(html, /Friday night|11:59/);
-  assert.match(html, /<b>Friday by noon:<\/b>/);
-  assert.match(html, /<b>Friday by about 2 PM:<\/b> push your fixes for what Codex found\./);
-  assert.match(html, /<b>Monday at 10:30 AM:<\/b> demo that pull request to your client\./);
+  assert.match(dates[0], /Friday, about 2 PM<\/span><span><b>Push your fixes for what Codex found<\/b>/);
+  assert.match(dates[0], /Monday, 10:30 AM<\/span><span><b>Demo that pull request to your client<\/b>/);
 });
 
 test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {

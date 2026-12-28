@@ -59,7 +59,16 @@ export default {
     { from: "call", to: "owner", route: "vh", hidden: true },
   ],
   scenarios: [
-    { id: "transient", name: "The provider pushes back", blurb: "A 429 or a 503. Watch the same request wait, then try again with the same key.",
+    { id: "happy", name: "Simple: accepted on the first attempt", blurb: "One question, one key, one attempt, one answer. Nothing goes wrong.",
+      steps: [
+        ...send(),
+        attempt(1, 4, ["run", "idle", "idle", "idle"]),
+        { pass: "call", open: true, parts: ["ok", "idle", "idle", "idle"], attempt: "Attempt 1 of 4", note: "accepted", log: "Attempt 1 accepted" },
+        { pass: "call", open: false, dur: 200 },
+        ...finish,
+        { end: "ok", title: "Answered on the first attempt", text: "The user reads the answer as it streams in. No wait, no retry." },
+      ] },
+    { id: "transient", name: "Advanced, optional: the provider pushes back", blurb: "A 429 or a 503. Watch the same request wait, then try again with the same key.",
       variants: [
         { id: "throttled", name: "429, then it recovers", steps: [
           ...send(),

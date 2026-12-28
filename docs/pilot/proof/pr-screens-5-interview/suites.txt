@@ -1,0 +1,169 @@
+Clean copy of the tree committed as 52eee8b2
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 66.642s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-IV-QUIET: Submit opens the next question while the answer is still being graded (64.1045ms)
+✔ AC-IV-QUIET: a question looks the same whether the answers before it were graded, failed or are still waiting (112.074459ms)
+✔ AC-IV-QUIET: the strip says answered, here and to come (16.298459ms)
+✔ AC-IV-STAGES: each stage waits for its own call, however long that takes (130.852667ms)
+✔ AC-IV-STAGES: with several answers left, the count drops as each one lands (106.3545ms)
+✔ AC-IV-STAGES: an answer that couldn't be graded is never called graded (52.861542ms)
+✔ AC-IV-STAGES: the wait says only what is true when the last of 10 is being graded (166.780958ms)
+✔ AC-IV-STAGES: the wait says only what is true when three of 10 are left (135.892959ms)
+✔ AC-IV-STAGES: the wait says only what is true when one of three is graded (72.6755ms)
+✔ AC-IV-STAGES: the wait says only what is true when nothing is graded yet (37.231792ms)
+✔ AC-IV-STAGES: the wait says only what is true when the only answer is being graded (12.494583ms)
+✔ AC-IV-STAGES: the wait says only what is true when one failed and the last is being graded (53.3785ms)
+✔ AC-IV-STAGES: the wait says only what is true when all but the last failed (124.5585ms)
+✔ AC-IV-STAGES: the wait says only what is true when all graded (120.686541ms)
+✔ AC-IV-STAGES: the wait says only what is true when all but one graded (74.647458ms)
+✔ AC-IV-STAGES: the wait says only what is true when one of three graded (26.137542ms)
+✔ AC-IV-STAGES: the wait says only what is true when every grade failed (37.023875ms)
+✔ AC-IV-STAGES: the wait says only what is true when the only grade failed (42.904667ms)
+✔ AC-IV-STAGES: the wait says only what is true when no score, all graded (40.270542ms)
+✔ AC-IV-STAGES: the wait says only what is true when no score, one not graded (33.335167ms)
+✔ AC-IV-STAGES: the wait says only what is true when no score, nothing graded (19.379666ms)
+✔ AC-IV-STAGES: a screen reader hears each stage once, not a count for every grade (145.704875ms)
+✔ AC-IV-FAIL: a grade that fails once is asked for again with the same answer, and twice at most (63.084791ms)
+✔ AC-IV-FAIL: a missing overall score says so, and Try again asks for that score only (255.800375ms)
+✔ AC-IV-FAIL: while a second try runs, the button is gone and the stage is back to working it out (83.076125ms)
+✔ AC-IV-RESULTS: every score, note, answer and strong answer has a place (129.923208ms)
+✔ AC-IV-RESULTS: an answer that couldn't be scored opens first, says so and keeps its words (42.540292ms)
+✔ AC-IV-RESULTS: with no tries left, Run again is off and says why (132.021166ms)
+✔ AC-IV-RESULTS: text from the service and the learner is shown as text, never run as HTML (56.609834ms)
+✔ AC-IV-RESULTS: in one column a row takes the focus to its feedback; in columns it keeps it (88.188125ms)
+✔ AC-IV-RESULTS: one question is called one question, on the page and in the PDF (136.091417ms)
+✔ AC-IV-RESULTS: leaving gives the window back to the page (102.284333ms)
+✔ AC-IV-KEEP: a whole interview sends the same calls in the same order and saves nothing in the browser (109.120667ms)
+✔ AC-IV-KEEP: a spoken answer shows its words, stops at two minutes and sends its pace (214.508166ms)
+✔ AC-IV-KEEP: the bars move while words arrive and rest when they stop (19.897166ms)
+✔ AC-IV-KEEP: what the browser sends after Stop changes nothing (25.321708ms)
+✔ AC-IV-KEEP: speech that fails part-way keeps the words it heard and their pace (65.323791ms)
+✔ AC-IV-KEEP: when speech is refused there is a box to type in (21.111917ms)
+✔ AC-IV-KEEP: Record again that hears nothing, or fails first, brings the last answer back with its edits and pace (107.150458ms)
+✔ AC-IV-KEEP: a typed answer survives a silent recording and is still sent as typed (17.460791ms)
+✔ AC-IV-KEEP: the hint and the record button use the same words (12.274084ms)
+✔ AC-IV-KEEP: Record stops the question being read, and it can be read again after (10.234209ms)
+✔ AC-IV-KEEP: holding Enter presses a button once and types no blank lines (20.404541ms)
+✔ AC-IV-KEEP: pressing Submit twice sends an answer once, the last one too, and an empty one is never sent (191.805791ms)
+✔ AC-IV-KEEP: grading that lands while you write leaves your words alone (31.144292ms)
+✔ AC-IV-KEEP: a question is read when it opens, again on Read it aloud, and stops on Submit (76.071375ms)
+ℹ tests 1337
+ℹ pass 1336
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Old page against new. Each line that differs, old (-) and new (+)
+calls: 772 lines, 60 differ
+-  box 
+-  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
+-  POST /session {"passcode":"SYNTHETIC"}
+-  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
+-  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"typed again","delivery":{"durationMs":null,"words":2,"wpm":null,"fillerCount":0,"fillerRate":0,"mode":"typed"}}
++  box half of what I said
++  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
++  POST /session {"passcode":"SYNTHETIC"}
++  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
++  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"half of what I said","delivery":{"durationMs":N,"words":5,"wpm":N,"fillerCount":0,"fillerRate":0,"mode":"speech"}}
+-  box 
+-  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
+-  POST /session {"passcode":"SYNTHETIC"}
+-  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
+-  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"typed again","delivery":{"durationMs":null,"words":2,"wpm":null,"fillerCount":0,"fillerRate":0,"mode":"typed"}}
++  box the first answer edited
++  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
++  POST /session {"passcode":"SYNTHETIC"}
++  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
++  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"the first answer edited","delivery":{"durationMs":N,"words":4,"wpm":N,"fillerCount":0,"fillerRate":0,"mode":"speech"}}
+-  reading while it records true
++  reading while it records false
+-  box "\n\n\n\n" recording false
++  box undefined recording true
+-  box the adjuster approves / 4 words
++  box the adjuster approves / 3 words
+-  box 
++  box half a design
+-  box 
++  box my whole design
+-  box 
+-  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
+-  POST /session {"passcode":"SYNTHETIC"}
+-  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
+-  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"typed again","delivery":{"durationMs":null,"words":2,"wpm":null,"fillerCount":0,"fillerRate":0,"mode":"typed"}}
++  box half of what I said
++  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
++  POST /session {"passcode":"SYNTHETIC"}
++  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
++  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"half of what I said","delivery":{"durationMs":N,"words":5,"wpm":N,"fillerCount":0,"fillerRate":0,"mode":"speech"}}
+-  box 
+-  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
+-  POST /session {"passcode":"SYNTHETIC"}
+-  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
+-  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"typed again","delivery":{"durationMs":null,"words":2,"wpm":null,"fillerCount":0,"fillerRate":0,"mode":"typed"}}
++  box the first answer edited
++  page  GET /auth/privacy | GET /leads/unread | GET /me/class-link | GET /me/progress | GET /notifications/banners | GET /notifications?unread=1&limit=20
++  POST /session {"passcode":"SYNTHETIC"}
++  POST /interview/start {"passcode":"SYNTHETIC","days":["w03d1","w03d2","w03d3","w03d4","w03d5"],"cumulative":false,"count":10}
++  POST /judge {"interviewId":"iv-syn","questionId":"q1","transcript":"the first answer edited","delivery":{"durationMs":N,"words":4,"wpm":N,"fillerCount":0,"fillerRate":0,"mode":"speech"}}
+-  reading while it records true
++  reading while it records false
+-  box "\n\n\n\n" recording false
++  box undefined recording true
+-  box the adjuster approves / 4 words
++  box the adjuster approves / 3 words
+-  box 
++  box half a design
+-  box 
++  box my whole design
+store: 560 lines, 40 differ
+-  box 
++  box half of what I said
+-  box 
++  box the first answer edited
+-  box "\n\n\n\n" recording false
++  box undefined recording true
+-  box the adjuster approves / 4 words
++  box the adjuster approves / 3 words
+-  box 
+-  ERRORS console: Permissions policy violation: unload is not allowed in this document.
+-  local fde-d:pr-coding {"a":1}
+-  local fde-d:pr-iv-tts false
+-  local fde-d:pr-sd-open {"id":"sd-syn","savedAt":T}
++  box half a design
++  ERRORS console: Permissions policy violation: unload is not allowed in this document.
++  local fde-d:pr-coding {"a":1}
++  local fde-d:pr-iv-tts false
++  local fde-d:pr-sd-open {"id":"sd-syn","savedAt":T,"explainDraft":"half a design"}
+-  box 
++  box my whole design
+-  box 
++  box half of what I said
+-  box 
++  box the first answer edited
+-  box "\n\n\n\n" recording false
++  box undefined recording true
+-  box the adjuster approves / 4 words
++  box the adjuster approves / 3 words
+-  box 
+-  ERRORS console: Permissions policy violation: unload is not allowed in this document.
+-  local fde-d:pr-coding {"a":1}
+-  local fde-d:pr-iv-tts false
+-  local fde-d:pr-sd-open {"id":"sd-syn","savedAt":T}
++  box half a design
++  ERRORS console: Permissions policy violation: unload is not allowed in this document.
++  local fde-d:pr-coding {"a":1}
++  local fde-d:pr-iv-tts false
++  local fde-d:pr-sd-open {"id":"sd-syn","savedAt":T,"explainDraft":"half a design"}
+-  box 
++  box my whole design
+look: 5348 lines, 0 differ
+

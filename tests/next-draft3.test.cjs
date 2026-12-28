@@ -43,21 +43,23 @@ function page(extra) {
 }
 const rowNames = (menu) => menu.querySelectorAll(".nm-item").filter((n) => !n.hidden && !n.closest("[hidden]")).map((n) => n.querySelector("b") ? n.querySelector("b").textContent : n.textContent);
 
-test("AC-D3-1: Join class on Zoom sits beside Ask about this week, not in the bar or the avatar menu", () => {
+// Charles, Dec 25: Join class sits beside the logo on every learner page. This replaces the Dec 9 spot beside Ask about this week.
+test("AC-D3-1: Join class sits right after the logo, once, and nowhere else", () => {
   const p = page({ FDE_CLASS_LINK_NO_AUTO: true });
-  const slots = [1, 2].map(() => { const n = p.doc.createElement("span"); n.className = "wk-zoom"; n.hidden = true; p.doc.body.appendChild(n); return n; });
   vm.runInNewContext(read("next/class-link.js"), p.win);
-  const a = p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0", cohort: "ALPHA" });
-  assert.equal(a.className, "btn btn-quiet wk-zoombtn");
+  const draw = p.win.FDE_CLASS_LINK._test.draw;
+  assert.equal(draw(null), null, "no class link, no button");
+  assert.equal(p.doc.querySelector(".class-link"), null);
+  const a = draw({ url: "https://example.zoom.us/j/0", cohort: "ALPHA" });
   assert.equal(a.target, "_blank"); assert.equal(a.rel, "noopener noreferrer");
   assert.equal(a.getAttribute("aria-label"), "Join class on Zoom, ALPHA (opens a new tab)");
-  assert.equal(a.querySelector(".lbl").textContent, "Join class on Zoom");
-  slots.forEach((n) => { assert.equal(n.hidden, false); assert.equal(n.querySelectorAll(".wk-zoombtn").length, 1, "one link in each week's header"); });
-  assert.equal(p.doc.querySelector(".topbar-in .class-link"), null, "nothing in the bar");
+  assert.equal(a.querySelector(".lbl").textContent, "Join class");
+  const bar = p.doc.querySelector(".topbar-in");
+  assert.equal(bar.children.indexOf(a), bar.children.indexOf(p.doc.querySelector(".brand")) + 1, "right after the logo");
   assert.equal(p.doc.querySelector("#av-menu .av-zoom"), null, "no Zoom row in the menu");
-  assert.equal(p.win.FDE_CLASS_LINK._test.draw({ url: "https://example.zoom.us/j/0" }), null, "drawn once");
+  assert.equal(draw({ url: "https://example.zoom.us/j/0" }), null, "drawn once");
   const hub = read("next/hub.js");
-  assert.match(hub, /<div class="wk-acts"><span class="wk-zoom" hidden><\/span>' \+\s*'<button type="button" class="btn btn-quiet wk-askbtn"/, "the slot sits just before Ask about this week");
+  assert.doesNotMatch(hub + read("next/hub.css"), /wk-zoom/, "no second Zoom button in the week's header");
   assert.doesNotMatch(hub, /wk-meta|" done" : "Opens soon"/, "no Week N of 10 / N of 5 done line under the title");
   assert.doesNotMatch(read("next/hub.css"), /\.wk-meta|\.wk-count/);
 });

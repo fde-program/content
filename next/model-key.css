@@ -1,73 +1,78 @@
-/* model-key.css: the Model key page (next/model-key.html), built from the approved design draft
-   (fde-program/week2-gateway/design/key-page-draft.html, element map in the same folder). Every colour, radius and
-   shadow is a shell.css token; the rules are the draft's own <style> rules, with its draft-only state buttons dropped. */
+/* model-key.css: the model key cards (model-key.js) on their page, in the avatar menu's window and on the trainer desk.
+   Each .kp is a size container, so the cards sit side by side wherever there is room and stack where there isn't. */
+body.mk { --maxw: 120rem; }
 .mk main { padding-block: 0 48px; }
 .mk-wrap { width: 100%; max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r)); margin-inline: auto; padding-inline: var(--gutter-l) var(--gutter-r); }
-.mk .muted { color: var(--text-muted); }
-.kp { max-width: 40rem; margin: 24px 0 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.kp-card { background: var(--surface-1); border-radius: var(--r-panel); padding: 20px; box-shadow: var(--shadow-thumb); }
-.kp-card h2 { font-size: var(--t-title); line-height: 1.2; margin: 0 0 6px; }
-.kp-card p { margin: 0 0 12px; overflow-wrap: break-word; }
-.kp-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
-.kp-key { display: flex; gap: 8px; align-items: center; margin: 4px 0 10px; }
-.kp-key code { flex: 1; min-width: 0; overflow-wrap: anywhere; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 15px; }
-.kp-meter { display: grid; gap: 6px; margin: 8px 0 14px; }
-.kp-meter b { font-size: 22px; }
-.kp-bar { height: 6px; border-radius: var(--r-ctl); background: var(--surface-2); overflow: hidden; }
-.kp-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
-.kp-env { margin: 0; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-.kp-env code { padding: 0; background: none; font-size: inherit; white-space: inherit; }
-.kp-fine { font-size: var(--t-small); color: var(--text-muted); }
-.kp-err { color: var(--danger, var(--text)); font-size: var(--t-small); min-height: 1em; margin: 8px 0 0; }
-.kp [hidden], .kp-card[hidden] { display: none; }
-/* Dec 14: the same cards in a dialog (avatar menu "Model key"), plus Rotate with a reason and the weekly-limit card. */
-.kp-dlg .kp { margin: 0; max-width: none; }
-.kp-dlg .kp-card { box-shadow: none; padding: 16px 0; border-radius: 0; background: transparent; }
-.kp-dlg .kp-card + .kp-card { border-top: 1px solid var(--hairline); }
-.kp-form { display: grid; gap: 8px; margin-top: 4px; }
+.mk .page-head.is-work { align-items: center; min-height: 84px; padding-top: 40px; margin-bottom: 16px; }
+.mk .page-head.is-work > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; max-width: none; }
+.mk .page-head.is-work .page-sub { margin: 0; font-size: var(--t-small); }
+/* What the key is for stands beside a key that works; the other states are one card with one thing to do. */
+.mk:has(.kp-card:is([data-state="none"], [data-state="made"], [data-state="rotate"], [data-state="habit"])) #kp-sub { display: none; }
+
+.kp { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+.kp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.kp-main, .kp-side { display: grid; grid-template-columns: minmax(0, 1fr); }
+.kp-main, .kp-list, .kp-envcard { min-width: 0; padding: 20px 24px; border-radius: var(--r-panel); background: var(--surface-1); }
+@container (min-width: 800px) {
+  .kp-grid:not([data-full]) .kp-main { max-width: 47.5rem; }
+  .kp-grid[data-full] { grid-template-columns: minmax(0, 1.676fr) minmax(0, 1fr); }
+  .kp-envcard { grid-column: 1 / -1; }
+}
+.kp .kp-card h2 { margin: 0 0 14px; font-size: var(--t-prose); font-weight: 650; line-height: 1.35; }
+.kp .kp-card p { max-width: none; margin: 0 0 14px; overflow-wrap: break-word; }
+.kp .kp-card .kp-fine { font-size: var(--t-small); color: var(--text-muted); }
+.kp .kp-card > :last-child { margin-bottom: 0; }
+.kp .kp-err { max-width: none; margin: 0; color: var(--fault); }
+.kp .kp-err:not(:empty) { margin-top: 14px; }
+
+.kp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.kp .kp-acts > p { flex: 1 1 10rem; margin: 0; }
+.kp-go { background: var(--text); color: var(--bg); }
+.kp-go:disabled { opacity: 0.6; background: var(--text); color: var(--bg); cursor: progress; }
+@media (hover: hover) and (pointer: fine) { .kp-go:not(:disabled):hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
+
+.kp-meter { display: grid; gap: 6px; margin: 0 0 14px; }
+.kp-meter b { font-weight: inherit; }
+.kp-bar { height: 8px; border-radius: var(--r-ctl); background: var(--surface-3); overflow: hidden; }
+.kp-bar i { display: block; height: 100%; width: 0; background: var(--healthy); }
+
+.kp-key, .kp-env { margin: 0 0 14px; padding: 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.kp-key code, .kp-env code { display: block; padding: 0; background: none; font-size: var(--t-small); line-height: 1.7; overflow-wrap: anywhere; }
+.kp-key code { user-select: all; -webkit-user-select: all; }
+.kp-env { white-space: pre-wrap; overflow-wrap: anywhere; }
+.kp-env code { white-space: inherit; }
+.kp-envhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+.kp .kp-envhead h2 { margin: 0; }
+
+.kp-keys { display: grid; gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; }
+.kp-krow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; }
+.kp-krow b { font-weight: 600; overflow-wrap: anywhere; }
+.kp-krow .kp-fine { grid-column: 1; }
+.kp .wst { padding: 0; background: none; font-weight: inherit; font-size: var(--t-small); color: var(--text-muted); }
+.kp .wst[data-on="on"] { font-size: inherit; color: var(--healthy); }
+
+.kp-form { display: grid; gap: 14px; }
+.kp .kp-form p { margin: 0; }
 .kp-label { font-weight: 600; }
-.kp-input { width: 100%; font: inherit; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-2); color: inherit; resize: vertical; }
-.kp-tips { margin: 0 0 12px; padding-left: 1.2em; display: grid; gap: 4px; }
-/* Dec 15: keys show once, then "Your keys" lists each by its last 4 characters and dates (Charles: "have a list of keys
-   where the key itself is going to be hidden after the first generate"). Pill from the D mockup's trainer.css .wst. */
-.kp-key-gone { display: block; }
-.kp-key-gone p { margin: 0; }
-.kp-keys { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 0; }
-.kp-krow { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--hairline); }
-.kp-krow:first-child { border-top: 0; }
-.kp-kname { display: grid; gap: 2px; }
-.kp-kname code { font-size: var(--t-small); }
-.kp-kname .kp-fine { margin: 0; }
-.kp .wst { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-label); font-weight: 600; white-space: nowrap; color: var(--text-muted); }
-.kp .wst[data-on="on"] { color: var(--healthy); }
-/* Dec 15: the roomier window and its example view, from the approved draft (fde-program/week2-gateway/design/dec15/
-   key-dialog-draft.html; his words: "more responsive and fill up more of the page with the modal", "example page should use
-   the same modal and use the colorized text like we did for week 3 code", "modal still requires too much side scrolling").
-   On the page and the trainer desk the same cards stay in one column: only the dialog body is a size container. */
-.kp-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.kp-main, .kp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
-.kp-envhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.kp-envhead h2 { margin: 0; }
-.kp-more { margin: 12px 0 0; }
+.kp-input { width: 100%; font: inherit; padding: 10px 12px; border-radius: var(--r-ctl); border: 1px solid var(--control-line); background: var(--surface-1); color: inherit; resize: vertical; }
+.kp-tips { display: grid; gap: 12px; margin: 0 0 18px; padding: 0; list-style: none; }
+.kp-tips li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
+.kp-tips svg { width: 20px; height: 20px; margin-top: 2px; color: var(--healthy); }
+
+/* The window from the avatar menu, and the desk's own card: no card inside a card. */
+:is(.kp-wide, .kp-desk) :is(.kp-main, .kp-list, .kp-envcard) { padding: 0; background: none; }
+.kp.kp-desk .kp-grid > .kp-envcard { border: 0; }
+:is(.kp-wide, .kp-desk) .kp-grid { gap: 28px 40px; }
 .kp-dlg.kp-wide { width: min(1440px, 100vw - 48px); max-width: none; max-height: calc(100dvh - 48px); }
 .kp-wide .bf-head { padding: 24px 16px 0 28px; }
+.kp-wide .bf-x { flex: none; }
 .kp-wide .bf-head p { margin: 6px 0 0; color: var(--text-muted); font-size: var(--t-small); max-width: var(--measure); }
-.kp-wide .bf-body { padding: 4px 28px 24px; font-size: var(--t-body); container-type: inline-size; }
-.kp-wide .kp-grid { gap: 24px; margin-top: 16px; }
-.kp-wide .kp-main, .kp-wide .kp-side { gap: 24px; }
-@container (min-width: 720px) {
-  .kp-wide .kp-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
-}
-.kp-wide .kp-card { padding: 0; }
-.kp-wide .kp-card + .kp-card { border-top: 0; }
-.kp-wide .kp-key code { font-size: 16px; padding: 12px 14px; }
-.kp-wide .kp-meter b { font-size: 28px; }
-.kp-wide .kp-bar { height: 8px; }
-.kp-wide .kp-env { font-size: 15px; padding: 14px 16px; }
-.kp [data-view][hidden] { display: none; }
+.kp-wide .bf-body { padding: 4px 28px 24px; font-size: var(--t-body); }
+.kp-wide [data-view="key"] { margin-top: 16px; }
 .kp-back { margin: 0; }
 .kp-code { display: grid; gap: 24px; margin-top: 16px; }
 @container (min-width: 960px) { .kp-code { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.kp-code > * { min-width: 0; }
 .kp-code .kp-side { gap: 24px; }
 .kp-code h2 { font-size: var(--t-title); line-height: 1.2; margin: 0 0 4px; }
 .kp-code p { margin: 0 0 12px; color: var(--text-muted); font-size: var(--t-small); }
@@ -87,9 +92,6 @@
   :root:not([data-theme="light"]) .kp .w3-code { --ed-bg: #1e1e1e; --ed-gutter: #858585; color: #d4d4d4; }
   :root:not([data-theme="light"]) .kp .w3-code span[style] { color: var(--shiki-dark) !important; }
 }
-/* No sideways scrolling in the window: a long key drops its button below; grid children may shrink. */
-.kp-wide .kp-key { flex-wrap: wrap; }
-.kp-wide .kp-grid > *, .kp-wide .kp-code > * { min-width: 0; }
 @media (max-width: 599px) {
   .kp-dlg.kp-wide { width: 100%; max-height: 100dvh; }
   .kp-wide .bf-head { padding: 18px 12px 0 20px; }

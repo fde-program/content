@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:62561/next/delivery.html",
+  "rev": "2a722944",
+  "path": "delivery-track.html",
+  "steps": [
+    {
+      "step": "goto path=\"delivery-track.html\"",
+      "url": "http://127.0.0.1:62561/next/delivery.html",
+      "ok": true
+    },
+    {
+      "step": "expect css=.dv-steps",
+      "seen": "Meet the client\n\nLeave the first meeting with their goal in their words, who decides, what you need access to, and what's off limits.\n\nHow to say a number to a client\n\nGet the groundwork in\n\nThe proje",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-page-from-old-address",
+      "file": "docs/pilot/proof/pr-screens-8-delivery/01-page-from-old-address.png",
+      "ok": true
+    },
+    {
+      "step": "click css=[href=\"#rubric\"]",
+      "ok": true
+    },
+    {
+      "step": "expect css=#rubric",
+      "seen": "How Monday is scored\n\nThe 12-minute steering meeting\nThe weekly timetable\n\nEvery Monday you demo to the client and get scored on five dimensions. You have the whole score sheet before you start. The t",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-how-monday-is-scored",
+      "file": "docs/pilot/proof/pr-screens-8-delivery/02-how-monday-is-scored.png",
+      "ok": true
+    },
+    {
+      "step": "press key=Escape",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-8-delivery"
+}

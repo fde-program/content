@@ -3,9 +3,9 @@ window.FDEViz.figs.w01d2 = { parts: [
   { template: "scorecard", tab: "Pick the model", alt: "Scorecard for one task",
     task: { t: "Summarize a 40-page RFP into JSON", m: "About 50k calls a day, US-only data residency" },
     cands: [
-      { id: "flag", name: "Flagship API", sub: "Opus class, US" },
-      { id: "self", name: "Open-weight, self-hosted", sub: "Llama" },
-      { id: "mid", name: "Mid-tier API", sub: "Sonnet or Flash class, US" }],
+      { id: "flag", name: "Flagship API", short: "Flagship", sub: "Opus class, US" },
+      { id: "self", name: "Open-weight, self-hosted", short: "Self-hosted", sub: "Llama" },
+      { id: "mid", name: "Mid-tier API", short: "Mid-tier", sub: "Sonnet or Flash class, US" }],
     axes: [
       { at: 1, label: "Capability", m: [["y", "Overkill"], ["m", "Good enough"], ["y", "Enough"]] },
       { at: 2, label: "Cost at volume", m: [["n", "Premium at volume"], ["y", "Infra only"], ["y", "Cheapest"]] },

@@ -94,7 +94,19 @@ export default {
     { from: "app", to: "stream", id: "cancel", arc: true, hidden: true },
   ],
   scenarios: [
-    { id: "layers", name: "Two retry layers stack", blurb: "The SDK under the transport retries too. Watch hidden attempts multiply, then one layer take ownership.",
+    { id: "happy", name: "Simple: one call, one checked answer", blurb: "Your app calls the client once, and each layer does its own job. Nothing goes wrong.",
+      steps: [
+        ...front("complete"), ...send(1),
+        { go: "transport>bedrock" },
+        { pass: "bedrock", note: "answered", ms: 1900, log: "Converse returns a complete answer" },
+        { pass: "transport", open: false, dur: 200 },
+        { skip: ["stream"], log: "Not streamed: a classification headed for code gains nothing from streaming" },
+        { go: "bedrock>valid", log: "The complete response returns in one piece" },
+        ...checked(),
+        deliver("logged", "Log: request id, model, tokens in and out, latency, outcome ok. No key, no prompt text"),
+        { end: "ok", title: "Answered on the first attempt", text: "The app gets a checked answer without ever naming a provider, and the log line has no secrets in it." },
+      ] },
+    { id: "layers", name: "Advanced, optional: two retry layers stack", blurb: "The SDK under the transport retries too. Watch hidden attempts multiply, then one layer take ownership.",
       variants: [
         { id: "stacked", name: "As shipped: both layers retry", steps: [
           ...front("complete"), ...send(1),

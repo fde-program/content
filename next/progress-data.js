@@ -1,17 +1,23 @@
 /* FDE_PROGRESS_DATA.load() -> Promise of
-     { signedIn, live, week, position, sections: { days, pr, codex, tickets, ai }, aiToday, cloud, report }
-   Each section is { source: "real" | "example", weeks: [ten entries, Week 1 first] }:
-     days     days finished, 0 to 5
-     pr       "merged" | "open" | "closed" | "missing" | "upcoming"
+     { signedIn, live, week, over, position, sections: { days, pr, codex, tickets, ai }, aiToday, aiRead, cloud, report,
+       reportRead, client, forkPull, forkFailed, pull }
+   Each section is { source: "real" | "example" | "missing", weeks: [ten entries, Week 1 first] }:
+     days     days finished, 0 to 5; on a failed load, only what this browser has
+     pr       "merged" | "open" | "closed" | "missing" | "upcoming" | "unknown"; unknown when that client's fork wasn't read
      codex    { runs, passed }
-     tickets  { sent, signed }; signed is the learner's own tick
-     ai       number of AI requests
+     tickets  { sent, signed }, or null when the counts didn't come; signed is the learner's own tick
+     ai       number of AI requests, or null when it didn't come
    position  { source, week, day }, the day after the last one finished
-   aiToday   { source, usd, limit, n, paused }, or null when AI isn't metered
+   live      false when the record never came, or came without its weeks
+   over      true once the service is past Week 10
+   aiToday   { source, usd, limit, n, paused }, or null when AI isn't metered or couldn't be read; aiRead tells which
    cloud     { source, value: "aws" | "gcp" | "" }
-   report    { source, generatedAt, focus, actionItems }, or null when there is none
-   A section is "example" until there is a record of the learner's own work in it. Signed out, no request is made
-   and everything is example work. */
+   report    { source, generatedAt, focus, actionItems }, or null when there is none; reportRead is false when the
+             answer never came
+   client    this week's client name; forkPull the address of any pull request in its fork; forkFailed is true when
+             that fork is linked and couldn't be read; pull this week's { number }, or null
+   Example work is only for a signed-out visitor, who makes no request. Signed in, a section is "real" (zeros
+   included) once the service answers and "missing", with weeks null, when it doesn't. */
 (function (root) {
   "use strict";
   var WEEKS = 10;
@@ -41,14 +47,13 @@
   function realDays() {
     var P = root.FDE_PROGRESS;
     if (!P || typeof P.status !== "function") return null;
-    var out = [], any = false;
+    var out = [];
     for (var w = 1; w <= WEEKS; w++) {
       var n = 0;
       for (var d = 1; d <= 5; d++) if (P.status("w" + pad(w) + "d" + d) === "completed") n++;
-      if (n) any = true;
       out.push(n);
     }
-    return any ? out : null;
+    return out;
   }
   // The larger of this browser's measure and the service's dayPct, so a day read on another device still counts.
   function realParts(server) {
@@ -103,7 +108,10 @@
     if (!focus.length && !items.length) return null;
     return { source: "real", generatedAt: typeof rep.generatedAt === "string" ? rep.generatedAt : null, focus: focus, actionItems: items };
   }
-  async function report() { return fromReport(await get("/me/report", false, true)); }
+  async function report() {
+    var r = await get("/me/report", false, true);
+    return { read: !!r && (r.ok || r.status === 404), report: fromReport(r) };
+  }
 
   // null when AI isn't metered for this login
   function fromAi(ai) {
@@ -114,37 +122,44 @@
     return { source: "real", usd: Math.max(0, usd), limit: limit, n: Math.max(0, Math.round(n)), paused: paused };
   }
 
-  // null for a section with nothing of the learner's in it
   var PR_STATE = { merged: "merged", open: "open", closed: "closed" };
+  function count(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; }
+  // Can't tell is not zero, the rule work() in ai-ring.js has: no pull request only when that client's fork was read.
   function fromRoute(r) {
     if (!r || !Array.isArray(r.weeks)) return {};
-    var cur = Math.min(WEEKS, Math.max(1, Number(r.week) || 1));
+    var real = Math.max(1, Number(r.week) || 1), cur = Math.min(WEEKS, real);
+    var fork = function (x) { return (x && x.client && x.client.key && (Array.isArray(r.forks) ? r.forks : []).filter(function (f) { return f && f.client === x.client.key; })[0]) || null; };
     var at = function (w) { return r.weeks.filter(function (x) { return x && Number(x.week) === w; })[0] || null; };
-    var pr = [], tickets = [], ai = [], anyPr = false, anyTickets = false, anyAi = false;
+    var pr = [], tickets = [], ai = [];
     for (var w = 1; w <= WEEKS; w++) {
-      var x = at(w), p = x && x.pr, tk = (x && x.tickets) || {}, n = Number(x && x.ai && x.ai.n) || 0;
-      if (p) anyPr = true;
+      var x = at(w), p = x && x.pr, tk = (x && x.tickets) || {}, f = fork(x), later = w > real;
       // due Friday at noon, so this week is never missing
-      pr.push(p ? (PR_STATE[p.state] || "open") : (w < cur ? "missing" : "upcoming"));
-      var total = Number(tk.total) || 0, done = Number(tk.done) || 0;
-      if (total) anyTickets = true;
-      tickets.push({ sent: total, signed: done });
-      if (n) anyAi = true;
-      ai.push(n);
+      pr.push(p ? (PR_STATE[p.state] || "open") : later ? "upcoming" : !f || f.read !== true ? "unknown" : w < real ? "missing" : "upcoming");
+      var total = count(tk.total), done = count(tk.done);
+      tickets.push(later && !x ? { sent: 0, signed: 0 } : total === null || done === null ? null : { sent: total, signed: done });
+      ai.push(later && !x ? 0 : count(x && x.ai && x.ai.n));
     }
     var codexOn = !!(r.codex && r.codex.available && Array.isArray(r.codex.weeks));
+    var now = at(cur) || {}, client = now.client || {};
+    var inFork = r.weeks.filter(function (x) { return x && x.pr && x.pr.url && x.client && client.key && x.client.key === client.key; })[0];
     return {
       week: cur,
-      pr: anyPr ? pr : null,
-      tickets: anyTickets ? tickets : null,
-      ai: anyAi ? ai : null,
+      over: real > WEEKS,
+      client: String(client.name || "").slice(0, 80),
+      forkPull: inFork ? String(inFork.pr.url) : "",
+      forkFailed: !!(fork(now) && fork(now).read !== true),
+      pull: now.pr ? { number: Number(now.pr.number) || 0 } : null,
+      pr: pr,
+      tickets: tickets,
+      ai: ai,
       codex: codexOn ? r.codex.weeks.slice(0, WEEKS) : null,
       codexOff: !codexOn
     };
   }
 
-  function section(real, key) {
-    return real ? { source: "real", weeks: real } : { source: "example", weeks: EXAMPLE[key].slice() };
+  function section(real, key, signedIn) {
+    if (real) return { source: "real", weeks: real };
+    return signedIn ? { source: "missing", weeks: null } : { source: "example", weeks: EXAMPLE[key].slice() };
   }
   function example(key) {
     var v = EXAMPLE[key];
@@ -154,30 +169,38 @@
   async function load() {
     var me = ident(), signedIn = !!(me && me.code);
     var route = signedIn ? await remote() : null;
-    var rep = signedIn ? await report() : null;           // after /me/progress, which refreshes a stale session first
+    var rep = signedIn ? await report() : { read: true, report: example("report") };   // after /me/progress, which refreshes a stale session first
     var mine = fromRoute(route);
-    // ai-ring.js takes this answer instead of asking again
-    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null } })); } catch (e) { /* no page */ } }
-    var codex = section(mine.codex, "codex");
+    // ai-ring.js takes this answer instead of asking again.
+    var ring = root.FDE_AI_RING;
+    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null, cloud: route.cloud || "", work: ring && ring.work ? ring.work(route) : undefined } })); } catch (e) { /* no page */ } }
+    var codex = section(mine.codex, "codex", signedIn);
     if (route && mine.codexOff) codex.notConnected = true;
     var cloud = !signedIn ? { source: "example", value: EXAMPLE.cloud }
       : route ? { source: "real", value: route.cloud === "aws" || route.cloud === "gcp" ? route.cloud : "" }
       : { source: "browser", value: localCloud() };
     return {
       signedIn: signedIn,
-      live: !!route,
+      live: !!mine.week,
       week: mine.week || (signedIn ? currentWeek() : EXAMPLE.position.week), // so the table's "this week" row matches the header
+      over: !!mine.over,
       position: signedIn ? realPosition() : example("position"),
       sections: {
-        days: Object.assign(section(signedIn ? realDays() : null, "days"), signedIn ? { part: realParts(route && route.dayPct) } : {}),
-        pr: section(mine.pr, "pr"),
+        days: Object.assign(section(signedIn ? realDays() : null, "days", signedIn), signedIn ? { part: realParts(route && route.dayPct) } : {}),
+        pr: section(mine.pr, "pr", signedIn),
         codex: codex,
-        tickets: section(mine.tickets, "tickets"),
-        ai: section(mine.ai, "ai")
+        tickets: section(mine.tickets, "tickets", signedIn),
+        ai: section(mine.ai, "ai", signedIn)
       },
       aiToday: signedIn ? fromAi(route && route.ai) : example("aiToday"),
+      aiRead: !signedIn || !!route && route.ai !== undefined,
       cloud: cloud,
-      report: signedIn ? rep : example("report")
+      report: rep.report,
+      reportRead: rep.read,
+      client: mine.client || "",
+      forkPull: mine.forkPull || "",
+      forkFailed: !!mine.forkFailed,
+      pull: mine.pull || null
     };
   }
 

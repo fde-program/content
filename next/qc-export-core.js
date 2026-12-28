@@ -351,6 +351,12 @@
     var title = titleNode ? squash(text(titleNode)) : "";
     if (re && mentions(title, re)) title = squash(ctx.neutral(title));
     var whereText = where ? squash(text(where)) : "";
+    // the board layout has the day's line under its title, and the day number in its menu
+    var line = where ? null : find(find(main, function (n) { return has(n, "lede-line"); })[0] || doc, function (n) { return n.tag === "a"; })[0];
+    if (line && facts[0]) {
+      var dayNo = squash(text(facts[0])).match(/^Day\s*(\d+ of \d+)/);
+      whereText = squash(text(line)) + "." + (dayNo ? " Day " + dayNo[1] + "." : "");
+    }
     return { title: title, where: whereText, blocks: out, stats: stats, terms: terms, clientWork: hasClientWork };
   }
 

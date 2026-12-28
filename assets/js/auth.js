@@ -113,7 +113,13 @@
     b.append(" ", logout);
     logout.addEventListener("click", e => { e.preventDefault(); clear(); location.reload(); });
   }
+  // Pages in next/ draw the card with their own words and stylesheet (next/learner.css); the older pages keep theirs.
+  function nextLook() {
+    return document.querySelector('meta[name="fde-shell"][content="next"]')
+      ? { privacy: AUTH_BASE + "../../next/privacy.html" } : null;
+  }
   function overlay() {
+    const look = nextLook();
     const o = document.createElement("div");
     o.className = "login-overlay";
     o.setAttribute("role", "dialog");
@@ -122,9 +128,10 @@
     o.innerHTML =
       '<div class="login-card">' +
         '<div class="lc-brand">FDE program</div>' +
-        '<h2 id="login-title">Sign in to continue</h2>' +
-        '<p>Use the access code from your trainer. It connects saved readings, checks, and surveys to your learner profile.</p>' +
-        '<label class="lc-label" for="fde-access-code">Access code</label>' +
+        (look ? '<h2 id="login-title">Sign in</h2>'
+          : '<h2 id="login-title">Sign in to continue</h2>' +
+            '<p>Use the access code from your trainer. It connects saved readings, checks, and surveys to your learner profile.</p>') +
+        '<label class="lc-label" for="fde-access-code">' + (look ? "Access code from your trainer" : "Access code") + '</label>' +
         '<input id="fde-access-code" type="text" class="lc-input" autocomplete="off" spellcheck="false" maxlength="128" aria-describedby="login-error">' +
         '<button class="btn lc-go" type="button">Sign in</button>' +
         '<div class="lc-err" id="login-error" role="status" aria-live="polite"></div>' +
@@ -141,31 +148,34 @@
     });
     const inp = o.querySelector(".lc-input"), err = o.querySelector(".lc-err"), go = o.querySelector(".lc-go");
     async function submit() {
+      if (go.disabled) return;   // Enter still reaches here while the first press is out
       go.disabled = true; o.setAttribute("aria-busy", "true"); err.textContent = "";
       const m = await resolve(inp.value);
       if (m.status === "ok") { set(m.idt, m.token); location.reload(); return; }
       err.textContent = m.status === "invalid"
-        ? "That code wasn’t recognized. Check it, or ask your trainer for a new code."
+        ? (look ? "That code wasn’t recognized. Check it, or ask your trainer." : "That code wasn’t recognized. Check it, or ask your trainer for a new code.")
         : "Sign-in is temporarily unavailable. Your code was not changed. Check your connection and try again.";
       go.disabled = false; o.removeAttribute("aria-busy"); inp.focus();
     }
     go.addEventListener("click", submit);
     inp.addEventListener("keydown", e => { if (e.key === "Enter") submit(); });
-    o.addEventListener("keydown", e => {
-      if (e.key !== "Tab") return;
-      // The card can switch to the email form (email-signin.js), so look up what is
-      // focusable now rather than trusting the first two fields.
-      let focusable = typeof o.querySelectorAll === "function"
-        ? Array.from(o.querySelectorAll("input, button, a[href]")).filter(node => !node.disabled)
-        : [];
-      if (!focusable.length) focusable = [inp, go].filter(node => !node.disabled);
-      if (!focusable.length) { e.preventDefault(); return; }
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-    });
+    holdTab(o);
     setTimeout(() => inp.focus(), 50);
-    offerEmail(o.querySelector(".login-card"));
+    offerEmail(o.querySelector(".login-card"), look);
+  }
+
+  // Tab stays in the sign-in card, whatever loads behind it later. It listens on the page because focus falls to the
+  // body while the pressed button is off. A window opened over the card keeps its own focus.
+  function holdTab(o) {
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Tab") return;
+      const at = document.activeElement, lost = !at || at === document.body;
+      const stops = Array.from(o.querySelectorAll("input, button, a[href]")).filter(node => !node.disabled);
+      const first = stops[0], last = stops[stops.length - 1];
+      if (!lost && at !== (e.shiftKey ? first : last)) return;
+      e.preventDefault();
+      if (first) (e.shiftKey ? last : first).focus();
+    });
   }
 
   // Email sign-in (email-signin.js). The session token stands in where the site sends
@@ -178,9 +188,14 @@
   function loadEmailSignin() {
     return loadScriptOnce(AUTH_BASE + "email-signin.js", () => !!window.FDEEmailSignin);
   }
-  function offerEmail(card) {
+  function offerEmail(card, look) {
     if (!card || !RUN) return;
-    loadEmailSignin().then(() => window.FDEEmailSignin.offer(card, signedInByEmail)).catch(() => { /* access codes still work */ });
+    if (look) {
+      card.setAttribute("data-asking", "");   // learner.css keeps the second button's place until the answer
+      ["keydown", "pointerdown", "click"].forEach(type => card.addEventListener(type, () => { look.started = true; }));
+    }
+    loadEmailSignin().then(() => window.FDEEmailSignin.offer(card, signedInByEmail, look)).catch(() => { /* access codes still work */ })
+      .then(() => card.removeAttribute("data-asking"));
   }
   function emailLinkInHash() {
     const h = String((typeof location !== "undefined" && location && location.hash) || "");
@@ -280,7 +295,9 @@
     if (RUN && emailLinkInHash()) {
       loadEmailSignin().then(() => {
         const link = window.FDEEmailSignin.takeLink();
-        if (link) window.FDEEmailSignin.showLink(link, signedInByEmail);
+        if (!link) return;
+        window.FDEEmailSignin.showLink(link, signedInByEmail, nextLook());
+        holdTab(document.querySelector(".login-overlay"));
       }).catch(() => { if (!get()) overlay(); });
       initAiAndBell(get());
       return;

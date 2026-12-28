@@ -1,0 +1,72 @@
+Clean copy of the tree committed as b83b8b4c
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 46.578s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-BRIEF-FORK: the pop-up names four steps and offers the guided steps, the repository, Day 1's rules and Later (4.658833ms)
+✔ AC-BRIEF-DATES: Week 1 lists six dates once, with the pull request marked as the next one (293.09025ms)
+✔ AC-BRIEF-DATES: a holiday week moves the dates and the Deliver heading, and other cohorts keep the usual days (446.723875ms)
+✔ AC-BRIEF-DATES: the list gives the same tickets and pull request days as the notes beside the chat (448.9255ms)
+✔ AC-BRIEF-DATES: no day is named until the learner's cohort is known (128.277917ms)
+✔ AC-BRIEF-DATES: To do, Doing and Done keep their saved place, and a question still drops into the chat (97.984ms)
+✔ AC-BRIEF-SETUP: a Week 1 learner with no fork linked sees the first step in front of the requirements (114.36325ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when a fork is linked (83.60975ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when the learner is in Week 2 and looks at Week 1 (91.805833ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when the learner is in Week 2 (80.370834ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when it is a trainer (76.383084ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when it is an admin (75.879542ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when it is QC (50.527166ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when it is a role this page doesn't know (79.630333ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when nobody is signed in (74.573583ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when the state can't be read (71.159709ms)
+✔ AC-BRIEF-SETUP: the requirements show at once when the client lead is closed (71.288583ms)
+✔ AC-BRIEF-SETUP: while the answer is on its way neither shows, then the right one does (188.410834ms)
+✔ AC-BRIEF-SETUP: an answer that never comes opens the requirements, and a late one doesn't take them away (112.006875ms)
+✔ AC-BRIEF-SETUP: a slow answer names no week until the learner's own is known, and the picker still works (169.010375ms)
+✔ AC-BRIEF-SETUP: another learner on the same browser starts at the first step, and the first keeps their place (93.520625ms)
+✔ AC-BRIEF-DATES: a week whose demo has passed marks no date (88.3525ms)
+✔ AC-BRIEF-FORK: while linking is closed the pop-up keeps saying so, whatever is typed or pressed (68.614291ms)
+✔ AC-BRIEF-SETUP: the learner's word moves the steps on, is kept on this device only, and can be looked at again (194.225209ms)
+✔ AC-BRIEF-SETUP: Read the requirements anyway opens them for this visit and saves nothing (202.653375ms)
+✔ AC-BRIEF-SETUP: linking the fork opens the requirements in place and moves focus to their heading (105.535916ms)
+✔ AC-BRIEF-FORK: the answer not found is said beside the box and leaves the steps up (98.54525ms)
+✔ AC-BRIEF-FORK: the answer not a fork of the starter is said beside the box and leaves the steps up (96.850792ms)
+✔ AC-BRIEF-FORK: the answer private is said beside the box and leaves the steps up (100.056792ms)
+✔ AC-BRIEF-FORK: the answer GitHub's limit is said beside the box and leaves the steps up (96.822125ms)
+✔ AC-BRIEF-FORK: the answer a reason this page doesn't know is said beside the box and leaves the steps up (99.027917ms)
+✔ AC-BRIEF-FORK: the answer signed out is said beside the box and leaves the steps up (95.551875ms)
+✔ AC-BRIEF-FORK: the answer closed is said beside the box and leaves the steps up (97.223333ms)
+✔ AC-BRIEF-FORK: the answer an error is said beside the box and leaves the steps up (103.101375ms)
+✔ AC-BRIEF-FORK: a link the service can't read keeps the box marked wrong (96.562ms)
+✔ AC-BRIEF-FORK: the line says what is right or wrong as the link is typed, and typing sends nothing (96.770792ms)
+✔ AC-BRIEF-FORK: opening the pop-up on a fork already saved says it is saved but not checked (81.776125ms)
+✔ AC-BRIEF-SETUP: without the script the requirements are open and the setup steps are folded under them (18.298042ms)
+ℹ tests 801
+ℹ pass 800
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 55 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts, same copy (brief is this page; the rest are earlier pages)
+brief: failed 0 of 296 in 58s
+work: failed 0 of 462 in 107s
+news: failed 0 of 251 in 27s
+home: failed 0 of 160 in 21s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+
+Requests each flow makes, base 313ebef8 against this branch: identical (129 lines)
+Saved browser data after each flow: one new key, fde-lead:setup-v1, and nothing else changed

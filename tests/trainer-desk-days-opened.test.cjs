@@ -1,6 +1,5 @@
 'use strict';
-/* Days opened on the trainer desk (design draft fde-program/site-redesign-d/d/days-opened-draft.html,
-   approved by Charles Dec 9 2026 "Build it"). The overview's daysOpened and furthestOpened show how far
+/* Days opened on the trainer desk (Dec 9 2026). The overview's daysOpened and furthestOpened show how far
    past their last finished day a learner has read: a "+N" tab on the pace map, a plain first column in
    Weeks 1-2, the Needs you second line, an outlined roster tick and a day grid in the learner panel.
    Pace still counts finished days only. Names are made up. Runs with node --test, no browser. */
@@ -45,7 +44,7 @@ test('the pace map circle gets a "+N" tab for days opened past the last day fini
   assert.doesNotMatch(noLogin, /dk-lc-x|opened up to/, 'no tab without opened-day data');
 });
 
-test('in Weeks 1-2 learners with no day finished sit in a plain "No day finished" column, later it is still "Over a week behind"', () => {
+test('in Weeks 1-2 learners with no day finished sit in a plain "No day finished" column, later they are counted as "further back"', () => {
   const D = load();
   const { sch, t } = week1(D);
   const ls = [
@@ -54,15 +53,15 @@ test('in Weeks 1-2 learners with no day finished sit in a plain "No day finished
   ];
   const early = D.boardHTML({ c: COHORT, sch, t, ls }, '', '');
   assert.match(early, /<div class="dk-col dk-none"><div class="dk-stack">.*Sam.*<\/div><div class="dk-dh"><b>No day finished<\/b><span>Opened or not<\/span>/s);
-  assert.doesNotMatch(early, /Over a week behind|dk-below/);
-  assert.match(early, /<span><b class="dk-lg-x">\+2<\/b>Opened two days past the last one finished<\/span>/, 'legend explains the tab when someone has one');
+  assert.doesNotMatch(early, /further back/);
+  assert.match(read('next/trainer.html'), /<b>\+2<\/b>Lessons opened ahead<\/span>/, 'the legend over the table explains the tab');
 
   D.state.today = '2026-12-30'; // Week 4, Day 3
   const t4 = D.todayDay(sch);
   assert.equal(t4, 18);
   const later = D.boardHTML({ c: COHORT, sch, t: t4, ls: [learner({ name: 'Ren Ito', furthestDay: 4, furthestOpened: 4, daysOpened: [], lastActive: '2026-12-30' })] }, '', '');
-  assert.match(later, /<div class="dk-col dk-below">.*<b>Over a week behind<\/b><span>Before W3 D1<\/span>/s);
-  assert.doesNotMatch(later, /dk-lg-x/, 'no legend line when no one has a tab');
+  assert.match(later, /data-to="2" data-slug="C14" data-tone="fault">.*1 further back<span class="vh">, show Week 2<\/span>/s);
+  assert.doesNotMatch(later, /dk-none|Ren/, 'and not drawn on a day they did not finish');
 });
 
 test('Needs you names the furthest day opened, and keeps the old line without opened-day data', () => {
@@ -108,7 +107,7 @@ test('the learner panel shows the current section day by day, and nothing withou
 
 test('the new marks use the D tokens in next/trainer.css', () => {
   const css = read('next/trainer.css');
-  for (const rule of ['.dk-lc-x {', '.dk-none {', '.dk-ticks i.open {', '.dk-ticks i.now.open {', '.dk-dc[data-s="open"] {', '.dk-dc.now {']) {
+  for (const rule of ['.dk-lc-x {', '.dk-far[data-tone="fault"] {', '.dk-ticks i.open {', '.dk-ticks i.now.open {', '.dk-dc[data-s="open"] {', '.dk-dc.now {']) {
     assert.ok(css.includes(rule), rule);
   }
 });

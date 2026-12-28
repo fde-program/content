@@ -1,0 +1,2904 @@
+{
+ "slots": [
+  {
+   "id": "agent-framework",
+   "name": "Agent framework",
+   "job": "The code that runs an agent: which step comes next, which tools it can call, and where it stops for a person.",
+   "course_choice": "LangGraph",
+   "products": [
+    {
+     "name": "LangGraph",
+     "what": "A Python and JavaScript library from LangChain where you draw an agent's work as steps and the paths between them.",
+     "use_when": "The client needs to see and control each step, pause for a person, and pick up after a crash.",
+     "skip_when": "One model call or a short tool loop does the job. The graph is extra code to own.",
+     "facts": [
+      {
+       "text": "Licence: MIT.",
+       "url": "https://github.com/langchain-ai/langgraph",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It covers saved progress, streaming and pausing for a person. It does not dictate prompts or agent design.",
+       "url": "https://docs.langchain.com/oss/python/langgraph/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Checkpointers save each run's state, so it can continue after a pause or a failure.",
+       "url": "https://docs.langchain.com/oss/python/langgraph/persistence",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can host it yourself. LangChain also hosts it on LangSmith Cloud from the Plus plan up.",
+       "url": "https://docs.langchain.com/langsmith/deploy-overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Amazon Bedrock AgentCore Runtime runs LangGraph agents.",
+       "url": "https://aws.amazon.com/bedrock/agentcore/faqs/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google's Agent Runtime has its own guide for LangGraph agents.",
+       "url": "https://docs.cloud.google.com/gemini/platform/scale",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Through LangChain it can call open models running on your own machine with Ollama.",
+       "url": "https://docs.langchain.com/oss/python/integrations/chat/ollama",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can run it on your own infrastructure."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS runs LangGraph agents on AgentCore Runtime."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "Google's Agent Runtime has a LangGraph guide."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "LangSmith Cloud, AWS or Google can host it."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "MIT licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Works with models on your own machine through Ollama."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Runs on AWS, Google or your own servers."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "LangChain and LangGraph work with the most models and have the largest pool of people to hire from. The price is more ideas to learn."
+       ]
+      },
+      {
+       "week": 4,
+       "read": "2026-06-28",
+       "text": [
+        "<b>Most benefit:</b> regulated work that needs a control flow people can inspect, saved progress, and a record you can audit or replay. The routing is code a reviewer can read.",
+        "<b>Tradeoffs:</b> the most to write yourself. You build the supervisor, because the maintainers say to skip their own prebuilt libraries.",
+        "<b>Cost to start:</b> it's open source, so you pay for tokens and buy no platform. The team must learn state machines, checkpointers and the <code>Command</code> parts.",
+        "<b>Cost to leave:</b> the patterns (supervisor, swarm) work everywhere and your graph is plain Python, but <code>Command</code> and subgraph code only fits LangGraph. Research what moving saved state would really take."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Claude Agent SDK",
+     "what": "Anthropic's library that puts the Claude Code agent inside your own Python or TypeScript app.",
+     "use_when": "The client has settled on Claude and the agent needs to read files, run commands and edit code.",
+     "skip_when": "The client wants to swap models, or needs every step drawn out in advance.",
+     "facts": [
+      {
+       "text": "The repository carries an MIT licence, but its README says use falls under Anthropic's Commercial Terms.",
+       "url": "https://raw.githubusercontent.com/anthropics/claude-agent-sdk-python/main/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It starts a Claude Code process that you host, for example in Docker or Kubernetes.",
+       "url": "https://code.claude.com/docs/en/agent-sdk/hosting",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It runs the Claude Code agent, so it needs a Claude model from Anthropic or a cloud.",
+       "url": "https://code.claude.com/docs/en/agent-sdk/quickstart",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can reach Claude through Amazon Bedrock, Google Cloud or Microsoft Foundry.",
+       "url": "https://code.claude.com/docs/en/agent-sdk/quickstart",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS lists it among the frameworks AgentCore Runtime runs.",
+       "url": "https://aws.amazon.com/bedrock/agentcore/faqs/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google's Agent Runtime accepts any container image that follows its runtime rules.",
+       "url": "https://docs.cloud.google.com/gemini/platform/scale/runtime/deploy-an-agent",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Managed Agents is a separate Anthropic product that hosts the agent for you.",
+       "url": "https://code.claude.com/docs/en/agent-sdk/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You host it, and it can use your cloud's Claude."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS lists it for AgentCore Runtime."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "No Google guide found; it can go in as a container."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS AgentCore Runtime can host it."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Use falls under Anthropic's Commercial Terms."
+      },
+      "offline": {
+       "score": 0,
+       "why": "It needs a hosted Claude model."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Claude only, but on AWS, Google or Microsoft."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "It's the same loop that powers Claude Code, and it can sign in through Anthropic, Amazon Bedrock, Google Cloud or Microsoft. That suits a trainee on Claude Pro and a client tied to Bedrock. It's built around Claude, so swapping models costs more."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "OpenAI Agents SDK",
+     "what": "OpenAI's small library for agents that use tools, check inputs and hand work to each other.",
+     "use_when": "The client uses OpenAI models and wants few concepts to learn.",
+     "skip_when": "The client's rules forbid sending run records to OpenAI and nobody will own turning that off.",
+     "facts": [
+      {
+       "text": "Licence: MIT.",
+       "url": "https://github.com/openai/openai-agents-python",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is built from a few parts: agents, handoffs and guardrails, with tracing included.",
+       "url": "https://openai.github.io/openai-agents-python/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Tracing is on by default and appears in OpenAI's Traces dashboard. You can turn it off or send traces elsewhere.",
+       "url": "https://openai.github.io/openai-agents-python/tracing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It supports models from other companies, some through third-party adapters.",
+       "url": "https://openai.github.io/openai-agents-python/models/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Amazon Bedrock AgentCore Runtime runs it.",
+       "url": "https://aws.amazon.com/bedrock/agentcore/faqs/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google's Agent Runtime accepts any container image that follows its runtime rules.",
+       "url": "https://docs.cloud.google.com/gemini/platform/scale/runtime/deploy-an-agent",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 1,
+       "why": "Run records go to OpenAI unless you turn that off."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS lists it for AgentCore Runtime."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "No Google guide found; it can go in as a container."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS AgentCore Runtime can host it."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "MIT licence."
+      },
+      "offline": {
+       "score": 1,
+       "why": "Other models work; OpenAI tracing must be turned off."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Other companies' models work, some through adapters."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "It's light, and it's the production version of an earlier project called Swarm. The loop, handoffs, guardrails and tracing are built in, so it's the cheapest and fastest way to one working agent. It steers you toward the rest of OpenAI's products."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Google Agent Development Kit (ADK)",
+     "what": "Google's open source toolkit for building, testing and deploying agents.",
+     "use_when": "The client is on Google Cloud, or needs agents in Go, Java or Kotlin as well as Python.",
+     "skip_when": "The team already runs LangGraph well and has no Google Cloud plans.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/google/adk-python",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It comes in Python, TypeScript, Go, Java and Kotlin.",
+       "url": "https://adk.dev/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can run on Google's Agent Runtime, Cloud Run or GKE, or as a container anywhere, including offline.",
+       "url": "https://adk.dev/deploy/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It works with Gemini, Claude and models served by Ollama or vLLM.",
+       "url": "https://adk.dev/agents/models/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Amazon Bedrock AgentCore Runtime runs it too.",
+       "url": "https://aws.amazon.com/bedrock/agentcore/faqs/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It can run in a container you control."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS lists it for AgentCore Runtime."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "Google's Agent Runtime is a named home for it."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Google's Agent Runtime handles the servers."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Google's docs cover running it disconnected."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Runs anywhere containers do, with several model makers."
+      }
+     }
+    },
+    {
+     "name": "Microsoft Agent Framework",
+     "what": "Microsoft's open source library for agents and step-by-step workflows in Python and .NET.",
+     "use_when": "The client builds in .NET or already runs on Azure.",
+     "skip_when": "The client is on AWS or Google Cloud and wants a guide from that cloud.",
+     "facts": [
+      {
+       "text": "Licence: MIT.",
+       "url": "https://github.com/microsoft/agent-framework",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It has single agents plus workflows drawn as a graph.",
+       "url": "https://learn.microsoft.com/en-us/agent-framework/overview/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It works with Microsoft Foundry, Anthropic, OpenAI, Ollama and others.",
+       "url": "https://learn.microsoft.com/en-us/agent-framework/overview/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Microsoft can host it in Foundry, or you host it. The Python self-hosting packages are still prerelease.",
+       "url": "https://learn.microsoft.com/en-us/agent-framework/hosting/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS says AgentCore runs any open source framework, but does not name this one.",
+       "url": "https://aws.amazon.com/bedrock/agentcore/faqs/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google's Agent Runtime accepts any container image that follows its runtime rules.",
+       "url": "https://docs.cloud.google.com/gemini/platform/scale/runtime/deploy-an-agent",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can host it on your own infrastructure."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "AWS takes open source frameworks but doesn't name it."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "No Google guide found; it can go in as a container."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Microsoft Foundry can host it."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "MIT licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Works with local models through Ollama."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Works with several model makers and hosts."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 4,
+       "read": "2026-06-28",
+       "text": [
+        "<b>Most benefit:</b> Azure and .NET teams that want supported, named patterns with a person in the loop. Magentic, one of those patterns, keeps a ledger and limits, and was the most instrumented model-run coordinator on the market.",
+        "<b>Tradeoffs:</b> you pick a pattern instead of building one, and the tools around it pull toward Azure.",
+        "<b>Cost to start:</b> you set up one of five patterns instead of writing a graph. The guide for moving from AutoGen was still incomplete, with Swarm and SelectorGroupChat on the roadmap.",
+        "<b>Cost to leave:</b> AutoGen is the warning. Microsoft has already retired one agent framework and published the way out. Research what that means for work that lasts years, and don't cite the retired AutoGen repository. AG2 is the separate community version."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tracing-evaluation",
+   "name": "Tracing and evaluation",
+   "job": "Records what an agent did on each run, and scores whether the answers were any good.",
+   "course_choice": "LangSmith",
+   "products": [
+    {
+     "name": "LangSmith",
+     "what": "LangChain's paid service for tracing, testing and scoring agents.",
+     "use_when": "The client uses LangChain or LangGraph and is happy with a hosted service.",
+     "skip_when": "Traces can't go to a supplier and the client won't buy an Enterprise plan.",
+     "facts": [
+      {
+       "text": "The Developer plan is $0 for one seat and 5,000 base traces a month. Plus is $39 a seat with 10,000.",
+       "url": "https://www.langchain.com/pricing",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Running it yourself is an add-on to the Enterprise plan and needs a licence key.",
+       "url": "https://docs.langchain.com/langsmith/self-hosted",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "On Enterprise, LangChain can run it inside your cloud account. That is released on AWS and in beta on Google Cloud.",
+       "url": "https://docs.langchain.com/langsmith/byoc",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "LangChain hosts the standard service on Google Cloud, AWS or Azure, depending on region.",
+       "url": "https://docs.langchain.com/langsmith/cloud",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "A self-hosted copy must contact LangChain for billing unless you arrange an offline licence.",
+       "url": "https://docs.langchain.com/langsmith/self-host-egress",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Can run in your account, on the Enterprise plan."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Hosted on AWS in some regions, but by LangChain."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "Hosted on Google Cloud in some regions, by LangChain."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "LangChain runs the cloud version."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Running it yourself needs a paid licence key."
+      },
+      "offline": {
+       "score": 1,
+       "why": "Needs a special offline licence from LangChain."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Three clouds, but only one supplier."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "It's hosted and takes almost no setting up. A healthcare or finance client may still refuse it without the version you run yourself."
+       ]
+      },
+      {
+       "week": 8,
+       "read": "2026-06-28",
+       "text": [
+        "It has the smoothest tracing, scoring and labelling, and it's the default when the client already uses LangChain or LangGraph. The Developer plan is free with 5,000 traces a month, then you pay as you go.",
+        "The honest downside is a slow pull into one supplier. You're charged by the trace, and more and more by LangChain's own compute units. Running it yourself is on the Enterprise plan, so that's a budget conversation and not a checkbox."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Langfuse",
+     "what": "A tracing, scoring and prompt tool with open source core features, owned by ClickHouse.",
+     "use_when": "Traces must stay with the client, and somebody can run a few databases.",
+     "skip_when": "Nobody can run Postgres, ClickHouse, Redis and file storage, and hosted isn't allowed.",
+     "facts": [
+      {
+       "text": "Licence: MIT for the core. Folders marked \"ee\" have a separate commercial licence.",
+       "url": "https://raw.githubusercontent.com/langfuse/langfuse/main/LICENSE",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Langfuse has been part of ClickHouse since January 2026.",
+       "url": "https://github.com/langfuse/langfuse",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Self-hosting needs Postgres, ClickHouse, Redis or Valkey, and S3-style storage.",
+       "url": "https://langfuse.com/self-hosting",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It has set-up guides for AWS, Google Cloud, Azure and any Kubernetes cluster.",
+       "url": "https://langfuse.com/self-hosting",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It does not need internet access. Features that call a model need a model it can reach.",
+       "url": "https://langfuse.com/self-hosting/security/networking",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Langfuse Cloud runs on AWS in the US, EU and Japan.",
+       "url": "https://langfuse.com/security/data-regions",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The free cloud plan includes 50,000 units a month. Core is $29 a month.",
+       "url": "https://langfuse.com/pricing",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Audit logs and project-level roles need a paid key when you self-host.",
+       "url": "https://langfuse.com/self-hosting/license-key",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can run it on your own infrastructure."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "The cloud version sits on AWS, but Langfuse runs it."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "Langfuse Cloud is on AWS only."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Langfuse Cloud is run for you."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Core is MIT; some extras need a paid licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Docs say it needs no internet access."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "You can host it on AWS, Google or Azure."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "It's the answer when health or financial data can't leave the network. It's free to run on your own machine. In production the cost moves to the people who run it."
+       ]
+      },
+      {
+       "week": 8,
+       "read": "2026-06-28",
+       "text": [
+        "It had the most traction of the open source options. The cheapest real path is to run all of it yourself in Docker for $0, or use the free cloud plan. There's little lock-in, because you own the data and can run it on the client's own machines. That matters for a health portal or a finance platform that won't send personal data to a supplier.",
+        "The tradeoff is the running of it. Free still costs hours. The cloud version is easier, but it brings back the question of where data lives."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Arize Phoenix",
+     "what": "A tracing and evaluation tool from Arize that runs as one container.",
+     "use_when": "The client wants something small to host, fed by OpenTelemetry.",
+     "skip_when": "Legal needs an approved open source licence, or nobody can host it.",
+     "facts": [
+      {
+       "text": "Licence: Elastic License 2.0. You can't offer it to others as a hosted service.",
+       "url": "https://raw.githubusercontent.com/Arize-ai/phoenix/main/LICENSE",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The Open Source Initiative's list of approved licences does not include Elastic License 2.0.",
+       "url": "https://opensource.org/licenses",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is free to self-host with no features held back, and can run fully cut off from the internet.",
+       "url": "https://arize.com/docs/phoenix/self-hosting",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is one container, using SQLite, or Postgres for production.",
+       "url": "https://arize.com/docs/phoenix",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The hosted option is a separate product, Arize AX, which reads the same trace data.",
+       "url": "https://arize.com/docs/phoenix",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "There are set-up templates for AWS and Google Cloud Run.",
+       "url": "https://arize.com/docs/phoenix/self-hosting",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Your traces stay in your own database."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "There's an AWS template, but you run it."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "There's a Cloud Run template, but you run it."
+      },
+      "no_servers": {
+       "score": 1,
+       "why": "Hosted means moving to a separate product, Arize AX."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Elastic License 2.0 isn't on the approved list."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Docs say it can run with no internet."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Uses OpenTelemetry and runs on any cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 3,
+       "read": "2026-06-28",
+       "text": [
+        "It records calls from LangChain, Bedrock and Anthropic for you. Of the tracing tools here it leans most on open standards and ties you down least."
+       ]
+      },
+      {
+       "week": 8,
+       "read": "2026-06-28",
+       "text": [
+        "It's built on OpenTelemetry, a shared standard for traces, and uses its naming for AI calls (the GenAI semantic conventions) instead of a format of its own. When we read it on June 28, 2026, that naming had been promoted to a dedicated standard.",
+        {
+         "text": "The naming has its own repository. Its status there is still Development, so names may change.",
+         "url": "https://github.com/open-telemetry/semantic-conventions-genai",
+         "read": "2026-12-02"
+        },
+        "Add tracing once with OpenTelemetry or OpenLLMetry, and the same traces can go to Phoenix, Langfuse or a paid service. It's the one skill that doesn't expire when the client switches tools.",
+        "It takes longer to understand: spans, exporters and collectors."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "MLflow",
+     "what": "An open source tool for tracing, testing and tracking both AI agents and older machine learning models.",
+     "use_when": "The client already tracks models in MLflow, or wants AWS to run the tracing.",
+     "skip_when": "The team only builds agents and wants a tool made for that alone.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/mlflow/mlflow",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It belongs to the Linux Foundation and reads and writes OpenTelemetry traces.",
+       "url": "https://mlflow.org/docs/latest/genai/tracing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Amazon SageMaker AI offers MLflow, including tracing, as a service AWS runs.",
+       "url": "https://docs.aws.amazon.com/sagemaker/latest/dg/mlflow.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can host everything yourself, with Docker, Kubernetes or a single command.",
+       "url": "https://mlflow.org/docs/latest/self-hosting/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "On Google Cloud, MLflow's docs point to GKE. We found no MLflow service run by Google.",
+       "url": "https://mlflow.org/docs/latest/self-hosting/",
+       "read": "2026-12-24",
+       "unchecked": true
+      },
+      {
+       "text": "It sends anonymous usage data unless you turn that off.",
+       "url": "https://mlflow.org/docs/latest/community/usage-tracking/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can host all of it yourself."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS runs it inside SageMaker AI."
+      },
+      "gcp_run": {
+       "score": null,
+       "why": "No Google-run version confirmed."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS SageMaker AI can run it for you."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": null,
+       "why": "Docs we read don't say."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, with standard OpenTelemetry traces."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "vector-store",
+   "name": "Vector store",
+   "job": "Finds the passages closest in meaning to a question, so the model can answer from them.",
+   "course_choice": "pgvector",
+   "products": [
+    {
+     "name": "pgvector",
+     "what": "A free add-on that lets a Postgres database store and search vectors.",
+     "use_when": "The client already runs Postgres and wants vectors next to their other records.",
+     "skip_when": "Search will be large enough that nobody wants to tune indexes and memory.",
+     "facts": [
+      {
+       "text": "Licence: the PostgreSQL Licence, which is approved as open source.",
+       "url": "https://raw.githubusercontent.com/pgvector/pgvector/master/LICENSE",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Searches are exact by default. Adding an index makes them faster but can miss some matches.",
+       "url": "https://raw.githubusercontent.com/pgvector/pgvector/master/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "A standard vector index covers up to 2,000 dimensions. The half-size type covers 4,000.",
+       "url": "https://raw.githubusercontent.com/pgvector/pgvector/master/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Amazon RDS for PostgreSQL includes it.",
+       "url": "https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-extensions.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google Cloud SQL for PostgreSQL includes it.",
+       "url": "https://docs.cloud.google.com/sql/docs/postgres/extensions",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It lives inside your own Postgres."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "Included in Amazon RDS for PostgreSQL."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "Included in Google Cloud SQL for PostgreSQL."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Amazon RDS or Cloud SQL runs the Postgres."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "PostgreSQL Licence, approved as open source."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Runs inside a Postgres you install yourself."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Works in Postgres on AWS, Google or your servers."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 2,
+       "read": "2026-06-28",
+       "text": [
+        "It's free and runs inside the Postgres the client already has, with two kinds of index (HNSW and IVFFlat). There's no new supplier and almost no lock-in: it's SQL and one column type. Vectors sit with the records and the audit tables, so a finance client keeps all three in one store.",
+        "It's also the cheapest lab you can have: Postgres on your own machine, with no sign-up. The ceiling comes at very high scale, where you tune indexes, memory and copies yourself. Nothing grows it for you."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Chroma",
+     "what": "An open source vector database that can start inside your Python program.",
+     "use_when": "You're building a first version, or a modest system on one server.",
+     "skip_when": "The client wants somebody else to run it. Chroma's own cloud has closed.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://docs.trychroma.com/docs/overview/introduction",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Chroma Cloud is closed. Its notice set writes to stop on December 7, 2026 and reads on December 22. Some Chroma docs still advertise it.",
+       "url": "https://www.trychroma.com/cloud-wind-down",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The open source database carries on, with Replit contributing.",
+       "url": "https://www.trychroma.com/cloud-wind-down",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can run it as one server in Docker, on your machine or on a cloud machine.",
+       "url": "https://docs.trychroma.com/guides/deploy/client-server-mode",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Chroma's own guide says one server suits many production uses, and lists its limits by memory size.",
+       "url": "https://docs.trychroma.com/guides/performance/single-node",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can run it on your own machines."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "Only a server you run on AWS yourself."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "Only a server you run on Google Cloud yourself."
+      },
+      "no_servers": {
+       "score": 0,
+       "why": "Chroma Cloud closed in December 2026."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Runs locally, on one machine."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and runs on any cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 2,
+       "read": "2026-06-28",
+       "text": [
+        "It's the lightest way to start: <code>pip install</code> it and run it inside your program, free, with nothing to set up. It suits a first retrieval prototype and quick changes to a small or medium set of documents.",
+        "It isn't built for the very busy, locked-down production a healthcare or finance client needs. So it's often the right place to start and the wrong place to finish. Name the way out (to pgvector or Qdrant) at the start. There's little lock-in.",
+        {
+         "text": "Chroma's own guide says one server suits many production uses, so check your size against its limits.",
+         "url": "https://docs.trychroma.com/guides/performance/single-node",
+         "read": "2026-12-24"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pinecone",
+     "what": "A paid vector database that Pinecone runs for you.",
+     "use_when": "The client wants search in production without running a database.",
+     "skip_when": "The client must run with no link to a supplier. Not checked yet: whether its code is open source.",
+     "facts": [
+      {
+       "text": "It is sold as a paid service, with a free starter plan.",
+       "url": "https://www.pinecone.io/pricing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Builder is $20 a month flat. Standard has a $50 monthly minimum.",
+       "url": "https://www.pinecone.io/pricing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can run inside your own AWS, Google Cloud or Azure account. Vectors and queries stay there.",
+       "url": "https://docs.pinecone.io/guides/production/bring-your-own-cloud",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "In your own account, it still takes instructions from Pinecone, and health data can go back.",
+       "url": "https://docs.pinecone.io/guides/production/bring-your-own-cloud",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Pinecone sells it as a service. We did not find open source code for the database.",
+       "url": "https://www.pinecone.io/pricing/",
+       "read": "2026-12-24",
+       "unchecked": true
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Your-own-account option keeps vectors and queries there."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Available on AWS, but Pinecone runs it."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "Available on Google Cloud, but Pinecone runs it."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Pinecone runs it for you."
+      },
+      "open_licence": {
+       "score": null,
+       "why": "Sold as a paid service. We didn't find open code for it."
+      },
+      "offline": {
+       "score": 0,
+       "why": "Even in your account, Pinecone's service controls it."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Three clouds, but only Pinecone supplies it."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 2,
+       "read": "2026-06-28",
+       "text": [
+        "The flat $20 plan fits a trainee's budget and takes away all the running. For a healthcare client the deciding part is the HIPAA add-on on Standard. Enterprise has full HIPAA cover, private networking and audit logs. You only get those on paid plans.",
+        "It's pleasant to build with and mature. You also accept the deepest lock-in of this group, because the way you call it is Pinecone's own."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Qdrant",
+     "what": "An open source vector database you can host, or have Qdrant run.",
+     "use_when": "Data must stay in the client's network, but they want help running it.",
+     "skip_when": "The client's Postgres already does the job, or they can't add a supplier.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/qdrant/qdrant",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Qdrant Cloud offers regions on AWS, Google Cloud and Azure.",
+       "url": "https://qdrant.tech/documentation/cloud/create-cluster/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Hybrid Cloud puts databases in your own Kubernetes cluster, managed from Qdrant's console.",
+       "url": "https://qdrant.tech/documentation/hybrid-cloud/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Private Cloud can run with no connection to Qdrant if you copy its images first.",
+       "url": "https://qdrant.tech/documentation/private-cloud/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Hybrid Cloud keeps databases inside your network."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Hosted on AWS, but Qdrant runs it."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "Hosted on Google Cloud, but Qdrant runs it."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Qdrant Cloud is run for you."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Private Cloud can run with no outside connection."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and available on three clouds."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 2,
+       "read": "2026-06-28",
+       "text": [
+        "Its strength is where you can run it. Hybrid Cloud runs Qdrant on the client's own machines so data never leaves their network, and Private Cloud can be installed with no outside connection. That's the strongest fit when a client is regulated but wants help running it. There's a free hosted plan for prototypes and little lock-in, because you can always take the open source version."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "OpenSearch",
+     "what": "An open source search engine that handles word search and vector search together.",
+     "use_when": "People search by exact words and by meaning, or the client already runs OpenSearch.",
+     "skip_when": "All you need is a small vector index. This is a whole search system.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0. The project belongs to the Linux Foundation.",
+       "url": "https://opensearch.org/faq/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It stores vectors alongside your other search data.",
+       "url": "https://docs.opensearch.org/latest/vector-search/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS runs it as Amazon OpenSearch Service.",
+       "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/what-is.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS also has a serverless version with vector collections, so there are no clusters to size.",
+       "url": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/serverless-vector-search.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The download is one folder with everything needed to run it.",
+       "url": "https://docs.opensearch.org/latest/install-and-configure/install-opensearch/tar/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "We did not confirm a version run by Google.",
+       "url": "https://opensearch.org/faq/",
+       "read": "2026-12-24",
+       "unchecked": true
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Host it yourself or use it in your AWS account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS runs it as Amazon OpenSearch Service."
+      },
+      "gcp_run": {
+       "score": null,
+       "why": "No Google-run version confirmed."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS has a serverless version."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "The download contains everything it needs to run."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, so you can host it anywhere."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "model-host",
+   "name": "Where the model runs",
+   "job": "The service that answers when your code calls a model. It decides who sees the prompts and who keeps the machines running.",
+   "course_choice": "Amazon Bedrock",
+   "products": [
+    {
+     "name": "Amazon Bedrock",
+     "what": "AWS's service for calling models from many companies, including Claude and OpenAI's.",
+     "use_when": "The client is on AWS and wants AWS to handle the prompts.",
+     "skip_when": "The client is on Google Cloud, or can't accept any stored prompts and needs one of the newest Claude models.",
+     "facts": [
+      {
+       "text": "AWS runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It offers more than 100 models, from Amazon, Anthropic, DeepSeek, OpenAI, xAI and others.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Your network can reach it privately, without the public internet.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Model makers can't see customer prompts or Bedrock's logs.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "For Claude Opus 5.6 and Fable, AWS keeps prompts and answers for up to 30 days unless your account is approved for none.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 1,
+       "why": "Stays with AWS, which stores prompts for some models."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "It is an AWS service."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "It is an AWS service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS runs the models."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A paid AWS service. You can't run your own copy."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You call it as an AWS service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Many model makers, but only on AWS."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 1,
+       "read": "2026-06-28",
+       "text": [
+        "The same Claude models are sold here and on Google Cloud. For a healthcare client that decides it: calls stay with AWS under a signed health-data agreement (a BAA) instead of going to Anthropic's public service."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Google Cloud Gemini platform",
+     "what": "Google Cloud's service for Gemini, Claude, OpenAI and open models. The old Vertex AI web address now leads here.",
+     "use_when": "The client is on Google Cloud, or wants Gemini with cloud controls.",
+     "skip_when": "The client's data and staff are all on AWS.",
+     "facts": [
+      {
+       "text": "Google runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.cloud.google.com/gemini/platform/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The old Vertex AI documentation address now leads to the Gemini platform.",
+       "url": "https://docs.cloud.google.com/gemini/platform/machine-learning",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Its Model Garden has Google's own models plus others, including open ones.",
+       "url": "https://docs.cloud.google.com/gemini/platform/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Claude, Mistral and OpenAI models are offered with no servers to manage.",
+       "url": "https://docs.cloud.google.com/gemini/platform/models/partner-models/use-partner-models",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google won't train on your data without permission.",
+       "url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "For Claude Opus 5.6 and Fable, Google keeps prompts and answers for up to 30 days by default.",
+       "url": "https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 1,
+       "why": "Stays with Google, which stores prompts for some models."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "It is a Google Cloud service."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "It is a Google Cloud service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Google runs the models."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A paid Google service. You can't run your own copy."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You call it as a Google service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Many model makers, but only on Google Cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 1,
+       "read": "2026-06-28",
+       "text": [
+        "Gemini comes through Google AI Studio or Google Cloud. What stands out is how much it can read at once, and a very cheap Flash tier for simple, high-volume work. For a client already on Google Cloud, this is the path for data location and control, as Claude on Bedrock is on AWS. AI Studio has a generous free tier to try things on.",
+        "Lock-in is moderate and leans toward Google Cloud. The catch is that there are fewer code libraries and tools than for OpenAI, and the list of models changes fast, so pin a version. Which Gemini models are current, and their prices: Not checked yet."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Claude API (direct)",
+     "what": "Anthropic's own service for calling Claude.",
+     "use_when": "The client wants Claude straight from its maker and accepts Anthropic handling the prompts.",
+     "skip_when": "Prompts must stay with the client's cloud provider.",
+     "facts": [
+      {
+       "text": "Anthropic runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://platform.claude.com/docs/en/models/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Current models are Claude Fable 5.2, Opus 5.6, Sonnet 5.6 and Haiku 5.5.",
+       "url": "https://platform.claude.com/docs/en/models/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Opus 5.6 costs $4 in and $20 out per million tokens. Sonnet 5.6 costs $2 and $10.",
+       "url": "https://platform.claude.com/docs/en/models/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can ask for the model to run only in the US.",
+       "url": "https://platform.claude.com/docs/en/manage-claude/data-residency",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Claude Platform on AWS is billed through AWS, but Anthropic runs it and handles the data.",
+       "url": "https://platform.claude.com/docs/en/build-with-claude/claude-platform-on-aws",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 0,
+       "why": "Prompts go to Anthropic, outside your cloud."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "You can pay through AWS, but Anthropic runs it."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "Google-run Claude is a separate service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Anthropic runs the models."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A paid service. You can't run your own copy."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You call it as a hosted service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Not tied to one cloud, but Claude only."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 1,
+       "read": "2026-06-28",
+       "text": [
+        "The $20-a-month Claude Pro plan covers a trainee's daily Claude Code use without an API bill, so the cost of learning is fixed. Lock-in is moderate. The Messages API is Anthropic's own, but the same models on Bedrock and Google Cloud give you a way out."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "vLLM",
+     "what": "Open source software for running open models, such as Llama or Qwen, on your own machines.",
+     "use_when": "Prompts can't go to any supplier, and the client has graphics cards and people to run them.",
+     "skip_when": "The client needs Claude, GPT or Gemini, or has no team to run servers.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0. Each model you load has its own licence.",
+       "url": "https://github.com/vllm-project/vllm",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It accepts calls in OpenAI's format and in Anthropic's.",
+       "url": "https://docs.vllm.ai/en/latest/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It runs on NVIDIA and AMD graphics cards and on ordinary processors.",
+       "url": "https://docs.vllm.ai/en/latest/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It sends anonymous usage data by default. Turn that off for private work.",
+       "url": "https://docs.vllm.ai/en/latest/usage/usage_stats/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can load a model from a folder on your own disk.",
+       "url": "https://docs.vllm.ai/en/latest/models/supported_models/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Prompts stay on machines you run."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "You run the servers yourself."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "You run the servers yourself."
+      },
+      "no_servers": {
+       "score": 0,
+       "why": "You need machines and people to run them."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0; check each model's licence too."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Loads models from your own disk."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Runs anywhere and copies two common call formats."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 1,
+       "read": "2026-06-28",
+       "text": [
+        "The real draw for a client is where the data lives. With an open model in their own network or building, health and personal data never leaves. The cost is that you own the testing, the guardrails and the running, which paid suppliers include."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graph-database",
+   "name": "Graph database",
+   "job": "Stores things and how they connect, so an agent can follow a chain such as rule, exception, owner.",
+   "course_choice": "Neo4j",
+   "products": [
+    {
+     "name": "Neo4j",
+     "what": "A database made for connected data. You query it with a language called Cypher.",
+     "use_when": "Answers depend on following several connections, and the client can take on a new database.",
+     "skip_when": "A couple of joins in the client's current database would answer the question.",
+     "facts": [
+      {
+       "text": "Community Edition uses the GPL v3 licence. Enterprise Edition is sold under Neo4j's own agreement.",
+       "url": "https://neo4j.com/legal-terms/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Role-based access, clustering and online backup need Enterprise Edition.",
+       "url": "https://neo4j.com/docs/operations-manual/current/introduction/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Aura is the version Neo4j runs, on AWS, Google Cloud and Azure.",
+       "url": "https://neo4j.com/docs/aura/managing-instances/regions/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Aura has a free tier. Professional starts at $0.09 per GB per hour.",
+       "url": "https://neo4j.com/pricing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can install either edition yourself on AWS or Google Cloud.",
+       "url": "https://neo4j.com/docs/operations-manual/current/cloud-deployments/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can install it in your own account."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Aura is on AWS, but Neo4j runs it."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "Aura is on Google Cloud, but Neo4j runs it."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Neo4j runs Aura for you."
+      },
+      "open_licence": {
+       "score": 1,
+       "why": "Community is GPL; access roles need the paid edition."
+      },
+      "offline": {
+       "score": null,
+       "why": "Docs we read don't say."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Available on three clouds or your own servers."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 4,
+       "read": "2026-06-28",
+       "text": [
+        "<b>Most benefit:</b> the mature choice for a large company. It has the richest graph features, fine-grained access roles and the best docs to learn from. Run it yourself or let Neo4j run it.",
+        "<b>Tradeoffs:</b> the security and scale features need a paid licence, and it's a whole new database for the client's compliance team.",
+        "<b>Cost to start:</b> learn Cypher on the free edition. Production means certifying, backing up and controlling access to a new store.",
+        "<b>Cost to leave:</b> Cypher is widely used, so the skills and much of what you query with move with you, and data exports cleanly. The paid security set-up doesn't move. Research the real way to export."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Amazon Neptune",
+     "what": "AWS's own graph database service.",
+     "use_when": "The client is on AWS and wants the graph covered by their existing AWS set-up.",
+     "skip_when": "The client may leave AWS, or needs a copy on their own servers.",
+     "facts": [
+      {
+       "text": "AWS runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS handles the hardware, patches and backups.",
+       "url": "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It accepts openCypher and Gremlin queries, and SPARQL for a different kind of graph.",
+       "url": "https://docs.aws.amazon.com/neptune/latest/userguide/intro.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Neptune Analytics keeps the whole graph in memory and adds vector search.",
+       "url": "https://docs.aws.amazon.com/neptune-analytics/latest/userguide/what-is-neptune-analytics.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your AWS account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "It is an AWS service."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "It is an AWS service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS handles hardware, patches and backups."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "An AWS service. You can't run your own copy."
+      },
+      "offline": {
+       "score": 0,
+       "why": "It exists only as an AWS service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Common query language, but only on AWS."
+      }
+     }
+    },
+    {
+     "name": "Memgraph",
+     "what": "A graph database that keeps data in memory by default and uses Cypher.",
+     "use_when": "The graph sits in the middle of a live agent reply and speed matters most.",
+     "skip_when": "The graph is too big to pay for in memory, or legal needs open source.",
+     "facts": [
+      {
+       "text": "Community Edition uses the Business Source License. Internal production use is allowed. It turns into Apache 2.0 on September 12, 2030.",
+       "url": "https://raw.githubusercontent.com/memgraph/memgraph/master/licenses/BSL.txt",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The Open Source Initiative's list of approved licences does not include the Business Source License.",
+       "url": "https://opensource.org/licenses",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can run it yourself in Docker, on Kubernetes or on Linux.",
+       "url": "https://memgraph.com/docs/database/getting-started/install-memgraph",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Memory is the default. There is also a disk mode, which is slower and cheaper.",
+       "url": "https://memgraph.com/docs/database/fundamentals/storage-memory-usage",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Memgraph Cloud runs on AWS, with up to 32 GB of memory per database.",
+       "url": "https://memgraph.com/docs/database/getting-started/install-memgraph/memgraph-cloud",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Its README says it is compatible with Neo4j's Cypher. Test your own queries first.",
+       "url": "https://github.com/memgraph/memgraph",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You can run it yourself in Docker or Kubernetes."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Memgraph Cloud is on AWS, but Memgraph runs it."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "Memgraph Cloud is on AWS only."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Memgraph Cloud is run for you."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Business Source License isn't on the approved list."
+      },
+      "offline": {
+       "score": null,
+       "why": "Docs we read don't say."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Runs on your servers and uses Neo4j's language."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 4,
+       "read": "2026-06-28",
+       "text": [
+        "<b>Most benefit:</b> fast answers across several connections, held in memory. Memgraph sells it for a graph that sits inside an agent's live reply.",
+        "<b>Tradeoffs:</b> memory is the bill. Plan its cost, and how data survives a restart.",
+        "<b>Cost to start:</b> it uses Cypher, so Neo4j skills carry straight over.",
+        "<b>Cost to leave:</b> the same shared language makes leaving easier. Research what its way of saving and snapshotting means for taking your data with you."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Apache AGE",
+     "what": "A free add-on that lets Postgres answer graph queries.",
+     "use_when": "The client runs their own Postgres and the graph is small and close to their tables.",
+     "skip_when": "The client uses Amazon RDS or Google Cloud SQL. Neither lists AGE.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/apache/age",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can mix SQL and openCypher in the same Postgres database.",
+       "url": "https://raw.githubusercontent.com/apache/age/master/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is not in the list of add-ons for Amazon RDS for PostgreSQL.",
+       "url": "https://docs.aws.amazon.com/AmazonRDS/latest/PostgreSQLReleaseNotes/postgresql-extensions.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is not in the list for Google Cloud SQL for PostgreSQL.",
+       "url": "https://docs.cloud.google.com/sql/docs/postgres/extensions",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Azure's Postgres service does offer it.",
+       "url": "https://learn.microsoft.com/en-us/azure/postgresql/azure-ai/generative-ai-age-overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It lives inside a Postgres you run."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "Amazon RDS for PostgreSQL doesn't list it."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "Google Cloud SQL doesn't list it."
+      },
+      "no_servers": {
+       "score": 1,
+       "why": "Azure runs it; AWS and Google don't list it."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Runs inside a Postgres you install yourself."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Runs in Postgres on any server you control."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 4,
+       "read": "2026-06-28",
+       "text": [
+        "<b>Most benefit:</b> clients who run their own Postgres. Graph queries sit in the database they already have, next to SQL, transactions and the audit tables, with nothing new to run.",
+        "<b>Tradeoffs:</b> fewer graph features and a smaller community than Neo4j. You're betting on an add-on, not a dedicated database.",
+        "<b>Cost to start:</b> the lowest of Neo4j, AGE and Memgraph. It's one add-on to install, with no new supplier to certify.",
+        "<b>Cost to leave:</b> the lowest too. It's still Postgres, and the graph sits beside the tables it came from. Research where the missing features start to hurt."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Google Spanner Graph",
+     "what": "Graph queries over tables in Spanner, Google Cloud's large-scale database.",
+     "use_when": "The client already keeps its records in Spanner.",
+     "skip_when": "The client isn't on Google Cloud, or the graph is a small trial.",
+     "facts": [
+      {
+       "text": "Google runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.cloud.google.com/spanner/docs/graph/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It needs Spanner's Enterprise or Enterprise Plus edition.",
+       "url": "https://docs.cloud.google.com/spanner/docs/graph/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It uses GQL, a standard graph language, on top of existing tables without moving data.",
+       "url": "https://docs.cloud.google.com/spanner/docs/graph/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The same edition includes text search and vector search.",
+       "url": "https://docs.cloud.google.com/spanner/docs/editions-overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your Google Cloud project."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "It is a Google Cloud service."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "It is a Google Cloud service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Google runs the database."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A Google service. Its code isn't open."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You use it as a Google Cloud service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Standard query language, but only on Google Cloud."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "event-streaming",
+   "name": "Event streaming",
+   "job": "Carries a steady flow of events, such as payments, from the systems that make them to the ones that act on them.",
+   "course_choice": "Apache Kafka",
+   "products": [
+    {
+     "name": "Apache Kafka",
+     "what": "The open source standard for storing and sharing streams of events.",
+     "use_when": "Several systems read the same events, and you may need to replay them.",
+     "skip_when": "One system hands simple jobs to another. A queue is less work.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/apache/kafka",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The newest release is 4.4.0, from October 22, 2026.",
+       "url": "https://kafka.apache.org/community/downloads/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "AWS runs it as Amazon MSK, using the open source versions, so existing apps need no code changes.",
+       "url": "https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "MSK Serverless sizes itself, but access must go through AWS permissions.",
+       "url": "https://docs.aws.amazon.com/msk/latest/developerguide/serverless.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google runs it as Managed Service for Apache Kafka. You choose the processors and memory.",
+       "url": "https://docs.cloud.google.com/managed-service-for-apache-kafka/docs/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can run it yourself from a download or a Docker image.",
+       "url": "https://kafka.apache.org/quickstart/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Run it yourself, or in your cloud account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "AWS runs it as Amazon MSK."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "Google runs it as Managed Service for Apache Kafka."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "MSK Serverless on AWS sizes itself."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Runs from downloaded files on your own machine."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "AWS and Google both run the open source version."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 6,
+       "read": "2026-10-14",
+       "text": [
+        "<b>Amazon MSK:</b> AWS runs Kafka. With provisioned clusters you choose the broker size, storage, network and upkeep. Serverless changes how capacity and price work. \"Managed or not\" isn't the question. List what it supports, who controls scaling, how systems connect, how it stays up and is watched, and who owns the topics, schemas, consumers, lag, replay and side effects.",
+        "<b>Running it yourself:</b> the most control over version, layout, settings, upgrades and recovery, and your team owns all of that work. It can fit unusual limits or a team that already runs Kafka. It isn't free. Price the people, on-call, upgrades, storage, network, failure drills and spare capacity as well as the machines.",
+        "<b>Google Cloud's Managed Service for Apache Kafka:</b> works with Kafka apps, but Google prices capacity and storage in its own units, DCUs among them. Keep those units. One DCU doesn't equal one MSK broker. Compare client support, network boundary, identity, zones, how long data is kept, commitments, upkeep and the cost of moving data out, from a dated worksheet."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Redpanda",
+     "what": "A streaming product that accepts Kafka's calls but ships as a single program.",
+     "use_when": "The client wants Kafka-style streams with fewer parts to run.",
+     "skip_when": "Legal needs open source, or the client wants AWS or Google to run it.",
+     "facts": [
+      {
+       "text": "The free edition has Redpanda's own licence. It allows production use on up to 50 processor cores across the company.",
+       "url": "https://www.redpanda.com/legal/redpanda-community-edition-license",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Its old public code repository is archived and read-only.",
+       "url": "https://github.com/redpanda-data/redpanda",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It works with tools built for Kafka and needs no other systems.",
+       "url": "https://docs.redpanda.com/streaming/current/get-started/intro-to-events/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Redpanda can run it in your own AWS, Google Cloud or Azure account. Serverless is on AWS and Google Cloud.",
+       "url": "https://docs.redpanda.com/cloud-data-platform/get-started/cloud-overview/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Your-own-account option keeps all data there."
+      },
+      "aws_run": {
+       "score": 1,
+       "why": "Available on AWS, but Redpanda runs it."
+      },
+      "gcp_run": {
+       "score": 1,
+       "why": "Available on Google Cloud, but Redpanda runs it."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Redpanda's serverless version is run for you."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Redpanda's own licence, with a 50-core limit."
+      },
+      "offline": {
+       "score": null,
+       "why": "Docs we read don't say."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Uses Kafka's calls and runs on three clouds."
+      }
+     }
+    },
+    {
+     "name": "Google Cloud Pub/Sub",
+     "what": "Google's message service. It is not Kafka and uses different calls.",
+     "use_when": "The client is on Google Cloud and wants messages passed along with no clusters.",
+     "skip_when": "The client already has Kafka apps. They would need rewriting.",
+     "facts": [
+      {
+       "text": "Google runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.cloud.google.com/pubsub/docs/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Senders and receivers work separately, usually with about 100 milliseconds' delay.",
+       "url": "https://docs.cloud.google.com/pubsub/docs/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google has a guide for moving from Kafka, feature by feature.",
+       "url": "https://docs.cloud.google.com/pubsub/docs/migrating-from-kafka-to-pubsub",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can replay messages. A saved snapshot lasts at most seven days.",
+       "url": "https://docs.cloud.google.com/pubsub/docs/replay-overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your Google Cloud project."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "It is a Google Cloud service."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "It is a Google Cloud service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Google runs it; there are no clusters."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A Google service. Its code isn't open."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You use it as a Google Cloud service."
+      },
+      "can_switch": {
+       "score": 0,
+       "why": "Google only, and moving means changing your code."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 6,
+       "read": "2026-10-14",
+       "text": [
+        "It can fit a workload, but it isn't a Kafka address you can point an app at. If you recommend it, price the changes to the app, the connectors, message order, replay and the move itself."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Amazon Kinesis Data Streams",
+     "what": "AWS's own service for collecting and reading streams of events.",
+     "use_when": "The client is all on AWS and nothing else needs Kafka.",
+     "skip_when": "The client has Kafka apps, or may move off AWS.",
+     "facts": [
+      {
+       "text": "AWS runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Readers can usually see a record within a second of it being written.",
+       "url": "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It keeps records for 24 hours by default and up to 365 days for an extra charge.",
+       "url": "https://docs.aws.amazon.com/streams/latest/dev/kinesis-extended-retention.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your AWS account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "It is an AWS service."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "It is an AWS service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS runs it for you."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "An AWS service. Its code isn't open."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You use it as an AWS service."
+      },
+      "can_switch": {
+       "score": 0,
+       "why": "It is AWS's own service."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "infrastructure-as-code",
+   "name": "Infrastructure as code",
+   "job": "Describes servers, networks and permissions in files, so changes can be reviewed and repeated.",
+   "course_choice": "Terraform",
+   "products": [
+    {
+     "name": "Terraform",
+     "what": "The tool the course uses to describe cloud set-ups in files and preview each change.",
+     "use_when": "The client uses more than one cloud, or already has Terraform files.",
+     "skip_when": "Legal only accepts open source licences.",
+     "facts": [
+      {
+       "text": "Licence: Business Source License since version 1.6. You can use it in production, but not to sell a competing service. The licensor is now IBM.",
+       "url": "https://raw.githubusercontent.com/hashicorp/terraform/main/LICENSE",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The Open Source Initiative's list of approved licences does not include the Business Source License.",
+       "url": "https://opensource.org/licenses",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "On your own machine, its record of what exists is a plain text file that can hold passwords.",
+       "url": "https://developer.hashicorp.com/terraform/language/manage-sensitive-data",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "HCP Terraform runs it for you. The free plan covers 500 resources.",
+       "url": "https://developer.hashicorp.com/terraform/cloud-docs/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Plug-ins called providers let it work with different clouds and services.",
+       "url": "https://developer.hashicorp.com/terraform/language/providers",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google's Infrastructure Manager runs Terraform files as a Google service.",
+       "url": "https://docs.cloud.google.com/infrastructure-manager/docs/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can install its cloud plug-ins from a local copy, with no internet lookup.",
+       "url": "https://developer.hashicorp.com/terraform/cli/commands/providers/mirror",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You choose where its records are kept."
+      },
+      "aws_run": {
+       "score": null,
+       "why": "No AWS-run version confirmed."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "Google's Infrastructure Manager runs Terraform files."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "HCP Terraform can run it for you."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "Business Source License isn't on the approved list."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Plug-ins can come from a local copy."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "The same tool works with many clouds."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 7,
+       "read": "2026-10-14",
+       "text": [
+        "This is the course's starting point. Providers describe the pieces of a cloud, state ties your files to the real things, modules mark who owns what, and a saved plan makes one exact change easy to review.",
+        "Its strength is one mature way of working across clouds. The risks: state and plan files can hold sensitive data, and a thin \"works on any cloud\" wrapper can hide real AWS and Google differences. Keep approving a change separate from applying it."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "OpenTofu",
+     "what": "An open source copy of Terraform, now run by the Linux Foundation.",
+     "use_when": "The client wants the Terraform way of working with an open source licence.",
+     "skip_when": "The client depends on HCP Terraform, or can't spare time to test the move.",
+     "facts": [
+      {
+       "text": "Licence: MPL 2.0.",
+       "url": "https://github.com/opentofu/opentofu",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is under the Linux Foundation.",
+       "url": "https://opentofu.org/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Most Terraform files work unchanged, but its guide says to back up and test first.",
+       "url": "https://opentofu.org/docs/intro/migration/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Plug-ins called providers let it work with different clouds and services.",
+       "url": "https://opentofu.org/docs/language/providers/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can encrypt its own record of what exists.",
+       "url": "https://opentofu.org/docs/language/state/encryption/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can install its cloud plug-ins from a local copy, with no internet lookup.",
+       "url": "https://opentofu.org/docs/cli/commands/providers/mirror/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "We did not check which companies sell a hosted version.",
+       "url": "https://opentofu.org/",
+       "read": "2026-12-24",
+       "unchecked": true
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "You choose where its records are kept."
+      },
+      "aws_run": {
+       "score": null,
+       "why": "No AWS-run version confirmed."
+      },
+      "gcp_run": {
+       "score": null,
+       "why": "No Google-run version confirmed."
+      },
+      "no_servers": {
+       "score": null,
+       "why": "Hosted versions not checked."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "MPL 2.0, approved as open source."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Plug-ins can come from a local copy."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and works with many clouds."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 7,
+       "read": "2026-10-14",
+       "text": [
+        "Look at it for licensing, provider support, moving state, team skills, support and a long-term way out. Don't assume it's compatible. Test the client's exact providers, modules, state format, lock file, policy and pipeline before you recommend a switch. The Week 7 lessons still use Terraform."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "AWS CloudFormation and CDK",
+     "what": "AWS's own way to describe AWS set-ups, in templates or in ordinary code.",
+     "use_when": "The client is only on AWS and wants AWS to keep the records and undo failed changes.",
+     "skip_when": "The client uses more than one cloud.",
+     "facts": [
+      {
+       "text": "CloudFormation is an AWS service that creates and sets up the resources in your template.",
+       "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "There is no extra charge for AWS resources. Add-ons for other companies' resources can cost money.",
+       "url": "https://aws.amazon.com/cloudformation/pricing/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "CDK lets you write it in TypeScript, Python, Java, C# or Go, then deploys through CloudFormation.",
+       "url": "https://docs.aws.amazon.com/cdk/v2/guide/home.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "CloudFormation can roll back a deployment that fails.",
+       "url": "https://docs.aws.amazon.com/cdk/v2/guide/home.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "CDK's licence is Apache 2.0. CloudFormation itself is an AWS service.",
+       "url": "https://github.com/aws/aws-cdk",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "Records stay in your AWS account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "It is an AWS service."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "It is an AWS service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS runs the deployments."
+      },
+      "open_licence": {
+       "score": 1,
+       "why": "CDK is open source; CloudFormation isn't."
+      },
+      "offline": {
+       "score": 0,
+       "why": "It deploys through an AWS service."
+      },
+      "can_switch": {
+       "score": 0,
+       "why": "It is AWS's own way of working."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 7,
+       "read": "2026-10-14",
+       "text": [
+        "A cloud's own tool can support new features and identity rules quickly, and may match how the client already works. It's harder to move, and its state, testing, import and rollback all work differently. Compare one honest build on the client's main cloud. Don't force AWS and Google pieces behind the same names. Write the choice in the team's decision record, with what would change it."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pulumi",
+     "what": "A tool for describing cloud set-ups in languages such as Python or TypeScript.",
+     "use_when": "The people writing it are developers who want loops, tests and one language.",
+     "skip_when": "The client's operations team knows Terraform and doesn't write code.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/pulumi/pulumi",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can write in TypeScript, Python, Go, .NET, Java, YAML or HCL, the language Terraform uses.",
+       "url": "https://www.pulumi.com/docs/iac/languages-sdks/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It keeps its records in Pulumi's cloud by default. You can use your own storage instead.",
+       "url": "https://www.pulumi.com/docs/iac/concepts/state-and-backends/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Running Pulumi's cloud yourself needs the Enterprise edition.",
+       "url": "https://www.pulumi.com/docs/administration/self-hosting/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Its registry has packages for AWS, Google Cloud and others.",
+       "url": "https://www.pulumi.com/registry/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can install plug-ins by hand for places with no internet.",
+       "url": "https://www.pulumi.com/docs/iac/concepts/plugins/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 1,
+       "why": "Records go to Pulumi unless you choose your storage."
+      },
+      "aws_run": {
+       "score": null,
+       "why": "No AWS-run version confirmed."
+      },
+      "gcp_run": {
+       "score": null,
+       "why": "No Google-run version confirmed."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Pulumi's cloud keeps the records for you."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Plug-ins can be installed by hand."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Works with many clouds and your own storage."
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "guardrails",
+   "name": "Guardrails",
+   "job": "Checks what goes into a model and what comes out, and blocks or hides what shouldn't pass.",
+   "course_choice": "Amazon Bedrock Guardrails",
+   "products": [
+    {
+     "name": "Amazon Bedrock Guardrails",
+     "what": "AWS's service for blocking topics, harmful text and personal data.",
+     "use_when": "The client is on AWS and wants rules they can set without writing a checker.",
+     "skip_when": "Text can't go to a cloud service, or the client is on Google Cloud.",
+     "facts": [
+      {
+       "text": "AWS runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It filters harmful content, banned topics, chosen words and personal data.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can check whether an answer is backed by the source text.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It can check any text on its own, without calling a Bedrock model.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-use-independent-api.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Personal data is found by probability, so it can miss some.",
+       "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails.html",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your AWS account."
+      },
+      "aws_run": {
+       "score": 2,
+       "why": "It is an AWS service."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "It is an AWS service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "AWS runs the checks."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "An AWS service. Its code isn't open."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You call it as an AWS service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Checks text for any model, but only on AWS."
+      }
+     }
+    },
+    {
+     "name": "Google Model Armor",
+     "what": "Google Cloud's service for screening prompts and answers.",
+     "use_when": "The client is on Google Cloud, or wants checks at the network edge.",
+     "skip_when": "Text can't go to a cloud service. Not checked yet: whether it can check answers against sources.",
+     "facts": [
+      {
+       "text": "Google runs it as a paid service. Its overview page mentions no copy you can host yourself.",
+       "url": "https://docs.cloud.google.com/model-armor/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It screens for attacks on the prompt, unsafe content and sensitive data.",
+       "url": "https://docs.cloud.google.com/model-armor/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Google says it can protect AI apps that run on other clouds too.",
+       "url": "https://docs.cloud.google.com/model-armor/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It plugs into Apigee, load balancers and the Gemini platform, or you can call it directly.",
+       "url": "https://docs.cloud.google.com/model-armor/integrations",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "The course says it does not check answers against sources. We did not recheck that.",
+       "url": "https://docs.cloud.google.com/model-armor/overview",
+       "read": "2026-12-24",
+       "unchecked": true
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It is a service inside your Google Cloud project."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "It is a Google Cloud service."
+      },
+      "gcp_run": {
+       "score": 2,
+       "why": "It is a Google Cloud service."
+      },
+      "no_servers": {
+       "score": 2,
+       "why": "Google runs the checks."
+      },
+      "open_licence": {
+       "score": 0,
+       "why": "A Google service. Its code isn't open."
+      },
+      "offline": {
+       "score": 0,
+       "why": "You call it as a Google service."
+      },
+      "can_switch": {
+       "score": 1,
+       "why": "Works with apps elsewhere, but Google supplies it."
+      }
+     }
+    },
+    {
+     "name": "NeMo Guardrails",
+     "what": "NVIDIA's open source library for writing rules about what an agent may say and do.",
+     "use_when": "The client wants written rules about topics, conversations and tool use.",
+     "skip_when": "You only need to hide names and account numbers.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://raw.githubusercontent.com/NVIDIA-NeMo/Guardrails/develop/LICENSE.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You write rules in YAML files and in Colang, a small language NVIDIA made.",
+       "url": "https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You run it, as a Python package or as a container on Kubernetes.",
+       "url": "https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Some checks are local rules. Others call a model or another company's service.",
+       "url": "https://docs.nvidia.com/nemo/guardrails/about-nemo-guardrails-library/overview",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 1,
+       "why": "You run it, but some checks call outside services."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "no_servers": {
+       "score": 0,
+       "why": "You run the package or the container."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": 1,
+       "why": "Local rules work; model checks need a model nearby."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and not tied to a cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 9,
+       "read": "2026-06-28",
+       "text": [
+        "It was the more mature choice for rules you write as code. You define flows and policies in Colang to limit topics, conversations and tool use. It fits a client who wants a firm line such as \"never give medical or financial advice\". It runs on your own machine for $0."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Guardrails AI",
+     "what": "An open source Python library that checks answers against rules you pick, and can fix their shape.",
+     "use_when": "Answers must fit a set format, and you want ready-made checks.",
+     "skip_when": "The plan relied on its hosted checks. That service is being ended.",
+     "facts": [
+      {
+       "text": "Licence: Apache 2.0.",
+       "url": "https://github.com/guardrails-ai/guardrails",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It is ending its hosted checks. The planned cut-off was August 25, 2026.",
+       "url": "https://raw.githubusercontent.com/guardrails-ai/guardrails/main/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Checks are moving to ordinary Python packages you install.",
+       "url": "https://raw.githubusercontent.com/guardrails-ai/guardrails/main/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You can run it inside your app or as your own small server.",
+       "url": "https://raw.githubusercontent.com/guardrails-ai/guardrails/main/README.md",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It runs inside your app or your own server."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "no_servers": {
+       "score": 0,
+       "why": "Its hosted checks are being ended."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "Apache 2.0 licence."
+      },
+      "offline": {
+       "score": null,
+       "why": "Docs we read don't say."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and not tied to a cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 9,
+       "read": "2026-06-28",
+       "text": [
+        "It has a set of ready-made checks you can reuse. It's friendlier for checking the shape of an answer, and for catching made-up or leaked text in the reply. It runs on your own machine for $0. Ask whether you're taking on the open source library or a hosted product."
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Presidio",
+     "what": "An open source tool that finds and hides personal data in text and images.",
+     "use_when": "Names, card numbers and the like must be hidden before text reaches a model.",
+     "skip_when": "You also need to stop prompt attacks or block topics. It doesn't do that.",
+     "facts": [
+      {
+       "text": "Licence: MIT.",
+       "url": "https://github.com/data-privacy-stack/presidio",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "It finds, hides or replaces personal data in text, images and tables.",
+       "url": "https://presidio.dataprivacystack.org/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "Its docs warn it can't promise to find everything.",
+       "url": "https://presidio.dataprivacystack.org/",
+       "read": "2026-12-24",
+       "unchecked": false
+      },
+      {
+       "text": "You run it as Python packages or in Docker, with a language model file you download first.",
+       "url": "https://presidio.dataprivacystack.org/installation/",
+       "read": "2026-12-24",
+       "unchecked": false
+      }
+     ],
+     "fit": {
+      "own_account": {
+       "score": 2,
+       "why": "It runs on your own machines."
+      },
+      "aws_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "gcp_run": {
+       "score": 0,
+       "why": "You run it yourself."
+      },
+      "no_servers": {
+       "score": 0,
+       "why": "You run the packages or containers."
+      },
+      "open_licence": {
+       "score": 2,
+       "why": "MIT licence."
+      },
+      "offline": {
+       "score": 2,
+       "why": "Runs locally once its language file is downloaded."
+      },
+      "can_switch": {
+       "score": 2,
+       "why": "Open source, and not tied to a cloud."
+      }
+     },
+     "from_weeks": [
+      {
+       "week": 9,
+       "read": "2026-06-28",
+       "text": [
+        "It finds personal data by recognizing names, by patterns and by checksums, and it's the stronger tool when personal data is all you need to find. It suits a client whose health or financial data can never leave their boundary. Microsoft started it, and it has since moved to its own organization."
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "requirements": [
+  {
+   "id": "own_account",
+   "words": "Our data can't leave our own cloud account."
+  },
+  {
+   "id": "aws_run",
+   "words": "We're on AWS and we want AWS to run it for us."
+  },
+  {
+   "id": "gcp_run",
+   "words": "We're on Google Cloud and we want Google to run it for us."
+  },
+  {
+   "id": "no_servers",
+   "words": "We have nobody to look after servers."
+  },
+  {
+   "id": "open_licence",
+   "words": "Legal will only sign off open source software."
+  },
+  {
+   "id": "offline",
+   "words": "It has to work with no internet connection."
+  },
+  {
+   "id": "can_switch",
+   "words": "We may change cloud or supplier later, and we can't get stuck."
+  }
+ ]
+}

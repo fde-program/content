@@ -5,7 +5,7 @@
       "id": "top-nav-menus",
       "decision": "template",
       "files": ["next/topnav.js", "next/topnav.css"],
-      "shows": "The top bar's Resources menu (three columns of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
+      "shows": "The top bar's Resources menu (this week's cloud practice, then three groups of program pages) and Client menu (lead chat, email and this week's ask), with a phone sheet and menu button under 640px.",
       "inputs": "The page's own top bar links; the menu lists live in topnav.js. Loaded by shell.js on every next/ page that has a top bar.",
       "used_in": ["every next/ page with a top bar"],
       "could_apply": ["the trainer desk if it moves to the shell"]
@@ -22,9 +22,9 @@
     {
       "id": "client-lead-page",
       "decision": "template",
-      "files": ["next/client-lead.html", "next/client-lead.css", "assets/js/client-lead.js"],
+      "files": ["next/client-lead.html", "next/client-lead.css", "next/client-lead.js"],
       "shows": "The client lead conversation (chat and email in one log with All, Chat and Email filters), the week's ask, tasks and sign-off, in shell cards.",
-      "inputs": "The /leads routes on the backend; the same client-lead.js drives the old page until the switch.",
+      "inputs": "The /leads routes on the backend.",
       "used_in": ["client-lead"],
       "could_apply": ["a team lead page in Weeks 6 to 10"]
     },
@@ -88,7 +88,7 @@
       "decision": "template",
       "files": ["next/board/flow3d-core.js", "next/board/flow3d.css"],
       "shows": "The day's idea as a working system in 3D: runs that play step by step, with what each block does and how it fails.",
-      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or open a week-long flow on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
+      "inputs": "One spec file per flow in next/board/specs/ (nodes, links, runs). A day can offer two flows with a picker, or share a week-long flow and show or open on its own run (Week 2 shares the RAG pipeline, Week 4 the multi-agent triage flow, Week 5 the GraphRAG service).",
       "used_in": ["w01d1", "w01d2", "w01d3", "w01d4", "w01d5", "w02d1", "w02d2", "w02d3", "w02d4", "w02d5", "w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "could_apply": ["Week 6 onward", "the public demo"]
     },
@@ -168,20 +168,10 @@
       "id": "rag-pipeline-flow",
       "decision": "template",
       "files": ["next/board/specs/w02-rag-pipeline.js"],
-      "shows": "The RAG pipeline as one working system for the whole of Week 2, with the same blocks as the Week 2 videos' board, and one run per day: a split fact, the dimension trap, raw scores against rank fusion, a plausible hallucination, and one knob changed and re-measured.",
-      "inputs": "Played by the flow board; each Week 2 page names the run it opens on.",
+      "shows": "The RAG pipeline as one working system for the whole of Week 2, with the same blocks as the Week 2 videos' board, a simple run every day shows, and one advanced run per day: a split fact, the dimension trap, raw scores against rank fusion, a plausible hallucination, and one knob changed and re-measured.",
+      "inputs": "Played by the flow board; each Week 2 page names the two runs it shows.",
       "used_in": ["w02d1", "w02d2", "w02d3", "w02d4", "w02d5"],
       "could_apply": ["Week 3, where an agent calls retrieval as a tool", "the public demo"]
-    },
-    {
-      "id": "single-agent-flow",
-      "decision": "template",
-      "files": ["next/board/specs/w03-single-agent.js"],
-      "shows": "One agent as a working system for the whole of Week 3: the loop on stop_reason, tools over MCP with a human approver, working memory and the long-term store, the middleware stack, a typed answer and its trace. One run per day: an early loop exit, an isError the model fixes, a checkpointed pause for approval, a fact written to the wrong memory tier, and a refund governed end to end.",
-      "inputs": "Played by the flow board; each Week 3 page named the run it opened on.",
-      "used_in": [],
-      "note": "Since Dec 22 no lesson opens it: each Week 3 day has its own flow (week3-day-flows). The spec stays, so the flow can return to a page.",
-      "could_apply": ["Week 4, where several of these agents hand work to each other", "the public demo"]
     },
     {
       "id": "week3-day-flows",
@@ -191,16 +181,6 @@
       "inputs": "Played by the flow board (flow-board); each Week 3 page opens its own spec on the happy run (W3_DAY_FLOW in next/tools/build-lessons.cjs). Permits, clerks and wording come from that day's lesson.",
       "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5"],
       "could_apply": ["later weeks with a practice client of their own"]
-    },
-    {
-      "id": "multi-agent-triage-flow",
-      "decision": "template",
-      "files": ["next/board/specs/w04-multi-agent-triage.js"],
-      "shows": "The claims triage flow split into a supervisor and two specialists, as one working system for the whole of Week 4, with the checkpointer, approval gate, decision record, run budget and trace around it, and one run per day: two writers then one pen, a crash and a resume, a handoff without its receipt, a budgeted fan-out, and a no-commit defense.",
-      "inputs": "Played by the flow board; each Week 4 page names the run it opens on.",
-      "used_in": [],
-      "note": "Since Dec 22 no lesson opens it: each Week 4 day has its own flow (week4-day-flows). The spec stays, so the flow can return to a page.",
-      "could_apply": ["Week 5, where context engineering feeds the same agents", "the public demo"]
     },
     {
       "id": "week4-day-flows",
@@ -239,15 +219,6 @@
       "could_apply": ["every day with a video", "activity videos"]
     },
     {
-      "id": "client-packet",
-      "decision": "template",
-      "files": ["next/client-delivery.js", "next/client-delivery.css", "next/client-delivery-data.js"],
-      "shows": "A client's weekly packet: the projects as tabs, the selected project's weeks as the shell's chips, then the week's client message, what they handed over, questions to dig into, the stated problems, the deliverable and any quota risk. Built from the curriculum page's cards and the shell's chips and buttons.",
-      "inputs": "window.CLIENT in next/client-delivery-data.js (per project: label, short, persona, starter, weeks by number with title, tie, ask, handover, dig, stated, deliverable, quota). Text only, with <code> as the one tag drawn.",
-      "used_in": [],
-      "could_apply": ["the client lead page's week brief", "the system design weekly challenge", "the trainer desk's view of a learner's week"]
-    },
-    {
       "id": "window-figure",
       "decision": "one-off",
       "files": ["next/window3d.js"],
@@ -281,7 +252,7 @@
       "files": ["next/reading.css", "next/reading.js"],
       "shows": "A resource page read one section at a time: a numbered rail of sections with a progress meter on wide screens (a section picker on phones), the section, then Back and Next. Tabs, chips, callouts, comparison tables and checklists inside a section use the same parts. No step counter beside the rail: the rail is the position.",
       "inputs": "Static HTML in each page: .rd-guide[data-guide] with .rd-rail links and .rd-step sections. Reads in full without JavaScript; remembers the sections opened in the shell's store. System design's weekly brief panels (.rd-brief) fill from the program through next/sd-brief.js and next/live.js (/design/assignment).",
-      "used_in": ["delivery-track", "alt-research-example", "system-design", "estimating-delivery", "alt-research", "certifications", "atlas"],
+      "used_in": ["system-design", "certifications"],
       "could_apply": []
     },
     {
@@ -314,14 +285,24 @@
       "why_one_off": "It is the only free-drawing surface on the site; lesson diagrams are drawn by the viz templates, not by learners."
     },
     {
+      "id": "atlas-map",
+      "decision": "one-off",
+      "files": ["next/atlas.css", "next/atlas.js", "next/board/atlas-map.js", "next/board/atlas-solids.js"],
+      "shows": "The Mindset atlas: seven clay shapes joined by messages, one per part, that open into their notes, with the open note beside them. The same atlas shows as a plain list with no scripts, no 3D or less motion.",
+      "inputs": "The outline, headings and joined links written in next/atlas.html. The map has no words of its own. Its colors are the --map-* tokens in next/shell.css.",
+      "used_in": ["atlas"],
+      "could_apply": [],
+      "why_one_off": "It draws the one page whose subject is how parts connect. Flows and steps use the 3D flow board."
+    },
+    {
       "id": "news-brief",
       "decision": "one-off",
-      "files": ["next/news.css", "next/news.js", "next/news-data.js"],
-      "shows": "The weekly AI market brief: one week at a time, a lead story card and a grid of story cards with a drawn topic tile, filters for the learner's place in the course and topic chips, the lesson each story touches, and Ask over the briefs.",
-      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline).",
-      "used_in": ["news"],
+      "files": ["next/news.css", "next/news.js", "next/news-story.js", "next/news-rules.js", "next/news-pics.js", "next/news-ask.js", "next/news-data.js"],
+      "shows": "AI news. The front page has one lead story, the next six dates, filters by kind of story and by course week, and picture cards. Each story has its own page: a picture that plays by date or by step, what happened or why it matters, the lessons it touches, Ask, and the full detail.",
+      "inputs": "next/news-data.js, built from the weekly brief files (brief-pipeline). A story may carry one optional lines object with short words and a picture; the shape is at the top of news-rules.js and news-pics.js. Without it, a story shows its next date or its source's name.",
+      "used_in": ["news", "news-story"],
       "could_apply": [],
-      "why_one_off": "It is the only page that reads the brief data; the reading-guide template is for authored step-by-step pages."
+      "why_one_off": "These are the only pages that read the brief data; the reading-guide template is for authored step-by-step pages."
     },
     {
       "id": "hub-today-card",
@@ -337,10 +318,20 @@
       "id": "week-tabs",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css"],
-      "shows": "Ten week tabs grouped under phase labels, each with five progress ticks (done, in progress, not started) or Opens soon, as a real tablist with arrow keys; scrolls sideways inside itself under 1024px.",
+      "shows": "Ten week tabs grouped under phase labels, as a real tablist with arrow keys: the learner's week and the two before it are wide with five progress ticks, other open weeks are narrow with a tick once finished, locked weeks show only their number. Scrolls sideways inside itself under 1024px.",
       "inputs": "WEEKS and PHASES from data.js, day states from the shell, FDE_weekOpen for locked weeks.",
       "used_in": ["index"],
       "could_apply": ["trainer desk week picker"]
+    },
+    {
+      "id": "weekly-deadlines",
+      "decision": "one-off",
+      "files": ["next/deadlines.js", "next/hub.js", "next/hub.css"],
+      "shows": "This calendar week's four deadlines (tickets, pull request, AI interview, system design), late first then by date, each with one button; finished work as ticked words under the list.",
+      "inputs": "Dates from cohort-days.js; tickets and pull request from GET /me/progress through ai-ring.js (window.FDE_WORK). Interview and design attempts can't be read, so those rows have no status.",
+      "used_in": ["index"],
+      "could_apply": ["the Client menu's due date"],
+      "why_one_off": "One place lists the week's deadlines; the Client page shows its own dates beside the chat."
     },
     {
       "id": "client-week-card",
@@ -355,7 +346,7 @@
       "id": "day-row",
       "decision": "template",
       "files": ["next/hub.js", "next/hub.css", "next/hub-core.js", "next/tools/build-hub-core.cjs"],
-      "shows": "A compact day row: weekday and program day, title with a milestone flag, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
+      "shows": "A compact day row: weekday and program day, title with a milestone flag, Interview and System design marks on the week's last day, topics, the day's other rituals, a status word with its icon, Core 30 minutes and a Today tag.",
       "inputs": "WEEKS days, the shell's rituals and day states, Core 30 minutes from hub-core.js (built from each lesson page's Core 30 line), FDE_weekOpen (a locked week's days show unlinked and say Opens soon).",
       "used_in": ["index"],
       "could_apply": ["the lesson page's week outline", "search results for a day"]
@@ -400,7 +391,7 @@
       "id": "fork-link",
       "decision": "template",
       "files": ["next/fork-link.js", "next/learner.css"],
-      "shows": "Your fork: one field for the fork's GitHub link or owner/name in the brownfield popup's dialog (.bf), checked on the page (owner fde-program, name ending in -<starter>), and the answer as linked, not found, not a fork of the starter, or private. The client lead page shows a one-line prompt above the workspace until a fork is linked.",
+      "shows": "Link your fork: one box for the fork's GitHub link or owner/name, one button, and a line that says what is right or wrong with the link as it is typed (owner fde-program, not the starter itself), then the answer as linked, not found, not a fork of the starter, or private. The same form is the last of Week 1's four setup steps on the client page, and the workspace shows a one-line prompt until a fork is linked.",
       "inputs": "GET /leads/state (this week's starter repository and the saved fork) and POST /leads/fork {fork} on the backend.",
       "used_in": ["avatar menu", "client lead page"],
       "could_apply": ["the trainer desk's learner detail, read-only"]
@@ -408,9 +399,9 @@
     {
       "id": "cert-practice",
       "decision": "template",
-      "files": ["next/reading.css", "next/certifications.html"],
-      "shows": "Certification practice inside the reading guide: one card per practice question (number, a Shared core, AWS or Google Cloud tag, the question, four lettered options, and the answer with a short explanation behind Show the answer), and a weekly cert review card (about 20 minutes: a shared core part, then an AWS part and a Google Cloud part that follow the cloud switch). Cloud parts use data-col, so they hide on the other cloud's path; the switch starts on the learner's cloud pick (localStorage fde_cloud_path).",
-      "inputs": "Static HTML in certifications.html (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
+      "files": ["next/reading.css", "next/cloud.css", "next/cloud.js", "next/certifications.html", "next/tools/build-cloud.cjs"],
+      "shows": "Five short cloud practices, one step at a time (a client question with a table or timeline, how it looks on each cloud, an exam-style question, a reply to the client), and an exam map with the lessons for each objective. Under Practice questions: one card per practice question (number, a Shared core, AWS or Google Cloud tag, the question, four lettered options, and the answer with a short explanation behind Show the answer), and a weekly cert review card (about 20 minutes: a shared core part, then an AWS part and a Google Cloud part that follow the cloud switch). Cloud parts use data-col, so they hide on the other cloud's path; the switch starts on the learner's cloud pick (localStorage fde_cloud_path).",
+      "inputs": "Practices, exams and the exam map: docs/research/certifications/cloud-practices.json, written into certifications.html by build-cloud.cjs. Practice questions and reviews: static HTML there (.cp-q, .cp-week). No network calls. The curriculum page links each open week's review (CERT_REVIEW_WEEKS in next/hub.js).",
       "used_in": ["certifications", "curriculum page week panel (link only)"],
       "could_apply": ["each later week's cert review, as its week opens"]
     },

@@ -40,5 +40,6 @@ test("AC-WORD-4: the Model key page names no fixed spend or 'see again', since k
   const s = read("next/model-key.html");
   assert.ok(!s.includes("up to $2 a day"));
   assert.ok(!s.includes("see again"));
-  assert.ok(s.includes("The card below shows how long your key lasts and what it can spend today."));
+  assert.doesNotMatch(s, /\$\d/);
+  assert.ok(s.includes("Your own code uses it to reach Claude, Nova and Titan."));
 });

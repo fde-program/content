@@ -90,7 +90,16 @@ export default {
     { from: "verify", to: "revert", route: "vh", hidden: true },
   ],
   scenarios: [
-    { id: "overflow", name: "A long session fills the window", blurb: "Compaction keeps the session going. Whether your rule survives depends on where you wrote it.",
+    { id: "happy", name: "Simple: one small fix, checked and kept", blurb: "A short plan, two files, one edit, one check. Nothing goes wrong.",
+      steps: [
+        ...launch, ...planned, ...narrow(),
+        { pass: "edit", open: true, parts: ["pass", "idle", "idle"], note: "one line", attempt: "Attempt 1", log: "One-line fix in the right file" },
+        { go: "edit>verify" },
+        { pass: "verify", open: true, parts: ["pass", "pass"], note: "passed", log: "Local check passes on the first attempt" },
+        ...shipIt,
+        { end: "ok", title: "Planned, checked, kept", text: "The observed result matches the plan. Most of the window is still free." },
+      ] },
+    { id: "overflow", name: "Advanced, optional: a long session fills the window", shows: "a session long enough to fill the window", blurb: "Compaction keeps the session going. Whether your rule survives depends on where you wrote it.",
       variants: [
         { id: "chat-only", name: "The rule was only said in chat", steps: [
           ...launch, ...planned, ...narrow(),

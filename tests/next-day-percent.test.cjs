@@ -1,5 +1,5 @@
 'use strict';
-/* Day percent (design draft fde-program/site-redesign-d/d/day-pct-draft.html; owner Dec 9: "a % completion for each
+/* Day percent (owner Dec 9: "a % completion for each
    day that's tracable on the progress bar ... see what they're not interacting with so much", "80% counts",
    then "Build it"). The lesson page measures chapters reached + check slots answered and sends positions only
    (POST /me/day-part, fde-backend PR 65); the hub, Your progress and the trainer desk show it; on the desk a day at

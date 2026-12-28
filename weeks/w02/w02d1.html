@@ -6,7 +6,7 @@
 <meta name="fde-day" content="w02d1">
 <meta name="fde-concepts" content="retrieval-vs-finetuning,document-ingestion-pipeline,chunking-strategy,chunk-overlap,embedding-dimensions,hybrid-retrieval">
 <title>W2·D1 — RAG Fundamentals &amp; Chunking | FDE program</title>
-<link rel="stylesheet" href="../../assets/css/style.css?v=20261203-pnb">
+<link rel="stylesheet" href="../../assets/css/style.css?v=20261227">
 <script src="../../assets/js/theme.js"></script>
 </head>
 <body>
@@ -37,7 +37,7 @@
         <div class="meta">
           <span><b>Week 2</b> · Day 1</span>
           <span>Foundation AI Engineering</span>
-          <span class="core30-meta"><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check</span>
+          <span class="core30-meta"><b>Core 30</b> · ~9 min read · 1 interaction · 6-Q check · ~21 min required</span>
         </div>
         <p class="summary">Last week you learned that the model can only reason over what sits inside its context window.
         This week you learn how to <em>choose what goes in there</em> when the source material is far too big to paste.
@@ -326,7 +326,7 @@
 window.FDE_NEXT = { label: "Day 2 · Embeddings &amp; vector stores →", href: "w02d2.html" };
 window.DIAGRAM = {
   title: "RAG pipeline · corpus → grounded answer",
-  width: 500, height: 600,
+  width: 500, height: 664,
   nodes: [
     { id:"task", step:0, kind:"example", x:14, y:14, w:472, h:66,
       label:"QUERY  \"how do I rotate the API key?\"\n  corpus = 5,000 pages · far past a 200K window\n  → retrieve the right few chunks → answer, grounded" },
@@ -355,10 +355,12 @@ window.DIAGRAM = {
     { id:"store", step:6, x:262, y:408, w:220, h:64, label:"vector store\npgvector HNSW / IVFFlat\nChroma (MiniLM 384d)",
       detail:"pgvector adds vectors to Postgres: HNSW or IVFFlat index, operators <-> L2, <=> cosine, <#> inner product; no index = exact (slow) search. Chroma attaches an embedding function to a collection and applies it on add/query automatically." },
 
-    { id:"query", step:7, x:18,  y:496, w:120, h:46, label:"user query" },
-    { id:"dense", step:7, x:170, y:490, w:140, h:38, label:"dense (vectors)" },
-    { id:"bm25",  step:7, x:170, y:540, w:140, h:38, label:"BM25 (lexical)" },
-    { id:"topk",  step:7, x:342, y:496, w:140, h:60, label:"top-k chunks\n→ grounded answer",
+    { id:"query", step:7, x:18,  y:506, w:120, h:46, label:"user's question" },
+    { id:"qvec",  step:7, x:170, y:506, w:140, h:46, label:"question → vector\n(same model)",
+      detail:"The question goes through the same embedding model as the chunks. Vectors from two models live in different spaces, so distances between them mean nothing." },
+    { id:"dense", step:7, x:342, y:506, w:140, h:46, label:"dense search\n(nearest vectors)" },
+    { id:"bm25",  step:7, x:134, y:600, w:140, h:46, label:"BM25 search\n(exact terms)" },
+    { id:"topk",  step:7, x:306, y:600, w:140, h:46, label:"top-k chunks back\n→ grounded answer",
       detail:"Hybrid fuses dense (semantic) + BM25 (exact terms) and beats either alone. Contextual Retrieval cut top-20 failures 35% → 49% with BM25 → 67% with reranking." }
   ],
   edges: [
@@ -369,11 +371,12 @@ window.DIAGRAM = {
     { id:"e_recur_ov", step:4, from:"recur", to:"overlap", label:"seam fix", ly:-2 },
     { id:"e_embed_dims", step:5, from:"embed", to:"dims", label:"vectorize", lx:-8 },
     { id:"e_index_store", step:6, from:"index", to:"store", label:"store", lx:6 },
-    { id:"e_q_d", step:7, from:"query", to:"dense", dir:"-" },
+    { id:"e_q_v", step:7, from:"query", to:"qvec", bend:8, dir:"-" },
+    { id:"e_v_d", step:7, from:"qvec", to:"dense", bend:8, dir:"-" },
     { id:"e_q_b", step:7, from:"query", to:"bm25", dir:"-" },
-    { id:"e_store_d", step:7, from:"store", to:"dense", label:"search", bend:-24, ly:-2 },
-    { id:"e_d_t", step:7, from:"dense", to:"topk", label:"fuse", ly:-2 },
-    { id:"e_b_t", step:7, from:"bm25", to:"topk", dir:"-" }
+    { id:"e_store_d", step:7, from:"store", to:"dense", label:"search", lx:8 },
+    { id:"e_d_t", step:7, from:"dense", to:"topk", label:"fuse", lx:26 },
+    { id:"e_b_t", step:7, from:"bm25", to:"topk", bend:8, dir:"-" }
   ],
   captions: [
     "RAG joins two memories: the LLM's <b>frozen weights</b> (parametric) and <b>your corpus</b> (non-parametric). The corpus can change without retraining: a library card, not a brain transplant.",
@@ -383,7 +386,7 @@ window.DIAGRAM = {
     "<b>chunk_overlap</b> (10–20%) repeats the seam so a fact split across a boundary isn't lost. <span style='opacity:.7'>(tap)</span>",
     "Each chunk becomes a <b>vector</b>. Dimensions are a dial. Titan V2: 1024 / 512 / 256d, shrinkable via Matryoshka. <span style='opacity:.7'>(tap)</span>",
     "Vectors live in a <b>vector store</b> (pgvector with HNSW/IVFFlat, or Chroma), indexed for fast nearest-neighbour search. <span style='opacity:.7'>(tap)</span>",
-    "At query time, <b>hybrid retrieval</b> fuses dense + BM25; contextual prefixes + reranking push failures down further. <span style='opacity:.7'>(tap)</span>"
+    "At query time the <b>same model</b> turns the question into a vector, and the store returns the <b>nearest chunks</b>. <span style='opacity:.7'>(tap)</span>"
   ]
 };
 window.QUIZ = {

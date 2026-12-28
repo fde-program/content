@@ -1,10 +1,9 @@
 /* Working assumptions tab on the trainer desk (cohort fact log).
-   Approved draft: fde-program/cohort-fact-log/draft/working-assumptions.html ("Build it as drawn", Dec 15), element-map.md.
-   Section A rules come from the direction D mockup (d/trainer.css: Needs you cards, kv, wst, cw-stats, toast, escalation
+   Section A rules come from the desk's shared look (Needs you cards, kv, wst, cw-stats, toast, escalation
    messages); the live desk doesn't carry them globally, so they are scoped to this panel here. Section B is the draft's
    own one-offs (prefix wa-), copied as drawn. Everything is scoped so no other desk card changes. */
 
-/* ---------- A. From the D mockup, scoped to the panel ---------- */
+/* ---------- A. The desk's shared look, scoped to the panel ---------- */
 #panel-facts .sec-h { font-size: var(--t-title); font-weight: 700; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #panel-facts .al-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 #panel-facts .al { background: var(--surface-1); border-radius: var(--r-panel); padding: 10px 12px 12px; display: grid; gap: 8px; align-content: start; }

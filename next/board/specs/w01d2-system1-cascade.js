@@ -74,14 +74,14 @@ export default {
     { from: "spot", to: "review", route: "hv", hidden: true },
   ],
   scenarios: [
-    { id: "clean", name: "A clear notice", blurb: "Everything is stated plainly. Watch each kind of model do only the job it is good at.",
+    { id: "clean", name: "Simple: a clear notice", blurb: "Everything is stated plainly. Watch each kind of model do only the job it is good at.",
       steps: [
         ...intake, ...extractAll("ok", "sent"),
         { pass: "gate", note: "all clear", ms: 1, log: "Gate: every field above its confidence threshold, null probability low" },
         ...mathDecideWrite(),
         { end: "ok", title: "Fast, cheap and checkable", text: "The expensive model wrote one short reply. Reading and deciding were done by a fast extractor and plain code." },
       ] },
-    { id: "lowconf", name: "The amount is vague", blurb: "\"About two grand, maybe more once the plumber's done.\" Watch the gate refuse to guess.",
+    { id: "lowconf", name: "Advanced, optional: the amount is vague", blurb: "\"About two grand, maybe more once the plumber's done.\" Watch the gate refuse to guess.",
       variants: [
         { id: "sys2", name: "Escalate to System 2", steps: [
           ...intake, ...extractAll("low"),

@@ -14,10 +14,13 @@
                 --accent-ink (orange used as text) --accent-wash (pale note background). Spend it on one thing per screen.
      State      --healthy --degraded --fault --advisor
      Type       --font-body --font-mono; sizes --t-display --t-headline --t-page --t-title --t-body --t-prose --t-small --t-label
-     Space      --gutter-l --gutter-r (16px or the safe area) --maxw --measure --header-h
+     Space      --gutter-l --gutter-r (16px to 64px, or the safe area) --maxw --measure --header-h
      Shape      --r-panel, --r-card, --r-media (12px: panels, cards, video, dialogs) --r-ctl (8px: anything inside them)
                 --r-pill (buttons that act, and on/off tracks, nothing else)
      Motion     --ease-out --ease-in-out --ease-sheet; --dur-press 120ms, --dur-ui 220ms, --dur-swap 300ms
+     Deck       --deck --deck-2 --deck-ink --deck-dim --deck-mark --on-deck-mark --deck-stop --deck-bad: a panel dark in both themes
+                --deck-ok --deck-done --deck-wait --deck-line --deck-mark-lip, and --block --block-ink --block-dim --block-lip for a solid block on it
+     Squares    --sq-1 to --sq-5 with --on-sq over them: a letter on a color (Alternatives) ; --mark-ok: green as a fill, under --deck-ink
    Classes
      Layout     .wrap (centered page column with gutters)  .num (tabular figures)  .vh / .sr-only (visually hidden)
      Chrome     .skip  .topbar.material > .wrap.topbar-in > .brand + .topnav + .search-btn + .theme-toggle
@@ -68,11 +71,33 @@
   --fault: #c22a2a;
   --advisor: #5f3dc4;
   --on-accent: #ffffff;             /* text on a --text filled control (board play button) */
-  --zoom: #0b5cff;                  /* Zoom's own blue: only the Join class on Zoom mark (class-link.js, hub.css .zoom-mark), both themes */
+  --zoom: #0b5cff;                  /* Zoom's own blue: only the mark on Join class (.class-link), both themes */
   --on-zoom: #ffffff;
+  --on-chart: #101214;              /* words on a chart color, both themes: --on-deck-mark is 4.4 to 1 on the light blue, this is 4.6 */
+
+  /* The deck: a panel that stays dark in both themes, for one lead part of a page (news, the AI interview) */
+  --deck: #202327;
+  --deck-2: #33373e;                /* boxes on it */
+  --deck-ink: #f1f3f5;
+  --deck-dim: #a9afb8;
+  --deck-mark: #f2782f;             /* its one orange, with --on-deck-mark over it */
+  --on-deck-mark: #17191d;
+  --deck-stop: #c22a2a;             /* red as a fill, under --deck-ink */
+  --deck-bad: #ff7676;              /* red as text */
+  --deck-ok: #63cf78;               /* green as text */
+  --deck-done: #246b32;             /* green and amber as fills, under --deck-ink */
+  --deck-wait: #a35200;
+  --deck-line: #7f8691;             /* a line between two blocks */
+  --deck-mark-lip: #ad3e05;         /* the lower edge of a block in --deck-mark */
+  --block: #ffffff;                 /* a solid block on the deck, its text and its lower edge (lesson board) */
+  --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #a9afb8;
+
+  /* Letter squares that tell products apart (alternatives) */
+  --sq-1: #257de0; --sq-2: #f47230; --sq-3: #00b894; --sq-4: #f2a600; --sq-5: #9887ef; --on-sq: #101214;
+  --mark-ok: #246b32;               /* green as a fill, under --deck-ink */
 
   /* Code: VS Code's Light+ colors and bracket pairs (Dark+ in the dark theme), painted by code-colors.js. The trainer
-     desk's viewer has the same set as --sx-* in trainer-desk.css. One change for reading: the second bracket green is
+     desk's viewer uses the same list (.fp8 .cc-* in trainer-desk.css). One change for reading: the second bracket green is
      #2b832b, not VS Code's #319331, which is 3.9 to 1 on white. */
   --code-bg: #ffffff; --code-text: #000000; --code-ln: #237893;
   --code-kw: #0000ff; --code-ct: #af00db; --code-st: #a31515; --code-es: #ee0000; --code-cm: #008000; --code-nu: #098658;
@@ -82,6 +107,10 @@
   --f3-board: #e9ecf0;
   --f3-block: #ffffff;
   --f3-trace: #9aa1ab;
+
+  /* The Mindset atlas map (next/board/atlas-map.js reads these): matte clay on a wall. --map-light is sun, sky, rim, shadow. */
+  --map-ground: #e3e6eb; --map-clay: #ffffff; --map-deep: #33373e; --map-mid: #a9afb8; --map-line: #7f8691;
+  --map-shadow: #1c1e22; --map-bounce: #a9afb8; --map-tool: #ffffff; --map-light: 2.5 1.7 0.5 0.3;
 
   /* Type: the platform's own faces (SF Pro on Apple devices) */
   --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -99,9 +128,9 @@
   --t-label: 0.8125rem;
 
   /* Space and shape */
-  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
-  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
-  --maxw: 1240px;  /* one column width for every page, the curriculum page included */
+  --gutter-l: max(clamp(16px, 3vw, 64px), env(safe-area-inset-left, 0px));
+  --gutter-r: max(clamp(16px, 3vw, 64px), env(safe-area-inset-right, 0px));
+  --maxw: 1240px;  /* one column width, unless the page sets its own on body or :root */
   --measure: 40rem;
   --header-h: 52px;
   --r-ctl: 8px;
@@ -155,9 +184,16 @@
     --fault: #ff7676;
     --advisor: #a48cff;
     --on-accent: #17191d;
+    --deck: #292c32; --deck-2: #17191d; --deck-ink: #f1f3f5; --deck-dim: #a9afb8; --deck-mark: #f2782f; --on-deck-mark: #17191d;
+    --deck-stop: #c22a2a; --deck-bad: #ff7676;
+    --deck-ok: #63cf78; --deck-done: #246b32; --deck-wait: #a35200; --deck-line: #7f8691; --deck-mark-lip: #ad3e05;
+    --block: #f1f3f5; --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #7f8691;
+    --sq-1: #338ced; --sq-2: #e76624; --sq-3: #00a888; --sq-4: #d28e05; --sq-5: #9887ef; --on-sq: #101214; --mark-ok: #246b32;
     --f3-board: #1c1f23;
     --f3-block: #2b2f35;
     --f3-trace: #6b7380;
+    --map-ground: #292c32; --map-clay: #dadee4; --map-deep: #7f8691; --map-mid: #555b64; --map-line: #7f8691;
+    --map-shadow: #000000; --map-bounce: #373b42; --map-tool: #373b42; --map-light: 2.3 1 1.2 0.5;
     --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
     --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
     --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;
@@ -189,9 +225,16 @@
   --fault: #ff7676;
   --advisor: #a48cff;
   --on-accent: #17191d;
+  --deck: #292c32; --deck-2: #17191d; --deck-ink: #f1f3f5; --deck-dim: #a9afb8; --deck-mark: #f2782f; --on-deck-mark: #17191d;
+  --deck-stop: #c22a2a; --deck-bad: #ff7676;
+  --deck-ok: #63cf78; --deck-done: #246b32; --deck-wait: #a35200; --deck-line: #7f8691; --deck-mark-lip: #ad3e05;
+  --block: #f1f3f5; --block-ink: #1c1e22; --block-dim: #555b64; --block-lip: #7f8691;
+  --sq-1: #338ced; --sq-2: #e76624; --sq-3: #00a888; --sq-4: #d28e05; --sq-5: #9887ef; --on-sq: #101214; --mark-ok: #246b32;
   --f3-board: #1c1f23;
   --f3-block: #2b2f35;
   --f3-trace: #6b7380;
+  --map-ground: #292c32; --map-clay: #dadee4; --map-deep: #7f8691; --map-mid: #555b64; --map-line: #7f8691;
+  --map-shadow: #000000; --map-bounce: #373b42; --map-tool: #373b42; --map-light: 2.3 1 1.2 0.5;
   --code-bg: #1e1e1e; --code-text: #d4d4d4; --code-ln: #858585;
   --code-kw: #569cd6; --code-ct: #c586c0; --code-st: #ce9178; --code-es: #d7ba7d; --code-cm: #6a9955; --code-nu: #b5cea8;
   --code-fn: #dcdcaa; --code-ty: #4ec9b0; --code-pr: #9cdcfe; --code-va: #9cdcfe; --code-b0: #ffd700; --code-b1: #da70d6; --code-b2: #179fff;
@@ -289,6 +332,26 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 }
 .brand-mark { width: 22px; height: 22px; flex: none; }
 .brand-mark rect { fill: var(--accent); }
+.class-link {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; flex: none;
+  border-radius: var(--r-pill); background: var(--surface-2); color: var(--text);
+  font-size: var(--t-small); font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+.class-link .zoom-mark { width: 22px; height: 22px; flex: none; }
+.zoom-mark .zm-bg { fill: var(--zoom); }
+.zoom-mark .zm-fg { fill: var(--on-zoom); }
+.class-link:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .class-link:hover { background: var(--surface-3); } }
+@media (max-width: 1023px) {
+  .class-link { width: 44px; padding: 0; justify-content: center; border-radius: 50%; background: transparent; }
+  .class-link .lbl { display: none; }
+}
+@media (max-width: 859px) {
+  .topbar .topbar-in.has-class > .brand { margin-right: 0; }
+  .class-link { margin-right: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .class-link:active { transform: none; } }
 .topnav { display: flex; gap: 4px; margin-left: auto; min-width: 0; }
 .topnav a, .topnav span {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;

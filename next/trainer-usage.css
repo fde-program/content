@@ -1,0 +1,89 @@
+/* The Usage tab on the trainer desk (trainer-ai-use.js): the line on top, the table and the question in a row.
+   The chart's rules and colors are in assets/css/trainer-desk.css, because the learner panel draws with them too. */
+
+/* ---------- The line on top ---------- */
+.us-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 56px; min-height: 44px; margin: 4px 0 20px; padding: 0 8px; }
+.us-line:empty { display: none; }
+.us-line h2 { margin: 0; font-size: var(--t-title); }
+.us-line dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 48px; margin: 0; }
+.us-line dl > div { display: flex; align-items: baseline; gap: 8px; }
+.us-line dt { color: var(--text-muted); font-size: var(--t-small); }
+.us-line dd { margin: 0; font-size: var(--t-title); font-weight: 650; }
+.us-line dd .bone { width: 3em; height: 0.7em; }
+.us-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.us-fail p { margin: 0; font-size: var(--t-small); }
+#ai-top > .us-fail:not(:empty) { margin-bottom: 16px; padding: 12px 20px; border-radius: var(--r-panel); background: var(--surface-1); }
+#aic-note:not(:empty) { margin-top: 8px; }
+.us-fail .btn { background: var(--surface-3); }
+.us-said { margin: 0; font-size: var(--t-small); overflow-wrap: anywhere; }
+.us-said[data-bad] { color: var(--fault); }
+#ai-top > .us-said:not(:empty) { margin-bottom: 16px; padding: 0 8px; }
+
+/* ---------- The table ---------- */
+.us-tbl th, .us-tbl td { padding-block: 14px; }
+.us-tbl thead th { padding-block: 10px; }
+.us-tbl tbody th { white-space: normal; overflow-wrap: anywhere; }
+.us-tbl td:nth-child(3) { white-space: normal; }
+@media (min-width: 1100px) {
+  .us-tbl tbody th { width: 12%; min-width: 9rem; }
+  .us-tbl td:nth-child(2), .us-tbl td:nth-child(3) { width: 18%; }
+  .us-acts { width: 1%; }
+}
+.us-tbl .num { display: block; }
+.us-tbl .sp-bar { margin: 6px 0; }
+.us-tbl .us-sub, .us-tbl td > .muted { color: var(--text-muted); }
+.us-sub { font-size: var(--t-label); }
+.us-acts .btn { margin: 0 8px 0 0; }
+.us-b-btn { width: 6rem; height: 44px; border-radius: var(--r-panel); }
+.us-tbl .us-more > td { height: auto; padding-top: 0; border-top: 0; white-space: normal; }
+.us-days th[scope="row"] { white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- The question, in a row or in the learner panel ---------- */
+.us-ask { scroll-margin: 80px 0 56px; margin-bottom: 8px; padding: 16px; border-radius: var(--r-ctl); background: var(--bg); }
+.us-ask p, .us-ask label { display: block; max-width: 44rem; margin: 0; font-size: var(--t-small); font-weight: 400; overflow-wrap: anywhere; }
+.us-field { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.us-field input { width: 8rem; font-variant-numeric: tabular-nums; }
+.us-field input[aria-invalid="true"] { border-color: var(--fault); }
+.us-btns { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
+.us-btns .btn { background: var(--surface-3); }
+.us-btns .btn[aria-disabled="true"] { color: var(--text-muted); cursor: default; }
+#dk-ai-ask, #dk-tries-ask { margin-top: 8px; }
+#dk-ai-ask:empty, #dk-tries-ask:empty { display: none; }
+#dk-ai .us-said { margin-top: 8px; }
+#dk-ai .us-said:empty { margin: 0; }
+
+/* ---------- Narrow screens: each learner is a few lines, so nothing scrolls sideways ---------- */
+@media (max-width: 1099px) {
+  .us-tbl { display: block; }
+  .us-tbl thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .us-tbl tbody { display: block; padding: 8px 0 12px; border-top: 1px solid var(--hairline); }
+  .us-tbl thead + tbody { border-top: 0; }
+  .us-tbl tbody tr { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; gap: 8px 16px; }
+  .us-tbl tbody tr > * { grid-column: span 3; width: auto; min-width: 0; padding: 0; border-top: 0; text-align: left; white-space: normal; }
+  .us-tbl tbody .num-r { text-align: left; }
+  .us-tbl tbody th { grid-column: 1 / span 8; align-self: center; }
+  .us-tbl tbody td:nth-child(4) { grid-column: 9 / -1; grid-row: 1; justify-self: end; align-self: center; }
+  .us-tbl tbody td.us-acts { grid-column: 1 / -1; }
+  .us-tbl tbody .us-more { margin-top: 8px; }
+  .us-tbl tbody .us-more > td { grid-column: 1 / -1; }
+  .us-tbl tbody td[data-l]:not(:nth-child(4))::before { content: attr(data-l); display: block; margin-bottom: 2px; color: var(--text-muted); font-size: var(--t-label); }
+  .us-tbl .rname { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 767px) {
+  .us-line { padding: 0; }
+  .us-line dl { gap: 4px 24px; }
+  .us-tbl tbody tr > * { grid-column: span 6; }
+}
+@media (max-width: 899px) {
+  .us-days, .us-days tbody { display: block; }
+  .us-days thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .us-days tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--hairline); }
+  .us-days tbody tr > * { padding: 0; border-top: 0; }
+  .us-days tbody .num-r { text-align: left; }
+  .us-days tbody th { grid-column: 1 / -1; }
+  .us-days td::before { content: attr(data-l); display: block; color: var(--text-muted); font-size: var(--t-label); }
+}
+@media (max-width: 479px) {
+  .us-btns .btn { flex: 1 1 auto; }
+  .us-tbl tbody .us-acts .btn { margin: 0 8px 0 0; }
+}

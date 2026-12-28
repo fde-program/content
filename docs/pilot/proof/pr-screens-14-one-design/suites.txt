@@ -1,0 +1,31 @@
+Clean copy of the tree committed as 3976fae5
+
+python3 -m unittest discover -s tests
+Ran 192 tests in 48.613s
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-BUMP: only links change, a comment that names the file keeps its page, and the page builder follows (64.739583ms)
+✔ AC-RETIRED: nothing from a removed design is in the site (63.37075ms)
+✔ AC-RETIRED: a removed file or folder that comes back is named, with what replaced it (3.813708ms)
+✔ AC-RETIRED: a removed style that comes back is named with its file and line, in any stylesheet (1.707875ms)
+✔ AC-RETIRED: it can't come back through a page's own style, another folder or an attribute match (2.457667ms)
+✔ AC-RETIRED: a longer name, a comment and a script that only mentions one pass (0.993125ms)
+ℹ tests 1961
+ℹ pass 1960
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back
+exit 0
+
+Every page on the old stylesheets, before and after, 1440 and 390 wide, light and dark
+236 views of 59 pages: 233 have the same element positions and styles at the first look
+the other 3, in weeks/w01, matched when loaded again; the order parts load in had differed
+pictures differ in 43 views, mostly moving diagrams; two still pages rechecked differ by 3 pixels, by 1 step of 255,
+and the old copy differs from itself the same way

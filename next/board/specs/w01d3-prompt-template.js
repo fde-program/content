@@ -78,7 +78,14 @@ export default {
     { from: "spec", to: "repo" }, { from: "repo", to: "fixture" }, { from: "repo", to: "template" },
   ],
   scenarios: [
-    { id: "gap", name: "Name the gap, then fix the template", blurb: "Two failures, two lenses. Each fix lands in a new template version, not in one call.",
+    { id: "happy", name: "Simple: one document, one valid row", blurb: "The pinned template, one model call, one output that passes the check. Nothing goes wrong.",
+      steps: [
+        { pass: "repo", note: "v2 pinned", attempt: "Template v2", log: "v2 is pinned live and passes the fixture" },
+        { go: "repo>template" },
+        ...live("v2"), valid, ...written,
+        { end: "ok", title: "Valid the first time", text: "The output passed the check, no required field came back null, and the row reached the dashboard." },
+      ] },
+    { id: "gap", name: "Advanced, optional: name the gap, then fix the template", blurb: "Two failures, two lenses. Each fix lands in a new template version, not in one call.",
       variants: [
         { id: "structure", name: "A parse error: structure gap", steps: [
           { pass: "repo", note: "v1 pinned", attempt: "Template v1", log: "Template v1 is pinned live. Its output contract just says \"respond in JSON\"" },

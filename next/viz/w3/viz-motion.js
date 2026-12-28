@@ -205,6 +205,17 @@
     return finish(plan, P);
   }
 
+  // The parts a step uses: the ones its request stops at, the ones it lights, and the ones side by side with a stop, on
+  // another way between the same two parts (the request walks one of several reads that run at once). A step with none
+  // of these uses all it shows.
+  function usedBy(plan) {
+    var at = plan.stops.map(function (x) { return x.id; });
+    var leads = function (a, b) { return plan.map.edges.some(function (e) { return e[0] === a && e[1] === b; }); };
+    var beside = plan.shown.filter(function (id) { return at.some(function (_, k) { return k > 1 && leads(at[k - 2], id) && leads(id, at[k]); }); });
+    var ids = uniq(at.concat(plan.lit.map(function (x) { return x.id; }), beside));
+    return ids.length ? ids : plan.shown;
+  }
+
   // rows: [{ k, t, ok }]; ids: the part of the map for each row, or null to stay where it is; capHtml(i): the row's
   // caption.
   function planTrace(map, si, rows, ids, o) {
@@ -318,7 +329,7 @@
   return {
     clamp01: clamp01, ease: ease, lerp: lerp, segAt: segAt, frameAt: frameAt, travel: travel, packetAt: packetAt, traceAt: traceAt,
     stopStateAt: stopStateAt, markAt: markAt, sinceArrival: sinceArrival, cues: cues, chunks: chunks, captionAt: captionAt,
-    PACE: PACE, planScene: planScene, planTrace: planTrace, sceneAt: sceneAt, captionStage: captionStage, fitFrame: fitFrame,
+    PACE: PACE, planScene: planScene, planTrace: planTrace, usedBy: usedBy, sceneAt: sceneAt, captionStage: captionStage, fitFrame: fitFrame,
     checkStops: checkStops, checkPlan: checkPlan
   };
 });

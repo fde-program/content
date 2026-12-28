@@ -8,12 +8,13 @@ const path = require("node:path");
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
 
 test("News works out today from the learner's clock, not a fixed date", () => {
-  const js = read("news.js"), data = read("news-data.js");
-  assert.doesNotMatch(data, /NEWS_TODAY/, "news-data.js sets no fixed today");
-  assert.doesNotMatch(js, /NEWS_TODAY/);
-  assert.match(js, /new Date\(\)/);
-  assert.match(js, /function passed\(k\) \{ return daysTo\(k\.date\) < 0; \}/, "a date counts as passed only once it is behind today");
-  assert.doesNotMatch(js, /k\.passed/, "the stored passed flag is not used");
+  assert.doesNotMatch(read("news-data.js"), /NEWS_TODAY/, "news-data.js sets no fixed today");
+  for (const f of ["news.js", "news-story.js", "news-ask.js"]) {
+    assert.doesNotMatch(read(f), /NEWS_TODAY/);
+    assert.match(read(f), /N\.today\(new Date\(\)\)/, f);
+  }
+  // A date counts as passed only once it is behind today; next-news.test.cjs runs it at fixed clocks.
+  for (const f of ["news.js", "news-story.js", "news-ask.js", "news-rules.js", "news-pics.js"]) assert.doesNotMatch(read(f), /\.passed\b/, f + ": the stored passed flag is not used");
 });
 
 test("Coding prep writes every problem into the page, each with a new-tab LeetCode link and a data-only row", () => {
@@ -46,7 +47,7 @@ test("live.js is the one way resource pages send, to the program's service and l
   assert.doesNotMatch(js, /\?code=|[?&]code=/, "the code never goes in the address");
   for (const f of ["live.js", "practice.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /console\./, f + " logs nothing");
   // the resource pages' own scripts send nothing themselves (the top bar and lesson pages have their own checks)
-  for (const f of ["practice.js", "news.js", "news-data.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
+  for (const f of ["practice.js", "news.js", "news-story.js", "news-rules.js", "news-pics.js", "news-ask.js", "news-data.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
 });
 
 test("the survey sends the current survey's record through live.js, with no preview banner left", () => {
@@ -176,73 +177,32 @@ test("the interview's Save as PDF draws the report in the browser with this site
 
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
-  const own = ["index.html", "news.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
-    "persona-communications.html", "certifications.html", "alt-research.html", "alt-research-example.html",
-    "delivery-track.html", "estimating-delivery.html"];
+  const own = ["index.html", "news.html", "news-story.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
+    "persona-communications.html", "certifications.html", "alternatives.html",
+    "delivery.html"];
   const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
   for (const f of own) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", f)), f);
     assert.doesNotMatch(read(f), old, f + " links an old page");
   }
-  for (const f of ["practice.js", "sd-brief.js", "news.js", "reading.js", "hub.js", "topnav.js"]) assert.doesNotMatch(read(f), old, f + " builds an old-page link");
+  for (const f of ["practice.js", "sd-brief.js", "news.js", "news-story.js", "reading.js", "hub.js", "topnav.js"]) assert.doesNotMatch(read(f), old, f + " builds an old-page link");
   const nav = read("topnav.js");
   assert.doesNotMatch(nav, /ROOT|gauntlet|atlas\/index|weeks\//, "the top bar's resource links stay in next/");
-  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html", "persona-communications.html",
-    "estimating-delivery.html", "delivery-track.html", "certifications.html", "alt-research.html"]) {
+  for (const h of ["ai-interview.html", "system-design.html", "coding-prep.html", "atlas.html", "survey.html",
+    "delivery.html", "certifications.html", "alternatives.html"]) {
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
+  assert.ok(!nav.includes("persona-communications.html"), "Persona communications left the menu; its page stays, listed above");
 });
 
-// Runs news.js against one week of news-data.js with a bare stand-in for the page, and returns the cards' HTML.
-function renderNewsWeek(week) {
-  const vm = require("node:vm");
-  const els = {};
-  const el = (k) => els[k] || (els[k] = {
-    innerHTML: "", textContent: "", hidden: false, value: "",
-    querySelector: (s) => el(k + " " + s), querySelectorAll: () => [],
-    addEventListener() {}, setAttribute() {}, getAttribute: () => "", closest: () => null, focus() {},
-  });
-  const ctx = { window: { NEWS: [week], PAGES: [], WEEKS: [] }, document: { getElementById: (id) => el("#" + id) }, URL, Date, Math, String, JSON };
-  ctx.window.window = ctx.window;
-  vm.runInNewContext("var window = this.window, document = this.document;\n" + read("news.js"), ctx);
-  return el("#nw #nw-lead").innerHTML + el("#nw #nw-list").innerHTML;
-}
-
-test("News links each story to its article only when it has a safe https source, in a new tab; no dead # links", () => {
-  const js = read("news.js"), html = read("news.html");
-  assert.doesNotMatch(js, /href="#"|data-read|nw-toast/, "no placeholder Read link or its note");
-  assert.doesNotMatch(html, /nw-toast/);
-  const ctx = {}; require("node:vm").runInNewContext(read("news-data.js"), (ctx.window = ctx, ctx));
-  let linked = 0, unlinked = 0;
-  for (const week of ctx.NEWS) {
-    const out = renderNewsWeek(week);
-    assert.doesNotMatch(out, /href="#"/, week.week + " has a dead link");
-    for (const a of out.match(/<a [^>]*>/g) || []) {
-      if (!/href="https?:/.test(a)) continue;
-      assert.match(a, /^<a (class="[^"]*" )?href="https:\/\/[^"\s]+" target="_blank" rel="noopener"( aria-label="[^"]*")?>$/, a);
-    }
-    for (const it of week.items.filter((x) => !x.superseded)) {
-      const u = it.sources[0] && it.sources[0].url;
-      if (u) {
-        assert.match(u, /^https:\/\/[^\s@"]+$/, it.id + " source url");
-        assert.ok(out.includes('href="' + new URL(u).href.replace(/&/g, "&amp;") + '"'), it.id + " is shown without its link");
-        linked++;
-      } else unlinked++;
-    }
-  }
-  assert.ok(linked >= 20 && unlinked >= 1, "stories with and without a source link: " + linked + ", " + unlinked);
-  // a story without a source shows its headline as text and no Read link
-  const bare = renderNewsWeek({ week: "2026-W01", from: "2026-01-05", to: "2026-01-11", items: [{ id: "x", section: "dev", badge: "fyi", published: "2026-01-06",
-    headline: "Plain story", summary: "A story. More.", tags: [], dates: [], sources: [{ org: "Org", title: "t", kind: "primary" }, { org: "B", title: "b", kind: "primary", url: "https://b.example/x" }], superseded: null, flags: [], links: [] },
-    { id: "y", section: "dev", badge: "fyi", published: "2026-01-06", headline: "Odd story", summary: "Another. More.", tags: [], dates: [],
-    sources: [{ org: "Org", title: "t", kind: "primary", url: "javascript:alert(1)" }], superseded: null, flags: [], links: [] }] });
-  assert.doesNotMatch(bare, /<a [^>]*href=/, "no link without a safe first source: " + bare);
-  assert.doesNotMatch(bare, /Read (article|on)/);
+// next-news.test.cjs opens every story and checks its source links.
+test("News has no placeholder Read link or its note", () => {
+  for (const f of ["news.js", "news-story.js", "news.html", "news-story.html"]) assert.doesNotMatch(read(f), /href="#"|data-read|nw-toast/, f);
 });
 
 test("every resource page in next/ shows the signed-in badge (learner.js after shell.js)", () => {
-  for (const f of ["news.html", "atlas.html", "certifications.html", "alt-research.html", "alt-research-example.html", "delivery-track.html", "estimating-delivery.html"]) {
+  for (const f of ["news.html", "news-story.html", "atlas.html", "certifications.html", "alternatives.html", "delivery.html"]) {
     assert.match(read(f), /<script src="shell\.js"><\/script>\s*<script src="learner\.js"><\/script>/, f);
     assert.match(read(f), /<link rel="stylesheet" href="learner\.css">/, f + " styles the badge");
   }
@@ -250,7 +210,7 @@ test("every resource page in next/ shows the signed-in badge (learner.js after s
 
 test("reading pages hold up on phones: every table scrolls in a frame, tabs stack, bars and pager follow the D shapes", () => {
   const css = read("reading.css");
-  for (const f of ["alt-research-example.html", "atlas.html", "certifications.html", "delivery-track.html", "estimating-delivery.html"]) {
+  for (const f of ["alternatives.html", "atlas.html", "certifications.html", "delivery.html"]) {
     const html = read(f);
     const tables = html.match(/<table[\s\S]*?<\/table>/g) || [];
     for (const t of tables) {
@@ -263,8 +223,6 @@ test("reading pages hold up on phones: every table scrolls in a frame, tabs stac
   assert.doesNotMatch(css, /td:first-child \{[^}]*nowrap/, "the first column may wrap");
   assert.match(css, /@media \(max-width: 719px\) \{\s*\.rd-tablist \{ flex-direction: column;/, "tabs stack as rows on phones");
   assert.match(css, /\.rd-pager \.btn \{[^}]*border-radius: var\(--r-ctl\)/, "pager buttons use the control radius, not a pill");
-  assert.doesNotMatch(css, /scaleX\(calc\(var\(--w\)/, "exam-weight bars use a width, not the broken scaleX");
-  assert.match(css, /\.rd-wbar i \{[^}]*width: min\(100%, calc\(var\(--w\) \* 2\)\)/);
   assert.match(css, /\.rx-seg\.rx-work \{ flex: 2; \}/);
   assert.match(css, /\.rx-seg\.rx-pad \{ flex: 1;/);
   assert.match(css, /\.rx-seg\.rx-buf \{ flex: 3;/, "three pads add up to the one shared buffer");
@@ -288,33 +246,32 @@ test("every page gets the same Client menu: shell.js loads open-weeks.js before 
   assert.match(shell, /if \(window\.FDE_OPEN_WEEKS\) \{ add\(\); return; \}/, "pages that load open-weeks.js keep their own copy");
   assert.match(shell, /w\.src = SHELL_BASE \+ "open-weeks\.js";\n\s+w\.onload = w\.onerror = add;/, "topnav.js loads only after open-weeks.js");
   // The week's ask always opens the lead page's Requirements tab, as the curriculum page's client card does (hub.js).
-  assert.match(nav, /link\("nm-item", "client-lead\.html#requirements", "This week's client ask"/);
+  assert.match(nav, /row\("client-lead\.html#requirements", "task", "This week's ask", "", dueNote\(\)\)/);
   assert.doesNotMatch(nav, /: "client-delivery\.html"/, "no fallback to the old client page");
   // draft 3 (Dec 9): the curriculum page's top bar opens the ask for the week it is now, so no ?w= is needed
   assert.match(read("hub.js"), /go\.href = "client-lead\.html#requirements"/);
   assert.match(nav, /a\[href\$="client-delivery\.html"\], a\[href\$="client-lead\.html"\]/, "the Client link becomes the menu on every page");
 });
 
-test("the lead page's Requirements tab fills wide screens and stacks its rhythm on small phones", () => {
+test("the lead page's Requirements tab fills wide screens and stacks its dates on small phones", () => {
   const css = read("client-lead.css");
   assert.match(css, /\.cl-req \{ max-width: 1680px;/, "no 1180px column on a full-screen workspace");
-  assert.match(css, /@media \(min-width: 1100px\) \{\n\s+\.cl-hero \{ grid-template-columns: minmax\(0, 1fr\) minmax\(18rem, 26rem\);/, "ask and rhythm share the header row");
-  assert.match(css, /@media \(max-width: 479px\) \{\n\s+\.cl-time \{ grid-template-columns: minmax\(0, 1fr\);/, "the rhythm stacks on small phones");
-  assert.match(css, /\.cl-rule-src \{ white-space: normal; \}/, "rule sources wrap on phones");
+  assert.match(css, /@media \(min-width: 1200px\) \{\n\s+\.cl-cols \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\) minmax\(0, 1\.1fr\);/, "deliver, questions and dates share the row");
+  assert.match(css, /@media \(max-width: 479px\) \{ \.cl-dates li \{ grid-template-columns: minmax\(0, 1fr\);/, "each date sits over its action on small phones");
 });
 
-test("no page in next/ is cut short: Delivery track carries the full week and the Week 8 to 10 estimating layers", () => {
+test("no page in next/ is cut short: Delivery carries the full week and the Week 8 to 10 estimating layers", () => {
   for (const f of fs.readdirSync(path.join(__dirname, "..", "next")).filter((n) => n.endsWith(".html"))) {
     assert.doesNotMatch(read(f), /Cut short in this draft|rd-cut/, f + " has no cut-short placeholder");
   }
-  const html = read("delivery-track.html");
+  const html = read("delivery.html");
   for (const w of ["8", "9", "10"]) assert.match(html, new RegExp('<div class="rx-layer" data-from="' + w + '">'), "Week " + w + " layer is on the page");
   assert.match(html, /<div class="rx-rhythm">[\s\S]*?Demo Friday's PR[\s\S]*?email your tickets[\s\S]*?due at noon\. Codex reviews it then, and your fixes are due by about 2 PM\./, "the week follows the Monday demo, Tuesday tickets, Friday PR rhythm");
   assert.doesNotMatch(html, /personas\//, "no trainer-only paths on a learner page");
 });
 
-test("reading pages: worked examples open stacked in place (no carousel), tags read as one line, Delivery track has no eyebrow labels", () => {
-  const css = read("reading.css"), js = read("reading.js"), html = read("delivery-track.html");
+test("reading pages: worked examples open stacked in place (no carousel), tags read as one line, Delivery has no eyebrow labels", () => {
+  const css = read("reading.css"), js = read("reading.js"), html = read("delivery.html");
   assert.doesNotMatch(js, /initCarousel|rd-eg-head/, "no carousel code");
   assert.doesNotMatch(css, /scroll-snap-type: x mandatory/, "examples don't scroll sideways");
   assert.match(css, /\.rd-eg-track \{ display: grid;/);

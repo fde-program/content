@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:56612/next/atlas.html#at-traps",
+  "rev": "8d79d8fe",
+  "path": "next/atlas.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/atlas.html\"",
+      "url": "http://127.0.0.1:56612/next/atlas.html",
+      "ok": true
+    },
+    {
+      "step": "expect css=.at-stage",
+      "seen": "Drawing the map",
+      "ok": true
+    },
+    {
+      "step": "wait ms=2500",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-the-map",
+      "file": "docs/pilot/proof/pr-screens-8-atlas/01-the-map.png",
+      "ok": true
+    },
+    {
+      "step": "click role=link name=\"The mindset\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=#at-mindset",
+      "seen": "The mindset\n\nThe mindset is the part a curriculum can't teach by lecture. These are the traits, mental models, and anti-patterns that separate a great FDE from a competent coder.\n\nNotes in this part\nT",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-a-part",
+      "file": "docs/pilot/proof/pr-screens-8-atlas/02-a-part.png",
+      "ok": true
+    },
+    {
+      "step": "click role=link name=\"Traps and anti-patterns\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=#at-traps",
+      "seen": "Traps and anti-patterns\n\nThe wrong instinct that looks right. Every defense and drill should punish these.\n\nAnti-pattern\tWhy it's a trap\nOverengineering\tTwo weeks on a configurable dedup engine when a",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "shot name=03-a-note",
+      "file": "docs/pilot/proof/pr-screens-8-atlas/03-a-note.png",
+      "ok": true
+    },
+    {
+      "step": "click css=#at-switch",
+      "ok": true
+    },
+    {
+      "step": "wait ms=800",
+      "ok": true
+    },
+    {
+      "step": "shot name=04-as-a-list",
+      "file": "docs/pilot/proof/pr-screens-8-atlas/04-as-a-list.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-8-atlas"
+}

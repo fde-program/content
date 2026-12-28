@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:64664/next/news-story.html#2026-w49-dev-04",
+  "rev": "be633a54",
+  "path": "next/news-story.html#2026-w49-dev-04",
+  "steps": [
+    {
+      "step": "goto path=\"next/news-story.html#2026-w49-dev-04\"",
+      "url": "http://127.0.0.1:64664/next/news-story.html#2026-w49-dev-04",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".ns-dates button\"",
+      "seen": "Review",
+      "ok": true
+    },
+    {
+      "step": "click css=\".ns-dates button:nth-child(2)\"",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".ns-dates button:nth-child(2)[aria-pressed=true]\"",
+      "seen": "Fix",
+      "ok": true
+    },
+    {
+      "step": "wait ms=2500",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".ns-say\"",
+      "seen": "PR Steward, in beta, fixes failing checks, conflicts and review comments.",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-step-pressed",
+      "file": "docs/pilot/proof/pr-screens-5-stories/01-step-pressed.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-5-stories"
+}

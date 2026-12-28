@@ -1,0 +1,29 @@
+Clean copy of the tree committed as e9703668
+
+python3 -m unittest discover -s tests
+Ran 199 tests in 45.801s
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-MIN-HOME: Home shows the source's required minutes for every day of Weeks 2 to 4 (139.142416ms)
+ℹ tests 1539
+ℹ pass 1538
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+exit 0
+
+The five Python tests of the minutes
+test_ac_min_chapter_chapters_and_the_first_and_last_pages_make_the_total (test_lesson_minutes.LessonMinutes.test_ac_min_chapter_chapters_and_the_first_and_last_pages_make_the_total) ... ok
+test_ac_min_chapter_each_chapter_counts_its_words_code_tasks_and_checks (test_lesson_minutes.LessonMinutes.test_ac_min_chapter_each_chapter_counts_its_words_code_tasks_and_checks) ... ok
+test_ac_min_home_home_has_the_same_minutes (test_lesson_minutes.LessonMinutes.test_ac_min_home_home_has_the_same_minutes) ... ok
+test_ac_min_rule_every_label_is_the_counted_total (test_lesson_minutes.LessonMinutes.test_ac_min_rule_every_label_is_the_counted_total) ... ok
+test_ac_min_rule_the_page_says_the_same_and_what_both_clouds_take (test_lesson_minutes.LessonMinutes.test_ac_min_rule_the_page_says_the_same_and_what_both_clouds_take) ... ok
+Ran 5 tests in 0.549s
+OK

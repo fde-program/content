@@ -17,7 +17,8 @@ persona-communications.html local synthetic Juniper Vale/Morrowfield chat, inbox
 market-brief.html       weekly AI Market Brief: archive link + how to query it
 brief-pipeline/          brief data, search index, query script, model prompt (see its README)
 weeks/                   daily reading pages (scrollytelling + diagram + quiz)
-atlas/                   FDE Mindset Atlas
+atlas/                   forwards to next/atlas.html (the FDE Mindset Atlas)
+next/                    the site learners and trainers use (design contract: DESIGN.md)
 assets/
   css/style.css          styles for the older pages (contract: docs/archive/dispatch-board-design.md)
   js/diagram.js          declarative SVG diagram engine

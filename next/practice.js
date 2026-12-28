@@ -116,7 +116,7 @@
       design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } },
       collab: { steps: ["Pick material", "Chat", "Feedback"], at: { collab: 0, cchat: 1, cresults: 2 } }
     };
-    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
+    var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
     var cb = { week: 1, days: [], id: null, who: "", left: 0, canFinish: false, closed: false, busy: false, log: [], res: null };
     var timers = [];
@@ -132,6 +132,7 @@
       hush();
       var el = screen(name);
       if (RENDER[name]) RENDER[name](el);
+      document.body.setAttribute("data-iv", name); // interview.css gives the running interview the whole window
       if (sd && sd.id && !sd.res && (name === "design" || name === "explain" || name === "adapt")) sessRun(true);
       // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
       $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
@@ -385,55 +386,74 @@
       var w = words(text), ms = spoken && t0 && t1 > t0 ? t1 - t0 : null, f = fillers(text);
       return { durationMs: ms, words: w, wpm: ms ? Math.round(w / (ms / 60000)) : null, fillerCount: f, fillerRate: Math.round(f / Math.max(w, 1) * 1000) / 1000, mode: spoken ? "speech" : "typed" };
     }
-    /* ivp: the scored interview's own look (a big Record button and clock); the design screens keep theirs */
+    /* ivp: the scored interview's answer half; the design screens keep their own box */
     /* keep (optional): { text, onInput } — text written before a pause opens straight in the box, and onInput
        hears every change so the page can save it */
     function answerBox(host, capMs, submitLabel, onSubmit, ivp, keep) {
-      var rec = null, t0 = 0, t1 = 0, spoken = false, canSpeak = !!(STT && STT.supported());
+      var rec = null, t0 = 0, t1 = 0, spoken = false, tried = false, last = null, canSpeak = !!(STT && STT.supported());
       var lim = (keep && keep.max) || { w: 300, c: MAXC }; // a 10-minute walkthrough needs more room than a 2-minute answer
+      /* One frame for every step of an answer, so the words and the buttons stay in one place. */
+      function half(st, label, body, count, hint, acts) {
+        host.setAttribute("data-st", st);
+        host.innerHTML = '<div class="ivq-top"><h3>' + label + "</h3>" + (canSpeak && st !== "edit" ? '<span class="num" id="iv-clock" role="timer" aria-live="off"><span class="vh">Time left </span><b>' + clockText(capMs) + "</b></span>" : "") + "</div>" +
+          (canSpeak ? bars(17) : "") + body + '<p class="ivq-note"><span class="num" id="iv-wc" aria-live="off">' + count + '</span><span id="iv-ans-h">' + esc(hint) + '</span></p><div class="ivq-acts">' + acts + "</div>";
+      }
       function ready() {
         if (keep && keep.text) { var k = keep.text; keep.text = ""; review(k, "Picked up where you left off. Check it, then submit."); return; }
         if (ivp) {
-          host.innerHTML = "<h3>Your answer</h3><div class=\"ivp-acts\">" + (canSpeak ? '<button type="button" class="btn btn-primary ivp-rec" data-rec>' + icon("mic") + "Record answer</button>" : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
-            '<p class="pr-hint">' + (canSpeak ? "Up to " + Math.round(capMs / 60000) + " minutes. Your speech turns into text in this browser, and you check it before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
+          half("ready", "Your turn", '<p class="ivq-words" data-empty>' + (canSpeak ? "Your words show up here" : "") + "</p>", "",
+            canSpeak ? "You have up to " + Math.round(capMs / 60000) + " minutes. You can fix the words before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.",
+            (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>' + icon("mic") + "Record answer</button>" : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>' + (canSpeak ? "Type instead" : "Type your answer") + "</button>");
           return;
         }
         host.innerHTML = '<div class="iv-rec">' + (canSpeak ? '<button type="button" class="btn btn-primary" data-rec>Record</button>' : "") + '<button type="button" class="btn btn-' + (canSpeak ? "quiet" : "primary") + '" data-type>Type instead</button></div>' +
           '<p class="pr-hint">' + (canSpeak ? "Record turns your speech into text in this browser, for up to " + Math.round(capMs / 60000) + " minutes. You review the text before you submit." : "Speaking your answer needs Chrome or Edge. Type it here instead.") + "</p>";
       }
       function recording() {
-        spoken = true; t0 = Date.now(); t1 = 0;
-        host.innerHTML = ivp
-          ? '<h3>Your answer</h3><div class="ivp-live"><span class="iv-recdot" aria-hidden="true"></span><span>Recording</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>'
-          : '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
-        rec = STT.createRecorder({
-          onUpdate: function (t) { var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > lim.w * 0.9 ? ", nearly at the limit" : ""); if (words(t) >= lim.w) stop(); },
-          onError: function (e) { if (e && e.error !== "no-speech" && e.error !== "aborted") { var r0 = rec; rec = null; curRec = null; try { if (r0) r0.stop(); } catch (x) { /* gone */ } say("Speech capture stopped. Type your answer instead."); spoken = false; review("", "Speech capture isn't working in this browser right now, so type your answer."); } }
+        var box = $("#iv-ans", host), mine;
+        last = box && box.value.trim() ? { text: box.value, t0: t0, t1: t1, spoken: spoken } : null;
+        spoken = tried = true; t0 = Date.now(); t1 = 0;
+        STT.tts.cancel(); // or the microphone hears the question
+        if (ivp) half("rec", "Listening", '<p class="ivq-words"></p>', "0 words", "Say it the way you\u2019d tell a client\u2019s engineer.", '<button type="button" class="btn ivq-stop" data-stop>Stop and check</button>');
+        else host.innerHTML = '<div class="iv-rec"><span class="iv-recdot" aria-hidden="true"></span><span>Recording…</span><span class="iv-clock num" id="iv-clock">' + clockText(capMs) + '</span><button type="button" class="btn btn-primary" data-stop>Stop and review</button></div><p class="pr-hint num" id="iv-wc" aria-live="off">0 words</p>';
+        var heard = 0;
+        // the browser can still send words or an error after Stop; only the recording that is running counts
+        mine = rec = STT.createRecorder({
+          onUpdate: function (t) { if (curRec !== mine) return; if (ivp) { heard = Date.now(); var live = $(".ivq-words", host); if (live) { live.textContent = t; live.scrollTop = live.scrollHeight; $(".ivq-bars", host).setAttribute("data-on", ""); } } var n = $("#iv-wc", host); if (n) n.textContent = words(t) + " words" + (words(t) > lim.w * 0.9 ? ", nearly at the limit" : ""); if (words(t) >= lim.w) stop(); },
+          onError: function (e) { if (curRec === mine && e && e.error !== "no-speech" && e.error !== "aborted") stop(true); }
         });
         curRec = rec; rec.start();
         say("Recording. " + Math.round(capMs / 60000) + " minutes.");
         var t = setInterval(function () {
-          var left = capMs - (Date.now() - t0), c = $("#iv-clock", host);
+          var left = capMs - (Date.now() - t0), c = $(ivp ? "#iv-clock b" : "#iv-clock", host);
+          if (ivp && Date.now() - heard > 700) $(".ivq-bars", host).removeAttribute("data-on");
           if (c) c.textContent = clockText(left);
           if (left <= 0) { stop(); say("Time is up."); }
         }, 250);
         timers.push(t);
         $("[data-stop]", host).focus();
       }
-      function stop() {
+      function stop(failed) {
         if (!rec) return;
-        var r = rec; rec = null; curRec = null; t1 = Date.now();
+        var r = rec, broken = "Speech capture isn't working in this browser right now, so "; rec = null; curRec = null; t1 = Date.now();
         try { r.stop(); } catch (e) { /* already stopped */ }
         var got = r.getTranscript();
-        if (!got) { spoken = false; review("", "Nothing was picked up. Type your answer, or record again."); }
-        else review(got, "");
+        if (failed) say("Speech capture stopped. " + (got || last ? "Check your answer." : "Type your answer instead."));
+        if (got) { review(got, failed ? "Speech capture stopped early. Check the words it heard, type the rest, then submit." : ""); return; }
+        if (last) {
+          t0 = last.t0; t1 = last.t1; spoken = last.spoken;
+          review(last.text, (failed ? broken : "Nothing new was heard, so ") + "your last answer is back.");
+          return;
+        }
+        spoken = false;
+        review("", failed ? broken + "type your answer." : "Nothing was picked up. Type your answer, or record again.");
       }
       function review(text, note) {
         clearTimers();
-        host.innerHTML = ivp
-          ? '<div class="pr-field"><label for="iv-ans" class="ivp-lab">Your answer</label><p class="pr-hint" id="iv-ans-h">' + esc(note || (spoken ? "Fix any words the transcript got wrong, then submit." : "Type what you would say, then submit.")) + '</p><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
-            '<div class="ivp-acts"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</div>"
-          : '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
+        if (ivp) half("edit", spoken ? "Check your words" : "Type your answer", '<label for="iv-ans" class="vh">Your answer</label><textarea id="iv-ans" class="ivq-words" maxlength="' + lim.c + '" aria-describedby="iv-ans-h"></textarea>', "",
+          note || (spoken ? "Fix anything it heard wrong, then submit." : "Submit it when it reads right."),
+          '<button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>' + (tried ? "Record again" : "Record instead") + "</button>" : ""));
+        else host.innerHTML = '<div class="pr-field"><label for="iv-ans">Your answer <span class="pr-hint">' + esc(note || (spoken ? C.editHint || "" : "Type what you would say")) + '</span></label><textarea id="iv-ans" rows="7" maxlength="' + lim.c + '"></textarea><p class="pr-hint num" id="iv-wc" aria-live="off"></p></div>' +
           '<p class="iv-row"><button type="button" class="btn btn-primary" data-submit>' + submitLabel + "</button>" + (canSpeak ? '<button type="button" class="btn btn-quiet" data-rec>Record again</button>' : "") + "</p>";
         var ta = $("#iv-ans", host);
         ta.value = String(text || "").slice(0, lim.c);
@@ -441,6 +461,12 @@
         ta.oninput = function () { count(); if (keep && keep.onInput) keep.onInput(ta.value); }; count(); ta.focus();
         if (keep && keep.onInput && ta.value) keep.onInput(ta.value);
       }
+      // Enter held on a button presses it once: the focus moves on, and the repeats would press or type there
+      var held = false;
+      if (ivp) host.addEventListener("keydown", function (e) {
+        if (e.key !== "Enter") return;
+        if (!e.repeat) held = !!e.target.closest("button"); else if (held) e.preventDefault();
+      });
       host.onclick = function (e) {
         var b = e.target.closest("button"); if (!b || b.disabled) return;
         if (b.hasAttribute("data-rec")) recording();
@@ -448,7 +474,7 @@
         else if (b.hasAttribute("data-type")) { spoken = false; review("", ""); }
         else if (b.hasAttribute("data-submit")) {
           var text = (($("#iv-ans", host) || {}).value || "").trim();
-          if (!text) { say("Write or record an answer first."); $("#iv-ans", host).focus(); return; }
+          if (!text) { say("Write or record an answer first."); if (ivp) $("#iv-ans-h", host).textContent = "Write or record an answer first."; $("#iv-ans", host).focus(); return; }
           b.disabled = true;
           onSubmit(text, delivery(text, t0, t1, spoken));
         }
@@ -465,6 +491,20 @@
       function once() { return L.post("/judge", body).then(function (x) { if (!x.ok || !x.data || !x.data.ok) throw new Error("judge"); return x.data; }); }
       return once().catch(function () { return once(); }).then(function (d) { r.fb = d; }, function () { r.fb = null; });
     }
+    /* What the wait after the last answer says. end is "failed" when the call for the overall score didn't come back. */
+    function waitView(left, failed, total, end) {
+      var graded = total - left - failed, first = graded ? "done" : "bad";
+      var lost = failed ? failed + " answer" + (failed > 1 ? "s" : "") + " couldn\u2019t be graded." : "";
+      if (left) {
+        var count = graded ? graded + " of " + total + (graded > 1 ? " are" : " is") + " graded." : "";
+        return { head: left > 1 ? "Grading your last " + left + " answers" : "Grading your final answer", line: (count + " " + lost).trim(), steps: ["now", "next", "next"] };
+      }
+      if (end === "failed") {
+        var so = lost ? "Your answers are in. " + lost + " The overall score is missing too." : "Your answers are in and graded, but the overall score is missing.";
+        return { head: "Your score didn\u2019t come back", line: so + " Trying again asks for the score only.", steps: [first, "bad", "next"] };
+      }
+      return { head: "Working out your overall score", line: !lost ? "Grading is finished." : graded ? lost + " The rest are in." : lost, steps: [first, "now", "next"] };
+    }
     /* chat text: ``` fences become code blocks with a Copy button, `ticks` become inline code, the rest is escaped prose */
     function rich(t) {
       var s = String(t == null ? "" : t), out = "", last = 0, m, re = /```([\w+-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
@@ -478,9 +518,9 @@
       }
       return out + prose(s.slice(last));
     }
-    var tts = ls("iv-tts", true);
+    var tts = ls("iv-tts", true), talk = 0;
     function speak(t) { if (STT && STT.tts) STT.tts.speak(t, tts); }
-    function hush() { if (STT && STT.tts) STT.tts.cancel(); }
+    function hush() { clearInterval(talk); if (STT && STT.tts) STT.tts.cancel(); }
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
@@ -497,6 +537,7 @@
       strong: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
       mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
     };
+    function bars(n) { return '<div class="ivq-bars" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>"; }
     function icon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + "</svg>"; }
     function weekChip(w) {
       var n = w.w, open = OPEN.indexOf(n) >= 0;
@@ -507,7 +548,8 @@
     }
     function joinWeeks(a) { a = a.map(String); return !a.length ? "" : a.length < 2 ? "Week " + a[0] : "Weeks " + a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
     function weekLabel(w) { return typeof w !== "number" ? "" : w ? "Week " + w : "General"; }
-    function qWeek(q) { return weekLabel(q && q.week); }
+    function runTitle() { return "AI interview" + (iv.runWeeks.length ? ", " + joinWeeks(iv.runWeeks) : "") + (iv.runCum ? " with earlier weeks" : ""); }
+    function weekUnlessInTitle(w) { var l = weekLabel(w); return !l || (l === joinWeeks(iv.runWeeks) && !iv.runCum) ? "" : ", " + (w ? l : "general"); }
     function leftText(n) { return n == null ? "" : n ? n + " interview" + (n > 1 ? "s" : "") + " left today." : "No interviews left today. Back tomorrow."; }
     function paintLeft() {
       var a = $("#ivp-arena-left");
@@ -557,30 +599,29 @@
       }, fast ? 0 : 100);
     }
 
-    /* "Your answer" and "A strong answer" panels under a note card: hover opens on a fine pointer, a press
-       pins it, a second press or Escape closes it. One open at a time. */
-    var pk = { btn: null, pinned: false, t: 0 };
+    /* "Your answer" and "A strong answer" panels under a note card: a press opens one, a second press,
+       a press elsewhere or Escape closes it. One open at a time. */
+    var peeked = null;
     function popOf(b) { return document.getElementById(b.getAttribute("aria-controls")); }
     function closePeek(back) {
-      clearTimeout(pk.t); var b = pk.btn; if (!b) return;
+      var b = peeked; if (!b) return;
       var pop = popOf(b); b.setAttribute("aria-expanded", "false");
       var card = b.closest(".rep-card"); if (card) card.removeAttribute("data-open");
       if (pop) { pop.removeAttribute("data-on"); pop.hidden = true; }
-      pk.btn = null; pk.pinned = false;
+      peeked = null;
       if (back && document.contains(b)) b.focus();
     }
-    function openPeek(b, pinned) {
-      clearTimeout(pk.t);
-      if (pk.btn && pk.btn !== b) closePeek();
+    function openPeek(b) {
+      closePeek();
       var pop = popOf(b); if (!pop) return;
-      pk.btn = b; pk.pinned = pinned;
+      peeked = b;
       b.setAttribute("aria-expanded", "true"); b.closest(".rep-card").setAttribute("data-open", "");
       pop.hidden = false; void pop.offsetWidth; pop.setAttribute("data-on", "");
     }
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       if (tip && tip.cur) tipHide(true);
-      if (pk.btn) closePeek(true);
+      closePeek(true);
     });
     window.addEventListener("scroll", function () { if (tip && tip.cur) tipHide(true); }, { passive: true });
 
@@ -594,7 +635,7 @@
       L.post("/interview/start", { passcode: L.code(), days: days, cumulative: iv.cum, count: iv.count }).then(function (r) {
         var dd = r.data || {};
         if (r.ok && dd.ok && dd.questions && dd.questions.length) {
-          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.done = null;
+          iv.id = dd.interviewId; iv.qs = dd.questions; iv.qi = 0; iv.recs = []; iv.queue = Promise.resolve(); iv.graded = null; iv.done = null;
           iv.runWeeks = iv.weeks.slice(); iv.runCum = iv.cum; iv.t0 = Date.now();
           if (!iv.practice && iv.left != null) iv.left = Math.max(0, iv.left - 1);
           paintLeft();
@@ -645,12 +686,14 @@
       if (skip) notes.push(skip === 1 ? "1 question wasn\u2019t answered." : skip + " questions weren\u2019t answered.");
       if (uns) notes.push(uns === 1 ? "1 answer couldn\u2019t be scored." : uns + " answers couldn\u2019t be scored.");
       var mins = Math.max(1, Math.round((Date.now() - (iv.t0 || Date.now())) / 60000));
+      var asked = per.length + " question" + (per.length === 1 ? "" : "s");
       var day = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       return {
         total: Math.max(0, Math.min(100, d.interviewScore | 0)), best: !!d.personalBestToday,
         summary: String(ov.summary || ""), strengths: arr(ov.topStrengths), focus: arr(ov.focusAreas), soft: String(ov.softSkills || ""),
         per: per, byWeek: byWeek, gapNote: notes.length ? notes.join(" ") + (skip + uns > 1 ? " They count as 0 in the score." : " It counts as 0 in the score.") : "",
-        meta: [joinWeeks(iv.runWeeks) + (iv.runCum ? " with earlier weeks" : ""), day, per.length + " questions", mins + " minute" + (mins > 1 ? "s" : "")].filter(Boolean).join(" \u00b7 "),
+        meta: [joinWeeks(iv.runWeeks) + (iv.runCum ? " with earlier weeks" : ""), day, asked, mins + " minute" + (mins > 1 ? "s" : "")].filter(Boolean).join(" \u00b7 "),
+        title: runTitle(), when: day + ". " + asked + ", " + mins + " minute" + (mins > 1 ? "s" : "") + ".",
         file: fileName(iv.runWeeks)
       };
     }
@@ -1134,134 +1177,118 @@
         sync();
       },
       question: function (el) {
-        var n = iv.qs.length, i = iv.qi, q = iv.qs[i] || {}, lab = qWeek(q), canSay = !!(STT && STT.tts && STT.tts.supported());
-        el.innerHTML = '<h2 id="iv-q-h" class="vh">Question ' + (i + 1) + " of " + n + "</h2>" +
-          '<div class="iv-ticks ivp-ticks" aria-hidden="true">' + Array.from({ length: n }, function (_, j) { return "<i" + (j < i ? " data-done" : j === i ? " data-cur" : "") + "></i>"; }).join("") + "</div>" +
-          '<div class="ivp-qgrid"><div class="iv-panel ivp-qcard"><div class="ivp-qtop">' + (lab ? '<span class="chip">' + esc(lab) + "</span>" : "") +
-          '<span class="pr-hint num" aria-hidden="true">' + (i + 1) + " of " + n + "</span>" +
-          (canSay ? '<button type="button" class="ivp-say" id="iv-say" aria-label="Read the question aloud"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>' : "") +
-          '</div><p class="iv-q-t ivp-q-t">' + esc(q.prompt || "") + '</p></div><div class="iv-panel ivp-acard" id="iv-ans-box"></div></div>';
+        var n = iv.qs.length, i = iv.qi, q = iv.qs[i] || {}, canSay = !!(STT && STT.tts && STT.tts.supported()), where = "Question " + (i + 1) + " of " + n + weekUnlessInTitle(q.week);
+        el.innerHTML = '<div class="ivq"><div class="ivd"><div class="ivq-top"><p class="ivd-t">' + esc(runTitle()) + '</p><ol class="ivq-strip" aria-label="' + n + " question" + (n === 1 ? "" : "s") + '">' +
+          Array.from({ length: n }, function (_, j) { return "<li" + (j < i ? " data-done" : j === i ? ' aria-current="step"' : "") + '><span class="vh">Question </span>' + (j + 1) + '<span class="vh">' + (j < i ? ", answered" : j === i ? ", you\u2019re here" : ", to come") + "</span></li>"; }).join("") + "</ol></div>" +
+          bars(13) + '<div class="ivq-ask"><p aria-hidden="true">' + where + '</p><h2 id="iv-q-h"><span class="vh">' + where + ". </span>" + esc(q.prompt || "") + "</h2></div>" +
+          (canSay ? '<button type="button" class="btn" id="iv-say"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Read it aloud</button>' : "") +
+          '</div><div class="ivq-you" id="iv-ans-box"></div></div>';
         var again = $("#iv-say", el); if (again) again.onclick = function () { STT.tts.speak(q.prompt, true); };
         speak(q.prompt);
+        if (canSay) talk = setInterval(function () { $(".ivd .ivq-bars", el).toggleAttribute("data-on", window.speechSynthesis.speaking); }, 250);
         answerBox($("#iv-ans-box", el), 120000, i + 1 < n ? "Submit answer" : "Submit and finish", function (text, dl) {
           hush();
           var r = { q: q, text: text, delivery: dl, fb: undefined };
           iv.recs.push(r);
-          iv.queue = iv.queue.then(function () { return judge(r); });
+          iv.queue = iv.queue.then(function () { return judge(r); }).then(function () { if (iv.graded) iv.graded(); });
           iv.qi++;
           if (iv.qi < n) { show("question"); say("Answer saved. Question " + (iv.qi + 1) + "."); } else show("scoring");
         }, true);
       },
-      /* Answers are scored in the background as each is submitted, so most are done when this opens: one cell
-         per answer, then the summary, which is the one call left to wait on. */
+      /* The waits after the last answer. Each stage is read from the calls themselves: the answers still being
+         graded, then the one call for the overall score. Nothing here runs on a timer. */
       scoring: function (el) {
-        var n = iv.recs.length;
-        el.innerHTML = '<div class="iv-panel ivp-wait"><h2 id="iv-s-h">Scoring your interview</h2><ol class="ivp-steps">' +
-          '<li data-st="done"><span class="ivp-dot" aria-hidden="true"></span><span>Answers saved</span></li>' +
-          '<li data-st="now"><span class="ivp-dot" aria-hidden="true"></span><span>Answers scored <b class="num" id="ivp-s-prog"></b></span></li>' +
-          '<li data-st="next"><span class="ivp-dot" aria-hidden="true"></span><span>Writing your summary</span></li></ol>' +
-          '<div class="ivp-cells" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>" +
-          '<p class="pr-hint" id="iv-s-msg" role="status">Most answers were scored while you were still answering.</p>' +
-          '<p class="iv-row" id="iv-s-retry" hidden><button type="button" class="btn btn-primary">Try again</button></p></div>';
-        var steps = $(".ivp-steps", el).children, cells = $(".ivp-cells", el).children, prog = $("#ivp-s-prog", el), msg = $("#iv-s-msg", el), retry = $("#iv-s-retry", el);
-        function st(a, b, c) { steps[0].setAttribute("data-st", a); steps[1].setAttribute("data-st", b); steps[2].setAttribute("data-st", c); }
+        var n = iv.recs.length, end = "", told = "", names = ["Grade your answers", "Work out your overall score", "Show your results"];
+        el.innerHTML = '<div class="ivq ivw"><div class="ivd"><h2 id="iv-s-h"></h2><p id="iv-s-msg"></p>' +
+          '<div class="ivw-cells" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>" +
+          '<p id="iv-s-retry" hidden><button type="button" class="btn ivd-on">Try again</button></p></div>' +
+          '<div class="ivq-you"><ol class="ivw-steps">' + names.map(function (t, i) {
+            return '<li><span class="ivw-n" aria-hidden="true"><b>' + (i + 1) + "</b>" + icon("worked") + "<b>!</b></span><span>" + t + (i ? "" : ' <b class="num" id="ivp-s-prog"></b>') + '</span><span class="vh"></span></li>';
+          }).join("") + "</ol></div></div>";
+        var steps = $(".ivw-steps", el).children, cells = $(".ivw-cells", el).children, head = $("#iv-s-h", el), msg = $("#iv-s-msg", el), retry = $("#iv-s-retry", el);
         function paint() {
-          var d = 0;
-          iv.recs.forEach(function (r, i) { var on = r.fb !== undefined; if (on) d++; if (cells[i]) { if (on) cells[i].setAttribute("data-done", ""); else cells[i].removeAttribute("data-done"); } });
-          prog.textContent = d + " of " + n;
+          var left = iv.recs.filter(function (r) { return r.fb === undefined; }).length, failed = iv.recs.filter(function (r) { return r.fb === null; }).length;
+          var v = waitView(left, failed, n, end), now = iv.recs.findIndex(function (r) { return r.fb === undefined; });
+          iv.recs.forEach(function (r, i) { cells[i].toggleAttribute("data-done", !!r.fb); cells[i].toggleAttribute("data-now", i === now); });
+          v.steps.forEach(function (st, i) {
+            steps[i].setAttribute("data-st", st); steps[i].lastChild.textContent = { done: ", done", next: "", bad: ", failed", now: ", in progress" }[st];
+          });
+          $("#ivp-s-prog", el).textContent = n - left - failed + " of " + n;
+          head.textContent = v.head; msg.textContent = v.line;
+          var stage = v.steps.join();
+          if (stage !== told) say(told ? v.head + ". " + v.line : v.line); // a new stage is spoken, a new count isn't
+          told = stage;
         }
-        paint();
-        timers.push(setInterval(paint, 300));
+        iv.graded = paint;
         function finish() {
           retry.hidden = true;
           iv.queue.then(function () {
-            paint(); st("done", "done", "now"); msg.textContent = "All answers scored. Writing your summary.";
+            end = ""; paint();
             return live().post("/interview/finish", { interviewId: iv.id });
           }).then(function (r) {
             if (!r.ok || !r.data || !r.data.ok) throw new Error("finish");
-            iv.done = r.data; show("results");
-          }).catch(function () { msg.textContent = "Your answers are in, but the final score didn\u2019t come back."; retry.hidden = false; $("button", retry).focus(); });
+            iv.done = r.data; show("results"); say("Your results are ready.");
+          }).catch(function () { end = "failed"; paint(); retry.hidden = false; $("button", retry).focus(); });
         }
-        $("button", retry).onclick = finish;
-        finish();
+        $("button", retry).onclick = function () { finish(); head.focus(); };
+        paint(); finish();
       },
-      /* Results, laid out like a printed candidate report: score with band and bar, summary, strengths, focus
-         areas, delivery, by week, a row per question, then a note card per question. Save as PDF draws the
-         same report into a file on this device (pdfReport below). Nothing here is stored. */
+      /* Results: the score, one row per answer, and the feedback for the row that is pressed. Save as PDF draws
+         the whole report into a file on this device (pdfReport below). Nothing here is stored. */
       results: function (el) {
-        var R = iv.rep = report();
-        var per = R.per, tb = band(R.total), filled = Math.max(1, Math.floor(R.total / 10));
-        function badge(p) { return '<span class="rep-badge" data-band="' + band(p.score) + '"><b class="num">' + p.score + "</b>" + esc(p.badge) + "</span>"; }
-        function list(a) { return a.length ? a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : '<li class="pr-hint">None this time.</li>'; }
-        function pt(k, label, text) { return "<div><dt>" + icon(k) + label + "</dt><dd>" + esc(text) + "</dd></div>"; }
-        function peek(id, k, label, title, text, n) {
-          return { b: '<button type="button" class="rep-peek-b" aria-expanded="false" aria-controls="' + id + "-" + k + '">' + icon(k) + label + "</button>",
-            p: '<div class="rep-pop" id="' + id + "-" + k + '" role="region" aria-label="' + title + ", question " + n + '" hidden><h5>' + title + "</h5><p>" + esc(text) + "</p></div>" };
+        var R = iv.rep = report(), per = R.per, tb = band(R.total), FROM = [0, 0, 30, 60, 70, 90];
+        var got = per.filter(function (p) { return p.status === "ok"; }).map(function (p) { return p.score; }), low = Math.min.apply(null, got), some = got.length > 1 && Math.max.apply(null, got) > low;
+        var first = Math.max(0, per.findIndex(function (p) { return p.status !== "ok"; })), odd = per.length && per[first].status !== "ok";
+        if (!odd) first = Math.max(0, per.findIndex(function (p) { return p.score === low; }));
+        function list(a) { return a.length ? "<ul>" + a.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "<p>None this time.</p>"; }
+        function mark(p) { return p.status === "ok" ? p.score + ", " + p.badge : p.badge.toLowerCase(); }
+        function name(p) { return "Question " + p.n + weekUnlessInTitle(p.week) + ", " + mark(p); }
+        el.innerHTML = '<div class="ivr"><header class="ivr-head"><h2 id="iv-r-h">' + esc(R.title) + "</h2><p>" + esc(R.when) + '</p><p id="ivp-dl-h" role="status">Downloads ' + esc(R.file) + '</p><button type="button" class="btn" id="iv-dl">Save as PDF</button></header>' +
+          (R.gapNote ? '<p class="ivr-gap">' + esc(R.gapNote) + "</p>" : "") +
+          '<div class="ivr-cols"><section class="ivd" aria-labelledby="ivr-band"><h3 id="ivr-band">' + BANDS[tb] + '</h3><p class="ivr-score"><b class="num">' + R.total + "</b> of 100</p>" +
+          "<p>" + (R.best ? "Your best today. " : "") + BANDS[tb] + (tb < 5 ? " is " + FROM[tb] + " to " + (FROM[tb + 1] - 1) + ". " + BANDS[tb + 1] + " starts at " + FROM[tb + 1] + "." : " starts at 90, the top band.") + "</p>" +
+          '<p class="ivr-sum">' + esc(R.summary || "No summary came back for this run.") + "</p>" +
+          "<h4>Strengths</h4>" + list(R.strengths) + "<h4>Focus areas</h4>" + list(R.focus) + "<h4>Delivery and soft skills</h4><p>" + esc(R.soft || "Not rated this time.") + "</p>" +
+          '<p class="ivr-keep">This isn\u2019t saved. Save the PDF before you leave.' + (iv.practice ? "" : " " + leftText(iv.left)) + "</p>" +
+          '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
+          '<button type="button" class="btn" data-show="lobby">Change weeks</button></div><p id="ivp-dock-msg" role="status"></p></section>' +
+          '<section class="ivr-card" aria-labelledby="ivr-ans"><h3 id="ivr-ans">Your ' + per.length + " answer" + (per.length === 1 ? "" : "s") + '</h3><ol class="ivr-rows">' + per.map(function (p, i) {
+            return '<li><button type="button" data-q="' + i + '" aria-pressed="false"' + (some && p.status === "ok" && p.score === low ? " data-low" : "") + '><span class="ivr-q"><span class="vh">Question </span>' + p.n + ". " + esc(p.prompt) + "</span>" +
+              (p.status === "ok" ? '<i aria-hidden="true" style="--w: ' + p.score / 100 + '"></i><b class="num">' + p.score + '<span class="vh">, ' + p.badge + "</span></b>" : "<b>" + p.badge + "</b>") + "</button></li>";
+          }).join("") + '</ol><p class="pr-hint">' + (some ? "Orange is your lowest. " : "") + "Press one to read its feedback.</p>" +
+          "<h3>By week</h3>" + (R.byWeek.length ? "<ul>" + R.byWeek.map(function (w) { return "<li>" + esc(w.label) + ": <b>" + w.avg + ", " + BANDS[band(w.avg)] + "</b></li>"; }).join("") + "</ul>" : '<p class="pr-hint">Not available for this run.</p>') + "</section>" +
+          '<section class="ivr-card" id="ivr-one" aria-labelledby="ivr-one-h"></section></div></div>';
+        var one = $("#ivr-one", el), dmsg = $("#ivp-dock-msg", el), pmsg = $("#ivp-dl-h", el), rows = $$("[data-q]", el);
+        function open(i) {
+          var p = per[i]; if (!p) { one.hidden = true; return; }
+          rows.forEach(function (b, k) { b.setAttribute("aria-pressed", String(k === i)); });
+          one.innerHTML = '<h3 id="ivr-one-h">' + esc(name(p)) + "</h3><p><b>" + esc(p.prompt) + '</b></p><div class="ivr-do"><h4>To improve</h4><p>' + esc(p.improve) + "</p></div>" +
+            '<div class="ivr-two"><div><h4>What worked</h4><p>' + esc(p.worked) + "</p></div><div><h4>Delivery</h4><p>" + esc(p.deliv) + "</p></div></div>" +
+            '<div class="ivr-said"><h4>Your answer</h4><p>' + esc(p.answer || "Not answered.") + "</p></div>" +
+            (p.model ? "<details><summary>Show a strong answer</summary><p>" + esc(p.model) + "</p></details>" : '<p class="pr-hint">There isn\u2019t a strong answer for this question.</p>');
         }
-        function card(p) {
-          var id = "ivp-n-" + p.n, a = peek(id, "answer", "Your answer", "Your answer", p.answer || "Not answered.", p.n),
-            s = peek(id, "strong", "Strong answer", "A strong answer", p.model || "There isn\u2019t one for this question.", p.n);
-          return '<article class="rep-card" id="' + id + '" data-band="' + band(p.score) + '"><div class="rep-card-h"><h4>Question ' + p.n + (p.wl ? " \u00b7 " + esc(p.wl) : "") + "</h4>" + badge(p) + "</div>" +
-            '<p class="rep-q">' + esc(p.prompt) + '</p><dl class="rep-pts">' + pt("worked", "What worked", p.worked) + pt("improve", "To improve", p.improve) + pt("delivery", "Delivery", p.deliv) + "</dl>" +
-            '<div class="rep-peek">' + a.b + s.b + "</div>" + a.p + s.p + "</article>";
-        }
-        el.innerHTML = '<div class="rep-layout" id="ivp-layout"' + (iv.fold ? " data-fold" : "") + '><article class="rep" aria-labelledby="iv-r-h">' +
-          '<header class="rep-head"><h2 id="iv-r-h">AI interview practice</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
-          '<div class="rep-top"><div class="rep-score" data-band="' + tb + '" data-in><p class="rep-big"><b class="num">' + R.total + '</b><span class="rep-of">/ 100</span><span class="rep-band">' + BANDS[tb] + "</span>" + (R.best ? '<span class="chip">Personal best today</span>' : "") + "</p>" +
-          '<div class="rep-bar" role="img" aria-label="' + R.total + " out of 100, in the " + BANDS[tb] + ' band">' + Array.from({ length: 10 }, function (_, i) { return i < filled ? '<i data-band="' + bandOfStep(i + 1) + '"></i>' : "<i></i>"; }).join("") + "</div>" +
-          '<div class="rep-scale" aria-hidden="true">' + BANDS.slice(1).map(function (b, i) { return "<span" + (i + 1 === tb ? ' data-on data-band="' + tb + '"' : "") + ">" + b + "</span>"; }).join("") + "</div></div>" +
-          '<section class="rep-sec rep-sumsec"><h3>Summary</h3><p class="rep-lead">' + esc(R.summary || "No summary came back for this run.") + "</p></section></div>" +
-          '<div class="rep-four"><section class="rep-sec"><h3>Strengths</h3><ul class="rep-list">' + list(R.strengths) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Focus areas</h3><ul class="rep-list">' + list(R.focus) + "</ul></section>" +
-          '<section class="rep-sec"><h3>Delivery and soft skills</h3><p>' + esc(R.soft || "Not rated this time.") + "</p></section>" +
-          '<section class="rep-sec"><h3>By week</h3>' + (R.byWeek.length ? '<dl class="rep-stand">' + R.byWeek.map(function (w) { return '<div><dt>' + esc(w.label) + '</dt><dd data-band="' + band(w.avg) + '">' + w.avg + " " + BANDS[band(w.avg)] + "</dd></div>"; }).join("") + "</dl>" : '<p class="pr-hint">Not available for this run.</p>') + "</section></div>" +
-          '<section class="rep-sec"><h3>Question scores</h3><ol class="rep-rows">' + per.map(function (p) {
-            return '<li><a href="#ivp-n-' + p.n + '" data-band="' + band(p.score) + '"><span class="rep-row-t"><b>' + p.n + "." + (p.wl ? " " + esc(p.wl) : "") + "</b> \u00b7 " + esc(p.prompt) + "</span>" + badge(p) + "</a></li>";
-          }).join("") + "</ol>" + (R.gapNote ? '<p class="rep-note">' + esc(R.gapNote) + "</p>" : "") + "</section>" +
-          '<section class="rep-sec rep-notes"><div class="rep-notes-h"><h3>Notes by question</h3></div><div class="rep-cards">' + per.map(card).join("") + "</div></section></article>" +
-          '<aside class="rep-dock" aria-labelledby="ivp-dock-h"><div class="rep-dock-in"><div class="rep-dock-top"><h3 id="ivp-dock-h">Your report</h3>' +
-          '<button type="button" class="ivp-fold" id="ivp-fold" aria-expanded="' + !iv.fold + '" aria-controls="ivp-dock-body" aria-label="' + (iv.fold ? "Expand" : "Collapse") + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
-          '<div class="rep-dock-body" id="ivp-dock-body"><p class="pr-hint">' + esc((C.notSaved || "Your feedback isn\u2019t saved anywhere.") + " Save it as a PDF before you leave." + (iv.practice ? "" : " " + leftText(iv.left))) + "</p>" +
-          '<button type="button" class="btn btn-primary" id="iv-dl">Save as PDF</button><p class="pr-hint rep-dock-h" id="ivp-dl-h">Downloads ' + esc(R.file) + "</p>" +
-          '<button type="button" class="btn btn-outline" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
-          '<button type="button" class="btn btn-quiet" data-show="lobby">Change weeks</button><p class="pr-hint" id="ivp-dock-msg" role="status"></p></div></div></aside></div>';
-        pk = { btn: null, pinned: false, t: 0 };
-        var lay = $("#ivp-layout", el), dmsg = $("#ivp-dock-msg", el);
-        $("#ivp-fold", el).onclick = function () {
-          iv.fold = !iv.fold;
-          if (iv.fold) lay.setAttribute("data-fold", ""); else lay.removeAttribute("data-fold");
-          this.setAttribute("aria-expanded", String(!iv.fold)); this.setAttribute("aria-label", iv.fold ? "Expand" : "Collapse");
-        };
+        open(first);
+        // a button that was off while it worked has lost the focus; give it back unless the learner moved on
+        function refocus(b) { if (document.activeElement === document.body) b.focus(); }
         $("#iv-dl", el).onclick = function () {
           var b = this; if (b.disabled) return;
-          b.disabled = true; dmsg.textContent = "Making your PDF\u2026";
-          loadPdf().then(function (J) { pdfReport(J, R).save(R.file); dmsg.textContent = "Saved " + R.file + " to your downloads."; },
-            function () { dmsg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
-            .then(function () { b.disabled = false; });
+          b.disabled = true; pmsg.textContent = "Making your PDF\u2026";
+          loadPdf().then(function (J) { pdfReport(J, R).save(R.file); pmsg.textContent = "Saved " + R.file + " to your downloads."; },
+            function () { pmsg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
+            .then(function () { b.disabled = false; refocus(b); });
         };
         $("#ivp-again", el).onclick = function () {
           var b = this; if (b.disabled) return;
           b.disabled = true; dmsg.textContent = "Starting\u2026"; iv.weeks = iv.runWeeks.slice();
-          startRun(function (t) { dmsg.textContent = t; b.disabled = !iv.practice && iv.left === 0; });
+          startRun(function (t) { dmsg.textContent = t; b.disabled = !iv.practice && iv.left === 0; refocus(b); });
         };
         el.onclick = function (e) {
-          var b = e.target.closest(".rep-peek-b");
-          if (b) { if (pk.btn === b && pk.pinned) closePeek(); else openPeek(b, true); return; }
-          if (pk.btn && !e.target.closest(".rep-pop")) closePeek();
+          var b = e.target.closest("[data-q]"); if (!b) return;
+          var i = +b.getAttribute("data-q"); open(i);
+          if (!window.matchMedia("(max-width: 1099px)").matches) { say(name(per[i]) + ". Its feedback is open."); return; }
+          var h = $("#ivr-one-h", one); h.tabIndex = -1; h.focus({ preventScroll: true });
+          one.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
         };
-        if (FINE) {
-          el.onpointerover = function (e) {
-            var b = e.target.closest(".rep-peek-b");
-            if (b && !(pk.btn && pk.pinned)) { clearTimeout(pk.t); if (pk.btn === b) return; pk.t = setTimeout(function () { openPeek(b, false); }, pk.btn ? 0 : 120); return; }
-            if (pk.btn && e.target.closest(".rep-pop") === popOf(pk.btn)) clearTimeout(pk.t);
-          };
-          el.onpointerout = function (e) {
-            if (pk.pinned) return;
-            var from = e.target.closest(".rep-peek-b, .rep-pop"), to = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".rep-peek-b, .rep-pop");
-            if (!from || from === to || (pk.btn && to && (to === pk.btn || to === popOf(pk.btn)))) return;
-            clearTimeout(pk.t); pk.t = setTimeout(function () { if (!pk.pinned) closePeek(); }, 150);
-          };
-        }
       },
       /* System design simulator: scenarios, the client, both critics and the final score come from the program,
          through live.js. The access code goes only in the body of /design/scenarios and /design/start; the rest
@@ -1496,7 +1523,7 @@
           '<button type="button" class="btn btn-outline" data-show="track">Another scenario</button>' +
           '<button type="button" class="btn btn-quiet" data-show="arena">Back to practice</button><p class="pr-hint" id="ivp-dock-msg" role="status"></p></div></div></aside></div>' +
           (R.png ? '<dialog class="sdr-dialog" id="sdr-dialog" aria-label="Your diagram"><img src="' + R.png + '" alt="Your diagram, full size"><form method="dialog"><button class="btn btn-primary" value="close">Close</button></form></dialog>' : "");
-        pk = { btn: null, pinned: false, t: 0 };
+        peeked = null;
         var lay = $("#sdr-layout", el), dmsg = $("#ivp-dock-msg", el), dlg = $("#sdr-dialog", el);
         $("#sdr-fold", el).onclick = function () {
           iv.fold = !iv.fold;
@@ -1516,10 +1543,9 @@
         };
         el.onclick = function (e) {
           var b = e.target.closest(".rep-peek-b");
-          if (b) { if (pk.btn === b && pk.pinned) closePeek(); else openPeek(b, true); return; }
-          if (pk.btn && !e.target.closest(".rep-pop")) closePeek();
+          if (b) { if (peeked === b) closePeek(); else openPeek(b); return; }
+          if (!e.target.closest(".rep-pop")) closePeek();
         };
-        el.onpointerover = el.onpointerout = null;
       },
       /* Collaborator Chat: the teammate and the grade come from the program, through live.js. The access code goes
          only in the body of /collab/start; message and finish carry the chat's id. */
@@ -1681,103 +1707,196 @@
   }
 
   /* =================================================================== coding */
-  /* Coding prep: the tiers, modules and problem rows are written into the page (every outside link is a new-tab
-     anchor there); this part only shows one tier and module at a time, keeps checkmarks in this browser, and opens
-     the thinking-partner preview, which takes the problem's link from its row. */
+  /* Coding prep: every tier, module and problem is written into the page, so it reads without this script. This part
+     shows one module at a time at its own address, keeps the ticks in this browser, and opens the thinking partner. */
   function coding() {
     var root = $("#cd"), tiersEl = $("#cd-tiers");
     if (!root || !tiersEl) return;
     var say = announcer("cd-live"), tabs = $$("[role=tab]", tiersEl), panels = $$(".cd-panel", root);
-    var done = ls("coding", {}), pos = ls("coding-pos", { tier: 0, mod: {} });
+    function isMap(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+    /* a saved map, without the entries that don't have the shape this page writes. Nothing is written back here. */
+    function kept(key, ok) {
+      var all = ls(key, null), good = {};
+      if (isMap(all)) Object.keys(all).forEach(function (k) { if (ok(all[k])) good[k] = all[k]; });
+      return good;
+    }
+    var done = kept("coding", function () { return true; }), pos = ls("coding-pos", null);
+    if (!isMap(pos) || !Number.isInteger(pos.tier) || !panels[pos.tier]) pos = { tier: 0, mod: {} };
+    if (!isMap(pos.mod)) pos.mod = {};
+    var at = null, home = null, seen = {}, moved = false;
     function mods(ti) { return $$(".cd-mod", panels[ti]); }
-    function isDone(row) { return !!done[row.getAttribute("data-slug")]; }
-    function count(list) { return list.filter(function (r) { return !isDone(r); }).length; }
+    function undone(list) { return list.filter(function (r) { return !done[r.getAttribute("data-slug")]; }); }
+    function essentials(m) { return $$(".cd-ess .cd-prob", m); }
+    function counted(m) { var ess = essentials(m); return ess.length ? ess : $$(".cd-prob", m); }
+    function tally(list) { return list.length - undone(list).length + " of " + list.length; }
+    /* What is next: the first essential not done, from module `mi` to the end of its tier, round from the tier's start,
+       then through the tiers after it. `but` is a module to pass over. Opening, the solid button and Next all ask this. */
+    function nextUp(ti, mi, but) {
+      for (var t = 0; t < panels.length; t++) {
+        var tier = (ti + t) % panels.length, list = mods(tier), from = t ? 0 : mi;
+        for (var k = 0; k < list.length; k++) {
+          var i = (from + k) % list.length, row = undone(essentials(list[i]))[0];
+          if (row && list[i] !== but) return { ti: tier, mi: i, row: row };
+        }
+      }
+      return null;
+    }
     function modState(m) {
-      var ess = $$(".cd-ess .cd-prob", m), left = count(ess);
-      if (ess.length && left) return left + " essential" + (left > 1 ? "s" : "") + " left";
-      var reps = count($$(".cd-add .cd-prob", m));
-      return reps ? (ess.length ? "Essentials done, " : "Reps module, ") + reps + " rep" + (reps > 1 ? "s" : "") + " open" : "Module complete";
+      if (!nextUp(0, 0)) return ALL_DONE;
+      var ess = essentials(m), left = undone(ess).length;
+      if (left) return left + " essential" + (left > 1 ? "s" : "") + " left.";
+      var reps = undone($$(".cd-add .cd-prob", m)).length;
+      return reps ? (ess.length ? "Essentials done, " : "Extra reps only, ") + reps + " rep" + (reps > 1 ? "s" : "") + " open." : "Module complete.";
     }
-    function curMod(ti) { return Math.max(0, Math.min((pos.mod[ti] | 0), mods(ti).length - 1)); }
+    function openMod(ti) { var up = nextUp(ti, 0); return up && up.ti === ti ? up.mi : mods(ti).length - 1; }
+    function opening() { return nextUp(pos.tier, 0) || { ti: pos.tier, mi: openMod(pos.tier) }; }
+    var ALL_DONE = "Every essential in all three tiers is done. The extra problems in each module are there for more practice.";
+    var allDone = document.createElement("p"); allDone.className = "callout is-plain cd-all"; allDone.textContent = ALL_DONE;
+    function placeOf(id) {
+      var el = id && document.getElementById(id), found = null;
+      if (!el) return null;
+      tabs.forEach(function (t, ti) { if (t === el || panels[ti] === el) found = { ti: ti, mi: openMod(ti) }; });
+      panels.forEach(function (p, ti) { mods(ti).forEach(function (m, mi) { if (m === el || m.contains(el)) found = { ti: ti, mi: mi, el: m === el ? null : el }; }); });
+      return found;
+    }
+    function hashId() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } }
     function sync() {
-      $$(".cd-prob", root).forEach(function (row) { var d = isDone(row); row.toggleAttribute("data-done", d); $("input", row).checked = d; });
-      tabs.forEach(function (b, ti) {
-        var ess = $$(".cd-ess .cd-prob", panels[ti]), n = ess.length - count(ess);
-        $(".cd-n", b).textContent = n + " of " + ess.length + " essentials";
-        $(".cd-prog i", b).style.setProperty("--p", (ess.length ? n / ess.length : 0).toFixed(3));
-      });
+      $$(".cd-prob", root).forEach(function (row) { var d = !undone([row]).length; row.toggleAttribute("data-done", d); $("input", row).checked = d; });
       panels.forEach(function (p, ti) {
-        var pills = $$(".cd-mod-pill", p);
-        mods(ti).forEach(function (m, mi) { var st = modState(m); $(".cd-st", m).textContent = st; $(".vh", pills[mi]).textContent = ", " + st; });
+        var links = $$(".cd-mods a", p);
+        mods(ti).forEach(function (m, mi) { $("[data-c]", links[mi]).textContent = tally(counted(m)); });
+        $('[data-tier-n="' + ti + '"]').textContent = tally(essentials(p));
       });
+      var m = mods(at.ti)[at.mi], up = nextUp(at.ti, at.mi), on = nextUp(at.ti, at.mi, m), link = $(".cd-next", m);
+      $(".cd-pick-c", panels[at.ti]).textContent = tally(counted(m));
+      if (!link) { link = document.createElement("a"); link.className = "btn cd-next"; $(".cd-end", m).appendChild(link); } // the last module has none written in
+      link.hidden = !on;
+      if (on) { link.href = "#" + mods(on.ti)[on.mi].id; link.textContent = on.ti === at.ti ? "Next: " + inLine($(".cd-mod-h", mods(on.ti)[on.mi]).textContent) : "Next tier: " + tabs[on.ti].textContent; }
+      $$("[data-go]", root).forEach(function (b) { b.removeAttribute("data-go"); });
+      if (up) (m.contains(up.row) ? $("[data-lc]", up.row) : link).setAttribute("data-go", "");
+      if (up) allDone.remove(); else m.insertBefore(allDone, $(".cd-mod-h", m).nextElementSibling);
     }
-    function show(dir) {
-      var ti = pos.tier, mi = curMod(ti);
+    function inLine(title) { return title.replace(/^[A-Z](?=[a-z]+( |$))/, function (c) { return c.toLowerCase(); }); }
+    function show(ti, mi, dir) {
+      at = { ti: ti, mi: mi }; seen[ti] = mi;
       tabs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === ti)); b.tabIndex = i === ti ? 0 : -1; });
       panels.forEach(function (p, i) { p.hidden = i !== ti; });
       mods(ti).forEach(function (m, i) { m.hidden = i !== mi; });
-      $$(".cd-mod-pill", panels[ti]).forEach(function (b, i) { b.setAttribute("aria-pressed", String(i === mi)); });
+      $$(".cd-mods a", panels[ti]).forEach(function (a, i) { if (i === mi) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+      $(".cd-pick-n", panels[ti]).textContent = $(".cd-mod-h", mods(ti)[mi]).textContent;
+      menu(false); sync();
       if (dir) enter(mods(ti)[mi], dir);
     }
-    function goMod(i, dir) {
-      pos.mod[pos.tier] = i; save("coding-pos", pos); show(dir);
-      scrollToTop($(".cd-mods", panels[pos.tier])); $(".cd-mod-h", mods(pos.tier)[curMod(pos.tier)]).focus({ preventScroll: true });
+    function keep() { pos.tier = at.ti; pos.mod[at.ti] = at.mi; save("coding-pos", pos); }
+    function menu(on) {
+      $$(".cd-mods", root).forEach(function (n) {
+        var open = on && !panels[at.ti].hidden && panels[at.ti].contains(n);
+        n.toggleAttribute("data-open", open); $(".cd-pick", n).setAttribute("aria-expanded", String(open));
+      });
     }
-    function goTier(i, focusTab) { pos.tier = i; save("coding-pos", pos); show("fade"); if (focusTab) tabs[i].focus(); }
-    tiersEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tier]"); if (b) goTier(+b.getAttribute("data-tier")); });
+    function goTier(ti, byKey) {
+      show(ti, seen[ti] == null ? openMod(ti) : seen[ti], byKey ? null : "fade");
+      pos.tier = ti; save("coding-pos", pos);
+      var url = "#" + mods(ti)[at.mi].id;
+      try { if (byKey) history.replaceState(null, "", url); else history.pushState(null, "", url); } catch (e) { /* file: or sandboxed */ }
+    }
+    /* A link to one part of a module: its reading or extra reps open so that the part can be seen. */
+    function reveal(el) {
+      var fold = el.closest("details"); if (fold) fold.open = true;
+      (el.closest(".cd-prob") || el).scrollIntoView({ block: "center" });
+    }
+    window.addEventListener("hashchange", function () {
+      var p = location.hash ? placeOf(hashId()) : home || opening(); if (!p) return;
+      var dir = !moved || !at ? null : p.ti > at.ti || (p.ti === at.ti && p.mi > at.mi) ? "fwd" : "back";
+      var same = at && p.ti === at.ti && p.mi === at.mi;
+      moved = false;
+      show(p.ti, p.mi, same ? null : dir); keep();
+      if (p.el && p.el !== $(".cd-mod-h", mods(p.ti)[p.mi])) return reveal(p.el);
+      window.scrollTo(0, 0); $(".cd-mod-h", mods(p.ti)[p.mi]).focus({ preventScroll: true });
+    });
+    tiersEl.addEventListener("click", function (e) { var b = e.target.closest("[data-tier]"); if (b && +b.getAttribute("data-tier") !== at.ti) goTier(+b.getAttribute("data-tier"), e.detail === 0); });
     tabKeys(tiersEl, "[role=tab]", function (b) { goTier(+b.getAttribute("data-tier"), true); });
     function setDone(s, v) {
       if (v) done[s] = 1; else delete done[s];
       save("coding", done); sync();
-      say(modState(mods(pos.tier)[curMod(pos.tier)]) + ".");
+      say(modState(mods(at.ti)[at.mi]));
     }
     root.addEventListener("change", function (e) { var row = e.target.closest(".cd-prob"); if (row && e.target.type === "checkbox") setDone(row.getAttribute("data-slug"), e.target.checked); });
     root.addEventListener("click", function (e) {
       var b;
-      if ((b = e.target.closest("[data-lc]"))) { setDone(b.closest(".cd-prob").getAttribute("data-slug"), true); return; }
-      if ((b = e.target.closest(".cd-mod-pill"))) { var i = +b.getAttribute("data-mod"), c = curMod(pos.tier); if (i !== c) goMod(i, i > c ? "fwd" : "back"); return; }
-      if ((b = e.target.closest("[data-step]"))) { var st = +b.getAttribute("data-step"); goMod(curMod(pos.tier) + st, st > 0 ? "fwd" : "back"); return; }
-      if (e.target.closest("[data-next-tier]")) { goTier(pos.tier + 1); scrollToTop(tiersEl); tabs[pos.tier].focus({ preventScroll: true }); return; }
-      if ((b = e.target.closest("[data-cc]"))) openPartner(b.closest(".cd-prob"), b);
+      if ((b = e.target.closest("[data-lc]"))) { // Open marks nothing; its row's tick stands out for the learner who comes back
+        $$("[data-opened]", root).forEach(function (r) { r.removeAttribute("data-opened"); });
+        b.closest(".cd-prob").setAttribute("data-opened", ""); return;
+      }
+      if ((b = e.target.closest("[data-cc]"))) { openPartner(b.closest(".cd-prob"), b, e.detail === 0); return; }
+      if (e.target.closest(".cd-pick")) { menu(!$(".cd-mods", panels[at.ti]).hasAttribute("data-open")); return; }
+      if ((b = e.target.closest('a[href^="#"]'))) { moved = e.detail > 0; if (b.getAttribute("href") === location.hash) menu(false); }
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".cd-mods")) menu(false);
+      var bar = $("#cd-bar"); // over the page when wide, so a press elsewhere closes it; in the page when narrow
+      if (bar && bar.open && window.innerWidth >= 1200 && !bar.contains(e.target)) bar.open = false;
+    });
+    $$(".cd-mods", root).forEach(function (n) { n.addEventListener("focusout", function (e) { if (e.relatedTarget && !n.contains(e.relatedTarget)) menu(false); }); });
+    // the skip link would put #main in the address, and a reload would then lose the module
+    $(".skip").addEventListener("click", function (e) { e.preventDefault(); $("#main").focus(); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.repeat && !e.target.closest("textarea")) return e.preventDefault(); // a held Enter is one press
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      var nav = $(".cd-mods", panels[at.ti]), bar = $("#cd-bar");
+      if (nav.hasAttribute("data-open")) { menu(false); $(".cd-pick", nav).focus(); }
+      else if (bar && bar.open) { bar.open = false; $("summary", bar).focus(); }
     });
 
-    /* the thinking partner, shown the way the lesson's Ask tab is: context chips, a form, an honest note */
-    /* The thinking partner talks to the program's /coach/* routes through next/live.js, as the current
-       Coding prep page does: the problem brief and starter come from the service by slug, and each turn
-       sends the learner's words and their scratchpad. The access code goes only in the request body;
-       sessions are kept by the service's own random id. The partner never writes code. */
-    var sheet, pads = ls("coding-pad", {}), chats = ls("coding-chat", {}), sids = ls("coding-sid", {}), briefs = ls("coding-brief", {});
-    var opener = null, curSlug = null, lang = "python", busy = false, capped = false, SID_AGE = 6 * 60 * 60 * 1000;
+    /* The thinking partner talks to the program's /coach/* routes through next/live.js: the problem brief and starter
+       come from the service by slug, and each turn sends the learner's words and their scratchpad. The access code goes
+       only in the request body; sessions are kept by the service's own random id. The partner never writes code.
+       What is typed, what is on its way and what has ended are kept per problem, so moving between problems loses none. */
+    var sheet, pads = kept("coding-pad", isMap), sids = kept("coding-sid", function (s) { return isMap(s) && !!s.id && typeof s.at === "number"; });
+    var chats = kept("coding-chat", function (c) { return Array.isArray(c) && c.every(function (x) { return isMap(x) && typeof x.t === "string"; }); });
+    var briefs = kept("coding-brief", function (b) { return isMap(b) && [b.examples, b.constraints].every(function (l) { return !l || Array.isArray(l); }); });
+    var opener = null, leaving = false, curSlug = null, lang = "python", SID_AGE = 6 * 60 * 60 * 1000;
+    var drafts = {}, busy = {}, starting = {}, ended = {}, turns = {};
     var L = window.FDE_LIVE;
     function who() { return L && L.ready() ? L.code() : ""; }
+    function icon(id) { return '<svg class="cd-ico" aria-hidden="true"><use href="#cd-i-' + id + '"/></svg>'; }
     function buildSheet() {
       sheet = document.createElement("dialog");
       sheet.className = "cd-sheet"; sheet.setAttribute("aria-labelledby", "cd-sh-h");
-      sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn btn-outline" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode</a><button type="button" class="btn btn-quiet" data-close>Close</button></div>' +
-        '<div class="cd-sheet-body"><section aria-labelledby="cd-task-h"><h3 class="pr-h3" id="cd-task-h">The task</h3><p class="cd-ask" id="cd-ask"></p><div id="cd-ex"></div><ul class="cd-cons" id="cd-cons"></ul>' +
-        '<h3 class="pr-h3" id="cd-ump-h">UMPIRE</h3><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol><p class="cd-rule">' + esc(PR.coachRule || "") + "</p></section>" +
-        '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-pad-h">Scratchpad</h3><div class="cd-langs" role="group" aria-label="Language"><button type="button" class="chip" data-lang="python">Python</button><button type="button" class="chip" data-lang="java">Java</button></div></div>' +
+      sheet.innerHTML = '<div class="cd-sheet-in"><div class="cd-sheet-head"><h2 id="cd-sh-h" tabindex="-1"></h2><span class="cd-diff" id="cd-sh-d"></span><a class="btn" id="cd-sh-lc" target="_blank" rel="noopener">Open on LeetCode<span class="vh"> (opens in a new tab)</span>' + icon("out") + '</a><button type="button" class="btn" data-close>Close</button></div>' +
+        '<div class="cd-sheet-body"><section class="cd-task" aria-labelledby="cd-task-h"><h3 id="cd-task-h">The task</h3><p class="cd-ask" id="cd-ask"></p><div id="cd-ex"></div><ul class="cd-cons" id="cd-cons"></ul><p class="cd-rule">' + esc(PR.coachRule || "") + "</p>" +
+        '<details class="cd-ump-w" id="cd-ump-w"><summary>UMPIRE, step by step' + icon("more").replace("cd-ico", "cd-ico cd-turn") + '</summary><ol class="cd-ump" id="cd-ump">' + PR.umpire.map(function (u) { return "<li>" + esc(u) + "</li>"; }).join("") + '</ol></details></section>' +
+        '<section class="cd-pad" aria-labelledby="cd-pad-h"><div class="cd-side-h"><h3 id="cd-pad-h">Scratchpad</h3><div class="switcher cd-langs" role="group" aria-label="Language"><button type="button" data-lang="python">Python</button><button type="button" data-lang="java">Java</button></div></div>' +
         '<label class="sr-only" for="cd-code">Scratchpad code</label><textarea id="cd-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="pr-hint">' + esc(PR.scratch || "") + "</p></section>" +
-        '<section class="cd-chat" aria-labelledby="cd-chat-h"><div class="in-prompt-head"><h3 class="pr-h3" id="cd-chat-h">Thinking partner</h3><span class="cd-turns num" id="cd-turns"></span></div><div class="ctx-chips" id="cd-ctx" aria-label="What the partner is using"></div><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
-        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><p class="iv-row iv-row-tight"><button type="submit" class="btn btn-primary" id="cd-send">Send</button></p></form>' +
-        '<p class="pr-hint" id="cd-foot"></p></section></div></div>';
+        '<section class="cd-chat" aria-labelledby="cd-chat-h"><div class="cd-side-h"><h3 id="cd-chat-h">Thinking partner</h3><span class="cd-turns num" id="cd-turns"></span></div><p class="pr-hint" id="cd-ctx"></p><ul class="cd-log" id="cd-log" aria-live="polite"></ul>' +
+        '<form id="cd-form"><label class="sr-only" for="cd-in">Your thinking</label><textarea class="pr-input" id="cd-in" rows="3" placeholder="' + esc(PR.coachPh || "") + '"></textarea><div class="cd-send-row"><p class="pr-hint" id="cd-foot"></p><button type="submit" class="btn cd-send" id="cd-send">Send</button></div></form></section></div></div>';
       document.body.appendChild(sheet);
+      $("#cd-ump-w", sheet).open = window.innerWidth >= 1000;
       sheet.addEventListener("click", function (e) {
         if (e.target === sheet || e.target.closest("[data-close]")) closePartner();
         var l = e.target.closest("[data-lang]"); if (l) { lang = l.getAttribute("data-lang"); syncPad(); }
       });
       sheet.addEventListener("cancel", function (e) { e.preventDefault(); closePartner(); });
       $("#cd-code", sheet).addEventListener("input", function (e) { pads[curSlug] = pads[curSlug] || {}; pads[curSlug][lang] = e.target.value; save("coding-pad", pads); });
-      $("#cd-in", sheet).addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#cd-form", sheet).requestSubmit(); } });
+      $("#cd-in", sheet).addEventListener("input", function (e) { drafts[curSlug] = e.target.value; });
+      $("#cd-in", sheet).addEventListener("keydown", function (e) {
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        if (!e.repeat) $("#cd-form", sheet).requestSubmit();
+      });
       $("#cd-form", sheet).addEventListener("submit", function (e) {
         e.preventDefault();
-        if (busy || capped) return;
-        var inp = $("#cd-in", sheet), text = inp.value.trim(), slug = curSlug; if (!text) return;
-        if (sidFor(slug)) { inp.value = ""; return talk(slug, text); }
-        setBusy(true);
-        start(slug).then(function (ok) { setBusy(false); if (ok && slug === curSlug) { inp.value = ""; talk(slug, text); } });
+        var slug = curSlug, text = $("#cd-in", sheet).value.trim();
+        if (busy[slug] || ended[slug] || !text) return;
+        if (sidFor(slug)) { setDraft(slug, ""); return talk(slug, text); }
+        start(slug).then(function (ok) {
+          if (!ok || slug !== curSlug) return;
+          if ((drafts[slug] || "").trim() === text) setDraft(slug, "");
+          talk(slug, text);
+        });
       });
     }
+    function setDraft(slug, text) { drafts[slug] = text; if (slug === curSlug) $("#cd-in", sheet).value = text; }
     function sidFor(slug) { var x = sids[slug]; return x && Date.now() - x.at < SID_AGE ? x.id : null; }
     function setSid(slug, id) { if (id) sids[slug] = { id: id, at: Date.now() }; else delete sids[slug]; save("coding-sid", sids); }
     function add(slug, by, text) {
@@ -1790,9 +1909,10 @@
       if (slug === curSlug) drawLog();
     }
     function fmt(t) { return esc(t).replace(/`([^`\n]{1,60})`/g, "<code>$1</code>").replace(/\n/g, "<br>"); }
+    function codeOf(slug, l) { var c = (pads[slug] || {})[l]; return typeof c === "string" ? c : ""; }
     function syncPad() {
       $$("[data-lang]", sheet).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
-      $("#cd-code", sheet).value = ((pads[curSlug] || {})[lang]) || "";
+      $("#cd-code", sheet).value = codeOf(curSlug, lang);
     }
     function drawLog() {
       var c = chats[curSlug] || [];
@@ -1800,8 +1920,13 @@
         if (x.by === "me") return "<li data-me>" + esc(x.t) + "</li>";
         if (x.by === "sys") return "<li data-sys>" + esc(x.t) + "</li>";
         return "<li>" + fmt(x.t) + "</li>";
-      }).join("") + (busy ? '<li data-wait><span aria-hidden="true">…</span><span class="vh">The partner is thinking</span></li>' : "");
-      var log = $("#cd-log", sheet); log.scrollTop = log.scrollHeight;
+      }).join("") + (busy[curSlug] ? "<li data-wait>The partner is thinking…</li>" : "");
+      var log = $("#cd-log", sheet), form = $("#cd-form", sheet), said = $$("li:not([data-sys]):not([data-wait])", log).pop(), on = document.activeElement;
+      log.scrollTop = log.scrollHeight;
+      if (said && said.hasAttribute("data-me")) said = null;
+      if (said) log.scrollTop -= Math.max(0, log.getBoundingClientRect().top - said.getBoundingClientRect().top);
+      // A new turn must not push the box they type in off a phone. In a window too short for both, the partner's words win.
+      if (form.contains(on) || on === document.body || on === sheet) { form.scrollIntoView({ block: "nearest" }); if (said) said.scrollIntoView({ block: "nearest" }); }
     }
     function drawBrief(slug, note) {
       var b = briefs[slug], ask = $("#cd-ask", sheet);
@@ -1818,24 +1943,32 @@
       // the official starter fills an empty pad, never one with work in it
       if (b.starter) ["python", "java"].forEach(function (l) {
         pads[slug] = pads[slug] || {};
-        if (!(pads[slug][l] || "").trim() && b.starter[l]) pads[slug][l] = String(b.starter[l]);
+        if (!codeOf(slug, l).trim() && b.starter[l]) pads[slug][l] = String(b.starter[l]);
       });
       save("coding-pad", pads);
       if (slug === curSlug) { drawBrief(slug); syncPad(); }
     }
-    function setBusy(on) { busy = on; $("#cd-send", sheet).disabled = on || capped; $("#cd-in", sheet).disabled = capped; drawLog(); }
-    function lock(msg) { capped = true; setBusy(busy); $("#cd-foot", sheet).textContent = msg; }
+    function drawState() {
+      var t = $("#cd-turns", sheet), n = turns[curSlug];
+      $("#cd-send", sheet).disabled = !!(busy[curSlug] || ended[curSlug]); $("#cd-in", sheet).disabled = !!ended[curSlug];
+      $("#cd-foot", sheet).textContent = ended[curSlug] || "Enter sends, Shift+Enter starts a new line. The partner asks one question at a time and never writes code.";
+      t.textContent = n ? n.text : ""; t.title = n ? n.title : "";
+      drawLog();
+    }
+    function setBusy(slug, on) { busy[slug] = on; if (slug === curSlug) drawState(); }
+    function lock(slug, msg) { ended[slug] = msg; if (slug === curSlug) drawState(); }
     function budget(slug, d) {
-      if (slug !== curSlug) return;
-      var t = $("#cd-turns", sheet), left = d.budgetLeft, total = d.budgetTotal;
-      t.textContent = left == null ? "" : left + " message" + (left === 1 ? "" : "s") + " left today";
-      t.title = left == null ? "" : "Shared across every assistant on the site" + (total ? ", " + total + " a day" : "") + ". Reloading doesn't reset it.";
+      var left = d.budgetLeft, total = d.budgetTotal;
+      turns[slug] = left == null ? null : { text: left + " message" + (left === 1 ? "" : "s") + " left today", title: "Shared across every assistant on the site" + (total ? ", " + total + " a day" : "") + ". Reloading doesn't reset it." };
       var n = window.FDE_usageNotice && left != null ? window.FDE_usageNotice(left, total) : null;
       if (n && n.text) add(slug, "sys", n.text);
+      if (slug === curSlug) drawState();
     }
     function start(slug) {
+      starting[slug] = true; setBusy(slug, true);
       return L.post("/coach/start", { passcode: who(), slug: slug }).then(function (r) {
         var d = r.data || {};
+        starting[slug] = false; setBusy(slug, false);
         if (!d.ok) {
           add(slug, "sys", d.error === "bad_passcode" ? "That access code isn't recognized. Log out from the top bar and sign in again." : "Couldn't reach the partner right now. Your scratchpad still works, so try again in a minute.");
           return false;
@@ -1843,34 +1976,40 @@
         setSid(slug, d.sessionId); gotBrief(slug, d.problem);
         add(slug, "partner", d.opening); budget(slug, d);
         return true;
-      }, function () { add(slug, "sys", "Couldn't reach the partner. Your scratchpad still works, so try again in a minute."); return false; });
+      }, function () { starting[slug] = false; setBusy(slug, false); add(slug, "sys", "Couldn't reach the partner. Your scratchpad still works, so try again in a minute."); return false; }).then(function (ok) {
+        if (slug === curSlug && !briefs[slug]) drawBrief(slug);
+        return ok;
+      });
     }
     function talk(slug, text) {
-      add(slug, "me", text); setBusy(true);
-      L.post("/coach/message", { sessionId: sidFor(slug), text: text, code: (((pads[slug] || {})[lang]) || "").slice(0, 4000), lang: lang }).then(function (r) {
-        var d = r.data || {}; setBusy(false);
-        if (d.ok) { add(slug, "partner", d.reply); budget(slug, d); if (d.capped) lock("That's the end of this conversation for this problem."); return; }
-        if (d.error === "cap_reached") { add(slug, "sys", "That's the end of this conversation's runway. Take a real swing at it on LeetCode; that's where the reps count."); lock("That's the end of this conversation for this problem."); }
-        else if (d.error === "day_cap_reached") { add(slug, "sys", "You've used today's partner budget. Come back tomorrow; the module's reading and video are on the page meanwhile."); lock("Today's partner budget is used up."); }
-        else if (d.error === "session_not_found") { setSid(slug, null); add(slug, "sys", "That conversation timed out. Say it again and I'll pick it back up."); }
-        else add(slug, "sys", "Something went wrong on the partner's side. Try that again.");
-      }, function () { setBusy(false); add(slug, "sys", "Network hiccup. Try that again."); });
+      add(slug, "me", text); setBusy(slug, true);
+      function giveBack() { if (!(drafts[slug] || "").trim()) setDraft(slug, text); }
+      L.post("/coach/message", { sessionId: sidFor(slug), text: text, code: codeOf(slug, lang).slice(0, 4000), lang: lang }).then(function (r) {
+        var d = r.data || {}; setBusy(slug, false);
+        if (d.ok) { add(slug, "partner", d.reply); budget(slug, d); if (d.capped) lock(slug, "That's the end of this conversation for this problem."); return; }
+        if (d.error === "cap_reached") { add(slug, "sys", "That's the end of this conversation's runway. Take a real swing at it on LeetCode; that's where the reps count."); lock(slug, "That's the end of this conversation for this problem."); }
+        else if (d.error === "day_cap_reached") { add(slug, "sys", "You've used today's partner budget. Come back tomorrow; the module's reading and video are on the page meanwhile."); lock(slug, "Today's partner budget is used up."); }
+        else if (d.error === "session_not_found") { setSid(slug, null); add(slug, "sys", "That conversation timed out. Say it again and I'll pick it back up."); giveBack(); }
+        else { add(slug, "sys", "Something went wrong on the partner's side. Try that again."); giveBack(); }
+      }, function () { setBusy(slug, false); add(slug, "sys", "Network hiccup. Try that again."); giveBack(); });
     }
-    function openPartner(row, from) {
+    function openPartner(row, from, byKey) {
       if (!row) return;
       if (!sheet) buildSheet();
-      var name = row.getAttribute("data-n"), pat = row.getAttribute("data-p"), d = row.getAttribute("data-d");
-      curSlug = row.getAttribute("data-slug"); opener = from;
+      var name = row.getAttribute("data-n"), slug = row.getAttribute("data-slug"), code = who();
+      curSlug = slug; opener = from;
       $("#cd-sh-h", sheet).textContent = name;
-      var dd = $("#cd-sh-d", sheet); dd.textContent = PR.DIFF[d] || ""; dd.setAttribute("data-d", d);
+      $("#cd-sh-d", sheet).textContent = (PR.DIFF[row.getAttribute("data-d")] || "") + ", " + row.getAttribute("data-p");
       $("#cd-sh-lc", sheet).href = $("[data-lc]", row).href;
-      $("#cd-ctx", sheet).innerHTML = '<span class="ctx-chip">Using: ' + esc(name) + '</span><span class="ctx-chip">' + esc(pat) + '</span><span class="ctx-chip">Your scratchpad rides along</span>';
-      capped = false; $("#cd-turns", sheet).textContent = "";
-      $("#cd-foot", sheet).textContent = "Enter sends, Shift+Enter starts a new line. The partner asks one question at a time and never writes code.";
-      var slug = curSlug, code = who();
+      $("#cd-ctx", sheet).textContent = "It sees this problem and your scratchpad.";
+      $("#cd-in", sheet).value = drafts[slug] || "";
+      ended[slug] = "";
+      if (!busy[slug]) turns[slug] = null;
       if (!code) {
         drawBrief(slug, L && L.ready() ? "Sign in to load this problem and talk it through." : "The partner isn't available right now. Open the problem on LeetCode meanwhile.");
-        lock(L && L.ready() ? "Sign in to use the thinking partner." : "The partner isn't available right now.");
+        lock(slug, L && L.ready() ? "Sign in to use the thinking partner." : "The partner isn't available right now.");
+      } else if (starting[slug]) {
+        drawBrief(slug, "Loading the problem…"); // closed and opened again before the first answer: that request still counts
       } else if (sidFor(slug) && (chats[slug] || []).length) {
         // a live conversation: replay it, and fetch only the brief, which costs nothing
         drawBrief(slug, "Loading the problem…");
@@ -1878,23 +2017,43 @@
           if (r.data && r.data.ok) gotBrief(slug, r.data.problem); else if (slug === curSlug) drawBrief(slug);
         }, function () { if (slug === curSlug) drawBrief(slug); });
       } else {
-        // opening a problem starts a conversation, as on the current page; the service's opening is curated and free
+        // opening a problem starts a conversation; the service's opening is curated and free
         chats[slug] = []; setSid(slug, null);
         drawBrief(slug, "Loading the problem…");
-        busy = true;
-        start(slug).then(function () { setBusy(false); if (slug === curSlug && !briefs[slug]) drawBrief(slug); });
+        start(slug);
       }
-      syncPad(); setBusy(busy);
+      syncPad(); drawState();
+      sheet.toggleAttribute("data-still", !!byKey);
       if (typeof sheet.showModal === "function") sheet.showModal(); else sheet.setAttribute("open", "");
-      $("#cd-in", sheet).focus();
+      if (!leaving) addStep();
+      // on a phone a new conversation opens at the task, not past it with the keyboard up
+      var stacked = $(".cd-chat", sheet).offsetTop > $(".cd-pad", sheet).offsetTop;
+      if (stacked && starting[slug]) $("#cd-sh-h", sheet).focus(); else $("#cd-in", sheet).focus();
+      drawLog();
+    }
+    /* The open partner is a step of its own in the browser's history, so Back closes it and leaves the module alone. */
+    function onStep() { try { return !!(history.state && history.state.partner); } catch (e) { return false; } }
+    function addStep() { if (!onStep()) try { history.pushState({ partner: true }, ""); } catch (e) { /* file: or sandboxed */ } }
+    function shut() {
+      if (typeof sheet.close === "function") sheet.close(); else sheet.removeAttribute("open");
+      if (opener && opener.isConnected) opener.focus();
     }
     function closePartner() {
-      if (typeof sheet.close === "function") sheet.close(); else sheet.removeAttribute("open");
-      if (opener && document.contains(opener)) opener.focus();
+      shut();
+      if (onStep() && !leaving) { leaving = true; history.back(); }
     }
+    window.addEventListener("popstate", function () {
+      var isOpen = sheet && sheet.open;
+      if (leaving) { leaving = false; if (isOpen) addStep(); } // pressed open again before the browser had stepped back
+      else if (isOpen && !onStep()) shut();
+    });
 
-    pos.tier = Math.max(0, Math.min(tabs.length - 1, pos.tier | 0));
-    sync(); show();
+    /* Only what the learner does is saved, so opening the page never moves their place. */
+    var first = placeOf(hashId()), place = first || (home = opening());
+    $$(".cd-pick", root).forEach(function (b) { b.hidden = false; });
+    show(place.ti, place.mi);
+    root.setAttribute("data-ready", "");
+    if (first && first.el) reveal(first.el);
   }
 
   /* =================================================================== survey */

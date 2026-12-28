@@ -1,0 +1,108 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:56992/next/coding-prep.html?batch=2567",
+  "rev": "df002115",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:56992/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/coding-prep.html\"",
+      "url": "http://127.0.0.1:56992/next/coding-prep.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".cd-prob[data-slug=two-sum]\"",
+      "seen": "Solved\n\nTwo Sum\n\nEasy, arrays + hashmap. Solved in the video above: re-implement it from memory. NeetCode video\nfor Two Sum (opens in a new tab)\n\nThink it through\n: Two Sum\nOpen\nTwo Sum on LeetCode in",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-before",
+      "file": "docs/pilot/proof/pr-screens-13-coding-ticks/01-before.png",
+      "ok": true
+    },
+    {
+      "step": "click css=\"#cb-two-sum\"",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde-d:pr-coding",
+      "value": "{\"two-sum\":1}",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".cd-prob[data-slug=two-sum][data-done]\"",
+      "seen": "Solved\n\nTwo Sum\n\nEasy, arrays + hashmap. Solved in the video above: re-implement it from memory. NeetCode video\nfor Two Sum (opens in a new tab)\n\nThink it through\n: Two Sum\nOpen\nTwo Sum on LeetCode in",
+      "ok": true
+    },
+    {
+      "step": "shot name=02-ticked",
+      "file": "docs/pilot/proof/pr-screens-13-coding-ticks/02-ticked.png",
+      "ok": true
+    },
+    {
+      "step": "click css=\"#cb-two-sum\"",
+      "ok": true
+    },
+    {
+      "step": "storage key=fde-d:pr-coding",
+      "value": "{}",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".cd-prob[data-slug=two-sum]:not([data-done])\"",
+      "seen": "Solved\n\nTwo Sum\n\nEasy, arrays + hashmap. Solved in the video above: re-implement it from memory. NeetCode video\nfor Two Sum (opens in a new tab)\n\nThink it through\n: Two Sum\nOpen\nTwo Sum on LeetCode in",
+      "ok": true
+    },
+    {
+      "step": "shot name=03-unticked",
+      "file": "docs/pilot/proof/pr-screens-13-coding-ticks/03-unticked.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-13-coding-ticks"
+}
