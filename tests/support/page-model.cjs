@@ -142,13 +142,23 @@ class Node {
     this.childNodes = [];
     this.append(...nodes);
   }
-  descendants() { return this.children.flatMap((child) => [child, ...child.descendants()]); }
+  descendants(list = []) {      // one list for the whole walk: a list per level made the lesson tests take ten minutes on GitHub
+    for (const child of this.childNodes) if (child.nodeType === 1) { list.push(child); child.descendants(list); }
+    return list;
+  }
   ancestors() { const list = []; for (let node = this.parentNode; node && node.nodeType === 1 && node.tagName !== "#ROOT"; node = node.parentNode) list.push(node); return list; }
   matches(selector) { return parseSelectorList(selector).some((complex) => matchComplex(this, complex, new Set())); }
   closest(selector) { for (let node = this; node && node.tagName !== "#ROOT"; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { const list = parseSelectorList(selector); return this.descendants().filter((node) => list.some((complex) => matchComplex(node, complex, new Set()))); }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-  getElementById(id) { return this.descendants().find((node) => node.id === id) || null; }
+  getElementById(id) {
+    for (const child of this.childNodes) {
+      if (child.nodeType !== 1) continue;
+      const found = child.id === id ? child : child.getElementById(id);
+      if (found) return found;
+    }
+    return null;
+  }
   addEventListener(type, listener) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
