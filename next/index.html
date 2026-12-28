@@ -53,7 +53,7 @@
           <span class="today-n lead-n" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5.5h16v10H9l-5 4z"/></svg></span>
           <div class="today-text">
             <h2 class="today-line" id="lead-line"><span class="today-state">This week's client</span> Read the ask and plan your tickets</h2>
-            <p class="today-sub" id="lead-sub">Tickets by Tuesday. Pull request by Friday at noon.</p>
+            <p class="today-sub" id="lead-sub">Pull request due Friday at noon.</p>
           </div>
           <a class="btn btn-quiet" id="hub-lead-go" href="client-lead.html#requirements">Read the client ask</a>
         </div>
@@ -74,27 +74,23 @@
       <noscript><p class="mat-note">The week list needs JavaScript. Week 1 starts at <a href="w01d1.html">Day 1</a>.</p></noscript>
     </section>
 
-    <section class="more" id="resources" aria-labelledby="more-h">
-      <h2 class="more-h" id="more-h">Outside the daily lessons</h2>
-      <ul class="more-list">
-        <li id="hub-lead" hidden><a href="client-lead.html">Your client lead</a></li>
-        <li><a href="client-lead.html#requirements">This week's client ask</a></li>
-        <li><a href="system-design.html">System design</a></li>
-        <li><a href="ai-interview.html">Simulated practice</a></li>
-        <li><a href="coding-prep.html">Coding prep</a></li>
-        <li><a href="atlas.html">Mindset atlas</a></li>
-        <li><a href="survey.html">Weekly feedback</a></li>
-      </ul>
-      <a class="more-all" id="hub-allres" href="index.html#resources">All resources</a>
-      <button type="button" class="linkish hub-tourbtn" id="hub-tour" hidden>Show the tour</button>
-    </section>
+    <noscript><ul id="resources">
+      <li><a href="client-lead.html#requirements">This week's client ask</a></li>
+      <li><a href="delivery.html">Delivery</a></li>
+      <li><a href="alternatives.html">Alternatives</a></li>
+      <li><a href="ai-interview.html">Simulated practice</a></li>
+      <li><a href="system-design.html">System design</a></li>
+      <li><a href="coding-prep.html">Coding prep</a></li>
+      <li><a href="atlas.html">Mindset atlas</a></li>
+      <li><a href="certifications.html">Cloud and certifications</a></li>
+    </ul></noscript>
   </div>
 </main>
 
 <p class="sr-only" role="status" aria-live="polite" id="live"></p>
 
 <footer class="site-foot">
-  <div class="hub-wrap foot-in"><p>FDE program. Weeks open here as they move to the new design.</p></div>
+  <div class="hub-wrap foot-in"><p>FDE program.</p><p class="foot-links"><button type="button" class="linkish" id="hub-tour" hidden>Show the tour</button> <a class="linkish" href="survey.html">Weekly feedback</a></p></div>
 </footer>
 
 <script src="data.js"></script>
@@ -109,7 +105,6 @@
 <script src="viz/walkthrough.js"></script>
 <script src="cohort-days.js"></script>
 <script src="deadlines.js"></script>
-<script src="hub-core.js"></script>
 <script src="hub.js"></script>
 </body>
 </html>

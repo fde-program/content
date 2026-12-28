@@ -1,5 +1,5 @@
 /* hub.js: the curriculum page (next/index.html), ported from the approved hub draft (direction D, pass 4).
-   Draws, from data.js (WEEKS, PHASES), hub-core.js (HUB_CORE):
+   Draws, from data.js (WEEKS, PHASES):
      - the top bar (draft 3, Charles Dec 9): left half is the next open day with its percent and one Start or Resume
        button (#hub-continue); right half is this week's client lead with the ticket and pull request dates;
      - a strip of ten week tabs grouped by phase (a real tablist: arrow keys, Home, End);
@@ -13,7 +13,6 @@
   var F = window.FDE || {};
   var WEEKS = window.WEEKS || [];
   var PHASES = window.PHASES || {};
-  var CORE = window.HUB_CORE || {};
   var NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
   var SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri"];
   var FLAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
@@ -58,21 +57,13 @@
     return last ? { w: last.w, d: last.d, id: last.id, all: true } : null;
   }
 
-  /* ---------- the weekly cert review (certifications.html#review-wN) ----------
-     Weeks whose review is written. A week's review ships with that week, so this grows as weeks open. */
-  var CERT_REVIEW_WEEKS = [1];
-  function note(w, isOpen) {
-    if (!isOpen) return '<p class="mat-note">This week opens soon. Its days are listed so you can see what is coming.</p>';
-    if (CERT_REVIEW_WEEKS.indexOf(w) < 0) return "";
-    return '<p class="mat-note"><a class="mat-cert" href="certifications.html#review-w' + w + '">Cert review: about 20 minutes</a></p>';
-  }
+  function note(isOpen) { return isOpen ? "" : '<p class="mat-note">This week opens soon. Its days are listed so you can see what is coming.</p>'; }
 
   /* ---------- the five days ---------- */
   function dayRow(wk, i, nd, isOpen) {
     var d = i + 1, k = id(wk.w, d), day = wk.days[i];
     var s = state(k);
     var cur = !!(nd && !nd.all && nd.id === k);
-    var core = CORE[k];
     var main = '<span class="day-when"><b>' + SHORT[i] + '</b><span class="sr-only">, ' + NAMES[i] + ', </span><span class="num">Day ' + pday(wk.w, d) + "</span>" +
       '<span class="sr-only">: </span></span>' +
       '<span class="day-main"><span class="day-t">' + esc(day.t) + "</span>" +
@@ -83,8 +74,7 @@
       '<span class="sr-only">. </span><span class="day-side">' +
       (cur ? '<span class="day-today">' + (s === "in-progress" ? "Today" : "Up next") + "</span>" : "") +
       (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + (part(k) ? '<span class="num">' + part(k) + "%</span> through" : word(s)) + "</span></span>"
-              : '<span class="day-st"><span class="day-stw">Opens soon</span></span>') +
-      (core ? '<span class="day-min num">~' + core.req + " min</span>" : "") + "</span>";
+              : '<span class="day-st"><span class="day-stw">Opens soon</span></span>') + "</span>";
     var link = linkable(wk.w, d)
       ? '<a class="day-link" href="' + k + '.html"' + (cur ? ' aria-current="step"' : "") + ">" + main + "</a>"
       : '<div class="day-link">' + main + "</div>";
@@ -100,7 +90,7 @@
       '<h2 class="wk-title" id="w' + wk.w + '-h">Week ' + wk.w + ": " + esc(wk.title) + "</h2>" +
       '<div class="wk-body">' +
       '<section class="mat" aria-labelledby="w' + wk.w + '-mat"><h3 class="sr-only" id="w' + wk.w + '-mat">This week’s material</h3>' +
-      '<ol class="days">' + days + "</ol>" + note(wk.w, isOpen) + "</section></div></section>";
+      '<ol class="days">' + days + "</ol>" + note(isOpen) + "</section></div></section>";
   }
 
   /* ---------- the week strip ---------- */
@@ -158,11 +148,10 @@
       go.textContent = "Review day " + num;
       return;
     }
-    var started = !nd.fresh, p = part(nd.id), core = CORE[nd.id];
+    var started = !nd.fresh, p = part(nd.id);
     var where = started ? (p ? ', <span class="today-pct num">' + p + "%</span> through" : ", in progress") : ", up next";
     if (line) line.innerHTML = '<span class="today-state" data-state="' + (started ? "in-progress" : "not-started") + '">Day ' + num + where + "</span> " + esc(day.t);
-    var mins = core ? (p ? Math.max(1, Math.round(core.req * (100 - p) / 100)) : core.req) : 0;
-    if (sub) sub.textContent = mins ? "About " + mins + " min" + (p ? " left" : " of required work") + "." : "Week " + nd.w + ", " + NAMES[nd.d - 1] + ".";
+    if (sub) sub.textContent = "Week " + nd.w + ", " + NAMES[nd.d - 1] + ".";
     go.textContent = (started ? "Resume" : "Start") + " day " + num;
   }
 
@@ -183,7 +172,8 @@
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    if (w) sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
+    // One line: the next of the two deadlines. "Weekly deadlines" lists them all.
+    if (w) sub.textContent = !w.ticketsPast ? "Tickets due " + w.on.ticketsDay + " " + md(w.tix) + "." : "Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
@@ -366,21 +356,13 @@
     requestAnimationFrame(function () { focusDay(it.id, true); });
   };
 
-  // "All resources" opens the top bar's Resources menu (or the phone menu); without it, the link stays on this row.
-  function wireAllResources() {
-    var all = document.getElementById("hub-allres");
-    if (!all) return;
-    all.addEventListener("click", function (e) {
-      var vis = function (el) { return el && el.offsetParent !== null; };
-      var t = document.querySelector('.nav-trigger[data-menu="res"]');
-      var m = document.querySelector(".menu-btn");
-      var b = vis(t) ? t : vis(m) ? m : null;
-      if (!b) return;
-      e.preventDefault();
-      e.stopPropagation();                                 // the top bar closes its menus on any click outside it
-      if (b.getAttribute("aria-expanded") !== "true") b.click();
-      b.focus();
-    });
+  // Other pages' "All resources" links land on #resources, which opens the top bar's Resources menu (or the phone menu).
+  function openResources() {
+    var vis = function (el) { return el && el.offsetParent !== null; };
+    var t = document.querySelector('.nav-trigger[data-menu="res"]'), m = document.querySelector(".menu-btn"), b = vis(t) ? t : vis(m) ? m : null;
+    if (!b) return;
+    if (b.getAttribute("aria-expanded") !== "true") b.click();
+    b.focus();
   }
 
   // The welcome tour: runs once after the learner first signs in, and again from "Show the tour".
@@ -388,7 +370,7 @@
   var TOUR = [
     { target: "#hub-continue", title: "Start here each day", text: "This button always takes you to your next day. Each day is a short brief, a build and a check." },
     { target: "#wk-strip", title: "Your ten weeks", text: "Pick a week to see its five days and that week's client ask. Weeks that are not open yet say what they cover and open as the program moves on." },
-    { target: function () { return document.querySelector('.nav-trigger[data-menu="res"]') || document.querySelector(".menu-btn"); }, title: "Resources", text: "Interview prep, delivery guides, the mindset atlas and the weekly feedback form are all in this menu." },
+    { target: function () { return document.querySelector('.nav-trigger[data-menu="res"]') || document.querySelector(".menu-btn"); }, title: "Resources", text: "Interview prep, delivery guides and the mindset atlas are all in this menu." },
     { target: function () { return document.querySelector('.nav-trigger[data-menu="client"]') || document.querySelector(".client-icon"); }, title: "Your client", text: "Chat and email with this week's client lead here, and open the week's client ask. A red number means new messages." },
     { target: ".search-btn", title: "Find anything", text: "Search every page and lesson. Press / on a keyboard to open it." }
   ];
@@ -413,16 +395,13 @@
     var tb = document.getElementById("hub-tour");
     if (tb) tb.addEventListener("click", function () { tour(true); });
     tour(false);
-    var lead = document.getElementById("hub-lead");
-    if (lead && leadOn()) lead.hidden = false;
     var h = parseHash(location.hash.slice(1));
     if (h) { selected = h.w; picked = true; }
     wireTabs();
-    wireAllResources();
     render();
-    if (location.hash === "#resources") { var r = document.getElementById("resources"); if (r) r.scrollIntoView(); }
+    if (location.hash === "#resources") window.addEventListener("load", openResources);   // the menus are built by then
     else fromHash(false);
-    window.addEventListener("hashchange", function () { fromHash(true); });
+    window.addEventListener("hashchange", function () { if (location.hash === "#resources") openResources(); else fromHash(true); });
   }
   document.addEventListener("fde-learner-progress", render);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

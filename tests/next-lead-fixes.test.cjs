@@ -60,11 +60,11 @@ test("AC-LEADFIX-6: Requirements say delivery is Friday at noon, the PR to the f
   const dates = html.match(/<ol class="cl-dates">.*?<\/ol>/g);
   assert.equal(dates.length, 10, "every week lists its dates");
   for (const list of dates) assert.match(list, /<li data-step="due"><span class="cl-dates-d num">Friday, noon<\/span><span><b>Open your pull request into <code>main<\/code><\/b>/);
-  assert.match(dates[0], /In your fork, with everything under Deliver\. Codex reviews it then\./);
+  for (const list of dates) assert.doesNotMatch(list, /<\/b><span>/, "one line for each date");
   assert.match(html, /Deliver by Friday noon<\/h4>/);
   assert.doesNotMatch(html, /Friday night|11:59/);
-  assert.match(dates[0], /Friday, about 2 PM<\/span><span><b>Push your fixes for what Codex found<\/b>/);
-  assert.match(dates[0], /Monday, 10:30 AM<\/span><span><b>Demo that pull request to your client<\/b>/);
+  assert.match(dates[0], /Friday, about 2 PM<\/span><span><b>Push fixes for what Codex found<\/b>/);
+  assert.match(dates[0], /Monday, 10:30 AM<\/span><span><b>Demo it to your client<\/b>/);
 });
 
 test("AC-LEADFIX-5: the batch bar stays off the page for everyone", () => {

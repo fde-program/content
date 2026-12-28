@@ -37,17 +37,15 @@ html:has(.nav-menu:not([hidden]), .nm-sheet:not([hidden])) { scroll-padding-bloc
   display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 12px;
 }
 /* This week's cloud practice: beside the groups on a wide screen, above them on a narrow one and in the phone sheet. */
-.nm-cloud { grid-row: 1 / 3; display: grid; justify-items: start; align-content: start; gap: 8px; padding: 16px 20px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.nm-cloud { display: grid; justify-items: start; align-content: start; gap: 8px; padding: 16px 20px; border-radius: var(--r-ctl); background: var(--surface-2); }
 .nm .nm-cloud h3, .nm .nm-sheet .nm-cloud h3 { margin: 0; font-size: var(--t-small); font-weight: 500; }
 .nm-cloud b { font-size: var(--t-prose); line-height: 1.25; }
 .nm-cloud p { margin: 0; line-height: 1.45; }
 .nm-cloud a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-underline-offset: 3px; }
 .nm-go { background: var(--text); color: var(--bg); }
-.nm-all { grid-column: 2 / -1; justify-self: start; align-self: end; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--text-muted); font-size: var(--t-small); text-underline-offset: 3px; }
 @media (max-width: 899px) {
   .nav-menu.mega { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nav-menu .nm-cloud { grid-area: 1 / 1 / auto / -1; }
-  .nm-all { grid-column: 1 / -1; }
 }
 .nav-menu.mega[hidden], .nav-menu.small[hidden] { display: none; }
 .nav-menu.small { right: max(var(--gutter-r), calc((100% - var(--maxw)) / 2)); width: 320px; max-width: calc(100% - 32px); display: grid; gap: 4px; }

@@ -128,7 +128,7 @@ test("AC-DESK-SHELL: when the cohorts fail the error says so, and Try again read
   assert.equal(page.rows().length, CLASS.length);
 });
 
-test("AC-DESK-NEEDS: one list, worst first, with every reason in words", async () => {
+test("AC-DESK-NEEDS: one list, worst first, with the main reason on the row and every reason in its label", async () => {
   const page = await open({
     escalations: [{ esc_id: "e1", learner_id: id(6), week: 3, status: "open", reason: "distress" }],
     changes: [{ change_id: "s1", learner_id: id(2), week: 3, status: "open", summary: "Add a channel" }],
@@ -137,7 +137,8 @@ test("AC-DESK-NEEDS: one list, worst first, with every reason in words", async (
   assert.equal(words(page.$(".dk-nd-h")), "6 need you");
   const list = page.needs();
   assert.deepEqual(list.map((w) => w.split(" ").slice(0, 2).join(" ")), ["Taylor Trial", "Morgan Mock", "Riley Test", "Jordan Sample", "Casey Demo", "Avery Example"]);
-  assert.match(list[0], /days behind, at W2 D3$/, "a second reason is on the same line");
+  assert.doesNotMatch(list[0], /days behind/, "the main reason only");
+  assert.match(page.$(`.dk-nd [data-open="${id(6)}"]`).getAttribute("aria-label"), /days behind/, "the rest is in the label");
   assert.match(list[1], /Hasn’t started$/);
   assert.match(list[2], /Gone 10 class days, at W1 D3$/);
   assert.match(list[3], /Client scope changed$/);
@@ -332,7 +333,7 @@ test("AC-DESK-NEEDS: an answer for the cohort before is never read as this one's
   g.free();
   await page.settleAll();
   await page.click('[data-go="-1"]');
-  assert.ok(page.needs().some((w) => /pull request to review/i.test(w)));
+  assert.ok(page.$$(".dk-nd [data-open]").some((b) => /pull request to review/i.test(b.getAttribute("aria-label"))));
 });
 
 test("AC-DESK-SHELL: picking a cohort loads that cohort", async () => {
@@ -388,7 +389,7 @@ test("AC-DESK-SHELL: Configure cohort and Announce open their dialogs", async ()
 test("AC-DESK-NEEDS: the first reason named decides what a row opens", async () => {
   const page = await open({ escalations: [flag(4, "other"), { ...flag(6), esc_id: id("f") }], changes: [scope(2)], finals: [pull(1)] });
   const opens = async (n) => { page.need(n).click(); await page.settleAll(); const at = page.tab(), hit = page.$("#tl-focus"); const seen = hit ? words(hit) : ""; await page.shut(); return [at, seen]; };
-  assert.match(page.needs().find((w) => /^Riley/.test(w)), /^Riley Test Gone 10 class days, needs a trainer/);
+  assert.match(page.needs().find((w) => /^Riley/.test(w)), /^Riley Test Gone 10 class days, at/);
   assert.deepEqual(await opens(4), ["Overview", ""], "the days come first, so it does not land on the flag");
   const [tab, seen] = await opens(6);
   assert.equal(tab, "Overview");
@@ -398,7 +399,7 @@ test("AC-DESK-NEEDS: the first reason named decides what a row opens", async () 
   const near = await open({ learners: [one(8, "Alex Placeholder", 8, { lastActive: "2026-12-17" })], escalations: [flag(8, "other")] });
   const circle = near.$(`.dk-lc[data-open="${id(8)}"]`), row = near.need(8);
   assert.match(circle.getAttribute("data-tip"), /^Alex Placeholder: Gone 4 class days/, "the circle names the same reason first as the row");
-  assert.match(words(row), /^Alex Placeholder Gone 4 class days, needs a trainer/);
+  assert.match(words(row), /^Alex Placeholder Gone 4 class days, at/);
   assert.equal(circle.getAttribute("data-focus"), row.getAttribute("data-focus"));
   assert.equal(circle.getAttribute("data-need"), "urgent");
 });

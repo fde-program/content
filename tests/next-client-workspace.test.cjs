@@ -79,10 +79,10 @@ test("AC-WORK-CODEX: the Codex picker sends only the pull request that was picke
   await page.click(page.$("#pg-codex-ask"));
   const dialog = page.$("#cx-pick"), radios = page.$$("#cx-pick input");
   assert.equal(dialog.open, true);
-  assert.deepEqual(radios.map((r) => [r.value, !!r.disabled]), [["4", false], ["3", false], ["5", true]], "the final one is asked for elsewhere");
+  assert.deepEqual(radios.map((r) => [r.value, !!r.disabled]), [["4", false], ["3", false]], "the final one is asked for elsewhere");
   radios[0].checked = false; radios[1].checked = true;
   radios[1].dispatchEvent({ type: "change", bubbles: true });
-  assert.equal(words(page.$("[data-go]")), "Ask Codex about #3");
+  assert.equal(words(page.$("[data-go]")), "Ask Codex");
   assert.deepEqual(page.sent(), [], "picking sends nothing");
   await page.click(page.$("[data-go]"));
   assert.deepEqual(page.sent(), [{ pr: 3 }]);
@@ -100,7 +100,7 @@ test("AC-WORK-CODEX: Cancel in the picker sends nothing", async () => {
 
 test("AC-WORK-CODEX: the final review needs two presses; the first, and a double-click, send nothing", async () => {
   const page = await open(), final = page.$("#pg-codex-final");
-  assert.match(words(final), /Final Codex ?#5, dev into main, one a week/);
+  assert.match(words(final), /Final Codex ?#5, dev into main$/);
   await page.click(final);
   assert.match(words(final), /Confirm final review/);
   assert.deepEqual(page.sent(), []);

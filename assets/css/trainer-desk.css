@@ -80,7 +80,7 @@
 .fp8 .fp-weeks { flex: none; max-width: 100%; overflow-x: auto; }
 .fp8 .fp-weeks.switcher, .fp8 .rv-tabs { background: var(--surface-3); }
 .fp8 .switcher > button { color: var(--text); white-space: nowrap; }
-.fp8 .rv-pr { flex: 1 1 15rem; min-width: 0; }
+.fp8 .rv-pr { flex: 1 1 15rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
 .fp8 .rv-pr p { margin: 0; overflow-wrap: anywhere; }
 .fp8 .rv-t { font-size: var(--t-body); font-weight: 600; }
 .fp8 .rv-t b { font-weight: 600; }
@@ -169,7 +169,6 @@
 .fp8 .tk-n { display: block; margin-top: 2px; color: var(--text-muted); line-height: 1.45; overflow-wrap: anywhere; }
 .fp8 .fr-d { margin-left: 4px; color: var(--text-muted); font-size: var(--t-small); font-weight: 400; white-space: nowrap; }
 .fp8 .fr-d .r { margin-left: 4px; }
-.fp8 .fr-by { padding-top: 12px; }
 .fp8 .fr-more { margin-top: 12px; padding: 0 12px; font-size: var(--t-small); }
 .fp8 .fr-more summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
 .fp8 .fr-more-l { margin: 0; padding: 0; list-style: none; }
@@ -248,7 +247,6 @@
 .fp8 .rv-bar { flex: none; box-sizing: border-box; display: flex; align-items: flex-start; gap: 0 16px; max-height: 60%; overflow-y: auto; padding: 12px 16px; }
 .fp8 .rv-h { flex: none; }
 .fp8 .rv-bar > [role="tabpanel"], .fp8 .rv-bar > .mon { flex: 1 1 auto; min-width: 0; }
-.fp8 .round { max-width: 15rem; margin: 6px 4px 0; color: var(--text-muted); font-size: var(--t-label); }
 .fp8 .rv-lines { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; font-size: var(--t-small); }
 .fp8 .rv-lines > :empty { display: none; }
 .fp8 .rv-lines > [data-rv-lc] { min-width: 0; flex: 0 1 auto; }
@@ -292,7 +290,6 @@
 @media (max-width: 1279px) {
   .fp8 .rv-bar { flex-direction: column; align-items: stretch; gap: 8px; }
   .fp8 .rv-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
-  .fp8 .round { max-width: none; margin: 0; }
   .fp8 .rv-form { grid-template-columns: minmax(0, 1fr) 34rem; }
   .fp8 .rv-bs .btn { flex-basis: 10rem; }
   .ld-blk.fp8.fp-load .rv-bar { min-height: 180px; }

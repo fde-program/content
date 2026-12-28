@@ -250,7 +250,7 @@ test("AC-ADMIN-SEES: what trainers did is newest first, dated, and an unknown ki
   const page = await open();
   await page.admin();
   assert.equal(page.sent("/owner/audit").length, 1);
-  assert.deepEqual(page.$$("#au-list li").map(words), ["Trainer One did a brand new thing, Cohort BTue, Dec 22, 10:00 AM", "Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20, 10:00 AM"]);
+  assert.deepEqual(page.$$("#au-list li").map(words), ["Trainer One did a brand new thing, Cohort BTue, Dec 22", "Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20"]);
   assert.ok(page.$("#au-more").hidden);
 });
 
@@ -266,23 +266,19 @@ test("AC-ADMIN-SEES: older entries open in place with no request, markup stays t
   assert.equal(page.$$("#au-list img").length, 0);
   assert.match(page.say("#au-list"), /<img src=x> a6/);
   page.live.over["/owner/audit"] = drop;
-  await page.click("#au-load");
+  await page.click("#tab-admin");
   assert.equal(page.say("#au-msg"), "Roster service is temporarily unavailable. This is the list from before.");
   assert.equal(page.$$("#au-list li").length, 7);
 });
 
-test("AC-ADMIN-SEES: an entry with no usable date shows none and sorts last, odd fields get plain words, and the zone is named once", async () => {
+test("AC-ADMIN-SEES: an entry with no usable date shows none and sorts last, odd fields get plain words", async () => {
   const entries = [{ at: null, actorName: "Null" }, { at: 0, actorName: "Zero" }, { at: "soon", actorName: "Word" }, { at: {}, actorName: { a: 1 }, action: { b: 1 }, targetName: [], cohort: {} }, ...LOG];
   const page = await open({ over: { "/owner/audit": () => ({ ok: true, entries }) } });
   await page.admin();
   await page.click("#au-more");
-  assert.deepEqual(page.$$("#au-list li").map(words).slice(1), ["Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20, 10:00 AM", "Null made a changeNo date", "Zero made a changeNo date", "Word made a changeNo date", "Someone made a changeNo date"]);
+  assert.deepEqual(page.$$("#au-list li").map(words).slice(1), ["Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20", "Null made a changeNo date", "Zero made a changeNo date", "Word made a changeNo date", "Someone made a changeNo date"]);
   assert.match(page.say("#au-list"), /^Trainer One did a brand new thing/);
-  assert.equal(page.say("#au-zone"), "Times are in Eastern Time.");
-  assert.ok(page.shown(page.$("#au-zone")));
-  const none = await open({ over: { "/owner/audit": () => ({ ok: true, entries: [] }) } });
-  await none.admin();
-  assert.ok(none.$("#au-zone").hidden);
+  assert.match(page.$$("#au-list .muted")[1].getAttribute("title"), /10:00 AM/, "the exact time is on hover");
 });
 
 test("AC-ADMIN-SEES: an older answer for the log doesn't replace a newer one", async () => {
@@ -290,7 +286,7 @@ test("AC-ADMIN-SEES: an older answer for the log doesn't replace a newer one", a
   let n = 0;
   const page = await open({ over: { "/owner/audit": () => gates[n++].wait } });
   await page.admin();
-  await page.click("#au-load");
+  await page.click("#tab-admin");
   gates[1].free({ ok: true, entries: [{ ...LOG[0], actorName: "Newer" }] });
   await page.settleAll();
   gates[0].free({ ok: true, entries: [{ ...LOG[0], actorName: "Older" }] });
@@ -686,7 +682,7 @@ test("AC-ADMIN-SAFE: the hold button keeps its width while its words change", ()
 test("AC-ADMIN-KEEP: the test email sends once a press and says only what came back", async () => {
   const page = await open();
   await page.admin();
-  assert.match(page.say("[data-alert-test]"), /Sent to the program’s alert addresses when the site reaches 80% or 100%/);
+  assert.match(page.say("[data-alert-test]"), /Sent when AI spending nears or hits its daily ceiling/);
   await page.click("[data-alert-test-go]");
   assert.equal(page.sent("/trainer/alerts/test").length, 1);
   assert.match(page.say("[data-alert-test-out]"), /^Sent to 2 addresses\./);
@@ -868,7 +864,7 @@ test("AC-ANNOUNCE: with no answer it never says it failed, keeps the words, and 
 
 test("AC-ANNOUNCE: the places it names really show announcements", async () => {
   const page = await announce();
-  assert.match(page.say("#dk-banner-dlg .lg-go"), /Every learner in Cohort A sees it at the top of the curriculum, lessons and client lead page, and in their bell, until they close it or it ends\. The top of a page shows at most three at once\./);
+  assert.match(page.say("#dk-banner-dlg .lg-go"), /Top of Home, lessons and the client page, and in their bell\./);
   assert.match(read("assets/js/notifications.js"), /items\.slice\(0, 3\)/);
   for (const f of ["next/index.html", "next/w01d1.html", "next/w03d2.html", "next/client-lead.html"]) assert.match(read(f), /assets\/js\/auth\.js/, f);
   assert.match(read("assets/js/auth.js"), /notifications\.js/);

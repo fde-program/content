@@ -45,18 +45,18 @@ test("AC-HUBBAR-2: the client column and the day rows' 'Also:' line are gone", (
   assert.doesNotMatch(css, /^\.cl(-[a-z]+)? [{,]|^\.day-rit/m);
 });
 
-test("AC-HUBBAR-3: the lead half gives this week's ticket and pull request dates, and says when they have passed", () => {
+test("AC-HUBBAR-3: the lead half gives the next of the week's two dates on one line, and says when the last has passed", () => {
   const b = leadBox(false);
   b.box.leadHalf(new Date(2026, 11, 7, 10, 0).getTime());            // Mon Dec 7 2026
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/8.");
   b.box.leadHalf(new Date(2026, 11, 9, 10, 0).getTime());            // Wed Dec 9
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request due Friday 12/11 at noon.");
   b.box.leadHalf(new Date(2026, 11, 11, 11, 59).getTime());          // Fri Dec 11, 11:59 AM: still due (Charles, Dec 10)
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request due Friday 12/11 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request due Friday 12/11 at noon.");
   b.box.leadHalf(new Date(2026, 11, 11, 12, 1).getTime());           // Fri Dec 11, 12:01 PM: past
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request was due Friday 12/11 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request was due Friday 12/11 at noon.");
   b.box.leadHalf(new Date(2026, 11, 13, 10, 0).getTime());           // Sun Dec 13, the same week
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Tuesday 12/8. Pull request was due Friday 12/11 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request was due Friday 12/11 at noon.");
   assert.equal(b.nodes["hub-lead-go"].href, "client-lead.html#requirements", "signed out, it opens the week's ask");
 });
 
@@ -79,19 +79,19 @@ test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets 
   const b = leadBox(false);
   b.box.COHORT = "2480";
   b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());           // Mon Dec 21
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21.");
   b.box.leadHalf(new Date(2026, 11, 22, 9, 0).getTime());            // Tue Dec 22
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 24, 11, 59).getTime());          // Thu Dec 24, 11:59 AM: still due
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 24, 12, 1).getTime());           // Thu Dec 24, 12:01 PM: past
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request was due Thursday 12/24 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Pull request was due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 28, 10, 0).getTime());           // Mon Dec 28
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Thursday 12/31 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28.");
   b.box.leadHalf(new Date(2027, 0, 4, 10, 0).getTime());             // Mon Jan 4: back to the usual week
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/5.");
   b.box.leadHalf(new Date(2026, 11, 14, 10, 0).getTime());           // Mon Dec 14: an ordinary week for 2480 too
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/15. Pull request due Friday 12/18 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/15.");
 });
 
 test("AC-HUBBAR-2480-only: other cohorts, near-miss names and signed-out visitors keep Tuesday and Friday", () => {
@@ -99,7 +99,7 @@ test("AC-HUBBAR-2480-only: other cohorts, near-miss names and signed-out visitor
     const b = leadBox(false);
     b.box.COHORT = c;
     b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
-    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22. Pull request due Friday 12/25 at noon.", "cohort " + JSON.stringify(c));
+    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22.", "cohort " + JSON.stringify(c));
   }
   const b = leadBox(false);
   b.box.COHORT = "Batch 2480";                                        // a label that holds the number still counts
@@ -156,7 +156,7 @@ test("AC-HUBBAR-2480-nolink: with no Zoom link saved (link:null), the top-level 
   assert.equal(b.calls[0].url, "https://worker.test/me/class-link");
   assert.equal(b.box.cohort(), "2480");
   b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21. Pull request due Thursday 12/24 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/21.");
   // The older answer (cohort only inside link) still works, and the top-level field wins when both are there.
   const old = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: { url: "https://example.zoom.us/j/0", cohort: "2480" } }) });
   await old.ask();
@@ -178,7 +178,7 @@ test("AC-HUBBAR-2480-nolink-others: other cohorts, signed-out visitors and error
     await b.ask();
     if (!store.fde_session) assert.equal(b.calls.length, 0, "signed out: nothing fetched");
     b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());
-    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22. Pull request due Friday 12/25 at noon.");
+    assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/22.");
   }
   const cl = read("class-link.js");
   assert.match(cl, /if \(!l \|\| !zoomOk\(l\.url\)\) return null;/, "class-link.js draws only a checked link, never for link:null");

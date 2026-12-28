@@ -192,7 +192,6 @@
             '<p id="ov-msg" class="empty" hidden></p>' +
           '</div>' +
           '</div>' +
-          '<p class="privacy">Hidden learners keep their login and all their work. Only the desk stops listing them.</p>' +
           // AI use today moved to the AI tab (desk-ai-tab draft, approved Dec 15). The weekly report is in the learner
           // panel's Overview tab.
           // Least used in a day (Dec 9), drawn by assets/js/trainer-day-use.js from
@@ -304,17 +303,16 @@
           '<div class="cards2 ad-cards">' +
             '<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort</h2>' +
               '<div id="tc-list" class="muted">Loading…</div>' +
-              '<p class="muted">Tick the cohorts each trainer can see. With none ticked, they see nobody.</p>' +
+              '<p class="muted">No ticks means they see nobody.</p>' +
               '<p class="ad-said" id="tc-said" role="status"></p>' +
             '</section>' +
             '<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did</h2>' +
               '<p class="muted" id="au-msg" role="status"></p>' +
               '<ul class="ad-log" id="au-list"></ul>' +
-              '<p class="muted" id="au-zone" hidden></p>' +
-              '<div class="row-acts"><button class="btn btn-quiet" id="au-more" type="button" hidden>Show older</button><button class="btn btn-quiet" id="au-load" type="button">Refresh</button></div>' +
+              '<div class="row-acts"><button class="btn btn-quiet" id="au-more" type="button" hidden>Show older</button><button class="btn btn-quiet" id="au-load" type="button" hidden>Try again</button></div>' +
             '</section>' +
             '<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort</h2>' +
-              '<p>This touches everyone in it. You type a phrase and hold a button for 10 seconds. Each learner’s state is saved first.</p>' +
+              '<p>This touches everyone in it. We save a copy first, then ask you to type a phrase and hold the button for 10 seconds.</p>' +
               '<div class="row-acts"><button class="btn btn-quiet" type="button" data-bulk="cohort.rollback" aria-haspopup="dialog">Roll back progress</button><button class="btn btn-quiet btn-danger" type="button" data-bulk="cohort.delete" aria-haspopup="dialog">Delete a cohort</button></div>' +
               '<p class="ad-said" id="bk-said" role="status"></p>' +
             '</section>' +
@@ -698,7 +696,7 @@
       if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(b.getAttribute("data-open"), b, null, b.getAttribute("data-tab") || null);
     }));
     ovSays("");
-    count.textContent = "Showing " + rows.length + " of " + inCohort.length;
+    count.textContent = rows.length === inCohort.length ? "" : "Showing " + rows.length + " of " + inCohort.length;
   }
   // The Usage tab: assets/js/trainer-ai-use.js, for the bar's cohort. Its loading shape is drawn with the page; it reads
   // once the roster has answered, either way, because the bar's cohort is known by then.
@@ -826,9 +824,10 @@
     if (role && !YOU.owner && role.value === "trainer") role.value = "learner";
     renderCohortList();
     // "What trainers did" shows the log without a click.
-    if (YOU.owner && !AUDIT_LOADED) { AUDIT_LOADED = true; loadAudit(); }
+    if (YOU.owner && !AUDIT_LOADED) { AUDIT_LOADED = true; loadAudit(); if (adm) adm.addEventListener("click", () => { if (AUDIT_SEEN) loadAudit(); AUDIT_SEEN = true; }); }
   }
-  let AUDIT_LOADED = false;
+  // Read once ahead of time; opening Admin again reads it again.
+  let AUDIT_LOADED = false, AUDIT_SEEN = false;
 
   function cohortName(slug) { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : "UAT"; }
   // True once the list is in.
@@ -1370,6 +1369,7 @@
     try { r = await fetch(RUN + "/owner/audit", { headers: authHeaders() }); data = await r.json(); } catch (e) { r = null; }
     if (seq !== AUDIT_SEQ) return;
     const good = r && r.ok && data && data.ok && Array.isArray(data.entries);
+    document.getElementById("au-load").hidden = !!good;
     if (!good) { msg.textContent = (r ? "Could not load the log." : "Roster service is temporarily unavailable.") + (AUDIT.length ? " This is the list from before." : ""); return; }
     AUDIT = data.entries.filter(Boolean).sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
     AUDIT_SHOWN = 5;
@@ -1384,14 +1384,14 @@
     if (next) next.focus();
   }
   function drawAudit() {
-    const year = new Date().getFullYear(), zone = document.getElementById("au-zone");
-    const when = at => { const t = timeOf(at) && new Date(timeOf(at)); return !t ? "No date" : t.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", ...(t.getFullYear() === year ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit" }); };
+    const year = new Date().getFullYear();
+    const day = { weekday: "short", month: "short", day: "numeric" }, dated = at => (timeOf(at) ? new Date(timeOf(at)) : null);
+    const when = t => (!t ? "No date" : t.toLocaleDateString("en-US", t.getFullYear() === year ? day : { ...day, year: "numeric" }));
+    const exact = t => (t ? ' title="' + esc(t.toLocaleString("en-US", { ...day, year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })) + '"' : "");
     document.getElementById("au-list").innerHTML = AUDIT.slice(0, AUDIT_SHOWN).map(e =>
-      '<li tabindex="-1"><span><b>' + esc(wordsOf(e.actorName) || wordsOf(e.actorId) || "Someone") + "</b> " + esc(wordsOf(e.action) || "made a change") +
-      (wordsOf(e.targetName) ? ", " + esc(wordsOf(e.targetName)) : "") + (wordsOf(e.cohort) ? ", " + esc(labelOf(wordsOf(e.cohort))) : "") + '</span><span class="muted">' + esc(when(e.at)) + "</span></li>").join("");
+      '<li tabindex="-1"><span>' + esc(wordsOf(e.actorName) || wordsOf(e.actorId) || "Someone") + " " + esc(wordsOf(e.action) || "made a change") +
+      (wordsOf(e.targetName) ? ", " + esc(wordsOf(e.targetName)) : "") + (wordsOf(e.cohort) ? ", " + esc(labelOf(wordsOf(e.cohort))) : "") + '</span><span class="muted"' + exact(dated(e.at)) + ">" + esc(when(dated(e.at))) + "</span></li>").join("");
     document.getElementById("au-more").hidden = AUDIT.length <= AUDIT_SHOWN;
-    zone.hidden = !AUDIT.some(e => timeOf(e.at));
-    zone.textContent = "Times are in " + new Intl.DateTimeFormat("en-US", { timeZoneName: "longGeneric" }).formatToParts().find(p => p.type === "timeZoneName").value + ".";
   }
 
   // ---- for the course team: only the desk asks for this file, so a learner's pages never load it ----
