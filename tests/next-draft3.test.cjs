@@ -193,7 +193,7 @@ test("AC-D3-5: reaching 80% on the lesson page marks the day finished once, here
   box.finishAt80(80);
   assert.deepEqual(set, [["w01d2", "done"]]);
   assert.deepEqual(marked, ["w01d2"], "progress.js sends completed to the service, as the summary used to");
-  assert.deepEqual(said, ["Day 2 counts as finished. Day 3 is up next."]);
+  assert.deepEqual(said, ["This day counts as finished. Day 3 is up next."]);
   box.finishAt80(95);
   assert.equal(set.length, 1, "said and set once"); assert.equal(marked.length, 1);
   assert.match(js, /finishAt80\(pc\)/, "called where the percent is saved");
@@ -214,4 +214,22 @@ test("AC-BAR-1: on a phone the top bar's buttons never shrink, and a signed-in b
     const html = fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
     if (html.includes('class="brand-text"')) assert.match(html, /<a class="brand"[^>]*aria-label="FDE program/, f + " names the logo link without its words");
   }
+});
+
+test("a signed-in person has the bell on pages that don't load auth.js, such as News; a QC login and a signed-out reader don't", () => {
+  const bells = (role, bar) => {
+    const doc = new Document('<html><head><meta name="fde-shell" content="next">' + (bar || "") + "</head><body>" + TOPBAR + "</body></html>");
+    doc.readyState = "complete";
+    patch(doc);
+    doc.currentScript = { src: "https://site.test/next/learner.js?v=1" };
+    const saved = role ? { fde_identity: JSON.stringify({ name: "Avery Quinn", role }), fde_session: TOKEN } : {};
+    const win = Object.assign({}, page().win, { document: doc, localStorage: store(saved) });
+    win.window = win;
+    vm.runInNewContext(read("next/learner.js"), win);
+    return doc.querySelectorAll("script").map((s) => s.src || s.getAttribute("src")).filter((src) => /notifications/.test(src));
+  };
+  assert.deepEqual(bells("learner"), ["https://site.test/assets/js/notifications.js"]);
+  assert.deepEqual(bells("qc"), []);
+  assert.deepEqual(bells(null), []);
+  assert.deepEqual(bells("learner", '<script src="../assets/js/auth.js"></script>'), [], "auth.js brings its own");
 });

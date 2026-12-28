@@ -694,7 +694,7 @@ html.cl-hold .cl-req { visibility: hidden; }
 #client-arch[data-fail="no-3d"] .f3-rec { border-top: 0; }
 
 /* bottom padding on the body would let focus scroll the client bar out of view */
-@media (min-height: 560px) { html.cl-on body[data-cl-view="architecture"] { padding-bottom: 0; } }
+@media (min-height: 560px) { html.cl-on body[data-page="client-lead"] { padding-bottom: 0; } }
 /* clear of the floating Ask button */
 @media (max-width: 899px) { .ca-acts > .btn { justify-self: start; padding-inline: 16px; font-size: var(--t-small); } }
 @media (max-width: 767px) {
