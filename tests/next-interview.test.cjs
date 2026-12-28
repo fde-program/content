@@ -708,7 +708,7 @@ test("AC-IV-PENDING: once the interview is gone from the service the page says s
   assert.ok(page.doc.activeElement === page.$("#ivr-band"));
   assert.doesNotMatch(page.view(), GIVEAWAY);
   assert.equal(page.$$(".ivr .ivd-on").length, 1);
-  assert.match(words(page.$("#ivr-one-h")), /^Question 5, pending/, "the feedback is still here");
+  assert.match(words(page.$("#ivr-one")), /^Question 5, pending.*It was still being graded at the last check\./, "the feedback is still here");
   assert.doesNotMatch(await page.pdf(), GIVEAWAY);
 });
 

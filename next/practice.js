@@ -704,7 +704,7 @@
         var st = statusOf(p, r, s + m + (p.delivery || "")), says = SAYS[st] || {}, score = st === "pending" || st === "uncounted" ? null : Math.max(0, Math.min(100, p.score | 0));
         return {
           n: (p.idx | 0) + 1, prompt: String(p.prompt || ""), week: typeof w === "number" ? w : null, wl: weekLabel(w), score: score, status: st,
-          badge: says.badge || BANDS[band(score)], worked: says.worked || s || "Nothing stood out this time.", improve: says.improve || m || "Nothing major.",
+          badge: says.badge || BANDS[band(score)], worked: st === "pending" && iv.gone ? "It was still being graded at the last check." : says.worked || s || "Nothing stood out this time.", improve: says.improve || m || "Nothing major.",
           deliv: says.deliv || String(p.delivery || "Not rated."), answer: r.text || "", model: (r.fb && r.fb.modelAnswer) || ""
         };
       }).sort(function (a, z) { return a.n - z.n; });
@@ -1306,7 +1306,7 @@
             "<p>" + (R.best ? "Your best today. " : "") + BANDS[tb] + (tb < 5 ? " is " + FROM[tb] + " to " + (FROM[tb + 1] - 1) + ". " + BANDS[tb + 1] + " starts at " + FROM[tb + 1] + "." : " starts at 90, the top band.") + "</p>" +
             '<p class="ivr-sum">' + esc(R.summary || "No summary came back for this run.") + "</p>" +
             "<h4>Strengths</h4>" + list(R.strengths) + "<h4>Focus areas</h4>" + list(R.focus) + "<h4>Delivery and soft skills</h4><p>" + esc(R.soft || "Not rated this time.") + "</p>") +
-          (checking ? '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivr-check">Check for my score</button></div><p id="ivr-check-msg"></p>' +
+          (checking ? '<div class="ivq-acts"><button type="button" class="btn ivd-on" id="ivr-check">Check for my score</button></div><p class="ivr-sum" id="ivr-check-msg"></p>' +
             "<p>Grading is tried again about 5 minutes, 35 minutes, 3.5 hours and 15.5 hours after you answered. Check after one of those, and at least every 6 hours: after that the score can\u2019t be fetched here.</p>" : "") +
           '<p class="ivr-keep">' + (checking ? "Keep this page open. Leaving it or starting another run loses this report, and you can\u2019t check the score anywhere else. A PDF saved now says the score is pending." : "This isn\u2019t saved. Save the PDF before you leave.") + (iv.practice ? "" : " " + leftText(iv.left)) + "</p>" +
           '<div class="ivq-acts"><button type="button" class="btn' + (checking ? "" : " ivd-on") + '" id="ivp-again"' + (!iv.practice && iv.left === 0 ? " disabled" : "") + ">Run again with " + (iv.runWeeks.length > 1 ? "these weeks" : "this week") + "</button>" +
