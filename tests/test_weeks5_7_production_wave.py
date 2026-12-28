@@ -208,7 +208,7 @@ load(Object.entries(pages),0);
             hub_text.index("Terraform + Ansible & AI CI/CD"),
         ]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("Team handover + Kafka foundations", hub_text)
+        self.assertIn("New client + Kafka foundations", hub_text)
         trainer_text = rendered["trainer"]["text"]
         self.assertIn("Week 5 solo Juniper Vale Mutual insurance", trainer_text)
         self.assertIn("Week 6 Morrowfield payments team handover + Kafka", trainer_text)

@@ -73,7 +73,7 @@
       { t: "Production context engineering", s: "Chroma + Neo4j · LangGraph · evaluation · NFRs", href: "weeks/w05/w05d4.html" },
       { t: "GraphRAG model review", s: "executive + technical readout · Text2Cypher quality", star: true, href: "weeks/w05/w05d5.html" } ] },
     { w: 6, phase: "prod", title: "Kafka & Event-Driven AI Pipelines", days: [
-      { t: "Team handover + Kafka foundations", s: "Morrowfield payments · team-primary ADR · topics · partitions · KRaft", href: "weeks/w06/w06d1.html" },
+      { t: "New client + Kafka foundations", s: "Morrowfield payments · team-primary ADR · topics · partitions · KRaft", href: "weeks/w06/w06d1.html" },
       { t: "Delivery semantics, schemas & economics", s: "lag · retries/DLQ · transactions · Python · managed Kafka", href: "weeks/w06/w06d2.html" },
       { t: "Event-driven agents & streaming stores", s: "MSK judgement · async agents · backpressure · Chroma/Neo4j", href: "weeks/w06/w06d3.html" },
       { t: "Build, fail & operate the pipeline", s: "rebalance · lag alerts · OTel headers · runbooks · static egress", href: "weeks/w06/w06d4.html" },

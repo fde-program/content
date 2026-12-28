@@ -110,24 +110,24 @@ window.CLIENT = {
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
-        tie: "Property-graph modeling of case/policy citations, governed import, GraphRAG retrieval choice.",
-        ask: "The night of the wind event, several claims came in from around Alder Fork. Some of my team swear it's the same contractor, the same street, maybe the same people every time. I want to be able to see how claims, policies, places and evidence connect, so we can answer questions like 'which open claims look like that loss we already paid?' The contractor said the app already has a relationships feature, so maybe it's just a matter of switching it on.",
+        tie: "One more lookup for last week's case agent: a small graph in Neo4j that shows what's behind a claim.",
+        ask: "Last week's work got us through a storm morning. Now I'd like to give the piece my adjusters can question one more place to look. When an adjuster opens a storm claim, the question is always \"what's behind this one?\" There's the part that failed, the work someone did on it, the batch it came from, whether the maker has warned about that batch, and whether we've already paid for the same thing at another house. I'd like the agent to follow all of it and show the trail, so my adjuster can check each step. Where a trail stops, tell us why. Our platform team wants these connections kept in Neo4j. We expect to keep adding kinds of links to it, and they'll run it for us.",
         handover: [
-          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere.\"",
+          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere. And if the tool says two claims are connected, an adjuster will ask how, so every step has to be a record we can open.\"",
           "Compliance analyst's message: \"Do not create relationships that imply fraud, identity or who lives with whom from this data.\"",
-          "Platform lead's message: \"Before an agent pulls context from a graph, show me what the query costs and which index it uses.\""
+          "Platform lead's message: \"We'll be adding kinds of links to this for years, so it goes in Neo4j, and my team will run it. Show me what the query costs and which index it uses before an agent is allowed to call it.\""
         ],
         dig: [
-          "Call the app's relationships feature for one of the Alder Fork claims. What does it know about, and what does it leave out?",
-          "Write down the questions Dana's team actually asks. Which one does your model have to answer first?",
-          "Some of the team suspect the same people. What can this data honestly support, and what must you refuse to infer?",
-          "Do older and newer claims look the same in the data? What should your model do where they differ?"
+          "Pick one storm claim and follow it by hand, from the damaged part back. How many records did you open, and where did the trail stop?",
+          "What does a record say when nobody knew the answer? What would happen if two claims shared that value?",
+          "What should an adjuster read when nothing connects, and what should they read when the agent couldn't look?",
+          "Which connections must this never draw, whoever asks?"
         ],
         stated: [
-          "Several Alder Fork claims arrived the same night.",
-          "The app already has a relationships feature that just needs switching on."
+          "Everything behind a storm claim sits in five different places and in a few people's heads.",
+          "The platform team has chosen Neo4j and will run it."
         ],
-        deliverable: "A demo that answers at least one real question about how the Alder Fork claims connect + your data model and why you chose it + what you decided the data can't tell us + the spec, user stories and tickets you wrote for it, closing the solo engagement with the Week 6 handover package."
+        deliverable: "Last week's case agent, finished by Tuesday + A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops + Your graph model on one page: what's in it, what stays out and why + Proof the answers are right, including one claim with no connection and one with Neo4j switched off + A one-page close-out: what you built, what you measured and what's still open + The spec, user stories and tickets you wrote for it."
       }
     }
   },
@@ -141,7 +141,7 @@ window.CLIENT = {
       6: {
         title: "Kafka & Event-Driven AI Pipelines",
         tie: "Event streams vs queues/batch, partitions and keys, delivery semantics, retry/DLQ, managed-Kafka economics.",
-        ask: "Welcome aboard — you're inheriting the solo engagement's evidence and our payments estate. Today three different teams re-poll the payments database for the same facts: ledger posting, reconciliation, and the new ops dashboard. We want one event flow they can all read, with replay when something goes wrong. One hard rule from finance: a payment's events must never be processed out of order against each other. Show me a first design, and record your team's one primary cloud — I keep hearing three different answers.",
+        ask: "Welcome aboard. You're taking on our payments estate. Today three different teams re-poll the payments database for the same facts: ledger posting, reconciliation, and the new ops dashboard. We want one event flow they can all read, with replay when something goes wrong. One hard rule from finance: a payment's events must never be processed out of order against each other. Show me a first design, and record your team's one primary cloud — I keep hearing three different answers.",
         handover: [
           "Platform note: services for payment initiation, reservation, ledger posting, reconciliation, and exception handling — independently runnable, SQLite-backed eventing fixture (explicitly labeled: not Kafka).",
           "Ledger excerpt for one incident: <code>post pay-2201 +120.00 entry=ea41</code> and <code>post pay-2201 +120.00 entry=eb07</code> — the same payment posted twice after a retry.",
@@ -171,7 +171,7 @@ window.CLIENT = {
           "Incident memo MP-312: a prod incident traced to a config value staging never had; fix was applied by SSH and never recorded.",
           "A contractor's Terraform fragment: one root module, one state file, credentials inline as variables with defaults.",
           "Ansible attempt: a playbook whose shell task appends the same config line every run — 'it works, run it once only'.",
-          "Handover carry-over from the solo engagement: the prior client-system idempotency gap is still open in the payments estate — the append-every-run playbook repeats the same mistake at the configuration layer.",
+          "Carry-over from the last release: an idempotency gap is still open in the payments estate — the append-every-run playbook repeats the same mistake at the configuration layer.",
           "Change-control note: payment-infrastructure changes require a named human approver; the audit team reads the trail quarterly."
         ],
         dig: [
@@ -263,22 +263,22 @@ window.CLIENT = {
    figure; two layouts of the same figure: wide, and stacked for narrow screens. Step 4 adds nothing, so it shows
    the whole arc with nothing highlighted, and its caption is the figure's full caption. */
 window.CLIENT_ARC = (function () {
-  var title = "Two-project arc with the Week 6 handover boundary";
+  var title = "Two-project arc with a new client in Week 6";
   var captions = [
     "Project 1, Weeks 1–5, solo: legacy modernization. Each learner works the Juniper Vale Mutual Loss Desk brownfield alone, a fictional US property &amp; casualty insurer.",
-    "Week 6 is the handover boundary. Project 2, a team of 2–3, inherits the Project 1 system: same codebase, new client, the Morrowfield Payment Control platform engagement through Week 10.",
+    "Week 6 brings a new client. Project 2, a team of 2–3, starts from its own codebase: the Morrowfield Payment Control platform engagement through Week 10.",
     "One environment band spans both projects: you choose AWS or GCP at the start (both allowed), and a one-cloud focus is expected.",
-    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 30 to 60 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
-    "The two-project arc as a boundary map: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) crosses the Week 6 handover boundary into a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 30 to 60 minutes later."
+    "One persona band spans both projects: the client lead answers in chat right away, and email replies arrive 5 to 30 minutes later. In Week 1 the lead is your only contact and gives your tickets a first read; stakeholders review tickets from Week 2.",
+    "The two-project arc: solo legacy modernization (Weeks 1–5, fictional US P&amp;C insurer) ends with Week 5, and Week 6 starts a 2–3-person platform engagement (Weeks 6–10, fictional US payments services firm). Both sit on a shared environment band (you pick AWS or GCP at the start, one-cloud focus expected) and a shared persona band. The client lead answers in chat right away; email replies arrive 5 to 30 minutes later."
   ];
   var wide = {
     title: title, width: 960, height: 392, captions: captions,
     nodes: [
       { id: "p1", step: 0, x: 16, y: 16, w: 328, h: 104, label: "Project 1 · Weeks 1–5 · solo\nLegacy modernization\nJuniper Vale Mutual · fictional US P&C insurer\none learner · one brownfield" },
-      { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · handover boundary\nsame codebase,\nnew client" },
-      { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
+      { id: "hand", step: 1, x: 384, y: 34, w: 192, h: 68, label: "Week 6 · new client\nnew team,\nnew codebase" },
+      { id: "p2", step: 1, x: 616, y: 16, w: 328, h: 104, label: "Project 2 · Weeks 6–10 · team of 2–3\nPlatform engagement\nfictional US payments services firm\nstarts from its own codebase" },
       { id: "env", step: 2, x: 16, y: 152, w: 928, h: 70, label: "Environment · spans both projects\nYou choose AWS or GCP at the start (both allowed); a one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 30 to 60 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
+      { id: "persona", step: 3, x: 16, y: 254, w: 928, h: 122, label: "Client personas · in-platform · spans both projects\nChat: the client lead answers right away.\nEmail: replies arrive 5 to 30 minutes later.\nWeek 1: the lead reads your tickets; stakeholders from Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },
@@ -289,10 +289,10 @@ window.CLIENT_ARC = (function () {
     title: title, width: 360, height: 700, captions: captions,
     nodes: [
       { id: "p1", step: 0, x: 8, y: 8, w: 344, h: 108, label: "Project 1 · Weeks 1–5 · solo\nLegacy modernization\nJuniper Vale Mutual\nfictional US P&C insurer\none learner · one brownfield" },
-      { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · handover boundary\nsame codebase, new client" },
-      { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\ninherits the Project 1 system" },
+      { id: "hand", step: 1, x: 60, y: 150, w: 240, h: 58, label: "Week 6 · new client\nnew team, new codebase" },
+      { id: "p2", step: 1, x: 8, y: 242, w: 344, h: 108, label: "Project 2 · Weeks 6–10\nteam of 2–3\nPlatform engagement\nfictional US payments services firm\nstarts from its own codebase" },
       { id: "env", step: 2, x: 8, y: 382, w: 344, h: 108, label: "Environment · spans both projects\nYou choose AWS or GCP\nat the start (both allowed);\na one-cloud focus is expected." },
-      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n30 to 60 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
+      { id: "persona", step: 3, x: 8, y: 506, w: 344, h: 186, label: "Client personas · in-platform\nspans both projects\nChat: the client lead\nanswers right away.\nEmail: replies arrive\n5 to 30 minutes later.\nWeek 1: the lead reads\nyour tickets; stakeholders\nfrom Week 2." }
     ],
     edges: [
       { id: "e1", step: 1, from: "p1", to: "hand" },

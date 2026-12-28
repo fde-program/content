@@ -188,14 +188,16 @@ window.CLIENT_LEAD = {
   },
   "5": {
    "e": "juniper-vale",
-   "label": "How claims connect",
-   "askLine": "I want to be able to see how claims, policies, places and evidence connect",
+   "label": "What's behind a storm claim",
+   "askLine": "I'd like the agent to follow all of it and show the trail, so my adjuster can check each step.",
    "deliverHead": "",
    "deliverParts": [
-    "A demo that answers at least one real question about how the Alder Fork claims connect",
-    "Your data model and why you chose it",
-    "What you decided the data can't tell us",
-    "The spec, user stories and tickets you wrote for it, closing the solo engagement with the Week 6 handover package"
+    "Last week's case agent, finished by Tuesday",
+    "A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops",
+    "Your graph model on one page: what's in it, what stays out and why",
+    "Proof the answers are right, including one claim with no connection and one with Neo4j switched off",
+    "A one-page close-out: what you built, what you measured and what's still open",
+    "The spec, user stories and tickets you wrote for it"
    ],
    "deliverNote": "",
    "files": [
@@ -296,7 +298,7 @@ window.CLIENT_LEAD = {
      "sub": "Note"
     },
     {
-     "name": "Handover carry-over from the solo engagement",
+     "name": "Carry-over from the last release",
      "kind": "doc",
      "sub": "Note"
     },
