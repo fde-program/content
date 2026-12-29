@@ -84,9 +84,8 @@ function runtimeStrings(value, out = []) {
 }
 
 function learnerTextBlocks(html) {
-  const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1\b[^>]*>/gi, "");
-  return body
-    .split(/<\/?(?:p|li|h[1-6]|td|th|div|section|figcaption|blockquote|summary|dd|dt)\b[^>]*>/i)
+  return html
+    .split(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>|<\/?(?:p|li|h[1-6]|td|th|div|section|figcaption|blockquote|summary|dd|dt)\b[^>]*>/i)
     .map(normalize)
     .filter(Boolean);
 }

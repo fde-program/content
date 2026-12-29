@@ -72,3 +72,9 @@ for (const [file, cls, answer] of [["assets/js/interactive.js", "ix-predict", ".
     assert.match(a.textContent, /→/);
   });
 }
+
+test("AC-MARKUP-7: Ask puts a learner's own question on the page as text, never through innerHTML", () => {
+  const ask = read("next/ask.js"), mine = /function addMine\(q\) \{[\s\S]*?\n  \}/.exec(ask);
+  assert.ok(mine && /textContent = q;/.test(mine[0]) && !/innerHTML/.test(mine[0]));
+  assert.ok(ask.includes("addMine(q);"));
+});
