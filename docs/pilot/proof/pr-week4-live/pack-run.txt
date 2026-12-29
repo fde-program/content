@@ -1,8 +1,8 @@
 The command shown on the page, run on a throwaway copy of the public starter project after the first pack:
-  uv run python ~/Downloads/juniper-week-4-addon-v1.1*
+  uv run python ~/Downloads/juniper-week-4-addon-v1.2*
 First run:  93 files added, 26 storm reports loaded. Files changed: 0. Earlier rows changed: 0.
 Second run: 0 files to add. "Already loaded. Nothing was added." Rows added: 0.
 With --undo at the end: 93 files taken out.
 The pack's own tests: 21 passed. The whole project's tests with both packs in: 86 passed.
 The project's secret scan (gitleaks 8.30.1) with the pack committed: no leaks found.
-The project's lint (ruff check .): 2 import-order errors, in the pack's script and its test. No automatic check runs it.
+The project's lint with the pack in: ruff check . says all checks passed, and ruff format --check . is clean.
