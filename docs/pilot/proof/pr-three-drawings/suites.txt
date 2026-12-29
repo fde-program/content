@@ -1,6 +1,6 @@
 On a clean copy of the branch, December 28.
 
-python3 -m unittest discover -s tests   Ran 199 tests, OK (skipped=1)
+python3 -m unittest discover -s tests   Ran 200 tests, OK (skipped=1)
 node --test tests/*.test.cjs            tests 2063, pass 2062, fail 0, skipped 1
 node tools/lint/run.cjs                 exit 0 (32, 47 and 2 known problems, all in the baseline)
 
