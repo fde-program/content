@@ -19,6 +19,7 @@
     fix: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.2v.3"/>',
     due: '<path d="M6 21V4h12l-3 4.5 3 4.500H6"/>',
     two: '<rect x="4" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M8.5 5.5a1.5 1.5 0 0 1 1.5-1.500h8.500a1.5 1.5 0 0 1 1.500 1.500V14a1.5 1.5 0 0 1-1.500 1.500"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.500v4M15.5 3.500v4"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + P[n] + "</svg>"; }
@@ -31,6 +32,7 @@
   function copy(o) { var out = {}; Object.keys(o).forEach(function (k) { out[k] = o[k]; }); return out; }
   /* "14:30" as the trainer reads it back. */
   function clock(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? (Number(m[1]) % 12 || 12) + ":" + m[2] + " " + (Number(m[1]) < 12 ? "AM" : "PM") : ""; }
+  function hasTime(e) { return /^\d{1,2}:\d{2}$/.test(e.time || ""); }
   function and(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
   function plain(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -55,6 +57,9 @@
   var TIMES = '<section class="dk-cf-times" aria-labelledby="dk-ct-h"><h3 id="dk-ct-h">Class times</h3><div class="dk-cf-tl"></div><button type="button" class="btn btn-sm" data-ct-add>Add a time</button>' +
     '<span class="tz">Eastern time</span><p>Learners see their own time zone.</p></section>';
 
+  /* The classes of the one picked day, each with its own start for that day. Filled by drawClasses. */
+  var CLASSES = '<div class="dk-cf-mv" role="group" aria-labelledby="dk-mv-h" hidden><h5 id="dk-mv-h">Classes this day, US Eastern</h5><div></div></div>';
+
   function skeleton(kit, rec, start, zoom, keeps, marks, timed) {
     var esc = kit.esc, st = function (k) { return '<span class="dk-cf-st" data-st="' + k + '"></span>'; };
     var entry = function (k, name, id, field, help) {
@@ -77,7 +82,7 @@
         '<div class="dk-cf-left" id="dk-left" hidden></div>' +
         '<p class="dk-cf-first">' + ic("cal") + "<span><b>Pick the first class day first.</b> The calendar opens here once it’s in.</span></p>" +
         '<div class="dk-cf-cols" hidden><div class="dk-cf-cal"></div><div class="dk-cf-day" role="group" aria-label="Picked days">' +
-          '<div class="dk-cf-now" role="status"></div><div class="dk-cf-k" role="group" aria-label="How this day is marked">' +
+          '<div class="dk-cf-now" role="status"></div>' + (timed ? CLASSES : "") + '<div class="dk-cf-k" role="group" aria-label="How this day is marked">' +
           kindsOf(marks).map(function (k) { return '<button type="button" data-t="' + k.k + '" aria-pressed="false">' + ic(k.i) + k.w + "</button>"; }).join("") + "</div>" +
           (marks ? '<div class="dk-cf-tm" hidden><label for="dk-time">Time, US Eastern</label><input id="dk-time" type="time" aria-describedby="dk-cf-tm-x"><p class="dk-cf-x" id="dk-cf-tm-x" role="status"></p></div>' : "") +
           '<p class="dk-cf-r" role="status"></p>' + (keeps ? MAKE_UP : "") +
@@ -103,11 +108,13 @@
     var marks = !!(rec && Array.isArray(rec.events)), events = marks ? rec.events.map(copy) : [];
     /* And for class times: { time, zone }, one for each session of a class day. */
     var timed = !!(rec && Array.isArray(rec.classTimes)), times = timed ? rec.classTimes.map(copy) : [];
+    /* And for one class on one day: { date, time, to, zone }. time is its usual start, to the new one, or "" when it's cancelled. */
+    var moves = timed && Array.isArray(rec.classChanges), changes = moves ? rec.classChanges.map(copy) : [];
     var cal = null, picked = [], over = true, focus = "", anchor = "", view = "", several = false, from = "", dragged = false;
     var tried = false, busy = false, asked = "", back = null, held = [];
     var typedDays = ""; // days picked by typing with no kind yet: "new", then "told" once Save has stopped for them
-    var was = plan(), had = choices(was), hadEvents = eventsJSON(), hadTimes = timesJSON(), last = rec && saves.get(rec.slug);
-    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; if (marks && last.events) events = last.events.map(copy); if (timed && last.times) times = last.times.map(copy); }
+    var was = plan(), had = choices(was), hadEvents = eventsJSON(), hadTimes = timesJSON(), hadChanges = changesJSON(), last = rec && saves.get(rec.slug);
+    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; if (marks && last.events) events = last.events.map(copy); if (timed && last.times) times = last.times.map(copy); if (moves && last.changes) changes = last.changes.map(copy); }
 
     var d = kit.dialog("dk-sched-dlg", "dk-s-h dk-s-sub");
     d.classList.add("dk-setup");
@@ -162,12 +169,21 @@
     function standing(p) { return shiftedOff().filter(function (s) { return !p || !p.up.how[s] || p.up.how[s] === "shift"; }); }
     function choices(p) { return keeps ? JSON.stringify([off.slice().sort(), standing(p)]) : ""; }
     function typing() { return $("#dk-type").value.trim(); }
-    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff(), eventsJSON(), timesJSON()]); }
+    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff(), eventsJSON(), timesJSON(), changesJSON()]); }
     function inside(s) { return !!cal && !weekend(s) && s >= cal.from && s <= cal.last; }
     function can(s) { return inside(s) && s > today; }
     function eventAt(s) { return events.filter(function (e) { return e.date === s; })[0] || null; }
-    function eventsOut() { return events.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
+    function byDate(list) { return list.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
+    /* A mark still without its time never goes: Save stops for one on a class day, and one on any other day means nothing. */
+    function eventsOut() { return byDate(events.filter(hasTime)); }
     function eventsJSON() { return marks ? JSON.stringify(eventsOut()) : ""; }
+    /* A change counts while its day has class and that class is still one of the class times. */
+    function changesOut() {
+      var usual = timesOut().map(function (t) { return t.time; });
+      return byDate(changes.filter(function (c) { return c.date <= today || (off.indexOf(c.date) < 0 && usual.indexOf(c.time) > -1); }));
+    }
+    function changesJSON() { return moves ? JSON.stringify(changesOut()) : ""; }
+    function changesAt(s) { return changesOut().filter(function (c) { return c.date === s; }); }
     /* An empty box is no time, and the same time twice is one. */
     function timesOut() {
       return times.filter(function (t, i) { return t.time && times.findIndex(function (x) { return x.time === t.time; }) === i; }).sort(function (a, b) { return a.time < b.time ? -1 : 1; });
@@ -184,9 +200,9 @@
     function kindOf(s) { return off.indexOf(s) > -1 ? "off" : (eventAt(s) || {}).kind || ""; }
     function kindAt(s) { var k = kindOf(s); return kindsOf(marks).filter(function (x) { return x.k === k; })[0] || null; }
     /* Every marked weekday inside the class days: the days off and the timed events together. */
-    function marked() { var all = off.concat(events.map(function (e) { return e.date; })); return all.filter(function (s, i) { return inside(s) && all.indexOf(s) === i; }); }
+    function marked() { var all = off.concat(events.concat(changesOut()).map(function (e) { return e.date; })); return all.filter(function (s, i) { return inside(s) && all.indexOf(s) === i; }); }
     /* A timed event inside the class days still waiting for its time. */
-    function timeless() { return events.filter(function (e) { return inside(e.date) && !/^\d{1,2}:\d{2}$/.test(e.time || ""); }).map(function (e) { return e.date; }).sort(); }
+    function timeless() { return events.filter(function (e) { return inside(e.date) && !hasTime(e); }).map(function (e) { return e.date; }).sort(); }
     function outside() { return off.filter(function (s, i) { return real(s) && !inside(s) && off.indexOf(s) === i; }).sort(); }
     function range(a, b) { var out = []; if (a > b) { var c = a; a = b; b = c; } for (var s = a; s <= b; s = add(s, 1)) if (can(s)) out.push(s); return out; }
     function due(s) { return kit.dueOn(rec ? (rec.label || rec.slug) + " " + rec.slug : num, s); }
@@ -283,18 +299,28 @@
     /* The timed mark a day carries. A day off already says "No class" in its own words. */
     function markWords(s) {
       var k = kindAt(s), ev = k && k.k !== "off" ? eventAt(s) : null;
-      return ev ? ", " + k.w + (clock(ev.time) ? " at " + clock(ev.time) + " US Eastern" : "") : "";
+      return (ev ? ", " + k.w + (clock(ev.time) ? " at " + clock(ev.time) + " US Eastern" : "") : "") + changesAt(s).map(function (c) {
+        return ", " + clock(c.time) + " class " + (c.to ? "moved to " + clock(c.to) : "cancelled") + ", US Eastern";
+      }).join("");
     }
     function label(s, at) {
       return kit.fmt(s, true) + ". " + at.words + markWords(s) + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
+    }
+    /* What the calendar says about a day's changed classes. The time shows only while there's one thing to say. */
+    function changeMark(s, alone) {
+      var list = changesAt(s), n = list.length, moved = list.filter(function (c) { return c.to; }).length;
+      if (!n) return "";
+      var word = moved === n ? "moved" : moved ? "changed" : "cancelled";
+      return '<span class="dk-cf-kd">' + ic("clock") + "<span>" + (n > 1 ? n + " " + word : word.charAt(0).toUpperCase() + word.slice(1)) + "</span>" +
+        (alone && n === 1 ? '<span class="dk-cf-tt">' + clock(list[0].to || list[0].time) + "</span>" : "") + "</span>";
     }
     function dayHTML(s) {
       var i = Number(s.slice(8)), at = cal.at(s), flag = at.due ? '<span class="dk-cf-pr">' + ic("due") + "<span>PR due</span></span>" : "";
       if (!inside(s)) return "<td><span>" + i + "</span>" + (flag && '<span class="vh">, pull request due at noon</span>' + flag.replace("<span>PR", '<span aria-hidden="true">PR')) + "</td>";
       var k = kindAt(s), ev = k && k.k !== "off" ? eventAt(s) : null, wk = at.week ? '<span class="dk-cf-w">W<span>eek </span>' + at.week + "</span>" : "", two = at.two ? '<span class="dk-cf-kd dk-cf-two">' + ic("two") + "<span>2 lessons</span></span>" : "";
-      var mark = k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span>" + (ev && clock(ev.time) ? '<span class="dk-cf-tt">' + clock(ev.time) + "</span>" : "") + "</span>" : two;
+      var change = changeMark(s, !k), mark = k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span>" + (ev && !change && clock(ev.time) ? '<span class="dk-cf-tt">' + clock(ev.time) + "</span>" : "") + "</span>" : two;
       return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s, at) + '"' + (k ? ' data-k="' + k.k + '"' : "") +
-        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + mark + flag + "</button></td>";
+        (s <= today ? " data-past" : "") + (s === today ? " data-today" : "") + "><b>" + i + "</b>" + wk + mark + change + flag + "</button></td>";
     }
     function drawMonth() {
       var ms = months();
@@ -338,14 +364,47 @@
       if (now._was !== html) { now.innerHTML = html; now._was = html; }
       form.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-t") === k)); b.disabled = locked; });
       var dues = k === "off" ? list.filter(function (x) { return cal.at(x).due; }) : [];
-      var timed = TIMED.some(function (x) { return x.k === k; });
+      var timed = TIMED.some(function (x) { return x.k === k; }), moved = one && !locked ? changesAt(s) : [];
       var rule = !list.length ? "" : locked ? (s === today ? "Only days after today can change." : "This day has passed, so it can’t change.") :
         k === "off" ? keeps ? "" : "Lessons after " + (one ? "it move one class day later." : "these move " + list.length + " class days later.") + (dues.length ? " The pull request is still due " + (one ? "that day" : and(dues.map(function (x) { return kit.fmt(x); }))) + " at noon." : "") :
+        moved.length ? (moved.some(function (c) { return c.to; }) ? "Learners see the new time in their own time zone." : "Learners see that " + (moved.length > 1 ? "these classes are off." : "this class is off.")) :
         timed ? (k === "meeting" ? "An extra meeting outside the daily class link. " : "") + "Still a class day, so lessons and due dates stay where they are." :
         k === "" ? (one ? "A normal class day." : "Normal class days.") + (list.some(function (x) { return cal.at(x).taught; }) ? " The days already taught this week don’t change." : "") : "These days are marked differently. Pick one mark to set them all.";
       if ($(".dk-cf-r").textContent !== rule) $(".dk-cf-r").textContent = rule;
       drawTime(timed && !locked ? list : []);
+      drawClasses(one && !locked && k !== "off" ? s : "");
       if (keeps) drawMakeUp(k === "off" ? list : []);
+    }
+    /* The rows are built once for a day and then only updated, so a time can be typed digit by digit. */
+    function drawClasses(s) {
+      var box = $(".dk-cf-mv"), usual = moves && s ? timesOut() : [], key = JSON.stringify([s, usual]);
+      if (!box) return;
+      box.hidden = !usual.length;
+      if (box._was !== key) {
+        box._was = key;
+        box.querySelector("div").innerHTML = usual.map(function (t, i) {
+          return '<div class="dk-cf-mv-r"><input type="time" data-mv="' + kit.esc(t.time) + '" aria-label="' + clock(t.time) + ' class, US Eastern" aria-describedby="dk-mv-' + i + '"><s>' + clock(t.time) + '</s><button type="button" data-mv-x="' + kit.esc(t.time) + '"></button><p id="dk-mv-' + i + '"></p></div>';
+        }).join("");
+      }
+      box.querySelectorAll(".dk-cf-mv-r").forEach(function (row) {
+        var input = row.querySelector("input"), b = row.querySelector("button"), usual = input.getAttribute("data-mv"), c = changeOf(s, usual), gone = !!c && !c.to;
+        if (input.value !== (c && c.to || usual)) input.value = c && c.to || usual;
+        input.hidden = gone;
+        row.querySelector("s").hidden = !gone;
+        b.className = c ? "linkish" : "icon-btn";
+        b.innerHTML = c ? "Undo" : ic("x");
+        b.setAttribute("aria-label", c ? "Undo, " + clock(usual) + " class" : "Cancel the " + clock(usual) + " class");
+        row.querySelector("p").textContent = !c ? "" : gone ? "Cancelled for this day" : "Moved from " + clock(usual);
+      });
+    }
+    function changeOf(s, usual) { return changes.filter(function (c) { return c.date === s && c.time === usual; })[0] || null; }
+    /* to: a new start for that class on the picked day, "" to cancel it, or its usual start to change nothing. */
+    function setClass(usual, to) {
+      var s = picked[0], c = changeOf(s, usual);
+      if (to === usual) changes = changes.filter(function (x) { return x !== c; });
+      else if (c) c.to = to;
+      else changes.push({ date: s, time: usual, to: to, zone: ZONE });
+      drawDates();
     }
     /* The time box belongs to the picked days while they all carry the same timed mark. */
     function drawTime(list) {
@@ -640,9 +699,11 @@
       if (choices(cal) !== had || (before && before.sentChoices)) body.shiftedDays = standing(cal);
       if (marks && (eventsJSON() !== hadEvents || (before && before.sentEvents))) body.events = eventsOut();
       if (timed && (timesJSON() !== hadTimes || (before && before.sentTimes))) body.classTimes = timesOut();
+      if (moves && (changesJSON() !== hadChanges || (before && before.sentChanges))) body.classChanges = changesOut();
       saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body, shifted: keeps ? standing(cal) : null, sentChoices: "shiftedDays" in body,
         events: marks ? eventsOut() : null, sentEvents: "events" in body,
-        times: timed ? timesOut() : null, sentTimes: "classTimes" in body });
+        times: timed ? timesOut() : null, sentTimes: "classTimes" in body,
+        changes: moves ? changesOut() : null, sentChanges: "classChanges" in body });
       var res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) }), unsure = !res.ok && !refused(res);
       if (unsure) first = now(); // it opens again with these, so closing loses nothing
       else if (!res.ok && before) saves.set(rec.slug, before);
@@ -673,6 +734,9 @@
     });
     form.addEventListener("change", function (e) {
       if (e.target.id === "dk-none") { setNone(!!e.target.checked); cal = plan(); tell(""); drawDates(); }
+      if (e.target.hasAttribute("data-ct") && cal) drawDates();
+      // An emptied box is a time still being typed, not a cancelled class.
+      if (e.target.hasAttribute("data-mv") && e.target.value) { tell(""); setClass(e.target.getAttribute("data-mv"), e.target.value); }
       if (e.target.id === "dk-time") { tell(""); setTime(e.target.value); }
       if (e.target.id !== "dk-start") return;
       start = e.target.value; tell("");
@@ -680,7 +744,7 @@
       if (real(start) || !cal) restart(); else paint();
       tell(catchUp());
     });
-    form.addEventListener("focusout", function (e) { if (e.target.id === "dk-start" && cal && !real(start)) restart(); });
+    form.addEventListener("focusout", function (e) { if (e.target.hasAttribute("data-mv") && !e.target.value) drawDay(); if (e.target.id === "dk-start" && cal && !real(start)) restart(); });
     form.addEventListener("click", function (e) {
       var late = e.target.closest(".dk-cf-b") ? pressedLate() : "", hit = function (q) { var b = e.target.closest(q); return b && b.getAttribute("aria-disabled") !== "true" ? b : null; }, b;
       if ((b = hit("[data-d]"))) { var swallow = dragged && e.detail; dragged = false; if (!swallow) pick(b.getAttribute("data-d"), { shift: e.shiftKey, more: e.metaKey || e.ctrlKey }); }
@@ -690,7 +754,8 @@
       else if ((b = hit("[data-mk]"))) { tell(""); setMakeUp(b.getAttribute("data-mk")); }
       else if (hit("[data-pick]")) pickTyped();
       else if (hit("[data-ct-add]")) { tell(""); times.push({ time: "", zone: ZONE }); drawTimes(); paint(); $('[data-ct="' + (times.length - 1) + '"]').focus(); }
-      else if ((b = hit("[data-ct-no]"))) { tell(""); times.splice(Number(b.getAttribute("data-ct-no")), 1); drawTimes(); paint(); $("[data-ct-add]").focus(); }
+      else if ((b = hit("[data-ct-no]"))) { tell(""); times.splice(Number(b.getAttribute("data-ct-no")), 1); drawTimes(); if (cal) drawDates(); else paint(); $("[data-ct-add]").focus(); }
+      else if ((b = hit("[data-mv-x]"))) { tell(""); var usual = b.getAttribute("data-mv-x"); setClass(usual, changeOf(picked[0], usual) ? usual : ""); }
       else if (hit("[data-clear]")) { off = off.filter(function (s) { return !real(s) || inside(s) || s <= today; }); tell(""); drawDates(); $("#dk-off-h").focus(); }
       else if (hit("[data-again]")) save(true);
       else if (hit("[data-keep]")) { ask(false); (form.contains(back) ? back : $("#dk-s-h")).focus(); }

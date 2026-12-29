@@ -206,15 +206,16 @@
       '<span class="due-s"><span class="due-when">' + r.when + (r.status || r.state === "late" ? "." : "") + "</span>" + (r.status ? " <span>" + r.status + "</span>" : "") + "</span></div>" +
       '<a class="btn ' + (first ? "due-next" : "btn-quiet") + '" href="' + r.href + '">' + r.action + '<span class="sr-only">: ' + r.title + "</span></a></li>";
   }
-  // Meetings outside the daily class link that a trainer marked (class-link.js keeps them), for the week ahead. Each
+  // Meetings outside the daily class link, and classes moved or cancelled (class-link.js keeps them), for the week ahead. Each
   // stays an hour past its start. Times are in the reader's own time zone.
   function meetings(now) {
     return ((window.FDE_CLASS || {}).events || []).filter(function (e) { return e.at + 36e5 > now && e.at < now + 7 * 864e5; });
   }
   function meetingRow(e) {
-    var on = new Date(e.at);
+    var on = new Date(e.at), was = e.was && new Date(e.was), time = { hour: "numeric", minute: "2-digit" };
+    if (was && was.toDateString() !== on.toDateString()) time.weekday = "short";
     return '<li class="due-row" data-meet>' + MEET + '<div class="due-t"><b>' + e.title + '</b><span class="due-s">' + on.toLocaleDateString("en-US", { weekday: "short" }) + " " + md(on) + ", " +
-      on.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + " your time</span></div></li>";
+      on.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + " your time" + (was ? ", was " + was.toLocaleTimeString("en-US", time) : "") + "</span></div></li>";
   }
   function drawDue() {
     var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");

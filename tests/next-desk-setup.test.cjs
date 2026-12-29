@@ -1424,3 +1424,121 @@ test("AC-SETUP-TIMES: times that couldn't be confirmed are still there, and go a
   const list = [{ time: "10:30", zone: Z }];
   assert.deepEqual(page.sent().map((q) => q[1].classTimes), [list, list]);
 });
+
+test("AC-SETUP-EVENTS: a mark still without a time never goes, also when the first class day moves past it", async () => {
+  const kept = { date: "2027-01-20", kind: "qc", time: "11:00", zone: Z, note: "from the service" };
+  const page = await config({ cohorts: [{ ...A, events: [kept] }] });
+  await page.press("2026-12-30");
+  await page.kind("meeting");
+  await page.fill("#dk-start", "2027-01-04");
+  await page.save();
+  assert.equal(page.sent().length, 1, "the day is no longer a class day, so Save goes");
+  assert.deepEqual(page.sent()[0][1].events || [kept], [kept]);
+});
+
+/* ---- AC-SETUP-CHANGES: Charles, Dec 29: "Moving a class, build it as drawn." One class on one day gets a new start
+   or is cancelled. Shown only for a cohort record that carries a classChanges list beside its class times. ---- */
+const TWO = [{ time: "10:30", zone: Z }, { time: "13:30", zone: Z }];
+const CH = (classChanges, over) => ({ cohorts: [{ ...A, classTimes: TWO, classChanges, ...over }] });
+const change = (date, time, to) => ({ date, time, to, zone: Z });
+const row = (page, time) => {
+  const input = page.$(`[data-mv="${time}"]`), at = input.parentNode;
+  return { time: input.hidden ? "" : input.value, says: words(at.querySelector("p")), button: words(at.querySelector("button")) };
+};
+
+test("AC-SETUP-CHANGES: a class moves to a new time for one day, the calendar and counts say so, and it is saved", async () => {
+  const page = await config(CH([]));
+  await page.press("2026-12-30");
+  assert.equal(page.say("#dk-mv-h"), "Classes this day, US Eastern");
+  assert.deepEqual([row(page, "10:30"), row(page, "13:30")], [{ time: "10:30", says: "", button: "" }, { time: "13:30", says: "", button: "" }]);
+  await page.fill('[data-mv="13:30"]', "15:00");
+  page.at('[data-mv="13:30"]', "the box being typed in keeps focus");
+  assert.deepEqual(row(page, "13:30"), { time: "15:00", says: "Moved from 1:30 PM", button: "Undo" });
+  assert.equal(page.say(".dk-cf-r"), "Learners see the new time in their own time zone.");
+  assert.match(page.say('[data-d="2026-12-30"]'), /Moved ?3:00 PM/);
+  assert.match(page.$('[data-d="2026-12-30"]').getAttribute("aria-label"), /1:30 PM class moved to 3:00 PM, US Eastern/);
+  assert.equal(page.states()[3], "3 marked");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, { ...SAME, classChanges: [change("2026-12-30", "13:30", "15:00")] }]]);
+});
+
+test("AC-SETUP-CHANGES: a class is cancelled and undone in place, and an undone one sends nothing", async () => {
+  const page = await config(CH([]));
+  await page.press("2026-12-30");
+  await page.click('[data-mv-x="13:30"]');
+  page.at('[data-mv-x="13:30"]', "Undo is under the finger that cancelled");
+  assert.deepEqual(row(page, "13:30"), { time: "", says: "Cancelled for this day", button: "Undo" });
+  assert.equal(page.say(".dk-cf-r"), "Learners see that this class is off.");
+  assert.match(page.say('[data-d="2026-12-30"]'), /Cancelled ?1:30 PM/);
+  await page.click('[data-mv-x="10:30"]');
+  assert.equal(page.say(".dk-cf-r"), "Learners see that these classes are off.");
+  assert.match(page.say('[data-d="2026-12-30"]'), /2 cancelled/);
+  await page.click('[data-mv-x="10:30"]');
+  await page.click('[data-mv-x="13:30"]');
+  assert.equal(page.states()[3], "2 marked");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, SAME]]);
+});
+
+test("AC-SETUP-CHANGES: an emptied box never cancels a class, and its usual time typed back is no change", async () => {
+  const page = await config(CH([]));
+  await page.press("2026-12-30");
+  await page.fill('[data-mv="13:30"]', "");
+  assert.equal(row(page, "13:30").says, "");
+  page.$('[data-mv="13:30"]').dispatch("focusout");
+  assert.equal(row(page, "13:30").time, "13:30", "its time is back once focus leaves");
+  await page.fill('[data-mv="13:30"]', "15:00");
+  await page.fill('[data-mv="13:30"]', "13:30");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, SAME]]);
+});
+
+test("AC-SETUP-CHANGES: a saved change opens again, and keeps every field the service sent", async () => {
+  const kept = { ...change("2026-12-30", "13:30", "15:00"), note: "from the service" }, past = change("2026-12-08", "09:00", "");
+  const page = await config(CH([past, kept]));
+  await page.press("2026-12-30");
+  assert.equal(row(page, "13:30").says, "Moved from 1:30 PM");
+  await page.click('[data-mv-x="10:30"]');
+  await page.save();
+  assert.deepEqual(page.sent()[0][1].classChanges, [past, kept, change("2026-12-30", "10:30", "")]);
+});
+
+test("AC-SETUP-CHANGES: a change goes with its class: a day off or a class time taken away drops it", async () => {
+  const list = [change("2026-12-30", "13:30", "15:00"), change("2026-12-31", "10:30", "")];
+  const off = await config(CH(list));
+  await off.press("2026-12-30");
+  await off.kind("off");
+  assert.ok(!off.shown(off.$(".dk-cf-mv")), "no classes to change on a day off");
+  await off.save();
+  assert.deepEqual(off.sent()[0][1].classChanges, [list[1]]);
+  const gone = await config(CH(list));
+  await gone.click('[data-ct-no="1"]');
+  assert.equal(gone.$('[data-mv="13:30"]'), null);
+  await gone.save();
+  assert.deepEqual(gone.sent()[0][1].classChanges, [list[1]]);
+});
+
+test("AC-SETUP-CHANGES: only one day at a time, never a passed one, and never without the list", async () => {
+  const page = await config(CH([]));
+  await page.press("2026-12-30");
+  await page.press("2026-12-31", { shiftKey: true });
+  assert.ok(!page.shown(page.$(".dk-cf-mv")), "two days");
+  await page.press("2026-12-08");
+  assert.ok(!page.shown(page.$(".dk-cf-mv")), "a passed day");
+  const old = await config(CT(TWO));
+  await old.press("2026-12-30");
+  assert.ok(!old.shown(old.$(".dk-cf-mv")), "a record with no list");
+  await old.save();
+  assert.deepEqual(old.sent(), [[SCHEDULE, SAME]]);
+});
+
+test("AC-SETUP-CHANGES: a change that couldn't be confirmed is still there, and goes again", async () => {
+  const page = await config({ ...CH([]), over: { [SCHEDULE]: drop } });
+  await page.press("2026-12-30");
+  await page.click('[data-mv-x="13:30"]');
+  await page.save();
+  page.live.over = {};
+  await page.save();
+  const list = [change("2026-12-30", "13:30", "")];
+  assert.deepEqual(page.sent().map((q) => q[1].classChanges), [list, list]);
+});
