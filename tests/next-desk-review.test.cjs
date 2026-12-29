@@ -247,6 +247,39 @@ test("AC-REVIEW-LINE: every unsent line comment is listed, can be reached and re
   assert.equal(gone.$$("#fp-lcs [data-fp-jump]").filter((b) => b.dataset.fpJump.includes("gone")).length, 0, "no link to a line that isn't there");
 });
 
+/* ---- AC-REVIEW-JUMP: Charles, Dec 28: "something that lets us jump to the next comment in there" ---- */
+const barOf = (page) => page.$$(".fv").find(page.shown).querySelector(".fv-jump");
+const arrow = (page, step) => barOf(page).querySelector(`[data-cj="${step}"]`);
+const stopAt = (page) => [words(barOf(page).querySelector("span")), page.file()[0].replace(" at their commit", "")];
+test("AC-REVIEW-JUMP: the arrows go through every comment, one file into the next, and round at the end", async () => {
+  const page = await open({ stored: draft({ comments: [{ path: "src/intake/form.py", key: "RIGHT:3", side: "RIGHT", line: 3, body: "Right check." }, { path: "src/audit/log.py", key: "RIGHT:3", side: "RIGHT", line: 3, body: "Say who." }] }) });
+  assert.deepEqual(stopAt(page), ["4 comments", "src/intake/form.py"], "two written and two suggested, none visited yet");
+  const seen = [];
+  for (let i = 0; i < 5; i++) { await page.press(arrow(page, 1)); seen.push(stopAt(page).join(" ")); page.hasFocus(arrow(page, 1), "focus stays on the arrow"); }
+  assert.deepEqual(seen, ["Comment 1 of 4 src/intake/form.py", "Comment 2 of 4 src/intake/form.py", "Comment 3 of 4 src/intake/errors.py", "Comment 4 of 4 src/audit/log.py", "Comment 1 of 4 src/intake/form.py"]);
+  assert.equal(page.$$(".cmt[data-at]").length, 1);
+  assert.match(page.say(".cmt[data-at]"), /Right check\./, "the comment it stopped at is marked");
+  await page.press(arrow(page, -1));
+  assert.deepEqual(stopAt(page), ["Comment 4 of 4", "src/audit/log.py"], "back from the first is the last");
+  assert.deepEqual(page.posts(), [], "nothing is sent");
+});
+test("AC-REVIEW-JUMP: from a file opened by hand it goes on from there, and the count follows what is added and dismissed", async () => {
+  const page = await open();
+  await page.press('[data-tk="2"]');
+  assert.deepEqual(stopAt(page), ["2 comments", "src/intake/errors.py"]);
+  await page.press(arrow(page, -1));
+  assert.deepEqual(stopAt(page), ["Comment 1 of 2", "src/intake/form.py"], "the one before that file");
+  await page.press("[data-sg-ok]");
+  assert.deepEqual(stopAt(page), ["Comment 1 of 2", "src/intake/form.py"], "a suggestion added is the same stop");
+  await page.press("[data-lc-del]");
+  await page.press("[data-sg-no]");
+  assert.deepEqual(stopAt(page), ["1 comment", "src/intake/form.py"]);
+  await page.press(arrow(page, 1));
+  assert.deepEqual(stopAt(page), ["Comment 1 of 1", "src/intake/errors.py"]);
+  await page.press(page.$$("[data-sg-no]").find(page.shown));
+  assert.ok(!page.shown(barOf(page)), "no comments, no arrows");
+});
+
 /* ---- AC-REVIEW-SEND ---- */
 // Charles, Dec 28: "write your comment here before you can click comment or change. This is good."
 test("AC-REVIEW-SEND: a press without words goes to the box, says to write there first and sends nothing", async () => {

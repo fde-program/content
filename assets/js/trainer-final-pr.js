@@ -506,6 +506,8 @@
   }
 
   /* One file. mk = { done(), toggle(), count() } for its Reviewed mark. */
+  var JUMP = '<button type="button" data-cj="-1" aria-label="Previous comment"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg></button><span class="num" role="status"></span>' +
+    '<button type="button" data-cj="1" aria-label="Next comment"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>';
   function viewerFor(doc, api, base, pane, f, rv, mk) {
     var view = "changes", model = null, stop = "";
     pane.textContent = "";
@@ -519,7 +521,8 @@
     function markWord() { var on = !!(mk && mk.done()); mark.setAttribute("aria-pressed", String(on)); mark.textContent = on ? "Reviewed, undo" : "Mark reviewed"; }
     markWord();
     var acts = doc.createElement("div"); acts.className = "fv-acts";
-    [seen, whole, mark].forEach(function (x) { acts.appendChild(x); });
+    var jump = doc.createElement("div"); jump.className = "fv-jump"; jump.setAttribute("role", "group"); jump.setAttribute("aria-label", "Comments"); jump.innerHTML = JUMP; jump.hidden = true;
+    [jump, seen, whole, mark].forEach(function (x) { acts.appendChild(x); });
     [name, facts, gh, acts].forEach(function (x) { bar.appendChild(x); });
     var hint = doc.createElement("p"); hint.className = "fv-hint";
     var lost = doc.createElement("p"); lost.className = "fv-hint fv-lost"; lost.tabIndex = -1; lost.hidden = true;
@@ -592,6 +595,7 @@
     }
     read();
     return { hint: function () { if (model) tell(); }, seen: function (w) { seen.textContent = w; },
+      jump: function (w) { var say = jump.querySelector("span"); jump.hidden = !w; if (say.textContent !== w) say.textContent = w; },
       stop: function (key) { if (key) stop = key; return stop; },
       // The line, or null. A key is a line in the change itself; a plain number inside a fold opens the whole file.
       line: function (line, key) {
@@ -1223,7 +1227,7 @@
     var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list"), now = v && v.sel && v.panes[v.sel.path];
     var p = { sel: v && v.sel, file: f ? f.scrollTop : 0, list: n ? n.scrollTop : 0, stop: now ? now.view.stop() : "" };
     if (!a || !box.contains(a)) return p;
-    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump"].filter(function (k) { return a.hasAttribute(k); })[0];
+    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump", "data-cj"].filter(function (k) { return a.hasAttribute(k); })[0];
     p.code = !!c || a.matches(".lnb[data-ck]");
     p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
     p.from = a.selectionStart; p.to = a.selectionEnd;
@@ -1317,6 +1321,45 @@
       nav.innerHTML = navHTML(d, st, v.sel);
       if (open) nav.querySelector("details").open = true;
       if (by && nav.querySelector(by)) nav.querySelector(by).focus({ preventScroll: true });
+      sayJump();
+    };
+    /* Every comment in the files that open here: written, being written or suggested. In file order, then by line. */
+    function stops() {
+      if (!v.rv) return [];
+      var had = {}, out = [], at = list.map(function (f) { return f.path; });
+      function add(path, key) {
+        if (at.indexOf(path) < 0 || had[path + "|" + key]) return;
+        had[path + "|" + key] = 1;
+        out.push({ path: path, key: key, file: at.indexOf(path), line: Number(key.split(":")[1]) });
+      }
+      st.comments.forEach(function (c) { add(c.path, c.key); });
+      Object.keys(st.typing).forEach(function (k) { var i = k.lastIndexOf("|"); add(k.slice(0, i), k.slice(i + 1)); });
+      v.rv.pending().forEach(function (s) { add(s.path, (s.side === "LEFT" ? "LEFT:" : "RIGHT:") + s.line); });
+      return out.sort(byPlace);
+    }
+    function byPlace(a, b) { return a.file - b.file || a.line - b.line || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); }
+    /* The comment last jumped to, while its file is open. Else the top of the open file. */
+    function placeNow() { return v.at && v.at.path === v.sel.path ? v.at : { file: list.map(function (f) { return f.path; }).indexOf(v.sel.path), line: 0, key: "" }; }
+    function sayJump() {
+      var all = stops(), now = placeNow(), i = all.findIndex(function (s) { return !byPlace(s, now); });
+      var pane = v.panes[v.sel.path];
+      if (pane && pane.view) pane.view.jump(!all.length ? "" : i < 0 ? plural(all.length, "comment", "comments") : "Comment " + (i + 1) + " of " + all.length);
+    }
+    /* The next comment after this place (step 1) or the one before it (-1). It goes round at either end, and focus
+       stays on the arrow, in the bar of the file it opened. */
+    v.step = function (step) {
+      var all = stops(), now = placeNow();
+      if (!all.length) return;
+      var past = all.filter(function (s) { return step > 0 ? byPlace(s, now) > 0 : byPlace(s, now) < 0; });
+      var to = step > 0 ? past[0] || all[0] : past[past.length - 1] || all[all.length - 1];
+      jumpTo(box, to.path, to.line, to.key, function (el) {
+        v.at = to; sayJump();
+        box.querySelectorAll(".cmt[data-at]").forEach(function (n) { n.removeAttribute("data-at"); });
+        var here = el.querySelector('.cmt[data-ck="' + to.key + '"]');
+        if (here) here.setAttribute("data-at", "");
+        var b = el.querySelector('[data-cj="' + step + '"]');
+        if (b) b.focus({ preventScroll: true });
+      });
     };
     v.codex = function () {
       var c = box.querySelector("[data-rv-cx]"), conf = c && c.querySelector("[data-cxc-confirm]");
@@ -1452,6 +1495,7 @@
         jumpTo(box, el.getAttribute("data-fp-jump"), Number(el.getAttribute("data-line")) || 0, el.getAttribute("data-key") || "");
         return;
       }
+      if ((el = t.closest("[data-cj]"))) { if (box._fp) box._fp.step(Number(el.getAttribute("data-cj"))); return; }
       if ((el = t.closest(".score"))) {
         var out = box.querySelector(".why1"), on = el.getAttribute("aria-expanded") !== "true";
         box.querySelectorAll(".score").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
@@ -1461,7 +1505,7 @@
     });
   }
   /* Open a file and bring a line into view (a Codex finding, a comment, a Monday question). */
-  function jumpTo(box, path, line, key) {
+  function jumpTo(box, path, line, key, then) {
     var v = box._fp;
     if (!v || !v.here(path)) return;
     if (v.sel.path !== path) v.open(path, v.ticketOf(path));
@@ -1469,9 +1513,11 @@
     Promise.resolve(p.el._fpReady).then(function () {
       if (v.sel.path !== path) return;
       var ln = p.view.line(line, key);
+      if (then) then(p.el);
       if (!ln && line && p.view.gone(line, key)) return;
       var to = ln ? ln.querySelector(".lnb") : p.el.querySelector(".fv-code");
       if (to && to.scrollIntoView) to.scrollIntoView({ block: "center" });
+      if (then) return;
       if (to && !to.disabled) to.focus({ preventScroll: true }); else if (ln) { ln.tabIndex = -1; ln.focus({ preventScroll: true }); }
     });
   }

@@ -187,6 +187,13 @@
 .fp8 .fv-bar .fv-p { margin: 0; font-size: var(--t-body); font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .fp8 .fv-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-left: auto; }
 .fp8 .fv-n { font-size: var(--t-small); }
+.fp8 .fv-jump { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); font-weight: 600; white-space: nowrap; }
+.fp8 .fv-jump[hidden] { display: none; }
+.fp8 .fv-jump button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--text); }
+.fp8 .fv-jump button:active { transform: scale(0.95); }
+.fp8 .fv-jump svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .fp8 .fv-jump button:hover { background: var(--surface-3); } }
+@media (pointer: coarse) { .fp8 .fv-jump button { width: 44px; height: 44px; } }
 .fp8 .fv-bar .btn[aria-pressed="true"] { background: var(--surface-3); }
 .fp8 .fv-hint, .fp8 .fv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0 20px 8px; color: var(--text-muted); font-size: var(--t-small); }
 .fp8 .fv-foot { padding-top: 12px; }
@@ -223,6 +230,7 @@
 .fp8 .cc-b2 { color: color-mix(in srgb, var(--code-b2) 84%, var(--code-text)); }
 /* A comment or a suggestion, under its line */
 .fp8 .cmt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 8px 20px; padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); font-family: var(--font-body); font-size: var(--t-small); line-height: 1.5; }
+.fp8 .cmt[data-at] { box-shadow: inset 0 0 0 1px var(--control-line); }   /* the one the arrows stopped at */
 .fp8 .cmt p { flex: 1 1 16rem; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fp8 .cmt-w { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
 .fp8 .cmt-w .pic { width: 16px; height: 16px; color: var(--accent-ink); }
