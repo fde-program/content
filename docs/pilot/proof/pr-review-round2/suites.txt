@@ -5,8 +5,8 @@ Ran 199 tests
 OK (skipped=1)
 
 node --test tests/*.test.cjs
-tests 2050
-pass 2049
+tests 2051
+pass 2050
 fail 0
 skipped 1
 
