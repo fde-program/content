@@ -1,0 +1,76 @@
+ok   client-lead 1440 light: signed in, nothing covering the page
+ok   client-lead 1440 light: What each agent decides for itself, why that needs judgment,
+ok   client-lead 1440 light: If a normal function can settle a step, keep it a function. 
+ok   client-lead 1440 light: No two storm files are missing the same thing, so my intake 
+ok   client-lead 1440 light: When a claim looks odd, what an adjuster opens next depends 
+ok   client-lead 1440 light: Whoever asks a customer for photos never hears that we have 
+ok   client-lead 1440 light: old words gone
+ok   client-lead 1440 light: no sideways scroll
+ok   client-lead 1440 light: no page errors 
+ok   client-lead 1440 light: section visible
+ok   w04d1 1440 light: signed in, nothing covering the page
+ok   w04d1 1440 light: how many agents you need, if any?
+ok   w04d1 1440 light: Start from two jobs Juniper’s staff keep apart: completing a
+ok   w04d1 1440 light: the simpler version I ruled out, and a claim where that vers
+ok   w04d1 1440 light: that reads what people wrote, tell me what it would miss.
+ok   w04d1 1440 light: old words gone
+ok   w04d1 1440 light: no sideways scroll
+ok   w04d1 1440 light: no page errors 
+ok   w04d1 1440 light: section visible
+ok   w04d5 1440 light: signed in, nothing covering the page
+ok   w04d5 1440 light: Include why your agents are kept apart.
+ok   w04d5 1440 light: old words gone
+ok   w04d5 1440 light: no sideways scroll
+ok   w04d5 1440 light: no page errors 
+ok   w04d5 1440 light: section visible
+ok   client-lead 1440 dark: signed in, nothing covering the page
+ok   client-lead 1440 dark: What each agent decides for itself, why that needs judgment,
+ok   client-lead 1440 dark: If a normal function can settle a step, keep it a function. 
+ok   client-lead 1440 dark: No two storm files are missing the same thing, so my intake 
+ok   client-lead 1440 dark: When a claim looks odd, what an adjuster opens next depends 
+ok   client-lead 1440 dark: Whoever asks a customer for photos never hears that we have 
+ok   client-lead 1440 dark: old words gone
+ok   client-lead 1440 dark: no sideways scroll
+ok   client-lead 1440 dark: no page errors 
+ok   client-lead 1440 dark: section visible
+ok   w04d1 1440 dark: signed in, nothing covering the page
+ok   w04d1 1440 dark: how many agents you need, if any?
+ok   w04d1 1440 dark: Start from two jobs Juniper’s staff keep apart: completing a
+ok   w04d1 1440 dark: the simpler version I ruled out, and a claim where that vers
+ok   w04d1 1440 dark: that reads what people wrote, tell me what it would miss.
+ok   w04d1 1440 dark: old words gone
+ok   w04d1 1440 dark: no sideways scroll
+ok   w04d1 1440 dark: no page errors 
+ok   w04d1 1440 dark: section visible
+ok   w04d5 1440 dark: signed in, nothing covering the page
+ok   w04d5 1440 dark: Include why your agents are kept apart.
+ok   w04d5 1440 dark: old words gone
+ok   w04d5 1440 dark: no sideways scroll
+ok   w04d5 1440 dark: no page errors 
+ok   w04d5 1440 dark: section visible
+ok   client-lead 390 light: signed in, nothing covering the page
+ok   client-lead 390 light: What each agent decides for itself, why that needs judgment,
+ok   client-lead 390 light: If a normal function can settle a step, keep it a function. 
+ok   client-lead 390 light: No two storm files are missing the same thing, so my intake 
+ok   client-lead 390 light: When a claim looks odd, what an adjuster opens next depends 
+ok   client-lead 390 light: Whoever asks a customer for photos never hears that we have 
+ok   client-lead 390 light: old words gone
+ok   client-lead 390 light: no sideways scroll
+ok   client-lead 390 light: no page errors 
+ok   client-lead 390 light: section visible
+ok   w04d1 390 light: signed in, nothing covering the page
+ok   w04d1 390 light: how many agents you need, if any?
+ok   w04d1 390 light: Start from two jobs Juniper’s staff keep apart: completing a
+ok   w04d1 390 light: the simpler version I ruled out, and a claim where that vers
+ok   w04d1 390 light: that reads what people wrote, tell me what it would miss.
+ok   w04d1 390 light: old words gone
+ok   w04d1 390 light: no sideways scroll
+ok   w04d1 390 light: no page errors 
+ok   w04d1 390 light: section visible
+ok   w04d5 390 light: signed in, nothing covering the page
+ok   w04d5 390 light: Include why your agents are kept apart.
+ok   w04d5 390 light: old words gone
+ok   w04d5 390 light: no sideways scroll
+ok   w04d5 390 light: no page errors 
+ok   w04d5 390 light: section visible
+75/75

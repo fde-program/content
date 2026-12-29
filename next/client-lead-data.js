@@ -157,7 +157,7 @@ window.CLIENT_LEAD = {
    "deliverHead": "",
    "deliverParts": [
     "A storm morning replayed through your design, with one photo dropped in live",
-    "What each of your two agents decides for itself, and what stays a fixed check",
+    "What each agent decides for itself, why that needs judgment, and what stays a fixed check",
     "What one storm claim costs",
     "The spec, user stories and tickets you wrote for it"
    ],

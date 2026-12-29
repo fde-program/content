@@ -88,12 +88,12 @@ window.CLIENT = {
       },
       4: {
         title: "Multi-Agent Systems & Architecture Defense",
-        tie: "Two agents with their own tools, kept apart, after the fixed checks. Photos a model can judge, background work that survives a restart, and a defense of why each agent needs judgment.",
+        tie: "Fixed checks where a rule settles it, agents where the next step depends on what was just found, photos a model can judge, background work that survives a restart, and a defense of why each agent exists.",
         ask: "So far you've worked with a handful of simple claims. Now I'm handing you the real load from the October wind event: storm claims with the photos our customers sent, the paperwork, and the past claims behind them. My adjusters lose half a storm morning chasing photos that don't show the damage, and now and then a claim that doesn't add up slips through. Could you build on last week's assistant so each file is complete and anything odd is flagged before an adjuster opens it, all working in the background? Two things don't move: only an adjuster decides a claim, and nothing a customer didn't mean to send us reaches the AI.",
         handover: [
           "Storm files: the October wind event's claims, customer photos, customer replies and past claims, in the Week 4 pack on your Week 4 page. The photos are stand-ins taken in other seasons, so a photo's season isn't evidence of anything.",
           "Finance partner's message: \"Show me what one storm claim costs, photos and reruns included, and which claims the cheap model handles on its own.\"",
-          "Principal engineer's message: \"Fixed checks run first and stay. Past those, I expect two agents with their own tools: one completes the file, the other works out what doesn't add up. Tell me why each needs judgment and why they're separate.\"",
+          "Principal engineer's message: \"If a normal function can settle a step, keep it a function. Where someone has to read what came in and decide what to open next, a fixed list won't do. For every agent you keep, show me the simpler version and a claim where it falls short.\"",
           "Security engineer's message: \"Customers photograph their mail, their cards and their cars. Nothing they didn't mean to send reaches a model, and the originals stay with the adjuster.\""
         ],
         dig: [
@@ -104,9 +104,12 @@ window.CLIENT = {
         ],
         stated: [
           "Adjusters chase photos that don't show the damage.",
-          "Now and then a claim that doesn't add up slips through."
+          "Now and then a claim that doesn't add up slips through.",
+          "No two storm files are missing the same thing, so my intake desk reads what came in before it decides what to ask for, and who to ask.",
+          "When a claim looks odd, what an adjuster opens next depends on what they just found.",
+          "Whoever asks a customer for photos never hears that we have a doubt about the file."
         ],
-        deliverable: "A storm morning replayed through your design, with one photo dropped in live + what each of your two agents decides for itself, and what stays a fixed check + what one storm claim costs + the spec, user stories and tickets you wrote for it. One more piece lands on the Tuesday after: something an adjuster can question about a flagged claim."
+        deliverable: "A storm morning replayed through your design, with one photo dropped in live + what each agent decides for itself, why that needs judgment, and what stays a fixed check + what one storm claim costs + the spec, user stories and tickets you wrote for it. One more piece lands on the Tuesday after: something an adjuster can question about a flagged claim."
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
