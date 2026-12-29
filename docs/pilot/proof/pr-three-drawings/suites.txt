@@ -1,0 +1,10 @@
+On a clean copy of the branch, December 28.
+
+python3 -m unittest discover -s tests   Ran 199 tests, OK (skipped=1)
+node --test tests/*.test.cjs            tests 2063, pass 2062, fail 0, skipped 1
+node tools/lint/run.cjs                 exit 0 (32, 47 and 2 known problems, all in the baseline)
+
+In a browser, service stubbed: overflow, overlap, cut text, contrast and button size.
+Home and the top bar   5 states x 10 screens, 320 to 1920 px   0 of 50 failed
+Client workspace       notes and Codex states, 320 to 1920 px  0 failed
+Trainer desk           class times 0 of 6 failed; comment arrows are 32 px with a mouse and 44 px on touch
