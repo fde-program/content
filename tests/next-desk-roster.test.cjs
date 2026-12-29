@@ -584,7 +584,7 @@ test("AC-DESK-FILTER: pressing outside closes it, pressing inside doesn't", asyn
 // Dec 28: the list had 44px rows on a mouse and the chart a fixed height, so half the top row was blank.
 test("AC-ROSTER-NEED: the top row is only as tall as its content, and a long list scrolls inside it", () => {
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/trainer.css"), "utf8");
-  const rule = (name) => (css.match(new RegExp("^ *" + name.replace(/[.>]/g, "\\$&") + " \\{([^}]*)\\}", "m")) || [])[1] || "";
+  const rule = (name) => (css.match(new RegExp("^ *" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " \\{([^}]*)\\}", "m")) || [])[1] || "";
   assert.match(rule(".dk-nd-r"), /min-height: 28px;/, "list rows sit close on a mouse");
   assert.match(css, /@media \(pointer: coarse\) \{ \.dk-nd-r \{ min-height: 44px; \}/, "and stay finger sized on touch");
   assert.match(rule(".dk-boards > .dk-bd-scroll"), /display: grid;/);
