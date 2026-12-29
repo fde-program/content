@@ -78,7 +78,6 @@ body[data-page="trainer"] textarea { padding: 10px 12px; min-height: 0; resize: 
 .dk-pop { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: min(320px, calc(100vw - var(--gutter-l) - var(--gutter-r))); padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: var(--shadow-float); }
 .dk-pop .filt { display: grid; padding: 0; }
 
-/* Both keep one height while they load, so nothing below moves. */
 .dk-top { display: grid; gap: 12px; }
 .dk-boards { min-width: 0; }
 .dk-boards > .dk-wk { margin-top: 4px; }
@@ -135,10 +134,11 @@ h3.dk-wk-h { font-size: var(--t-body); }
 .dk-nd-in { position: relative; padding: 8px; }
 .dk-nd-h { display: flex; align-items: center; min-height: 36px; margin: 0; padding: 0 12px; font-size: var(--t-body); font-weight: 650; }
 .dk-nd ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.dk-nd-r { display: flex; align-items: center; gap: 4px 14px; width: 100%; min-height: 44px; padding: 4px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; }
+.dk-nd-r { display: flex; align-items: center; gap: 4px 14px; width: 100%; min-height: 28px; padding: 2px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; }
 .dk-nd-r > .rname { flex: none; max-width: 45%; overflow-wrap: anywhere; line-height: 1.35; }
-/* A name in the list keeps the row's height; its press area is 44px tall, as in the table. */
-.dk-nd-r > .linkish::after { content: ""; position: absolute; inset: 50% -8px auto; height: 44px; transform: translateY(-50%); }
+/* A name's press area is its row: 28px for a mouse, 44px for a finger. */
+.dk-nd-r > .linkish::after { content: ""; position: absolute; inset: 50% -8px auto; height: 28px; transform: translateY(-50%); }
+@media (pointer: coarse) { .dk-nd-r { min-height: 44px; } .dk-nd-r > .linkish::after { height: 44px; } }
 .dk-nd-r > span { min-width: 0; }
 @media (hover: hover) and (pointer: fine) { .dk-link:hover { background: var(--surface-2); } }
 .dk-nd-bad { color: var(--fault); }
@@ -173,11 +173,13 @@ h3.dk-wk-h { font-size: var(--t-body); }
   .dk-boards { grid-column: 1; grid-row: 1; }
   .dk-nd { position: relative; grid-column: 2; grid-row: 1; }
   .dk-nd ul { grid-template-columns: minmax(0, 1fr); }
-  .dk-boards > .dk-bd-scroll { display: grid; min-height: 30.5rem; }
+  .dk-boards > .dk-bd-scroll { display: grid; }
   /* Several boards: the list stays in view beside them. */
   .dk-top.is-many .dk-nd { position: sticky; top: calc(var(--header-h) + 12px); align-self: start; }
   .dk-top.is-many .dk-nd-in { max-height: calc(100dvh - var(--header-h) - 24px); }
-  .dk-top:not(.is-many):has(.dk-bd) .dk-nd-in { position: absolute; inset: 0; }
+  /* The row is as tall as its content. Past nine learners the list scrolls inside it, so a long list never stretches the board. */
+  .dk-top:not(.is-many) .dk-nd:has(.dk-nd-r:nth-child(10)) { min-height: 20rem; }
+  .dk-top:not(.is-many) .dk-nd:has(.dk-nd-r:nth-child(10)) .dk-nd-in { position: absolute; inset: 0; }
   .dk-nd-in { overflow-y: auto; overscroll-behavior: contain; }
   #ov-tbl .was { display: inline; margin-left: 8px; }
 }

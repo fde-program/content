@@ -1,0 +1,12 @@
+Top row of the Roster in Chrome at 1440, made-up learners. Heights in px.
+
+learners on the list   chart before   chart after   scrolls
+0                      488            203           no
+1                      488            203           no
+2                      488            275           no
+6                      488            275           no
+8                      488            275           no
+14                     488            403           yes, inside the row
+
+Also opened at 1280, 1100, 768 and 390, with 1440 and 390 in dark: no sideways scroll,
+no overlap, no clipped words and no text under 4.5:1. List rows are 28px on a mouse and 44px on touch.
