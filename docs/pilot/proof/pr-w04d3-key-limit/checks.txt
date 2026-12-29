@@ -1,23 +1,23 @@
 ok   1440 light: signed in, nothing covering the page
-ok   1440 light: lesson, own key shows $2
-ok   1440 light: lesson, Sonnet shows $2
-ok   1440 light: video transcript shows $2
+ok   1440 light: video transcript shows $2, nothing on top of it 
+ok   1440 light: lesson, own key shows $2, nothing on top of it 
+ok   1440 light: lesson, Sonnet shows $2, nothing on top of it 
 ok   1440 light: old $1 limit gone
 ok   1440 light: token prices unchanged
 ok   1440 light: no sideways scroll
 ok   1440 light: no page errors 
 ok   1440 dark: signed in, nothing covering the page
-ok   1440 dark: lesson, own key shows $2
-ok   1440 dark: lesson, Sonnet shows $2
-ok   1440 dark: video transcript shows $2
+ok   1440 dark: video transcript shows $2, nothing on top of it 
+ok   1440 dark: lesson, own key shows $2, nothing on top of it 
+ok   1440 dark: lesson, Sonnet shows $2, nothing on top of it 
 ok   1440 dark: old $1 limit gone
 ok   1440 dark: token prices unchanged
 ok   1440 dark: no sideways scroll
 ok   1440 dark: no page errors 
 ok   390 light: signed in, nothing covering the page
-ok   390 light: lesson, own key shows $2
-ok   390 light: lesson, Sonnet shows $2
-ok   390 light: video transcript shows $2
+ok   390 light: video transcript shows $2, nothing on top of it 
+ok   390 light: lesson, own key shows $2, nothing on top of it 
+ok   390 light: lesson, Sonnet shows $2, nothing on top of it 
 ok   390 light: old $1 limit gone
 ok   390 light: token prices unchanged
 ok   390 light: no sideways scroll
