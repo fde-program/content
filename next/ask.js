@@ -10,7 +10,7 @@
   // ASK_EXTRA: contexts a page adds itself (the news page); FDE_ASK_HOOK: a page-level answerer tried first (briefs)
   var CTX = Object.assign({}, window.ASK_CONTEXT || {}, window.ASK_EXTRA || {});
   var F = window.FDE || {};
-  var esc = F.esc || function (s) { return String(s); };
+  var esc = F.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
   var BASE = (document.currentScript && document.currentScript.src || "").replace(/ask\.js(\?.*)?$/, "");
 
   function pageKey() {

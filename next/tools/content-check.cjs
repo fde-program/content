@@ -199,7 +199,7 @@ function quizCountErrors(id) {
     const q = /(\d+)-Q check/.exec(m[2]);
     if (q) said(q[1], "the Core 30 label" + (c ? " (" + c.toUpperCase() + ")" : ""), c);
   }
-  const text = page.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<span class="core30-meta"[\s\S]*?<\/span>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  const text = lib.plain(page.replace(/<span class="core30-meta"[\s\S]*?<\/span>/g, " "), { gap: " " }).replace(/&nbsp;/g, " ");
   const words = "(\\d+|" + NUMBER_WORDS.join("|") + ")";
   for (const m of text.matchAll(new RegExp("\\b" + words + "-question(?: interactive)? check\\b", "gi"))) said(m[1], 'the page ("' + m[0] + '")');
   for (const m of text.matchAll(new RegExp("\\b" + words + " questions across\\b", "gi"))) said(m[1], 'the page ("' + m[0] + '")');

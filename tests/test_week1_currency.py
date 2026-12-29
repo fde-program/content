@@ -114,7 +114,7 @@ class Week1CurrencyTests(unittest.TestCase):
         for path in W1:
             with self.subTest(page=path.name):
                 html = path.read_text(encoding="utf-8")
-                scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>", html, re.I)
+                scripts = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script\b[^>]*>", html, re.I)
                 probe = "const vm=require('vm');let s='';process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>new vm.Script(s));"
                 for script in scripts:
                     subprocess.run(["node", "-e", probe], input=script, text=True, check=True)

@@ -50,7 +50,7 @@ test("AC-SWITCH-6: all five Week 1 lessons load it first in <head>, each pointin
   for (const [page, to] of Object.entries(pages)) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
     const head = html.slice(html.indexOf("<head>"), html.indexOf("<head>") + 120);
-    assert.match(head, new RegExp('^<head>\\s*<script src="[./]*assets/js/to-next\\.js" data-to="' + to.replace(/[./]/g, "\\$&") + '"></script>'), page);
+    assert.match(head, new RegExp('^<head>\\s*<script src="[./]*assets/js/to-next\\.js" data-to="' + to.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + '"></script>'), page);
     assert.ok(fs.existsSync(path.join(path.dirname(path.join(root, page)), to)), page + " -> " + to + " exists");
   }
 });

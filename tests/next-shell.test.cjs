@@ -123,7 +123,7 @@ test("every page has lang, title, skip link, one h1 and the shell", () => {
     assert.ok(skip, f + " needs a skip link");
     assert.match(s, new RegExp('<main\\b[^>]*\\bid="' + skip[1] + '"'), f + " skip link must land on <main>");
     // one h1 in the markup; a state a page script draws later (the trainer desk) replaces it, so script text isn't counted
-    const markup = s.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+    const markup = s.split(/<script\b/i).map((part, i) => i ? part.slice(part.search(/<\/script\b/i)) : part).join("");
     assert.equal((markup.match(/<h1[\s>]/g) || []).length, 1, f + " needs one h1");
     assert.match(s, /href="shell\.css"/, f);
     assert.match(s, /src="shell\.js"/, f);

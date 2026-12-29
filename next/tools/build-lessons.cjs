@@ -32,7 +32,7 @@ const core30 = require("./core30-minutes.cjs");
 const ROOT = path.resolve(__dirname, "..", "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const esc = lib.escAttr;
-const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+const words = (html) => lib.plain(html, { gap: " " }).split(/\s+/).filter(Boolean).length;
 
 const PROJECT = { phase: "Foundation AI Engineering", project: "Juniper Vale Mutual Loss Desk, solo, Weeks 1 to 5" };
 /* quietPlay: on the first page the video's button isn't solid, so Next is the only solid one there */
@@ -290,7 +290,7 @@ function build(id, over) {
   const R = lib.readLesson(read(src), src, null, weekData(D, id));
   if (!R.title || !R.seq.length || !R.quiz) throw new Error(src + ": could not read the lesson");
   // sanitize the diagram data: plain strings and numbers only, as the step diagram draws text, never markup
-  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? v.replace(/<[^>]+>/g, "").replace(...(D.figWord || ["", ""])) : v));
+  const diagrams = JSON.parse(JSON.stringify(R.diagrams, (k, v) => typeof v === "string" ? lib.plain(v, { draw: true }).replace(...(D.figWord || ["", ""])) : v));
 
   const meta = R.coreMeta[0] || { words: 0, text: "" };
   const num = (re) => { const m = re.exec(meta.text); return m ? +m[1] : null; };
@@ -323,7 +323,7 @@ function build(id, over) {
       '<figcaption id="intro-cap"><b>Today in 5 minutes.</b> The day\'s video appears here once it is published. Until then, start with the reading.</figcaption></figure>';
 
   const coreSteps = steps.filter((s) => !s.optional), inline = D.inline || {};
-  const slug = (h) => h.replace(/<[^>]+>/g, "").toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
+  const slug = (h) => lib.plain(h).toLowerCase().replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").split("-").slice(0, 4).join("-") || "step";
   const work = {};
   if (D.counted) {
     const chapters = coreSteps.map((s) => ({ node: s.node, checks: (inline[slug(s.h)] || []).length }));

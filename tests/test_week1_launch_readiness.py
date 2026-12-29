@@ -96,7 +96,7 @@ class Week1LaunchReadinessTests(unittest.TestCase):
         an old deep link opens the same view on the consolidated route."""
         for stub, target in ALIAS_STUBS.items():
             html = (ROOT / "weeks" / "w01" / stub).read_text(encoding="utf-8")
-            scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
+            scripts = re.findall(r"<script>([\s\S]*?)</script\b[^>]*>", html, re.I)
             with self.subTest(stub=stub):
                 self.assertEqual(len(scripts), 1)
                 forwarded = node_json(
