@@ -133,13 +133,14 @@ h3.dk-wk-h { font-size: var(--t-body); }
 .dk-nd { min-width: 0; border-radius: var(--r-panel); background: var(--surface-1); }
 .dk-nd-in { position: relative; padding: 8px; }
 .dk-nd-h { display: flex; align-items: center; min-height: 36px; margin: 0; padding: 0 12px; font-size: var(--t-body); font-weight: 650; }
-.dk-nd ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.dk-nd-r { display: flex; align-items: center; gap: 4px 14px; width: 100%; min-height: 28px; padding: 2px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; }
-.dk-nd-r > .rname { flex: none; max-width: 45%; overflow-wrap: anywhere; line-height: 1.35; }
+/* One name column for the whole list, as wide as its longest name up to 40%, so every reason starts on the same line. */
+.dk-nd ul { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); column-gap: 14px; margin: 0; padding: 0; list-style: none; }
+.dk-nd-r { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; align-content: center; justify-items: start; min-height: 28px; padding: 2px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; }
+.dk-nd-r > .rname { overflow-wrap: anywhere; line-height: 1.35; }
 /* A name's press area is its row: 28px for a mouse, 44px for a finger. */
 .dk-nd-r > .linkish::after { content: ""; position: absolute; inset: 50% -8px auto; height: 28px; transform: translateY(-50%); }
 @media (pointer: coarse) { .dk-nd-r { min-height: 44px; } .dk-nd-r > .linkish::after { height: 44px; } }
-.dk-nd-r > span { min-width: 0; }
+.dk-nd-r > span { min-width: 0; overflow-wrap: anywhere; }
 @media (hover: hover) and (pointer: fine) { .dk-link:hover { background: var(--surface-2); } }
 .dk-nd-bad { color: var(--fault); }
 .dk-nd-at { color: var(--text-muted); font-weight: 400; }
@@ -172,7 +173,6 @@ h3.dk-wk-h { font-size: var(--t-body); }
   .dk-top { grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr); gap: 20px; }
   .dk-boards { grid-column: 1; grid-row: 1; }
   .dk-nd { position: relative; grid-column: 2; grid-row: 1; }
-  .dk-nd ul { grid-template-columns: minmax(0, 1fr); }
   .dk-boards > .dk-bd-scroll { display: grid; }
   /* Several boards: the list stays in view beside them. */
   .dk-top.is-many .dk-nd { position: sticky; top: calc(var(--header-h) + 12px); align-self: start; }

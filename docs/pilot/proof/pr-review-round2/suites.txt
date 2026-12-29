@@ -1,7 +1,7 @@
 Run on a clean copy of this branch.
 
 python3 -m unittest discover -s tests
-Ran 199 tests
+Ran 200 tests
 OK (skipped=1)
 
 node --test tests/*.test.cjs
