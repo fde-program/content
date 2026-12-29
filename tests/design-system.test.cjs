@@ -130,9 +130,10 @@ function declared(rules) {
 }
 
 function parseHtmlElements(html) {
-  const body = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[\s\S]*?<\/script>/gi, "");
+  const body = html.split("<!--").map((part, i) => i ? part.slice(part.indexOf("-->") + 3) : part).join("")
+    .split(/<script\b/i).map((part, i) => i ? part.slice(part.search(/<\/script\b/i)) : part).join("");
   const elements = [];
-  for (const m of body.matchAll(/<([a-zA-Z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*\/?>/g)) {
+  for (const m of body.matchAll(/<([a-zA-Z][\w-]*)((?:\s+[^\s=>\/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>][^\s>]*))?)*)\s*\/?>/g)) {
     const attrs = new Map();
     for (const a of m[2].matchAll(/([^\s=>\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g)) {
       attrs.set(a[1].toLowerCase(), a[2] ?? a[3] ?? a[4] ?? "");
