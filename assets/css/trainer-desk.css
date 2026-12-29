@@ -292,8 +292,21 @@
   .fp8 .rv-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
   .fp8 .rv-form { grid-template-columns: minmax(0, 1fr) 34rem; }
   .fp8 .rv-bs .btn { flex-basis: 10rem; }
-  .ld-blk.fp8.fp-load .rv-bar { min-height: 180px; }
   .fp8.fp-load .rv-top { min-height: 108px; align-content: flex-start; }
+}
+.fp8 .rv-form textarea[aria-invalid="true"] { border-color: var(--fault); box-shadow: 0 0 0 1px var(--fault); outline: none; }
+/* The review sits under the tickets, so the change gets the full height. */
+@media (min-width: 901px) {
+  .fp8 .rv-cols { grid-template: minmax(0, 1fr) auto / minmax(20rem, 25rem) minmax(0, 1fr); }
+  .fp8 .rv-file { grid-area: 1 / 2 / -1 / 3; }
+  .fp8 .rv-bar { grid-area: 2 / 1; flex-direction: column; align-items: stretch; gap: 10px; max-height: 45vh; padding: 12px; }
+  .fp8 .rv-h, .fp8 .rv-tabs { display: flex; width: 100%; box-sizing: border-box; }
+  .fp8 .rv-tabs > button { flex: 1 1 0; }
+  .fp8 .rv-form { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .fp8 .rv-form textarea { height: 72px; min-height: 56px; }
+  .fp8 .rv-bs .btn { flex: 1 1 auto; padding: 0 10px; }
+  .fp8 .rv-bs .pic { display: none; }
+  .fp8 .rv-say { min-height: 0; }
 }
 /* Stacked: the list, the change, then the bar, each as tall as it needs. */
 @media (max-width: 900px) {
@@ -301,7 +314,13 @@
   .fp8 .rv-cols { flex: none; grid-template-columns: minmax(0, 1fr); }
   .fp8 .rv-list, .fp8 .rv-file { overflow: visible; }
   .fp8 .rv-bar, .fp8 .lc-l { max-height: none; }
-  .fp8 .rv-form { grid-template-columns: minmax(0, 1fr); }
+  /* Charles, Dec 28: the bar is a full-width row again, so the buttons keep their size beside the box,
+     sit level with its middle, and leave no empty band under them. */
+  .fp8 .rv-form { display: flex; flex-wrap: wrap; align-items: center; }
+  .fp8 .rv-form textarea { flex: 1 1 18rem; }
+  .fp8 .rv-acts { flex: 1 1 22rem; }
+  .fp8 .rv-bs .btn { flex: 1 1 auto; }
+  .fp8 .rv-say { min-height: 0; }
   .fp8 .fv-acts { justify-content: flex-start; margin-left: 0; }
   .fp8 .fv-bar { position: static; }
   .fp8 .fp-qa, .fp8 .sc-none { justify-content: flex-start; justify-items: start; margin-left: 0; }
@@ -326,7 +345,9 @@
   .fp8 .rv-tabs { display: flex; }
   .fp8 .rv-tabs > button { flex: 1 1 0; padding: 0 8px; }
 
-  .fp8 .rv-bs .btn { flex-basis: 100%; }
+  /* No room beside the box on a phone, so the box, then the buttons, each the full width. */
+  .fp8 .rv-form { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .fp8 .rv-bs .btn { flex: 1 1 100%; }
   .fp8 .rv-fold { justify-content: flex-start; }
   .fp8 .lcs li { grid-template-columns: minmax(0, 1fr) auto; }
   .fp8 .lcs li > span { grid-column: 1; }

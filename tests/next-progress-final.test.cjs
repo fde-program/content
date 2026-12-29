@@ -62,22 +62,24 @@ test("AC-PROG-PAGE: what to do next leads, then this week, AI help, the certific
   const page = await open({ days: { w01d1: "completed", w01d2: "completed" } });
   assert.equal(page.$("pg-load").hidden, true);
   assert.equal(words(page.$("pg-days")), "2 of 50 days");
-  assert.deepEqual(page.doc.querySelectorAll("#pg-body h2").filter(page.shown).map(words), ["Work on this next", "This week with Juniper Vale", "Codex review", "AI help today", "Your certification", "Week by week"]);
-  assert.deepEqual(page.doc.querySelectorAll("#pg-focus li, #pg-actions li").map(words), ["Retries", "Add jitter", "Rewrite one ticket"]);
+  assert.deepEqual(page.doc.querySelectorAll("#pg-body h2").filter(page.shown).map(words), ["Work on this next", "This week with Juniper Vale", "Codex review", "AI help today", "Your certification", "Interview and design scores"]);
+  assert.deepEqual(page.doc.querySelectorAll("#pg-focus li, #pg-actions li span").map(words), ["Retries", "Add jitter", "Rewrite one ticket"]);
+  // Charles, Dec 28: every step gets a button, worked out from the lesson titles, the tickets and the practice pages.
+  assert.deepEqual(page.doc.querySelectorAll("#pg-actions li a").map((a) => [words(a), a.getAttribute("href")]),
+    [["Open this week's lessons", "index.html#week-1"], ["Open the ticket", "client-lead.html#requirements"]]);
   assert.equal(words(page.q("#pg-next .pg-foot")), "From your weekly report, Fri, Dec 18");
   page.doc.dispatch("fde-lead-info", { detail: { name: "Dana Example" } });
   assert.equal(words(page.$("pg-week-h")), "This week with Dana");
   assert.equal(words(page.$("pg-tix-s")), "1 of 3 done");
   assert.equal(page.$("pg-ai-state").textContent, "Near your limit");
-  assert.deepEqual(page.doc.querySelectorAll("#pg-tbody tr").map((r) => r.querySelectorAll("th, td").slice(0, 1).concat(r.querySelectorAll("td").slice(1)).map(words)), [["Week 2", "1 of 3", "9"], ["Week 1", "6 of 6", "41"]]);
 });
 
 test("AC-PROG-PAGE: a long report shows five steps and keeps the rest one press away, in order", async () => {
   const items = Array.from({ length: 12 }, (_, i) => "Step " + (i + 1));
   const page = await open({ report: { ok: true, report: { ...REPORT.report, actionItems: items } } });
-  assert.deepEqual(page.doc.querySelectorAll("#pg-actions li").map(words), items.slice(0, 5));
+  assert.deepEqual(page.doc.querySelectorAll("#pg-actions li span").map(words), items.slice(0, 5));
   assert.equal(words(page.$("pg-more-t")), "Show 7 more");
-  assert.deepEqual(page.doc.querySelectorAll("#pg-actions-more li").map(words), items.slice(5));
+  assert.deepEqual(page.doc.querySelectorAll("#pg-actions-more li span").map(words), items.slice(5));
   assert.equal(page.$("pg-actions-more").getAttribute("start"), "6");
 });
 
@@ -148,7 +150,7 @@ test("AC-PROG-LOAD: a later read that fails keeps what the page already shows", 
 test("AC-PROG-KEEP: today's totals, six sections, tour, cloud, daily review and notes all keep a place", async () => {
   const page = await open({ days: { w01d1: "completed" } });
   assert.equal(page.doc.querySelectorAll("#pg-sp .ld-sp").length, 6);
-  assert.deepEqual(page.doc.querySelectorAll("#pg-tiles dt, #pg-tiles dd").map(words), ["Pull requests merged to main", "1 of 1 due", "Tickets done", "7 of 9 written"]);
+  assert.deepEqual(page.doc.querySelectorAll("#pg-tiles dt, #pg-tiles dd").map(words), ["Pull requests merged to main", "1 of 1 due", "Tickets done", "7 of 9 written", "AI requests", "50"]);
   assert.equal(words(page.$("pg-ai").querySelector("p")), "96 requests. It starts over at midnight ET. If you run out, ask your trainer.");
   assert.equal(page.q('#pg-codex-list button[data-pr="4"]').textContent, "Ask Codex");
   for (const id of ["pg-tour", "pg-cloud-btn", "pg-weeks-note", "pg-cert-note", "pg-pace"]) assert.ok(page.$(id), id);
@@ -596,12 +598,11 @@ test("AC-PROG-LOAD: a fork the service couldn't read is never no pull request, a
   assert.equal(words(page.$("pg-pr-s")), "Your fork couldn't be read just now");
   assert.equal(page.$("pg-pr-s").hasAttribute("data-plain"), false, "and the row says so");
   assert.equal(words(page.$("pg-tix-s")), "Couldn't be loaded just now");
-  assert.equal(page.$("pg-tiles").hidden, true, "no totals from a part answer");
+  assert.deepEqual(page.doc.querySelectorAll("#pg-tiles dt").map(words), ["AI requests"], "a total only shows where its own fact came through");
   assert.equal(words(page.$("pg-note-t")), "Part of your record couldn't be loaded just now.");
   assert.ok(page.shown(page.$("pg-retry")));
-  assert.doesNotMatch(words(page.$("pg-tbody")), /Not opened/);
   const read = await open({ progress: { ...progress, forks: [{ client: "juniper", read: true }] } });
-  assert.match(words(read.$("pg-tbody")), /Week 2Not opened/);
+  assert.equal(words(read.$("pg-pr-s")), "One a week, dev into main");
   const unlinked = await open({ progress: { ...PROGRESS, week: 1, forks: [], weeks: [week(1)] } });
   assert.equal(words(unlinked.$("pg-pr-s")), "One a week, dev into main", "no fork linked yet isn't a failed read");
 });
@@ -682,13 +683,11 @@ test("AC-PROG-PAGE: a due date shows once the cohort is known, and not for work 
   const page = await known(PROGRESS);
   assert.doesNotMatch(page.before, /\bDue (Mon|Tue|Wed|Thu|Fri)|noon/, "no guess before that");
   assert.equal(words(page.$("pg-due")), "Due Thu 12/24, noon");
-  assert.match(words(page.$("pg-tbody")), /Due Thu 12\/24, noon/);
   const merged = await known({ ...PROGRESS, weeks: [week(1), week(2, { pr: { number: 10, state: "merged", url: REPO + "/pull/10" } })] });
   assert.doesNotMatch(merged.main(), /noon/);
   const over = await known({ ...PROGRESS, week: 11, weeks: [week(10, { tickets: { total: 3, done: 3 } })] });
   assert.doesNotMatch(over.main(), /noon|This week with|Due /);
   assert.equal(words(over.$("pg-week-h")), "Week 10 with Juniper Vale");
-  assert.match(words(over.$("pg-tbody")), /Week 10Not opened/);
 });
 
 test("AC-PROG-KEEP: Escape shuts the days finished and gives focus back to them", async () => {

@@ -155,8 +155,14 @@ test("AC-DESK-NEEDS: the circles and the list agree, and a pull request alone pu
   assert.equal(page.$(`.dk-lc[data-open="${id(1)}"]`).getAttribute("data-need"), null);
 });
 
+// Charles, Dec 28: "just have it so that their names are clickable like it is on the table below."
 test("AC-DESK-NEEDS: pressing a name opens the learner panel the roster's own names open", async () => {
   const page = await open();
+  const name = page.need(4), row = page.$$(".dk-nd li").find((li) => li.querySelector(`[data-open="${id(4)}"]`));
+  assert.equal(name.localName, "button");
+  assert.equal(name.className, page.$(`#ov-body [data-open="${id(4)}"]`).className, "the same control the table below draws");
+  assert.equal(row.localName, "li", "the row itself is not a control");
+  assert.doesNotMatch(words(row), /Open Riley|Last active/, "one reason, and no second way in");
   await page.click(`.dk-nd [data-open="${id(4)}"]`);
   assert.match(words(page.$("#dk-learner")), /Riley Test/);
 });
@@ -399,7 +405,7 @@ test("AC-DESK-NEEDS: the first reason named decides what a row opens", async () 
   const near = await open({ learners: [one(8, "Alex Placeholder", 8, { lastActive: "2026-12-17" })], escalations: [flag(8, "other")] });
   const circle = near.$(`.dk-lc[data-open="${id(8)}"]`), row = near.need(8);
   assert.match(circle.getAttribute("data-tip"), /^Alex Placeholder: Gone 4 class days/, "the circle names the same reason first as the row");
-  assert.match(words(row), /^Alex Placeholder Gone 4 class days, at/);
+  assert.match(near.needs().find((w) => /^Alex Placeholder/.test(w)), /^Alex Placeholder Gone 4 class days, at/);
   assert.equal(circle.getAttribute("data-focus"), row.getAttribute("data-focus"));
   assert.equal(circle.getAttribute("data-need"), "urgent");
 });
@@ -573,4 +579,15 @@ test("AC-DESK-FILTER: pressing outside closes it, pressing inside doesn't", asyn
   press("#tr-desk");
   assert.ok(!page.shown(page.$("#ov-pop")));
   assert.equal(page.$("#ov-flt").getAttribute("aria-expanded"), "false");
+});
+
+// Dec 28: the list had 44px rows on a mouse and the chart a fixed height, so half the top row was blank.
+test("AC-ROSTER-NEED: the top row is only as tall as its content, and a long list scrolls inside it", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/trainer.css"), "utf8");
+  const rule = (name) => (css.match(new RegExp("^ *" + name.replace(/[.>]/g, "\\$&") + " \\{([^}]*)\\}", "m")) || [])[1] || "";
+  assert.match(rule(".dk-nd-r"), /min-height: 28px;/, "list rows sit close on a mouse");
+  assert.match(css, /@media \(pointer: coarse\) \{ \.dk-nd-r \{ min-height: 44px; \}/, "and stay finger sized on touch");
+  assert.match(rule(".dk-boards > .dk-bd-scroll"), /display: grid;/);
+  assert.doesNotMatch(rule(".dk-boards > .dk-bd-scroll"), /height/, "the chart has no height of its own");
+  assert.match(css, /\.dk-nd:has\(\.dk-nd-r:nth-child\(10\)\) \.dk-nd-in \{ position: absolute; inset: 0; \}/, "past nine, the list scrolls instead of stretching the chart");
 });

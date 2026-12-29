@@ -1,0 +1,12 @@
+Saved work on all 25 lesson days, Weeks 1 to 5, compared with dev at 8e64aaa0 in Chrome.
+A learner's day is saved on one version and opened on the other, in both directions.
+The saved values, the requests sent and the finished day must match.
+
+week 1: failed 0 of 250
+week 2: failed 0 of 250
+week 3: failed 0 of 250
+week 4: failed 0 of 250
+week 5: failed 0 of 250
+
+A made-up learner's full day, from sign-in to the next morning, was also walked at 1440 and 390.
+Both walks finished with no page errors. Answers came from a stand-in, never the live service.

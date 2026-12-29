@@ -531,14 +531,14 @@
       (rows.length ? "<ul>" + rows.map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
       (wait ? '<p class="' + (rows.length ? "dk-nd-wait" : "dk-nd-note") + '">Still checking<span' + (rows.length ? ' class="vh"' : "") + "> " + wait + "</span></p>" : "") + "</div></section>";
   }
-  /* The row says the main reason only. Every reason is in its spoken label, shown on hover or focus, and in the
-     learner's panel, which a press opens. */
+  /* The row says the main reason only. The name is the control, the same one the roster table draws, and a press
+     opens that learner's panel. Every reason is in its spoken label, shown on hover or focus, and in the panel. */
   function needHTML(r, many) {
     var top = r.list[0], who = r.l.name + (many ? ", " + cohortWord(r.l.cohort) : ""), low = function (x, i) { return i ? x.t.charAt(0).toLowerCase() + x.t.slice(1) : x.t; };
     var more = r.list.filter(function (x) { return x.d; }).map(function (x) { return " " + x.d + "."; }).join(""), tip = aheadOf(r.l) || r.list.length > 1 || r.list.some(function (x) { return x.k === "esc" || x.k === "scope"; });
     var label = who + ": " + r.list.map(low).join(", ") + r.at + "." + more;
-    return '<li><button type="button" class="dk-nd-r" data-open="' + esc(r.l.id) + '"' + opensHTML(top) + (tip ? ' data-tip="' + esc(label) + '"' : "") + ' aria-label="' + esc(label) + '"><b>' + esc(r.l.name) + (many ? ' <span class="dk-nd-at">' + esc(cohortWord(r.l.cohort)) + "</span>" : "") + "</b> <span>" +
-      (top.tone === "fault" ? '<span class="dk-nd-bad">' + esc(top.t) + "</span>" : esc(top.t)) + (r.at ? '<span class="dk-nd-at">' + r.at + "</span>" : "") + "</span></button></li>";
+    return '<li class="dk-nd-r"><button type="button" class="linkish rname" data-open="' + esc(r.l.id) + '"' + opensHTML(top) + (tip ? ' data-tip="' + esc(label) + '"' : "") + ' aria-label="' + esc(label) + '">' + esc(r.l.name) + (many ? ' <span class="dk-nd-at">' + esc(cohortWord(r.l.cohort)) + "</span>" : "") + "</button> <span>" +
+      (top.tone === "fault" ? '<span class="dk-nd-bad">' + esc(top.t) + "</span>" : esc(top.t)) + (r.at ? '<span class="dk-nd-at">' + r.at + "</span>" : "") + "</span></li>";
   }
 
   /* Needs you: only what needs an action now. A circle gets the mark when a learner is behind (and
@@ -1378,7 +1378,7 @@
   }
   function cohortSaved(slug, body, got) {
     var c = S.cohorts.find(function (x) { return x.slug === slug; });
-    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; if ("shiftedDays" in body) c.shiftedDays = body.shiftedDays; }
+    if (c && got) Object.assign(c, got); else if (c) { c.start = body.start || c.start; c.holidays = body.holidays; if ("zoom" in body) c.zoom = body.zoom; if ("shiftedDays" in body) c.shiftedDays = body.shiftedDays; if ("events" in body) c.events = body.events; }
     render();
     say(cohortWord(slug) + " saved.");
     if (S.bridge.reloadCohorts) S.bridge.reloadCohorts();
@@ -1415,7 +1415,7 @@
       openPending();
     },
     /* The selected cohort's class day today (1 to 50), or 0 for "All cohorts", UAT or no start date. */
-    classDay: function () { var sch = S.cohort && S.cohort !== ALL ? sched() : null; return sch ? todayDay(sch) : 0; },
+    classDay: function (slug) { var sch = slug ? schedFor(slug) : S.cohort && S.cohort !== ALL ? sched() : null; return sch ? todayDay(sch) : 0; },
     openLearner: openLearner,
     openErase: openErase,
     setup: openSetup,

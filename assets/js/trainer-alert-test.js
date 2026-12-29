@@ -83,7 +83,7 @@
       '<div class="row-acts"><button class="btn btn-quiet" type="button" data-alert-test-go>Send a test email</button></div>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
     box.querySelector("[data-alert-who]").textContent = whoText(null);
-    card.appendChild(box);
+    card.insertBefore(box, card.querySelector("#du-card"));
     var btn = box.querySelector("[data-alert-test-go]");
     btn.addEventListener("click", function () { send(btn, box); });
     drawLast(box);

@@ -8,10 +8,13 @@ body.at-page { --maxw: 120rem; }
 .at-page .at-head h1 { max-width: none; }
 
 .at-watch h2 { margin: 0 0 8px; font-size: var(--t-body); line-height: 1.3; }
-.at-video { display: flex; align-items: center; gap: 12px; max-width: 453px; min-height: 90px; padding: 12px; border-radius: var(--r-card); background: var(--surface-1); text-decoration: none; }
+/* up to three across, each the same width, so one card keeps the size it had on its own */
+.at-videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1400px; }
+.at-video { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 90px; padding: 12px; border-radius: var(--r-card); background: var(--surface-1); text-decoration: none; }
+.at-video > span { min-width: 0; }
 .at-video svg { flex: none; width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--text); color: var(--bg); fill: currentColor; }
 .at-video b, .at-meta { display: block; }
-.at-video b { font-weight: 650; }
+.at-video b { font-weight: 650; overflow-wrap: anywhere; }
 .at-meta { color: var(--text-muted); font-size: var(--t-small); }
 @media (hover: hover) and (pointer: fine) { .at-video:hover b { text-decoration: underline; text-underline-offset: 3px; } }
 .at-flat { margin: 12px 0 0; color: var(--text-muted); }
@@ -90,6 +93,7 @@ body.at-page { --maxw: 120rem; }
 html:not(.js) .at-sec { margin-top: 48px; }
 
 @media (max-width: 899px) {
+  .at-videos { grid-template-columns: minmax(0, 1fr); }
   .at[data-view="map"], .at[data-view="list"] { grid-template-columns: minmax(0, 1fr); }
   .at-stage { position: relative; top: 0; height: clamp(480px, 56dvh, 620px); }
   .at[data-view="map"] .at-panel { padding: 20px 0 48px; }

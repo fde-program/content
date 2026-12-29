@@ -196,7 +196,6 @@
           // panel's Overview tab.
           // Least used in a day (Dec 9), drawn by assets/js/trainer-day-use.js from
           // GET /trainer/day-use: per chapter and check, how many of the cohort reached it. Counts only.
-          '<div class="card" id="du-card"><h2 class="sub-h">Least used in a day</h2><p class="muted">Loading…</p></div>' +
           '<details class="tm" id="tm-list" hidden></details>' +
           // assets/js/trainer-report.js draws the cohort report and one learner's report here, in place of the roster.
           '<div class="rp ai-viz" id="rp-view" hidden></div>' +
@@ -316,6 +315,7 @@
               '<div class="row-acts"><button class="btn btn-quiet" type="button" data-bulk="cohort.rollback" aria-haspopup="dialog">Roll back progress</button><button class="btn btn-quiet btn-danger" type="button" data-bulk="cohort.delete" aria-haspopup="dialog">Delete a cohort</button></div>' +
               '<p class="ad-said" id="bk-said" role="status"></p>' +
             '</section>' +
+            '<section class="card" id="du-card"><h2>Least used in a day</h2><p class="muted">Loading…</p></section>' +
           '</div>' +
           '</div>' +
         '</div>' +
@@ -741,7 +741,8 @@
     window.FDETrainerDayUse.mount(el, {
       api: deskApi,
       cohort: deskCohort,
-      classDay: () => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay() : 0
+      cohorts: () => COHORTS.map(c => ({ slug: c.slug, name: c.label || c.slug })),
+      classDay: slug => window.FDETrainerDesk && window.FDETrainerDesk.classDay ? window.FDETrainerDesk.classDay(slug) : 0
     });
   }
   function showFilter() {

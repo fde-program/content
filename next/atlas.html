@@ -40,12 +40,15 @@
       <h1>Mindset atlas</h1>
       <button type="button" class="btn btn-quiet" id="at-switch" hidden>Show as a list</button>
     </div>
+    <!-- The public talk is here in the page. atlas-watch.js may add up to two more for a signed-in learner. -->
     <section class="at-watch" aria-labelledby="at-watch-h">
       <h2 id="at-watch-h">Watch this first</h2>
-      <a class="at-video" href="https://www.youtube.com/watch?v=Zyw-YA0k3xo" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>
-        <span><b>The FDE playbook</b><span class="at-meta">Y Combinator, 50 min</span></span>
-      </a>
+      <div class="at-videos" id="at-videos">
+        <a class="at-video" href="https://www.youtube.com/watch?v=Zyw-YA0k3xo" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z"/></svg>
+          <span><b>The FDE playbook</b><span class="at-meta">Y Combinator, 50 min</span></span>
+        </a>
+      </div>
     </section>
     <p class="at-flat" id="at-flat" role="status"></p>
 
@@ -575,5 +578,6 @@
 <script src="pages.js"></script>
 <script src="shell.js"></script>
 <script src="learner.js"></script>
+<script src="atlas-watch.js"></script>
 </body>
 </html>

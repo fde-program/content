@@ -551,6 +551,23 @@
     send(pr, ui.final);
   }
 
+  // "Ask Codex" before the first press, and how many are left after it.
+  var ASK = "Ask Codex";
+  function armGo(go) {
+    go.setAttribute("data-arm", String(Date.now()));
+    go.textContent = "Confirm, 1 of 1 today";
+    tellPick("Press again to ask Codex to read #" + ui.pick + ".");
+    go.focus();
+  }
+  function restGo() {
+    var go = ui.dlg && ui.dlg.querySelector("[data-go]");
+    if (!go || !go.hasAttribute("data-arm")) return;
+    go.removeAttribute("data-arm");
+    go.textContent = ASK;
+    tellPick("");
+  }
+  function tellPick(text) { var say = ui.dlg && ui.dlg.querySelector(".cx-say"); if (say) say.textContent = text; }
+
   function optionNote(p) { return sideMain(p) ? SIDE : rowNote(p); }
   function option(p, on) {
     var li = el("li", "cx-o"), lab = el("label"), i = el("input"), t = el("span", "cx-ot");
@@ -564,23 +581,36 @@
     var s = ui.s, can = s.pulls.filter(function (p) { return !p.final && canAsk(s, p); });
     ui.pick = can.length ? can[0].number : 0;
     var d = ui.dlg || D.createElement("dialog"), h = el("h2", null, s.usedToday ? FAIL.used_today : can.length ? "Which one should Codex read? One a day." : "No pull request into dev is open."), ul = el("ul", "cx-os"), acts = el("div", "cx-acts");
+    var say = el("p", "cx-say vh");
+    say.setAttribute("role", "status");
     if (!ui.dlg) {
       ui.dlg = d; d.id = "cx-pick"; d.className = "cx-pick"; d.setAttribute("aria-labelledby", "cx-pick-h");
+      /* Ask Codex takes two presses, as the final review does. The first names what is left; the second sends.
+         The dialog shuts before the send, so the same press can never go twice, and picking another pull request,
+         Cancel, Escape or closing puts the button back to Ask Codex. */
       d.addEventListener("click", function (e) {
         if (e.target === d || (e.target.closest && e.target.closest("[data-no]"))) { d.close(); return; }
-        if (e.target.closest && e.target.closest("[data-go]") && ui.pick) { var pr = ui.pick; d.close(); send(pr, ui.daily); }
+        var go = e.target.closest && e.target.closest("[data-go]");
+        if (!go || !ui.pick || ui.busy) return;
+        if (!go.hasAttribute("data-arm")) { armGo(go); return; }
+        if (Date.now() - Number(go.getAttribute("data-arm")) < ARM_WAIT) return;   // the rest of a double-click
+        var pr = ui.pick;
+        d.close();
+        send(pr, ui.daily);
       });
       d.addEventListener("change", function (e) {
         if (e.target.name !== "cx-pr") return;
         ui.pick = Number(e.target.value);
+        restGo();
       });
+      d.addEventListener("close", restGo);
       D.body.appendChild(d);
     }
     h.id = "cx-pick-h";
     s.pulls.forEach(function (p) { if (!p.final || sideMain(p)) ul.appendChild(option(p, can.indexOf(p) >= 0)); });
     var no = el("button", "btn btn-quiet", can.length ? "Cancel" : "Close"); no.type = "button"; no.setAttribute("data-no", ""); acts.appendChild(no);
-    if (can.length) { var go = el("button", "btn cx-go", "Ask Codex"); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
-    d.replaceChildren.apply(d, [h, ul, acts]);
+    if (can.length) { var go = el("button", "btn cx-go", ASK); go.type = "button"; go.setAttribute("data-go", ""); acts.appendChild(go); }
+    d.replaceChildren.apply(d, [h, ul, say, acts]);
     d.showModal();
     d.style.setProperty("--cx-top", Math.max(16, Math.min(ui.daily.getBoundingClientRect().bottom + 8, root.innerHeight - d.getBoundingClientRect().height - 16)) + "px");
     var first = d.querySelector("input:not([disabled])"); if (first) first.focus();

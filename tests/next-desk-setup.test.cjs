@@ -98,7 +98,7 @@ test("AC-SETUP-ENTRIES: an existing cohort's number is words, for owners too, an
     assert.equal(page.$("#dk-num").localName, "p");
     assert.equal(page.say("#dk-num"), "Cohort A");
     assert.doesNotMatch(page.say("#dk-sched-dlg"), /QC|Portfolio|Meeting|Special dates|Time\b/i);
-    assert.deepEqual(page.$$("#dk-sched-dlg [data-t]").map(words), ["Class day", "No class"]);
+    assert.deepEqual(page.$$("#dk-sched-dlg [data-t]").map(words), ["No class"], "no Class day mark, and no timed marks without an events list (Charles, Dec 28)");
     assert.equal(page.$$("#dk-sched-dlg input").length, 4, "start, Zoom, the tick and typed dates");
     assert.ok(!page.shown(page.$("#dk-none")), "the reminder tick is for new cohorts");
   }
@@ -170,7 +170,7 @@ test("AC-SETUP-CALENDAR: a day off says what it moves, and turning it back undoe
   assert.equal(page.states()[3], "3 marked");
   assert.equal(words(page.$('#dk-sched-dlg [data-m="2026-12"] span')), "2 marked");
   assert.equal(page.$('#dk-sched-dlg [data-t="off"]').getAttribute("aria-pressed"), "true");
-  await page.kind("");
+  await page.kind("off");
   assert.equal(page.say("#dk-s-line"), "The last class day stays Tue, Feb 16.");
   await page.month("2027-01");
   await page.press("2027-01-22");
@@ -236,10 +236,12 @@ test("AC-SETUP-CALENDAR: days marked differently say so, and one press sets them
   await page.month("2027-01");
   await page.press("2027-01-01");
   await page.press("2027-01-05", { shiftKey: true });
-  assert.match(page.say(".dk-cf-r"), /^Some of these are days off\. Pick one to set them all\./);
+  assert.match(page.say(".dk-cf-r"), /^These days are marked differently\. Pick one mark to set them all\./);
   assert.ok(page.$$("#dk-sched-dlg [data-t]").every((b) => b.getAttribute("aria-pressed") === "false"));
-  await page.kind("");
-  assert.equal(page.states()[3], "1 marked");
+  await page.kind("off");
+  assert.equal(page.states()[3], "4 marked", "one press sets them all");
+  await page.kind("off");
+  assert.equal(page.states()[3], "1 marked", "the same press again clears them (Charles, Dec 28)");
 });
 
 test("AC-SETUP-CALENDAR: typed dates and ranges are picked in the right year, and what can't be used is named", async () => {
@@ -478,7 +480,7 @@ test("AC-SETUP-NEW: it opens blank, says what is missing, and needs a day off or
   await page.kind("off");
   assert.ok(!page.shown(page.$("#dk-none")), "a marked day answers it");
   assert.deepEqual(page.states(), ["Filled in", "Filled in", "Optional", "1 marked"]);
-  await page.kind("");
+  await page.kind("off");
   await page.tick("#dk-none");
   assert.equal(page.states()[3], "None this time");
   assert.equal(page.say("#dk-s-line"), "The last class day will be Fri, Mar 12.");
@@ -997,7 +999,7 @@ test("AC-SETUP-TYPED 3: Save with dates still in the box picks them, stops, and 
   await page.fill("#dk-type", "Jan 18, Feb 2 to Feb 4");
   await page.save();
   assert.deepEqual(page.sent(), []);
-  assert.equal(page.say("#dk-type-x"), "Choose Class day or No class for Jan 18, Feb 2 to Feb 4, then save.");
+  assert.equal(page.say("#dk-type-x"), "Pick a mark for Jan 18, Feb 2 to Feb 4, then save.");
   assert.equal(page.$("#dk-type").value, "");
   page.at('[data-t="off"]');
   await page.kind("off");
@@ -1013,7 +1015,7 @@ test("AC-SETUP-TYPED 3: a new cohort's typed dates come before the days off it s
   await page.fill("#dk-start", "2027-01-04");
   await page.fill("#dk-type", "Jan 18");
   await page.save();
-  assert.match(page.say("#dk-type-x"), /^Choose Class day or No class for Jan 18/);
+  assert.match(page.say("#dk-type-x"), /^Pick a mark for Jan 18/);
   await page.kind("off");
   await page.save();
   assert.deepEqual(page.sent()[1][1].holidays, ["2027-01-18"]);
@@ -1041,7 +1043,7 @@ test("AC-SETUP-TYPED 3: days picked by typing but given no kind stop Save once; 
   await page.click("[data-pick]");
   await page.save();
   assert.deepEqual(page.sent(), []);
-  assert.equal(page.say("#dk-type-x"), "Choose Class day or No class for Jan 18 to Jan 19, then save.");
+  assert.equal(page.say("#dk-type-x"), "Pick a mark for Jan 18 to Jan 19, then save.");
   page.at('[data-t="off"]');
   await page.save();
   assert.equal(page.sent().length, 1, "said once, then it's the trainer's call");
@@ -1295,4 +1297,70 @@ test("AC-SETUP-KEYS 9: with Pick several on, Shift and an arrow add to the picke
   await page.key("ArrowRight", { shiftKey: true });
   assert.deepEqual(page.picked(), ["2027-01-05", "2027-01-07", "2027-01-08"]);
   page.at('[data-d="2027-01-08"]');
+});
+
+/* ---- AC-SETUP-EVENTS ----
+   Charles, Dec 28: "have like an event where we can mark. So we can put like the QC and the portfolio and just
+   kind of like any meeting or like additional meeting outside of our daily classroom link". The marks show only
+   for a cohort record that carries an events list, the way shiftedDays works. */
+const EV = (over) => ({ cohorts: [{ ...A, events: [], ...over }] });
+
+test("AC-SETUP-EVENTS: with an events list the panel marks QC, portfolio and meeting days, each with a time", async () => {
+  const page = await config(EV());
+  assert.equal(page.say("#dk-off-h"), "Special dates");
+  assert.equal(page.say("#dk-off-help"), "Days off, plus the QC, portfolio and meeting days learners see on Home.");
+  assert.deepEqual(page.$$("#dk-sched-dlg [data-t]").map(words), ["No class", "QC", "Portfolio", "Meeting"]);
+  await page.press("2026-12-30");
+  assert.ok(!page.shown(page.$(".dk-cf-tm")), "no time until a timed mark is picked");
+  await page.kind("qc");
+  assert.ok(page.shown(page.$(".dk-cf-tm")), "QC takes a time");
+  assert.equal(words(page.$('label[for="dk-time"]')), "Time, US Eastern");
+  assert.equal(page.say(".dk-cf-r"), "Still a class day, so lessons and due dates stay where they are.");
+  await page.fill("#dk-time", "10:30");
+  assert.match(words(page.day("2026-12-30")), /QC10:30 AM/);
+  assert.equal(page.day("2026-12-30").getAttribute("aria-label"), "Wednesday, Dec 30. Week 4, Day 2, QC at 10:30 AM US Eastern");
+  assert.equal(page.states()[3], "3 marked", "the days off and the marked days together");
+  await page.kind("meeting");
+  assert.equal(page.say(".dk-cf-r"), "An extra meeting outside the daily class link. Still a class day, so lessons and due dates stay where they are.");
+  assert.equal(page.$("#dk-time").value, "10:30", "the time it already had stays");
+});
+
+test("AC-SETUP-EVENTS: saving keeps the days off, sends the whole list, and leaves entries it never touched alone", async () => {
+  const kept = { date: "2027-01-20", kind: "portfolio", time: "14:00", zone: "America/New_York", note: "from the service" };
+  const page = await config(EV({ events: [kept] }));
+  await page.press("2026-12-30");
+  await page.kind("qc");
+  await page.fill("#dk-time", "10:30");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, {
+    cohort: "C-A", holidays: ["2026-12-25", "2027-01-01"], start: "2026-12-07",
+    events: [{ date: "2026-12-30", kind: "qc", time: "10:30", zone: "America/New_York" }, kept],
+  }]], "the holidays already saved are still there, and the untouched entry goes back as it came");
+});
+
+test("AC-SETUP-EVENTS: a mark pressed again clears it, and a mark with no time stops Save", async () => {
+  const page = await config(EV());
+  await page.press("2026-12-30");
+  await page.kind("portfolio");
+  assert.equal(page.states()[3], "Needs a time");
+  await page.save();
+  assert.deepEqual(page.sent(), [], "nothing goes without the time");
+  page.at("#dk-time");
+  assert.equal(page.say("#dk-s-line"), "Before you save: a time.");
+  assert.equal(page.say("#dk-off-x"), "Set a time for Dec 30.");
+  await page.kind("portfolio");
+  assert.equal(page.states()[3], "2 marked", "the same mark again clears the day");
+  assert.ok(!page.shown(page.$(".dk-cf-tm")));
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, { cohort: "C-A", holidays: ["2026-12-25", "2027-01-01"], start: "2026-12-07" }]], "nothing changed, so no events go");
+});
+
+test("AC-SETUP-EVENTS: a record with no events list saves exactly as it always did", async () => {
+  const page = await config();
+  assert.ok(!page.$(".dk-cf-tm"), "no time box");
+  await page.press("2026-12-30");
+  await page.kind("off");
+  await page.kind("off");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, { cohort: "C-A", holidays: ["2026-12-25", "2027-01-01"], start: "2026-12-07" }]], "a day off cleared again, and no events key");
 });

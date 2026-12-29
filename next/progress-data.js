@@ -1,12 +1,14 @@
 /* FDE_PROGRESS_DATA.load() -> Promise of
-     { signedIn, live, week, over, position, sections: { days, pr, codex, tickets, ai }, aiToday, aiRead, cloud, report,
-       reportRead, client, forkPull, forkFailed, pull }
+     { signedIn, live, week, over, position, sections: { days, pr, codex, tickets, ai, scores }, aiToday, aiRead, cloud,
+       report, reportRead, client, forkPull, forkFailed, pull }
    Each section is { source: "real" | "example" | "missing", weeks: [ten entries, Week 1 first] }:
      days     days finished, 0 to 5; on a failed load, only what this browser has
      pr       "merged" | "open" | "closed" | "missing" | "upcoming" | "unknown"; unknown when that client's fork wasn't read
      codex    { runs, passed }
      tickets  { sent, signed }, or null when the counts didn't come; signed is the learner's own tick
      ai       number of AI requests, or null when it didn't come
+     scores   not ten entries: one { week, interview, design } for each week that has a finished score, lowest week
+              first. A missing or unfinished score is null, never a zero, so a pending score never draws a point.
    position  { source, week, day }, the day after the last one finished
    live      false when the record never came, or came without its weeks
    over      true once the service is past Week 10
@@ -31,6 +33,7 @@
     tickets: [{ sent: 4, signed: 4 }, { sent: 5, signed: 4 }, { sent: 3, signed: 1 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 },
               { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }],
     ai: [38, 52, 61, 17, 0, 0, 0, 0, 0, 0],
+    scores: [{ week: 1, interview: 72, design: 70 }, { week: 2, interview: 78, design: 75 }, { week: 3, interview: null, design: 68 }],
     position: { week: 4, day: 3 },
     aiToday: { usd: 0.41, limit: 1, n: 96, paused: null },
     cloud: "aws",
@@ -122,6 +125,24 @@
     return { source: "real", usd: Math.max(0, usd), limit: limit, n: Math.max(0, Math.round(n)), paused: paused };
   }
 
+  /* One finished score, or null. A score that is still being marked arrives as null, a string or a missing field, and
+     none of those is a number, so none of them ever draws a point. */
+  function mark(v) { return typeof v === "number" && isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : null; }
+  // null when the reply carries no list at all; [] when it carries one and no week has a score yet.
+  function fromScores(list) {
+    if (!Array.isArray(list)) return null;
+    var out = [];
+    list.forEach(function (x) {
+      var w = x && typeof x === "object" ? Number(x.week) : NaN;
+      if (!(w >= 1 && w <= WEEKS) || Math.floor(w) !== w) return;
+      var i = mark(x.interview), d = mark(x.design);
+      if (i === null && d === null) return;
+      if (out.some(function (y) { return y.week === w; })) return;
+      out.push({ week: w, interview: i, design: d });
+    });
+    return out.sort(function (a, b) { return a.week - b.week; });
+  }
+
   var PR_STATE = { merged: "merged", open: "open", closed: "closed" };
   function count(v) { return typeof v === "number" && isFinite(v) && v >= 0 ? v : null; }
   // Can't tell is not zero, the rule work() in ai-ring.js has: no pull request only when that client's fork was read.
@@ -152,6 +173,7 @@
       pr: pr,
       tickets: tickets,
       ai: ai,
+      scores: fromScores(r.scores),
       codex: codexOn ? r.codex.weeks.slice(0, WEEKS) : null,
       codexOff: !codexOn
     };
@@ -190,7 +212,8 @@
         pr: section(mine.pr, "pr", signedIn),
         codex: codex,
         tickets: section(mine.tickets, "tickets", signedIn),
-        ai: section(mine.ai, "ai", signedIn)
+        ai: section(mine.ai, "ai", signedIn),
+        scores: section(mine.scores, "scores", signedIn)
       },
       aiToday: signedIn ? fromAi(route && route.ai) : example("aiToday"),
       aiRead: !signedIn || !!route && route.ai !== undefined,
@@ -204,5 +227,5 @@
     };
   }
 
-  root.FDE_PROGRESS_DATA = { load: load, EXAMPLE: EXAMPLE, WEEKS: WEEKS, _test: { realParts: realParts, fromRoute: fromRoute, fromReport: fromReport, fromAi: fromAi, realPosition: realPosition } };
+  root.FDE_PROGRESS_DATA = { load: load, EXAMPLE: EXAMPLE, WEEKS: WEEKS, _test: { realParts: realParts, fromRoute: fromRoute, fromReport: fromReport, fromAi: fromAi, realPosition: realPosition, fromScores: fromScores } };
 })(typeof window !== "undefined" ? window : this);

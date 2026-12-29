@@ -58,14 +58,19 @@
       tk && { key: "tickets", label: "Tickets done", value: written ? String(sum(tk, function (x) { return x.signed; })) : "None written yet", of: written ? "of " + written + " written" : "", example: s.tickets.source === "example" }
     ].filter(Boolean);
   }
+  // The three facts Week by week used to hold, inside the days opener.
   function drawTiles(box, data) {
+    var ai = data.sections.ai.weeks, note = D.getElementById("pg-weeks-note");
+    var rows = tiles(data).filter(function (t) { return t.key === "pr" || t.key === "tickets"; });
+    if (ai && ai.indexOf(null) === -1) rows.push({ key: "ai", label: "AI requests", value: String(sum(ai)), of: "", example: data.sections.ai.source === "example" });
     box.textContent = "";
-    tiles(data).filter(function (t) { return t.key === "pr" || t.key === "tickets"; }).forEach(function (t) {
+    rows.forEach(function (t) {
       var c = el("div", "pg-tile"), dt = el("dt", null, t.label), dd = el("dd", "num", t.value + (t.of ? " " + t.of : ""));
       c.appendChild(dt); c.appendChild(dd);
       box.appendChild(c);
     });
     box.hidden = !box.childNodes.length;
+    if (note) note.hidden = box.hidden;
   }
 
   function sections(data) {
@@ -123,9 +128,88 @@
     try { return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }).format(new Date(t)); }
     catch (e) { return ""; }
   }
-  function steps(list, items) {
+  /* ---------- where a step's button goes ----------
+     The weekly report writes its steps as plain sentences, with no link in them. The target is worked out from things
+     that are really on this site: the lesson titles and topics in data.js, the learner's tickets, and the practice
+     pages. A step only goes to a lesson when one day is clearly the closest of the fifty; short of that it goes to the
+     place that kind of step belongs, their client page or this week's lessons. The button says where it goes. */
+  var STOP = ("about add after also and any are around ask back because been before being both bring but can change "
+    + "check come could day did does doing done each even every finish first fix for from get give going had has have "
+    + "her his how into its just keep know leave like look made make many may more most move much must name need next "
+    + "not now off one only open other our out over own pick practice practise put read rewrite run said same see send "
+    + "she should show some start still such take tell than that the their them then there these they thing this those "
+    + "through time too try turn two under until use used using very want was way well were what when where which "
+    + "while who why will with within without work write would you your").split(" ");
+  var KINDS = [
+    { re: /\bticket|acceptance criteri|sign-?off|requirement/i, href: "client-lead.html#requirements", label: "Open the ticket" },
+    { re: /\binterview/i, href: "ai-interview.html", label: "Open interview practice" },
+    { re: /system design|design (?:challenge|round|interview)/i, href: "system-design.html", label: "Open system design" },
+    { re: /coding (?:round|prep|problem|practice)|practice problem|\balgorithm/i, href: "coding-prep.html", label: "Open coding prep" }
+  ];
+  var CLIENT = /\bclient|pull request|\bPR\b|stakeholder|handover|hand-?off|demo\b|read-?out|scope\b|your lead\b/i;
+  /* A day only wins on at least two words that mean something: a word that fifty days share says nothing, and one
+     word on its own is a coincidence waiting to happen. The score weighs a word by how few days hold it. */
+  var COMMON = 5;        // a word in this many days or more is worth nothing
+  var PAIR = 2;          // words a day has to share with the step
+  var SURE = 0.5;        // the score the closest day has to reach
+  var CLEAR = 1.5;       // and how far ahead of the next day it has to be
+
+  function tokens(text) {
+    return String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+      .map(function (w) { return w.length > 3 && w.slice(-1) === "s" && w.slice(-2) !== "ss" ? w.slice(0, -1) : w; })
+      .filter(function (w) { return w.length >= 3 && STOP.indexOf(w) < 0; });
+  }
+  // One entry a day of the curriculum, with the words of its title and its topics. Built once.
+  var corpus = null;
+  function days() {
+    if (corpus) return corpus;
+    var list = [], df = {};
+    (root.WEEKS || []).forEach(function (wk) {
+      (wk.days || []).forEach(function (day, i) {
+        var set = {};
+        tokens(day.t + " " + (day.s || "")).forEach(function (w) { set[w] = true; });
+        Object.keys(set).forEach(function (w) { df[w] = (df[w] || 0) + 1; });
+        list.push({ week: wk.w, day: i + 1, set: set });
+      });
+    });
+    corpus = { list: list, df: df };
+    return corpus;
+  }
+  function closestDay(text) {
+    var c = days(), best = null, second = 0, said = tokens(text);
+    c.list.forEach(function (d) {
+      var score = 0, hits = 0;
+      said.forEach(function (w) { if (d.set[w] && c.df[w] < COMMON) { score += 1 / c.df[w]; hits++; } });
+      if (hits < PAIR) return;
+      if (!best || score > best.score) { second = best ? best.score : second; best = { week: d.week, day: d.day, score: score }; }
+      else if (score > second) second = score;
+    });
+    return best && best.score >= SURE && best.score >= second * CLEAR ? best : null;
+  }
+  function weekOpen(w) { return !root.FDE_weekOpen || root.FDE_weekOpen(w) || !!(root.FDE_canPreview && root.FDE_canPreview()); }
+  function thisWeek(data) { return "index.html#week-" + Math.min(10, Math.max(1, (data && data.position && data.position.week) || 1)); }
+  function stepLink(text, data) {
+    for (var i = 0; i < KINDS.length; i++) if (KINDS[i].re.test(text)) return { href: KINDS[i].href, label: KINDS[i].label };
+    var hit = closestDay(text);
+    if (hit && weekOpen(hit.week)) return { href: "w" + ("0" + hit.week).slice(-2) + "d" + hit.day + ".html", label: "Reread the lesson" };
+    if (hit) return { href: "index.html#week-" + hit.week, label: "Open this week's lessons" };
+    if (CLIENT.test(text)) return { href: "client-lead.html", label: "Open your client page" };
+    return { href: thisWeek(data), label: "Open this week's lessons" };
+  }
+
+  function lines(list, items) {
     list.textContent = "";
     items.forEach(function (t) { list.appendChild(el("li", null, t)); });   // report text is text, never markup
+  }
+  function steps(list, items, data) {
+    list.textContent = "";
+    items.forEach(function (t) {
+      var li = el("li"), to = stepLink(t, data), go = el("a", "btn", to.label);
+      li.appendChild(el("span", null, t));
+      go.setAttribute("href", to.href);
+      li.appendChild(go);
+      list.appendChild(li);
+    });
   }
   function drawReport(data) {
     var r = data.report;
@@ -134,14 +218,14 @@
     markEx("pg-next-h", !!r && r.source === "example");
     if (!r) { drawDay(data); return; }
     var focus = D.getElementById("pg-focus"), date = reportDate(r.generatedAt), rest = r.actionItems.slice(STEPS), more = D.getElementById("pg-more");
-    steps(focus, r.focus);
+    lines(focus, r.focus);
     focus.hidden = D.getElementById("pg-focus-h").hidden = !r.focus.length;
     focus.toggleAttribute("data-long", r.focus.length > 3 || r.focus.join("").length > 90);
-    steps(D.getElementById("pg-actions"), r.actionItems.slice(0, STEPS));
+    steps(D.getElementById("pg-actions"), r.actionItems.slice(0, STEPS), data);
     D.getElementById("pg-actions").hidden = D.getElementById("pg-actions-h").hidden = !r.actionItems.length;
     more.hidden = !rest.length;
     setText("pg-more-t", "Show " + rest.length + " more");
-    steps(D.getElementById("pg-actions-more"), rest);
+    steps(D.getElementById("pg-actions-more"), rest, data);
     D.getElementById("pg-actions-more").setAttribute("start", String(STEPS + 1));
     setText("pg-report-date", date ? ", " + date : "");
   }
@@ -195,77 +279,81 @@
     row.setAttribute("data-pull", data.forkPull || "");        // codex-review.js links to that fork
   }
 
-  var PR_WORD = { merged: "Merged", open: "Open", closed: "Closed, not merged", missing: "Not opened", unknown: "Not known" };
-  var PR_S = { merged: "merged", open: "open", closed: "missing", missing: "missing", upcoming: "upcoming" };
-  function prWord(v, isNow) {
-    var due = isNow ? prDue() : "";
-    return v === "open" && due ? "Open. " + due : PR_WORD[v] || due || (isNow ? "Due this week" : "Not due yet");
-  }
+  /* ---------- Interview and design scores ----------
+     Two lines, a dashed line at the pass mark, and each point labelled, so no one has to read a scale. The service
+     sends one entry a week with a finished score; a week still being marked sends null and draws no point. */
   var NS = "http://www.w3.org/2000/svg";
-  function prIcon(v) {
-    var svg = D.createElementNS(NS, "svg"), c = D.createElementNS(NS, "circle");
-    [["viewBox", "0 0 24 24"], ["aria-hidden", "true"], ["focusable", "false"]].forEach(function (a) { svg.setAttribute(a[0], a[1]); });
-    [["cx", "12"], ["cy", "12"], ["r", "9"]].forEach(function (a) { c.setAttribute(a[0], a[1]); });
-    svg.appendChild(c);
-    if (v === "merged") { var ok = D.createElementNS(NS, "path"); ok.setAttribute("d", "M8 12.5l2.7 2.7L16 9.5"); svg.appendChild(ok); }
-    else c.setAttribute("stroke-dasharray", "3.2 3");
-    return svg;
-  }
-  // One square a ticket, up to ten; past that the words say it.
-  function squares(v) {
-    var box = el("span", "pg-sq");
-    box.setAttribute("aria-hidden", "true");
-    for (var i = 0; i < v.sent && v.sent <= 10; i++) { var q = el("i"); if (i < v.signed) q.setAttribute("data-on", ""); box.appendChild(q); }
-    return box;
-  }
-  var COLS = [
-    { key: null, label: "Week" },
-    { key: "pr", label: "Pull request" },
-    { key: "tickets", label: "Tickets done", cell: function (v) { return !v ? "Not known" : v.sent ? v.signed + " of " + v.sent : "None yet"; } },
-    { key: "ai", label: "AI requests", cell: function (v) { return v === null ? "Not known" : String(v); } }
-  ];
-  // Up to this week, or further while example work fills a later one.
-  function lastWeek(data) {
-    var s = data.sections, n = data.week;
-    for (var i = 0; i < 10; i++) {
-      if ((s.days.weeks && s.days.weeks[i]) || (s.pr.weeks[i] !== "upcoming" && s.pr.weeks[i] !== "unknown") || (s.tickets.weeks[i] && s.tickets.weeks[i].sent) || s.ai.weeks[i]) n = Math.max(n, i + 1);
-    }
+  var PASS = 75;                        // the pass mark, as next/ai-interview.html and next/system-design.html say
+  var SERIES = [{ k: "interview", s: "i", name: "AI interview" }, { k: "design", s: "d", name: "System design" }];
+  // One unit is one pixel, so the words stay their own size and the plot takes the panel's whole width.
+  var PLOT = { left: 52, top: 40, foot: 130, labels: 172, height: 184, width: 420 };
+
+  function node(tag, attrs, text) {
+    var n = D.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
     return n;
   }
-  function drawTable(head, body, data) {
-    var s = data.sections, on = !!(s.pr.weeks && s.tickets.weeks && s.ai.weeks);
-    show("pg-weeks-t", on); show("pg-weeks-note", on); show("pg-weeks-off", !on);
-    head.textContent = ""; body.textContent = "";
-    if (!on) return;
-    markEx("pg-weeks-h", s.pr.source === "example");
-    var most = Math.max.apply(null, [1].concat(s.ai.weeks));
-    COLS.forEach(function (c) {
-      var th = el("th", null, c.label); th.scope = "col";
-      head.appendChild(th);
+  // The band always holds the pass mark, with a little room above and below what was scored.
+  function band(rows) {
+    var lo = PASS, hi = PASS;
+    rows.forEach(function (r) {
+      SERIES.forEach(function (x) { if (r[x.k] !== null) { lo = Math.min(lo, r[x.k]); hi = Math.max(hi, r[x.k]); } });
     });
-    for (var w = lastWeek(data); w >= 1; w--) {
-      var i = w - 1, isNow = w === data.week && !data.over;
-      var tr = el("tr", isNow ? "is-now" : null);
-      var th = el("th", null, "Week " + w); th.scope = "row";
-      if (isNow) tr.setAttribute("aria-current", "true");
-      tr.appendChild(th);
-      var pv = s.pr.weeks[i], pd = el("td"), chip = el("span", "wst", prWord(pv, isNow));
-      chip.setAttribute("data-s", PR_S[pv] || "upcoming");
-      chip.insertBefore(prIcon(pv), chip.firstChild);
-      pd.setAttribute("data-pr", pv); pd.appendChild(chip); tr.appendChild(pd);
-      COLS.slice(2).forEach(function (c) {
-        var v = s[c.key].weeks[i], td = el("td", "num"), cell = el("span", c.key === "ai" ? "pg-ain" : null, c.cell(v));
-        td.appendChild(cell);
-        td.setAttribute("data-label", c.label);
-        if (c.key === "tickets" && v && v.sent) td.insertBefore(squares(v), td.firstChild);
-        if (c.key === "ai" && v) {
-          var bar = el("i", "pg-bar"); bar.setAttribute("aria-hidden", "true"); bar.setAttribute("style", "--w:" + Math.round(v / most * 100) + "%");
-          cell.appendChild(bar);
-        }
-        tr.appendChild(td);
+    lo = Math.max(0, lo - 5); hi = Math.min(100, hi + 5);
+    return { lo: lo, hi: Math.max(hi, lo + 10) };
+  }
+  function chart(rows, width) {
+    var right = width - 40;
+    var b = band(rows), n = rows.length, span = PLOT.foot - PLOT.top;
+    var x = function (i) { return n < 2 ? (PLOT.left + right) / 2 : PLOT.left + i * (right - PLOT.left) / (n - 1); };
+    // "Week 10" under every point when it fits, then "W10", then the number alone on a phone.
+    var step = n > 1 ? x(1) - x(0) : width, wk = step < 40 ? "" : step < 76 ? "W" : "Week ";
+    var y = function (v) { return PLOT.foot - (v - b.lo) / (b.hi - b.lo) * span; };
+    var v = node("svg", { "class": "pg-sv", viewBox: "0 0 " + width + " " + PLOT.height, "aria-hidden": "true", focusable: "false" });
+    v.appendChild(node("line", { "class": "pg-pass", x1: PLOT.left - 20, x2: right + 20, y1: y(PASS), y2: y(PASS) }));
+    v.appendChild(node("text", { "class": "pg-tick", x: PLOT.left - 26, y: y(PASS) + 5, "text-anchor": "end" }, String(PASS)));
+    SERIES.forEach(function (x2) {
+      var pts = [];
+      rows.forEach(function (r, i) { if (r[x2.k] !== null) pts.push([x(i), y(r[x2.k]), r[x2.k], i]); });
+      if (pts.length > 1) v.appendChild(node("polyline", { "class": "pg-line", "data-s": x2.s, points: pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") }));
+      pts.forEach(function (p) {
+        var other = rows[p[3]][x2.k === "interview" ? "design" : "interview"];
+        // The lower of two sits under its point; one alone keeps its number clear of the pass line.
+        var under = other === null ? p[2] < PASS : other > p[2];
+        v.appendChild(node("circle", { "class": "pg-dot", "data-s": x2.s, cx: p[0], cy: p[1], r: 6 }));
+        v.appendChild(node("text", { "class": "pg-val", x: p[0], y: p[1] + (under ? 26 : -16), "text-anchor": "middle" }, String(p[2])));
       });
+    });
+    rows.forEach(function (r, i) { v.appendChild(node("text", { "class": "pg-wk", x: x(i), y: PLOT.labels, "text-anchor": "middle" }, wk + r.week)); });
+    return v;
+  }
+  var NO_SCORE = "You have no interview or design score yet. Your first practice puts one here.";
+  var plotW = 0, plotWatch = null;
+  function drawScores(data) {
+    var s = data.sections.scores, rows = s.weeks || [], on = !!rows.length;
+    var box = D.getElementById("pg-scores-chart"), body = D.getElementById("pg-scores-rows");
+    if (!box) return;
+    markEx("pg-scores-h", on && s.source === "example");
+    show("pg-scores-key", on); show("pg-scores-chart", on); show("pg-scores-tbl", on); show("pg-scores-empty", !on);
+    box.textContent = ""; body.textContent = "";
+    if (!on) { setText("pg-scores-none", s.source === "missing" ? "Your scores couldn't be loaded just now." : NO_SCORE); return; }
+    var fit = function () {
+      var w = Math.max(280, Math.round(box.clientWidth) || PLOT.width);
+      if (w === plotW && box.firstChild) return;
+      plotW = w; box.textContent = ""; box.appendChild(chart(rows, w));
+    };
+    fit();
+    if (plotWatch) plotWatch.disconnect();
+    plotWatch = root.ResizeObserver ? new root.ResizeObserver(fit) : null;
+    if (plotWatch) plotWatch.observe(box);
+    rows.forEach(function (r) {
+      var tr = el("tr"), th = el("th", null, "Week " + r.week);
+      th.scope = "row";
+      tr.appendChild(th);
+      SERIES.forEach(function (x) { tr.appendChild(el("td", null, r[x.k] === null ? "Not tried yet" : String(r[x.k]))); });
       body.appendChild(tr);
-    }
+    });
   }
 
   // The meter's day is the Eastern day.
@@ -327,13 +415,12 @@
   var TOUR = [
     { target: "#pg-head", title: "Your progress", text: "This page shows your own work in the program." },
     { target: "#pg-note", title: "A note on this page", text: "This says when something here isn't your own work, or couldn't be loaded." },
-    { target: "#pg-sections", title: "Days finished", text: "Open it to see the day you're on, and the days finished in each of the program's six sections." },
+    { target: "#pg-sections", title: "Days finished", text: "Open it to see the day you're on, the days finished in each of the program's six sections, and your totals so far." },
     { target: "#pg-next", title: "Work on this next", text: "The next steps from your latest weekly report. Until you have one, it's your next lesson." },
     { target: "#pg-week", title: "This week", text: "Your tickets and your pull request. Codex can review one pull request into dev a day, and give one final review a week." },
     { target: "#pg-ai", title: "AI help today", text: "Today's AI use against your daily limit. It starts over at midnight Eastern." },
     { target: "#pg-cert", title: "Your certification", text: "The cloud you picked and the certification that goes with it. Change it here." },
-    { target: "#pg-weeks", title: "Week by week", text: "Each week's pull request, your tickets done and your AI requests." },
-    { target: "#pg-tiles", title: "Your totals", text: "Weekly pull requests merged to your fork's main, and your tickets done." },
+    { target: "#pg-scores", title: "Interview and design scores", text: "Every week you practise, against the 75 you need." },
     { target: function () { return D.querySelector(".id-badge .av-btn"); }, title: "Come back any time", text: "Open Your progress from your avatar menu." }
   ];
   function tourId() {
@@ -365,7 +452,7 @@
     drawReport(data);
     drawWeek(data);
     drawTiles(D.getElementById("pg-tiles"), data);
-    drawTable(D.getElementById("pg-thead"), D.getElementById("pg-tbody"), data);
+    drawScores(data);
     drawAi(data);
     drawCert(data);
     show("pg-load", false);
@@ -414,7 +501,7 @@
     setTimeout(function () { tour(false); }, 300);         // let the top bar and avatar settle first
   }
 
-  root.FDE_PROGRESS_PAGE = { boot: boot, _test: { tiles: tiles, sections: sections, kicker: kicker, aiState: aiState, noteText: noteText, lastWeek: lastWeek, reportDate: reportDate, TOUR: TOUR, tourId: tourId, tour: tour, SECTIONS: SECTIONS, CERT: CERT } };
+  root.FDE_PROGRESS_PAGE = { boot: boot, _test: { tiles: tiles, sections: sections, kicker: kicker, aiState: aiState, noteText: noteText, stepLink: stepLink, closestDay: closestDay, band: band, reportDate: reportDate, TOUR: TOUR, tourId: tourId, tour: tour, SECTIONS: SECTIONS, CERT: CERT } };
   if (D && D.getElementById && D.getElementById("pg-tiles")) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); else boot();
   }

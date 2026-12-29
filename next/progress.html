@@ -46,6 +46,9 @@
           <h2 id="pg-sections-h">Days finished by section</h2>
           <p class="muted" id="pg-pace">You're on <span class="num" id="pg-kicker"></span>.</p>
           <div id="pg-sp"></div>
+          <!-- Week by week's totals live here, so the page keeps one big panel a column -->
+          <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
+          <p class="muted" id="pg-weeks-note">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
         </div>
       </details>
       <button type="button" class="btn btn-quiet" id="pg-tour" hidden>Show the tour</button>
@@ -114,17 +117,17 @@
         </section>
       </div>
 
-      <section class="ld-blk pg-wide" id="pg-weeks" aria-labelledby="pg-weeks-h">
-        <h2 id="pg-weeks-h">Week by week</h2>
-        <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
-        <p class="muted" id="pg-weeks-off" hidden>Your weekly work couldn't be loaded just now.</p>
-        <div class="tbl-wrap" id="pg-weeks-t" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
-          <table class="rt" id="pg-table">
-            <thead><tr id="pg-thead"></tr></thead>
-            <tbody id="pg-tbody"></tbody>
-          </table>
-        </div>
-        <p class="muted" id="pg-weeks-note">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
+      <!-- progress.js draws the chart; the table beside it is the same numbers for a screen reader -->
+      <section class="ld-blk pg-wide" id="pg-scores" aria-labelledby="pg-scores-h">
+        <h2 id="pg-scores-h">Interview and design scores</h2>
+        <div class="pg-key" id="pg-scores-key" hidden><span><i data-s="i"></i>AI interview</span><span><i data-s="d"></i>System design</span><span class="muted">You need 75</span></div>
+        <div class="pg-chart" id="pg-scores-chart" hidden></div>
+        <table class="sr-only" id="pg-scores-tbl" hidden>
+          <caption>Your scores, out of 100. You need 75.</caption>
+          <thead><tr><th scope="col">Week</th><th scope="col">AI interview</th><th scope="col">System design</th></tr></thead>
+          <tbody id="pg-scores-rows"></tbody>
+        </table>
+        <div class="pg-empty" id="pg-scores-empty" hidden><p id="pg-scores-none"></p><a class="btn" id="pg-scores-go" href="ai-interview.html">Start a practice</a></div>
       </section>
     </div>
     <noscript><p class="mat-note">Your progress needs JavaScript.</p></noscript>

@@ -25,6 +25,14 @@ body.dv { --maxw: 120rem; }
 
 .dv-calc { container-type: inline-size; display: grid; align-content: start; gap: 8px; padding-bottom: 12px; }
 .dv-exnote { font-size: var(--t-small); line-height: 1.5; }
+/* The table reads as plain rows until Use your own tickets; then the fields, the note and the two actions show. */
+.dv-calc:not([data-edit]) :is(#calc-add, #calc-clear, #calc-note, #calc-eg, .dv-keep) { display: none; }
+.dv-calc[data-edit] #calc-edit { display: none; }
+.dv-calc:not([data-edit]) .dv-table .dv-in { min-height: 32px; padding-inline: 0; border-color: transparent; background: none; cursor: default; }
+.dv-calc:not([data-edit]) .dv-table .dv-n { width: 3ch; }
+@supports (field-sizing: content) { .dv-calc:not([data-edit]) .dv-table .dv-n { width: auto; field-sizing: content; } }
+.dv-calc:not([data-edit]) .dv-table :is(thead, tbody) :is(th, td) { padding-block: 5px; }
+.dv-calc:not([data-edit]) .dv-table tr:not(:last-child) :is(th, td), .dv-calc:not([data-edit]) .dv-table thead :is(th, td) { border-bottom: 1px solid var(--hairline); }
 .dv-calc .rd-table-wrap { margin: 0; overflow: visible; }   /* it always fits, and a frame would cut the focus ring */
 .dv-calc .dv-table { min-width: 0; }
 .dv-table { width: 100%; border-collapse: collapse; }

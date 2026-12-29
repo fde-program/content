@@ -1,6 +1,6 @@
 /* Client work on the trainer desk: one learner's pull request from dev into main, read one ticket at a time. The top
    line holds the week, the pull request and its scores; the list and the change sit side by side; the review bar sits
-   under them. The roster's pull request column comes from here too.
+   under the list, so the change fills the height. The roster's pull request column comes from here too.
    Fork code and model text are shown with textContent or escaped, never as HTML. Never shows Ask or lead chat text. */
 (function (root) {
   "use strict";
@@ -209,7 +209,7 @@
   function loadingHTML(top) {
     return '<div class="ld-blk fp fp8 fp-load" aria-busy="true"><div class="rv-top">' + (top || "") + '<p class="dk-muted fp-sub" role="status">Loading their pull request…</p></div>' +
       '<div class="rv-cols"><div class="rv-list"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' +
-      '<div class="rv-file"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div></div><div class="rv-bar"><i class="sk"></i></div></div>';
+      '<div class="rv-file"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div><div class="rv-bar"><i class="sk"></i></div></div></div>';
   }
   /* The changed files that don't open here, folded: one line each, with why it was left out and its place on GitHub. */
   function alsoHTML(files) {
@@ -393,8 +393,8 @@
       (isDev ? "" : '<section class="fp-qa" aria-label="Scores">' + scoresHTML(d) + "</section>") + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
       '<div class="rv-cols"><section class="rv-list" aria-label="Tickets"><div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return openHere.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div>" +
       '<div data-rv-nav>' + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "") + "</section>" +
-      '<section class="rv-file" aria-label="The change"><p class="dk-muted" data-rv-none hidden></p></section></div>' +
-      (isDev ? "" : '<section class="rv-bar" id="fp-rv" aria-label="Your review and questions"></section>') + "</div>";
+      '<section class="rv-file" aria-label="The change"><p class="dk-muted" data-rv-none hidden></p></section>' +
+      (isDev ? "" : '<section class="rv-bar" id="fp-rv" aria-label="Your review and questions"></section>') + "</div></div>";
   }
   function scoresHTML(d) { return qualityHTML(d.quality, scoreNote(d), d.qualityRound1, !!(d.run && d.run.briefOnEarlierCommit)) + scoreNowHTML(d) + rescoreHTML(d) + skipHTML(d); }
   /* Who wrote the notes and scores, at the foot of the panel. */
@@ -1101,22 +1101,30 @@
     }
     var list = el.querySelector("[data-rv-lc]"), say = el.querySelector("#fp-rv-say"), warn = el.querySelector("[data-rv-unsure]"), form = el.querySelector(".rv-form"), fold = el.querySelector(".rv-fold");
     var bs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-send]"));
+    /* Charles, Dec 28: a press with an empty box sends nothing, says to write there first, and marks the box.
+       nudge holds that press until the box has what it needs, so typing clears both the words and the mark. */
+    var nudge = "";
+    function askWords(ev) { return ev === "COMMENT" ? "Write your comment here first." : "Write what to change here first."; }
+    function emptyBox(ev) { var e = reviewPlan(st, ev).error; return e === "needs_summary" || e === "empty_review"; }
     /* Everything in the bar that depends on the draft, without touching the words box. */
     function sync() {
       var busy = S.busy[key], shut = !busy && folds(st, stg);
+      if (nudge && !reviewPlan(st, nudge).error) nudge = "";
       form.hidden = shut; fold.hidden = !shut;
       if (warn) warn.hidden = !!busy;
       ta.disabled = !!busy;
       bs.forEach(function (b, i) {
-        var ev = b.getAttribute("data-rv-send"), a = ACTS.filter(function (x) { return x[0] === ev; })[0], on = !!arm && arm.ev === ev, off = !!busy || !!reviewPlan(st, ev).error;
+        var ev = b.getAttribute("data-rv-send"), a = ACTS.filter(function (x) { return x[0] === ev; })[0], on = !!arm && arm.ev === ev, err = reviewPlan(st, ev).error, off = !!busy || !!err && err !== "needs_summary" && err !== "empty_review"; // an empty box is told on the press
         if (off) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
         b.classList.toggle("go", on);
         b.querySelector("span").textContent = busy === ev ? "Sending…" : on ? a[3] : a[1];
       });
       var bad = st.fail && st.fail.pr === d.pr.number && st.fail.sha === d.sha ? st.fail.text : "";
-      var text = busy ? "Sending your " + EVENT[busy] + " to GitHub…" : arm ? armedOf(d, st, stg, arm.ev, rv.pending().length) : bad || hintOf(d, st, stg);
+      var ask = nudge && !busy && !arm ? emptyBox(nudge) ? askWords(nudge) : RV_FAIL[reviewPlan(st, nudge).error] : "";
+      var text = busy ? "Sending your " + EVENT[busy] + " to GitHub…" : arm ? armedOf(d, st, stg, arm.ev, rv.pending().length) : ask || bad || hintOf(d, st, stg);
       if (say.textContent !== text) say.textContent = text;
-      if (bad && !arm && !busy) say.setAttribute("data-bad", ""); else say.removeAttribute("data-bad");
+      if ((ask || bad) && !arm && !busy) say.setAttribute("data-bad", ""); else say.removeAttribute("data-bad");
+      if (nudge && emptyBox(nudge)) ta.setAttribute("aria-invalid", "true"); else ta.removeAttribute("aria-invalid");
     }
     function disarm() { if (!arm) return; arm = null; sync(); }
     function drawList() {
@@ -1138,7 +1146,7 @@
       if (b.hasAttribute("data-lc-no")) { rv.dismiss(b.getAttribute("data-lc-no")); return; }
       if (b.hasAttribute("data-sg-back")) { rv.sugs.forEach(function (x) { if (st.sg[x.id] === "no") delete st.sg[x.id]; }); saveDraft(st); rv.paintAll(); rv.onChange(); }
     });
-    ta.addEventListener("input", function () { st.body = ta.value; st.form = true; st.fail = null; saveDraft(st); disarm(); sync(); });
+    ta.addEventListener("input", function () { st.body = ta.value; st.form = true; st.fail = null; saveDraft(st); arm = null; sync(); });
     if (warn) warn.querySelector("[data-rv-checked]").addEventListener("click", function () {
       st.unsure = null; st.fail = null; saveDraft(st); wireReview(v);
       var to = folds(st, stg) ? "[data-rv-more]" : "#fp-rv-body";
@@ -1150,7 +1158,7 @@
       b.addEventListener("blur", function () { if (arm && arm.btn === b) disarm(); });
       b.addEventListener("click", function (e) {
         if (S.busy[key]) return;
-        if (reviewPlan(st, ev).error) { disarm(); say.textContent = RV_FAIL[reviewPlan(st, ev).error]; if (st.comments.length <= LIM.comments) ta.focus(); return; }
+        if (reviewPlan(st, ev).error) { arm = null; nudge = ev; say.textContent = ""; sync(); if (emptyBox(ev)) ta.focus(); return; }
         if (!arm || arm.ev !== ev) {
           var mine = arm = { ev: ev, btn: b, ready: false };
           // A double-click is one press: the second only counts after a pause.
