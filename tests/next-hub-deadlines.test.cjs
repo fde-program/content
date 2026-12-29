@@ -191,6 +191,19 @@ test("AC-HOME-MEET: a marked meeting in the week ahead comes first, in the reade
   assert.equal([...hub.doc.querySelectorAll("#due-list .due-next")].length, 1, "the next piece of work keeps the one solid button");
 });
 
+test("AC-HOME-MEET: a moved class says its new and old time, a cancelled one its time, and one on a day off nothing", async () => {
+  const zone = "America/New_York", change = (date, time, to) => ({ date, time, to, zone });
+  const cal = { start: "2026-12-07", holidays: ["2026-12-25"], classTimes: [{ time: "10:30", zone }, { time: "13:30", zone }],
+    classChanges: [change("2026-12-23", "13:30", "15:00"), change("2026-12-24", "10:30", ""), change("2026-12-25", "10:30", ""), change("2026-12-28", "09:00", "")] };
+  const answer = (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "9999", link: null, ...cal } })[path];
+  const hub = await openHub(undefined, { now: Date.parse("2026-12-22T15:00:00Z"), answer, run: SCRIPTS.concat("class-link.js") });
+  await hub.settle(); await hub.settle();
+  const clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  assert.deepEqual([...hub.doc.querySelectorAll("#due-list [data-meet]")].map((r) => r.textContent), [
+    "Class movedWed 12/23, " + clock("2026-12-23T20:00:00Z") + " your time, was " + clock("2026-12-23T18:30:00Z"),
+    "Class cancelledThu 12/24, " + clock("2026-12-24T15:30:00Z") + " your time"]);
+});
+
 test("a holiday week reads the cohort's own dates once they are known", async () => {
   const answer = (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "2480", link: null } })[path];
   const late = SCRIPTS.concat("class-link.js"), early = SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js");

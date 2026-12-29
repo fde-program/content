@@ -146,6 +146,17 @@ test('AC-CLASS-TIMES: no time on a weekend, a day off or before the first day, a
   for (const cal of [{}, { classTimes: [] }, { classTimes: null }, { classTimes: [{ time: '25:00', zone: EASTERN }, { time: '10:30', zone: 'Not/AZone' }, { time: '10:30' }, null, 'x'] }]) assert.equal(said(cal, '2026-12-29T15:25:00Z', EASTERN), 'Join class');
 });
 
+test('AC-CLASS-CHANGES: the button follows a class that moved, and skips one that was cancelled', () => {
+  const on = (...list) => ({ ...CAL, classChanges: list.map(([time, to, date = '2026-12-29', zone = EASTERN]) => ({ date, time, to, zone })) });
+  const at = (cal, t) => said(cal, '2026-12-29T' + t + ':00Z', EASTERN);
+  assert.equal(at(on(['13:30', '15:00']), '16:00'), 'Join class, 3:00 PM');
+  assert.equal(at(on(['13:30', '15:00']), '18:30'), 'Join class, 3:00 PM', 'not Join now at the old time');
+  assert.equal(at(on(['13:30', '15:00']), '20:00'), 'Join now *');
+  assert.equal(at(on(['10:30', '']), '15:25'), 'Join class, 1:30 PM');
+  assert.equal(at(on(['10:30', ''], ['13:30', '']), '15:25'), 'Join class', 'no class left that day');
+  for (const [other, why] of [[['10:30', '', '2026-12-30'], 'another day'], [['09:00', ''], 'a time that is no class'], [['10:30', '25:00'], 'no real time']]) assert.equal(at(on(other), '15:00'), 'Join class, 10:30 AM', why);
+});
+
 test('AC-CLASS-TIMES: a clock change moves the moment, not the class', () => {
   const { api } = load();
   assert.equal(new Date(api.moment('2027-03-12', '10:30', EASTERN)).toISOString(), '2027-03-12T15:30:00.000Z');

@@ -5,6 +5,8 @@
      classTimes: [{ time: "10:30", zone: "America/New_York" }]   when class starts, each class day
      start: "2026-12-07", holidays: ["2026-12-25"]               no class before it, on these days, or on a weekend
      events: [{ date: "2026-12-30", kind: "qc", time: "11:00", zone: "America/New_York" }]
+     classChanges: [{ date: "2026-12-30", time: "13:30", to: "15:00", zone: "America/New_York" }]
+                                                                  one class on one day: moved, or cancelled when to is ""
    A zone is a name, never an offset, so a clock change is worked out for the day itself. Everyone reads the times in
    their own browser's time zone. FDE_CLASS keeps them for Home. */
 (function (root) {
@@ -63,14 +65,23 @@
     function ahead(ms) { var p = clockIn(zone, ms); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - ms; }
     try { return want - ahead(want - ahead(want)); } catch (e) { return NaN; }   // a zone this browser doesn't know
   }
-  function rows(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === "object"; }).slice(0, 60) : []; }
+  function rows(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === "object"; }).slice(0, 200) : []; }
+  function classOn(c, day) { return new Date(day + "T12:00:00Z").getUTCDay() % 6 !== 0 && day >= c.start && c.off.indexOf(day) < 0; }
   function calendar(body) {
-    return {
+    var c = {
       times: rows(body.classTimes).filter(function (t) { return !isNaN(moment("2026-01-05", t.time, t.zone)); }),
-      start: String(body.start || ""), off: Array.isArray(body.holidays) ? body.holidays : [],
-      events: rows(body.events).map(function (e) { return { title: KIND[e.kind] || "", at: moment(e.date, e.time, e.zone) }; })
-        .filter(function (e) { return e.title && !isNaN(e.at); }).sort(function (a, b) { return a.at - b.at; })
+      start: String(body.start || ""), off: Array.isArray(body.holidays) ? body.holidays : []
     };
+    c.changes = rows(body.classChanges).filter(function (x) {
+      return classOn(c, x.date) && c.times.some(function (t) { return t.time === x.time && t.zone === x.zone; }) && (x.to === "" || !isNaN(moment(x.date, x.to, x.zone)));
+    });
+    c.events = rows(body.events).map(function (e) { return { title: KIND[e.kind] || "", at: moment(e.date, e.time, e.zone) }; })
+      .concat(c.changes.map(function (x) {
+        var was = moment(x.date, x.time, x.zone);
+        return x.to ? { title: "Class moved", at: moment(x.date, x.to, x.zone), was: was } : { title: "Class cancelled", at: was };
+      }))
+      .filter(function (e) { return e.title && !isNaN(e.at); }).sort(function (a, b) { return a.at - b.at; });
+    return c;
   }
   /* The class on now or the next one near today, as a moment, or 0. The day before and after are looked at too: a
      class can fall on another date where the reader is. */
@@ -78,9 +89,11 @@
     var best = 0;
     c.times.forEach(function (t) {
       [-1, 0, 1].forEach(function (n) {
-        var day = dayIn(t.zone, now + n * 1440 * MIN), on = new Date(day + "T12:00:00Z").getUTCDay() % 6 !== 0;
-        if (!on || day < c.start || c.off.indexOf(day) > -1) return;
-        var at = moment(day, t.time, t.zone);
+        var day = dayIn(t.zone, now + n * 1440 * MIN);
+        if (!classOn(c, day)) return;
+        var x = c.changes.filter(function (y) { return y.date === day && y.time === t.time && y.zone === t.zone; })[0];
+        if (x && !x.to) return;
+        var at = moment(day, x ? x.to : t.time, t.zone);
         if (at + JUST_ON * MIN > now && (!best || at < best)) best = at;
       });
     });

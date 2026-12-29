@@ -95,12 +95,19 @@
 .dk-cf-now h4 { margin: 0; font-size: var(--t-body); }
 .dk-cf-now p, .dk-cf-r { font-size: var(--t-small); }
 .dk-cf-now p { color: var(--text-muted); }
-.dk-cf-k { display: grid; gap: 4px; margin: 12px 0; }
+.dk-cf-mv { display: grid; gap: 4px; margin-top: 12px; padding: 12px; border-radius: var(--r-ctl); background: var(--surface-1); font-size: var(--t-small); }
+.dk-cf-mv h5 { margin: 0; font-size: var(--t-small); }
+.dk-cf-mv > div { display: grid; gap: 4px; }
+.dk-cf-mv-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; }
+.dk-cf-mv-r p { grid-column: 1 / -1; color: var(--accent-ink); font-weight: 600; }
+.dk-cf-mv-r s { display: flex; align-items: center; min-height: 44px; color: var(--text-muted); }
+.dk-cf-mv .linkish { min-height: 44px; padding: 0 8px; font-weight: 600; font-size: var(--t-small); }
+.dk-cf-k { display: grid; gap: 4px; margin: 8px 0; }
+.dk-cf-k:has(:nth-child(2)) { grid-template-columns: 1fr 1fr; }
 .dk-cf-k button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: transparent; font-weight: 600; text-align: left; }
 .dk-cf-k button[aria-pressed="true"] { background: var(--text); color: var(--surface-1); }
 .dk-cf-k button:disabled { color: var(--text-muted); cursor: not-allowed; }
 .dk-cf-k button[aria-pressed="true"]:disabled { background: var(--surface-3); color: var(--text); }
-.dk-cf-r { min-height: 3em; }
 .dk-cf-tm { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; margin: 12px 0; }
 .dk-cf-tm label { font-weight: 600; font-size: var(--t-small); }
 .dk-cf-tm .dk-cf-x { grid-column: 1 / -1; margin: 0; }
@@ -109,7 +116,6 @@
 .dk-cf-day .dk-cf-x:not(:empty) { margin-top: 6px; }
 
 /* Make up the day: Crunch or Shift for the day off that is open. */
-.dk-cf-day[data-mk-on] .dk-cf-r { min-height: 0; }
 .dk-cf-mu { margin-top: 12px; font-size: var(--t-small); }
 .dk-cf-mu h4 { margin: 0 0 8px; font-size: var(--t-small); }
 .dk-cf-mu-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 12px; padding: 4px; border-radius: var(--r-card); background: var(--surface-1); }
@@ -135,7 +141,6 @@
 
 @media (max-width: 999px) {
   .dk-cf-cols { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .dk-cf-r { min-height: 0; }
 }
 @media (max-width: 767px) { .dk-cf-en { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
 @media (max-width: 639px) {
