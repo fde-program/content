@@ -1,0 +1,25 @@
+ok   1440 light: signed in, nothing covering the page
+ok   1440 light: first pack line
+ok   1440 light: add-on line
+ok   1440 light: add-on commands come right after the first pack's two
+ok   1440 light: click downloads juniper-week-4-addon-v1.1.zip, SHA-256 93e5111efa43bd0f9f12a523c2a1598ee40616f8baaad61969b47e7df25dd86a
+ok   1440 light: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   1440 light: no sideways scroll
+ok   1440 light: no page errors 
+ok   1440 dark: signed in, nothing covering the page
+ok   1440 dark: first pack line
+ok   1440 dark: add-on line
+ok   1440 dark: add-on commands come right after the first pack's two
+ok   1440 dark: click downloads juniper-week-4-addon-v1.1.zip, SHA-256 93e5111efa43bd0f9f12a523c2a1598ee40616f8baaad61969b47e7df25dd86a
+ok   1440 dark: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   1440 dark: no sideways scroll
+ok   1440 dark: no page errors 
+ok   390 light: signed in, nothing covering the page
+ok   390 light: first pack line
+ok   390 light: add-on line
+ok   390 light: add-on commands come right after the first pack's two
+ok   390 light: click downloads juniper-week-4-addon-v1.1.zip, SHA-256 93e5111efa43bd0f9f12a523c2a1598ee40616f8baaad61969b47e7df25dd86a
+ok   390 light: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   390 light: no sideways scroll
+ok   390 light: no page errors 
+24/24
