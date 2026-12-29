@@ -24,8 +24,8 @@ test("AC-CERT-1: the Google Cloud certification is the Professional Agentic Arch
   assert.equal(card.getAttribute("data-col"), "gcp");
   assert.equal(text(card.querySelector("h3")), "Google Cloud Professional Agentic Architect");
   const hrefs = all(card, "a[target=_blank]").map((a) => a.getAttribute("href"));
-  assert.ok(hrefs.includes("https://cloud.google.com/learn/certification/agentic-architect"), "official certification page");
-  assert.ok(hrefs.includes("https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf"), "official exam guide");
+  assert.ok(hrefs.some((h) => h === "https://cloud.google.com/learn/certification/agentic-architect"), "official certification page");
+  assert.ok(hrefs.some((h) => h === "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf"), "official exam guide");
   const doms = all(card, ".rd-dom");
   assert.deepEqual(doms.map((d) => text(d.querySelector(".rd-dom-t"))), [
     "Building agents using low-code tools", "Using coding agents for application development", "Developing custom agents",

@@ -4,6 +4,12 @@
   "use strict";
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
 
+  // the lesson's own questions and answers may use these plain tags; anything else in them shows as text
+  var rich = function (s) {
+    return String(s || "").replace(/&(?!#?\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/&lt;(\/?(?:b|strong|i|em|code|br))&gt;/g, "<$1>");
+  };
+
   function temp(el, n) {
     var logits = [3.2, 2.4, 1.9, 1.2, 0.6];
     var labels = ["approve", "review", "deny", "escalate", "defer"];
@@ -36,13 +42,12 @@
   function spot(el, n) {
     var id = "demo-spot-" + n;
     el.classList.add("demo");
-    // data-q and data-a are the lesson's own trusted markup (bold and code); the snippet is shown as text
     el.innerHTML =
       '<p class="demo-k">Spot the problem</p>' +
       '<pre class="demo-snip">' + esc(el.getAttribute("data-snippet") || "") + "</pre>" +
-      '<p class="demo-q">' + (el.getAttribute("data-q") || "What's the problem here?") + "</p>" +
+      '<p class="demo-q">' + rich(el.getAttribute("data-q") || "What's the problem here?") + "</p>" +
       '<button type="button" class="btn btn-outline" aria-expanded="false" aria-controls="' + id + '">Reveal the problem</button>' +
-      '<div class="demo-a" id="' + id + '" hidden>' + (el.getAttribute("data-a") || "") + "</div>";
+      '<div class="demo-a" id="' + id + '" hidden>' + rich(el.getAttribute("data-a")) + "</div>";
     var btn = el.querySelector("button"), ans = el.querySelector(".demo-a");
     btn.addEventListener("click", function () {
       var open = ans.hidden;
@@ -55,14 +60,13 @@
   function predict(el, n) {
     var id = "demo-predict-" + n;
     el.classList.add("demo");
-    // data-q and data-a are the lesson's own trusted markup
     el.innerHTML =
       '<p class="demo-k">Predict <span>Make your call before you read on</span></p>' +
-      '<p class="demo-q">' + (el.getAttribute("data-q") || "") + "</p>" +
+      '<p class="demo-q">' + rich(el.getAttribute("data-q")) + "</p>" +
       '<label class="demo-lbl" for="' + id + '-in">Your call, in a sentence</label>' +
       '<textarea class="field demo-field" id="' + id + '-in" rows="2" autocomplete="off"></textarea>' +
       '<button type="button" class="btn btn-outline" aria-expanded="false" aria-controls="' + id + '">Compare with the answer</button>' +
-      '<div class="demo-a" id="' + id + '" hidden>' + (el.getAttribute("data-a") || "") + "</div>";
+      '<div class="demo-a" id="' + id + '" hidden>' + rich(el.getAttribute("data-a")) + "</div>";
     var btn = el.querySelector("button"), ans = el.querySelector(".demo-a");
     btn.addEventListener("click", function () {
       var open = ans.hidden;

@@ -1,14 +1,17 @@
 (function () {
-  const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const esc = (s) => (s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // the lesson's own answers may use these plain tags; anything else in them shows as text
+  const rich = (s) => (s || "").replace(/&(?!#?\w+;)/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/&lt;(\/?(?:b|strong|i|em|code|br))&gt;/g, "<$1>");
 
   function predict(elist) {
     elist.forEach(el => {
       const q = el.dataset.q || el.getAttribute("data-q") || "";
       const a = el.dataset.a || "";
       el.innerHTML =
-        `<div class="ix-k">Predict</div><p class="ix-q">${q}</p>` +
+        `<div class="ix-k">Predict</div><p class="ix-q">${rich(q)}</p>` +
         `<button class="ix-btn" type="button">Reveal answer</button>` +
-        `<div class="ix-a">${a}</div>`;
+        `<div class="ix-a">${rich(a)}</div>`;
       const btn = el.querySelector(".ix-btn"), ans = el.querySelector(".ix-a");
       btn.addEventListener("click", () => { ans.classList.add("show"); btn.style.display = "none"; });
     });
@@ -20,9 +23,9 @@
       el.innerHTML =
         `<div class="ix-k spot">🔍 Spot the problem</div>` +
         `<pre class="ix-snippet">${esc(snip)}</pre>` +
-        `<p class="ix-q">${q}</p>` +
+        `<p class="ix-q">${rich(q)}</p>` +
         `<button class="ix-btn" type="button">Reveal the problem</button>` +
-        `<div class="ix-a">${a}</div>`;
+        `<div class="ix-a">${rich(a)}</div>`;
       const btn = el.querySelector(".ix-btn"), ans = el.querySelector(".ix-a");
       btn.addEventListener("click", () => { ans.classList.add("show"); btn.style.display = "none"; });
     });

@@ -4,6 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import lib from "../next/tools/lesson-lib.cjs";
 
 const weekFiles = [
   ...Array.from({ length: 5 }, (_, i) => `weeks/w05/w05d${i + 1}.html`),
@@ -24,7 +25,7 @@ function decode(text) {
     return entities[ref.toLowerCase()] ?? whole;
   });
 }
-const normalize = (text) => decode(text.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+const normalize = (text) => decode(lib.plain(text)).replace(/\s+/g, " ").trim();
 
 function runPage(path, html) {
   const window = {};
@@ -83,9 +84,8 @@ function runtimeStrings(value, out = []) {
 }
 
 function learnerTextBlocks(html) {
-  const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
-  return body
-    .split(/<\/?(?:p|li|h[1-6]|td|th|div|section|figcaption|blockquote|summary|dd|dt)\b[^>]*>/i)
+  return html
+    .split(/<script\b[\s\S]*?<\/script\b[^>]*>|<style\b[\s\S]*?<\/style\b[^>]*>|<\/?(?:p|li|h[1-6]|td|th|div|section|figcaption|blockquote|summary|dd|dt)\b[^>]*>/i)
     .map(normalize)
     .filter(Boolean);
 }

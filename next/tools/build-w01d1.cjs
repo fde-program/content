@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const NEXT = path.join(ROOT, "next");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+const words = (html) => lib.plain(html, { gap: " " }).split(/\s+/).filter(Boolean).length;
 const unattr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /* Where the links go. The hub, resources and client pages are in the new design; news still points at the
@@ -103,7 +103,7 @@ if (!predict.q || !predict.a) throw new Error("no predict question in " + PAGE_P
 // Core 30 numbers, title, launch sequence, goals and deliverable
 const coreText = oneLine((page.match(/<span class="core30-meta"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || "");
 const coreWords = +((page.match(/data-core-words="(\d+)"/) || [])[1] || 0);
-const pageTitle = oneLine((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "").replace(/<[^>]+>/g, "").trim();
+const pageTitle = lib.plain(oneLine((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "")).trim();
 
 /* Fixed lesson facts. The summary is reworded for this layout (the figure sits beside the reading here, not in
    a right-hand panel); everything else is the current lesson's own text. */
@@ -176,7 +176,7 @@ const VIDEO_URL = MEDIA ? MEDIA + media.lesson : "";
 const POSTER = "media/w01d1-lesson-poster.jpg";
 
 /* ---------- 5. the steps (layout from the direction D draft) ---------- */
-const metaParts = coreText.replace(/<[^>]+>/g, "").split(/\s*·\s*/);
+const metaParts = lib.plain(coreText).split(/\s*·\s*/);
 const metaNum = (re) => { for (const p of metaParts) { const m = re.exec(p); if (m) return +m[1]; } return null; };
 const READ_MIN = metaNum(/~(\d+)\s*min read/), REQ_MIN = metaNum(/~(\d+)\s*min required/);
 if (!READ_MIN || !REQ_MIN || !coreWords) throw new Error(PAGE_PATH + ": gives no reading time, required time or word count");   // printed on the page, so never a default
@@ -313,7 +313,7 @@ steps +=
   '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
   "<span>Week 1, Tuesday.</span></a></section>";
 
-const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: sections[i].h2.replace(/<[^>]+>/g, ""), m: secMinutes(i) + " min", n }));
+const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: lib.plain(sections[i].h2), m: secMinutes(i) + " min", n }));
 stepItems.push({ href: "#board", t: "Full flow", m: "Play it", n: cores.length });
 stepItems.push({ href: "#finish", t: "Finish the day", m: "Wrap up", n: cores.length + 1 });
 const stepper = "<ol>" + stepItems.map((it) =>

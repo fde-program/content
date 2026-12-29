@@ -42,7 +42,7 @@ function entityLeaks(html) {
 function parse(html) {
   const root = { tag: "#root", attrs: {}, children: [] };
   const stack = [root];
-  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/gi;
+  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>][^\s>]*))?)*)\s*(\/?)>/gi;
   let last = 0, m;
   const text = (t) => { if (t) stack[stack.length - 1].children.push({ text: t }); };
   while ((m = re.exec(html))) {
@@ -79,6 +79,13 @@ function all(n, pred, out = []) {
 }
 const first = (n, pred) => all(n, pred)[0] || null;
 const textOf = (n) => n.text !== undefined ? decode(n.text) : (n.children || []).map(textOf).join("");
+/* The words of a piece of markup, entities left as written. A stray "<" comes back as &lt;, so the result is safe to
+   put in a page; draw: true keeps it as is, for text that is drawn and never read as markup. */
+function plain(html, { gap = "", draw = false } = {}) {
+  const out = [], walk = (n) => { if (n.text !== undefined) out.push(draw ? n.text : n.text.replace(/</g, "&lt;")); else if (!RAW.has(n.tag)) n.children.forEach(walk); };
+  walk(parse(String(html)));
+  return out.join(gap);
+}
 const isBlank = (n) => n.text !== undefined && !n.text.trim();
 
 /* ---------- the clean-markup writer ---------- */
@@ -662,4 +669,4 @@ const levelsHow = (spec) => "It has two levels. Start with <b>Simple</b>, the us
   (advanced(spec).shows || "what happens when something goes wrong") + ". Pick one on the flow, then step through it." +
   (spec.scenarios.every(isLevel) ? "" : " <b>More runs</b> has the rest.");
 
-module.exports = { isDemo: isIx, isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+module.exports = { isDemo: isIx, isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, plain, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
