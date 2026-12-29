@@ -176,6 +176,21 @@ test("the list stays on this week's work while another week is on show, and says
   assert.equal(hub.doc.body.getAttribute("data-ask-week"), "2", "Ask offers the week on show");
 });
 
+/* Charles, Dec 28: "any meeting or like additional meeting outside of our daily classroom link when we're supposed to be
+   joining in". */
+test("AC-HOME-MEET: a marked meeting in the week ahead comes first, in the reader's own time, with nothing to press", async () => {
+  const day = (date, kind, time) => ({ date, kind, time, zone: "America/New_York" });
+  const events = [day("2026-12-20", "qc", "10:00"), day("2026-12-24", "portfolio", "14:00"), day("2026-12-23", "qc", "11:00"), day("2027-01-20", "meeting", "09:00"), day("2026-12-23", "party", "11:00")];
+  const answer = (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "9999", link: null, events } })[path];
+  const hub = await openHub(undefined, { now: Date.parse("2026-12-22T15:00:00Z"), answer, run: SCRIPTS.concat("class-link.js") });
+  await hub.settle(); await hub.settle();
+  const rows = [...hub.doc.querySelectorAll("#due-list [data-meet]")], clock = (iso) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  assert.deepEqual(rows.map((r) => r.textContent), ["QC meetingWed 12/23, " + clock("2026-12-23T16:00:00Z") + " your time", "Portfolio meetingThu 12/24, " + clock("2026-12-24T19:00:00Z") + " your time"], "not a past one, one a month off, or a kind it doesn't know");
+  assert.equal(hub.doc.querySelector("#due-list").children[0], rows[0]);
+  assert.equal([...hub.doc.querySelectorAll("#due-list [data-meet] a, #due-list [data-meet] button")].length, 0);
+  assert.equal([...hub.doc.querySelectorAll("#due-list .due-next")].length, 1, "the next piece of work keeps the one solid button");
+});
+
 test("a holiday week reads the cohort's own dates once they are known", async () => {
   const answer = (path) => ({ "/me/progress": route(HALF, null), "/me/class-link": { ok: true, cohort: "2480", link: null } })[path];
   const late = SCRIPTS.concat("class-link.js"), early = SCRIPTS.slice(0, -1).concat("class-link.js", "hub.js");

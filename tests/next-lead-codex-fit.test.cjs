@@ -13,8 +13,9 @@ const rule = (sel) => {
   return m[2];
 };
 
-test("CXFIT-1: the picker's list and the two buttons are one column that can shrink below the longest title", () => {
-  for (const list of [".cx-os", ".cx-cs"]) assert.match(rule(list), /grid-template-columns:\s*minmax\(0,\s*1fr\)/, list);
+test("CXFIT-1: the picker's list is one column and the two buttons sit side by side, and both can shrink below their words", () => {
+  assert.match(rule(".cx-os"), /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(rule(".cx-cs"), /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
 });
 
 test("CXFIT-2: a row and its title may shrink, so a long title never pushes the picker sideways", () => {

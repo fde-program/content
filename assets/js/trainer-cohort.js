@@ -50,7 +50,12 @@
     '<div class="dk-cf-mu-sw"><button type="button" data-mk="crunch" aria-pressed="false">Crunch</button><button type="button" data-mk="shift" aria-pressed="false" aria-describedby="dk-cf-mu-by">Shift</button></div>' +
     '<p class="dk-cf-mu-say" role="status"></p><div class="dk-cf-mu-t"></div><p class="dk-cf-h" id="dk-cf-mu-by"></p></div>';
 
-  function skeleton(kit, rec, start, zoom, keeps, marks) {
+  var MAX_TIMES = 4;
+  /* When class starts, each class day. Drawn only for a cohort record that carries a classTimes list. */
+  var TIMES = '<section class="dk-cf-times" aria-labelledby="dk-ct-h"><h3 id="dk-ct-h">Class times</h3><div class="dk-cf-tl"></div><button type="button" class="btn btn-sm" data-ct-add>Add a time</button>' +
+    '<span class="tz">Eastern time</span><p>Learners see their own time zone.</p></section>';
+
+  function skeleton(kit, rec, start, zoom, keeps, marks, timed) {
     var esc = kit.esc, st = function (k) { return '<span class="dk-cf-st" data-st="' + k + '"></span>'; };
     var entry = function (k, name, id, field, help) {
       return '<div class="dk-cf-e" data-e="' + k + '"><div class="dk-cf-l">' + (field ? '<label for="' + id + '">' + name + "</label>" : "<span>" + name + "</span>") + st(k) + "</div>" +
@@ -64,7 +69,7 @@
       '<div class="dk-cf-b"><div class="dk-cf-en">' + number +
         entry("start", "First class day", "dk-start", '<input id="dk-start" type="date" value="' + esc(start) + '" aria-describedby="dk-start-h">', "") +
         entry("zoom", "Class Zoom link", "dk-zoom", '<input id="dk-zoom" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…zoom.us/j/…" value="' + esc(zoom) + '" aria-describedby="dk-zoom-h">', "Adds a Join class button. Empty hides it.") +
-      "</div>" +
+      "</div>" + (timed ? TIMES : "") +
       '<section class="dk-cf-off" data-e="dates" aria-labelledby="dk-off-h"><div class="dk-cf-oh"><div><h3 id="dk-off-h" tabindex="-1">' + (marks ? "Special dates" : "Days off") + "</h3>" +
         '<p class="dk-cf-h" id="dk-off-help">' + (marks ? "Days off, plus the QC, portfolio and meeting days learners see on Home." : "Holidays and other weekdays with no class.") +
         '</p><p class="dk-cf-x" id="dk-off-x" role="status" aria-live="polite" aria-atomic="true"></p></div>' +
@@ -96,16 +101,19 @@
     /* The same for events: a record that carries the list can mark QC, portfolio and meeting days. Entries this
        trainer doesn't touch go back exactly as they came, extra fields and all. */
     var marks = !!(rec && Array.isArray(rec.events)), events = marks ? rec.events.map(copy) : [];
+    /* And for class times: { time, zone }, one for each session of a class day. */
+    var timed = !!(rec && Array.isArray(rec.classTimes)), times = timed ? rec.classTimes.map(copy) : [];
     var cal = null, picked = [], over = true, focus = "", anchor = "", view = "", several = false, from = "", dragged = false;
     var tried = false, busy = false, asked = "", back = null, held = [];
     var typedDays = ""; // days picked by typing with no kind yet: "new", then "told" once Save has stopped for them
-    var was = plan(), had = choices(was), hadEvents = eventsJSON(), last = rec && saves.get(rec.slug);
-    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; if (marks && last.events) events = last.events.map(copy); }
+    var was = plan(), had = choices(was), hadEvents = eventsJSON(), hadTimes = timesJSON(), last = rec && saves.get(rec.slug);
+    if (last) { start = last.start; zoom = last.zoom; off = last.off.slice(); if (keeps) shifted = last.shifted; if (marks && last.events) events = last.events.map(copy); if (timed && last.times) times = last.times.map(copy); }
 
     var d = kit.dialog("dk-sched-dlg", "dk-s-h dk-s-sub");
     d.classList.add("dk-setup");
-    d.innerHTML = skeleton(kit, rec, start, zoom, keeps, marks);
+    d.innerHTML = skeleton(kit, rec, start, zoom, keeps, marks, timed);
     var form = d.querySelector("#dk-s-form"), $ = function (q) { return form.querySelector(q); };
+    drawTimes();
     var first = now();
 
     function real(s) { return kit.ISO.test(s) && kit.iso(kit.parse(s)) === s; } // a year still being typed reads as 0002
@@ -154,12 +162,24 @@
     function standing(p) { return shiftedOff().filter(function (s) { return !p || !p.up.how[s] || p.up.how[s] === "shift"; }); }
     function choices(p) { return keeps ? JSON.stringify([off.slice().sort(), standing(p)]) : ""; }
     function typing() { return $("#dk-type").value.trim(); }
-    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff(), eventsJSON()]); }
+    function now() { return JSON.stringify([num.trim(), start, zoom.trim(), off.slice().sort(), none, typing(), !!typedDays, shiftedOff(), eventsJSON(), timesJSON()]); }
     function inside(s) { return !!cal && !weekend(s) && s >= cal.from && s <= cal.last; }
     function can(s) { return inside(s) && s > today; }
     function eventAt(s) { return events.filter(function (e) { return e.date === s; })[0] || null; }
     function eventsOut() { return events.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); }
     function eventsJSON() { return marks ? JSON.stringify(eventsOut()) : ""; }
+    /* An empty box is no time, and the same time twice is one. */
+    function timesOut() {
+      return times.filter(function (t, i) { return t.time && times.findIndex(function (x) { return x.time === t.time; }) === i; }).sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+    }
+    function timesJSON() { return timed ? JSON.stringify(timesOut()) : ""; }
+    function drawTimes() {
+      if (!timed) return;
+      $(".dk-cf-tl").innerHTML = times.map(function (t, i) {
+        return '<span><input type="time" data-ct="' + i + '" value="' + kit.esc(t.time || "") + '" aria-label="Class time ' + (i + 1) + ', Eastern"><button type="button" class="icon-btn" data-ct-no="' + i + '" aria-label="Remove class time ' + (i + 1) + '">' + ic("x") + "</button></span>";
+      }).join("");
+      $("[data-ct-add]").hidden = times.length >= MAX_TIMES;
+    }
     /* The one mark a day carries: a day off, one timed event, or nothing. */
     function kindOf(s) { return off.indexOf(s) > -1 ? "off" : (eventAt(s) || {}).kind || ""; }
     function kindAt(s) { var k = kindOf(s); return kindsOf(marks).filter(function (x) { return x.k === k; })[0] || null; }
@@ -619,8 +639,10 @@
       var before = saves.get(rec.slug), body = kit.body(rec, start, off.slice().sort(), zoom, !!before && before.sentZoom);
       if (choices(cal) !== had || (before && before.sentChoices)) body.shiftedDays = standing(cal);
       if (marks && (eventsJSON() !== hadEvents || (before && before.sentEvents))) body.events = eventsOut();
+      if (timed && (timesJSON() !== hadTimes || (before && before.sentTimes))) body.classTimes = timesOut();
       saves.set(rec.slug, { start: start, off: body.holidays, zoom: zoom, sentZoom: "zoom" in body, shifted: keeps ? standing(cal) : null, sentChoices: "shiftedDays" in body,
-        events: marks ? eventsOut() : null, sentEvents: "events" in body });
+        events: marks ? eventsOut() : null, sentEvents: "events" in body,
+        times: timed ? timesOut() : null, sentTimes: "classTimes" in body });
       var res = await kit.api(SAVE, { method: "POST", body: JSON.stringify(body) }), unsure = !res.ok && !refused(res);
       if (unsure) first = now(); // it opens again with these, so closing loses nothing
       else if (!res.ok && before) saves.set(rec.slug, before);
@@ -645,6 +667,7 @@
         if (cal) drawMonth();
       }
       else if (e.target.id === "dk-zoom") zoom = e.target.value;
+      else if (e.target.hasAttribute("data-ct")) { var t = times[Number(e.target.getAttribute("data-ct"))]; t.time = e.target.value; t.zone = ZONE; }
       else if (e.target.id !== "dk-type") return;
       tell(""); paint();
     });
@@ -666,6 +689,8 @@
       else if ((b = hit("[data-t]"))) { if (!b.disabled) { tell(""); setKind(b.getAttribute("data-t")); } }
       else if ((b = hit("[data-mk]"))) { tell(""); setMakeUp(b.getAttribute("data-mk")); }
       else if (hit("[data-pick]")) pickTyped();
+      else if (hit("[data-ct-add]")) { tell(""); times.push({ time: "", zone: ZONE }); drawTimes(); paint(); $('[data-ct="' + (times.length - 1) + '"]').focus(); }
+      else if ((b = hit("[data-ct-no]"))) { tell(""); times.splice(Number(b.getAttribute("data-ct-no")), 1); drawTimes(); paint(); $("[data-ct-add]").focus(); }
       else if (hit("[data-clear]")) { off = off.filter(function (s) { return !real(s) || inside(s) || s <= today; }); tell(""); drawDates(); $("#dk-off-h").focus(); }
       else if (hit("[data-again]")) save(true);
       else if (hit("[data-keep]")) { ask(false); (form.contains(back) ? back : $("#dk-s-h")).focus(); }
