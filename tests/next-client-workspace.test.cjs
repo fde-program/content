@@ -129,9 +129,11 @@ test("AC-WORK-CODEX: Cancel in the picker sends nothing", async () => {
 
 test("AC-WORK-CODEX: the final review needs two presses; the first, and a double-click, send nothing", async () => {
   const page = await open(), final = page.$("#pg-codex-final");
-  assert.match(words(final), /Final Codex ?#5, dev into main$/);
+  assert.match(words(final), /Final Codex ?Into main$/);
+  assert.match(words(page.$("#pg-codex-ask")), /Codex ?Into dev$/);
   await page.click(final);
-  assert.match(words(final), /Confirm final review/);
+  assert.match(words(final), /Confirm ?Final, #5$/);
+  assert.match(page.$$("#pg-codex-list [role=status]").map(words).join(), /Press again to ask for the final review of #5\./);
   assert.deepEqual(page.sent(), []);
   await page.click(final);
   assert.deepEqual(page.sent(), [], "the second half of a double-click is not a confirmation");
@@ -149,7 +151,7 @@ test("AC-WORK-CODEX: an armed final review puts itself back on blur, on Escape a
   };
   for (const [how, go] of Object.entries(undo)) {
     await page.click(final);
-    assert.match(words(final), /Confirm final review/, how);
+    assert.match(words(final), /Confirm ?Final, #5$/, how);
     await page.wait(600);
     go();
     assert.match(words(final), /Final Codex/, how);
@@ -161,18 +163,20 @@ test("AC-WORK-CODEX: an armed final review puts itself back on blur, on Escape a
 
 const CODEX_STATES = [
   ["none open", { pulls: [] }, true, true, /No open pull requests in your fork yet/],
-  ["already asked today", { usedToday: true, today: { pr: 4 } }, false, false, /Read what Codex said on #4/],
-  ["final used", { finalUsed: true, final: { pr: 5, at: at(12, 21) } }, false, true, /Read what Codex said on #5/],
+  ["already asked today", { usedToday: true, today: { pr: 4 } }, true, false, /^$/, ["Used today", "Asked on #4 today"]],
+  ["final used", { finalUsed: true, final: { pr: 5, at: at(12, 21) } }, false, true, /^$/, ["Used this week", "Asked on #5 on Dec 21"]],
   ["usage limit", { finalFreed: { pr: 5 } }, false, false, /Codex hit its usage limit on #5/],
   ["not linked", { reason: "not_linked", pulls: [] }, true, true, /Link your fork to ask for a review/],
   ["not switched on", { configured: false }, true, true, /switched on yet/],
 ];
-for (const [name, change, dailyOff, finalOff, note] of CODEX_STATES) {
+for (const [name, change, dailyOff, finalOff, note, used] of CODEX_STATES) {
   test("AC-WORK-CODEX: Codex says why when " + name, async () => {
     const page = await open({ codex: { ...CODEX, ...change } });
     assert.equal(!!page.$("#pg-codex-ask").disabled, dailyOff);
     assert.equal(!!page.$("#pg-codex-final").disabled, finalOff);
     assert.match(words(page.$("#pg-codex-note")), note);
+    // Charles, Dec 28: gray the button out once that review is used, with no text under the pair.
+    if (used) { const b = page.$(dailyOff ? "#pg-codex-ask" : "#pg-codex-final"); assert.ok(words(b).endsWith(used[0])); assert.equal(b.title, used[1]); }
   });
 }
 

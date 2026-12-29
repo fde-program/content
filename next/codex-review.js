@@ -443,6 +443,7 @@
   /* ---------- the client workspace: two buttons and a picker ---------- */
   var ARM_WAIT = 450, ARM_MS = 6000;   // a double-click can't confirm, and a forgotten confirm puts itself back
   var NONE = "No open pull requests in your fork yet. A new one can take 15 minutes; then reload this page.";
+  var DAILY = "Into dev", FINAL = "Into main";
   var ui = null;
 
   function spark() {
@@ -470,8 +471,8 @@
     ui.live.setAttribute("role", "status");
     ui.daily.setAttribute("aria-haspopup", "dialog");
     [ui.daily, ui.final, ui.live].forEach(function (n) { list.appendChild(n); });
-    caption(ui.daily, "Any pull request", true);
-    caption(ui.final, "Dev into main", true);
+    caption(ui.daily, DAILY, true);
+    caption(ui.final, FINAL, true);
     ui.daily.addEventListener("click", openPicker);
     ui.final.addEventListener("click", pressFinal);
     ui.final.addEventListener("focusout", disarm);
@@ -483,28 +484,27 @@
     ui.note.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-again]")) { say(""); loadPicker(); } });
   }
   function numbered(p) { return "#" + p.number + " " + (p.title || ""); }
-  function pullOf(n) { return ((ui.s && ui.s.pulls) || []).filter(function (p) { return p.number === n; })[0] || null; }
   function finalPull() { return ((ui.s && ui.s.pulls) || []).filter(function (p) { return p.final; })[0] || null; }
   function askedOn(d, when) { return (d && d.byTrainer ? "Asked by your trainer" : "Asked") + (d && d.pr ? " on #" + d.pr : "") + when; }
   function say(parts) {
     ui.note.textContent = "";
     [].concat(parts).forEach(function (x) { if (x) ui.note.appendChild(typeof x === "string" ? D.createTextNode(x) : x); });
   }
-  function readOn(d) { var p = d && pullOf(d.pr); return p ? ["Read what Codex said on ", link(p.url, "#" + p.number), ". "] : []; }
   function drawPicker(msg) {
     var s = ui.s, pulls = s.pulls || [], f = finalPull(), parts = [];
-    caption(ui.daily, s.usedToday ? askedOn(s.today, " today") : "Any pull request", !pulls.length);
-    caption(ui.final, s.finalUsed ? askedOn(s.final, s.final ? onDay(s.final.at) : "") : f ? "#" + f.number + ", dev into main" : "Dev into main", s.finalUsed || !f);
+    caption(ui.daily, s.usedToday ? "Used today" : DAILY, s.usedToday || !pulls.length);
+    caption(ui.final, s.finalUsed ? "Used this week" : FINAL, s.finalUsed || !f);
+    // Which pull request used it, for a pointer or a screen reader: the button itself only says it is used.
+    ui.daily.title = s.usedToday ? askedOn(s.today, " today") : "";
+    ui.final.title = s.finalUsed ? askedOn(s.final, s.final ? onDay(s.final.at) : "") : f ? "#" + f.number + ", dev into main" : "";
     if (msg) parts.push(msg + " ");
     else if (!pulls.length) parts.push(NONE + " ");
     if (s.finalFreed && s.finalFreed.pr) parts.push("Codex hit its usage limit on #" + s.finalFreed.pr + ", so you still have this week's final review. ");
-    if (s.usedToday) parts = parts.concat(readOn(s.today));
-    if (s.finalUsed) parts = parts.concat(readOn(s.final));
     say(parts);
   }
   function offPicker(text, again) {
     ui.s = null;
-    caption(ui.daily, "Any pull request", true); caption(ui.final, "Dev into main", true);
+    caption(ui.daily, DAILY, true); caption(ui.final, FINAL, true);
     var b = again ? el("button", "linkish", "Try again") : null;
     if (b) { b.type = "button"; b.setAttribute("data-again", ""); }
     say([text + " ", b]);
@@ -532,6 +532,7 @@
     root.clearTimeout(ui.arm.timer); ui.arm = null;
     ui.final.removeAttribute("data-arm");
     ui.final.querySelector("b").textContent = "Final Codex";
+    ui.final.querySelector(".cx-b").textContent = FINAL;
     ui.live.textContent = "";
   }
   function pressFinal() {
@@ -539,7 +540,8 @@
     if (ui.busy || !f || !canAsk(ui.s, f)) return;
     if (!ui.arm) {
       ui.final.setAttribute("data-arm", "");
-      ui.final.querySelector("b").textContent = "Confirm final review";
+      ui.final.querySelector("b").textContent = "Confirm";
+      ui.final.querySelector(".cx-b").textContent = "Final, #" + f.number;
       ui.live.textContent = "Press again to ask for the final review of #" + f.number + ".";
       ui.final.focus();
       ui.arm = { pr: f.number, at: Date.now(), timer: root.setTimeout(disarm, ARM_MS) };
@@ -580,7 +582,7 @@
     if (ui.busy || !ui.s || !(ui.s.pulls || []).length) return;
     var s = ui.s, can = s.pulls.filter(function (p) { return !p.final && canAsk(s, p); });
     ui.pick = can.length ? can[0].number : 0;
-    var d = ui.dlg || D.createElement("dialog"), h = el("h2", null, s.usedToday ? FAIL.used_today : can.length ? "Which one should Codex read? One a day." : "No pull request into dev is open."), ul = el("ul", "cx-os"), acts = el("div", "cx-acts");
+    var d = ui.dlg || D.createElement("dialog"), h = el("h2", null, can.length ? "Which one should Codex read? One a day." : "No pull request into dev is open."), ul = el("ul", "cx-os"), acts = el("div", "cx-acts");
     var say = el("p", "cx-say vh");
     say.setAttribute("role", "status");
     if (!ui.dlg) {
