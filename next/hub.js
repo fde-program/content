@@ -25,6 +25,7 @@
   function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
   var MIC = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
   var MERGE = svg('<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5v9M18 16.5V10a4 4 0 0 0-4-4h-3M13 3l-3 3 3 3"/>');
+  var MEET = svg('<path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/>');
   function shellIcon(name) { return (F.icons && F.icons[name]) || ""; }
   function esc(s) { return F.esc ? F.esc(s) : String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
   function state(dayId) { return F.dayState ? F.dayState(dayId) : "not-started"; }
@@ -205,6 +206,16 @@
       '<span class="due-s"><span class="due-when">' + r.when + (r.status || r.state === "late" ? "." : "") + "</span>" + (r.status ? " <span>" + r.status + "</span>" : "") + "</span></div>" +
       '<a class="btn ' + (first ? "due-next" : "btn-quiet") + '" href="' + r.href + '">' + r.action + '<span class="sr-only">: ' + r.title + "</span></a></li>";
   }
+  // Meetings outside the daily class link that a trainer marked (class-link.js keeps them), for the week ahead. Each
+  // stays an hour past its start. Times are in the reader's own time zone.
+  function meetings(now) {
+    return ((window.FDE_CLASS || {}).events || []).filter(function (e) { return e.at + 36e5 > now && e.at < now + 7 * 864e5; });
+  }
+  function meetingRow(e) {
+    var on = new Date(e.at);
+    return '<li class="due-row" data-meet>' + MEET + '<div class="due-t"><b>' + e.title + '</b><span class="due-s">' + on.toLocaleDateString("en-US", { weekday: "short" }) + " " + md(on) + ", " +
+      on.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + " your time</span></div></li>";
+  }
   function drawDue() {
     var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");
     if (!box || !D) return;
@@ -218,7 +229,7 @@
     var rows = D.rows(work, w.on, w), todo = rows.filter(function (r) { return r.state !== "done"; });
     var key = focus && focus.getAttribute("data-due");
     document.getElementById("due-week").textContent = work && work.week !== selected ? "Week " + work.week : "";
-    document.getElementById("due-list").innerHTML = todo.map(function (r, i) { return dueRow(r, i === 0); }).join("");
+    document.getElementById("due-list").innerHTML = meetings(Date.now()).map(meetingRow).join("") + todo.map(function (r, i) { return dueRow(r, i === 0); }).join("");
     document.getElementById("due-done").innerHTML = rows.filter(function (r) { return r.state === "done"; }).map(function (r) {
       return "<li>" + shellIcon("progress") + r.status + "</li>";
     }).join("");

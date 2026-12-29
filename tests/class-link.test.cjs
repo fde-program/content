@@ -110,3 +110,61 @@ test('every page but the trainer desk loads the module once, from shell.js, and 
   assert.doesNotMatch(src, /zoom\.us\/j\/\d{6,}/, 'a meeting id in the code');
   assert.doesNotMatch(src, /pwd=/, 'a passcode in the code');
 });
+
+/* Class times: Charles, Dec 28: trainers mark them in Eastern, "and then anyone else seeing it sees it in their actual
+   time". TZ is read by Node when it changes, so each reader below is a real time zone. */
+const EASTERN = 'America/New_York';
+const TIMES = [{ time: '10:30', zone: EASTERN }, { time: '13:30', zone: EASTERN }];
+function said(cal, iso, tz) {
+  const before = process.env.TZ;
+  process.env.TZ = tz;
+  try { const { api } = load(), w = api.words(api.calendar(cal), Date.parse(iso)); return w.lead + w.main + w.tail + (w.soon ? ' *' : ''); } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+}
+const CAL = { classTimes: TIMES, start: '2026-12-07', holidays: ['2026-12-25'] };
+
+test('AC-CLASS-TIMES: each reader sees the next class today in their own time zone', () => {
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', EASTERN), 'Join class, 10:30 AM');
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', 'America/Los_Angeles'), 'Join class, 7:30 AM');
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', 'Asia/Kolkata'), 'Join class, 9:00 PM');
+  assert.equal(said(CAL, '2026-12-29T16:00:00Z', 'America/Los_Angeles'), 'Join class, 10:30 AM', 'then the afternoon one');
+  assert.equal(said(CAL, '2026-12-29T15:30:00Z', 'Asia/Tokyo'), 'Join now *', 'half past midnight there, the class of the day before here');
+});
+
+test('AC-CLASS-TIMES: ten minutes before, it turns and counts down; then Join now for a quarter of an hour', () => {
+  const at = (t) => said(CAL, '2026-12-29T' + t + 'Z', EASTERN);
+  assert.equal(at('15:19:59'), 'Join class, 10:30 AM');
+  assert.equal(at('15:20:00'), 'Class in 10 min *');
+  assert.equal(at('15:29:30'), 'Class in 1 min *');
+  assert.equal(at('15:30:00'), 'Join now *');
+  assert.equal(at('15:44:59'), 'Join now *');
+  assert.equal(at('15:45:00'), 'Join class, 1:30 PM');
+  assert.equal(at('18:45:00'), 'Join class', 'nothing left today');
+});
+
+test('AC-CLASS-TIMES: no time on a weekend, a day off or before the first day, and none without a list', () => {
+  for (const [day, why] of [['2026-12-26', 'Saturday'], ['2026-12-25', 'a day off'], ['2026-12-04', 'before class starts']]) assert.equal(said(CAL, day + 'T15:25:00Z', EASTERN), 'Join class', why);
+  for (const cal of [{}, { classTimes: [] }, { classTimes: null }, { classTimes: [{ time: '25:00', zone: EASTERN }, { time: '10:30', zone: 'Not/AZone' }, { time: '10:30' }, null, 'x'] }]) assert.equal(said(cal, '2026-12-29T15:25:00Z', EASTERN), 'Join class');
+});
+
+test('AC-CLASS-TIMES: a clock change moves the moment, not the class', () => {
+  const { api } = load();
+  assert.equal(new Date(api.moment('2027-03-12', '10:30', EASTERN)).toISOString(), '2027-03-12T15:30:00.000Z');
+  assert.equal(new Date(api.moment('2027-03-15', '10:30', EASTERN)).toISOString(), '2027-03-15T14:30:00.000Z');
+  assert.ok(Number.isNaN(api.moment('2027-03-15', '', EASTERN)));
+});
+
+test('AC-CLASS-TIMES: the button carries the time in what is read out, and turns orange by its class', async () => {
+  const real = Date.now;
+  Date.now = () => Date.parse('2026-12-29T15:25:00Z');
+  try {
+    const { api, bar } = load({ store: SIGNED_IN, fetchImpl: async () => reply(200, { ok: true, link: { url: LINK, cohort: 'ALPHA' }, ...CAL }) });
+    globalThis.setTimeout = ((keep) => { const f = () => { globalThis.setTimeout = keep; return 0; }; return f; })(globalThis.setTimeout);
+    globalThis.document.addEventListener = () => {};
+    globalThis.document.dispatchEvent = () => {};
+    const a = api.draw(await api.load());
+    assert.equal(bar.kids.length, 1);
+    assert.equal(a.className, 'class-link is-soon');
+    assert.equal(a.attrs['aria-label'], 'Class in 5 min, on Zoom, ALPHA (opens a new tab)');
+    assert.match(a.innerHTML, /<span class="lbl-x">Class in <\/span>5 min/);
+  } finally { Date.now = real; delete globalThis.FDE_CLASS; }
+});

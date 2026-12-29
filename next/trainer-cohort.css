@@ -32,6 +32,14 @@
 .dk-setup .dk-cf input:not([type="checkbox"]) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font-size: var(--t-body); }
 .dk-setup .dk-cf-e[data-miss] input { border-color: var(--accent-ink); }
 .dk-setup .dk-cf-e[data-bad] input { border-color: var(--fault); }
+.dk-cf-times { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px 16px; border-radius: var(--r-card); background: var(--surface-1); }
+.dk-cf .dk-cf-times h3 { font-size: var(--t-small); font-weight: 600; }
+.dk-cf-times p { margin-left: auto; color: var(--text-muted); font-size: var(--t-small); }
+.dk-cf-times .tz { padding: 4px 10px; border-radius: var(--r-ctl); background: var(--accent-wash); font-weight: 600; font-size: var(--t-small); }
+.dk-cf-tl { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.dk-cf-tl:empty { display: none; }
+.dk-cf-tl > span { display: inline-flex; align-items: center; }
+.dk-setup .dk-cf .dk-cf-tl input { width: 9rem; }
 .dk-cf-no { display: flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
 .dk-cf-h { margin-top: 8px; color: var(--text-muted); font-size: var(--t-small); }
 .dk-cf [data-bad] .dk-cf-h { display: none; }

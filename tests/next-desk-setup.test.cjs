@@ -1364,3 +1364,63 @@ test("AC-SETUP-EVENTS: a record with no events list saves exactly as it always d
   await page.save();
   assert.deepEqual(page.sent(), [[SCHEDULE, { cohort: "C-A", holidays: ["2026-12-25", "2027-01-01"], start: "2026-12-07" }]], "a day off cleared again, and no events key");
 });
+
+/* ---- AC-SETUP-TIMES: Charles, Dec 28: "the trainer can just mark and then let it know that it's been Eastern times".
+   Shown only for a cohort record that carries a classTimes list. ---- */
+const Z = "America/New_York";
+const CT = (classTimes) => ({ cohorts: [{ ...A, classTimes }] });
+const SAME = { cohort: "C-A", holidays: ["2026-12-25", "2027-01-01"], start: "2026-12-07" };
+const boxes = (page) => page.$$(".dk-cf-times input").map((n) => n.value || n.getAttribute("value"));
+
+test("AC-SETUP-TIMES: class times are added, changed and taken off, and go as one sorted list in US Eastern", async () => {
+  const kept = { time: "13:30", zone: Z, note: "from the service" };
+  const page = await config(CT([{ time: "10:30", zone: Z }, kept]));
+  assert.match(page.say(".dk-cf-times"), /^Class times ?Add a time ?Eastern time ?Learners see their own time zone\.$/);
+  assert.deepEqual(boxes(page), ["10:30", "13:30"]);
+  await page.click("[data-ct-add]");
+  page.at('[data-ct="2"]', "a new box is ready to type in");
+  await page.fill('[data-ct="2"]', "09:15");
+  await page.click('[data-ct-no="0"]');
+  assert.deepEqual(boxes(page), ["13:30", "09:15"]);
+  page.at("[data-ct-add]");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, { ...SAME, classTimes: [{ time: "09:15", zone: Z }, kept] }]], "the one it never touched goes back as it came");
+});
+
+test("AC-SETUP-TIMES: an empty box or the same time twice is not saved, and nothing changed sends no list", async () => {
+  const page = await config(CT([{ time: "10:30", zone: Z }]));
+  await page.click("[data-ct-add]");
+  await page.click("[data-ct-add]");
+  await page.fill('[data-ct="2"]', "10:30");
+  await page.save();
+  assert.deepEqual(page.sent(), [[SCHEDULE, SAME]]);
+  const off = await config(CT([{ time: "10:30", zone: Z }]));
+  await off.click('[data-ct-no="0"]');
+  await off.save();
+  assert.deepEqual(off.sent(), [[SCHEDULE, { ...SAME, classTimes: [] }]], "the last one off clears them");
+});
+
+test("AC-SETUP-TIMES: four times at most, a change asks before it is lost, and a record with no list shows none", async () => {
+  const page = await config(CT([]));
+  for (let i = 0; i < 4; i++) await page.click("[data-ct-add]");
+  assert.ok(!page.shown(page.$("[data-ct-add]")));
+  await page.fill('[data-ct="0"]', "10:30");
+  await page.x();
+  assert.ok(page.up().includes("dk-sched-dlg"), "it asks first");
+  const old = await config();
+  assert.equal(old.$(".dk-cf-times"), null);
+  await old.save();
+  assert.deepEqual(old.sent(), [[SCHEDULE, SAME]]);
+});
+
+test("AC-SETUP-TIMES: times that couldn't be confirmed are still there, and go again", async () => {
+  const page = await config({ ...CT([]), over: { [SCHEDULE]: drop } });
+  await page.click("[data-ct-add]");
+  await page.fill('[data-ct="0"]', "10:30");
+  await page.save();
+  assert.match(page.say("#dk-s-err"), UNSURE);
+  page.live.over = {};
+  await page.save();
+  const list = [{ time: "10:30", zone: Z }];
+  assert.deepEqual(page.sent().map((q) => q[1].classTimes), [list, list]);
+});

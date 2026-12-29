@@ -339,13 +339,15 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
   transition: transform var(--dur-press) var(--ease-out);
 }
 .class-link .zoom-mark { width: 22px; height: 22px; flex: none; }
+.class-link.is-soon { background: var(--accent-fill); color: var(--on-fill); }
 .zoom-mark .zm-bg { fill: var(--zoom); }
 .zoom-mark .zm-fg { fill: var(--on-zoom); }
 .class-link:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) { .class-link:hover { background: var(--surface-3); } }
+@media (hover: hover) and (pointer: fine) { .class-link:not(.is-soon):hover { background: var(--surface-3); } }
 @media (max-width: 1023px) {
-  .class-link { width: 44px; margin-left: 0; padding: 0; justify-content: center; border-radius: 50%; background: transparent; }
-  .class-link .lbl { display: none; }
+  .class-link { margin-left: 0; padding: 0 16px 0 10px; }
+  .class-link:not(.is-soon) { width: 44px; padding: 0; justify-content: center; border-radius: 50%; background: transparent; }
+  .class-link:not(.is-soon) .lbl, .class-link .lbl-x { display: none; }
 }
 @media (max-width: 859px) {
   .topbar .topbar-in.has-class > .brand { margin-right: 0; }
@@ -363,6 +365,9 @@ code { font-family: var(--font-mono); font-size: 0.9em; background: var(--surfac
 @media (max-width: 479px) {
   .topbar-in { gap: 8px; }
   .topnav a, .topnav span { padding: 0 8px; }
+  /* A phone's bar is full: the minutes take the Zoom mark's place, so the menu stays on screen. */
+  .topbar-in .class-link.is-soon { padding: 0 6px; }
+  .class-link.is-soon .zoom-mark { display: none; }
 }
 
 .theme-toggle {
