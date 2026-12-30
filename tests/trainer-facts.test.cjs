@@ -236,3 +236,17 @@ test('FACTS-10 every request from the desk carries the sign-in key, with or with
   assert.deepEqual(sent.map((s) => [s.method, s.headers.Authorization]), [[undefined, 'Bearer key'], ['POST', 'Bearer key'], ['POST', 'Bearer key']]);
   assert.equal(sent[2].headers['x-extra'], '1');
 });
+
+test('FACTS-11 a filter that hides the open row closes its panel, and the focus stays on the filter', async () => {
+  const s = setup(); await s.mount();
+  s.root.querySelector('[data-fa-convo="f2"]').click(); await settle();
+  s.root.querySelector('[data-fa-filter="removed"]').click(); await settle();
+  assert.equal(s.root.querySelector('#fa-sheet').hidden, true);
+  assert.equal(s.doc.activeElement.getAttribute('data-fa-filter'), 'removed');
+});
+
+test('FACTS-12 with no next run the page still says when research runs, and that nothing is emailed first', async () => {
+  const s = setup({ data: (d) => Object.assign(d, { schedule: { fromHour: 8, toHour: 18, on: true } }) }); await s.mount();
+  assert.match(txt(s.root), /Research runs every 30 min, 8 AM–6 PM ET weekdays\./);
+  assert.match(txt(s.root), /nothing is emailed before you do\./);
+});

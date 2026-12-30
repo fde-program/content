@@ -7,7 +7,7 @@
 
   /* live: the box on screen now. busy, scored and codex are kept by learner and pull request, outside the box, because the
      box is a new element each time the panel opens and an answer can come back after that. */
-  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, going: {}, files: {}, tabs: {} };
+  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, going: {}, files: {}, tabs: {}, folds: {} };
   var GH = /^https:\/\/github\.com\/[A-Za-z0-9._\/%-]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -160,9 +160,13 @@
   function addsHTML(f) { var r = Number(f.deletions) || 0; return '<span class="a">+' + (Number(f.additions) || 0) + "</span>" + (r ? '<span class="r">−' + r + "</span>" : ""); }
   function sugItems(d) {
     if (!d || !d.suggested || !Array.isArray(d.suggested.items)) return [];
-    var at = d.suggested.writtenAt ? String(d.suggested.writtenAt) + "|" : "";
+    var at = d.suggested.writtenAt ? String(d.suggested.writtenAt) + "|" : "", f = d.files && !d.files.error ? d.files : {};
+    var read = (f.review && f.review.length ? f.review : f.lookFirst || []).map(function (x) { return x.path; });
     return d.suggested.items.filter(function (s) { return s && s.id && s.path && s.line && s.body; })
-      .map(function (s) { return at ? Object.assign({}, s, { id: at + s.id }) : s; });
+      .map(function (s) {
+        var x = at ? Object.assign({}, s, { id: at + s.id }) : s;
+        return read.indexOf(s.path) < 0 ? Object.assign({}, x, { aside: true }) : x;   // on a file Sonnet didn't pick
+      });
   }
   function sugFor(d, path) { return sugItems(d).filter(function (s) { return s.path === path; }); }
   /* Files with the most suggested comments first; ties keep their order. */
@@ -182,9 +186,11 @@
   function ticketRows(d, list, st) {
     var sg = (st && st.sg) || {}, posted = (st && st.posted) || {}, sugs = sugItems(d);
     return (d.tickets || []).map(function (t, i) {
-      var n = i + 1, fs = list.filter(function (f) { return (f.tickets || []).indexOf(n) > -1; });
+      var n = i + 1, fs = list.filter(function (f) { return (f.tickets || []).indexOf(n) > -1; }).concat(moreOf(d).filter(function (f) {
+        return sugs.some(function (s) { return s.aside && s.path === f.path && s.ties && s.ties.ticket === n; });
+      }));
       function has(p) { return fs.filter(function (f) { return f.path === p; })[0]; }
-      function ours(s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && f.tickets.indexOf(own) > -1 ? own === n : true); }
+      function ours(s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && (s.aside || (f.tickets || []).indexOf(own) > -1) ? own === n : true); }
       var about = sugs.filter(ours);
       return { n: n, title: t.title, files: fs, had: about.length > 0,
         wait: about.filter(function (s) { return !sg[s.id]; }).length,
@@ -204,7 +210,7 @@
     return [{ h: "Needs your comment", k: "say", rows: rows.filter(function (r) { return r.wait; }) }, { h: "Nothing to add", k: "tick", rows: rows.filter(function (r) { return !r.wait; }) }].filter(function (g) { return g.rows.length; });
   }
   function rowWord(r, seen, read) {
-    if (r.wait) return plural(r.wait, "comment", "comments");
+    if (r.wait) return plural(r.wait, "comment", "comments") + (r.mine ? ", " + r.mine + " ready" : "");
     if (r.mine) return r.mine > 1 ? r.mine + " comments ready" : "Comment ready";
     if (r.sent) return "Comment sent";
     if (r.had) return "Dismissed";
@@ -224,10 +230,11 @@
   /* The folder a file sits in: src/intake, tests, or Top folder. */
   function dirOf(path) { var z = String(path).split("/"); return z.length < 2 ? "" : z[0] === "src" && z.length > 2 ? z[0] + "/" + z[1] : z[0]; }
   function tagsOf(d, f) { var nt = (d.tickets || []).length; return (f.tickets || []).filter(function (n) { return n >= 1 && n <= nt; }); }
+  function skipOf(d, f) { return moreOf(d).indexOf(f) > -1 && (d.files.skipped || []).indexOf(f) > -1 ? ((f.why && f.why[0]) || "generated or setup file") : ""; }
   /* The Files tab: every changed file, by folder. dirs says which folders are open. */
   function filesHTML(d, st, sel, dirs) {
     if (!d.files || d.files.error) return '<p class="dk-muted">' + esc(d.files ? failWord(d.files.error) : "The changed files didn’t come back.") + "</p>";
-    var list = filesOf(d), more = moreOf(d), seen = seenOf(d), sg = (st && st.sg) || {}, by = {}, order = [], cur = sel || {}, open = dirs || {};
+    var list = filesOf(d), more = moreOf(d), seen = seenOf(d), sg = (st && st.sg) || {}, by = Object.create(null), order = [], cur = sel || {}, open = dirs || Object.create(null);
     (d.files.review && d.files.review.length ? d.files.review : d.files.lookFirst || []).concat(more).forEach(function (f) { var k = dirOf(f.path); if (!by[k]) { by[k] = []; order.push(k); } });
     list.concat(more).forEach(function (f) { by[dirOf(f.path)].push(f); });
     if (!order.length) return '<p class="dk-muted">No changed file to read.</p>';
@@ -235,8 +242,8 @@
     var h = order.map(function (k, i) {
       var c = by[k].reduce(function (n, f) { return n + said(f); }, 0), on = !!open[k];
       return '<div class="fd"><button type="button" class="fd-b" data-fd="' + esc(k) + '" aria-expanded="' + on + '" aria-controls="fp-fd-' + i + '">' + pic("chev") + pic("fold") + '<span class="tk-t">' + esc(k || "Top folder") + '</span><span class="tk-c">' + (c ? "<b>" + plural(c, "comment", "comments") + "</b>, " : "") + by[k].length + '<span class="vh">' + (by[k].length === 1 ? " file" : " files") + '</span></span></button><ul class="tks" id="fp-fd-' + i + '"' + (on ? "" : " hidden") + ">" + by[k].map(function (f) {
-        var plain = more.indexOf(f) > -1, tags = tagsOf(d, f).map(function (n) { return "T" + n; }).join(", "), w = said(f), skip = plain && (d.files.skipped || []).indexOf(f) > -1 ? "skipped, " + ((f.why && f.why[0]) || "generated or setup file") : "";
-        return '<li><button type="button" class="tk fl vw" data-path="' + esc(f.path) + '" title="' + esc(f.path + (skip ? ", " + skip : "")) + '"' + (plain ? " data-plain" : "") + (f.path === cur.path ? ' aria-current="true"' : "") + '><span class="tk-t">' + esc(k ? f.path.slice(k.length + 1) : f.path) + "</span>" +
+        var plain = more.indexOf(f) > -1, tags = tagsOf(d, f).map(function (n) { return "T" + n; }).join(", "), w = said(f), skip = skipOf(d, f);
+        return '<li><button type="button" class="tk fl vw" data-path="' + esc(f.path) + '" title="' + esc(f.path + (skip ? ", skipped, " + skip : "")) + '"' + (plain ? " data-plain" : "") + (f.path === cur.path ? ' aria-current="true"' : "") + '><span class="tk-t">' + esc(k ? f.path.slice(k.length + 1) : f.path) + "</span>" +
           (w ? '<span class="tk-i" data-g="say">' + pic("say") + '<span class="vh">' + plural(w, "comment", "comments") + "</span></span>" : "") + (seen.indexOf(f.path) > -1 ? '<span class="tk-i" data-g="tick">' + pic("tick") + '<span class="vh">Reviewed</span></span>' : "") +
           '<span class="tk-c num">' + (tags ? tags + " " : "") + addsHTML(f) + "</span></button></li>";
       }).join("") + "</ul></div>";
@@ -247,7 +254,7 @@
   /* Over the change: the ticket in full, the file's note, and a button for each of the ticket's files. */
   function headHTML(d, sel) {
     var n = sel.n, t = n && (d.tickets || [])[n - 1], f = sel.path ? fileOf(d, sel.path) : {}, fs = t ? filesOf(d).filter(function (x) { return (x.tickets || []).indexOf(n) > -1; }) : [];
-    var also = tagsOf(d, f).filter(function (x) { return x !== n; }).map(function (x) { return "T" + x; }), why = moreOf(d).indexOf(f) < 0 && f.why && f.why[0];
+    var also = tagsOf(d, f).filter(function (x) { return x !== n; }).map(function (x) { return "T" + x; }), skip = skipOf(d, f), why = skip ? "Sonnet skipped this file: " + skip : moreOf(d).indexOf(f) < 0 && f.why && f.why[0];
     if (!t && !why) return "";
     return "<p>" + (t ? '<span class="tk-id">T' + n + "</span> <b>" + esc(t.title) + "</b> " : "") + (t && also.length ? '<span class="dk-muted">' + esc(baseName(sel.path)) + " is also part of " + also.join(", ") + ".</span> " : "") + (why ? '<span class="dk-muted">' + esc(String(why).trim().replace(/([^.!?])$/, "$1.")) + "</span>" : "") + "</p>" +
       (fs.length > 1 ? '<div class="rv-chips" role="group" aria-label="Files in T' + n + '">' + fs.map(function (x) {
@@ -263,12 +270,14 @@
   }
   function listHTML(d, st, isDev, tab) {
     var tabs = listTabs(isDev), here = allOf(d).map(function (f) { return f.path; }), on = tabs.some(function (t) { return t[0] === tab; }) ? tab : (d.tickets || []).length ? "t" : "f";
+    // Codex is at the top of the tab that opens first, so it is never behind a press.
+    var cx = '<div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return here.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div>", first = (d.tickets || []).length ? "t" : "f";
     function panel(k, body) { return '<div role="tabpanel" id="fp-tp-' + k + '" aria-labelledby="fp-tb-' + k + '" class="rv-p"' + (k === on ? "" : " hidden") + ">" + body + "</div>"; }
     return '<div class="switcher rv-tabs" role="tablist" aria-label="Tickets' + (isDev ? " and files" : ", files and questions") + '">' + tabs.map(function (t) {
       return '<button type="button" role="tab" id="fp-tb-' + t[0] + '" data-rv-tab="' + t[0] + '" aria-controls="fp-tp-' + t[0] + '" aria-selected="' + (t[0] === on) + '"' + (t[0] === on ? "" : ' tabindex="-1"') + ">" + t[1] + ' <span class="num rv-c" data-rv-n="' + t[0] + '">' + (countOf(d, t[0]) || "") + "</span></button>";
     }).join("") + "</div>" +
-      panel("t", '<div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return here.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div><div data-rv-nav>" + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "")) +
-      panel("f", "<div data-rv-files>" + filesHTML(d, st, null, null) + "</div>") + (isDev ? "" : panel("q", '<div id="fp-q">' + mondayHTML(d, false, "") + "</div>"));
+      panel("t", (first === "t" ? cx : "") + "<div data-rv-nav>" + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "")) +
+      panel("f", (first === "f" ? cx : "") + "<div data-rv-files>" + filesHTML(d, st, null, null) + "</div>") + (isDev ? "" : panel("q", '<div id="fp-q">' + mondayHTML(d, false, "") + "</div>"));
   }
   /* What the tab shows while the pull request loads: the same frame, so nothing moves when it arrives. */
   function loadingHTML(top) {
@@ -942,8 +951,8 @@
   /* The line comments still in this browser, the suggestions to check and the dismissed ones, behind one button. */
   function reviewListHTML(st, pend, here) {
     var n = st.comments.length, p = pend || [], gone = Object.keys(st.sg || {}).filter(function (k) { return st.sg[k] === "no"; }).length, half = typed(st);
-    // A suggestion waiting in a file that opens here is already on its ticket and under its line.
-    if (!n && !gone && !half.length && !p.some(function (s) { return here && !here(s.path); })) return "";
+    // A suggestion on a file to read is already on its ticket and under its line. One on another file may have no line to sit under.
+    if (!n && !gone && !half.length && !p.some(function (s) { return s.aside || (here && !here(s.path)); })) return "";
     function jump(path, line, key) {
       var w = esc(baseName(path) + " " + line);
       return here && !here(path) ? "<b>" + w + "</b>" : '<button type="button" class="linkish" data-fp-jump="' + esc(path) + '" data-line="' + esc(line) + '" data-key="' + esc(key) + '">' + w + "</button>";
@@ -1297,9 +1306,9 @@
     var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-p:not([hidden])"), now = v && v.sel && v.panes[v.sel.path];
     var p = { sel: v && v.sel, file: f ? f.scrollTop : 0, list: n ? n.scrollTop : 0, stop: now ? now.view.stop() : "" };
     if (!a || !box.contains(a)) return p;
-    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump", "data-cj", "data-fd", "data-chip"].filter(function (k) { return a.hasAttribute(k); })[0];
+    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump", "data-cj", "data-fd", "data-chip", "data-cx-open", "data-open-tk"].filter(function (k) { return a.hasAttribute(k); })[0];
     p.code = !!c || a.matches(".lnb[data-ck]");
-    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : a.classList.contains("fl") ? flAt(a) : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
+    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : a.classList.contains("fl") ? flAt(a) : a.hasAttribute("data-mq") ? '[aria-controls="' + a.getAttribute("aria-controls") + '"]' : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
     p.from = a.selectionStart; p.to = a.selectionEnd;
     return p;
   }
@@ -1418,7 +1427,7 @@
       credit(box, d);
       var sel = box.querySelector("[data-fp-pr]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
-      var v = viewOf({ box: box, l: l, api: api, cur: cur, d: d, q: q, dev: dev, rv: rv, name: firstName(l), doc: doc });
+      var v = viewOf({ box: box, l: l, api: api, cur: cur, d: d, q: q, dev: dev, rv: rv, name: firstName(l), doc: doc, key: tabKey });
       box._fp = v;
       box._fpMount = function () { mount(box, l, api, cur, d.week, undefined, false, true); };
       v.first(was && was.sel);
@@ -1446,7 +1455,12 @@
     var box = v.box, d = v.d, st = v.rv && v.rv.st, list = filesOf(d), every = allOf(d), base = "/trainer/learner/final-pr/file" + v.q + d.week + (v.dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
     var side = box.querySelector(".rv-list"), nav = box.querySelector("[data-rv-nav]"), tree = box.querySelector("[data-rv-files]"), head = box.querySelector("[data-rv-head]"), card = box.querySelector(".rv-file"), none = box.querySelector("[data-rv-none]");
     function read1(path) { return readFile(v.api, path, d.sha); }
-    v.sel = {}; v.panes = {}; v.dirs = {}; v.bar = function () {};
+    v.sel = {}; v.panes = {}; v.bar = function () {};
+    // Folders, Codex and questions the trainer opened stay open when the panel is drawn again.
+    var kept = S.folds[v.key] || (S.folds[v.key] = { dirs: Object.create(null), open: Object.create(null) });
+    v.dirs = kept.dirs;
+    function foldKey(b) { return b.hasAttribute("data-cx-open") ? "codex" : "q " + b.textContent; }
+    if (side) side.querySelectorAll("[data-cx-open], [data-mq]").forEach(function (b) { if (kept.open[foldKey(b)]) fold(b, side); });
     v.here = function (p) { return every.some(function (f) { return f.path === p; }); };
     function isDone(p) { return seenOf(d).indexOf(p) > -1; }
     function count() { return list.filter(function (f) { return isDone(f.path); }).length + " of " + list.length + " reviewed"; }
@@ -1565,7 +1579,7 @@
     if (side) side.addEventListener("click", function (e) {
       var t = e.target && e.target.closest ? e.target : null, b = t && t.closest(".vw"), dir = t && t.closest("[data-fd]"), tk = t && t.closest("[data-open-tk]"), shut = t && t.closest("[data-cx-open], [data-mq]");
       if (dir) { v.dirs[dir.getAttribute("data-fd")] = dir.getAttribute("aria-expanded") !== "true"; fold(dir, side); return; }
-      if (shut) { fold(shut, side); return; }
+      if (shut) { fold(shut, side); kept.open[foldKey(shut)] = shut.getAttribute("aria-expanded") === "true"; return; }
       if (tk) b = nav.querySelector('[data-tk="' + tk.getAttribute("data-open-tk") + '"]');
       if (!b) return;
       var path = b.getAttribute("data-path");

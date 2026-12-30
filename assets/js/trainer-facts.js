@@ -135,10 +135,12 @@
       '<p class="wa-val">' + esc(f.value) + (w ? ' <span class="wa-was">was ' + esc(w) + "</span>" : "") + "</p>" + chip(f) +
       '<div class="al-acts">' + acts + "</div>" + convoBtn(f) + "</li>";
   }
+  function hour(h) { h = Number(h) || 0; return (h % 12 || 12) + (h < 12 ? " AM" : " PM"); }
   function runLine() {
     var s = (S.data && S.data.schedule) || {};
     if (s.on === false) return '<p class="wa-run">The fact log is off on the server, so nothing new is recorded or researched.</p>';
-    return s.nextRun ? '<p class="wa-run">Next research run <b>' + esc(when(s.nextRun)) + "</b></p>" : "";
+    if (s.nextRun) return '<p class="wa-run">Next research run <b>' + esc(when(s.nextRun)) + "</b></p>";
+    return '<p class="wa-run">Research runs every 30 min, ' + hour(s.fromHour == null ? 8 : s.fromHour) + "–" + hour(s.toHour == null ? 18 : s.toHour) + " ET weekdays.</p>";
   }
   function setTabCount(n) {
     var t = typeof document !== "undefined" && document.getElementById("tab-facts-n");
@@ -164,7 +166,7 @@
     box.innerHTML = runLine() +
       '<section class="wa-sec" aria-labelledby="fa-need-h">' +
         '<h2 class="sec-h" id="fa-need-h">Needs your call <span class="muted num">' + (need.length || "") + "</span></h2>" +
-        (need.length ? '<p class="wa-intro">Learners keep the working figure until you decide.</p>' +
+        (need.length ? '<p class="wa-intro">Learners keep the working figure until you decide, and nothing is emailed before you do.</p>' +
           '<ul class="al-grid wa-need">' + need.map(needCard).join("") + "</ul>"
           : '<p class="wa-empty">Nothing waits on you. New ones come from the next research run at the earliest.</p>') +
       "</section>" +
@@ -221,7 +223,7 @@
   function closeSheet(quiet) {
     var id = S.open; if (!id) return;
     S.open = null; S.sheet.hidden = true; mark();
-    var b = !quiet && S.el.querySelector('[data-fa-convo="' + id + '"]');
+    var b = !quiet && (S.el.querySelector('[data-fa-convo="' + id + '"]') || S.el.querySelector('[data-fa-filter][aria-pressed="true"]'));
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -330,7 +332,7 @@
     if (about) { if (S.open === id) closeSheet(); else openSheet(about); return; }
     if (b.hasAttribute("data-fa-sheet-x")) { closeSheet(); return; }
     var flt = b.getAttribute("data-fa-filter");
-    if (flt) { S.filter = flt; render(); var c = S.el.querySelector('[data-fa-filter="' + flt + '"]'); if (c && c.focus) c.focus(); return; }
+    if (flt) { S.filter = flt; render(); if (S.open && !S.el.querySelector('[data-fa-convo="' + S.open + '"]')) closeSheet(true); var c = S.el.querySelector('[data-fa-filter="' + flt + '"]'); if (c && c.focus) c.focus(); return; }
     if (b.hasAttribute("data-fa-cancel")) { closeDraft(); return; }
     var act = b.getAttribute("data-fa-act"), fact = act && byId(b.getAttribute("data-fa-id"));
     if (!fact) return;

@@ -973,3 +973,48 @@ test('AC-FPR-WHEN: a week that opens later says its own time, not Friday', () =>
   assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2027-01-05T04:59:00Z' } }), /before 11:59 PM ET on Monday, Jan 4 and any Codex fixes/);
   assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2026-12-11T19:00:00Z' } }), /before 2 PM Friday and any Codex fixes/);
 });
+
+test('AC-FPR-ASIDE: a suggestion on a file Sonnet did not pick counts on its ticket and stays in the review bar', () => {
+  const st = { comments: [], body: '', event: 'COMMENT', sg: {} };
+  const d = panel({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, suggested: { items: [sug({ path: 'README.md', line: 3, ties: { ticket: 2 } })] } });
+  const nav = T.navHTML(d, st, null);
+  assert.match(nav, /Needs your comment<\/h4><ul class="tks"><li><button type="button" class="tk vw" data-tk="2"[^]*?1 comment</, 'the ticket it names asks for the comment');
+  const open = (p) => T.sugItems(d).length && d.files.also.concat(d.files.review, d.files.skipped).some((f) => f.path === p);
+  assert.match(T.reviewListHTML(st, T.sugItems(d), open), /1 suggestion to check[^]*data-lc-ok="c1"[^]*data-lc-no="c1"/, 'Add and Dismiss are there even if the file shows no lines');
+  const mine = Object.assign({}, st, { comments: [{ path: 'README.md', line: 9, key: 'RIGHT:9', body: 'Mine.' }] });
+  assert.match(T.navHTML(d, mine, null), /1 comment, 1 ready</, 'a written one shows beside the one still waiting');
+  const picked = panel({ suggested: { items: [sug()] } });
+  assert.equal(T.reviewListHTML(st, T.sugItems(picked), open), '', 'one on a file to read is already under its line');
+});
+
+test('AC-FPR-DIRS: folders named like built-in words are only folders', () => {
+  const names = ['constructor/a.py', 'toString/b.py', '__proto__/c.py'], fs3 = names.map((n) => file(n));
+  const h = T.filesHTML(panel({ files: { review: fs3, lookFirst: fs3, also: [], skipped: [], total: 3 } }), null, null, null);
+  for (const n of names) assert.match(h, new RegExp('data-fd="' + n.split('/')[0] + '" aria-expanded="false"'));
+});
+
+test('AC-FPR-FIRST: Codex is in the tab that opens first, once, and a skipped file says why over its code', () => {
+  for (const [tickets, on, off] of [[panel().tickets, 't', 'f'], [[], 'f', 't']]) {
+    const h = T.blockHTML(panel({ tickets, codex: cx() }), 2);
+    assert.match(panelOf(h, on), /data-rv-cx/); assert.doesNotMatch(panelOf(h, off), /data-rv-cx/);
+  }
+  assert.match(textOf(T.headHTML(panel(), { path: 'package-lock.json', n: 0 })), /Sonnet skipped this file: lock file\./);
+});
+
+test('AC-FPR-FOLDS: a folder and Codex the trainer opened stay open when newer work is drawn', async () => {
+  const { Document } = require('./support/page-model.cjs');
+  const doc = new Document('<html><body><div id="b"></div></body></html>'), box = doc.getElementById('b');
+  let d = panel({ codex: cx({ findings: [{ severity: 'major', text: 'One.', path: 'README.md', line: 1 }] }) });
+  const api = (p) => Promise.resolve(p.includes('/file') ? { ok: false, status: 500, data: {} } : { ok: true, status: 200, data: JSON.parse(JSON.stringify(d)) });
+  const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const at = (q) => box.querySelector(q).getAttribute('aria-expanded');
+  FP.mount(box, { id: 'folds', name: 'Ada' }, api, 1); await settle();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['false', 'false']);
+  box.querySelector('[data-fd=""]').click(); box.querySelector('[data-cx-open]').click();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['true', 'true']);
+  box.querySelector('[data-cx-open]').focus();
+  d = Object.assign({}, d, { hasRules: false }); box._fpMount(); await settle();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['true', 'true'], 'still open after the redraw');
+  assert.equal(box.querySelector('#fp-fnd').hidden, false);
+  assert.ok(doc.activeElement.hasAttribute('data-cx-open'), 'and the focus is where it was');
+});
