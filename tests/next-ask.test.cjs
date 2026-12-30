@@ -14,7 +14,7 @@ const SITE = "https://fde-program.github.io/content/";
 function store() { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
-function open(file, { day = "", signedIn = true, script = true, story = "", hash = "", answers = [], session = store() } = {}) {
+function open(file, { day = "", signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store() } = {}) {
   const doc = new Document("<html><head>" + (day ? '<meta name="fde-day" content="' + day + '">' : "") + "<title>Page | FDE</title></head><body></body></html>");
   doc.readyState = "complete";
   const proto = Object.getPrototypeOf(doc.createElement("div"));
@@ -26,7 +26,7 @@ function open(file, { day = "", signedIn = true, script = true, story = "", hash
     return next instanceof Error || !next ? Promise.reject(next || new Error("offline")) : Promise.resolve({ ok: !next.error, json: () => Promise.resolve(next) });
   };
   const win = { document: doc, location: { pathname: "/content/next/" + file, hash }, localStorage: store(), sessionStorage: session, FDE: {}, FDE_RUN_URL: "https://run.example", FDE_ASK_STORY: story,
-    FDE_getIdentity: () => (signedIn ? { code: "SYNTHETIC", role: "learner" } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
+    FDE_getIdentity: () => (signedIn ? { code, role: "learner" } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
     matchMedia: () => ({ matches: true, addEventListener() {} }), requestAnimationFrame: (f) => f() };
   if (!script) { delete win.FDE_getIdentity; if (signedIn) win.localStorage.setItem("fde_identity", '{"code":"SYNTHETIC","role":"learner"}'); }
   win.window = win;
@@ -75,11 +75,24 @@ test("AC-ASK-3: when the assistant fails, Ask says so, gives the question back a
 });
 
 test("AC-ASK-4: an old conversation that has ended starts again on its own", async () => {
-  const session = store(); session.setItem("fde-ask-sid-news", "gone");
+  const session = store();
+  await open("news.html", { session, answers: [answer({ sessionId: "gone" })] }).ask("First");
   const p = open("news.html", { session, answers: [{ ok: false, error: "session_not_found" }, answer({ sessionId: "s2" })] });
   assert.equal((await p.ask("Hi there")).textContent, "Spend is capped.");
   assert.deepEqual(p.calls.map((c) => c.body.sessionId || c.body.page), ["gone", "news"]);
-  assert.equal(session.getItem("fde-ask-sid-news"), "s2");
+  assert.deepEqual([...session.m.values()], ["s2"]);
+});
+
+test("AC-ASK-10: the next person to sign in on the same tab doesn't continue the last one's conversation", async () => {
+  const session = store();
+  await open("news.html", { session, code: "PERSON-A", answers: [answer({ sessionId: "a1" })] }).ask("Mine");
+  const b = open("news.html", { session, code: "PERSON-B", answers: [answer({ sessionId: "b1" })] });
+  await b.ask("Hello");
+  assert.deepEqual([b.calls[0].body.passcode, b.calls[0].body.sessionId], ["PERSON-B", undefined]);
+  assert.doesNotMatch([...session.m.keys()].join(" "), /PERSON/, "the code itself is never kept with it");
+  const back = open("news.html", { session, code: "PERSON-A", answers: [answer()] });
+  await back.ask("More");
+  assert.equal(back.calls[0].body.sessionId, "a1");
 });
 
 test("AC-ASK-5: an answer links its source, and general knowledge is set apart in words", async () => {
@@ -102,10 +115,16 @@ test("AC-ASK-6: the assistant's words can't become markup, and only this site's 
   assert.deepEqual([said.querySelectorAll("li").length, said.querySelectorAll("strong").length, said.querySelectorAll("pre").length], [2, 1, 1]);
 });
 
+test("AC-ASK-11: a sign-in that has ended says so and keeps the question", async () => {
+  const p = open("news.html", { answers: [{ ok: false, error: "bad_passcode" }] });
+  assert.match((await p.ask("What changed?")).textContent, /Sign in again/);
+  assert.equal(p.input.value, "What changed?");
+});
+
 test("AC-ASK-7: a full conversation and a used-up day each say so, and stop there", async () => {
   const full = open("news.html", { answers: [{ ok: false, error: "cap_reached" }] });
   assert.match((await full.ask("one")).textContent, /reached its length/);
-  assert.equal(full.session.getItem("fde-ask-sid-news"), null, "a reload starts a fresh one");
+  assert.equal(full.session.m.size, 0, "a reload starts a fresh one");
   const day = open("news.html", { answers: [{ ok: false, error: "day_cap_reached" }] });
   assert.match((await day.ask("one")).textContent, /used today.s questions/);
   await day.ask("two");

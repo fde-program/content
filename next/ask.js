@@ -111,7 +111,13 @@
     var page = /^w\d{2}d[1-5]$/.test(day) ? day : file;
     return { page: page, story: page === "news-story" ? String(window.FDE_ASK_STORY || (location.hash || "").slice(1)) : "" };
   }
-  function sidKey(at) { return "fde-ask-sid-" + at.page + (at.story ? "-" + at.story : ""); }
+  // A conversation belongs to one sign-in, so the next person on this browser starts their own. The mark is a short
+  // number made from the code, never the code.
+  function sidKey(at, i) {
+    var n = 0, c = String(i.code);
+    for (var k = 0; k < c.length; k++) n = (n * 31 + c.charCodeAt(k)) >>> 0;
+    return "fde-ask-sid-" + n.toString(36) + "-" + at.page + (at.story ? "-" + at.story : "");
+  }
   function saved(key, value) {
     try {
       if (value === undefined) return sessionStorage.getItem(key) || "";
@@ -167,7 +173,7 @@
   // Says why there is no answer, and puts the question back in the box.
   function giveBack(q, why) { sysLine(why); if (!input.value) input.value = q; }
   function askLive(i, q, retried) {
-    var at = where(), key = sidKey(at), sid = saved(key);
+    var at = where(), key = sidKey(at, i), sid = saved(key);
     busy = true;
     var wait = document.createElement("div"); wait.className = "ask-msg ask-bot ask-wait"; wait.innerHTML = "<p>Thinking\u2026</p>";
     log.appendChild(wait); log.scrollTop = log.scrollHeight;
