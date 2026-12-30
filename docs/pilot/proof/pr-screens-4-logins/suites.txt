@@ -1,0 +1,115 @@
+Clean copy of the tree committed as 8c4c2264
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 48.426s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-LOGINS-LIST: the table has each person once with role, email and last active, and hidden people stay out (351.271917ms)
+✔ AC-LOGINS-LIST: search matches names whatever the case or accents, says how many, and clears (277.974167ms)
+✔ AC-LOGINS-LIST: an email search uses the first letter and the domain, and never claims more than that (200.877416ms)
+✔ AC-LOGINS-LIST: the hidden count shows hidden people in the table, and back (338.61275ms)
+✔ AC-LOGINS-LIST: the side column has cohorts, clouds, invites and the way to Edit cohorts and Show revoked (196.591334ms)
+✔ AC-LOGINS-LIST: it keeps to the bar's cohort, and every cohort shows whose each person is (228.318958ms)
+✔ AC-LOGINS-LIST: while it loads the table keeps its shape, and says nothing it doesn't know (181.731625ms)
+✔ AC-LOGINS-INVITES: while the invites load, the card says so and not that none wait (147.20175ms)
+✔ AC-LOGINS-LIST: a failed read says what failed, and Try again repeats only that (130.229167ms)
+✔ AC-LOGINS-LIST: a failed overview never reads as no activity (235.522209ms)
+✔ AC-LOGINS-LIST: a reload that fails keeps the rows and says they may be old (102.476875ms)
+✔ AC-LOGINS-ADD: a learner gets an email, in the bar's cohort, from one press (149.688625ms)
+✔ AC-LOGINS-ADD: it asks for what is missing before anything is sent (140.34875ms)
+✔ AC-LOGINS-ADD: someone with one name can be added, and Add another keeps the cohort (203.318125ms)
+✔ AC-LOGINS-ADD: a name with a login and no email says the link goes there, and moves nobody (214.703667ms)
+✔ AC-LOGINS-ADD: a name with an email, a trainer's name or a shared name sends nothing and says where to go (542.965583ms)
+✔ AC-LOGINS-ADD: names are checked against a loaded list, or nothing is sent (120.743125ms)
+✔ AC-LOGINS-ADD: a refusal says nothing changed and keeps what was typed (476.027916ms)
+✔ AC-LOGINS-ADD: closing with something typed asks once; with nothing typed it just closes (118.284459ms)
+✔ AC-LOGINS-ADD: New cohort steps aside without asking, and loses nothing typed (125.819958ms)
+✔ AC-LOGINS-CODE: a code shows once with Copy, no email is sent, and it leaves the page on closing (131.735792ms)
+✔ AC-LOGINS-CODE: a code nobody copied asks once before it goes, on Done, Escape and Add another (405.215584ms)
+✔ AC-LOGINS-CODE: a second login with the same name takes one more press (120.080459ms)
+✔ AC-LOGINS-BULK: the check shows every line in order, with its full address and what happens (109.680833ms)
+✔ AC-LOGINS-BULK: a fix in place changes the count, and exactly the counted lines are sent (122.03525ms)
+✔ AC-LOGINS-BULK: Back to the list keeps the text, with the fixes in it (108.297083ms)
+✔ AC-LOGINS-BULK: with nothing to send there is no send button (81.184875ms)
+✔ AC-LOGINS-BULK: 41 lines or an empty list are stopped at the list (114.180958ms)
+✔ AC-LOGINS-BULK: the last step is the service's own answer, line by line, and only what is left goes back (169.020166ms)
+✔ AC-LOGINS-BULK: every code the service can answer has plain words (523.521291ms)
+✔ AC-LOGINS-BULK: a refused list stays on the check, and closing it asks first (96.362416ms)
+✔ AC-LOGINS-INVITES: each one has a name, a hint, when it was sent, and its state when it no longer works (70.061542ms)
+✔ AC-LOGINS-INVITES: Resend asks in the page, names the cohort, and sends once (91.509417ms)
+✔ AC-LOGINS-INVITES: with every cohort in the bar no cohort is sent or named (103.037667ms)
+✔ AC-LOGINS-INVITES: Cancel takes it off the list; a failed read and none waiting are different words (225.765459ms)
+✔ AC-LOGINS-EMAIL: Add email opens a small pop-up, sends today's request, and comes back to the row (89.987958ms)
+✔ AC-LOGINS-EMAIL: a refusal keeps the words and what was typed (267.508875ms)
+✔ AC-LOGINS-EMAIL: Remove email is on the Access tab, asks in the page, and says what stops (201.348166ms)
+✔ AC-LOGINS-REVOKED: the list and Restore are in the pop-up, and the outcome is a line there (91.001375ms)
+✔ AC-LOGINS-UNSURE: an email with no answer is never called unsent, and only a named risk repeats it (428.020792ms)
+✔ AC-LOGINS-UNSURE: when the lists show the email went out, that is the answer (181.406833ms)
+✔ AC-LOGINS-UNSURE: it is remembered across closing and across Bulk invite, for the name or the address (147.681292ms)
+✔ AC-LOGINS-UNSURE: if the lists can't be read either, nothing offers to send again (115.67575ms)
+✔ AC-LOGINS-UNSURE: a code whose answer was lost points to a new code, and is not made twice (106.613458ms)
+✔ AC-LOGINS-UNSURE: a bulk send with no answer says what the lists show for each person (116.800875ms)
+✔ AC-LOGINS-UNSURE: an answer with the wrong number of lines is no answer (97.617458ms)
+✔ AC-LOGINS-UNSURE: nothing sends twice while a send is out, and closing can't lose its result (132.185917ms)
+✔ AC-LOGINS-UNSURE: Enter held down never submits (77.5175ms)
+✔ AC-LOGINS-UNSURE: resend, cancel, an email and a restore each check before they repeat (136.61125ms)
+✔ AC-LOGINS-UNSURE: removing an email with no answer says what the list shows (110.620834ms)
+✔ AC-LOGINS-UNSURE: nothing about people, codes or unconfirmed sends is saved in the browser (161.742417ms)
+✔ AC-LOGINS-ROLES: other roles have no email box and one button that gives a code (131.365292ms)
+✔ AC-LOGINS-ROLES: a trainer who isn't the owner sees no owner-only thing (83.0605ms)
+✔ AC-LOGINS-OFF: with email sign-in off nothing about email shows, and the form gives a code (94.134542ms)
+✔ AC-LOGINS-ADD: an email that just went out counts as sent until the lists show it (203.154542ms)
+✔ AC-LOGINS-ADD: the press that names the risk does send again (152.284208ms)
+✔ AC-LOGINS-CODE: a login just made with a code isn't made twice while the list catches up (141.525ms)
+✔ AC-LOGINS-BULK: a list sent twice is left out line by line, before and after the lists show it (140.859167ms)
+✔ AC-LOGINS-BULK: an invite someone else sent, still waiting at the same address, holds the line and the form (174.826625ms)
+✔ AC-LOGINS-BULK: when the lists change under the check, the rows and the count change before anything is sent (122.33775ms)
+✔ AC-LOGINS-BULK: a press for one reason doesn't carry over to a new one (104.460041ms)
+✔ AC-LOGINS-UNSURE: a lost send to a mistyped address never passes for the corrected one (263.051292ms)
+✔ AC-LOGINS-UNSURE: until the lists show it, a mistyped address only may have been sent to (155.686667ms)
+✔ AC-LOGINS-LIST: a search that finds nobody here says where the match is (86.777542ms)
+✔ AC-LOGINS-BULK: a name with a revoked login waits for its own press, in the form's words (120.746042ms)
+✔ AC-LOGINS-ADD: a waiting invite is named for someone with no login, for an email and for a code (100.845125ms)
+✔ AC-LOGINS-BULK: invites that couldn't be read are read once more, then the check says so before anything is sent (157.116458ms)
+✔ AC-LOGINS-ADD: with the invites unread, the first press sends nothing and says why (120.308833ms)
+✔ AC-LOGINS-REVOKED: closing during a restore is held, so its answer is read (76.7725ms)
+✔ AC-LOGINS-EMAIL: a removal whose panel was closed says how it ended on the tab, with the name (271.675125ms)
+✔ AC-LOGINS-BULK: lines left after a send aren't lost by closing (376.092958ms)
+✔ AC-LOGINS-INVITES: after a lost cancel or resend, the question names the one that got no answer (173.521875ms)
+✔ AC-LOGINS-ADD: someone added but not in the table is named on closing, with the reason (492.539916ms)
+✔ AC-LOGINS-EMAIL: an unconfirmed email is forgotten once the list shows one (117.47975ms)
+✔ AC-LOGINS-UNSURE: a late answer never opens a second pop-up; it goes on the status line (124.689584ms)
+✔ AC-LOGINS-CODE: a code that lands behind another pop-up is announced, then shown when that one closes (124.782208ms)
+✔ AC-LOGINS-ADD: a name that can't get a link says why once, at the name (113.267958ms)
+✔ AC-LOGINS-BULK: a cohort is always picked, and with none picked the list says so at the field (148.034334ms)
+✔ AC-LOGINS-BULK: a name keeps its apostrophe, and only quotes around the whole of it go (97.461333ms)
+✔ AC-LOGINS-ADD: with the invites unread, the press that names the risk isn't asked for twice (163.344625ms)
+ℹ tests 1291
+ℹ pass 1290
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts for the earlier parts, same copy
+brief: failed 0 of 296 in 59s
+work: failed 0 of 462 in 107s
+news: failed 0 of 251 in 29s
+home: failed 0 of 160 in 21s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+desk: failed 0 of 376 in 132s
+panel: failed 0 of 456 in 252s
+review: failed 0 of 800 in 363s
+setup: failed 0 of 510 in 286s

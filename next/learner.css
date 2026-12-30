@@ -2,41 +2,56 @@
    The sign-in card is drawn by the current site's auth.js (../assets/js/auth.js); these rules give it the
    shell's tokens. Every colour comes from shell.css. */
 
-/* ---------- sign-in card (auth.js markup) ---------- */
+/* ---------- sign-in card (auth.js and email-signin.js markup) ----------
+   One column on --bg. From 1000px the card keeps the left half and the right half shows Home: a background, so
+   nothing reads it out, a narrow screen never fetches it, and its box is there before it arrives. */
 .login-overlay {
-  position: fixed; inset: 0; z-index: 90;
-  display: grid; place-items: center; padding: 16px;
-  background: var(--scrim);
-  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  position: fixed; inset: 0; z-index: 90; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 24px 20px;
+  background: var(--bg);
 }
-@media (prefers-reduced-transparency: reduce) { .login-overlay { background: var(--scrim-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-.login-card {
-  width: min(100%, 26rem);
-  background: var(--surface-1); color: var(--text);
-  border: 1px solid var(--hairline); border-radius: var(--r-card);
-  box-shadow: var(--shadow-sheet);
-  padding: 28px 24px 24px;
-  display: grid; gap: 12px;
+@media (min-width: 1000px) {
+  .login-overlay { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .login-overlay::before { content: ""; position: fixed; inset: 0 0 0 50%; background: var(--surface-2); }
+  .login-overlay::after {
+    content: ""; position: fixed; left: 54.5vw; right: 0; top: calc(50vh - 16.9vw); height: 33.8vw;
+    border-radius: var(--r-panel) 0 0 var(--r-panel); box-shadow: var(--shadow-sheet);
+    background: var(--bg) url("media/signin-home-light.webp") 0 0 / cover no-repeat;
+  }
+  :root[data-theme="dark"] .login-overlay::after { background-image: url("media/signin-home-dark.webp"); }
 }
-.login-card .lc-brand { font-weight: 650; font-size: var(--t-small); display: flex; align-items: center; gap: 8px; }
-.login-card .lc-brand::before { content: ""; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); }
-.login-card h2 { margin: 4px 0 0; font-size: var(--t-title); line-height: 1.2; }
-.login-card p { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
-.login-card .lc-label { font-size: var(--t-label); font-weight: 600; margin-top: 4px; }
-.login-card .lc-input {
-  font: inherit; font-size: var(--t-body); color: var(--text);
+@media (min-width: 1000px) and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .login-overlay::after { background-image: url("media/signin-home-dark.webp"); }
+}
+.login-card { display: grid; width: min(100%, 22.5rem); color: var(--text); }
+.login-card .lc-brand { font-weight: 650; }
+.login-card h2 { margin: 16px 0 0; font-size: var(--t-headline); line-height: 1.15; }
+@media (min-width: 480px) { .login-card h2 { font-size: var(--t-page); } }
+.login-card p { margin: 14px 0 0; overflow-wrap: anywhere; }
+.login-card .lc-label { margin: 16px 0 8px; font-size: var(--t-body); font-weight: 600; color: var(--text); }
+/* three classes deep: the trainer desk styles every input on its page */
+.login-overlay .login-card input.lc-input {
+  width: 100%; min-height: 52px; padding: 0 14px; font: inherit; font-size: var(--t-body); font-weight: 500; color: var(--text);
   background: var(--surface-1); border: 1px solid var(--control-line); border-radius: var(--r-ctl);
-  padding: 10px 12px; min-height: 44px;
 }
+.login-overlay .login-card #fde-access-code, .login-overlay .login-card #es-invite-code, .login-overlay .login-card #es-code { font-family: var(--font-mono); font-size: var(--t-prose); font-weight: 700; text-align: center; }
+.login-overlay .login-card input#es-code { font-size: var(--t-title); letter-spacing: 0.2em; }
 .login-card .lc-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.login-card .lc-go {
-  min-height: 44px; border: 0; border-radius: var(--r-ctl); font: inherit; font-weight: 600; cursor: pointer;
-  background: var(--accent-fill); color: var(--on-fill);
-}
+/* What went wrong reads between the field and the button; the markup keeps it after the button. */
+.login-card .lc-alt { order: 2; }
+.login-card .lc-err { color: var(--fault); }
+.login-card .lc-err:not(:empty) { margin-top: 14px; }
+.login-card .btn { min-height: 52px; margin-top: 16px; border-radius: var(--r-ctl); }
+.login-card .lc-go { order: 1; background: var(--text); color: var(--bg); }
 .login-card .lc-go:disabled { opacity: 0.6; cursor: progress; }
-.login-card .lc-err { min-height: 1.2em; font-size: var(--t-small); color: var(--fault); }
-.login-card .lc-privacy { margin: 16px 0 0; font-size: var(--t-small); }
-.login-card .lc-privacy a { color: var(--text-muted); }
+@media (hover: hover) and (pointer: fine) { .login-card .lc-go:not(:disabled):hover { background: color-mix(in srgb, var(--text) 88%, var(--bg)); } }
+.login-card .lc-privacy { order: 3; margin-top: 6px; font-size: var(--t-small); }
+.login-card .lc-privacy a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); text-underline-offset: 3px; }
+/* While the service is asked whether email is on: the second button's place is kept, and the form, which already takes
+   typing, shows after a beat, so most people never see one form turn into the other. */
+.login-card[data-asking] .lc-privacy { margin-top: 74px; }
+.login-card[data-asking] > :not(.lc-brand):not(h2) { animation: lc-asking var(--dur-swap) step-end; }
+@keyframes lc-asking { from { opacity: 0; } }
 
 /* ---------- who is signed in, in the top bar: an avatar button and its menu (learner.js) ----------
    The menu reuses the top bar menus' rows (topnav.css .nm-who, .nm-item) with the Client menu's look; its own
@@ -58,15 +73,13 @@
 .av-ring[data-tone="fault"] .av-ring-fill { stroke: var(--fault); }
 .av-ring[data-paused="true"] .av-ring-track { stroke: var(--fault); stroke-dasharray: 2 3; }
 .av-ring[data-tone="none"] { display: none; }
-.av-menu .av-ai { display: grid; gap: 4px; padding: 8px 10px 10px; border-bottom: 1px solid var(--hairline); margin-bottom: 4px; }
+.av-menu .av-ai { display: grid; row-gap: 2px; align-items: center; padding: 8px 10px; }
 .av-menu .av-ai[hidden] { display: none; }
-.av-menu .av-ai b { font-variant-numeric: tabular-nums; }
-.av-menu .av-ai .d { color: var(--text-muted); font-size: var(--t-small); }
-.av-ai-bar { display: block; height: 6px; border-radius: 3px; background: var(--hairline); overflow: hidden; }
-.av-ai-bar i { display: block; height: 100%; background: var(--accent); }
-.av-ai[data-tone="near"] .av-ai-bar i { background: var(--degraded); }
-.av-ai[data-tone="fault"] .av-ai-bar i { background: var(--fault); }
-.av-ai[data-tone="fault"] b { color: var(--fault); }
+.av-menu .av-ai b { font-size: var(--t-small); font-weight: 600; }
+.av-menu .av-ai .d { grid-column: 2 / -1; color: var(--text-muted); font-size: var(--t-label); line-height: 1.35; text-wrap: pretty; }
+.av-ai-pct { font-size: var(--t-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.av-ai[data-tone="near"] .av-ai-pct { color: var(--degraded); }
+.av-ai[data-tone="fault"] .av-ai-pct { color: var(--fault); }
 @media (prefers-reduced-motion: reduce) { .av-ring-fill { transition: none; } }
 .av-btn[aria-expanded="true"] .av-pic { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent); }
 .av-pic {
@@ -78,12 +91,13 @@
 .av-pic-lg { width: 40px; height: 40px; }
 @media (hover: hover) and (pointer: fine) { .av-btn:hover .av-pic { box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--hairline); } }
 .av-menu {
-  position: absolute; top: calc(100% + 4px); right: 0; z-index: 46; width: 280px; max-width: calc(100vw - 32px);
-  display: grid; gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 46; width: 320px; max-width: calc(100vw - 32px);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 12px; box-sizing: border-box; text-align: left; white-space: normal;
   background: var(--surface-1); color: var(--text); border: 1px solid var(--hairline); border-radius: var(--r-card);
   box-shadow: var(--shadow-float);
 }
 .av-menu[hidden] { display: none; }
+@media (max-width: 639px) { .av-menu { right: -44px; } }
 .av-menu .nm-who { padding: 4px 10px 12px; }
 .av-menu .av-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-menu .nm-who > div { min-width: 0; }
@@ -147,11 +161,21 @@
 @media (max-width: 559px) { .nb-next .nb-panel { position: fixed; top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 4px); left: 16px; right: 16px; width: auto; max-width: none; } }
 html.is-signed-in header.topbar [data-fb-open] { display: none; }
 
-@media print { .login-overlay, .id-badge, .av-menu, .nb-next { display: none !important; } }
+/* A trainer's announcement, under the top bar. The desk's Announce pop-up previews with the same piece. */
+.nb-banners { box-sizing: border-box; display: grid; gap: 8px; width: 100%; max-width: calc(var(--maxw) + var(--gutter-l) + var(--gutter-r)); margin-inline: auto; padding: 12px var(--gutter-r) 0 var(--gutter-l); }
+.nb-banner { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px 6px 14px; border-radius: var(--r-ctl); background: var(--accent-wash); }
+.nb-banner-words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nb-banner p { margin: 0; color: var(--text); font-size: var(--t-body); line-height: 1.45; }
+.nb-banner .nb-banner-title { font-weight: 650; }
+.nb-banner .nb-banner-body { max-width: 80ch; font-size: var(--t-small); white-space: pre-line; }
+.nb-banner-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--accent-ink); font-size: var(--t-small); font-weight: 600; }
+.nb-banner-close { flex: none; }
+
+@media print { .login-overlay, .id-badge, .av-menu, .nb-next, .nb-banners { display: none !important; } }
 
 /* ---------- weeks that are not open yet (open-weeks.js) ---------- */
 .is-locked { cursor: default; opacity: 0.72; }
-.is-locked .lock-note { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
+.lock-note { display: block; margin-top: 2px; font-size: var(--t-label); font-weight: 600; color: var(--text-muted); }
 .lock-gate { max-width: var(--measure); padding-block: 72px; display: grid; gap: 14px; justify-items: start; }
 .lock-gate h1 { margin: 0; font-size: var(--t-headline); line-height: 1.1; }
 .lock-gate p { margin: 0; color: var(--text-muted); font-size: var(--t-body); }
@@ -173,8 +197,8 @@ html.week-locked body > *:not(.topbar):not(.lock-gate):not(.site-foot):not(.skip
 .privacy-check { display: flex; align-items: center; gap: 8px; font-size: var(--t-small); font-weight: 600; cursor: pointer; min-height: 44px; }
 .privacy-check input { width: 18px; height: 18px; accent-color: var(--accent); }
 
-/* ---------- brownfield setup popup (brownfield-setup.js): the fork steps, shown the first time a learner opens the
-   Juniper Vale starter repository. Same dialog look as today's video (lesson.css .dv). ---------- */
+/* ---------- the shared dialog (.bf): the setup pop-up (brownfield-setup.js), "Link your fork", the cloud and the model
+   key. Same look as today's video (lesson.css .dv). ---------- */
 .bf {
   width: min(600px, 100% - 32px); max-width: none; max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: var(--r-panel);
   background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-modal); overflow: auto; overscroll-behavior: contain;
@@ -189,29 +213,48 @@ html.week-locked body > *:not(.topbar):not(.lock-gate):not(.site-foot):not(.skip
 .bf-head h2 { margin: 0; font-size: var(--t-title); line-height: 1.15; text-wrap: balance; }
 .bf-body { padding: 8px 20px 4px; font-size: var(--t-small); line-height: 1.55; }
 .bf-body p { margin: 0 0 10px; max-width: var(--measure); }
-.bf-steps { margin: 0 0 12px; padding-left: 1.3em; max-width: var(--measure); }
-.bf-steps li { margin: 0 0 8px; overflow-wrap: anywhere; }
+#bf-setup { width: min(560px, 100% - 48px); background: var(--bg); }
+#bf-setup .bf-foot { background: var(--bg); text-align: center; }
+#bf-setup .bf-x { flex: none; }
+.bf-steps { list-style: none; display: grid; gap: 6px; margin: 16px 0; padding: 0; counter-reset: bf; }
+.bf-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--surface-1); counter-increment: bf; }
+.bf-steps li::before { content: counter(bf); font-size: var(--t-body); font-weight: 700; }
+.bf-steps b { display: block; font-size: var(--t-body); font-weight: 500; }
+.bf-steps span span { color: var(--text-muted); }
+.bf-later { margin-right: auto; }
 .bf-note { color: var(--text-muted); }
 .bf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px 20px;
   position: sticky; bottom: 0; background: var(--surface-1); } /* the two actions stay in view on a short screen */
 .bf-again { margin: 4px 0 16px; }
 @media (max-width: 599px) {
   .bf { width: 100%; max-height: 100dvh; border-radius: 0; margin: auto 0 0; }
+  #bf-setup, #fk-dialog { max-height: calc(100dvh - 32px); border-radius: var(--r-card); margin: auto; }
   .bf-foot .btn { flex: 1 1 100%; justify-content: center; }
 }
 
-/* ---------- "Your fork" (fork-link.js): the brownfield popup's dialog (.bf) with one field, and the client lead
-   page's prompt when no fork is linked ---------- */
-.fk-form { display: grid; gap: 6px; margin: 4px 0 12px; max-width: 22rem; }
-.fk-label { font-weight: 600; }
+/* ---------- "Link your fork" (fork-link.js): the pop-up, Week 1's last setup step and the client page's prompt ---------- */
+#fk-dialog { width: min(620px, 100% - 32px); }
+#fk-dialog .bf-head { align-items: center; padding: 24px 20px 4px 32px; }
+#fk-dialog .bf-body { padding: 8px 32px 24px; }
+.fk .fk-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 0 0 8px; }
+.fk-label { font-weight: 600; grid-column: 1 / -1; }
 .fk-input {
-  font: inherit; font-size: var(--t-body); letter-spacing: 0.08em; text-transform: uppercase; width: 8ch; min-height: 44px;
-  padding: 0 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text);
+  font: inherit; font-size: var(--t-body); width: 100%; min-width: 0; min-height: 48px;
+  padding: 0 14px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text);
 }
 .fk-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.fk-name { margin: 0; color: var(--text-muted); overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--t-label); }
+.fk-input[aria-invalid] { border-color: var(--fault); }
+.bf-body .fk-line, .fk-line { grid-column: 1 / -1; min-height: 1.55em; margin: 0; font-size: var(--t-small); color: var(--text-muted); overflow-wrap: anywhere; }
+.fk-line[data-tone="ok"] { color: var(--healthy); font-weight: 600; }
+.fk-line[data-tone="bad"] { color: var(--fault); font-weight: 600; }
 .fk-err { margin: 0; min-height: 1.2em; color: var(--fault); }
-.fk-go { justify-self: start; }
+@media (max-width: 559px) {
+  #fk-dialog .bf-head { padding: 18px 12px 4px 20px; }
+  #fk-dialog .bf-body { padding: 8px 20px 20px; }
+  .fk .fk-form { grid-template-columns: minmax(0, 1fr); }
+  .cs-link .fk-go { justify-self: start; }
+}
+.cp-form .fk-go { justify-self: start; }
 .fk-state { margin: 0 0 16px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); overflow-wrap: anywhere; }
 .fk-state[data-state="linked"] .fk-state-t { color: var(--healthy); }
 .fk-state[data-state="not_found"] .fk-state-t, .fk-state[data-state="not_a_fork"] .fk-state-t, .fk-state[data-state="private"] .fk-state-t { color: var(--fault); }

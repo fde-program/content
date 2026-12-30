@@ -1,0 +1,52 @@
+// The AI interview in every state, stubbed.  . ../env.sh; node interview.mjs [filter]   JOBS=4
+import {chosen} from "../serve.mjs";
+import fs from "fs";import path from "path";
+import {b,end,open,see,lobby,start,type,say,send,upTo,answers} from "./iv-lib.mjs";
+const out=path.join(import.meta.dirname,"iv"),only=process.argv[2]||"";fs.mkdirSync(out,{recursive:true});
+const V=[[1920,"light"],[1440,"light"],[1024,"light"],[768,"light"],[390,"light"],[320,"light"],[1440,"dark"],[390,"dark"]];
+const start20=async(p,wk=[2,3,4])=>{await lobby(p,wk);await p.locator("#ivp-count").fill("20");await see(p,"#iv-start");await p.waitForSelector("[data-type]")};
+const wait=p=>p.waitForSelector("#iv-dl"),all=async p=>{await upTo(p,10)},done=async p=>{await start(p);await all(p);await wait(p)};
+const hold=(i,t)=>i===10&&t===1?"hold":"";
+const S={
+ lobby:[{},p=>lobby(p)],lobbynone:[{left:0},p=>lobby(p)],lobbynoweek:[{},p=>lobby(p,[])],lobbyoff:[{start:"off"},async p=>{await lobby(p);await see(p,"#iv-start");await p.waitForTimeout(200)}],
+ q1:[{},p=>start(p)],q3:[{},async p=>{await start(p);await upTo(p,2)}],q3bad:[{judge:()=>"fail"},async p=>{await start(p);await upTo(p,2)}],last:[{},async p=>{await start(p);await upTo(p,9);await type(p,answers[9])}],
+ listen0:[{},async p=>{await start(p);await upTo(p,2);await see(p,"[data-rec]")}],
+ listen:[{},async p=>{await start(p);await upTo(p,2);await see(p,"[data-rec]");await p.evaluate(t=>__speak(t),answers[2]);await p.clock.runFor(400)}],
+ listenlong:[{},async p=>{await start(p);await see(p,"[data-rec]");await p.evaluate(t=>__speak(t),Array(9).fill(answers[2]).join(" "));await p.clock.runFor(95000)}],
+ check:[{},async p=>{await start(p);await upTo(p,2);await say(p,answers[2])}],checklong:[{},async p=>{await start(p);await say(p,Array(9).fill(answers[2]).join(" "))}],
+ typing:[{},async p=>{await start(p);await upTo(p,2);await see(p,"[data-type]")}],empty:[{},async p=>{await start(p);await see(p,"[data-type]");await send(p)}],
+ nothing:[{},async p=>{await start(p);await see(p,"[data-rec]");await p.clock.runFor(2000);await see(p,"[data-stop]")}],nospeech:[{noSpeech:1},p=>start(p)],
+ failpart:[{},async p=>{await start(p);await see(p,"[data-rec]");await p.evaluate(t=>__speak(t,true),answers[0]);await p.clock.runFor(20000);await p.evaluate(()=>__rec.onerror({error:"network"}))}],
+ back:[{},async p=>{await start(p);await say(p,answers[0]);await see(p,"[data-rec]");await p.clock.runFor(4000);await see(p,"[data-stop]")}],
+ long20:[{long:7,weeks:[2,3,0,4]},async p=>{await start20(p);await upTo(p,7)}],
+ grading:[{judge:hold},async p=>{await start(p);await all(p);await p.waitForTimeout(200)}],grading3:[{judge:(i,t)=>i===8?"hold":""},async p=>{await start(p);await all(p);await p.waitForTimeout(200)}],
+ gradebad:[{judge:(i,t)=>i===4?"fail":hold(i,t)},async p=>{await start(p);await all(p);await p.waitForTimeout(200)}],
+ allbad:[{judge:()=>"fail",finish:()=>"hold"},async p=>{await start(p);await all(p);await p.waitForTimeout(200)}],allbadfailed:[{judge:()=>"fail",finish:()=>"fail"},async p=>{await start(p);await all(p);await p.waitForSelector("#iv-s-retry:not([hidden])")}],
+ scoring:[{finish:()=>"hold"},async p=>{await start(p);await all(p);await p.waitForTimeout(200)}],failed:[{finish:()=>"fail"},async p=>{await start(p);await all(p);await p.waitForSelector("#iv-s-retry:not([hidden])")}],
+ failedbad:[{judge:i=>i===4?"fail":"",finish:()=>"fail"},async p=>{await start(p);await all(p);await p.waitForSelector("#iv-s-retry:not([hidden])")}],scoring20:[{judge:i=>i===18?"hold":"",weeks:[2,3,0,4]},async p=>{await start20(p);await upTo(p,20);await p.waitForTimeout(200)}],
+ results:[{},done],resultsfirst:[{},async p=>{await done(p);await see(p,'[data-q="0"]');await see(p,"#ivr-one summary")}],unscored:[{judge:i=>i===10?"fail":""},done],resultsbest:[{best:1,score:93,left:1},async p=>{await done(p)}],resultsbare:[{bare:1,noModel:1,score:12,low:1,practice:1},done],
+ results20:[{weeks:[2,3,0,4],long:7,left:1},async p=>{await start20(p);await upTo(p,20);await wait(p)}],pdf:[{},async p=>{await done(p);await see(p,"#iv-dl");await p.waitForTimeout(900)}],againoff:[{},async p=>{await done(p);await p.context().route("**/interview/start",r=>r.abort());await see(p,"#ivp-again");await p.waitForTimeout(200)}]};
+const probe=NAME=>{
+ const vis=e=>e.checkVisibility({visibilityProperty:true,opacityProperty:true})&&e.getClientRects().length&&!e.closest(".vh,.sr-only,[inert],.page-head,.iv-flow:not([hidden])"),run=/question|scoring|results/.test(document.body.dataset.iv||""),$$=(q,r=document)=>[...r.querySelectorAll(q)].filter(e=>e.checkVisibility({visibilityProperty:true,opacityProperty:true})&&e.getClientRects().length&&!e.closest(".vh,.sr-only,[inert]")&&!(run&&e.closest(".page-head,.iv-flow"))),box=e=>{const r=e.getBoundingClientRect();return{l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width,h:r.height}};
+ const name=e=>(e.id||e.className||e.tagName)+" "+e.textContent.trim().slice(0,24),hit=(a,c)=>Math.min(a.r,c.r)-Math.max(a.l,c.l)>1&&Math.min(a.b,c.b)-Math.max(a.t,c.t)>1,over=[],group=(n,l)=>l.forEach((e,i)=>l.slice(i+1).forEach(x=>{if(!e.contains(x)&&!x.contains(e)&&hit(box(e),box(x)))over.push(n+": "+name(e)+" / "+name(x))}));
+ const sticky=e=>getComputedStyle(e).position==="sticky";
+ $$(".ivq > div,.ivq-top,.ivq-acts,.ivr-head,.ivr-cols,.ivr-cols > section,.ivr-rows,.ivr-rows button,.ivr-two,.ivw-steps,.ivq-note,.ivq-strip").forEach(r=>group(r.className,[...r.children].filter(e=>vis(e)&&!sticky(e))));
+ const fab=document.querySelector(".ask-fab");if(fab&&vis(fab)){const f=box(fab);const loose=document.documentElement.scrollHeight>innerHeight+1&&!document.querySelector(".ivq");$$(loose?".nothing":"main button,main a,main textarea,main summary,.ivq-note span,.ivw-steps #ivp-s-prog,.ivw-n").forEach(e=>{if(hit(f,box(e)))over.push("Ask covers "+name(e))})}
+ $$(".ivq-acts").filter(sticky).forEach(a=>{const r=box(a);if(r.b>innerHeight+1&&!(/long/.test(NAME)&&innerWidth<900))over.push("actions below the window")});
+ const cut=[];$$("main *").forEach(e=>{const s=getComputedStyle(e);if(e.scrollWidth>e.clientWidth+1&&e.clientWidth&&s.textOverflow!=="ellipsis"&&/hidden|clip/.test(s.overflowX))cut.push(name(e));if(e.scrollHeight>e.clientHeight+1&&e.clientHeight&&/hidden|clip/.test(s.overflowY)&&s.textOverflow!=="ellipsis")cut.push("tall "+name(e))});
+ const lum=c=>{const a=c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]},cv=document.createElement("canvas").getContext("2d",{willReadFrequently:true}),rgb=s=>{cv.clearRect(0,0,1,1);cv.fillStyle=s;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return[d[0],d[1],d[2],d[3]/255]};
+ const bg=e=>{const st=[];for(let p=e;p;p=p.parentElement){const c=rgb(getComputedStyle(p).backgroundColor);if(c[3])st.push(c);if(c[3]===1)break}let o=[255,255,255];st.reverse().forEach(c=>o=o.map((v,i)=>v*(1-c[3])+c[i]*c[3]));return o};
+ const low=[];$$("main *").forEach(e=>{if(e.closest("svg,[disabled],[aria-disabled=true]")||![...e.childNodes].some(n=>n.nodeType===3&&n.data.trim()))return;const q=bg(e),f=rgb(getComputedStyle(e).color),g=f.slice(0,3).map((v,i)=>v*f[3]+q[i]*(1-f[3])),a=lum(g),z=lum(q),c=(Math.max(a,z)+.05)/(Math.min(a,z)+.05);if(c<4.5)low.push(name(e)+" "+c.toFixed(2))});
+ const small=$$("main a,main button,main summary,main select,main input,main textarea").map(e=>[e,box(e)]).filter(([,r])=>r.h<43.5||r.w<43.5).map(([e,r])=>name(e)+" "+Math.round(r.w)+"x"+Math.round(r.h));
+ return{side:Math.max(document.documentElement.scrollWidth-innerWidth,...$$("main *").map(e=>Math.round(box(e).r-innerWidth))),over,cut,low:[...new Set(low)],small:[...new Set(small)],solid:$$("main .btn-primary,main .ivd-on").filter(e=>!e.disabled).map(e=>e.textContent.trim()),gradient:$$("main *").filter(e=>/gradient/.test(getComputedStyle(e).backgroundImage)).map(name),
+  h1:document.querySelectorAll("h1").length,focus:(e=>e&&e!==document.body?e.id||e.textContent.trim().slice(0,30):"BODY")(document.activeElement),tall:document.documentElement.scrollHeight-innerHeight,text:document.querySelector("#iv").innerText}};
+let bad=0;const lines=[],q=[];
+async function one([name,[o,f]],[w,th]){const x=await open(o,w,th),{c,p,E}=x,why=[];await f(p,x).catch(e=>why.push("could not act: "+e.message.split("\n").slice(0,2).join(" ")));await p.clock.runFor(name==="listen"?0:600);await p.waitForTimeout(450);const r=await p.evaluate(probe,name);
+ if(E.length)why.push("errors "+E);if(r.side>0)why.push("sideways "+r.side);for(const k of ["over","cut","small","low","gradient"])if(r[k].length)why.push(k+" "+r[k].join("; "));if(r.solid.length>1)why.push("solid "+r.solid.join(", "));if(r.h1!==1)why.push("h1 "+r.h1);if(r.focus==="BODY"&&!/lobby/.test(name))why.push("focus lost");
+ if(w>=900&&/^(q|listen|check|typing|grad|scor|fail|nosp|last|empty|noth|back|allb)/.test(name)&&r.tall>0)why.push("does not fit the window by "+r.tall);
+ if(/^(q|listen|check|typing|last|long|empty|noth)/.test(name)&&/97|graded|of 100|score/i.test(r.text))why.push("names a score mid-way");
+ if(!await p.evaluate(()=>!!document.querySelector(".ivq"))){const u=await p.evaluate(()=>{const y=scrollY;document.documentElement.style.scrollBehavior="auto";scrollTo(0,1e6);const f=document.querySelector(".ask-fab").getBoundingClientRect(),z=[...document.querySelectorAll("main button,main a,main summary,main p")].filter(e=>e.checkVisibility()&&!e.closest(".vh,.sr-only,.page-head")).filter(e=>{const r=e.getBoundingClientRect();return Math.min(r.right,f.right)-Math.max(r.left,f.left)>1&&Math.min(r.bottom,f.bottom)-Math.max(r.top,f.top)>1}).map(e=>e.textContent.slice(0,20)).join();scrollTo(0,y);return z});if(u)why.push("Ask covers at the end: "+u)}
+ await p.screenshot({path:`${out}/${name}-${w}-${th}.png`});if(w<900||/results|unsc|pdf|again/.test(name))await p.screenshot({path:`${out}/${name}-${w}-${th}-full.png`,fullPage:true});if(why.length)bad++;lines.push((why.length?"FAIL ":"ok   ")+[name,w,th].join(" ")+(why.length?" | "+why.join(" | "):""));await c.close()}
+for(const e of Object.entries(S))for(const z of V)if(chosen(only,[e[0],...z].join("-")))q.push([e,z]);
+const n=q.length;await Promise.all(Array.from({length:+process.env.JOBS||4},async()=>{while(q.length){const j=q.shift();await one(...j).catch(e=>{bad++;lines.push("FAIL "+j[0][0]+" "+j[1]+" "+e.message.split("\n")[0])})}}));
+console.log(lines.sort().join("\n"));console.log("failed",bad,"of",n);await end(bad?1:0);

@@ -1,25 +1,19 @@
-/* Brownfield setup popup (Charles, Dec 7: "a modal that pops up on the platform on just like, hey, first time ...
-   viewing the brown field"). The first time a learner opens the Juniper Vale starter repository from the site, this
-   popup shows the fork setup steps before GitHub opens. The steps are Week 1 Day 1's launch-sequence words, copied as
-   they stand there (tests/next-brownfield-setup.test.cjs keeps the two the same).
-   - Catches clicks on any link to the Juniper Vale starter repository. Shown once per learner in this browser
-     (localStorage, keyed by a short hash of the signed-in identity, never the code itself). After that the link
-     opens GitHub straight away.
-   - Week 1 Day 1 gets a "Show the setup steps" button under its fork steps, which opens the popup again any time.
+/* "Set up your fork first": the first time a learner opens the Juniper Vale starter repository from the site, this
+   pop-up names the four setup steps before GitHub opens. The steps themselves are on the client page (client-lead.js).
+   - Catches clicks on any link to the starter repository. Shown once per learner in this browser (localStorage, keyed
+     by a short hash of the signed-in identity, never the code itself). After that the link opens GitHub straight away.
+   - Week 1 Day 1 gets a "Show the setup steps" button under its fork steps, which opens the pop-up again any time.
    - A native <dialog> opened with showModal(): focus stays inside, Esc closes, focus returns where it was.
      Without showModal or storage the link just opens GitHub, so nothing is ever blocked. */
 (function () {
   "use strict";
   var REPO = "https://github.com/fde-program/fde-pc-insurance-modernization";
-  var INTRO = "Fork it into the fde-program organization with your initials in front of its name (for example AB-fde-pc-insurance-modernization), clone your fork, and follow its README to run it locally.";
-  var LEAD = "A fork does not copy the starter repository's branch rules, so add them once before you start work.";
   var STEPS = [
-    "In your fork, create a <code>dev</code> branch from <code>main</code>.",
-    "Open <strong>Settings</strong> › <strong>Rules</strong> › <strong>Rulesets</strong> › <strong>New ruleset</strong> › <strong>New branch ruleset</strong>. Name it <code>main</code>, set Enforcement to <strong>Active</strong>, and under target branches choose <strong>Include default branch</strong>.",
-    "Turn on <strong>Restrict deletions</strong>, <strong>Block force pushes</strong> and <strong>Require a pull request before merging</strong> with 0 required approvals. Leave status checks and code-owner review off until the course adds CI. Press <strong>Create</strong>.",
-    "Make a second ruleset the same way, named <code>dev</code>, targeting <strong>Include by pattern</strong> <code>dev</code>."
+    ["Fork the starter repository", "Put your initials in front of its name"],
+    ["Run it on your laptop", "Its README has the steps"],
+    ["Add a dev branch and the branch rules", "A fork doesn’t copy the rules"],
+    ["Link your fork", "So the site knows which one is yours"]
   ];
-  window.FDE_BF_SETUP = { repo: REPO, intro: INTRO, lead: LEAD, steps: STEPS };
 
   function who() {
     var i = null;
@@ -42,12 +36,9 @@
     dlg.id = "bf-setup";
     dlg.setAttribute("aria-labelledby", "bf-setup-h");
     var head = make("div", "bf-head");
-    var ttl = make("div");
-    ttl.appendChild(make("p", "bf-kick", "Juniper Vale starter repository"));
     var h = make("h2", null, "Set up your fork first");
     h.id = "bf-setup-h";
-    ttl.appendChild(h);
-    head.appendChild(ttl);
+    head.appendChild(h);
     var x = make("button", "icon-btn bf-x");
     x.type = "button";
     x.setAttribute("aria-label", "Close");
@@ -57,31 +48,38 @@
     dlg.appendChild(head);
 
     var body = make("div", "bf-body");
-    body.appendChild(make("p", null, INTRO));
-    body.appendChild(make("p", null, LEAD));
+    body.appendChild(make("p", null, "Four short steps. In Week 1 the client page walks you through them one at a time."));
     var ol = make("ol", "bf-steps");
-    STEPS.forEach(function (s) { var li = make("li"); li.innerHTML = s; ol.appendChild(li); });
+    STEPS.forEach(function (s) {
+      var li = make("li"), t = make("span");
+      t.appendChild(make("b", null, s[0]));
+      t.appendChild(make("span", null, s[1]));
+      li.appendChild(t); ol.appendChild(li);
+    });
     body.appendChild(ol);
-    var again = make("p", "bf-note");
-    again.appendChild(document.createTextNode("These steps stay in "));
-    var d1 = make("a", null, "Week 1 Day 1's launch sequence");
+    var rules = make("p", "bf-note", "Past Week 1, or not signed in? The branch rules are in ");
+    var d1 = make("a", null, "Week 1 Day 1’s launch sequence");
     d1.href = "w01d1.html#start";
-    again.appendChild(d1);
-    again.appendChild(document.createTextNode("."));
-    body.appendChild(again);
+    d1.setAttribute("data-bf-close", "");
+    rules.appendChild(d1);
+    rules.appendChild(document.createTextNode("."));
+    body.appendChild(rules);
     dlg.appendChild(body);
 
     var foot = make("div", "bf-foot");
-    var go = make("a", "btn btn-primary", "Open the starter repository");
+    var later = make("button", "btn btn-quiet bf-later", "Later");
+    later.type = "button";
+    later.setAttribute("data-bf-close", "");
+    foot.appendChild(later);
+    var go = make("a", "btn btn-quiet", "Just open the repository");
     go.href = REPO;
     go.target = "_blank";
     go.rel = "noopener";
     go.setAttribute("data-bf-go", "");
     foot.appendChild(go);
-    var cl = make("button", "btn btn-outline", "Close");
-    cl.type = "button";
-    cl.setAttribute("data-bf-close", "");
-    foot.appendChild(cl);
+    var set = make("a", "btn btn-primary", "Set it up");
+    set.href = "client-lead.html?w=1#requirements";
+    foot.appendChild(set);
     dlg.appendChild(foot);
 
     dlg.addEventListener("click", function (e) {
@@ -112,8 +110,7 @@
     open();
   });
 
-  // Week 1 Day 1: a way back to the popup, under the fork steps it repeats
-  function addAgain() {
+  function addReopenButton() {
     var start = document.getElementById("start");
     if (!start || document.querySelector("[data-bf-open]")) return;
     var ps = start.querySelectorAll("p");
@@ -132,5 +129,5 @@
       return;
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addAgain); else addAgain();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addReopenButton); else addReopenButton();
 })();

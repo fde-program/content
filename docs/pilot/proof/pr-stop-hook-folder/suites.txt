@@ -1,0 +1,45 @@
+Clean copy of the tree committed as 9b194461
+
+python3 -m unittest discover -s tests
+Ran 201 tests in 43.123s
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+ℹ tests 693
+ℹ pass 692
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+
+node tools/lint/run.cjs
+ok   eslint: 35 problems, all in the baseline: yes
+ok   stylelint: 57 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+The seven hook tests on this branch
+test_the_generated_index_is_guarded_in_every_checkout ... ok
+test_a_broken_starting_folder_does_not_stop_work_in_a_worktree ... ok
+test_a_broken_worktree_is_caught_from_any_folder_inside_it ... ok
+test_a_failing_node_test_stops_too ... ok
+test_a_folder_behind_main_says_so ... ok
+test_it_runs_once_and_only_where_there_are_suites ... ok
+test_other_sessions_worktrees_are_not_a_change ... ok
+Ran 7 tests in 1.264s
+OK
+
+The same tests with the hooks from before this change
+test_the_generated_index_is_guarded_in_every_checkout ... FAIL
+test_a_broken_starting_folder_does_not_stop_work_in_a_worktree ... FAIL
+test_a_broken_worktree_is_caught_from_any_folder_inside_it ... FAIL
+test_a_failing_node_test_stops_too ... FAIL
+test_a_folder_behind_main_says_so ... FAIL
+test_it_runs_once_and_only_where_there_are_suites ... ok
+test_other_sessions_worktrees_are_not_a_change ... FAIL
+Ran 7 tests in 1.420s
+FAILED (failures=6)
+
+The new hook run in this worktree with a change in it, while the starting folder is an old copy whose tests fail
+exit 0, nothing printed

@@ -5,9 +5,12 @@
   if (!window.VizOpt || !window.VizMotion) return;
   var VM = window.VizMotion, Y = 0.66;
 
-  function renderer() {
+  function renderer(o) {
+    var still = !!(o && o.still);
+    function longest(s) { return Math.max.apply(null, String(s).split(/[\s-]+/).map(function (w) { return w.length; })); }
     var R = {}, V, NODES = {}, EDGES = [], world, layer, dot, log, list, plan, entries, items = [], ctxRef, lastCur = -2;
-    var holds = [], hitems = [], measure = true, lastW = -1, ro = null;
+    var holds = [], hitems = [], used = [], keys = [], measure = true, lastW = -1, ro = null;
+    var KEY = '<li>This step</li><li class="key-ok">Passed</li><li class="key-bad">Risk or refused</li><li class="key-wait" hidden>Waiting for a person</li>';
     var codeTx = function (s, esc) { return esc(s).replace(/`([^`]+)`/g, "<code>$1</code>"); };
     function node(id) { for (var i = 0; i < V.nodes.length; i++) if (V.nodes[i].id === id) return V.nodes[i]; return { x: 50, y: 50, label: id }; }
 
@@ -23,11 +26,14 @@
             '<line class="oa-e-hot" x1="' + a.x + '" y1="' + a.y * Y + '" x2="' + a.x + '" y2="' + a.y * Y + '"/></g>';
         }).join("") + "</svg>" +
         V.nodes.map(function (n) {
-          return '<div class="oa-n" data-n="' + esc(n.id) + '" style="left:' + n.x + "%;top:" + n.y + '%"><div class="oa-box"><span class="oa-l">' + esc(n.label) +
+          return '<div class="oa-n" data-n="' + esc(n.id) + '" style="left:' + n.x + "%;top:" + n.y + '%"><div class="oa-box"' + (still ? ' style="--w:' + longest(n.tag || n.label) + '"' : "") + '><span class="oa-l"' + (n.tag ? ' title="' + esc(n.label) + '">' + esc(n.tag) : ">" + esc(n.label)) +
             '</span><span class="oa-st" aria-hidden="true"></span><span class="oa-rip" aria-hidden="true"></span><span class="oa-hr" aria-hidden="true"></span></div></div>';
         }).join("") +
         '<div class="oa-layer" aria-hidden="true"><span class="oa-dot"></span></div></div></div>' +
-        '<div class="oa-log"><ol class="oa-list"></ol></div>';
+        (still ? '<ul class="oa-key">' + KEY + "</ul>" : "") + '<div class="oa-log"><ol class="oa-list"></ol></div>';
+      // The map is one image to a screen reader, so the key is said again after it.
+      if (still) body.parentNode.insertAdjacentHTML("afterend", '<ul class="sr-only" aria-label="Key">' + KEY + "</ul>");
+      keys = still ? ctx.host.querySelectorAll(".key-wait") : [];
       world = body.querySelector(".oa-world"); layer = body.querySelector(".oa-layer"); dot = body.querySelector(".oa-dot");
       log = body.querySelector(".oa-log"); list = body.querySelector(".oa-list");
       Array.prototype.forEach.call(body.querySelectorAll("[data-n]"), function (el) {
@@ -47,6 +53,8 @@
     R.load = function (p, es, ctx) {
       plan = p; entries = es; lastCur = -2; measure = true;
       holds = p.mode === "trace" ? [] : ctx.DT.holds(p, es);
+      used = VM.usedBy(p);
+      Array.prototype.forEach.call(keys, function (li) { li.hidden = !holds.length && !es.some(function (e) { return e.tone === "wait"; }); });
       var esc = ctx.esc, seen = {}, prevNode = null;
       var gloss = function (list0) {
         var gl = list0.filter(function (g) { if (seen[g[0]]) return false; seen[g[0]] = 1; return true; });
@@ -98,7 +106,7 @@
       if (measure) fit();
       var hold = ctx.DT.holdAt(holds, v.t, plan.duration), held = hold ? hold.node : null;
       var breath = hold ? (rd ? 0.55 : 0.3 + 0.4 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (v.t - hold.from) / 1.8))) : 0;
-      var f = v.frame, k = f.k;
+      var f = v.frame, k = still ? 1 : f.k;
       var txp = Math.max(100 - 100 * k, Math.min(0, 50 - k * f.cx)), typ = Math.max(100 - 100 * k, Math.min(0, 50 - k * f.cy));
       world.style.transform = k === 1 ? "" : "translate(" + txp.toFixed(3) + "%," + typ.toFixed(3) + "%) scale(" + k.toFixed(4) + ")";
       var tone = {}, kind = {}, cur = null;
@@ -106,10 +114,12 @@
       if (cur && cur.row == null) kind[cur.node] = cur.k;      // a run's row names its part already
       Object.keys(NODES).forEach(function (nid) {
         var it = NODES[nid], s = v.nodes[nid] || { vis: 0, lit: 0, active: false, since: null };
+        var vis = still ? 1 : s.vis;
+        it.el.toggleAttribute("data-out", still && used.indexOf(nid) < 0);      // its place on the day's map stays, as an outline
         var bump = s.since != null && s.since < 0.42 ? 0.05 * Math.sin(Math.PI * s.since / 0.42) : 0;
-        it.el.style.opacity = s.vis.toFixed(3);
-        it.el.style.visibility = s.vis < 0.01 ? "hidden" : "";
-        it.box.style.transform = s.vis >= 1 && !bump ? "" : "translateY(" + ((1 - s.vis) * 8).toFixed(2) + "px) scale(" + (0.96 + 0.04 * s.vis + bump).toFixed(4) + ")";
+        it.el.style.opacity = vis.toFixed(3);
+        it.el.style.visibility = vis < 0.01 ? "hidden" : "";
+        it.box.style.transform = vis >= 1 && !bump ? "" : "translateY(" + ((1 - vis) * 8).toFixed(2) + "px) scale(" + (0.96 + 0.04 * vis + bump).toFixed(4) + ")";
         it.box.style.setProperty("--lit", s.lit.toFixed(3));
         it.el.toggleAttribute("data-lit", s.lit > 0.5);
         if (it.now !== s.active) { it.now = s.active; it.el.toggleAttribute("data-now", s.active); }
@@ -118,7 +128,8 @@
         var hd = nid === held;
         if (it.hold !== hd) { it.hold = hd; it.el.toggleAttribute("data-hold", hd); }
         it.hr.style.opacity = hd ? breath.toFixed(3) : "0";
-        var kw = hd ? "Waiting on " + hold.who : s.active && kind[nid] ? kind[nid] : "";
+        var kw = hd ? (still ? "Waiting" : "Waiting on " + hold.who) : s.active && kind[nid] ? kind[nid] : "";
+        if (still && (longest(kw) > 11 || kw === it.el.querySelector(".oa-l").textContent)) kw = "";   // too long for the block, or its own name again: the card says it
         if (it.k !== kw) { it.k = kw; it.st.textContent = kw; it.el.toggleAttribute("data-k", !!kw); }
         var rip = v.ping && v.ping.id === nid ? v.ping.p : null;
         it.rip.style.opacity = rip == null ? "0" : ((1 - rip) * 0.6).toFixed(3);
@@ -126,7 +137,7 @@
       });
       v.edges.forEach(function (e, i) {
         var E = EDGES[i];
-        E.g.style.opacity = e.vis.toFixed(3);
+        E.g.style.opacity = (still ? Math.max(0.4, e.vis) : e.vis).toFixed(3);
         E.g.toggleAttribute("data-walked", e.walked);
         if (e.hot) {
           var o = e.fwd ? E.A : E.B, d = e.fwd ? E.B : E.A;
@@ -168,6 +179,10 @@
           log.scrollTop = Math.max(0, Math.min(li.offsetTop - 8, Math.max(log.scrollTop, top)));
         } else if (curI < 0) log.scrollTop = 0;
       }
+    };
+    R.words = function () {
+      var on = list.querySelectorAll("[data-cur], [data-holding]"), last = on[on.length - 1];
+      return last ? { key: lastCur + " " + on.length, box: list, last: last } : null;
     };
     R.reset = function () { lastCur = -2; measure = true; };
     R.destroy = function () { if (ro) ro.disconnect(); };

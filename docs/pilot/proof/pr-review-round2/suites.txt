@@ -1,0 +1,17 @@
+Run on a clean copy of this branch.
+
+python3 -m unittest discover -s tests
+Ran 200 tests
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+tests 2051
+pass 2050
+fail 0
+skipped 1
+
+node tools/lint/run.cjs
+eslint: 32 problems, all in the baseline
+html-validate: 2 problems, all in the baseline
+stylelint: 47 problems, all in the baseline
+exit 0

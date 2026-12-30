@@ -1,0 +1,121 @@
+/* delivery.css: the Delivery page (next/delivery.html). Five steps, the calculator beside them, the forms below.
+   Everything else is a panel: the shared .bf dialog (learner.css) holding reading.css's parts. */
+body.dv { --maxw: 120rem; }
+.brand-mark { color: var(--on-zoom); }
+.dv main { padding-bottom: 32px; }
+.page-head.dv-head { align-items: baseline; justify-content: flex-start; gap: 4px 20px; padding-top: 24px; margin-bottom: 16px; }
+.dv-sub { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+.dv-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 1000px) { .dv-grid { grid-template-columns: minmax(0, 1.55fr) minmax(400px, 1fr); } }
+.dv-card { min-width: 0; margin: 0; padding: 20px 24px; border-radius: var(--r-panel); background: var(--surface-1); }
+.dv-card :is(h2, p) { margin: 0; }
+.dv-card h2 { font-size: var(--t-prose); line-height: 1.3; }
+.dv-m { color: var(--text-muted); font-size: var(--t-small); line-height: 1.5; }
+
+.dv-steps { display: grid; align-content: space-between; padding-block: 4px; list-style: none; counter-reset: dv-step; }
+.dv-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 20px; padding: 16px 0; counter-increment: dv-step; }
+.dv-steps li + li { border-top: 1px solid var(--hairline); }
+.dv-steps li::before { content: counter(dv-step); display: grid; place-content: center; width: 32px; height: 32px; line-height: 1; border-radius: 50%; background: var(--surface-3); font-weight: 700; }
+.dv-steps h2 { font-size: var(--t-body); line-height: 1.4; }
+.dv-steps p { max-width: var(--measure); line-height: 1.5; }
+.dv-links { display: flex; flex-wrap: wrap; gap: 0 24px; font-size: var(--t-small); }
+.dv-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration-color: var(--control-line); text-underline-offset: 3px; }
+.dv-steps .dv-links { margin-bottom: -12px; }
+@media (hover: hover) and (pointer: fine) { .dv-links a:hover { text-decoration-color: var(--accent); } }
+
+.dv-calc { container-type: inline-size; display: grid; align-content: start; gap: 8px; padding-bottom: 12px; }
+.dv-exnote { font-size: var(--t-small); line-height: 1.5; }
+/* The table reads as plain rows until Use your own tickets; then the fields, the note and the two actions show. */
+.dv-calc:not([data-edit]) :is(#calc-add, #calc-clear, #calc-note, #calc-eg, .dv-keep) { display: none; }
+.dv-calc[data-edit] #calc-edit { display: none; }
+.dv-calc:not([data-edit]) .dv-table .dv-in { min-height: 32px; padding-inline: 0; border-color: transparent; background: none; cursor: default; }
+.dv-calc:not([data-edit]) .dv-table .dv-n { width: 3ch; }
+@supports (field-sizing: content) { .dv-calc:not([data-edit]) .dv-table .dv-n { width: auto; field-sizing: content; } }
+.dv-calc:not([data-edit]) .dv-table :is(thead, tbody) :is(th, td) { padding-block: 5px; }
+.dv-calc:not([data-edit]) .dv-table tr:not(:last-child) :is(th, td), .dv-calc:not([data-edit]) .dv-table thead :is(th, td) { border-bottom: 1px solid var(--hairline); }
+.dv-calc .rd-table-wrap { margin: 0; overflow: visible; }   /* it always fits, and a frame would cut the focus ring */
+.dv-calc .dv-table { min-width: 0; }
+.dv-table { width: 100%; border-collapse: collapse; }
+.dv-table th { font-weight: 650; text-align: left; }
+.dv-table thead th { padding: 4px 12px 4px 0; font-size: var(--t-small); vertical-align: bottom; }
+.dv-table tbody :is(th, td) { padding: 2px 12px 2px 0; }
+.dv-table :is(th, td):last-child { padding-right: 0; }
+.dv-table :is(th, td):not(:first-child) { width: 128px; }
+.dv-in {
+  width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--control-line); border-radius: var(--r-ctl);
+  background: var(--surface-1); color: var(--text); font: inherit;
+}
+.dv-n { width: 72px; font-variant-numeric: tabular-nums; }
+.dv-in[aria-invalid] { border-color: var(--fault); }
+.dv-days { display: flex; align-items: center; gap: 8px; }
+.dv-acts, .dv-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.dv-acts .btn { padding-inline: 16px; font-size: var(--t-small); }
+.dv-new { display: flex; align-items: center; gap: 16px; }
+.dv-new .dv-in { flex: none; }
+.dv-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; }
+.dv-big { font-size: var(--t-title); font-weight: 700; line-height: 1.25; }
+
+.dv-need { display: grid; gap: 8px; margin-top: 16px; padding-block: 16px; }
+.dv-src { margin-top: 8px; }
+@media (max-width: 559px) {
+  .dv-card { padding-inline: 20px; }
+  .dv-steps li { gap: 12px; }
+  .dv-btns { display: grid; }
+  .dv-table :is(th, td):not(:first-child) { width: 92px; }
+  .dv-table tbody :is(th, td), .dv-table thead th { padding-right: 8px; }
+  .dv-table .dv-n { width: 56px; padding-inline: 8px; }
+  .dv-table .dv-days { gap: 4px; font-size: var(--t-label); }
+  .dv-table .dv-in { font-size: var(--t-body); }
+}
+@media (max-width: 359px) {
+  .dv-card { padding-inline: 16px; }
+  .dv-table :is(th, td):not(:first-child) { width: 84px; }
+  .dv-table .dv-in { padding-inline: 7px; }
+  .dv-table .dv-n { width: 48px; }
+}
+/* Text at twice its size: the ticket takes its own line, above its two numbers. */
+@container (max-width: 14em) {
+  .dv-table :is(thead, tbody) { display: block; }
+  .dv-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+  .dv-table tr :is(th, td) { width: auto; padding-right: 0; }
+  .dv-table tr > :first-child { grid-column: 1 / -1; }
+  .dv-table .dv-n { flex: 1; }
+}
+@container (max-width: 11em) {
+  .dv-table .dv-days { flex-wrap: wrap; }
+  .dv-table .dv-n { flex: none; width: 100%; }
+}
+
+/* ---------- panels ---------- */
+.dv-panel { width: min(760px, 100% - 32px); }
+.dv-panel.is-form { width: min(1040px, 100% - 32px); }
+/* The parts are long, so Close stays in reach. */
+.bf.dv-panel.is-still[open] { animation: none; }
+.dv-panel .bf-head { position: sticky; top: 0; z-index: 1; align-items: center; padding: 16px 12px 12px 24px; background: var(--surface-1); }
+.dv-panel .bf-x { flex: none; }
+.dv-panel .bf-body { max-width: none; padding: 0 24px 24px; font-size: var(--t-body); }
+.dv-panel .bf-body > :is(.rx-lede, h3):first-child { margin-top: 0; }
+.dv-panel .rx-dw, .dv-panel .rx-bar { margin-block: 8px; }
+.dv-panel [id] { scroll-margin-top: 80px; }
+.dv-panel:focus, .dv-panel [tabindex="-1"]:focus { outline: none; }
+.dv-panel .callout { max-width: var(--measure); margin: 16px 0; }
+.dv-panel :is(.rx-card, .rd-formbar, .rx-path) { padding: 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.dv-panel :is(.rx-def, .rd-form) { padding: 0; background: none; }
+.dv-panel .rx-seg { white-space: normal; text-align: center; }
+.dv-panel .rx-cite { white-space: nowrap; }
+/* "Copied" and the other form messages: seen and read out at the foot of the panel on top. */
+.dv-live { position: sticky; bottom: 16px; width: fit-content; margin: 0 24px; border-radius: var(--r-ctl); background: var(--text); color: var(--bg); font-size: var(--t-small); font-weight: 600; }
+.dv-live:not(:empty) { margin-bottom: 16px; padding: 12px 16px; }
+@media (max-width: 599px) {
+  .dv-panel, .dv-panel.is-form { width: 100%; }
+  .dv-panel .bf-head { padding: 12px 8px 8px 20px; }
+  .dv-panel .bf-body { padding: 0 20px 24px; }
+}
+html:not(.js) .dv-panel { position: static; display: block; width: auto; max-height: none; margin: 16px 0; box-shadow: none; }
+html:not(.js) .dv-panel .bf-head { position: static; }
+@media print {
+  .dv:has(.dv-panel[open]) :is(.topbar, .site-foot, .dv-head, .dv-grid, .dv-need, .dv-src) { display: none; }
+  .dv-panel[open] { position: absolute; inset: 0 0 auto; width: 100%; max-height: none; margin: 0; overflow: visible; box-shadow: none; }
+  .dv-panel .bf-head { position: static; }
+  .dv-panel .bf-x { display: none; }
+}

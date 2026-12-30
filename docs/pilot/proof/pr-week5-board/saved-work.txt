@@ -1,0 +1,12 @@
+ok   w05d5 shows the same: read three chapters
+ok   w05d5 shows the same: run the flow, change the run
+ok   w05d5 shows the same: the match question
+ok   w05d5 shows the same: the open question
+ok   w05d5 shows the same: use every demo in the text
+ok   w05d5 shows the same: write what you expect
+ok   w05d5 the answers and ticks come back (new to old): 2 answers, 5 ticks, 0 notes
+ok   w05d5 the answers and ticks come back (old to new): 2 answers, 5 ticks, 0 notes
+ok   w05d5 the day finishes with the same work (new to old)
+ok   w05d5 the day finishes with the same work (old to new)
+parts that save something, by day: {"read three chapters":[1,2,3,4,5],"answer one right, one wrong":[1,2,3,4,5],"every check, twice":[1,2,3,4,5],"write what you expect":[1,2,3,4,5],"notes":[1,2,3,4,5],"one page":[1,2,3,4,5],"reach the end":
+failed 0 of 260

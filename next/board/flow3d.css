@@ -12,7 +12,6 @@
 .f3 { --f3-ease: cubic-bezier(.22,1,.36,1); color: var(--text); font-family: var(--font-body); font-size: 14px; line-height: 1.5; }
 .f3 *, .f3 *::before, .f3 *::after { box-sizing: border-box; }
 :where(.f3) button { font: inherit; color: inherit; }
-.f3-stagecol:has(.f3-failed) .f3-bar .f3-group { display: none; }
 /* Same focus ring as the rest of the site (shell.css): 3px of the accent. */
 .f3 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .f3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }

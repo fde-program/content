@@ -1,0 +1,39 @@
+{
+  "files": {
+    "atlas/assets": "The atlas is next/atlas.html; atlas/index.html only forwards there.",
+    "assets/js/archive": "Unloaded copies of old practices. Git history has them.",
+    "assets/js/cert-page.js": "Certifications are on next/cloud.html.",
+    "assets/js/client-lead.js": "The client workspace is next/client-lead.js.",
+    "assets/js/lesson.js": "The lessons use next/lesson.js.",
+    "assets/js/interactive-w4-checkpoint.js": "No lesson opened it.",
+    "assets/js/interactive-w6-permissions.js": "No lesson opened it.",
+    "next/client-delivery.js": "The client's asks are in next/client-lead.html.",
+    "next/client-delivery.css": "The client's asks are in next/client-lead.html.",
+    "next/board/specs/w03-single-agent.js": "Each Week 3 day has its own flow, w03dN-flow.js.",
+    "next/board/specs/w04-multi-agent-triage.js": "Each Week 4 day has its own flow, w04dN-flow.js."
+  },
+  "classes": {
+    "ag": ["ag-sys-l", "ag-tc-l"],
+    "cal": ["cal-body", "cal-cell", "cal-dayhead", "cal-foot", "cal-main", "cal-rail", "cal-wrap"],
+    "cell": ["cell-foot", "cell-parts"],
+    "cert": ["cert-anchor", "cert-anchors", "cert-badge", "cert-badges", "cert-card", "cert-coverage", "cert-domain", "cert-fit", "cert-format", "cert-head", "cert-lessons", "cert-links", "cert-ltm", "cert-oid", "cert-role", "cert-slot", "cert-sub", "cert-table", "cert-table-wrap", "cert-weight"],
+    "cl": ["cl-fchips", "cl-rule-src", "cl-sample", "cl-src", "cl-stops", "cl-wait", "cl-wait-m", "cl-wait-t"],
+    "cp": ["cp-badge", "cp-checkpoint", "cp-controls", "cp-danger", "cp-empty", "cp-graph", "cp-head", "cp-index", "cp-layout", "cp-log", "cp-node", "cp-predict", "cp-predict-feedback", "cp-predict-grid", "cp-status", "cp-thread", "cp-work"],
+    "cu": ["cu-bar", "cu-card", "cu-fill", "cu-foot", "cu-head", "cu-limit", "cu-metrics", "cu-mstat", "cu-pct", "cu-plan", "cu-row", "cu-row-label", "cu-row-top", "cu-stale", "cu-sub", "cu-title", "cu-top", "cu-top-bar", "cu-top-n", "cu-top-name", "cu-top-row"],
+    "day": ["day-actions", "day-prog", "day-prog--done", "day-prog--resume", "day-prog--start"],
+    "dk": ["dk-acts", "dk-blk", "dk-cw", "dk-danger"],
+    "fr": ["fr-btn", "fr-label", "fr-primary"],
+    "hub": ["hub-batch-note", "hub-copy", "hub-demo-links", "hub-launch-status", "hub-launcher-controls", "hub-role", "hub-static", "hub-status", "hub-status-row"],
+    "lesson": ["lesson-grid", "lesson-head", "lesson-nav", "lesson-prose", "lesson-stage"],
+    "lnav": ["lnav-center", "lnav-count", "lnav-next", "lnav-prev"],
+    "pc": ["pc-ask", "pc-back", "pc-badge", "pc-brief", "pc-cform", "pc-clock", "pc-coach", "pc-crit", "pc-crow", "pc-desk", "pc-dot", "pc-eng", "pc-eng-tab", "pc-from", "pc-grid", "pc-mail", "pc-mail-head", "pc-mail-msg", "pc-mlist", "pc-mtool", "pc-panel", "pc-pbar", "pc-progress", "pc-read", "pc-sugg", "pc-switch", "pc-t-from", "pc-t-snip", "pc-t-sub", "pc-t-time", "pc-tab", "pc-tabs", "pc-thread", "pc-threads", "pc-tick", "pc-top", "pc-wait", "pc-wait-bar", "pc-week", "pc-weeks"],
+    "privacy": ["privacy-meta", "privacy-page"],
+    "quiz": ["quiz-done-note", "quiz-fab"],
+    "rd": ["rd-links", "rd-pathbar", "rd-pathbar-l", "rd-wbar"],
+    "sim": ["sim-av-p", "sim-chip-x", "sim-chips-row", "sim-clip", "sim-clock", "sim-clock-b", "sim-coach", "sim-dot", "sim-file", "sim-file-t", "sim-files", "sim-held", "sim-held-b", "sim-held-k", "sim-held-m", "sim-more", "sim-nudge", "sim-result", "sim-revs", "sim-task", "sim-task-k", "sim-tasks", "sim-team", "sim-team-b", "sim-team-h"],
+    "tl": ["tl-acts", "tl-chip", "tl-convo", "tl-dim", "tl-h", "tl-item", "tl-items", "tl-label", "tl-list", "tl-log", "tl-meta", "tl-msg", "tl-msg--lead", "tl-msg--system", "tl-msg--you", "tl-msg-body", "tl-msg-meta", "tl-msg-subject", "tl-preview", "tl-quote", "tl-recent", "tl-row", "tl-row--done", "tl-row-top", "tl-sec", "tl-small", "tl-text", "tl-top"],
+    "tr": ["tr-card", "tr-sub", "tr-wrap"],
+    "other": ["branch-head", "branch-nav", "build-tag", "cal-week", "cd-repo", "ch-sub", "cite-line", "closing-grid", "core30-key", "ct-link", "curriculum-hub-intro", "cw-dh", "daynav", "deeper-label", "deeper-wrap", "depth-key", "dr-body", "dr-children", "dr-close", "dr-jump", "dr-kicker", "dr-lead", "dr-title", "dr-views-label", "f3-bar", "friday-rituals", "gnode", "graph-mode", "hud-controls", "hud-hint", "inbuild", "ix-checkpoint", "k-branch", "k-root", "kafka-visual-breakout", "lh-inner", "lstep", "nav-next", "notebadge", "rc-weekask", "ritual", "ritual-row", "status-list", "trainer-note", "trait-list", "weekcard", "weekgrid"],
+    "cd": ["cd-acts", "cd-arc", "cd-arc-grid", "cd-deliv", "cd-dig", "cd-eyebrow", "cd-fig", "cd-fig-ctl", "cd-fig-pos", "cd-foot-note", "cd-hero", "cd-in", "cd-k", "cd-lede", "cd-list", "cd-p", "cd-packet", "cd-proj", "cd-projects", "cd-quota", "cd-s", "cd-sec", "cd-signedout", "cd-starter", "cd-tie", "cd-trainer", "cd-week", "cd-weeks", "cd-who"]
+  }
+}

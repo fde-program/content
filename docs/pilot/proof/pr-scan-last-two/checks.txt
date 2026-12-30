@@ -1,0 +1,33 @@
+Suites on a clean copy
+Ran 200 tests in 45.838s
+OK (skipped=1)
+ℹ fail 0
+ℹ pass 2070
+ℹ skipped 1
+ℹ tests 2071
+ok   eslint: 32 problems, all in the baseline: yes
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back
+exit 0
+
+Typed into Ask in Chrome: nothing ran, and the question shows exactly as typed
+ok   index.html "<img src=x onerror=window.HIT=1>" 
+ok   index.html "<svg onload=window.HIT=1>" 
+ok   index.html "\"><script>window.HIT=1</script>" 
+ok   index.html "<b>bold</b> & \"quotes\"" 
+ok   index.html "What's coming later this week?" 
+ok   w01d1.html "<img src=x onerror=window.HIT=1>" 
+ok   w01d1.html "<svg onload=window.HIT=1>" 
+ok   w01d1.html "\"><script>window.HIT=1</script>" 
+ok   w01d1.html "<b>bold</b> & \"quotes\"" 
+ok   w01d1.html "What's coming later this week?" 
+ok   news.html "<img src=x onerror=window.HIT=1>" 
+ok   news.html "<svg onload=window.HIT=1>" 
+ok   news.html "\"><script>window.HIT=1</script>" 
+ok   news.html "<b>bold</b> & \"quotes\"" 
+ok   news.html "What's coming later this week?" 
+failed 0 of 15
+
+Text checker, words on the Week 5 and 6 pages before against after
+same 10 different []

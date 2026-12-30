@@ -1,0 +1,24 @@
+CALLS review: 462 lines, 0 differ, flows failed: new 0 old 0
+CALLS panel: 248 lines, 0 differ, flows failed: new 0 old 0
+CALLS desk: 126 lines, 0 differ, flows failed: new 0 old 0
+CALLS setup: 104 lines, 8 differ, flows failed: new 0 old 0
+STORE review: 258 lines, 8 differ, flows failed: new 0 old 0
+STORE panel: 186 lines, 0 differ, flows failed: new 0 old 0
+STORE desk: 126 lines, 0 differ, flows failed: new 0 old 0
+STORE setup: 78 lines, 0 differ, flows failed: new 0 old 0
+
+setup is compared with the page just before this pull request; review, panel and desk with the page before the learner panel and Client work were redrawn.
+The 8 setup lines are New cohort at two widths. The 8 review lines are the unsure note from https://github.com/fde-program/content/pull/315.
+
+51,52c51,52
+<   writes POST /trainer/cohort/add {"cohort":"1234"}
+<   reads  GET /auth/list | GET /trainer/final-prs?cohort=C-A&week=2 | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/overview?cohort=C-A | GET /trainer/ticket-counts?cohort=C-A&week=3
+---
+>   writes POST /trainer/cohort/add {"cohort":"1234"} | POST /trainer/cohort/schedule {"cohort":"C-C","holidays":[],"start":"2027-01-04"}
+>   reads  GET /auth/list | GET /trainer/cohorts | GET /trainer/final-prs?cohort=C-A&week=2 | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/overview?cohort=C-A | GET /trainer/ticket-counts?cohort=C-A&week=3
+103,104c103,104
+<   writes POST /trainer/cohort/add {"cohort":"1234"}
+<   reads  GET /auth/list | GET /trainer/final-prs?cohort=C-A&week=2 | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/overview?cohort=C-A | GET /trainer/ticket-counts?cohort=C-A&week=3
+---
+>   writes POST /trainer/cohort/add {"cohort":"1234"} | POST /trainer/cohort/schedule {"cohort":"C-C","holidays":[],"start":"2027-01-04"}
+>   reads  GET /auth/list | GET /trainer/cohorts | GET /trainer/final-prs?cohort=C-A&week=2 | GET /trainer/final-prs?cohort=C-A&week=3 | GET /trainer/overview?cohort=C-A | GET /trainer/ticket-counts?cohort=C-A&week=3

@@ -1,0 +1,89 @@
+Clean copy of the tree committed as 521e7511
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 56.676s
+
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-USAGE-TOP: the meter's day, then spend and people that add up to the table under them (340.872292ms)
+✔ AC-USAGE-TOP: the numbers follow the cohort in the bar (293.496708ms)
+✔ AC-USAGE-TOP: bones, never a zero, before the read lands (230.139041ms)
+✔ AC-USAGE-CHART: the three highest by the measure on show, everyone else summed, each named at its end (231.822417ms)
+✔ AC-USAGE-CHART: four learners or fewer are all drawn, with no Everyone else (383.592167ms)
+✔ AC-USAGE-CHART: names that don't fit become numbers with the names whole under the chart (149.226875ms)
+✔ AC-USAGE-CHART: ends that meet keep their names apart and inside the chart (191.410292ms)
+✔ AC-USAGE-CHART: every grid label is the exact value of its line (648.792541ms)
+✔ AC-USAGE-CHART: arrow keys read each day aloud, and the numbers by day keep every learner (147.232ms)
+✔ AC-USAGE-TABLE: paused first, then near their limit, then by name, with everything each row knows (130.500541ms)
+✔ AC-USAGE-TABLE: the cohort shows under each name only when several are listed (106.107916ms)
+✔ AC-USAGE-TABLE: a key read that lands late changes its own cell, not the amount being typed or the focus (154.954792ms)
+✔ AC-USAGE-TABLE: rows keep their places while someone is working in one, and sort again after (131.180375ms)
+✔ AC-USAGE-LIMIT: asks in the row from their limit, and sends the amount that was typed (104.198042ms)
+✔ AC-USAGE-LIMIT: going back to the default is its own button, and an empty field sends nothing (125.614208ms)
+✔ AC-USAGE-LIMIT: 0 turns their AI off, and that is not counted as paused (149.246917ms)
+✔ AC-USAGE-LIMIT: Cancel and Escape send nothing and go back to the button; one question at a time (132.014625ms)
+✔ AC-USAGE-LIMIT: Enter saves once; held, pressed twice or double-clicked it is still sent once (134.268042ms)
+✔ AC-USAGE-UNPAUSE: says what it gives before it sends, then the row and the count follow (96.718083ms)
+✔ AC-USAGE-UNPAUSE: a yes from the service shows in the row even when the next read fails (109.278958ms)
+✔ AC-USAGE-UNPAUSE: a double-click opens the question and never answers it (115.373625ms)
+✔ AC-USAGE-KEY: End key is there for a live key only, asks, then says it ended (105.376333ms)
+✔ AC-USAGE-TRY: a try with no answer is not sent again until the risk is named and pressed (143.918209ms)
+✔ AC-USAGE-TRY: pressed again and again while it sends, one try is added (131.912666ms)
+✔ AC-USAGE-TRY: a try that went through without its answer is found in the next read (194.822709ms)
+✔ AC-USAGE-TRY: the panel's Set limit and Unpause ask in the panel, and Escape leaves the panel open (380.4425ms)
+✔ AC-USAGE-UNSURE: a 4xx says nothing changed and why, and the question stays (503.855792ms)
+✔ AC-USAGE-UNSURE: a drop or a 5xx is read again, never called a failure, and a repeat names its risk (776.161208ms)
+✔ AC-USAGE-UNSURE: an unpause that went through is found by the read, with nothing left to repeat (283.107125ms)
+✔ AC-USAGE-UNSURE: when the read fails too, it says neither could be read, and the doubt outlives a new pick (489.263917ms)
+✔ AC-USAGE-UNSURE: a limit in doubt says what it reads now, and that saving it twice is harmless (126.063291ms)
+✔ AC-USAGE-UNSURE: a read that began before the write is not taken for the one after it (114.538208ms)
+✔ AC-USAGE-STATES: a failed read says so once, shows no numbers, and Try again reads (321.037916ms)
+✔ AC-USAGE-STATES: older numbers stay after a failed read, with when they were read (263.819416ms)
+✔ AC-USAGE-STATES: an expired session, a meter that is off and an empty cohort each say so (373.761958ms)
+✔ AC-USAGE-STATES: a new cohort never shows the last one's numbers, while it loads or after it fails (168.685916ms)
+✔ AC-USAGE-UNSURE: asked again in the panel, a read that finds them not paused closes the question and says so (266.72025ms)
+✔ AC-USAGE-UNPAUSE: a yes is not undone by a read that began before it, even when the next one fails (237.397875ms)
+✔ AC-USAGE-UNPAUSE: a yes in the panel outlives the panel's own older read, on other tabs and when opened again (216.087625ms)
+✔ AC-USAGE-UNPAUSE: when the read after a yes still shows them paused, it says so and a repeat names its risk (125.904791ms)
+✔ AC-USAGE-LIMIT: a saved limit is not undone by a read that began before it (174.963041ms)
+✔ AC-USAGE-TRY: a late panel read keeps the focus in the open question, so Escape closes only that (252.262792ms)
+✔ AC-USAGE-UNSURE: a read from before an unpause with no answer doesn't settle it (274.938875ms)
+✔ AC-USAGE-KEY: once it says Ended, End key is gone even when the key can't be read again (107.116375ms)
+✔ AC-USAGE-LIMIT: after Use the default no amount shows until one is read (188.094041ms)
+✔ AC-USAGE-LIMIT: an answer with no limit in it says what was sent, not that they're on the default (185.282667ms)
+✔ AC-USAGE-STATES: older numbers keep their line and Try again under another cohort's name (221.659541ms)
+✔ AC-USAGE-STATES: what came of a write goes once a later read shows otherwise, and not before (216.529875ms)
+✔ AC-USAGE-TRY: a try with no answer after the panel closed is told in their row, or on top with their name (317.731042ms)
+✔ AC-USAGE-TABLE: spend under a cent reads the same in the learner panel (83.714542ms)
+✔ AC-USAGE-STATES: the tab still loads when the roster's own read fails (71.96775ms)
+✔ AC-USAGE-ROLES: the three site meters are for owners; other trainers get the rest, on the same day (197.895083ms)
+✔ AC-USAGE-ROLES: the tab asks for nothing more than before: the meter once, and each key once (87.035292ms)
+ℹ tests 1344
+ℹ pass 1343
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Browser scripts for the earlier parts, same copy
+brief: failed 0 of 296 in 69s
+work: failed 0 of 462 in 122s
+news: failed 0 of 251 in 40s
+home: failed 0 of 160 in 29s
+late: failed 0 of 10
+bar: failed 0 of 49
+menu: failed 0 of 14
+fail: failed 0
+polish: failed 0 of 42
+desk: failed 0 of 376 in 135s
+panel: failed 0 of 456 in 255s
+review: failed 0 of 800 in 367s
+setup: failed 0 of 510 in 292s
+logins: failed 0 of 776 in 395s

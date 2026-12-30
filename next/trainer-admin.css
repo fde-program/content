@@ -1,0 +1,90 @@
+/* The trainer desk's Admin tab, its whole-cohort pop-up, Announce, and the course team's list at the foot of the Roster. */
+
+/* ---------- Admin ---------- */
+.ad-cards { align-items: start; }
+.ad-cards .btn-danger { box-shadow: none; }
+/* Nothing on Admin reads the cohort in the bar, so its controls step aside and the bar keeps its height. */
+.dk-bar:has(#tab-admin[aria-selected="true"]) .dk-tools { visibility: hidden; }
+@media (max-width: 700px) { .dk-bar:has(#tab-admin[aria-selected="true"]) .dk-tools { display: none; } }
+.ad-cards .card { margin: 0; padding: 20px 24px; }
+.ad-cards h2 { margin: 0 0 12px; font-size: var(--t-prose); line-height: 1.3; }
+.ad-cards p { margin: 0; max-width: 72ch; line-height: 1.6; }
+.ad-cards .muted { font-size: var(--t-small); }
+.ad-cards .row-acts { margin-top: 16px; }
+.ad-cards .ad-said { overflow-wrap: anywhere; }
+.ad-cards .ad-said:not(:empty) { margin-top: 16px; padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
+/* Floats, so a long log on the right doesn't push the card on the left down with it. */
+@media (min-width: 1000px) {
+  .ad-cards { display: flow-root; }
+  .ad-cards > .card { float: left; clear: left; width: calc(61% - 8px); margin-bottom: 16px; box-sizing: border-box; }
+  .ad-cards > .card:nth-child(even) { float: right; clear: right; width: calc(39% - 8px); }
+}
+
+.ad-tc th, .ad-tc td { height: 52px; padding: 4px 16px 4px 0; border-top: 0; white-space: normal; }
+.ad-tc thead th { height: 44px; border-bottom: 1px solid var(--hairline); font-size: var(--t-small); font-weight: 500; }
+.ad-tc th[scope="row"] { min-width: 7rem; font-size: var(--t-body); overflow-wrap: anywhere; }
+.ad-tc td label { display: inline-flex; align-items: center; justify-content: flex-start; min-width: 44px; min-height: 44px; cursor: pointer; }
+.ad-tc td input[type="checkbox"] { flex: none; width: 22px; height: 22px; margin: 0; }
+.ad-tc small { margin-left: 8px; color: var(--text-muted); font-size: var(--t-small); }
+
+.ad-log { list-style: none; margin: 0; padding: 0; }
+.ad-log li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding: 7px 0; overflow-wrap: anywhere; }
+.ad-log li > span:first-child { flex: 1 1 14rem; min-width: 0; }
+.ad-log .muted { flex: none; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+
+.ad-cards .ad-mail { margin-top: 12px; color: var(--text-muted); }
+.ad-cards [data-alert-test-out]:not(:empty) { margin-top: 12px; }
+
+/* ---------- The whole-cohort pop-up ---------- */
+/* The words change during a hold. A set width keeps the button from shrinking out from under the finger, which counts as letting go. */
+#lg-bulk .hold { flex: none; width: min(100%, 19rem); margin-left: auto; padding: 0 16px; border-color: transparent; background: var(--surface-3); font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; }
+#lg-bulk .hold.holding { color: var(--text); }
+#lg-bulk .hold:disabled { background: var(--surface-2); }
+#lg-bulk #bk-what { overflow-wrap: anywhere; }
+#lg-bulk #bk-phrase { color: inherit; font-weight: inherit; }
+
+/* ---------- Announce ---------- */
+#dk-banner-dlg { overflow-wrap: anywhere; }
+.an-two { align-items: start; }
+.an-see > p { margin-bottom: 6px; color: var(--text-muted); font-size: var(--t-small); }
+.an-see .nb-banner { max-height: 40dvh; overflow-y: auto; }
+.an-past { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+.an-past:empty { display: none; }
+.an-past h3 { margin: 0 0 4px; font-size: var(--t-body); }
+.an-past ul { list-style: none; margin: 0; padding: 0; }
+.an-past li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 8px 0; }
+.an-past li > p { flex: 1 1 14rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.an-past small { display: block; color: var(--text-muted); font-size: var(--t-small); }
+
+/* ---------- For the course team ---------- */
+.tm { margin: 0 0 16px; border-top: 1px solid var(--hairline); }
+.tm summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; list-style: none; cursor: pointer; font-size: var(--t-small); }
+.tm summary::-webkit-details-marker { display: none; }
+.tm summary svg { flex: none; width: 18px; height: 18px; transition: transform var(--dur-press) var(--ease-out); }
+.tm[open] summary svg { transform: rotate(90deg); }
+.tm summary b { font-weight: 650; }
+.tm-from { color: var(--text-muted); }
+.tm > p { max-width: 72ch; margin: 0 0 8px; color: var(--text-muted); font-size: var(--t-small); }
+.tm ul { list-style: none; margin: 0; padding: 4px 20px; border-radius: var(--r-panel); background: var(--surface-1); }
+.tm li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; font-size: var(--t-small); line-height: 1.5; overflow-wrap: anywhere; }
+.tm li + li { border-top: 1px solid var(--hairline); }
+.tm li p { margin: 0; }
+.tm-go { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.tm-go a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+.tm small { display: block; color: var(--text-muted); font-size: var(--t-small); }
+@media (max-width: 767px) { .tm li { grid-template-columns: minmax(0, 1fr); } .tm ul { padding: 4px 16px; } }
+@media (max-width: 479px) {
+  .ad-cards .card { padding: 16px; }
+  #lg-bulk .hold { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .tm summary svg { transition: none; } }
+
+/* Least used in a day */
+.ad-cards .du-head h2 { margin: 0; }
+.ad-cards .du-head { margin-bottom: 8px; }
+.ad-cards .du-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-cards .du-row { font-size: var(--t-body); }
+.ad-cards .du-row .n { font-size: var(--t-small); }
+.ad-cards .du-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; }
+.ad-cards .du-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .ad-cards .du-n { white-space: normal; overflow-wrap: anywhere; } }

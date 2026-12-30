@@ -42,7 +42,7 @@ function entityLeaks(html) {
 function parse(html) {
   const root = { tag: "#root", attrs: {}, children: [] };
   const stack = [root];
-  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?)*)\s*(\/?)>/gi;
+  const re = /<!--[\s\S]*?-->|<!doctype[^>]*>|<\/([a-zA-Z][\w-]*)\s*>|<([a-zA-Z][\w-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>][^\s>]*))?)*)\s*(\/?)>/gi;
   let last = 0, m;
   const text = (t) => { if (t) stack[stack.length - 1].children.push({ text: t }); };
   while ((m = re.exec(html))) {
@@ -79,6 +79,13 @@ function all(n, pred, out = []) {
 }
 const first = (n, pred) => all(n, pred)[0] || null;
 const textOf = (n) => n.text !== undefined ? decode(n.text) : (n.children || []).map(textOf).join("");
+/* The words of a piece of markup, entities left as written. A stray "<" comes back as &lt;, so the result is safe to
+   put in a page; draw: true keeps it as is, for text that is drawn and never read as markup. */
+function plain(html, { gap = "", draw = false } = {}) {
+  const out = [], walk = (n) => { if (n.text !== undefined) out.push(draw ? n.text : n.text.replace(/</g, "&lt;")); else if (!RAW.has(n.tag)) n.children.forEach(walk); };
+  walk(parse(String(html)));
+  return out.join(gap);
+}
 const isBlank = (n) => n.text !== undefined && !n.text.trim();
 
 /* ---------- the clean-markup writer ---------- */
@@ -107,7 +114,7 @@ function nextPage(abs) {
   if ((m = /^weeks\/w01\/d([1-5])\.html$/.exec(abs))) return "w01d" + m[1] + ".html";
   if ((m = /^weeks\/w(\d\d)\/w\1d([1-5])\.html$/.exec(abs))) return "w" + m[1] + "d" + m[2] + ".html";
   return { "weeks/w01/survey.html": "survey.html", "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
-    "index.html": "index.html", "alt-research.html": "alt-research.html", "system-design.html": "system-design.html",
+    "index.html": "index.html", "alt-research.html": "alternatives.html", "system-design.html": "system-design.html",
     "coding-prep.html": "coding-prep.html", "persona-communications.html": "persona-communications.html" }[abs] || null;
 }
 function rebase(href, ctx) {
@@ -287,6 +294,15 @@ function xf(n, ctx) {
   }
   if (tag === "p" && has(n, "ix-cloud-q")) return '<p class="ix-cloud-q">' + kids(n, ctx).trim() + "</p>";
   if (tag === "ol" && has(n, "ix-cloud-options")) return '<ol class="ix-cloud-options">' + kids(n, ctx) + "</ol>";
+  // MAP (Week 5): ol.w5-hops is the list that opens the branching view one hop at a time (next/viz/w5/w5-hops.js): each
+  // item is a button with a title (b) and a sentence (span). Only the scene and hop numbers come over, as digits.
+  if (tag === "ol" && has(n, "w5-hops")) {
+    const num = (v) => /^\d{1,2}$/.test(v || "") ? v : "0";
+    return '<ol class="w5-hops" data-scene="' + num(n.attrs["data-scene"]) + '">' + all(n, (x) => x.tag === "button").map((b) => {
+      const t = first(b, (x) => x.tag === "b"), s = first(b, (x) => x.tag === "span");
+      return '<li><button type="button" data-h="' + num(b.attrs["data-h"]) + '"><b>' + escText(t ? textOf(t).trim() : "") + "</b><span>" + escText(s ? textOf(s).trim() : "") + "</span></button></li>";
+    }).join("") + "</ol>";
+  }
   if (tag === "pre") return "<pre>" + escText(textOf(n)).replace(/\s+$/, "") + "</pre>";
   if (KEEP.has(tag)) {
     const at = (KEEP_ATTR[tag] || []).filter((a) => n.attrs[a] !== undefined)
@@ -383,7 +399,7 @@ function readLesson(html, from, current, opts) {
         const body = (sum ? c.children.filter((x) => x !== sum) : c.children);
         const strip = (nodes) => nodes.map((x) => x.tag && has(x, "w1-optional-body") ? { tag: "div", attrs: {}, children: x.children.filter((y) => y !== h2) } : x).filter((x) => x !== h2);
         seq.push({
-          kind: "step", part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
+          kind: "step", node: c, part: +(c.attrs["data-diagram"] || 0), step: +c.attrs["data-step"],
           optional: has(c, "deep") || has(c, "w1-optional") || !!inOpt, extra: has(c, "extra"),
           tag: tagEl ? textOf(tagEl).trim() : "", h: h2 ? clean(h2.children, ctx) : (sum ? SUMMARY_TRIM(clean(sum.children, ctx)) : ""),
           html: clean(strip(body), ctx),
@@ -450,7 +466,7 @@ function readLesson(html, from, current, opts) {
     subtitle: metaSpans[1] ? textOf(metaSpans[1]).trim() : "",
     summary: summary ? clean(summary.children, ctx) : "",
     coreMeta: coreMeta.map((s) => ({ cloud: s.attrs["data-cloud"] || "", words: +(s.attrs["data-core-words"] || 0), text: textOf(s).replace(/\s+/g, " ").trim() })),
-    seq,
+    seq, article: first(main, (x) => has(x, "reading-col")),
     goals: listItems((x) => has(x, "goals-list")),
     deliverable: listItems((x) => has(x, "deliv-list")),
     deepDives, progress, dayNote, closures, last, cohortNote, cert,
@@ -513,7 +529,7 @@ function flattenInside(n) {
     if (isExpander(c)) { n.children[i] = opened(c, 4); flattenInside(n.children[i]); } else flattenInside(c);
   }
 }
-const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / 150));
+const MINS = (t) => Math.max(1, Math.round(t.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length / require("./core30-minutes.json").wordsPerMinute));
 /* a day is rewritten for the new design when it has a note in next/tools/rewritten/ (see content-check.cjs) */
 const isRewritten = (id) => require("fs").existsSync(path.join(__dirname, "rewritten", id + ".md"));
 // Practice out of Go deeper (Charles, Dec 9): each interactive in a chapter's deep dive moves to its own step right after
@@ -557,7 +573,7 @@ function takePractice(t) {
   }
   return { whole: false, nodes: [{ tag: "div", attrs: { class: "prose" }, children: moved }], ix };
 }
-function practiceStep(sec, taken) {
+function practiceStep(sec, taken, fig) {
   const one = taken.length === 1 && taken[0].whole ? taken[0] : null;
   let h = one ? serialize({ tag: "#root", children: one.title }).trim().replace(/^\s*(deeper )?practice:\s*/i, "") : "";
   if (h) h = h.charAt(0).toUpperCase() + h.slice(1);
@@ -567,13 +583,15 @@ function practiceStep(sec, taken) {
   const mins = Math.max(1, taken.reduce((a, t) => a + (t.whole ? t.mins || 1 : 1), 0));
   const body = taken.flatMap((t) => t.nodes).map(serialize).join("");
   const html = '<section class="step try" id="' + escAttr(id) + '" data-zone="' + escAttr(sec.attrs["data-zone"] || "") + '"' +
-    (sec.attrs["data-fig"] ? ' data-fig="' + escAttr(sec.attrs["data-fig"]) + '"' : "") + ' data-path aria-labelledby="' + escAttr(id) + '-h">' +
+    (fig ? ' data-fig="' + escAttr(fig) + '"' : "") + ' data-path aria-labelledby="' + escAttr(id) + '-h">' +
     '<h2 id="' + escAttr(id) + '-h" class="step-h"' + (own ? "" : ' data-generic=""') + ">" + h + "</h2>" +
     '<p class="step-sub">Practice for this chapter, <span class="num">about ' + mins + " min</span>.</p>" + body + "</section>";
   return parse(html).children[0];
 }
-function oneClick(html) {
-  const root = parse(html);
+/* deeperFig: chapter id -> the drawing's step for that chapter's Go deeper and practice, for a chapter whose topics go past the
+   first topic's step. Without it the Go deeper opens on its first topic's step and the practice keeps the chapter's. */
+function oneClick(html, deeperFig = {}) {
+  const root = parse(html), figured = new Set();
   for (const sec of all(root, (x) => x.tag === "section" && has(x, "step"))) {
     const deeper = sec.children.find((x) => x.tag === "div" && has(x, "deeper"));
     const dds = deeper ? deeper.children.filter((x) => x.tag === "details" && has(x, "deep-dive")) : [];
@@ -581,6 +599,8 @@ function oneClick(html) {
     const lifted = has(sec, "core") ? all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).filter((d) =>
       !all({ children: sec.children.filter((x) => x !== deeper) }, isExpander).some((o) => o !== d && all(o, (y) => y === d).length)) : [];
     if (!dds.length && !lifted.length) continue;
+    const ownFig = deeperFig[sec.attrs.id];
+    if (ownFig) figured.add(sec.attrs.id);
     const topics = dds.map((d) => {
       const sum = d.children.find((x) => x.tag === "summary");
       const t = sum && first(sum, (x) => has(x, "dd-t"));
@@ -607,7 +627,7 @@ function oneClick(html) {
     }
     if (taken.length) {
       const par = parentOf(root, sec);
-      par.children.splice(par.children.indexOf(sec) + 1, 0, practiceStep(sec, taken));
+      par.children.splice(par.children.indexOf(sec) + 1, 0, practiceStep(sec, taken, ownFig || sec.attrs["data-fig"]));
     }
     if (!topics.length) { if (deeper) sec.children.splice(sec.children.indexOf(deeper), 1); continue; }
     for (const t of topics) t.body.forEach((b) => b.tag && flattenInside(b));
@@ -619,12 +639,13 @@ function oneClick(html) {
     const body = topics.map((t, k) => (many ? '<h3 class="dd-sub"' + (t.id && t !== firstWithId ? ' id="' + escAttr(t.id) + '"' : "") + ">" +
       serialize({ tag: "#root", children: t.title }).trim() + "</h3>" : "") + t.body.map(serialize).join("")).join("");
     const one = '<div class="deeper"><h3 class="deeper-h">Go deeper, optional</h3><details class="deep-dive" id="' +
-      escAttr(firstWithId.id || sec.attrs.id + "-deeper") + '" data-fig="' + escAttr(firstWithId.fig || sec.attrs["data-fig"] || "") + '"><summary><span class="dd-t">' + head +
+      escAttr(firstWithId.id || sec.attrs.id + "-deeper") + '" data-fig="' + escAttr(ownFig || firstWithId.fig || sec.attrs["data-fig"] || "") + '"><summary><span class="dd-t">' + head +
       '</span><span class="dd-m">' + kind + (many ? ", " + topics.length + " topics" : "") + ', <span class="num">about ' + mins + " min</span></span></summary>" +
       '<div class="dd-body">' + body + "</div></details></div>";
     const node = parse(one).children[0];
     if (deeper) sec.children[sec.children.indexOf(deeper)] = node; else sec.children.push(node);
   }
+  for (const id of Object.keys(deeperFig)) if (!figured.has(id)) throw new Error("deeperFig names chapter " + id + ", which has no Go deeper");
   // a generic practice heading ("Make the call") used twice in a day takes its chapter's title, so every heading stays its own
   const gen = all(root, (x) => x.tag === "h2" && x.attrs["data-generic"] !== undefined);
   const said = gen.map(textOf);
@@ -638,4 +659,14 @@ function oneClick(html) {
   return serialize(root);
 }
 
-module.exports = { entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, decode, escText, escAttr, xf, clean, inlineClean, readLesson };
+/* A flow with two levels names them in its runs ("Simple: ", "Advanced, optional: "). The board shows a card for each and
+   folds any other run under "More runs", so the sentence says which to start with and where the rest are. An advanced run
+   where nothing goes wrong says what it shows instead (shows). isLevel is the pattern lesson-board.js draws its cards by. */
+const isLevel = (s) => /^([^:,]+)(?:, ([^:]+))?: (.+)$/.test(s.name);
+const advanced = (spec) => spec.scenarios.find((s) => /^Advanced, optional: /.test(s.name));
+const hasLevels = (spec) => /^Simple: /.test((spec.scenarios[0] || {}).name || "") && !!advanced(spec);
+const levelsHow = (spec) => "It has two levels. Start with <b>Simple</b>, the usual path. <b>Advanced</b> is optional and shows " +
+  (advanced(spec).shows || "what happens when something goes wrong") + ". Pick one on the flow, then step through it." +
+  (spec.scenarios.every(isLevel) ? "" : " <b>More runs</b> has the rest.");
+
+module.exports = { isDemo: isIx, isLevel, hasLevels, levelsHow, entityLeaks, isRewritten, oneClick, serialize, addDeepDive, sources, parse, all, first, has, textOf, plain, decode, escText, escAttr, xf, clean, inlineClean, readLesson };

@@ -36,69 +36,99 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap">
-    <!-- Title, the plain pace fact, Show the tour -->
-    <div class="page-head is-work" id="pg-head">
-      <div>
-        <h1>Your progress</h1>
-        <p class="page-sub" id="pg-pace">You're on <span class="num" id="pg-kicker">Week 1, Day 1</span>.</p>
-      </div>
-      <button type="button" class="btn btn-quiet btn-sm" id="pg-tour" hidden>Show the tour</button>
+    <div class="page-head is-work pg-head" id="pg-head">
+      <h1>Your progress</h1>
+      <span class="pg-bone pg-bone-days" id="pg-days-wait"></span>
+      <!-- Days finished; it opens to the six Sections and the day the learner is on -->
+      <details class="pg-days" id="pg-sections" hidden>
+        <summary><span class="sp-bar" aria-hidden="true"><i id="pg-days-bar"></i></span><span id="pg-days"><b class="num" id="pg-days-n"></b> days</span><span class="pg-chev" data-icon="chev" aria-hidden="true"></span></summary>
+        <div class="pg-fold">
+          <h2 id="pg-sections-h">Days finished by section</h2>
+          <p class="muted" id="pg-pace">You're on <span class="num" id="pg-kicker"></span>.</p>
+          <div id="pg-sp"></div>
+          <!-- Week by week's totals live here, so the page keeps one big panel a column -->
+          <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
+          <p class="muted" id="pg-weeks-note">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
+        </div>
+      </details>
+      <button type="button" class="btn btn-quiet" id="pg-tour" hidden>Show the tour</button>
     </div>
 
-    <p class="callout pg-note" id="pg-note" role="note" hidden></p>
+    <div class="callout pg-note" id="pg-note" role="note" hidden><p id="pg-note-t"></p><button type="button" class="btn" id="pg-retry" hidden>Try again</button></div>
 
-    <!-- Draft tiles: Days finished, PRs merged to main, Tickets, AI used today -->
-    <dl class="pg-tiles" id="pg-tiles" aria-label="Totals so far"></dl>
-
-    <div class="ld-grid">
-      <div>
-        <!-- Draft "Sections" block -->
-        <section class="ld-blk" id="pg-sections" aria-labelledby="pg-sections-h">
-          <h2 id="pg-sections-h">Sections</h2>
-          <div id="pg-sp"></div>
-        </section>
-        <!-- Draft "Your weekly report": Focus next week and Action items; hidden until GET /me/report has one -->
-        <section class="ld-blk pg-rep" id="pg-report" aria-labelledby="pg-report-h" hidden>
-          <div class="wl-top"><h2 id="pg-report-h">Your weekly report</h2><span class="muted pg-rep-date" id="pg-report-date"></span></div>
-          <h3 id="pg-focus-h">Focus next week</h3>
-          <ul id="pg-focus"></ul>
-          <h3 id="pg-actions-h">Action items</h3>
-          <ul id="pg-actions"></ul>
-        </section>
+    <!-- The page's shape until the record arrives; progress.js swaps it for #pg-body -->
+    <div class="ld-grid" id="pg-load">
+      <p class="sr-only">Loading your progress</p>
+      <div class="ld-blk pg-deck" aria-hidden="true"><span class="pg-bone"></span><span class="pg-bone pg-bone-l"></span><span class="pg-bone pg-bone-row"></span><span class="pg-bone pg-bone-row"></span></div>
+      <div class="pg-side" aria-hidden="true">
+        <div class="ld-blk"><span class="pg-bone"></span><span class="pg-bone pg-bone-row"></span><span class="pg-bone pg-bone-row"></span></div>
+        <div class="ld-blk"><span class="pg-bone"></span><span class="pg-bone pg-bone-l"></span></div>
+        <div class="ld-blk"><span class="pg-bone"></span><span class="pg-bone pg-bone-l"></span></div>
       </div>
-      <div>
-        <!-- Draft "Code review" (top of the right column, Charles Dec 9: "move it up to the top"): ask Codex to review an open PR (once a day, plus the week's final PR); hidden until the backend has it -->
-        <section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>
-          <div class="wl-top"><h2 id="pg-codex-h">Codex review</h2><span class="wst" id="pg-codex-state"></span></div>
-          <ul class="cx-l" id="pg-codex-list"></ul>
-          <p class="muted" id="pg-codex-note"></p>
+      <div class="ld-blk pg-wide" aria-hidden="true"><span class="pg-bone"></span><span class="pg-bone pg-bone-row"></span><span class="pg-bone pg-bone-row"></span></div>
+    </div>
+
+    <div class="ld-grid" id="pg-body" hidden>
+      <!-- The weekly report's next steps, or the next day to read when there is no report -->
+      <section class="ld-blk pg-deck" id="pg-next" aria-labelledby="pg-next-h">
+        <h2 id="pg-next-h">Work on this next</h2>
+        <div class="pg-rep" id="pg-report" hidden>
+          <h3 class="sr-only" id="pg-focus-h">Focus next week</h3>
+          <ul class="pg-big" id="pg-focus"></ul>
+          <h3 class="sr-only" id="pg-actions-h">Action items</h3>
+          <ol class="pg-steps" id="pg-actions"></ol>
+          <details class="pg-more" id="pg-more" hidden><summary id="pg-more-t"></summary><ol class="pg-steps" id="pg-actions-more"></ol></details>
+          <p class="pg-foot">From your weekly report<span id="pg-report-date"></span></p>
+        </div>
+        <div class="pg-rep" id="pg-day" hidden>
+          <p class="pg-big" id="pg-day-t"></p>
+          <p class="pg-step"><span id="pg-day-s"></span><a class="btn pg-day-go" id="pg-day-go" href="index.html"></a></p>
+          <p class="pg-foot" id="pg-day-foot"></p>
+        </div>
+      </section>
+
+      <div class="pg-side">
+        <section class="ld-blk" id="pg-week" aria-labelledby="pg-week-h">
+          <div class="wl-top"><h2 id="pg-week-h">This week with <span id="pg-lead">your client</span></h2><span class="muted" id="pg-due"></span></div>
+          <ul class="pg-rows">
+            <li class="pg-row" id="pg-tix"><span class="pg-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 12h6M9 16h4"/></svg></span><span class="pg-t"><b>Your tickets</b><small id="pg-tix-s"></small></span><a class="btn btn-quiet" href="client-lead.html#requirements">Open tickets</a></li>
+            <!-- codex-review.js draws #pg-final-s, #pg-final and #pg-final-box; progress.js never touches them, so a redraw can't close an open notice -->
+            <li class="pg-row" id="pg-pr"><span class="pg-ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M6 7.5v9M18 16.5V10a4 4 0 0 0-4-4h-3M13 3l-3 3 3 3"/></svg></span><span class="pg-t"><b>Your pull request</b><small id="pg-pr-s"></small><small id="pg-final-s" hidden></small></span><button type="button" class="btn btn-quiet" id="pg-final" aria-expanded="false" aria-controls="pg-final-box" hidden>Final review</button><div class="pg-notice" id="pg-final-box" role="group" aria-labelledby="pg-final-h" hidden></div></li>
+          </ul>
+          <!-- Draft "Code review": ask Codex to review an open PR (once a day); hidden until the backend has it -->
+          <section class="ld-blk" id="pg-codex" aria-labelledby="pg-codex-h" hidden>
+            <div class="wl-top"><h2 id="pg-codex-h">Codex review</h2><span class="wst" id="pg-codex-state"></span></div>
+            <ul class="cx-l" id="pg-codex-list"></ul>
+            <p class="muted" id="pg-codex-note"></p>
+          </section>
         </section>
-        <!-- Draft "Week by week" table -->
-        <section class="ld-blk" id="pg-weeks" aria-labelledby="pg-weeks-h">
-          <h2 id="pg-weeks-h">Week by week</h2>
-          <div class="tbl-wrap" tabindex="0" role="region" aria-labelledby="pg-weeks-h">
-            <table class="rt" id="pg-table">
-              <thead><tr id="pg-thead"></tr></thead>
-              <tbody id="pg-tbody"></tbody>
-            </table>
-          </div>
-          <p class="muted">Tickets count the ones you ticked done out of the tickets you wrote on your client lead page.</p>
+
+        <section class="ld-blk" id="pg-ai" aria-labelledby="pg-ai-h">
+          <div class="wl-top"><h2 id="pg-ai-h">AI help today</h2><span class="wst" id="pg-ai-state"></span></div>
+          <div class="pg-meter" id="pg-ai-meter"><span><b class="num" id="pg-ai-usd"></b> <span id="pg-ai-of"></span></span><span class="sp-bar" aria-hidden="true"><i id="pg-ai-bar"></i></span></div>
+          <p class="muted"><span id="pg-ai-n"></span><span id="pg-ai-note"></span></p>
         </section>
-        <!-- Draft "AI use today" -->
-        <section class="ld-blk" id="pg-ai" aria-labelledby="pg-ai-h" hidden>
-          <div class="wl-top"><h2 id="pg-ai-h">AI use today</h2><span class="wst" id="pg-ai-state"></span></div>
-          <div class="pg-meter"><span><b class="num" id="pg-ai-usd"></b> <span class="muted" id="pg-ai-of"></span></span><span class="sp-bar" aria-hidden="true"><i id="pg-ai-bar"></i></span></div>
-          <dl class="pg-kv"><div><dt>Requests</dt><dd class="num" id="pg-ai-n"></dd></div><div><dt>Resets</dt><dd>Midnight ET</dd></div></dl>
-          <p class="muted" id="pg-ai-note"></p>
-        </section>
-        <!-- Draft "Certification" -->
+
         <section class="ld-blk" id="pg-cert" aria-labelledby="pg-cert-h">
-          <h2 id="pg-cert-h">Certification</h2>
-          <dl class="pg-kv"><div><dt>Your cloud</dt><dd id="pg-cloud"></dd></div><div><dt>Cert</dt><dd id="pg-certname"></dd></div></dl>
+          <h2 id="pg-cert-h">Your certification</h2>
+          <p><b id="pg-certname"></b><span class="muted pg-exam"><span id="pg-cert-lead">The exam for the cloud you picked, </span><span id="pg-cloud"></span></span></p>
           <p class="muted" id="pg-cert-note" hidden></p>
-          <div class="row-acts"><button type="button" class="btn btn-quiet btn-sm" id="pg-cloud-btn">Change cloud</button><a class="btn btn-quiet btn-sm" href="certifications.html#step-certs">About the certifications</a></div>
+          <div class="row-acts"><button type="button" class="btn btn-quiet" id="pg-cloud-btn">Change cloud</button><a class="btn btn-quiet" href="certifications.html#step-certs">About the certifications</a></div>
         </section>
       </div>
+
+      <!-- progress.js draws the chart; the table beside it is the same numbers for a screen reader -->
+      <section class="ld-blk pg-wide" id="pg-scores" aria-labelledby="pg-scores-h">
+        <h2 id="pg-scores-h">Interview and design scores</h2>
+        <div class="pg-key" id="pg-scores-key" hidden><span><i data-s="i"></i>AI interview</span><span><i data-s="d"></i>System design</span><span class="muted">You need 75</span></div>
+        <div class="pg-chart" id="pg-scores-chart" hidden></div>
+        <table class="sr-only" id="pg-scores-tbl" hidden>
+          <caption>Your scores, out of 100. You need 75.</caption>
+          <thead><tr><th scope="col">Week</th><th scope="col">AI interview</th><th scope="col">System design</th></tr></thead>
+          <tbody id="pg-scores-rows"></tbody>
+        </table>
+        <div class="pg-empty" id="pg-scores-empty" hidden><p id="pg-scores-none"></p><a class="btn" id="pg-scores-go" href="ai-interview.html">Start a practice</a></div>
+      </section>
     </div>
     <noscript><p class="mat-note">Your progress needs JavaScript.</p></noscript>
   </div>
@@ -119,6 +149,7 @@
 <script src="../assets/js/progress.js"></script>
 <script src="open-weeks.js"></script>
 <script src="viz/walkthrough.js"></script>
+<script src="cohort-days.js"></script>
 <script src="progress-data.js"></script>
 <script src="cloud-pick.js" data-cloud-pick></script>
 <script src="progress.js"></script>

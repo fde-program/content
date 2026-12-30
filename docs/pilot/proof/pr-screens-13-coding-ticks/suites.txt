@@ -1,0 +1,65 @@
+Clean copy of the tree committed as df002115
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 44.447s
+OK (skipped=1)
+exit 0
+
+node --test tests/*.test.cjs
+✔ AC-CODE-START: the page opens on the first essential not done, with one solid button that starts it (1396.947167ms)
+✔ AC-CODE-START: the solid button and Next always point at the next essential not done (1104.68975ms)
+✔ AC-CODE-TICK: Open only opens, and the tick is the one way to mark or unmark a problem (290.428584ms)
+✔ AC-CODE-TICK: the tick says Solved and names its problem, and nothing says that Open ticks (109.846667ms)
+✔ AC-CODE-START: every module has its own address, and the tier switch and Back follow it (626.284375ms)
+✔ AC-CODE-START: Back returns to where the page opened, and the skip link leaves the address alone (103.681667ms)
+✔ AC-CODE-KEEP: every problem, link and reading gist of the page before this one is still here (19.321791ms)
+✔ AC-CODE-SAVED: opening the page writes nothing of its own, and a tick or a move saves in the same place as before (178.372ms)
+✔ AC-CODE-SAVED: a damaged saved value counts as missing, and is written over only by what the learner does (1545.740584ms)
+✔ AC-CODE-PARTNER: opening sends one start, talking sends the same bodies as before, and a live talk sends none (179.609583ms)
+✔ AC-CODE-PARTNER: a draft, the code and an answer on its way survive a change of problem (99.579958ms)
+✔ AC-CODE-PARTNER: closing before the first answer never starts twice, and words that failed to send come back (180.252625ms)
+✔ AC-CODE-PARTNER: one press sends at most one request, however long the key is held (531.455917ms)
+✔ AC-CODE-PARTNER: Back closes the partner and leaves the module, the draft and the focus where they were (159.540334ms)
+✔ AC-CODE-PARTNER: the learner's code, words and language are sent and kept as they wrote them (157.01225ms)
+✔ AC-CODE-PARTNER: words come back only into an empty box, and each ending says what to do (642.2405ms)
+✔ AC-CODE-PARTNER: a talk is picked up for six hours, and its task is fetched without a new start (145.169792ms)
+✔ AC-CODE-PARTNER: a start that fails never leaves the task saying it is loading (72.382458ms)
+✔ AC-CODE-LINKS: outside links open in a new tab and say so, and the page reads without its script (36.10025ms)
+ℹ tests 1356
+ℹ pass 1355
+ℹ fail 0
+ℹ skipped 1
+exit 0
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+The page before against now, in a real browser
+96 screens, 1 bad
+ok   load at 1440: same requests, same saved data as before
+ok   tick at 1440: same requests, same saved data as before
+ok   untick at 1440: same requests, same saved data as before
+ok   rep at 1440: same requests, same saved data as before
+ok   tier at 1440: same requests, same saved data as before
+ok   next at 1440: same requests, same saved data as before
+ok   talk at 1440: same requests, same saved data as before
+ok   seeded at 1440: same requests, same saved data as before
+ok   Open at 1440: same page opened, same requests, and only the mark is no longer saved
+ok   Open on a solved problem at 1440: the saved text stays byte for byte
+ok   load at 390: same requests, same saved data as before
+ok   tick at 390: same requests, same saved data as before
+ok   untick at 390: same requests, same saved data as before
+ok   rep at 390: same requests, same saved data as before
+ok   tier at 390: same requests, same saved data as before
+ok   next at 390: same requests, same saved data as before
+ok   talk at 390: same requests, same saved data as before
+ok   seeded at 390: same requests, same saved data as before
+ok   Open at 390: same page opened, same requests, and only the mark is no longer saved
+ok   Open on a solved problem at 390: the saved text stays byte for byte
+ok   marks carry over, old page then new
+ok   marks carry over, new page then old
+ok   keyboard: Enter on Open marks nothing, focus stays, Space on the tick marks it
+1 failed

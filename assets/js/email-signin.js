@@ -1,6 +1,7 @@
 /* email-signin.js: the learner side of email sign-in. auth.js loads it when the
    page opens from an emailed link (#signin=… or #invite=…), and on the sign-in
-   card to offer "Sign in with email instead" when the backend has it switched on.
+   card to offer email when the backend has it switched on. On the older pages that
+   is a link under the access code; on the pages in next/ email comes first.
 
    Links are used only when the learner presses a button on the page, never on
    load: mail scanners (Outlook Safe Links and the like) open links to check them,
@@ -44,6 +45,10 @@
   const UNAVAILABLE = "Sign-in is temporarily unavailable. Check your connection and try again.";
   const BUSY = "Too many tries just now. Wait a few minutes, then try again.";
 
+  // Set by auth.js on the pages in next/: { privacy: the notice's address, started: someone has pressed something in the
+  // card }. null draws the older pages' card.
+  let look = null;
+
   function el(tag, attrs, text) {
     const n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(k => n.setAttribute(k, attrs[k]));
@@ -51,12 +56,14 @@
     return n;
   }
   function altButton(text) {
+    if (look) return el("button", { type: "button", class: "btn btn-quiet lc-alt" }, text);
     const b = el("button", { type: "button", class: "lc-alt" }, text);
     b.style.cssText = "background:none;border:0;padding:0;margin-top:14px;font:inherit;font-size:14px;color:var(--accent);text-decoration:underline;cursor:pointer";
     return b;
   }
   function plainInput(id, type, autocomplete) {
     const i = el("input", { id, type, class: "lc-input", autocomplete, spellcheck: "false", maxlength: "254" });
+    if (look) return i;
     i.style.textTransform = "none";
     i.style.letterSpacing = "0";
     return i;
@@ -80,10 +87,19 @@
     card.replaceChildren();
     card.appendChild(el("div", { class: "lc-brand" }, "FDE program"));
     card.appendChild(el("h2", { id: "es-title" }, title));
+    if (look && card.parentNode) card.parentNode.setAttribute("aria-labelledby", "es-title");
     if (lead) card.appendChild(el("p", {}, lead));
     const err = el("div", { class: "lc-err", role: "status", "aria-live": "polite" });
     return err;
   }
+  // The notice's link closes the card, so the second button goes in above it.
+  function foot(card) {
+    if (!look) return;
+    const p = el("p", { class: "lc-privacy" });
+    p.appendChild(el("a", { href: look.privacy }, "How we use your data"));
+    card.appendChild(p);
+  }
+  function addAlt(card, b) { card.insertBefore(b, look ? card.querySelector(".lc-privacy") : null); }
 
   function busy(btn, err, on) {
     btn.disabled = on;
@@ -92,19 +108,23 @@
 
   // Email, then the 6-digit code (or the link in the same email).
   function emailForm(card, done, opts) {
-    const err = frame(card, "Sign in with your email",
-      (opts && opts.lead) || "We'll email you a sign-in link and a 6-digit code. Use whichever is easier.");
+    const first = look && opts && opts.back;   // the first card someone sees, not the way out of a dead link
+    const err = frame(card, first ? "Sign in" : "Sign in with your email",
+      first ? "" : (opts && opts.lead) || "We'll email you a sign-in link and a 6-digit code. Use whichever is easier.");
     const label = el("label", { class: "lc-label", for: "es-email" }, "Email");
     const inp = plainInput("es-email", "email", "email");
     const go = el("button", { type: "button", class: "btn lc-go" }, "Email me a sign-in link");
     card.append(label, inp, go, err);
-    if (opts && opts.back) { const b = altButton("Use my access code instead"); b.addEventListener("click", opts.back); card.appendChild(b); }
+    if (opts && opts.back) { const b = altButton(look ? "Use an access code" : "Use my access code instead"); b.addEventListener("click", opts.back); card.appendChild(b); }
+    foot(card);
     async function send() {
+      if (go.disabled) return;
       const email = inp.value.trim();
       if (!email) { err.textContent = "Enter the email your trainer has for you."; inp.focus(); return; }
       busy(go, err, true);
       const r = await post("/auth/email/start", { email });
       busy(go, err, false);
+      if (!card.contains(go)) return;   // they went to their access code meanwhile
       if (r.status === 200) { codeForm(card, done, email, opts); return; }
       err.textContent = r.status === 400 ? "That doesn't look like an email address."
         : r.status === 429 ? BUSY : UNAVAILABLE;
@@ -116,8 +136,9 @@
   }
 
   function codeForm(card, done, email, opts) {
-    const err = frame(card, "Check your email",
-      "If that address is on your trainer's list, a sign-in email is on its way. Open its link, or type its 6-digit code here. Both work once, for 10 minutes.");
+    const err = frame(card, "Check your email", look
+      ? "If " + email + " is on your trainer’s list, a link and a code are on the way. Both work once, for 10 minutes."
+      : "If that address is on your trainer's list, a sign-in email is on its way. Open its link, or type its 6-digit code here. Both work once, for 10 minutes.");
     const label = el("label", { class: "lc-label", for: "es-code" }, "6-digit code");
     const inp = plainInput("es-code", "text", "one-time-code");
     inp.setAttribute("inputmode", "numeric");
@@ -126,7 +147,14 @@
     const again = altButton("Send another email");
     again.addEventListener("click", () => emailForm(card, done, opts));
     card.append(label, inp, go, err, again);
+    foot(card);
+    // A code copied with its gap ("123 456") is longer than the field, which would cut its last digit.
+    if (look) inp.addEventListener("paste", e => {
+      const digits = String((e.clipboardData && e.clipboardData.getData("text")) || "").replace(/\D/g, "");
+      if (digits.length === 6) { e.preventDefault(); inp.value = digits; }
+    });
     async function verify() {
+      if (go.disabled) return;
       const code = inp.value.replace(/\s+/g, "");
       if (!/^\d{6}$/.test(code)) { err.textContent = "Type the 6 digits from the email."; inp.focus(); return; }
       busy(go, err, true);
@@ -147,6 +175,7 @@
     const err = frame(card, "Finish signing in", "Press the button to sign in on this device.");
     const go = el("button", { type: "button", class: "btn lc-go" }, "Sign in");
     card.append(go, err);
+    foot(card);
     go.addEventListener("click", async () => {
       busy(go, err, true);
       const r = await post("/auth/email/link", { token });
@@ -157,6 +186,7 @@
       }
       busy(go, err, false);
       err.textContent = r.status === 429 ? BUSY : r.status === 404 ? "Email sign-in isn't switched on yet. Use your access code." : UNAVAILABLE;
+      go.focus();
     });
     setTimeout(() => go.focus(), 50);
   }
@@ -182,23 +212,27 @@
       "Press the button to sign in. After this you can sign in with just your email.");
     const go = el("button", { type: "button", class: "btn lc-go" }, "Sign in");
     card.append(go, err);
+    foot(card);
     let inp = null;
     function askCode() {
       err = frame(card, "Finish setting up", "This older invite needs the access code from your trainer, once. After this you can sign in with just your email.");
       const label = el("label", { class: "lc-label", for: "es-invite-code" }, "Access code");
       inp = el("input", { id: "es-invite-code", type: "text", class: "lc-input", autocomplete: "off", spellcheck: "false", maxlength: "128" });
       card.append(label, inp, go, err);
+      foot(card);
       go.textContent = "Finish setup";
       inp.addEventListener("keydown", e => { if (e.key === "Enter") claim(); });
       setTimeout(() => inp.focus(), 50);
     }
     async function claim() {
+      if (go.disabled) return;
       const code = inp ? inp.value.trim() : "";
       if (inp && !code) { err.textContent = "Type your access code."; inp.focus(); return; }
       busy(go, err, true);
       const r = await post("/auth/email/claim", inp ? { token, code } : { token });
       if (r.status === 200 && r.data && r.data.ok) { done(r.data); return; }
       busy(go, err, false);
+      if (!card.contains(go)) return;   // they went to their email meanwhile
       const why = r.data && r.data.error;
       if (why === "code_needed" && !inp) { askCode(); return; }
       err.textContent = INVITE_ERRORS[why] || (r.status === 0 || r.status >= 500 ? UNAVAILABLE : inp ? INVITE_ERRORS.bad_code : INVITE_ERRORS.bad_invite);
@@ -208,9 +242,9 @@
       if (why === "bad_invite") {
         const b = altButton("Sign in with my email");
         b.addEventListener("click", () => emailForm(card, done));
-        if (!card.querySelector(".lc-alt")) card.appendChild(b);
+        if (!card.querySelector(".lc-alt")) addAlt(card, b);
       }
-      if (inp) inp.focus();
+      (inp || go).focus();
     }
     go.addEventListener("click", claim);
     setTimeout(() => go.focus(), 50);
@@ -219,22 +253,31 @@
   window.FDEEmailSignin = {
     takeLink,
     // For a page opened from an emailed link. done(result) gets {token, name, role}.
-    showLink(link, done) {
+    showLink(link, done, nextLook) {
+      look = nextLook || null;
       const card = ownOverlay();
       if (link.kind === "invite") inviteLink(card, link.token, done);
       else signinLink(card, link.token, done);
     },
-    // Adds "Sign in with email instead" to the access-code card when it's switched on.
-    offer(card, done) {
+    // Adds the email way in to the access-code card when it's switched on. On the pages in next/ the email form then
+    // takes the card's place, unless someone has already started on the card in front of them.
+    offer(card, done, nextLook) {
       if (!card) return;
-      emailSigninOn().then(on => {
+      look = nextLook || null;
+      return emailSigninOn().then(on => {
         if (!on || card.querySelector(".lc-alt")) return;
-        const saved = Array.from(card.childNodes);
-        const b = altButton("Sign in with email instead");
-        const back = () => { card.replaceChildren(...saved); };
-        b.addEventListener("click", () => emailForm(card, done, { back }));
-        card.appendChild(b);
-        saved.push(b);
+        const b = altButton(look ? "Use my email instead" : "Sign in with email instead");
+        addAlt(card, b);
+        const saved = Array.from(card.childNodes), code = card.querySelector(".lc-input");
+        const back = () => {
+          card.replaceChildren(...saved);
+          if (!look) return;
+          card.parentNode.setAttribute("aria-labelledby", "login-title");
+          code.focus();
+        };
+        const byEmail = () => emailForm(card, done, { back });
+        b.addEventListener("click", byEmail);
+        if (look && !look.started && !code.value) byEmail();
       });
     },
   };

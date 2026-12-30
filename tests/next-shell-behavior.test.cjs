@@ -22,7 +22,7 @@ test("every page gets the menus, Ask, Feedback and a privacy link, whatever it l
   for (const file of ["index.html", "news.html", "w01d1.html"]) {
     const page = await open(file);
     assert.deepEqual(page.doc.querySelectorAll(".topnav .nav-trigger").map(clean), ["Resources", "Client"], file);
-    assert.match(clean(page.doc.getElementById("tn-client")), /Chat.*Email.*This week's client ask/, file);
+    assert.match(clean(page.doc.getElementById("tn-client")), /Chat.*Email.*This week's ask/, file);
     for (const script of ["next/ask.js", "next/feedback.js"]) assert.ok(page.loaded.includes(script), `${file} loads ${script}`);
     const privacy = page.doc.querySelectorAll(".site-foot a").filter((link) => clean(link) === "Privacy");
     assert.deepEqual(privacy.map((link) => link.href), ["https://site.test/next/privacy.html"], file);

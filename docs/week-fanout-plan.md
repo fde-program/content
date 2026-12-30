@@ -177,6 +177,10 @@ check—must fit within 30 minutes.
 - Show the measured required-path counts in a visible label shaped as
   **`Core 30 · ~N min read · N interaction · N-Q check`**, substituting the actual
   reading minutes, interaction count, and check-question count for each `N`.
+  Weeks 1 to 5 end it with ` · ~N min required`; the rule is
+  `next/tools/core30-minutes.json`. Counted that way, six days run past 30 minutes:
+  Week 2 Day 5 (35), then Week 3 Days 1, 2, 3 and 5 and Week 4 Day 4 (31 each).
+  Week 5 stays under it: 26, 26, 25, 28 and 20 minutes.
 - Preserve advanced material outside the required path in
   **`details.deep[data-core="optional"]`**. This optional depth is not included in
   the required-path word count or the 30-minute required experience.

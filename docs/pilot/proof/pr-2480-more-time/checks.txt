@@ -4,14 +4,14 @@ ok   1440 dark client page, 2480: no errors or sideways scroll
 ok   1440 dark client page, 2567: no errors or sideways scroll 
 ok   1440 dark client requirements, 2480: end of Monday, Wednesday, January 6 
 ok   1440 dark client requirements, 2567: the usual Friday noon and Tuesday 
-ok   1440 dark start page, 2480, 2026-12-31: Tickets were due Monday 12/28. Pull request due Monday 1/4 by the end of the day. 
-ok   1440 dark start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
-ok   1440 dark start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
+ok   1440 dark start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   1440 dark start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   1440 dark start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
 ok   1440 dark start page, 2480: no errors or sideways scroll 
 ok   1440 dark start page, 2480: no errors or sideways scroll 
 ok   1440 dark start page, 2480: no errors or sideways scroll 
-ok   1440 dark start page, 2567, 2026-12-31: Tickets were due Tuesday 12/29. Pull request due Friday 1/1 at noon. 
-ok   1440 dark start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon. 
+ok   1440 dark start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   1440 dark start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
 ok   1440 dark start page, 2567: no errors or sideways scroll 
 ok   1440 dark start page, 2567: no errors or sideways scroll 
 ok   1440 dark w03d1, 2480: new dates in the note 
@@ -32,14 +32,14 @@ ok   1440 light client page, 2480: no errors or sideways scroll
 ok   1440 light client page, 2567: no errors or sideways scroll 
 ok   1440 light client requirements, 2480: end of Monday, Wednesday, January 6 
 ok   1440 light client requirements, 2567: the usual Friday noon and Tuesday 
-ok   1440 light start page, 2480, 2026-12-31: Tickets were due Monday 12/28. Pull request due Monday 1/4 by the end of the day. 
-ok   1440 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
-ok   1440 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
+ok   1440 light start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   1440 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   1440 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
 ok   1440 light start page, 2480: no errors or sideways scroll 
 ok   1440 light start page, 2480: no errors or sideways scroll 
 ok   1440 light start page, 2480: no errors or sideways scroll 
-ok   1440 light start page, 2567, 2026-12-31: Tickets were due Tuesday 12/29. Pull request due Friday 1/1 at noon. 
-ok   1440 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon. 
+ok   1440 light start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   1440 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
 ok   1440 light start page, 2567: no errors or sideways scroll 
 ok   1440 light start page, 2567: no errors or sideways scroll 
 ok   1440 light w03d1, 2480: new dates in the note 
@@ -60,14 +60,14 @@ ok   390 light client page, 2480: no errors or sideways scroll
 ok   390 light client page, 2567: no errors or sideways scroll 
 ok   390 light client requirements, 2480: end of Monday, Wednesday, January 6 
 ok   390 light client requirements, 2567: the usual Friday noon and Tuesday 
-ok   390 light start page, 2480, 2026-12-31: Tickets were due Monday 12/28. Pull request due Monday 1/4 by the end of the day. 
-ok   390 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
-ok   390 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon. 
+ok   390 light start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   390 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   390 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
 ok   390 light start page, 2480: no errors or sideways scroll 
 ok   390 light start page, 2480: no errors or sideways scroll 
 ok   390 light start page, 2480: no errors or sideways scroll 
-ok   390 light start page, 2567, 2026-12-31: Tickets were due Tuesday 12/29. Pull request due Friday 1/1 at noon. 
-ok   390 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon. 
+ok   390 light start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   390 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
 ok   390 light start page, 2567: no errors or sideways scroll 
 ok   390 light start page, 2567: no errors or sideways scroll 
 ok   390 light w03d1, 2480: new dates in the note 

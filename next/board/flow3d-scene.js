@@ -573,12 +573,21 @@ export async function attach(inst) {
   const v3 = new THREE.Vector3();
   const toScreen = p => { v3.copy(p).project(camera); return [(v3.x + 1) / 2 * stage.clientWidth, (1 - v3.y) / 2 * stage.clientHeight]; };
   const at = (el, x, y) => { el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; };
+  // opts.tidyLabels: a label shows only while its block is in the frame and no label that matters more is in its place
+  function tidy(cb) {
+    const rank = c => c.el.hasAttribute("data-focus") ? 0 : c.el.hasAttribute("data-num") ? 1 : 2, kept = [];
+    for (const c of cb.slice().sort((a, b) => rank(a) - rank(b))) {
+      const [l, t, r, b] = c.at, show = !rank(c) || !c.off && !kept.some(k => l < k[2] + 2 && k[0] < r + 2 && t < k[3] + 2 && k[1] < b + 2);
+      if (show) kept.push(c.at);
+      c.el.style.visibility = show ? "" : "hidden";
+    }
+  }
   function layoutOverlay() {
     const W = stage.clientWidth, H = stage.clientHeight;
     // chips sit under their block; overlapping ones are nudged apart, then kept inside the frame
     const cb = M.nodes.map(n => {
       const [x, y] = toScreen(new THREE.Vector3(n.X, 0, n.z + n.d / 2 + 0.1)), el = chips[n.id].el, w = el.offsetWidth, hh = el.offsetHeight;
-      return { el, x: x - w / 2, y: y + 3, w, h: hh };
+      return { el, x: x - w / 2, y: y + 3, w, h: hh, off: x < 0 || x > W || y < 0 || y > H };
     });
     for (let pass = 0; pass < 4; pass++) {
       cb.sort((a, b) => a.y - b.y);
@@ -589,7 +598,8 @@ export async function attach(inst) {
       }
     }
     const tagBoxes = [];
-    for (const c of cb) { const x = clamp(c.x, 4, W - c.w - 4), y = clamp(c.y, 4, H - c.h - 4); at(c.el, x, y); tagBoxes.push([x, y, x + c.w, y + c.h]); }
+    for (const c of cb) { const x = clamp(c.x, 4, W - c.w - 4), y = clamp(c.y, 4, H - c.h - 4); at(c.el, x, y); tagBoxes.push([x, y, x + c.w, y + c.h]); c.at = tagBoxes[tagBoxes.length - 1]; }
+    if (inst.tidyLabels) tidy(cb);
     for (const n of M.nodes) {
       const b = blocks[n.id];
       if (b.open < 0.6) continue;
@@ -606,7 +616,10 @@ export async function attach(inst) {
         at(t.el, tx, ty); tagBoxes.push([tx, ty, tx + w, ty + hh]);
       });
     }
-    for (const l of laneTags) { const [x, y] = toScreen(l.at); at(l.el, x, y - l.el.offsetHeight); }
+    for (const l of laneTags) {
+      const [x, y] = toScreen(l.at), hh = l.el.offsetHeight; at(l.el, x, y - hh);
+      if (inst.tidyLabels) l.el.style.visibility = cb.some(c => c.el.style.visibility !== "hidden" && x < c.at[2] && c.at[0] < x + l.el.offsetWidth && y - hh < c.at[3] && c.at[1] < y) ? "hidden" : "";
+    }
     // gate and retry labels take the first spot around their anchor that covers no other label
     const boxes = tagBoxes;
     const overlap = (px, py, w, hh) => boxes.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(c, px + w) - Math.max(a, px)) * Math.max(0, Math.min(d, py + hh) - Math.max(b, py)), 0);
@@ -684,8 +697,8 @@ export async function attach(inst) {
   const invQ = new THREE.Quaternion();
   function stepFollow() {
     if (!follow || userMoved || camTween || !S) return false;
-    if (inst.focusMode && S.idle && overview) {
-      // before the first step: back to the whole board
+    if (inst.focusMode && (S.idle || inst.wholeBoard && stage.clientWidth >= 620) && overview) {
+      // before the first step, or on a wide stage with opts.wholeBoard: the whole board
       const d0 = overview.target.clone().sub(controls.target), dz0 = overview.zoom - camera.zoom;
       if (d0.length() < 0.01 && Math.abs(dz0) < 0.002) return false;
       const k0 = reduce ? 1 : 0.12;

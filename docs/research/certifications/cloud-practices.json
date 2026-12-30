@@ -1,0 +1,585 @@
+{
+  "read": "2026-12-24",
+  "client": "Dana Whitfield, claims operations",
+  "sources": {
+    "A1": ["AWS exam page", "https://aws.amazon.com/certification/certified-generative-ai-developer-professional/"],
+    "A2": ["AWS exam guide", "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html"],
+    "A3": ["AWS: log data protection", "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/mask-sensitive-log-data.html"],
+    "A4": ["AWS: personal data types", "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/protect-sensitive-log-data-types-pii.html"],
+    "A5": ["AWS: your own patterns", "https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/CWL-custom-data-identifiers.html"],
+    "A6": ["AWS: Guardrails sensitive information filters", "https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html"],
+    "A7": ["AWS exam guide, domain 3", "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01-domain3.html"],
+    "A8": ["AWS: knowledge base search type and filters", "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-config.html"],
+    "A9": ["AWS exam guide, domain 1", "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01-domain1.html"],
+    "A10": ["AWS: Converse, with images", "https://docs.aws.amazon.com/bedrock/latest/userguide/conversation-inference.html"],
+    "A11": ["AWS: wait for a callback", "https://docs.aws.amazon.com/step-functions/latest/dg/connect-to-resource.html"],
+    "A12": ["AWS: Standard and Express workflows", "https://docs.aws.amazon.com/step-functions/latest/dg/choosing-workflow-type.html"],
+    "A13": ["AWS: Map state", "https://docs.aws.amazon.com/step-functions/latest/dg/state-map-inline.html"],
+    "A14": ["AWS exam guide, domain 2", "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01-domain2.html"],
+    "A15": ["AWS: Neptune openCypher", "https://docs.aws.amazon.com/neptune/latest/userguide/access-graph-opencypher.html"],
+    "A16": ["AWS: Neptune dates", "https://docs.aws.amazon.com/neptune/latest/userguide/feature-opencypher-compliance.html"],
+    "A17": ["AWS: Transaction Search", "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Transaction-Search.html"],
+    "A17b": ["AWS: AgentCore observability setup", "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability-configure.html"],
+    "A18": ["AWS Distro for OpenTelemetry", "https://docs.aws.amazon.com/xray/latest/devguide/xray-services-adot.html"],
+    "A19": ["AWS exam guide, domain 4", "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01-domain4.html"],
+    "G1": ["Google Cloud exam page", "https://cloud.google.com/learn/certification/agentic-architect/"],
+    "G2": ["Google Cloud exam guide", "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf"],
+    "G3": ["Google's announcement, Nov 11, 2026", "https://blog.google/innovation-and-ai/infrastructure-and-cloud/google-cloud/professional-agentic-architect/"],
+    "G4": ["Google Cloud: de-identify text", "https://docs.cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"],
+    "G5": ["Google Cloud: kinds of data it finds", "https://docs.cloud.google.com/sensitive-data-protection/docs/infotypes-reference"],
+    "G6": ["Google Cloud: restricted log fields", "https://docs.cloud.google.com/logging/docs/field-level-acl"],
+    "G7": ["Google Cloud: log routing and exclusions", "https://docs.cloud.google.com/logging/docs/routing/overview"],
+    "G8": ["Google Cloud: Model Armor", "https://docs.cloud.google.com/model-armor/overview"],
+    "G9": ["Google Cloud: hybrid search", "https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/about-hybrid-search"],
+    "G10": ["Google Cloud: images with Gemini", "https://docs.cloud.google.com/gemini/platform/models/capabilities/image-understanding"],
+    "G11": ["Agent Development Kit: tool confirmation", "https://adk.dev/tools-custom/confirmation/"],
+    "G12": ["Google Cloud: covering up parts of images", "https://docs.cloud.google.com/sensitive-data-protection/docs/concepts-image-redaction"],
+    "G13": ["Google Cloud: Spanner Graph", "https://docs.cloud.google.com/spanner/docs/graph/overview"],
+    "G14": ["Google Cloud: Spanner Graph queries", "https://docs.cloud.google.com/spanner/docs/graph/queries-overview"],
+    "G15": ["Google Cloud: Agent Search filters", "https://docs.cloud.google.com/generative-ai-app-builder/docs/filter-search-metadata"],
+    "G16": ["Google Cloud: observability for agents", "https://docs.cloud.google.com/stackdriver/docs/opentelemetry/ai-agent-developers"],
+    "G17": ["Google Cloud: Cloud Trace", "https://docs.cloud.google.com/trace/docs/overview"],
+    "O1": ["OpenTelemetry: when a step is reported", "https://opentelemetry.io/docs/specs/otel/trace/sdk/"]
+  },
+  "practices": [
+    {
+      "week": 1,
+      "title": "Keep claimant details out of the log",
+      "line": "Find the line that should never have been written.",
+      "lessons": ["w01d4", "w01d5"],
+      "quote": "I'm told every new claim gets written to some log, name and injuries and all. Who can read that, and can you make it stop?",
+      "picture": {
+        "kind": "table",
+        "title": "What the log kept for one claim",
+        "head": ["Line", "What was written"],
+        "rows": [
+          ["1", "`request 7f3a received, intake form`"],
+          ["2", "`body: name=Rosa Example, policy=JV-0000-TEST, injury=\"fractured wrist, earlier back surgery\"`"],
+          ["3", "`request 7f3a, model call, 1,240 tokens in, 380 out, 1.9 s`"],
+          ["4", "`request 7f3a saved, status ok`"]
+        ],
+        "hotRow": 1,
+        "note": "Made-up claim and numbers."
+      },
+      "ask": {
+        "title": "Which line should never have been written?",
+        "options": ["Line 1", "Line 2", "Line 3", "Line 4"],
+        "answer": "B",
+        "right": "It holds a name, a policy number and an injury. Anyone who can open the log can read them.",
+        "others": {
+          "A": "It says a form arrived. The request number lets you follow the claim without naming anyone.",
+          "C": "It has sizes and a time. You need those to explain cost and slowness.",
+          "D": "It says the save worked. Without it you couldn't tell a saved claim from a lost one."
+        }
+      },
+      "cloud": {
+        "title": "Where do you stop it on {cloud}?",
+        "next": "where you stop it on {cloud}",
+        "table": "How each cloud keeps names out of the log",
+        "rows": [
+          ["Service", "Amazon CloudWatch Logs", "Sensitive Data Protection"],
+          ["Setting", "A data protection policy on the log group", "A `content.deidentify` call, listing the kinds of data to find"],
+          ["What it does", "Masks matching data when someone reads the log. Only people with the `logs:Unmask` permission see the original.", "Your code sends the text first and gets it back with names and medical terms replaced, then writes the log."],
+          ["What it misses", "Anything logged before the policy was switched on. It finds full names in Latin letters only. The health types cover things like insurance and medical ID numbers, not a written injury note. A policy number needs your own pattern.", "Anything your code doesn't send to it. It finds likely matches, so test it on your own notes."]
+        ],
+        "say": [
+          "The first fix is the same on both clouds: stop writing the form's contents, and keep the request number, time and result.",
+          "The cloud setting catches what slips through."
+        ],
+        "sources": ["A3", "A4", "A5", "G4", "G5"]
+      },
+      "aws": {
+        "title": "What do last Monday's entries show?",
+        "stem": "A team turns on a CloudWatch Logs data protection policy today. Tomorrow someone with ordinary read access opens entries written last Monday. What do they see?",
+        "options": [
+          "The names masked, because the policy covers the whole log group",
+          "The names in full",
+          "Nothing, because the policy deletes entries that contain names",
+          "The names masked, if Bedrock Guardrails is also on"
+        ],
+        "answer": "B",
+        "right": "The policy doesn't mask entries that arrived before it was set. A misses that. C is wrong because the policy masks and doesn't delete. D is wrong because Guardrails masks what goes to and from the model; AWS points you to CloudWatch data protection for logs.",
+        "objective": "3.2",
+        "about": "data security and privacy (skills 3.2.2 and 3.2.3)",
+        "sources": ["A3", "A6", "A7"]
+      },
+      "gcp": {
+        "title": "How do you keep names out of both copies?",
+        "stem": "An agent's log entries are copied from a log bucket to a Cloud Storage bucket for another team. The entries must stay, but claimant names must not appear in either place. What do you do?",
+        "options": [
+          "Restrict the field on the log bucket",
+          "Add an exclusion filter for entries that contain names",
+          "De-identify the text with Sensitive Data Protection before writing the entry",
+          "Turn on Model Armor for the agent's prompts"
+        ],
+        "answer": "C",
+        "right": "The name is never stored, so no copy has it. A hides the field in the log bucket, but Google says it isn't redacted in the Cloud Storage copy. B drops the whole entry, and the entries must stay. D screens prompts and responses, not your own log lines.",
+        "after": "Sensitive Data Protection is on the exam guide's product list. Objective 5.2 doesn't name logging.",
+        "objective": "5.2",
+        "about": "secure agent behavior and execution",
+        "sources": ["G2", "G6", "G7", "G8"]
+      },
+      "tell": {
+        "prompt": "Write Dana two or three sentences she can pass on.",
+        "good": [
+          "says names, policy numbers and injury notes were being written to the log",
+          "says what stops, who is doing it and when, and that you'll prove it with a made-up claim",
+          "says the old entries are still there and need their own clean-up",
+          "doesn't say who has read them unless you've checked"
+        ],
+        "example": "Yes, the log was keeping names, policy numbers and injury notes. I'm stopping that this week and will show you a test claim with none of it in the log. The older entries are still there, so I need a decision from you on clearing them, and I can't yet tell you who has opened them."
+      }
+    },
+    {
+      "week": 2,
+      "title": "Find the right page the first time",
+      "line": "Callers don't use the words in the policy.",
+      "lessons": ["w02d1", "w02d3", "w02d4"],
+      "quote": "My adjusters search the same policy twice, because callers don't use the words that are in it. Can it find the right page the first time?",
+      "picture": {
+        "kind": "table",
+        "title": "Where the right page came in the results",
+        "head": ["What the adjuster typed", "Exact words only", "Meaning only", "Both together"],
+        "rows": [
+          ["\"water came up through the floor drain\"", "41st", "2nd", "3rd"],
+          ["\"form JV-TEST-07\"", "1st", "19th", "2nd"]
+        ],
+        "hotCol": 3,
+        "note": "1st is best. The assistant only reads the first five results. Made-up searches and positions."
+      },
+      "ask": {
+        "title": "Which search works both times?",
+        "stem": "Which one gets the right page into the first five both times?",
+        "options": ["Exact words only", "Meaning only", "Both together", "None of them"],
+        "answer": "C",
+        "right": "It came 3rd and 2nd, so the assistant reads the right page each time.",
+        "others": {
+          "A": "It found the form number, but the caller's words aren't in the policy, so that page came 41st.",
+          "B": "It understood the caller, but a form number has little meaning to match on, so that page came 19th.",
+          "D": "Check the last column. Both positions are inside the first five."
+        }
+      },
+      "cloud": {
+        "title": "How do you set that up on {cloud}?",
+        "next": "how you set that up on {cloud}",
+        "table": "How each cloud searches both ways",
+        "rows": [
+          ["Service", "Amazon Bedrock Knowledge Bases", "Vector Search"],
+          ["Setting", "`overrideSearchType` set to `HYBRID`", "A `HybridQuery`, with `rrf_ranking_alpha` between 0 and 1"],
+          ["What it does", "Searches by meaning and through the raw text", "Merges a search by meaning with a search by words. 0.5 counts both the same."],
+          ["What to watch", "Works only with Amazon RDS, OpenSearch Serverless and MongoDB stores that have a filterable text field. With anything else it searches by meaning only.", "You supply both kinds of vector. At 1, or left out, only meaning counts. At 0, only words count."]
+        ],
+        "say": [
+          "Two searches don't prove it.",
+          "Try it on real past searches, and count the misses before you promise anything."
+        ],
+        "sources": ["A8", "G9"]
+      },
+      "aws": {
+        "title": "Form numbers miss. What do you try first?",
+        "stem": "A knowledge base sits on OpenSearch Serverless with a filterable text field. Everyday questions work. Searches for exact form numbers miss. The request sets `overrideSearchType` to `SEMANTIC`. What is the smallest change to try first?",
+        "options": [
+          "Move to a larger model for writing answers",
+          "Tell the model in the prompt to look harder for form numbers",
+          "Add a filter that returns only the newest documents",
+          "Set it to `HYBRID`"
+        ],
+        "answer": "D",
+        "right": "This store supports hybrid search, which also looks through the raw text. A and B act after the search, so the page is still missing. C narrows by date and doesn't help match a form number.",
+        "objective": "1.5",
+        "about": "retrieval (skill 1.5.4, hybrid search)",
+        "sources": ["A8", "A9"]
+      },
+      "gcp": {
+        "title": "Everyday wording fails. What do you change?",
+        "stem": "A Vector Search index holds both kinds of vector. Exact form numbers are found, but everyday wording fails. The `HybridQuery` sets `rrf_ranking_alpha` to 0. What do you change?",
+        "options": [
+          "Leave it at 0 and ask for more results",
+          "Set it to about 0.5, then measure again",
+          "Set it to 1",
+          "Remove the vectors that carry exact words"
+        ],
+        "answer": "B",
+        "right": "At 0, only the word search counts, so the meaning search is ignored. A gets more of the same word matches. C swaps the problem, because then form numbers would fail. D takes away the part that works.",
+        "objective": "3.2",
+        "about": "integrating enterprise domain knowledge",
+        "sources": ["G2", "G9"]
+      },
+      "tell": {
+        "prompt": "Tell Dana what will get better, and what you still have to test.",
+        "good": [
+          "says the search will match both the caller's words and exact form numbers",
+          "says adjusters can open the exact policy page behind each answer",
+          "names the test: real past searches, with the misses shown to her",
+          "says it will still miss some, and doesn't promise \"first time, every time\"",
+          "says a search on one claim must never show another policy's documents"
+        ],
+        "example": "It'll search by meaning and by exact words, so 'floor drain' and a form number should both land. Before your team relies on it I'll run it on past searches and show you what it missed. It won't be right every time, so each answer opens the policy page for a quick check."
+      }
+    },
+    {
+      "week": 3,
+      "title": "Find the step that froze intake",
+      "line": "Read one claim's timeline and tell Dana.",
+      "lessons": ["w03d5"],
+      "quote": "Nobody could register a claim for 20 minutes. What happened, and will it happen again?",
+      "picture": {
+        "kind": "timeline",
+        "title": "One claim took 20 minutes from start to finish",
+        "rows": [
+          ["Check sign-in", "0.1 s", "first"],
+          ["Save the draft", "0.3 s", "second"],
+          ["Check coverage", "20 min", "long"],
+          ["Store the claim", "0.4 s", "last"]
+        ],
+        "axis": ["Started", "10 min", "20 min"],
+        "hotRow": 2,
+        "note": "Made-up steps and times, from ticket JV-141."
+      },
+      "ask": {
+        "title": "Which step held everything up?",
+        "options": ["Check sign-in", "Save the draft", "Check coverage", "Store the claim"],
+        "answer": "C",
+        "right": "It waited on the old coverage service with no time limit, so the claim sat there for 20 minutes. Give that call a limit and the claim can fail fast and try again.",
+        "others": {
+          "A": "It took 0.1 seconds.",
+          "B": "It took 0.3 seconds.",
+          "D": "It took 0.4 seconds, once the coverage check was over."
+        }
+      },
+      "cloud": {
+        "title": "Where would you see it on {cloud}?",
+        "next": "where you'd see it on {cloud}",
+        "table": "Where this claim's steps go",
+        "rows": [
+          ["What you add", "AWS Distro for OpenTelemetry", "OpenTelemetry"],
+          ["Where you look", "Amazon CloudWatch", "Cloud Trace"],
+          ["What you see", "Each step, how long it took, and whether it failed. Model calls can also show tokens.", "Each step, how long it took, and whether it failed. Model calls can also show tokens."],
+          ["What to watch", "Searching the steps in CloudWatch may need Transaction Search turned on once. It depends on where the app runs.", "Not checked: whether any setup is needed first."]
+        ],
+        "key": "The steps are recorded the same way on both. Only the place you send them changes.",
+        "say": [
+          "A record of the steps doesn't fix the freeze. It only finds the slow step.",
+          "That step still needs a time limit."
+        ],
+        "sources": ["A17", "A17b", "A18", "G16", "G17"]
+      },
+      "aws": {
+        "title": "What warns you next time?",
+        "stem": "The coverage step now gives up after 10 seconds. What tells you it's getting slow again, before an adjuster calls?",
+        "options": ["Tokens used that day", "How long the coverage step takes, with an alarm", "How many claims came in", "Errors only"],
+        "answer": "B",
+        "right": "Once the step has a time limit, each slow call ends and gets counted, so the alarm can go off. Errors only show calls that already gave up. The time climbs before that.",
+        "aside": "10 seconds is a made-up number.",
+        "objective": "4.3",
+        "about": "monitoring",
+        "sources": ["A19", "O1"]
+      },
+      "gcp": {
+        "title": "What warns you next time?",
+        "stem": "The coverage step now gives up after 10 seconds. What tells you it's getting slow again, before an adjuster calls?",
+        "options": ["Tokens used that day", "How long the coverage step takes, with an alarm", "How many claims came in", "Errors only"],
+        "answer": "B",
+        "right": "Once the step has a time limit, each slow call ends and gets counted, so the alarm can go off. Errors only show calls that already gave up. The time climbs before that.",
+        "aside": "10 seconds is a made-up number.",
+        "objective": "4.2",
+        "about": "deploying and scaling, which covers finding slow steps",
+        "sources": ["G2", "O1"]
+      },
+      "tell": {
+        "prompt": "Say what happened, what changes, and what you can't promise.",
+        "good": [
+          "names what happened in Dana's own words",
+          "says what changes, and when",
+          "says what you can't promise"
+        ],
+        "example": "I can't promise the coverage service will never be slow. I can stop it from freezing your screen, so a claim still saves."
+      }
+    },
+    {
+      "week": 4,
+      "title": "Sort the storm photos",
+      "line": "Pick the one step AI should do.",
+      "lessons": ["w04d1", "w04d3", "w04d4"],
+      "quote": "After the October wind my people lost half a morning chasing photos that didn't show the damage. Can something check them first, as long as an adjuster still decides the claim?",
+      "picture": {
+        "kind": "table",
+        "title": "What has to happen to each storm claim",
+        "head": ["Step", "What it needs to know"],
+        "rows": [
+          ["1. Is a photo attached?", "Whether there's a file"],
+          ["2. Was the policy active on the day of the storm?", "Two dates and the storm date"],
+          ["3. Does the photo show the damage described?", "The photo and the customer's words"],
+          ["4. Pay or refuse?", "Everything in the file, and an adjuster's judgment"]
+        ],
+        "hotRow": 2,
+        "note": "Mail, cards and cars are covered up in each photo before step 3. Made-up list of steps."
+      },
+      "ask": {
+        "title": "Which step should an AI model do?",
+        "options": ["Step 1", "Step 2", "Step 3", "Step 4"],
+        "answer": "C",
+        "right": "Someone or something has to look at the picture and compare it with the words. The model's answer is a note for the adjuster, not a decision.",
+        "others": {
+          "A": "A line of code can check for a file. It's quicker and gives the same answer each time.",
+          "B": "Comparing dates is a plain rule. A model could get it wrong for no reason.",
+          "D": "Dana said an adjuster decides. The work has to stop here and wait for one."
+        }
+      },
+      "cloud": {
+        "title": "How does it wait for a person on {cloud}?",
+        "next": "how it waits for a person on {cloud}",
+        "table": "How each cloud reads the photo, then waits",
+        "rows": [
+          ["Reads the photo", "Amazon Bedrock, `Converse`: send the image and the words in one message", "Gemini: add the image to the request"],
+          ["Waits for the adjuster", "AWS Step Functions, a task ending in `.waitForTaskToken`", "Agent Development Kit, `FunctionTool(..., require_confirmation=True)`"],
+          ["What the wait does", "Pauses the work until your app sends the token back with the adjuster's answer", "Pauses before the tool runs and asks for a yes or no"],
+          ["What to watch", "Use a Standard workflow. Express workflows don't support this wait.", "It doesn't work with `DatabaseSessionService` or `VertexAiSessionService`, so check where you keep sessions."]
+        ],
+        "say": [
+          "An adjuster decides, so the work has to stop at step 4 and wait for one.",
+          "Not checked: how well either cloud covers up cars, faces or cards in a photo. Google's Sensitive Data Protection draws solid boxes over the sensitive text it finds."
+        ],
+        "sources": ["A10", "A11", "A12", "G10", "G11", "G12"]
+      },
+      "aws": {
+        "title": "Which design waits until the next day?",
+        "stem": "A Step Functions workflow must stop before a claim is paid and wait for an adjuster, who may answer the next day. Which design does that?",
+        "options": [
+          "An Express workflow with a `.waitForTaskToken` task",
+          "A prompt that tells the model to wait for approval",
+          "A Standard workflow with a `.waitForTaskToken` task",
+          "A Map state with `MaxConcurrency` set to 1"
+        ],
+        "answer": "C",
+        "right": "It pauses until the token comes back, for up to a year. A isn't supported. B is only an instruction; nothing stops the payment. D handles items one at a time, but doesn't wait for a person.",
+        "objective": "2.1",
+        "about": "agents and tools (skill 2.1.5, review and approval by people)",
+        "sources": ["A11", "A12", "A13", "A14"]
+      },
+      "gcp": {
+        "title": "What stops the tool until someone says yes?",
+        "stem": "An agent built with the Agent Development Kit has a tool that sends a claim for payment. The tool must never run until a person says yes. What do you do?",
+        "options": [
+          "Write \"always ask first\" in the agent's instructions",
+          "Have a second agent review the first one's choice",
+          "Log each payment and review the log every evening",
+          "Wrap the tool with `require_confirmation=True`"
+        ],
+        "answer": "D",
+        "right": "It stops the tool itself until someone confirms. A can be ignored by the model. B is still a model deciding. C finds the mistake after the money has gone.",
+        "objective": "5.2",
+        "about": "secure agent behavior, which names human-in-the-loop",
+        "sources": ["G2", "G11"]
+      },
+      "tell": {
+        "prompt": "Tell Dana what the check does and who still decides.",
+        "good": [
+          "says each photo is compared with what the customer wrote, and unclear ones are flagged before an adjuster opens the file",
+          "says an adjuster still makes every pay or refuse decision",
+          "says private things in photos are covered up before the AI sees them",
+          "says it will sometimes flag a good photo or miss a bad one, and how you'll count that",
+          "names who can switch it off, and what would make them do it"
+        ],
+        "example": "Each photo gets checked against what the customer wrote, and the ones that don't match are flagged before your team opens them. Your adjusters still make every decision. It'll get some wrong, so for the first week I'd like one of them to check its flags, and we switch it off if it's slowing them down."
+      }
+    },
+    {
+      "week": 5,
+      "title": "Which policy version applied?",
+      "line": "The wording changed after the damage.",
+      "lessons": ["w05d1", "w05d2", "w05d4"],
+      "quote": "A customer's disputing one of our decisions, and the file says policy P-4 but not which version, and the exclusion wording changed. Which one should we have used?",
+      "picture": {
+        "kind": "table",
+        "title": "What's in the records",
+        "head": ["Record", "Date or detail"],
+        "rows": [
+          ["P-4, version 3", "In force until Aug 31, 2026"],
+          ["P-4, version 4", "In force from Sep 1, 2026"],
+          ["Damage happened", "Aug 10, 2026"],
+          ["Customer reported it", "Aug 12, 2026"],
+          ["Claim decided", "Aug 26, 2026"],
+          ["Customer disputed the decision", "Sep 15, 2026"],
+          ["Version named in the decision", "Not recorded"]
+        ],
+        "hotRow": 0,
+        "note": "Made-up dates."
+      },
+      "ask": {
+        "title": "Which version should the decision have used?",
+        "options": ["Version 4, because it's the newest", "Version 3", "Version 4, because the dispute came in September", "Either one, because both are policy P-4"],
+        "answer": "B",
+        "right": "The damage, the report and the decision all came before Aug 31, while version 3 was in force.",
+        "after": "You know which version should have been used. You still don't know which one was used, because nobody wrote it down.",
+        "others": {
+          "A": "Version 4 started on Sep 1, after the claim was decided.",
+          "C": "The dispute is about a decision made in August. A later complaint doesn't move it to a newer version.",
+          "D": "The exclusion wording changed between them, so the choice can change the answer."
+        }
+      },
+      "cloud": {
+        "title": "Where do you keep versions on {cloud}?",
+        "next": "where you keep versions on {cloud}",
+        "table": "How each cloud keeps every version",
+        "rows": [
+          ["Service", "Amazon Neptune", "Spanner Graph"],
+          ["What you store", "Each version as its own record with a start and end date, linked to the claim that cites it", "The same, as tables that Spanner reads as a graph"],
+          ["How you ask", "openCypher. Dates can be stored as real dates with `datetime()`. Comparing two of them in a filter is not checked.", "GQL, with the date test inside `MATCH`, such as `WHERE p.birthday < '1990-01-10'` in Google's example"],
+          ["What to watch", "The course's Neo4j queries may need rewriting.", "Needs the Enterprise or Enterprise Plus edition. Not on the exam guide's product list."]
+        ],
+        "say": [
+          "The idea is the same on both: keep every version with its dates, and link each decision to the one it used."
+        ],
+        "sources": ["A15", "A16", "G2", "G13", "G14"]
+      },
+      "aws": {
+        "title": "What stops it quoting the newest version?",
+        "stem": "An assistant uses a Bedrock knowledge base that holds every version of a policy. It keeps quoting the newest version for older claims. Each document can carry extra fields. What fixes the search?",
+        "options": [
+          "Return more results, so the right version is probably there",
+          "Store start and end dates as numbers, such as 20260901, and filter on the claim's date",
+          "Tell the model to prefer older versions",
+          "Delete old versions when a new one arrives"
+        ],
+        "answer": "B",
+        "right": "The \"less than\" and \"greater than\" filters work on numbers, so dates stored that way can be compared before the model sees anything. A still lets the wrong version in. C is a guess, and wrong for recent claims. D removes the version you need.",
+        "objective": "1.4",
+        "about": "vector stores (skill 1.4.2, metadata such as document timestamps)",
+        "sources": ["A8", "A9"]
+      },
+      "gcp": {
+        "title": "Which filter finds that day's version?",
+        "stem": "An Agent Search app holds every version of a policy, each with a start date and an end date you can filter on. A claim's damage was on Aug 10, 2026. Which filter returns the version in force that day?",
+        "options": [
+          "`start_date >= \"2026-08-10\"`",
+          "`end_date <= \"2026-08-10\"`",
+          "`start_date <= \"2026-08-10\" AND end_date >= \"2026-08-10\"`",
+          "No filter, sorted by newest first"
+        ],
+        "answer": "C",
+        "right": "It keeps a version that had started and hadn't ended. A returns versions that began on or after that day. B returns versions that had ended by then. D puts the newest first, which is the mistake you're fixing. Agent Search filters accept `<=` and `>=` on dates.",
+        "after": "Not checked: how Agent Search treats a version with no end date.",
+        "objective": "3.2",
+        "about": "integrating enterprise domain knowledge",
+        "sources": ["G2", "G15"]
+      },
+      "tell": {
+        "prompt": "Tell Dana what the records show, and what they don't.",
+        "good": [
+          "says version 3 was in force when the damage happened and when the claim was decided",
+          "says the file doesn't show which version was used",
+          "asks a claims person to confirm which date counts and check the decision against version 3",
+          "says what changes: each decision will record the exact version and who decided",
+          "doesn't say the decision was wrong, or that the customer will win"
+        ],
+        "example": "It should have been version 3, which was in force from the damage through to the decision. The file doesn't say which one was used, so I can't tell you the decision was right or wrong. Could one of your people check it against version 3? From now on I want every decision to save the version and who made it."
+      }
+    }
+  ],
+  "exams": [
+    {
+      "cloud": "aws",
+      "name": "AWS Certified Generative AI Developer – Professional",
+      "short": "AWS Certified Generative AI Developer, Professional",
+      "facts": "75 questions in 180 minutes, 300 USD",
+      "lede": "Aligned to AWS's Professional generative-AI certification. Each objective lists the live lessons that teach it.",
+      "format": [
+        ["180 minutes, 75 questions, 300 USD.", "2026-12-24"],
+        ["65 of the 75 questions are scored, and the pass mark is 750 of 1,000.", "2026-10-14"]
+      ],
+      "page": "https://aws.amazon.com/certification/certified-generative-ai-developer-professional/",
+      "guide": "https://docs.aws.amazon.com/aws-certification/latest/ai-professional-01/ai-professional-01.html",
+      "domains": [
+        { "plain": "Models, data and compliance", "official": "Foundation Model Integration, Data Management, and Compliance", "weight": 31, "objectives": [
+          { "id": "1.1", "plain": "Design the solution", "official": "Analyze requirements and design GenAI solutions", "lessons": ["w01d3", "w04d1"] },
+          { "id": "1.2", "plain": "Pick a model", "official": "Select and configure FMs", "lessons": ["w01d1", "w01d2", "w02d2"] },
+          { "id": "1.3", "plain": "Prepare the data", "official": "Implement data validation and processing pipelines for FM consumption", "lessons": ["w02d1", "w05d2"] },
+          { "id": "1.4", "plain": "Set up the vector store", "official": "Design and implement vector store solutions", "lessons": ["w02d2", "w02d5"] },
+          { "id": "1.5", "plain": "Find the right passage", "official": "Design retrieval mechanisms for FM augmentation", "lessons": ["w02d1", "w02d2", "w02d3", "w05d1", "w05d3"] },
+          { "id": "1.6", "plain": "Write and manage prompts", "official": "Implement prompt engineering strategies and governance for FM interactions", "lessons": ["w01d3", "w01d4"] }
+        ] },
+        { "plain": "Building and connecting", "official": "Implementation and Integration", "weight": 26, "objectives": [
+          { "id": "2.1", "plain": "Build agents and tools", "official": "Implement agentic AI solutions and tool integrations", "lessons": ["w03d1", "w04d2", "w05d4"] },
+          { "id": "2.2", "plain": "Deploy a model", "official": "Implement model deployment strategies", "lessons": ["w01d2", "w10d1"] },
+          { "id": "2.3", "plain": "Connect to company systems", "official": "Design and implement enterprise integration architectures", "lessons": ["w06d1", "w06d4"] },
+          { "id": "2.4", "plain": "Call model APIs", "official": "Implement FM API integrations", "lessons": ["w01d2", "w01d5"] },
+          { "id": "2.5", "plain": "Fit it into an app", "official": "Implement application integration patterns and development tools", "lessons": ["w01d1"] }
+        ] },
+        { "plain": "Safety, security and governance", "official": "AI Safety, Security, and Governance", "weight": 20, "objectives": [
+          { "id": "3.1", "plain": "Check what goes in and out", "official": "Implement input and output safety controls", "lessons": ["w01d4", "w03d2", "w08d4", "w09d4"] },
+          { "id": "3.2", "plain": "Protect data and privacy", "official": "Implement data security and privacy controls", "lessons": ["w03d4", "w09d2", "w09d3", "w09d4"] },
+          { "id": "3.3", "plain": "Keep rules and records", "official": "Implement AI governance and compliance mechanisms", "lessons": ["w03d3", "w09d3", "w09d5"] },
+          { "id": "3.4", "plain": "Use AI responsibly", "official": "Implement responsible AI principles", "lessons": ["w09d3", "w09d5"] }
+        ] },
+        { "plain": "Cost, speed and monitoring", "official": "Operational Efficiency and Optimization for GenAI Applications", "weight": 12, "objectives": [
+          { "id": "4.1", "plain": "Keep cost down", "official": "Implement cost optimization and resource efficiency strategies", "lessons": ["w01d4", "w04d3", "w08d1", "w10d1"] },
+          { "id": "4.2", "plain": "Make it faster", "official": "Optimize application performance", "lessons": ["w01d2"] },
+          { "id": "4.3", "plain": "Monitor it", "official": "Implement monitoring systems for GenAI applications", "lessons": ["w04d4", "w08d1", "w08d2"] }
+        ] },
+        { "plain": "Testing and troubleshooting", "official": "Testing, Validation, and Troubleshooting", "weight": 11, "objectives": [
+          { "id": "5.1", "plain": "Evaluate it", "official": "Implement evaluation systems for GenAI", "lessons": ["w02d4", "w03d5", "w05d5", "w08d4"] },
+          { "id": "5.2", "plain": "Find what went wrong", "official": "Troubleshoot GenAI applications", "lessons": ["w02d4", "w04d5", "w08d3"] }
+        ] }
+      ]
+    },
+    {
+      "cloud": "gcp",
+      "name": "Google Cloud Professional Agentic Architect",
+      "short": "Google Cloud Professional Agentic Architect",
+      "facts": "50 to 60 questions in 2 hours, then labs, 200 USD plus tax",
+      "about": true,
+      "lede": "Aligned to Google Cloud's Professional Agentic Architect certification. Each objective lists the lessons that teach the same theme, and says what they leave out.",
+      "format": [
+        ["Part 1: 2 hours, 50 to 60 multiple-choice questions, 200 USD plus tax. Part 2: hands-on labs in Google Skills, after you pass Part 1. Valid for 1 year.", "2026-12-24"],
+        ["English or Japanese, proctored online or at a test center.", "2026-12-02"]
+      ],
+      "page": "https://cloud.google.com/learn/certification/agentic-architect",
+      "guide": "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf",
+      "domains": [
+        { "plain": "Low-code agents", "official": "Building agents using low-code tools", "weight": 13, "objectives": [
+          { "id": "1.1", "plain": "Set up low-code agents", "official": "Configuring agentic workflows and behavior using low-code tools", "lessons": ["w01d3"], "gap": "Prompt templates are taught; Gemini Enterprise's low-code tools are not." },
+          { "id": "1.2", "plain": "Connect company data", "official": "Connecting enterprise data to Gemini Enterprise", "lessons": ["w02d1"], "gap": "Connecting data for retrieval is taught; Gemini Enterprise itself is not." }
+        ] },
+        { "plain": "Coding agents", "official": "Using coding agents for application development", "weight": 17, "objectives": [
+          { "id": "2.1", "plain": "Work well with coding agents", "official": "Using coding agents effectively", "lessons": ["w01d1", "w01d5"], "gap": "Antigravity, GKE and Cloud Workstations are not taught." },
+          { "id": "2.2", "plain": "Fit them to a company", "official": "Customizing coding agents for enterprise workflows", "lessons": ["w01d1"], "gap": "Antigravity and Agents CLI are not taught." }
+        ] },
+        { "plain": "Custom agents", "official": "Developing custom agents", "weight": 33, "objectives": [
+          { "id": "3.1", "plain": "Build agents in code", "official": "Designing and building agentic workflows in code", "lessons": ["w01d2", "w03d1", "w04d2"], "gap": "ADK and Agents CLI are not taught; the lessons use LangChain and LangGraph." },
+          { "id": "3.2", "plain": "Add company knowledge", "official": "Integrating enterprise domain knowledge", "lessons": ["w02d2", "w02d3", "w03d4", "w05d1", "w05d2"] },
+          { "id": "3.3", "plain": "Coordinate several agents", "official": "Orchestrating and coordinating agentic workflows", "lessons": ["w04d1"], "gap": "A2A is only mentioned, not taught." }
+        ] },
+        { "plain": "Evaluating and deploying", "official": "Evaluating and deploying agentic workflows", "weight": 22, "objectives": [
+          { "id": "4.1", "plain": "Evaluate agents", "official": "Evaluating agents in development and in production", "lessons": ["w02d4", "w03d5", "w04d5", "w05d3", "w05d5", "w07d4", "w08d4"] },
+          { "id": "4.2", "plain": "Deploy and scale", "official": "Deploying and scaling production workloads", "lessons": ["w04d3", "w08d1", "w08d3"], "gap": "Agent Runtime, Cloud Run and GKE are not compared." }
+        ] },
+        { "plain": "Securing and governing", "official": "Securing and governing agentic workflows", "weight": 15, "objectives": [
+          { "id": "5.1", "plain": "Set security and rules", "official": "Configuring agent security and governance", "lessons": ["w03d3", "w04d4", "w09d2"], "gap": "Principal Access Boundary, Agent Gateway and Agent Registry are not taught." },
+          { "id": "5.2", "plain": "Keep its actions safe", "official": "Implementing secure agent behavior and execution", "lessons": ["w01d4", "w03d2", "w05d4", "w09d3"], "gap": "Guardrails and human review are taught on any cloud; Agent Gateway is not." }
+        ] }
+      ]
+    }
+  ],
+  "lessons": [
+    ["w01d2", "Model selection & API patterns"],
+    ["w01d4", "Token optimization & guardrails"],
+    ["w02d2", "Embeddings & vector stores"],
+    ["w02d3", "Retrieval strategies"],
+    ["w03d1", "The week's tech, and what a client changes"],
+    ["w03d2", "Read tools you can trust"],
+    ["w03d3", "Nothing is written without a person"],
+    ["w03d4", "Remember the conversation, admit the gaps"],
+    ["w03d5", "Show it works, then hand it in"],
+    ["w04d1", "Teams of agents, and when one is enough"],
+    ["w04d2", "Typed state and handoffs you can read"],
+    ["w04d3", "Parallel reads with limits you set"],
+    ["w04d4", "Deep Agents, a hold that holds, and resume"],
+    ["w04d5", "Defend the design, then hand it in"],
+    ["w09d3", "Map obligations to evidence, not slogans"],
+    ["w09d4", "Audit and red-team the delivered system"],
+    ["w09d5", "Security audit, remediation, and client readout"],
+    ["w10d1", "Plan a reversible rollout"],
+    ["w10d5", "Client showcase and final handoff"]
+  ]
+}

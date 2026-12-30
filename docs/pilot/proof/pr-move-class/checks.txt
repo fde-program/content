@@ -1,0 +1,129 @@
+Suites on a clean copy of the branch
+$ python3 -m unittest discover -s tests
+Ran 200 tests in 47.067s
+OK (skipped=1)
+$ node --test tests/*.test.cjs
+ℹ fail 0
+ℹ pass 2072
+ℹ skipped 1
+ℹ tests 2073
+$ node tools/lint/run.cjs
+ok   eslint: 32 problems, all in the baseline: yes
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back
+exit 0
+
+The meeting with no time, before the fix: AC-SETUP-EVENTS "a mark still without a time never goes" failed with
+  + { date: '2026-12-30', kind: 'meeting', time: '', zone: 'America/New_York' }
+
+What the desk sent in Chrome after a move and after a cancel (synthetic cohort)
+{"cohort":"C-A","holidays":["2026-12-25"],"start":"2026-12-07","classChanges":[{"date":"2026-12-30","time":"13:30","to":"15:00","zone":"America/New_York"}]}
+{"cohort":"C-A","holidays":["2026-12-25"],"start":"2026-12-07","classChanges":[{"date":"2026-12-30","time":"13:30","to":"","zone":"America/New_York"}]}
+
+Desk in Chrome: page errors, overlap, cut text, 44px targets, 4.5:1 contrast
+ok   datesplain 1440 light
+ok   datesplain 1440 dark
+ok   datesplain 1024 light
+ok   datesplain 390 light
+ok   datesplain 390 dark
+ok   datesmoved 1440 light
+ok   datesmoved 1440 dark
+ok   datesmoved 1024 light
+ok   datesmoved 390 light
+ok   datesmoved 390 dark
+ok   datescancelled 1440 light
+ok   datescancelled 1440 dark
+ok   datescancelled 1024 light
+ok   datescancelled 390 light
+ok   datescancelled 390 dark
+ok   datesboth 1440 light
+ok   datesboth 1440 dark
+ok   datesboth 1024 light
+ok   datesboth 390 light
+ok   datesboth 390 dark
+ok   datespr 1440 light
+ok   datespr 1440 dark
+ok   datespr 1024 light
+ok   datespr 390 light
+ok   datespr 390 dark
+ok   datestwo 1440 light
+ok   datestwo 1440 dark
+ok   datestwo 1024 light
+ok   datestwo 390 light
+ok   datestwo 390 dark
+ok   savedmoved 1440 light
+ok   savedmoved 1440 dark
+ok   savedmoved 1024 light
+ok   savedmoved 390 light
+ok   savedmoved 390 dark
+ok   savedcancelled 1440 light
+ok   savedcancelled 1440 dark
+ok   savedcancelled 1024 light
+ok   savedcancelled 390 light
+ok   savedcancelled 390 dark
+failed 0 of 40
+
+Home in Chrome, fed those two saved lists, in three time zones
+ok   btcancelledeast 1024 light | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 1100 light | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 1280 light | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 1440 dark | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 1440 light | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 1920 light | Join class | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 320 light |  | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 390 dark |  | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 390 light |  | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledeast 768 light |  | Class cancelledWed 12/30, 1:30 PM your time
+ok   btcancelledindia 1024 light | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 1100 light | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 1280 light | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 1440 dark | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 1440 light | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 1920 light | Join class | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 320 light |  | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 390 dark |  | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 390 light |  | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledindia 768 light |  | Class cancelledThu 12/31, 12:00 AM your time
+ok   btcancelledwest 1024 light | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 1100 light | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 1280 light | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 1440 dark | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 1440 light | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 1920 light | Join class | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 320 light |  | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 390 dark |  | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 390 light |  | Class cancelledWed 12/30, 10:30 AM your time
+ok   btcancelledwest 768 light |  | Class cancelledWed 12/30, 10:30 AM your time
+ok   btmovedeast 1024 light | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 1100 light | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 1280 light | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 1440 dark | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 1440 light | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 1920 light | Join class, 3:00 PM | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 320 light |  | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 390 dark |  | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 390 light |  | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedeast 768 light |  | Class movedWed 12/30, 3:00 PM your time, was 1:30 PM
+ok   btmovedindia 1024 light | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 1100 light | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 1280 light | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 1440 dark | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 1440 light | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 1920 light | Join class | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 320 light |  | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 390 dark |  | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 390 light |  | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedindia 768 light |  | Class movedThu 12/31, 1:30 AM your time, was 12:00 AM
+ok   btmovedwest 1024 light | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 1100 light | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 1280 light | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 1440 dark | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 1440 light | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 1920 light | Join class, 12:00 PM | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 320 light |  | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 390 dark |  | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 390 light |  | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+ok   btmovedwest 768 light |  | Class movedWed 12/30, 12:00 PM your time, was 10:30 AM
+requests, learner: GET /auth/privacy, GET /leads/unread, GET /me/class-link, GET /me/progress, GET /notifications, GET /notifications/banners, POST /uprog/get
+failed 0 of 60 in 6s

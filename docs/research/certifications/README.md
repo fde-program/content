@@ -15,6 +15,7 @@ search snippets. **All sources accessed 2026-10-14.**
 | [aws-aip-c01.md](aws-aip-c01.md) | AWS Certified Generative AI Developer – Professional (AIP-C01) — the AWS path's alignment target |
 | [gcp-google-ai-professional-certificate.md](gcp-google-ai-professional-certificate.md) | Google AI Professional Certificate — the GCP path's alignment target (decision `gcp-cert-alignment-target`, corrected 2026-10-14) |
 | [gcp-professional-candidates.md](gcp-professional-candidates.md) | Superseded candidates (Professional Agentic Architect, Professional Machine Learning Engineer) — record only, no alignment claimed |
+| [cloud-practices.json](cloud-practices.json) | The five cloud practices, both exams' parts, weights and objectives, and the lessons for each, read 2026-12-24 with a source per fact. The Google path's target is the Professional Agentic Architect. `next/tools/build-cloud.cjs` writes `next/certifications.html` from it |
 | [adjacent.md](adjacent.md) | Optional adjacent credentials on both clouds (associate, foundational, business, retired) |
 
 ## PDF fingerprints (as fetched 2026-10-14)

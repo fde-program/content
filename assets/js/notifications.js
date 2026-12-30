@@ -40,10 +40,13 @@
   }
 
   function run() { return String(root.FDE_RUN_URL || FALLBACK_RUN).replace(/\/$/, ""); }
+  /* The site root, from the path of auth.js or, on a page without it, of this file. The home link can't say: on next/
+     it points inside next/, and it gains a ?batch. */
   function siteRoot(doc) {
-    var a = doc.querySelector('.topbar a[href$="index.html"]');
-    return a ? a.getAttribute("href").replace(/index\.html$/, "") : "";
+    var s = doc.querySelector('script[src*="assets/js/auth.js"], script[src*="assets/js/notifications.js"]');
+    return s ? s.getAttribute("src").split(/assets\/js\/(?:auth|notifications)\.js/)[0] : "";
   }
+  function routeOf(path) { return ROUTES[path] || ROUTES[path.replace(/\/$/, "")]; }
 
   /* An https URL as it is, or a path on this site; anything else is null. */
   function safeHref(link, base) {
@@ -56,8 +59,16 @@
     if (s.charAt(0) !== "/" || s.charAt(1) === "/" || s.charAt(1) === "\\") return null;
     var m = /^([^?#]*)(.*)$/.exec(s), path = m[1], rest = m[2];
     if (/[^\w\-./]/.test(path) || path.indexOf("..") >= 0) return null;
-    var page = ROUTES[path] || ROUTES[path.replace(/\/$/, "")] || path.slice(1);
-    return (base || "") + page + rest.replace(/[^\w\-.~!$&'()*+,;=:@/?#%]/g, "");
+    return (base || "") + (routeOf(path) || path.slice(1)) + rest.replace(/[^\w\-.~!$&'()*+,;=:@/?#%]/g, "");
+  }
+  /* Where a link opens from this page. A week has no page at /weeks/w01/, so its address opens the curriculum on that week.
+     A page named on its own, like /news.html, is the one in next/, unless only the site root has it. */
+  var ROOT_ONLY = /^\/(fde-insights|gauntlet|market-brief|system-blueprint)\.html$/;
+  function siteHref(link, doc) {
+    var s = typeof link === "string" ? link.trim() : "", base = siteRoot(doc), week = /^\/weeks\/w(0[1-9]|10)\/?(?:[?#]|$)/.exec(s);
+    if (week) return base + "next/index.html#week-" + Number(week[1]);
+    var path = s.split(/[?#]/)[0], inNext = routeOf(path) || /^\/[\w-]+\.html$/.test(path) && !ROOT_ONLY.test(path);
+    return safeHref(s, inNext ? base + "next/" : base);
   }
 
   function ago(ms, now) {
@@ -73,7 +84,7 @@
 
   function badgeWord(n) { return n > 99 ? "99+" : String(n); }
 
-  var S = { doc: null, base: "", off: false, nextShell: false, deadline: false, late: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
+  var S = { doc: null, off: false, nextShell: false, deadline: false, late: false, unread: 0, items: [], next: null, open: false, timer: null, lastFocus: null };
 
   async function token(force) {
     if (typeof root.FDE_ensureSession === "function") return root.FDE_ensureSession(!!force);
@@ -233,7 +244,7 @@
     li.appendChild(el("p", "nb-item-title", it.title || "Notification"));
     if (it.body) li.appendChild(el("p", "nb-item-body", it.body));
     var acts = el("div", "nb-acts");
-    var href = safeHref(it.link, S.base);
+    var href = siteHref(it.link, S.doc);
     if (href) {
       var a = el("a", "nb-open", "Open");
       a.href = href;
@@ -327,6 +338,28 @@
     if (r && r.unread != null) setUnread(r.unread);
   }
 
+  /* One announcement as a learner sees it. The trainer desk previews with this same piece. */
+  function banner(doc, it) {
+    function make(tag, cls, text) { var n = doc.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; }
+    var b = make("div", "nb-banner"), words = make("div", "nb-banner-words");
+    words.appendChild(make("p", "nb-banner-title", it.title || "Announcement"));
+    if (it.body) words.appendChild(make("p", "nb-banner-body", it.body));
+    var href = siteHref(it.link, doc);
+    if (href) {
+      var a = make("a", "nb-banner-link", "Open");
+      a.href = href;
+      if (/^https:/i.test(href)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      words.appendChild(a);
+    }
+    var next = !!doc.querySelector('meta[name="fde-shell"][content="next"]');
+    var x = make("button", next ? "icon-btn nb-banner-close" : "btn-soft nb-banner-close", next ? null : "Close");
+    if (next) x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+    x.type = "button";
+    x.setAttribute("aria-label", "Close announcement: " + (it.title || ""));
+    b.append(words, x);
+    return b;
+  }
+
   async function banners() {
     var r = await call("/notifications/banners");
     var items = r && Array.isArray(r.items) ? r.items.filter(function (x) { return x && typeof x.id === "string"; }) : [];
@@ -341,27 +374,13 @@
       else doc.body.insertBefore(host, doc.body.firstChild);
     }
     host.replaceChildren.apply(host, items.slice(0, 3).map(function (it) {
-      var b = el("div", "nb-banner");
-      var words = el("div", "nb-banner-words");
-      words.appendChild(el("p", "nb-banner-title", it.title || "Announcement"));
-      if (it.body) words.appendChild(el("p", "nb-banner-body", it.body));
-      var href = safeHref(it.link, S.base);
-      if (href) {
-        var a = el("a", "nb-banner-link", "Open");
-        a.href = href;
-        if (/^https:/i.test(href)) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
-        words.appendChild(a);
-      }
-      var x = el("button", "btn-soft nb-banner-close", "Close");
-      x.type = "button";
-      x.setAttribute("aria-label", "Close announcement: " + (it.title || ""));
-      x.addEventListener("click", async function () {
+      var b = banner(doc, it);
+      b.querySelector(".nb-banner-close").addEventListener("click", async function () {
         var d = await call("/notifications/dismiss", { id: it.id });
         if (!d) return;
         b.remove();
         if (!host.children.length) host.remove();
       });
-      b.append(words, x);
       return b;
     }));
   }
@@ -375,7 +394,6 @@
   function init(doc) {
     S.doc = doc || root.document;
     if (!S.doc || !mount()) return false;
-    S.base = siteRoot(S.doc);
     poll();
     banners();
     S.timer = root.setInterval(poll, POLL_MS);
@@ -383,5 +401,5 @@
     return true;
   }
 
-  root.FDENotifications = { init: init, _test: { safeHref: safeHref, ago: ago, badgeWord: badgeWord, typeOf: typeOf, state: S } };
+  root.FDENotifications = { init: init, banner: banner, takes: function (link) { return safeHref(link) !== null; }, _test: { safeHref: safeHref, siteHref: siteHref, ago: ago, badgeWord: badgeWord, typeOf: typeOf, state: S } };
 })(typeof window !== "undefined" ? window : globalThis);

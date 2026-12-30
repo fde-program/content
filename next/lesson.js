@@ -61,6 +61,8 @@
   var MATCHW = T.match || { item: "answer", items: "answers", target: "situation" };
   var LINKS = L.links || {};
   var ATLAS = L.atlas || {};
+  // A week on the board layout (tools/board-layout.cjs): lesson-board.js draws its row, board, flow list and last page.
+  var DECK = L.layout === "board" ? window.FDE_LESSON_BOARD : null;
   var VIZ = L.viz || "window";                     // "window": the context-window figure; "diagram": viz/stepdiagram.js
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var sheetMq = window.matchMedia("(max-width: 1023px)");
@@ -75,11 +77,15 @@
   /* ---------- the steps, as written in the HTML ---------- */
   var lesson = document.getElementById("lesson");
   var stepsEl = document.getElementById("steps");
-  var steps = Array.prototype.slice.call(stepsEl.querySelectorAll(".step"));
+  var allSteps = Array.prototype.slice.call(stepsEl.querySelectorAll(".step"));
+  // On the board layout the project sits inside the last page: it keeps its number and its address, and opens that page.
+  var inner = DECK ? allSteps.filter(function (s) { return s.parentNode.closest(".step"); }) : [];
+  var steps = allSteps.filter(function (s) { return inner.indexOf(s) === -1; });
+  function stepOf(el) { var s = el && el.closest ? el.closest(".step") : null; return s && inner.indexOf(s) > -1 ? s.parentNode.closest(".step") : s; }
   var pathSteps = steps.filter(function (s) { return s.hasAttribute("data-path"); });
-  var cores = steps.filter(function (s) { return s.classList.contains("core"); });
+  var cores = allSteps.filter(function (s) { return s.classList.contains("core"); });
   var byId = {};
-  steps.forEach(function (s) { byId[s.id] = s; s.querySelector(".step-h").setAttribute("tabindex", "-1"); });
+  allSteps.forEach(function (s) { byId[s.id] = s; s.querySelector(".step-h").setAttribute("tabindex", "-1"); });
   function titleOf(s) { return s.querySelector(".step-h").textContent; }
   function nextOf(s) { return pathSteps[pathSteps.indexOf(s) + 1] || null; }
   function prevOf(s) { return pathSteps[pathSteps.indexOf(s) - 1] || null; }
@@ -98,7 +104,7 @@
       // the step after a chapter can be its practice: the button reads "Practice" and is drawn as an outline, not the filled Next
       var tryNext = isTry(next), word = tryNext ? "Practice" : "Next";
       h += '<a class="btn ' + (tryNext ? "btn-try" : "btn-primary") + '" href="#' + next.id + '" data-go="next" aria-keyshortcuts="ArrowRight" aria-label="' +
-        word + ": " + esc(titleOf(next)) + '" title="' + esc(titleOf(next)) + '"><span>' + word + "</span>" + (tryNext ? PLAY : F.icons.chev) + "</a>";
+        word + ": " + esc(titleOf(next)) + '" title="' + esc(titleOf(next)) + '"><span>' + word + (DECK ? ": " + esc(titleOf(next)) : "") + "</span>" + (tryNext ? PLAY : F.icons.chev) + "</a>";
     }
     h += "</div>";
     var nav = document.createElement("nav");
@@ -122,7 +128,7 @@
   stepsEl.addEventListener("toggle", function (e) {
     var dd = e.target;
     if (!dd.classList || !dd.classList.contains("deep-dive")) return;
-    var sec = dd.closest(".step");
+    var sec = stepOf(dd);
     if (!sec || sec !== currentStep) return;
     var open = dd.open ? dd : sec.querySelector("details.deep-dive[open]");
     var src = open && open.hasAttribute("data-fig") ? open : sec;
@@ -169,8 +175,8 @@
       '<p class="panel-sub cw-sub">Follows the chapter you are reading.' +
       (!figSpec && (L.diagrams || []).some(function (d) { return (d.nodes || []).some(function (n) { return n.detail; }); }) ? " Pick an underlined box for its detail." : "") + "</p>";
     // a day with its own figure (viz/figkit.js + viz/figs/<day>.js) draws that; the rest use the generic step diagram
-    if (figSpec) sd = window.FDEViz.figure(winPanel.querySelector(".sd-host"), L.diagrams || [], figSpec);
-    else if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || []);
+    if (figSpec) sd = window.FDEViz.figure(winPanel.querySelector(".sd-host"), L.diagrams || [], figSpec, DECK ? { follow: true } : undefined);
+    else if (window.FDEViz && window.FDEViz.stepDiagram) sd = window.FDEViz.stepDiagram(winPanel.querySelector(".sd-host"), L.diagrams || [], DECK ? { still: true } : undefined);
   } else winPanel.innerHTML =
     '<h2 class="sr-only">Context window</h2>' +
     '<figure class="cw">' +
@@ -178,22 +184,25 @@
       '<div class="cw-stage" role="img" id="cw-stage" aria-label="">' +
         '<div class="cw-frame-col"><div class="cw-frame" aria-hidden="true"></div>' +
           '<div class="cw-slices">' + SLICES.map(function (s) {
-            return '<div class="slice' + (s.cls ? " " + s.cls : "") + '" data-slice="' + s.id + '" style="height:' + s.h + 'px">' + s.label + "</div>";
+            return '<div class="slice' + (s.cls ? " " + s.cls : "") + '" data-slice="' + s.id + '" style="--h:' + s.h + '">' + s.label + "</div>";
           }).join("") + "</div>" +
           '<span class="cw-frame-lbl">One finite window</span></div>' +
         '<div class="cw-notes">' + NOTES.map(function (n) {
-          return '<p class="cw-note' + (n.cls ? " " + n.cls : "") + '" data-note="' + n.id + '" style="top:' + n.top + 'px">' + n.html + "</p>";
+          return '<p class="cw-note' + (n.cls ? " " + n.cls : "") + '" data-note="' + n.id + '" style="--at:' + n.top + '">' + n.html + "</p>";
         }).join("") + "</div>" +
       "</div>" +
       '<p class="panel-sub cw-sub">Follows the chapter you are reading. Slice sizes are illustrative.</p>' +
     "</figure>";
 
-  var figState = -1;
+  var figState = -1, figSec = null;
   function figOf(s) { var f = s.getAttribute("data-fig"); return VIZ === "diagram" ? f : +f; }
   function setFigure(s, sec) {
     if (VIZ === "diagram") {
       if (s !== figState && s != null) { figState = s; var ps = String(s).split("."); if (sd) sd.set(+ps[0], +(ps[1] || 0)); }
+      // two chapters can share a drawing: undo a part picked by hand, and bring the lit one back into view
+      else if (sec && sec !== figSec && sd && sd.place) { var at = String(figState).split("."); sd.set(+at[0], +(at[1] || 0)); }
       if (sec) {
+        figSec = sec;
         var t = sec.querySelector("h2");
         document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(t ? t.textContent : "") + "</a>";
       }
@@ -208,7 +217,7 @@
       SLICES.forEach(function (sl) {
         var el = stage.querySelector('[data-slice="' + sl.id + '"]');
         var on = s >= sl.at;
-        el.style.setProperty("--y", (sl.y + off) + "px");
+        el.style.setProperty("--y", String(sl.y + off));
         el.toggleAttribute("data-on", on);
         el.toggleAttribute("data-new", on && (sl.at === s || (s === 7 && sl.id === "ans")));
         el.toggleAttribute("data-evicted", on && sl.id === "sys" && s >= 4);
@@ -221,6 +230,8 @@
       if (w3) w3.set(s);
     }
     if (sec) {
+      if (DECK && sec !== figSec) winPanel.scrollTop = 0;
+      figSec = sec;
       var title = sec.querySelector("h2");
       document.getElementById("cw-follow").innerHTML = 'Following <a href="#' + sec.id + '">' + esc(title ? title.textContent : "") + "</a>";
     }
@@ -455,7 +466,7 @@
   // A check for one cloud (q.cloud) counts only on that cloud's path; the cloud switch (viz/cloudpath.js) sets the path.
   function cloudPath() { try { var v = new URLSearchParams(location.search).get("cloud") || localStorage.getItem("fde_cloud_path"); return v === "gcp" || v === "both" ? v : "aws"; } catch (e) { return "aws"; } }
   function qActive(q) { var p = cloudPath(); return !q.cloud || p === "both" || q.cloud === p; }
-  /* ---------- how far into the day (owner, Dec 9; design site-redesign-d/d/day-pct-draft.html) ----------
+  /* ---------- how far into the day (owner, Dec 9) ----------
      next/day-part-core.js counts Core chapters reached and check slots answered; the percent is kept in this
      day's lesson state (st.pct, read by the hub and Your progress) and, when signed in, sent to the backend:
      POST /me/day-part { day, chapters: { total, reached }, checks: { total, done } } (fde-backend PR 65).
@@ -543,30 +554,44 @@
      notePart marks it done the moment the percent gets there, through the same path the summary used. */
   var notesPanel = document.getElementById("panel-notes");
   notesPanel.innerHTML = '<div id="notes-top"></div><div id="notes-bottom"></div>' +
-    '<section class="notes-finish" aria-label="How far into Day ' + L.day + '"><p class="still-open" id="still-open" hidden></p><div id="finish-row"></div></section>';
+    '<section class="notes-finish" aria-label="How far into this day"><p class="still-open" id="still-open" hidden></p><div id="finish-row"></div></section>';
   var notesTop = document.getElementById("notes-top"), notesBottom = document.getElementById("notes-bottom");
+  function checkWord(q, rec) {
+    return { state: !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done",
+      word: !rec ? "Not tried" : !rec.done ? "Started" : rec.right === false ? "Answered, see the correct answer" : q.type === "open" ? "Compared with the model answer" : "Right" };
+  }
+  function atlasNote() { return ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : ""; }
   function renderNotes() {
     var st = ls(), c = st.check || {};
     var cs = checkStats();
     var keep = notesPanel.scrollTop;
+    if (DECK) {
+      var chapters = cores.filter(function (s) { return inner.indexOf(s) === -1; });
+      notesTop.innerHTML = "<h2>" + DECK.NAMES.notes + "</h2>";
+      notesBottom.innerHTML = DECK.left({ read: chapters.filter(function (s) { return (st.reached || []).indexOf(coreIndexFor(s)) > -1; }).length, chapters: chapters.length, deliverable: L.deliverable.length, checks: qs.map(function (q, i) {
+        var box = qBox(i), step = box ? box.closest(".step") : null, w = checkWord(q, c[i]);
+        return { i: i, stem: q.stem, chapter: step ? titleOf(step) : "", state: w.state, word: w.word, done: !!(c[i] && c[i].done), on: qActive(q) };
+      }).filter(function (x) { return x.on; }) }) + atlasNote();
+      notesPanel.scrollTop = keep;
+      return;
+    }
     // the same count as the Finish list: Core 30 chapters, not the flow or the finish step
     var chN = cores.length, reachedN = (st.reached || []).filter(function (k) { return k < cores.length; }).length;
     notesTop.innerHTML = "<h2>Progress</h2>" +
-      '<p class="panel-sub">How far you are into Day ' + L.day + ".</p>" +
+      '<p class="panel-sub">How far you are into this day.</p>' +
       '<div class="rings rings-2">' + ring(reachedN, chN, "Chapters", "reached") + ring(cs.done, cs.total, "Checks", "answered") + "</div>";
     notesBottom.innerHTML =
       '<h3 class="panel-h3" id="checks-h">Checks <span class="hint num">' + cs.done + " of " + cs.total + " answered. Not graded.</span></h3>" +
       '<ol class="qboard" aria-labelledby="checks-h">' + qs.map(function (q, i) {
         var box = qBox(i), step = box ? box.closest(".step") : null, rec = c[i];
-        var stt = !rec || !rec.done ? (rec ? "in-progress" : "not-started") : rec.right === false ? "in-progress" : "done";
-        var word = !rec ? "Not tried" : !rec.done ? "Started" : rec.right === false ? "Answered, see the correct answer" : q.type === "open" ? "Compared with the model answer" : "Right";
+        var w = checkWord(q, rec), stt = w.state, word = w.word;
         return '<li data-state="' + stt + '"><a href="#q' + i + '"><span class="qb-top">' + F.stateIcon(stt) + '<span class="qb-n num">Check ' + (i + 1) + "</span></span><span class=\"qb-stem\">" + esc(q.stem) + "</span>" +
           "<small>" + (step ? esc(titleOf(step)) + ". " : "") + word + "</small></a></li>";
       }).join("") + "</ol>" +
       (L.deliverable.length ? '<details class="deliv-once"' + (delivOpen ? " open" : "") + '><summary>Today’s deliverable <span class="hint num">' + L.deliverable.length +
         (L.deliverable.length === 1 ? " line" : " lines") + ", commit to your project repo</span></summary>" +
         '<ul class="ticks-plain">' + L.deliverable.map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul></details>" : "") +
-      (ATLAS.notes ? '<p class="atlas-link"><a href="' + esc(ATLAS.notes.href) + '"><span class="atlas-k">In the Mindset Atlas</span>' + esc(ATLAS.notes.text) + "</a></p>" : "");
+      atlasNote();
     notesPanel.scrollTop = keep;
   }
   // The deliverable stays open across re-renders once opened (a check answered elsewhere re-draws the panel).
@@ -589,9 +614,9 @@
     renderSkip();
     var pc = nowPct(), done = F.dayState(DAY) === "done";
     var line = done
-      ? "Day " + L.day + " counts as finished. You are <b class=\"num\">" + pc + "%</b> through."
-      : "You are <b class=\"num\">" + pc + "%</b> through. Day " + L.day + " counts as finished at " + countsAt() + "%.";
-    var next = L.next && L.next.href
+      ? "This day counts as finished. You are <b class=\"num\">" + pc + "%</b> through."
+      : "You are <b class=\"num\">" + pc + "%</b> through. This day counts as finished at " + countsAt() + "%.";
+    var next = !DECK && L.next && L.next.href       // the last page of the board layout has its own Next link
       ? '<div class="fin-next"><a href="' + esc(L.next.href) + '"><span>Next lesson</span><b>' + esc(L.next.label || "Next day") + "</b></a></div>" : "";
     document.getElementById("finish-row").innerHTML = '<p class="fin-line">' + line + "</p>" + next;
   }
@@ -603,7 +628,7 @@
     var raw = (F.readStore().days || {})[DAY];
     if (raw !== "done") {
       F.setDayState(DAY, "done");
-      say("Day " + L.day + " counts as finished." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next." : ""));
+      say("This day counts as finished." + (L.next && L.next.label ? " " + L.next.label.replace(/:.*/, "") + " is up next." : ""));
     }
     if (window.FDE_PROGRESS && window.FDE_PROGRESS.status(DAY) !== "completed") window.FDE_PROGRESS.markCompleted(DAY);
   }
@@ -627,6 +652,7 @@
   /* ---------- tabs: following and pinning ---------- */
   var TABS = ["window", "board", "notes"];
   var TAB_NAMES = { window: "Visualizer", board: "Flow", notes: "Progress" };   // tab ids stay window/board; the names are what readers see
+  if (DECK) TAB_NAMES = DECK.NAMES;
   var activeTab = "window";
   var pinned = false;
   var tabsEl = document.getElementById("wb-tabs");
@@ -640,8 +666,7 @@
     TABS.forEach(function (t) {
       var on = t === name;
       var tab = document.getElementById("tab-" + t), p = document.getElementById("panel-" + t);
-      tab.setAttribute("aria-selected", String(on));
-      tab.tabIndex = on ? 0 : -1;
+      if (tab) { tab.setAttribute("aria-selected", String(on)); tab.tabIndex = on ? 0 : -1; }
       p.hidden = !on;
     });
     activeTab = name;
@@ -653,7 +678,7 @@
       incoming.removeAttribute("data-swap");
       void incoming.offsetWidth;                     // restart the cross-fade if it is mid-way
       incoming.setAttribute("data-swap", "");
-      if (opts.auto) say("Workbench shows " + TAB_NAMES[name] + ".");
+      if (opts.auto && !DECK) say("Workbench shows " + TAB_NAMES[name] + ".");
     }
     if (name === "board" && !sheetMq.matches) ensureBoard();
     if (opts.focus) document.getElementById("tab-" + name).focus();
@@ -671,15 +696,16 @@
     say("The workbench follows your reading again.");
   }
   function syncFollow() {
+    if (!followBtn) return;                          // the board layout has nothing to pin
     followBtn.hidden = !pinned;
     followText.textContent = pinned ? "Pinned to " + TAB_NAMES[activeTab] : "Following your reading";
   }
   document.addEventListener("animationend", function (e) { if (e.target.hasAttribute && e.target.hasAttribute("data-swap")) e.target.removeAttribute("data-swap"); });
-  tabsEl.addEventListener("click", function (e) {
+  if (tabsEl) tabsEl.addEventListener("click", function (e) {
     var t = e.target.closest('[role="tab"]');
     if (t) pin(t.getAttribute("data-tab"), false);
   });
-  tabsEl.addEventListener("keydown", function (e) {
+  if (tabsEl) tabsEl.addEventListener("keydown", function (e) {
     var i = TABS.indexOf(activeTab), n = null;
     if (e.key === "ArrowRight") n = TABS[(i + 1) % TABS.length];
     else if (e.key === "ArrowLeft") n = TABS[(i - 1 + TABS.length) % TABS.length];
@@ -687,45 +713,66 @@
     else if (e.key === "End") n = TABS[TABS.length - 1];
     if (n) { e.preventDefault(); pin(n, true); }
   });
-  followBtn.addEventListener("click", follow);
+  if (followBtn) followBtn.addEventListener("click", follow);
 
   /* ---------- peek bar text, and the page topic for the shared Ask launcher ---------- */
   var boardNow = { k: -1, total: 0, item: null };
   function updatePeek() {
-    document.getElementById("peek-tab").textContent = TAB_NAMES[activeTab] + (pinned ? ", pinned" : "");
+    document.getElementById("peek-tab").textContent = (DECK && activeTab === "window" && DECK.view() === "lanes" ? "Lanes" : TAB_NAMES[activeTab]) + (pinned ? ", pinned" : "");
     var cap = "";
-    if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
+    if (DECK) cap = DECK.placeName() || nowPct() + "%, " + checkStats().done + " of " + checkStats().total + " checks";
+    else if (activeTab === "window") cap = VIZ === "diagram" ? (sd && sd.showing) || (sd && sd.part > -1 ? (L.diagrams[sd.part].title || "Diagram") + ", step " + (sd.step + 1) : "Diagram") : PEEK[figState] || PEEK[0];
     else if (activeTab === "board") cap = boardNow.item ? "Step " + (boardNow.k + 1) + " of " + boardNow.total + ", " + (boardNow.item.name || boardNow.item.title) : "Pick a session and step through it";
     else cap = nowPct() + "% through, " + checkStats().done + " of " + checkStats().total + " checks";
     document.getElementById("peek-cap").textContent = cap;
   }
 
+  document.addEventListener("fde-viz-change", updatePeek);   // the hop view (viz/w5/w5-hops.js) and the day map trade places
+
   /* ---------- following the reading ---------- */
   var stepper = document.getElementById("stepper");
   var currentStep = null;
+  var partNow = null;                                // the part being read: the step, or in one-page mode the project inside it
+  // One diagram: on the last page it stands in the project, where that work is done; everywhere else it is on the board.
+  var turnBoard = document.getElementById("turn-board"), sdHost = winPanel.querySelector(".sd-host");
+  function placeDiagram() {
+    if (!turnBoard) return;
+    if (mode === "step" && currentStep.contains(turnBoard)) turnBoard.appendChild(sdHost);
+    else if (sdHost.parentNode === turnBoard) winPanel.insertBefore(sdHost, winPanel.querySelector(".cw-sub"));
+  }
   function coreIndexFor(s) {
     if (s.hasAttribute("data-core")) return +s.getAttribute("data-core");
     var i = steps.indexOf(s);
     for (; i >= 0; i--) if (steps[i].hasAttribute("data-core")) return +steps[i].getAttribute("data-core");
     return -1;
   }
-  function followStep(s) {
-    if (!s || s === currentStep) return;
+  // Reading a part marks it reached and makes it the place to come back to. Says whether an earlier visit had reached it.
+  function reach(coreN, id) {
+    var wasReached = (ls().reached || []).indexOf(coreN) > -1;
+    if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
+    setLs(function (st) { st.step = id; });
+    if (coreN > -1 && !wasReached) notePart();
+    return wasReached;
+  }
+  // at: the project, when one-page reading has come to it inside the last page; otherwise the step itself.
+  function followStep(s, at) {
+    at = at || s;
+    if (!s || (s === currentStep && at === partNow)) return;
     currentStep = s;
-    var zone = s.getAttribute("data-zone");
+    partNow = at;
+    placeDiagram();
+    var zone = at.getAttribute("data-zone");
+    var drawn = turnBoard && sdHost.parentNode === turnBoard ? turnBoard.closest(".step") : at;
     lesson.toggleAttribute("data-at-start", s.id === "start");
     lesson.setAttribute("data-zone", zone);
-    document.body.setAttribute("data-ask-topic", s.id === "start" ? L.title : titleOf(s));
-    if (s.hasAttribute("data-fig")) setFigure(figOf(s), s);
-    else setFigure(figState, s);
-    if (!pinned) showTab(zone, { auto: true });
+    document.body.setAttribute("data-ask-topic", s.id === "start" ? L.title : titleOf(at));
+    if (drawn.hasAttribute("data-fig")) setFigure(figOf(drawn), at);
+    else setFigure(figState, at);
+    if (!pinned) showTab(DECK ? DECK.tab(at, sheetMq.matches) : zone, { auto: true });
     if (zone === "board") ensureBoard();
 
     var coreN = coreIndexFor(s);
-    var wasReached = (ls().reached || []).indexOf(coreN) > -1;   // finished on an earlier visit
-    if (coreN > -1) setLs(function (st) { st.reached = st.reached || []; if (st.reached.indexOf(coreN) === -1) st.reached.push(coreN); });
-    setLs(function (st) { st.step = s.id; });
-    if (coreN > -1 && !wasReached) notePart();
+    var wasReached = reach(coreIndexFor(at), at.id);             // finished on an earlier visit
     var reached = ls().reached || [];
     stepper.querySelectorAll(".step-a").forEach(function (a) {
       var n = +a.getAttribute("data-step"), done = reached.indexOf(n) > -1;
@@ -741,6 +788,15 @@
     }
     syncCount();
     renderFinish();
+    if (DECK) { renderNotes(); DECK.follow(at); updatePeek(); }
+  }
+  // A part inside a page counts once its top is past a line on the screen, however fast the reader got below it.
+  var PASSED = "100000px 0px ";
+  if (inner.length && "IntersectionObserver" in window) {
+    var innerIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (mode === "step" && en.isIntersecting && currentStep && currentStep.contains(en.target)) reach(coreIndexFor(en.target), en.target.id); });
+    }, { rootMargin: PASSED + "-40% 0px" });
+    inner.forEach(function (s) { innerIo.observe(s); });
   }
 
   /* ---------- the way back to a missed chapter, and past finished ones ---------- */
@@ -808,17 +864,20 @@
   // One-page mode: a reading line a third down the viewport, and a short hold before switching.
   var inZone = new Set(), holdTimer = 0, candidate = null;
   if ("IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (entries) {
+    var onLine = function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) inZone.add(en.target); else inZone.delete(en.target); });
       if (mode !== "scroll") return;
       var last = null;
-      steps.forEach(function (s) { if (inZone.has(s)) last = s; });
+      allSteps.forEach(function (s) { if (inZone.has(s)) last = s; });
       if (!last || last === candidate) return;
       candidate = last;
       clearTimeout(holdTimer);
-      holdTimer = setTimeout(function () { if (candidate === last) followStep(last); }, 150);
-    }, { rootMargin: "-33% 0px -66% 0px" });
+      holdTimer = setTimeout(function () { if (candidate === last) followStep(stepOf(last), last); }, 150);
+    };
+    var io = new IntersectionObserver(onLine, { rootMargin: "-33% 0px -66% 0px" });
     steps.forEach(function (s) { io.observe(s); });
+    var pastIo = new IntersectionObserver(onLine, { rootMargin: PASSED + "-66% 0px" });
+    inner.forEach(function (s) { pastIo.observe(s); });
   }
 
   /* ---------- step mode ---------- */
@@ -826,7 +885,8 @@
   var modeSwitch = document.getElementById("mode-switch");
   function topOfSteps() {
     var sticky = getComputedStyle(stepper).position === "sticky" ? stepper.offsetHeight : 0;
-    var y = stepsEl.getBoundingClientRect().top + window.scrollY - (document.querySelector(".topbar").offsetHeight + sticky + 16);
+    var top = DECK ? stepper.parentNode : stepsEl;     // the board layout keeps its chapter row in view
+    var y = top.getBoundingClientRect().top + window.scrollY - (document.querySelector(".topbar").offsetHeight + sticky + 16);
     return Math.max(0, y);
   }
   function showStep(s, dir, opts) {
@@ -867,7 +927,7 @@
     var id = decodeURIComponent(location.hash.slice(1));
     id = ALIAS[id] || id;
     var target = id && document.getElementById(id);
-    var s = target && target.closest ? target.closest(".step") : null;
+    var s = stepOf(target);
     if (!s || !stepsEl.contains(s)) return false;
     var dd = target.closest && target.closest("details.deep-dive");
     if (dd) dd.open = true;                          // a link into a Go deeper block opens it in its chapter
@@ -875,9 +935,9 @@
       var dir = navDir || (currentStep && steps.indexOf(s) < steps.indexOf(currentStep) ? -1 : 1);
       navDir = 0;
       showStep(s, initial ? 0 : dir, { focus: !initial && target === s, keepScroll: target !== s });
-      if (target !== s) requestAnimationFrame(function () { target.scrollIntoView({ block: "center" }); });
+      if (target !== s) requestAnimationFrame(function () { target.scrollIntoView({ block: inner.indexOf(target) > -1 ? "start" : "center" }); });
     } else if (target !== s || !initial) {
-      requestAnimationFrame(function () { target.scrollIntoView({ block: target === s ? "start" : "center" }); });
+      requestAnimationFrame(function () { target.scrollIntoView({ block: target === s || inner.indexOf(target) > -1 ? "start" : "center" }); });
     }
     return true;
   }
@@ -901,11 +961,16 @@
     lesson.setAttribute("data-mode", next);
     modeSwitch.setAttribute("aria-checked", String(next === "scroll"));
     if (user) F.set("lessonMode", next);
-    var s = currentStep || byId.start;
+    var s = currentStep || byId.start, part = partNow;
     if (next === "step") {
       currentStep = null;
       showStep(s, 0, { instant: true });
+      if (inner.indexOf(part) > -1) {
+        reach(coreIndexFor(part), part.id);
+        requestAnimationFrame(function () { part.scrollIntoView({ block: "start" }); });
+      }
     } else {
+      placeDiagram();
       steps.forEach(function (x) { x.removeAttribute("data-active"); x.removeAttribute("data-entering"); });
       candidate = s;
       requestAnimationFrame(function () { s.scrollIntoView({ block: "start" }); });
@@ -961,7 +1026,8 @@
     peek.setAttribute("aria-expanded", "true");
     document.getElementById("peek-word").textContent = "Close";
     applySheetMode();
-    if (focusTab) document.getElementById("tab-" + activeTab).focus({ preventScroll: true });
+    var first = focusTab && (document.getElementById("tab-" + activeTab) || document.querySelector(activeTab === "window" ? "#board-seg button" : "#panel-" + activeTab));
+    if (first) first.focus({ preventScroll: true });
   }
   function closeSheet(focusPeek) {
     if (!sheetMq.matches) return;
@@ -973,7 +1039,7 @@
     applySheetMode();
     if (focusPeek) peek.focus({ preventScroll: true });
   }
-  sheetMq.addEventListener("change", function () { applySheetMode(); placeBoard(); watchPlays(); });
+  sheetMq.addEventListener("change", function () { applySheetMode(); placeBoard(); watchPlays(); if (DECK && partNow) showTab(DECK.tab(partNow, sheetMq.matches), {}); });
   scrim.addEventListener("click", function () { closeSheet(true); });
 
   // Drag: the sheet tracks the finger 1:1, then settles by distance or velocity.
@@ -1057,6 +1123,12 @@
   var boardIdx = Math.max(0, Math.min(BOARDS.length - 1, +(ls().boardIdx || 0)));
   // Where the last run is saved: st.board, or the flow's own name (save), so a day given a new flow keeps the old flow's run.
   function runKey() { return BOARDS[boardIdx].save || "board"; }
+  // A week's shared flow can name the runs a day shows (runs); the rest are on their own days' pages.
+  function specOf(m, b) {
+    var all = m.default;
+    return b.runs ? Object.assign({}, all, { scenarios: all.scenarios.filter(function (x) { return b.runs.indexOf(x.id) > -1; }) }) : all;
+  }
+  var keepSaved = false;        // the saved run is one another day shows now: opening the flow leaves it, picking a run here replaces it
   var boardPick = document.getElementById("board-pick");
   function markBoardPick() {
     if (!boardPick) return;
@@ -1074,7 +1146,7 @@
       markBoardPick();
       if (!board) { ensureBoard(); return; }
       import(BOARDS[i].spec).then(function (m) {
-        SPEC = m.default; NODE = {};
+        SPEC = specOf(m, BOARDS[i]); NODE = {};
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         board.load(SPEC);
         say("The flow shows " + (BOARDS[i].name || SPEC.title) + ".");
@@ -1091,17 +1163,20 @@
     if (wait) wait.textContent = "Loading the flow…";
     Promise.all([import("./board/flow3d-core.js"), import(BOARDS[boardIdx].spec)])
       .then(function (m) {
-        SPEC = m[1].default;
+        SPEC = specOf(m[1], BOARDS[boardIdx]);
         var saved = ls()[runKey()];                      // read before mount: mounting reports its first run, which is saved
+        var has = function (spec) { return spec.scenarios.some(function (x) { return x.id === saved.s; }); };
+        keepSaved = !!(saved && saved.p) && !has(SPEC) && has(m[1].default);
         // only a run saved by this version counts (p: 1); earlier pages saved the mount's first run as if it were picked
-        if (saved && (!saved.p || !SPEC.scenarios.some(function (x) { return x.id === saved.s; }))) saved = null;
+        if (saved && (!saved.p || !has(SPEC))) saved = null;
         SPEC.nodes.forEach(function (n) { NODE[n.id] = n; });
         boardHost.innerHTML = "";
         boardHost.classList.add("board-calm");          // fewer labels on the board; the steps beside it carry the words
-        board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
+        board = m[0].mount(boardHost, SPEC, { autoplay: false, drawer: "closed", callout: false, focus: true, tidyLabels: !!DECK, wholeBoard: !!DECK, pace: { normal: 4800, slow: 7200 }, anim: { normal: 0.55, slow: 0.38 }, onStep: onBoardStep, onVariant: onBoardVariant });
         boardHost.removeAttribute("aria-busy");
         if (saved && saved.s) board.useVariant(saved.s, saved.v);
         else if (BOARDS[boardIdx].start) board.useVariant(BOARDS[boardIdx].start); // a week-long flow opens on the day's own run
+        keepSaved = false;
       })
       .catch(function () {
         boardLoading = false;
@@ -1136,7 +1211,7 @@
   }
   function onBoardVariant(info) {
     variantNow = info;
-    setLs(function (st) { st[runKey()] = { s: info.scenario, v: info.variant, p: 1 }; });
+    if (!keepSaved) setLs(function (st) { st[runKey()] = { s: info.scenario, v: info.variant, p: 1 }; });
     var split = info.split;
     playsWrap.innerHTML =
       '<div class="plays-head">' +
@@ -1160,24 +1235,32 @@
           '<div class="play-more" hidden>' + moreFor(it) + "</div></li>";
       }).join("") + "</ol>";
     boardNow = { k: -1, total: info.list.length, item: null };
+    if (DECK) { DECK.runs(SPEC.scenarios, info.scenario); DECK.number(info.list); markPlay(-1); }
     watchPlays();
     updatePeek();
   }
   var ignorePlaysUntil = 0;
+  function markPlay(k) {
+    document.querySelectorAll("#plays .play").forEach(function (li) {
+      var n = +li.getAttribute("data-k"), on = n === (DECK ? Math.max(k, 0) : k);   // the board layout opens on the first step's words
+      li.toggleAttribute("data-on", on);
+      li.toggleAttribute("data-past", n < k);
+      var btn = li.querySelector(".play-head");
+      if (n === k) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
+      li.querySelector(".play-more").hidden = !on;
+    });
+  }
+  // The board layout on a small screen: the picture, the step in words and the player read in one line, so a press moves
+  // nothing. Only a step picked from the list below them brings the picture back.
+  function flowInPage() { return !!DECK && sheetMq.matches; }
   function onBoardStep(info) {
     boardNow = info;
+    if (DECK && variantNow) DECK.number(variantNow.list);
     var list = document.getElementById("plays");
     if (list) {
-      list.querySelectorAll(".play").forEach(function (li) {
-        var on = +li.getAttribute("data-k") === info.k;
-        li.toggleAttribute("data-on", on);
-        li.toggleAttribute("data-past", +li.getAttribute("data-k") < info.k);
-        var btn = li.querySelector(".play-head");
-        if (on) btn.setAttribute("aria-current", "step"); else btn.removeAttribute("aria-current");
-        li.querySelector(".play-more").hidden = !on;
-      });
+      markPlay(info.k);
       var li = info.k > -1 ? document.getElementById("play-" + info.k) : null;
-      if (li && currentStep === byId.board && li.offsetParent) {
+      if (li && currentStep === byId.board && li.offsetParent && !flowInPage()) {
         var r = li.getBoundingClientRect(), slotH = sheetMq.matches ? boardSlot.offsetHeight : 0;
         var top = (bar ? bar.offsetHeight : 0) + slotH + 8, bottom = window.innerHeight - (sheetMq.matches ? peek.offsetHeight : 0) - 16;
         if (r.top < top || r.bottom > bottom) {
@@ -1199,7 +1282,10 @@
   }
   playsWrap.addEventListener("click", function (e) {
     var b = e.target.closest("[data-play]");
-    if (b && board) { showFlow(); board.goTo(+b.getAttribute("data-play")); return; }
+    if (b && board) { showFlow(); board.goTo(+b.getAttribute("data-play"));
+      if (flowInPage()) boardHost.querySelector(".f3-stage").scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+      return;
+    }
     var o = e.target.closest("[data-other]");
     if (o && board && variantNow) {
       showFlow();
@@ -1218,7 +1304,7 @@
   window.addEventListener("keydown", function (e) { if (/^(PageUp|PageDown|ArrowUp|ArrowDown|Home|End| )$/.test(e.key) && !F.isTyping(e)) lastUserScroll = Date.now(); });
   function watchPlays() {
     if (playsIo) playsIo.disconnect();
-    if (!("IntersectionObserver" in window)) return;
+    if (DECK || !("IntersectionObserver" in window)) return;   // the board layout shows one step in full, so scrolling past a step doesn't pick it
     var list = document.getElementById("plays");
     if (!list) return;
     var seen = new Set();
@@ -1264,12 +1350,16 @@
     else if (e.key === "f" && pinned) { e.preventDefault(); follow(); }
     else if (/^[1-3]$/.test(e.key)) {
       e.preventDefault();
+      if (DECK) { DECK.key(+e.key); return; }
       pin(TABS[+e.key - 1], !sheetMq.matches);
       if (sheetMq.matches) openSheet(true);
     }
   });
 
   /* ---------- boot ---------- */
+  if (DECK) DECK.mount({ esc: esc, icon: F.icons.chev, stateIcon: F.stateIcon, say: say, titleOf: titleOf, openSheet: openSheet,
+    isSheet: function () { return sheetMq.matches; }, zone: function () { return lesson.getAttribute("data-zone"); }, atStart: function () { return lesson.hasAttribute("data-at-start"); },
+    useVariant: function (s) { if (board) board.useVariant(s); }, viewChanged: updatePeek });
   restoreChecks();
   renderNotes();
   notePart();                                      // back-fills the percent for days read before it existed
@@ -1278,15 +1368,16 @@
   // The 3D window (window3d.js) takes the flat figure's place when WebGL and the CDN are there. The flat figure stays
   // in the page as the fallback, and its label stays the description screen readers get.
   var w3 = null;
-  if (VIZ === "window") import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion }); }).catch(function () {});
+  if (VIZ === "window") import("./window3d.js").then(function (m) { w3 = m.mount(winPanel.querySelector(".cw"), { state: figState, reduce: reduceMotion, dark: !!DECK }); }).catch(function () {});
   applySheetMode();
   mode = F.get("lessonMode", "step") === "scroll" ? "scroll" : "step";
   lesson.setAttribute("data-mode", mode);
   modeSwitch.setAttribute("aria-checked", String(mode === "scroll"));
   if (!onHash(true)) {
-    var was = ls().step && document.getElementById(ls().step);     // a saved Go deeper step (earlier pages) resumes its chapter
-    var resume = mode === "step" ? byId[ls().step] || (was && was.closest && was.closest(".step")) || byId.start : byId.start;
+    var at = byId[ls().step], was = at || (ls().step && document.getElementById(ls().step));     // a saved Go deeper step (earlier pages) resumes its chapter
+    var resume = mode === "step" ? stepOf(was) || byId.start : byId.start;
     showStep(resume, 0, { instant: true, keepScroll: true });
+    if (at && at !== resume && inner.indexOf(at) > -1) requestAnimationFrame(function () { at.scrollIntoView({ block: "start" }); });
   }
   syncCount();
   updatePeek();
@@ -1308,7 +1399,8 @@
     tourBtn.className = "linkish tour-btn";
     tourBtn.textContent = "Show the tour";
     tourBtn.addEventListener("click", function () { WT.start("lesson", TOUR); });
-    document.getElementById("mode-bar").insertBefore(tourBtn, document.getElementById("keys-open"));
+    if (DECK) TOUR = DECK.TOUR;
+    document.getElementById("keys-open").parentNode.insertBefore(tourBtn, document.getElementById("keys-open"));
     // Once per learner: not again after any earlier day was opened (progress follows the learner across browsers).
     var firstTour = function () {
       var P = window.FDE_PROGRESS, other = P && P.ORDER ? P.ORDER.some(function (d) { return d !== DAY && P.status(d) !== "none"; }) : false;

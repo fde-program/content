@@ -277,9 +277,9 @@ class PlatformCore30Test(LessonPageChecks, unittest.TestCase):
             "client8": view(ROOT / "next/client-lead.html", "?w=8&p=finance"),
             "client9h": view(ROOT / "next/client-lead.html", "?w=9&p=healthcare"),
             "client9f": view(ROOT / "next/client-lead.html", "?w=9&p=finance"),
-            "alt7": view(ROOT / "next/alt-research.html", "?w=7"),
-            "alt8": view(ROOT / "next/alt-research.html", "?w=8"),
-            "alt9": view(ROOT / "next/alt-research.html", "?w=9"),
+            "alt7": view(ROOT / "next/alternatives.html", "?w=7"),
+            "alt8": view(ROOT / "next/alternatives.html", "?w=8"),
+            "alt9": view(ROOT / "next/alternatives.html", "?w=9"),
             "week9": view(ROOT / "weeks/w09/w09d1.html"),
         }
         trainer = json.dumps({"code": "T", "name": "Trainer Test", "role": "trainer"})
@@ -305,8 +305,6 @@ class PlatformCore30Test(LessonPageChecks, unittest.TestCase):
             self.assertTrue(any(path.endswith("/" + archive) for path in links), archive)
         self.assertFalse((ROOT / "assets/js/interactive-w7-trace.js").exists())
         self.assertFalse((ROOT / "assets/js/interactive-security.js").exists())
-        self.assertTrue((ROOT / "assets/js/archive/interactive-w7-trace-observability-v1.js").exists())
-        self.assertTrue((ROOT / "assets/js/archive/interactive-w8-security-v1.js").exists())
 
 
 if __name__ == "__main__":

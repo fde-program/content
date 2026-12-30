@@ -64,7 +64,16 @@ export default {
     { from: "grounding", to: "fallback", hidden: true },
   ],
   scenarios: [
-    { id: "invalid", name: "The output has the wrong shape", blurb: "A chatty preamble before the JSON. Watch a bounded retry carry the error back.",
+    { id: "happy", name: "Simple: one clean call", blurb: "Nothing goes wrong: one billable call, four checks, one answer.",
+      variants: [
+        { id: "clean", name: "Checked and shipped", steps: [
+          ...call(), ...noRefusal,
+          { pass: "schema", note: "valid", log: "Schema validation passes" },
+          ...tail,
+          { end: "ok", title: "Shipped", text: "The user sees a checked answer, and the ledger shows one call." },
+        ] },
+      ] },
+    { id: "invalid", name: "Advanced, optional: the output has the wrong shape", blurb: "A chatty preamble before the JSON. Watch a bounded retry carry the error back.",
       variants: [
         { id: "fixed", name: "A smart retry fixes it", steps: [
           ...call(), ...noRefusal,

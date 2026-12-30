@@ -1,0 +1,89 @@
+Clean copy of the tree committed as 4cbceb1a
+
+python3 -m unittest discover -s tests
+Ran 194 tests in 52.867s
+OK (skipped=1)
+
+node --test tests/*.test.cjs
+✔ AC-CXR-UI-1: the block follows the draft's Code review block and loads only from the session (1.247625ms)
+✔ AC-CXR-UI-2: open PRs listed with one Ask Codex button each, and one Final review button on the pull request row (34.401625ms)
+✔ AC-CXR-UI-3: a press posts that PR once, then the day reads used and the row says Asked (38.046291ms)
+✔ AC-CXR-UI-4: a refused press says why in plain words (59.421208ms)
+✔ AC-CXR-UI-5: hidden with no route, no token or reviews off; a missing fork link says how to fix it (56.505042ms)
+✔ AC-CXR-UI-6: a link that isn't a fde-program PR is shown as text (1.3005ms)
+✔ AC-CXR-UI-TR: a final review the trainer started reads 'Asked by your trainer' on the learner's card (Charles, Dec 18) (16.255708ms)
+✔ AC-CXR-UI-BRANCH: into dev, dev into main and a side branch into main each show what they get (Charles, Dec 24) (26.419333ms)
+✔ AC-CXR-UI-TWO: a second dev-into-main pull request names the one that used the final review (30.992708ms)
+✔ AC-CXR-UI-LIMIT: when Codex hit its usage limit, the final review is back and the page says why (Charles, Dec 24) (16.721333ms)
+✔ AC-PROG-PAGE: what to do next leads, then this week, AI help, the certification and every week (62.691625ms)
+✔ AC-PROG-PAGE: a long report shows five steps and keeps the rest one press away, in order (13.956833ms)
+✔ AC-PROG-PAGE: with no report the next lesson leads, and it opens the next day to read (16.764458ms)
+✔ AC-PROG-LOAD: until the record arrives the page shows its shape, and no week, day or number (18.428416ms)
+✔ AC-PROG-LOAD: 0 days is said only once the finished-days record has answered (125.4315ms)
+✔ AC-PROG-LOAD: a failed load shows no example work and Try again, which fills the page (18.912417ms)
+✔ AC-PROG-LOAD: a later read that fails keeps what the page already shows (26.275292ms)
+✔ AC-PROG-KEEP: today's totals, six sections, tour, cloud, daily review and notes all keep a place (137.957541ms)
+✔ AC-FINAL-NOTICE: the button is always there to press and opens the notice for each case (218.242083ms)
+✔ AC-FINAL-NOTICE: used says which pull request and when; both kinds and a freed review are said, never hidden (103.761875ms)
+✔ AC-FINAL-NOTICE: every reason the service gives keeps its words (141.040209ms)
+✔ AC-FINAL-NOTICE: a GitHub link shows only with an address the service sent (58.770791ms)
+✔ AC-FINAL-NOTICE: pressing again, Not yet or Escape closes it, and focus goes back to the button (19.143833ms)
+✔ AC-FINAL-ASK: only Ask for the final review sends, once however fast it's pressed (24.109458ms)
+✔ AC-FINAL-ASK: with several from dev into main, the one picked is the one sent (12.3315ms)
+✔ AC-FINAL-ASK: every refusal keeps its words and the review stays there to ask for (288.404833ms)
+✔ AC-FINAL-UNSURE: no answer is never called a failure; the page reads again and says what it knows (217.470291ms)
+✔ AC-FINAL-UNSURE: with no answer and no fresh read, it says so; the daily review does the same (38.369375ms)
+✔ AC-FINAL-ASK: a send button that has just been drawn does nothing for a second, by mouse, touch or key (69.475417ms)
+✔ AC-FINAL-ASK: a pull request that left the list is never swapped for another while the notice is open (81.013375ms)
+✔ AC-FINAL-ASK: the choice can't change while it sends (31.659333ms)
+✔ AC-FINAL-ASK: a daily and a final review at once each keep their own answer, and an older read changes nothing (40.847959ms)
+✔ AC-FINAL-ASK: a send whose session ran out is sent again once with a fresh one (75.74425ms)
+✔ AC-FINAL-ASK: focus goes to the result after a send, and stays where the learner went if they moved on (25.835875ms)
+✔ AC-FINAL-NOTICE: opening it is announced, and Escape elsewhere on the page leaves it open (7.287666ms)
+✔ AC-FINAL-NOTICE: a double-click or a held Enter opens it once (7.729ms)
+✔ AC-FINAL-NOTICE: Check again reads at once, and opening reads again only after 30 seconds (104.530709ms)
+✔ AC-FINAL-NOTICE: the steps say where each pull request goes, the learner's own fork included (17.714583ms)
+✔ AC-FINAL-NOTICE: this week's pull request already merged is said, with no drawing of a missing step (17.08875ms)
+✔ AC-FINAL-UNSURE: checked and still unused, the warning stays and the send says it's a second ask (17.311417ms)
+✔ AC-FINAL-UNSURE: a check that can't read doesn't say it doesn't show as asked, and offers no send (16.493666ms)
+✔ AC-FINAL-UNSURE: asked in another tab or by the trainer reads as used, never as not asked for (121.04475ms)
+✔ AC-FINAL-UNSURE: the result stays on screen when the read after it is refused (61.632ms)
+✔ AC-FINAL-UNSURE: any later read settles it, and only by its own kind of review (35.410708ms)
+✔ AC-FINAL-UNSURE: shut while it sends, the row says how it ended (32.106875ms)
+✔ AC-FINAL-UNSURE: a lost daily review's warning is on screen even when nothing can be read after it (25.299459ms)
+✔ AC-PROG-LOAD: a fork the service couldn't read is never no pull request, and missing counts are never zero (54.518208ms)
+✔ AC-PROG-LOAD: the note says only what failed (21.131958ms)
+✔ AC-PROG-LOAD: a report already on the page stays when a later read of it fails, with Try again (35.25425ms)
+✔ AC-PROG-LOAD: an answer with no weeks is not a loaded record, and gives no false reason (37.920625ms)
+✔ AC-PROG-LOAD: Try again speaks only once the newest read is in, and an older read never wins (50.57225ms)
+✔ AC-PROG-PAGE: a due date shows once the cohort is known, and not for work already merged or after Week 10 (69.176542ms)
+✔ AC-PROG-KEEP: Escape shuts the days finished and gives focus back to them (12.445667ms)
+✔ AC-FINAL-UNSURE: a second ask that is refused doesn't make the first one never asked for (24.02875ms)
+✔ AC-PROG-1: one data function feeds the page; a signed-in learner gets their own work or nothing, never example work (2.183541ms)
+✔ AC-PROG-2: a signed-in learner with no work and no record sees every block with nothing made up, and the note says why (47.0605ms)
+✔ AC-PROG-3: finished days count at once; the kicker, sections and pace follow (16.1675ms)
+✔ AC-PROG-4: signed out, everything is example work, the note asks them to sign in, and nothing is fetched (17.653459ms)
+✔ AC-PROG-5: the first-visit tour runs once per learner, skips missing parts, and Show the tour replays it (15.65875ms)
+✔ AC-PROG-6: the page is in the shell, linked from the avatar menu and listed in search, with no outside calls (1.478625ms)
+✔ AC-PROG-10: the pace is a plain fact; no Behind or On pace label, no injection flags and no trainer-only parts (94.92775ms)
+✔ AC-PROG-11: the weekly report shows Focus next week and Action items as text, and hides until the route has one (101.695416ms)
+✔ AC-PROG-12: AI use today shows the meter against the limit, requests, a midnight Eastern reset and the paused state (27.009125ms)
+✔ AC-PROG-13: Certification names the picked cloud's cert as the certifications page does, and Change cloud opens the picker (25.937792ms)
+✔ AC-PROG-7: signed in, the page asks GET /me/progress with the session and fills PR, tickets and AI from it (1.383792ms)
+✔ AC-PROG-8: Codex stays marked not connected while codex.available is false; an empty record reads as zeros (3.911667ms)
+✔ AC-PROG-9: signed out there is no request; a failed or refused request leaves no made-up work and says so (4.1695ms)
+✔ AC-PROG-14: the page uses the shared title and note, says the learner's day once, and keeps every fact (14.139792ms)
+ℹ tests 1335
+ℹ pass 1334
+ℹ fail 0
+ℹ skipped 1
+
+node tools/lint/run.cjs
+ok   eslint: 33 problems, all in the baseline: yes
+ok   stylelint: 48 problems, all in the baseline: yes
+ok   html-validate: 15 problems, all in the baseline: yes
+exit 0
+
+Old page against new, in the flows both have
+CALLS: 90 lines, 0 differ
+STORE: 238 lines, 0 differ

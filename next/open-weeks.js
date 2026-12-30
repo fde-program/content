@@ -28,6 +28,7 @@ window.FDE_LEAD_PAGE = true;
 
   function softenLinks(root) {
     if (role() === "trainer") return;   // trainers preview locked weeks, so their links stay live
+    var pending = [];
     Array.prototype.forEach.call((root || document).querySelectorAll("a[href]"), function (a) {
       var href = a.getAttribute("href");
       if (/^(https?:|\.\.\/|\/)/.test(href)) return;   // only links to this folder's lesson pages
@@ -37,11 +38,19 @@ window.FDE_LEAD_PAGE = true;
       s.className = (a.className ? a.className + " " : "") + "is-locked";
       s.setAttribute("aria-disabled", "true");
       s.innerHTML = a.innerHTML;
+      var up = a.parentNode;
+      up.replaceChild(s, a);
+      var had = false;
+      for (var i = 0; i < pending.length; i += 1) had = had || (pending[i][0] === up && pending[i][1] === w);
+      if (!had) pending.push([up, w, s]);
+    });
+    /* The note is about the week, not the day, so it is said once and after the whole line: a row that names three of a
+       closed week's days would otherwise say it three times, and break the list where it said it. */
+    pending.forEach(function (e) {
       var note = document.createElement("span");
       note.className = "lock-note";
-      note.textContent = "Week " + w + " opens soon";
-      s.appendChild(note);
-      a.parentNode.replaceChild(s, a);
+      note.textContent = "Week " + e[1] + " opens soon";
+      (e[0].querySelectorAll(".is-locked").length > 1 ? e[0] : e[2]).appendChild(note);
     });
   }
 

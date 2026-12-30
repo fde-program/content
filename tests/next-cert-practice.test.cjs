@@ -24,9 +24,9 @@ test("AC-CERT-1: the Google Cloud certification is the Professional Agentic Arch
   assert.equal(card.getAttribute("data-col"), "gcp");
   assert.equal(text(card.querySelector("h3")), "Google Cloud Professional Agentic Architect");
   const hrefs = all(card, "a[target=_blank]").map((a) => a.getAttribute("href"));
-  assert.ok(hrefs.includes("https://cloud.google.com/learn/certification/agentic-architect"), "official certification page");
-  assert.ok(hrefs.includes("https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf"), "official exam guide");
-  const doms = all(card, "details.rd-dom");
+  assert.ok(hrefs.some((h) => h === "https://cloud.google.com/learn/certification/agentic-architect"), "official certification page");
+  assert.ok(hrefs.some((h) => h === "https://services.google.com/fh/files/misc/professional_agentic_architect_exam_guide_english.pdf"), "official exam guide");
+  const doms = all(card, ".rd-dom");
   assert.deepEqual(doms.map((d) => text(d.querySelector(".rd-dom-t"))), [
     "Building agents using low-code tools", "Using coding agents for application development", "Developing custom agents",
     "Evaluating and deploying agentic workflows", "Securing and governing agentic workflows"]);
@@ -74,7 +74,7 @@ test("AC-CERT-2: practice questions are ours, each tagged shared core or one clo
     const src = text(reveal.querySelector(".cp-src"));
     if (tag !== "gcp") assert.match(src, /AWS exam guide task \d/, q.id + " maps to an AWS task");
     if (tag !== "aws") assert.match(src, /Google exam guide section \d/, q.id + " maps to a Google section");
-    assert.match(src, /Taught in Week \d+, Day \d/, q.id + " names the lesson");
+    assert.match(src, /Goes with Week \d+, Day \d/, q.id + " names the lesson");
     if (tag !== "core") {
       const cite = all(reveal, ".cp-src a[target=_blank]").map((a) => new URL(a.getAttribute("href")));
       assert.ok(cite.some((u) => u.protocol === "https:" && FIRST_PARTY.has(u.hostname)), q.id + " cites an official source");
@@ -101,23 +101,17 @@ test("AC-CERT-3: the weekly cert review for Week 1 has a shared core part and a 
   assert.equal(all(doc, "[id^=review-w]").length, 1);
 });
 
-test("AC-CERT-4: the curriculum page links the cert review for each open week that has one", () => {
+test("AC-CERT-4: a week's row on the curriculum page says only that a locked week opens soon", () => {
   const hub = read("hub.js");
-  const weeks = JSON.parse(hub.match(/var CERT_REVIEW_WEEKS = (\[[^\]]*\]);/)[1]);
-  assert.deepEqual(weeks, [1]);
-  const doc = page();
-  for (const w of weeks) assert.ok(doc.getElementById("review-w" + w), "certifications.html has #review-w" + w);
-  // certReview only adds to an open week's note; a locked week keeps its "opens soon" line.
-  assert.match(hub, /\(isOpen \? \(wk\.w === 1 \? "AI interview every day from Tuesday\." : "AI interview every day\."\) \+ certReview\(wk\.w\)/);
-  const fn = hub.match(/function certReview\(w\) \{[\s\S]*?\n  \}/)[0];
-  const certReview = vm.runInNewContext("var CERT_REVIEW_WEEKS = [1];" + fn + "; certReview", {});
-  assert.equal(certReview(1), ' <a class="mat-cert" href="certifications.html#review-w1">Cert review: about 20 minutes</a>');
-  assert.equal(certReview(2), "");
+  assert.doesNotMatch(hub, /Cert review|CERT_REVIEW/);
+  const note = vm.runInNewContext(hub.match(/function note\(isOpen\) \{[\s\S]*?\n  \}/)[0] + "; note", {});
+  assert.equal(note(true), "");
+  assert.match(note(false), /This week opens soon/);
 });
 
-test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the rail lists every step in order", () => {
+test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the tabs reach every step in order", () => {
   const js = read("reading.js");
-  const chunk = js.slice(js.indexOf("// The learner's cloud pick"), js.indexOf("/* ---------------------------------------------------------------- atlas map */"));
+  const chunk = js.slice(js.indexOf("// The learner's cloud pick"), js.indexOf("  function boot() {"));
   function run({ stored, query = "", old = "" }) {
     const store = new Map(stored ? [["fde_cloud_path", stored]] : []);
     const radios = ["aws", "gcp", "both"].map((v) => ({ name: "cloud", value: v, checked: false }));
@@ -154,9 +148,11 @@ test("AC-CERT-5: the cloud switch starts on the learner's cloud pick, and the ra
   assert.equal(r.events[0].type, "fde-cloud-path-change");
 
   const doc = page();
-  const steps = all(doc, ".rd-step").map((s) => s.id);
-  const rail = all(doc, ".rd-rail a[data-step-link]").map((a) => a.getAttribute("data-step-link"));
-  assert.deepEqual(rail, steps);
-  assert.deepEqual(steps.slice(-4), ["step-certs", "step-practice", "step-review", "step-adjacent"]);
-  assert.deepEqual(all(doc, ".rd-rail .rd-rail-n").map(text), steps.map((_, i) => String(i + 1)));
+  const stepIds = (node) => all(node, "[id]").map((s) => s.id).filter((id) => id.startsWith("step-"));
+  const steps = stepIds(doc);
+  assert.deepEqual(steps, ["step-practice", "step-review", "step-certs", "step-adjacent", "step-lessons", "step-how", "step-project", "step-handover"], "every step the page had");
+  const tabs = all(doc, ".cc-tabs a");
+  assert.deepEqual(tabs.map(text), ["This week", "Practice questions", "Exam map", "Lessons", "How the paths work"]);
+  const views = tabs.map((a) => doc.getElementById(a.getAttribute("href").slice(1)).closest(".cc-view"));
+  assert.deepEqual(views.flatMap(stepIds), steps, "the tabs, in order, hold every step");
 });

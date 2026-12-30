@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:59977/next/ai-interview.html?batch=2567",
+  "rev": "52eee8b2",
+  "path": "next/ai-interview.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/ai-interview.html\"",
+      "url": "http://127.0.0.1:59977/next/ai-interview.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "wait ms=1500",
+      "ok": true
+    },
+    {
+      "step": "click css=[data-mode=interview]",
+      "ok": true
+    },
+    {
+      "step": "expect css=#iv-start",
+      "seen": "Start interview",
+      "ok": true
+    },
+    {
+      "step": "wait ms=600",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-start-screen",
+      "file": "docs/pilot/proof/pr-screens-5-interview/01-start-screen.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "POST /session"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-5-interview"
+}

@@ -1,0 +1,9 @@
+FAIL learner-certifications-1440-light | overlap Ask covers cc-row 'Official exam guideCertifi'
+FAIL learner-certifications-390-light | scrolls cc-tabs 'This week Practice questio'
+FAIL learner-home-1440-light | overlap Ask covers hub-tour 'Show the tour'
+FAIL learner-home-390-light | scrolls wk-strip 'Foundation AI EngineeringW'
+FAIL learner-home-top-1440-light | overlap Ask covers hub-tour 'Show the tour'
+FAIL learner-home-top-390-light | scrolls wk-strip 'Foundation AI EngineeringW'
+failed 6 of 856 shots; 56 states this day does not have
+not on the day: w05d2-ch4, w05d2-ch5, w05d3-ch5, w05d4-ch4, w05d4-ch5, w05d5-ch4, w05d5-ch5
+

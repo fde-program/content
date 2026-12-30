@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, "..", "..");
 const NEXT = path.join(ROOT, "next");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length;
+const words = (html) => lib.plain(html, { gap: " " }).split(/\s+/).filter(Boolean).length;
 const unattr = (s) => s.replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /* Where the links go. The hub, resources and client pages are in the new design; news still points at the
@@ -103,7 +103,7 @@ if (!predict.q || !predict.a) throw new Error("no predict question in " + PAGE_P
 // Core 30 numbers, title, launch sequence, goals and deliverable
 const coreText = oneLine((page.match(/<span class="core30-meta"[^>]*>([\s\S]*?)<\/span>/) || [])[1] || "");
 const coreWords = +((page.match(/data-core-words="(\d+)"/) || [])[1] || 0);
-const pageTitle = oneLine((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "").replace(/<[^>]+>/g, "").trim();
+const pageTitle = lib.plain(oneLine((page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "")).trim();
 
 /* Fixed lesson facts. The summary is reworded for this layout (the figure sits beside the reading here, not in
    a right-hand panel); everything else is the current lesson's own text. */
@@ -132,6 +132,7 @@ const LESSON = Object.assign({}, FACTS, {
   title: pageTitle,
   where: "Week 1, Day 1",
   viz: "window",
+  layout: "board",
   links: { atlas: LINKS.atlas },
   atlas: {
     notes: { href: LINKS.atlas, text: "The Mindset: six traits, principles and traps" },
@@ -175,11 +176,11 @@ const VIDEO_URL = MEDIA ? MEDIA + media.lesson : "";
 const POSTER = "media/w01d1-lesson-poster.jpg";
 
 /* ---------- 5. the steps (layout from the direction D draft) ---------- */
-const metaParts = coreText.replace(/<[^>]+>/g, "").split(/\s*·\s*/);
+const metaParts = lib.plain(coreText).split(/\s*·\s*/);
 const metaNum = (re) => { for (const p of metaParts) { const m = re.exec(p); if (m) return +m[1]; } return null; };
-const READ_MIN = metaNum(/~(\d+)\s*min read/) || 9;
-const REQ_MIN = metaNum(/~(\d+)\s*min required/) || 21;
-const PACE = (coreWords || 1387) / READ_MIN;
+const READ_MIN = metaNum(/~(\d+)\s*min read/), REQ_MIN = metaNum(/~(\d+)\s*min required/);
+if (!READ_MIN || !REQ_MIN || !coreWords) throw new Error(PAGE_PATH + ": gives no reading time, required time or word count");   // printed on the page, so never a default
+const PACE = coreWords / READ_MIN;
 const minutes = (n) => Math.max(1, Math.round(n / PACE));
 
 // Each reading step's id, in source order (two required chapters open the day, then the slices).
@@ -248,11 +249,7 @@ const introFigure = MEDIA
 
 let steps =
   '<section class="step" id="start" data-zone="window" data-fig="0" data-path aria-labelledby="start-h">' +
-  '<div class="start-grid"><div class="start-text"><p class="summary">' + LESSON.summary + "</p>" +
-  '<ul class="facts">' +
-    "<li><span>Phase</span> " + esc(LESSON.phase) + "</li>" +
-    "<li><span>Client project</span> " + esc(LESSON.project) + "</li>" +
-    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li></ul></div>" +
+  '<div class="start-grid"><div class="start-text"><p class="summary">' + LESSON.summary + "</p></div>" +
   introFigure + "</div>" +
   '<div class="launch"><h2 id="start-h" class="step-h">' + esc(launch.h2) + '</h2><p class="step-sub">Start here, before the Core 30 path.</p>' +
     '<div class="prose">' + launch.html + "</div></div></section>";
@@ -301,24 +298,24 @@ const boardLegend = '<div class="nojs-only board-legend"><h3 class="sub-h">What 
 steps +=
   '<section class="step board-step" id="board" data-zone="board" data-core="' + cores.length + '" data-path aria-labelledby="board-h">' +
   '<h2 id="board-h" class="step-h">Inside one Claude Code session</h2>' +
-  '<p class="step-sub">The launch sequence and today’s window as a workflow. Pick a session in the flow, then step through it: each step below lights up its block.</p>' +
   '<div class="board-slot" id="board-slot"></div>' +
   '<div class="plays-wrap js-only" id="plays-wrap" aria-live="off"><p class="board-wait" id="board-wait">The flow loads when you reach this step.</p></div>' +
+  '<details class="flow-how" id="flow-how"><summary>How this flow works</summary><p class="step-sub">The launch sequence and today’s window as a workflow. ' + lib.levelsHow(SPEC) + " Each step below lights up its block.</p></details>" +
   boardLegend + "</section>";
 
 steps +=
   '<section class="step" id="finish" data-zone="notes" data-core="' + (cores.length + 1) + '" data-path aria-labelledby="finish-h">' +
-  '<h2 id="finish-h" class="step-h">Checks and sources</h2>' +
+  '<h2 id="finish-h" class="step-h">Finish the day</h2><h3 class="sub-h">Checks</h3>' +
   checksIn(QS_FINISH) +
-  '<div class="finish-grid nojs-only"><div><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
-  '<div><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div></div>" +
+  '<div class="nojs-only"><h3 class="sub-h">By the end of today you can</h3><ul class="goal-list">' + LESSON.goals.map((g) => "<li>" + g + "</li>").join("") + "</ul></div>" +
+  '<div class="deliv-now" id="deliverable"><h3 class="sub-h">Today’s deliverable</h3><p>Commit this to your project repo.</p><ul class="deliv">' + LESSON.deliverable.map((d) => "<li>" + d + "</li>").join("") + "</ul></div>" +
   (SOURCES.length ? '<h3 class="sub-h">Sources and further reading</h3><ul class="sources">' + SOURCES.map((x) => "<li>" + x + "</li>").join("") + "</ul>" : "") +
-  '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next day</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
+  '<a class="next" href="' + LINKS.nextDay + '"><span class="next-label">Next</span><b>' + esc(FACTS.next.label.replace(/^Day 2:\s*/, "Day 2, ")) + "</b>" +
   "<span>Week 1, Tuesday.</span></a></section>";
 
-const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: sections[i].h2.replace(/<[^>]+>/g, ""), m: secMinutes(i) + " min", n }));
-stepItems.push({ href: "#board", t: "Inside one session", m: "Play it", n: cores.length });
-stepItems.push({ href: "#finish", t: "Checks and sources", m: "Wrap up", n: cores.length + 1 });
+const stepItems = cores.map((i, n) => ({ href: "#" + ids[i], t: lib.plain(sections[i].h2), m: secMinutes(i) + " min", n }));
+stepItems.push({ href: "#board", t: "Full flow", m: "Play it", n: cores.length });
+stepItems.push({ href: "#finish", t: "Finish the day", m: "Wrap up", n: cores.length + 1 });
 const stepper = "<ol>" + stepItems.map((it) =>
   '<li><a class="step-a" href="' + it.href + '" data-step="' + it.n + '">' +
   '<span class="step-dot" aria-hidden="true">' + (it.n + 1) + "</span>" +
@@ -329,7 +326,8 @@ const stepper = "<ol>" + stepItems.map((it) =>
 const video = MEDIA ? read("next/tools/video.part.html").split("@POSTER@").join(POSTER).split("@VIDEO@").join(VIDEO_URL)
   .replace("@DAY_ID@", "w01d1").replace("@KICKER@", () => "Week 1, Day 1 · Today's video, 5 min").replace("@VIDEO_TITLE@", "How an LLM spends its attention")
   .replace("@TRANSCRIPT@", () => read("next/tools/transcripts/w01d1.html").trim()) : "";
-const html = read("next/tools/lesson.tpl.html")
+const WHERE = "Week " + LESSON.week + ", Monday. " + esc(LESSON.dayOf) + ".";
+const frame = read("next/tools/lesson.tpl.html")
   .replace("@CONCEPTS@", () => conceptsOf(page))
   .replace("@GEN_NOTE@", "Generated by next/tools/build-w01d1.cjs from next/tools/lesson.tpl.html and weeks/w01/d1.html. Edit those, not this file.")
   .replace("@PAGE_TITLE@", "Week 1 Day 1 Lesson")
@@ -346,11 +344,17 @@ const html = read("next/tools/lesson.tpl.html")
   .replace("@STEPS@", () => steps)
   .replace("@STEPPER@", () => stepper)
   .replace("@LESSON_TITLE@", () => esc(LESSON.title))
-  .replace("@LESSON_WHERE@", () => "Week " + LESSON.week + ", Monday. " + esc(LESSON.dayOf) + ".")
+  .replace("@LESSON_WHERE@", () => WHERE)
   .replace("@CLIENT_ASK@", () => clientAsk)
   .replace("@VIDEO_DIALOG@\n", () => video)
   .replace("@VIDEO_KEY@", () => MEDIA ? "    <dt><kbd>v</kbd></dt><dd>Open today's video</dd>\n" : "")
   .replace("@VIDEO_SCRIPT@", () => MEDIA ? '<script src="dayvideo.js"></script>\n' : "");
+const html = require("./board-layout.cjs").apply(frame, {
+  hub: LINKS.hub, week: LESSON.week, weekday: "Monday", dayN: LESSON.day, where: WHERE, video: !!MEDIA, lanes: false, quietPlay: true, long: true,
+  dayTime: 'About <span class="num">' + REQ_MIN + "</span> minutes of required work",
+  facts: "<li><span>Phase</span> " + esc(LESSON.phase) + "</li><li><span>Client project</span> " + esc(LESSON.project) + "</li>" +
+    '<li><span>Core 30, required</span> <span class="num">about ' + REQ_MIN + " min</span></li>",
+});
 
 const data = "/* Generated by next/tools/build-w01d1.cjs from " + PAGE_PATH + ". Do not edit by hand. */\n" +
   "window.LESSON = " + JSON.stringify(LESSON) + ";\n" +

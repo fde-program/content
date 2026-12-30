@@ -1,142 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="shell.css">
-<meta name="fde-shell" content="next">
-<meta name="fde-root" content="../">
-<title>Alt Research Example | FDE program</title>
-<meta name="description" content="What a strong alternative research submission looks like, step by step.">
-<link rel="stylesheet" href="learner.css">
-<link rel="stylesheet" href="reading.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Alternatives | FDE program</title>
+<!-- Retired page. It only forwards to alternatives.html, keeping the address's ?query and #hash
+     for links people bookmarked or got in an email. The example is a panel there,
+     and #step-4 opens its fourth part. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("alternatives.html" + (l.search || "") + (l.hash || "#example"));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=alternatives.html#example"></noscript>
+<link rel="canonical" href="alternatives.html">
 </head>
-<body class="rd-page">
-<a class="skip" href="#main">Skip to content</a>
-<header class="topbar material">
-  <div class="wrap topbar-in">
-    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
-      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="brand-text">FDE program</span>
-    </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="index.html">Curriculum</a>
-      <a href="index.html#resources" data-nav="resources" aria-current="true">Resources</a>
-      <a href="client-lead.html">Client</a>
-      <a href="news.html" data-nav="news">News</a>
-    </nav>
-    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
-  </div>
-</header>
-
-<main id="main" tabindex="-1">
-  <div class="wrap">
-    <div class="page-head rd-head">
-      <h1>Alternative research, worked example</h1>
-      <p class="page-sub">A worked example. This isn't one of your assigned weeks — it's here so you can see the shape and the
-    depth we expect before you write your own. Read it as a template, not as content to memorize.</p>
-      <p class="callout"><b>The job:</b> given a real client constraint, name the option you'd recommend, compare it
-    honestly against 2–3 alternatives with a <b>maturity read</b>, own the <b>anti-patterns</b> you'd have to
-    defend, and <b>cite every current-state claim</b>. Then defend it live for ~10 minutes — your group will
-    probe it. Picking the trendiest tool isn't the win; defending a recommendation against the constraint is.</p>
-    </div>
-    <div class="rd-guide" data-guide="example">
-      <div class="rd-side">
-        <div class="rd-progress js-only" aria-hidden="true"><span class="rd-meter"><i></i></span></div>
-        <nav class="rd-rail" aria-label="Worked example steps"><ol><li><a href="#step-1" data-step-link="step-1"><span class="rd-rail-n num">1</span><span class="rd-rail-t">Step 1, The constraint (in the client&#x27;s words)</span></a></li><li><a href="#step-2" data-step-link="step-2"><span class="rd-rail-n num">2</span><span class="rd-rail-t">Step 2, The candidates</span></a></li><li><a href="#step-3" data-step-link="step-3"><span class="rd-rail-n num">3</span><span class="rd-rail-t">Step 3, Honest comparison against the constraint</span></a></li><li><a href="#step-4" data-step-link="step-4"><span class="rd-rail-n num">4</span><span class="rd-rail-t">Step 4, Recommendation + one-paragraph rationale</span></a></li><li><a href="#step-5" data-step-link="step-5"><span class="rd-rail-n num">5</span><span class="rd-rail-t">Step 5, Anti-patterns I&#x27;d have to own on defense</span></a></li><li><a href="#step-6" data-step-link="step-6"><span class="rd-rail-n num">6</span><span class="rd-rail-t">Step 6, Sources (every current-state claim, dated)</span></a></li><li><a href="#step-7" data-step-link="step-7"><span class="rd-rail-n num">7</span><span class="rd-rail-t">What good looks like (the bar)</span></a></li></ol></nav>
-      </div>
-      <div class="rd-stage">
-<section class="rd-step" id="step-1" data-title="Step 1, The constraint (in the client&#x27;s words)" tabindex="-1">
-<h2>Step 1, The constraint (in the client&#x27;s words)</h2><div class="callout is-plain">"Our customer-facing loan portal is a six-year-old server-rendered app nobody
-    wants to touch. Leadership wants a modern front end — something we can actually hire for, that renders fast
-    and ranks on Google for our public loan-product pages, and that won't take the team a year to learn. Pick a
-    framework and tell me why."  — Dana, VP of Lending Ops</div>
-<p><b>Reframe (the FDE move):</b> the real requirements hiding in that ask are
-    <b>(a)</b> server-side rendering / SEO for public pages, <b>(b)</b> a US hiring pool the client can staff
-    from, <b>(c)</b> a gentle ramp for an existing team, and <b>(d)</b> long-term maintainability. Name them
-    explicitly — the client didn't.</p>
-</section>
-<section class="rd-step" id="step-2" data-title="Step 2, The candidates" tabindex="-1">
-<h2>Step 2, The candidates</h2><ul>
-<li><b>Next.js</b> (React), mature: the programme default for this client.</li>
-<li><b>Nuxt</b> (Vue), solid: progressive, gentle learning curve.</li>
-<li><b>Angular</b>, solid: batteries-included, opinionated, enterprise-leaning.</li>
-</ul>
-<p class="rx-srcs">Maturity reads are claims you must back. Cite the framework's own release/LTS page + a
-    current ecosystem/usage source, dated, in Step 6 — don't assert "most popular" from memory.</p>
-</section>
-<section class="rd-step" id="step-3" data-title="Step 3, Honest comparison against the constraint" tabindex="-1">
-<h2>Step 3, Honest comparison against the constraint</h2><div class="rd-table-wrap"><table class="rx-cmp">
-<tr><th>Criterion (from the constraint)</th><th>Next.js / React</th><th>Nuxt / Vue</th><th>Angular</th></tr>
-<tr><td>SSR / SEO for public pages</td><td class="rx-win">First-class (App Router, RSC, streaming)</td><td>First-class (Nuxt)</td><td>SSR via Angular Universal; heavier setup</td></tr>
-<tr><td>US hiring pool</td><td class="rx-win">Largest (React)</td><td>Smaller</td><td>Mid; strong in enterprise/regulated shops</td></tr>
-<tr><td>Learning ramp for the team</td><td>Moderate (RSC/server-vs-client boundary is the trap)</td><td class="rx-win">Gentlest</td><td>Steepest (DI, RxJS, modules)</td></tr>
-<tr><td>Structure / guardrails for a big team</td><td>Convention, not enforced</td><td>Convention, not enforced</td><td class="rx-win">Opinionated, enforced</td></tr>
-<tr><td>Long-term maintainability</td><td>Strong, fast-moving (pin versions)</td><td>Strong, stable</td><td>Strong, very stable</td></tr>
-</table></div>
-<p><b>No clean sweep</b> — and that's the point. Each wins something. Your job is to
-    weight the criteria <em>for this client</em> and defend the weighting.</p>
-</section>
-<section class="rd-step" id="step-4" data-title="Step 4, Recommendation + one-paragraph rationale" tabindex="-1">
-<h2>Step 4, Recommendation + one-paragraph rationale</h2><div class="callout">
-<p><span class="rx-pick">Recommend: Next.js.</span> The two non-negotiables in Dana's ask
-      are SSR/SEO for public loan pages and a hiring pool she can staff from — Next.js wins both decisively, and
-      it's mature enough to inherit safely. Angular's enforced structure is tempting for a regulated lender, but
-      the steeper ramp fights requirement (c) and the smaller hiring pool fights (b); I'd revisit Angular only if
-      the team were already Angular-shops. Vue/Nuxt is the closest runner-up and the right pick if "gentle ramp"
-      outranked "hiring pool" — but for this client it doesn't.</p>
-</div>
-</section>
-<section class="rd-step" id="step-5" data-title="Step 5, Anti-patterns I&#x27;d have to own on defense" tabindex="-1">
-<h2>Step 5, Anti-patterns I&#x27;d have to own on defense</h2><ul class="rx-anti">
-<li><b>Next.js:</b> the App Router server/client-component boundary is where teams shoot themselves — over-adopting server components before the team understands it leaks data-fetching bugs. Mitigation: start with the boundary documented + a lint rule.</li>
-<li><b>Don't chase the bleeding edge:</b> pin the major version; Next moves fast and "latest" in a tutorial may differ from your LTS. (This is exactly the kind of current-state claim you must cite, not assume.)</li>
-<li><b>SEO isn't free:</b> SSR has to be wired correctly (metadata, caching) or you get the worst of both worlds — own the work, don't assume the framework does it.</li>
-</ul>
-<p class="rx-srcs">These are the probe questions your group will ask on Friday. A strong defender names the
-    anti-patterns <em>before</em> they're asked.</p>
-</section>
-<section class="rd-step" id="step-6" data-title="Step 6, Sources (every current-state claim, dated)" tabindex="-1">
-<h2>Step 6, Sources (every current-state claim, dated)</h2><p class="rx-srcs">This section is required. Each maturity/popularity/version claim above ties to a source you
-    retrieved via <code>/web-research</code>, with the date you pulled it (the landscape moves — an undated claim
-    is a guess). Example shape:</p>
-<ul class="rx-srcs">
-<li>Next.js — official releases / versioning page, <em>retrieved YYYY-MM-DD</em></li>
-<li>State-of-JS or framework usage survey (hiring-pool signal), <em>retrieved YYYY-MM-DD</em></li>
-<li>Vue / Nuxt docs (SSR support), <em>retrieved YYYY-MM-DD</em></li>
-<li>Angular docs (Universal SSR, LTS schedule), <em>retrieved YYYY-MM-DD</em></li>
-</ul>
-</section>
-<section class="rd-step" id="step-7" data-title="What good looks like (the bar)" tabindex="-1">
-<h2>What good looks like (the bar)</h2><ul class="rx-rubric">
-<li><b>Reframed the ask</b> — surfaced the requirements the client didn't state.</li>
-<li><b>Named a recommendation</b> and one runner-up, not a wishy-washy "it depends."</li>
-<li><b>Compared honestly</b> — every candidate wins something; no strawmen.</li>
-<li><b>Weighted to the client</b> — the rationale ties to <em>this</em> constraint, not generic pros/cons.</li>
-<li><b>Owned the anti-patterns</b> before being asked.</li>
-<li><b>Cited every current-state claim</b>, dated, via <code>/web-research</code>.</li>
-<li><b>Defends in ~10 min</b> and survives the group's probe questions.</li>
-</ul>
-</section>
-        <div class="rd-pager js-only"></div>
-      </div>
-    </div>
-  </div>
+<body>
+<main>
+  <p>This page has moved. <a href="alternatives.html#example">Open the example talk</a>.</p>
 </main>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program.</p><p><a class="linkish" href="index.html#resources">All resources</a></p></div>
-</footer>
-<p class="vh" id="rd-live" aria-live="polite"></p>
-
-<script src="data.js"></script>
-<script src="pages.js"></script>
-<script src="shell.js"></script>
-<script src="learner.js"></script>
-<script src="reading.js"></script>
 </body>
 </html>

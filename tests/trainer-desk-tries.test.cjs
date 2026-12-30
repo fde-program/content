@@ -42,14 +42,14 @@ const meterOff = { metered: false };
 const txt = (el) => String(el.textContent).replace(/\s+/g, ' ');
 const row = (box, word) => box.querySelectorAll('#dk-tries .tries li').map(txt).find((t) => t.startsWith(word)) || '';
 
-test('AC-TRY-1: the AI use tab shows tries used and left for the mock interview and system design', async () => {
+test('AC-TRY-1: the AI use tab shows tries used and left for the AI interview and system design', async () => {
   const { AI, box, calls } = setup(() => ({ ok: false, status: 500 }));
-  AI.renderPanel(box, meterOff, L, null, [], null);
+  AI.renderPanel(box, meterOff, L, null);
   assert.match(txt(box.querySelector('#dk-tries')), /Loading their tries/);
   await settle();
   assert.deepEqual(calls.map((c) => c.p), ['/trainer/attempts?id=' + A]);
   assert.equal(txt(box.querySelector('#dk-tries-h')), 'Practice tries today');
-  assert.equal(row(box, 'Mock interview'), 'Mock interview 2 of 4 used, 2 leftAdd a try');
+  assert.equal(row(box, 'AI interview'), 'AI interview 2 of 4 used, 2 leftAdd a try');
   assert.equal(row(box, 'System design'), 'System design 1 of 1 used, 0 leftAdd a try');
   assert.equal(box.querySelectorAll('[data-try-add]').length, 2);
   assert.match(txt(box.querySelector('#dk-tries')), /keeps their past attempts and scores as they are/);
@@ -63,7 +63,7 @@ test('AC-TRY-1: the AI use tab shows tries used and left for the mock interview 
 test('AC-TRY-2: Add a try posts one grant for that learner and practice, then shows the new numbers', async () => {
   const sent = [];
   const { AI, box } = setup((b) => { sent.push(b); return { ok: true, status: 200, data: { ok: true, kinds: kinds(1, [{ at: '2026-12-18T19:14:00Z', by: 'Synthetic Owner' }]) } }; });
-  AI.renderPanel(box, meterOff, L, null, [], null);
+  AI.renderPanel(box, meterOff, L, null);
   await settle();
   box.querySelector('[data-try-add="sd"]').click();
   await settle();
@@ -75,12 +75,12 @@ test('AC-TRY-2: Add a try posts one grant for that learner and practice, then sh
 
 test('AC-TRY-3: a refused grant says why and changes nothing on the page', async () => {
   const { AI, box } = setup(() => ({ ok: false, status: 409, data: { ok: false, error: 'grant_limit' } }));
-  AI.renderPanel(box, meterOff, L, null, [], null);
+  AI.renderPanel(box, meterOff, L, null);
   await settle();
   box.querySelector('[data-try-add="iv"]').click();
   await settle();
   assert.equal(box.querySelector('#dk-tries-msg').textContent, 'That’s the most extra tries for one day. Nothing changed.');
-  assert.equal(row(box, 'Mock interview'), 'Mock interview 2 of 4 used, 2 leftAdd a try');
+  assert.equal(row(box, 'AI interview'), 'AI interview 2 of 4 used, 2 leftAdd a try');
   assert.equal(box.querySelector('[data-try-add="iv"]').disabled, false, 'the button works again');
 });
 
@@ -90,7 +90,7 @@ test('AC-TRY-4: at the daily ceiling there is no button, and practice logins sho
   assert.doesNotMatch(h, /data-try-add="sd"/);
   assert.match(h, /Most for one day/);
   const p = setup(() => ({ ok: false }));
-  p.AI.renderPanel(p.box, meterOff, { id: A, name: 'Practice', role: 'practice' }, null, [], null);
+  p.AI.renderPanel(p.box, meterOff, { id: A, name: 'Practice', role: 'practice' }, null);
   await settle();
   assert.equal(p.box.querySelector('#dk-tries').hidden, true);
   assert.equal(p.calls.length, 0, 'nothing is read for a practice login');
@@ -98,10 +98,10 @@ test('AC-TRY-4: at the daily ceiling there is no button, and practice logins sho
 
 test('AC-TRY-5: redraws of the meter keep the tries without reading them again', async () => {
   const { AI, box, calls } = setup(() => ({ ok: false }));
-  AI.renderPanel(box, meterOff, L, null, [], null);
+  AI.renderPanel(box, meterOff, L, null);
   await settle();
-  AI.renderPanel(box, { metered: true, today: { usd: 0.1, n: 2 }, limit: 1, trend: [] }, L, 3, [], null);
+  AI.renderPanel(box, { metered: true, today: { usd: 0.1, n: 2 }, limit: 1, trend: [] }, L, null);
   await settle();
   assert.equal(calls.length, 1);
-  assert.equal(row(box, 'Mock interview'), 'Mock interview 2 of 4 used, 2 leftAdd a try');
+  assert.equal(row(box, 'AI interview'), 'AI interview 2 of 4 used, 2 leftAdd a try');
 });

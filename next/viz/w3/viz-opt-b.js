@@ -6,9 +6,10 @@
   var VM = window.VizMotion;
   var ROW = 54, VIS = 6;                     // px per message row (as .ob-row in viz-opt-b.css), rows in view
 
-  function renderer() {
+  function renderer(o) {
+    var still = !!(o && o.still);
     var R = {}, V, D, plan, entries, lanes = [], laneX = {}, rows = [], acts = [], body, head, view, inner, detail, dot, dotl;
-    var lastKey = null, pkOpt = null, nRows = 0, scroller, stage, lastLane = null, holds = [];
+    var lastKey = null, pkOpt = null, nRows = 0, scroller, stage, lastLane = null, holds = [], headW = 0;
     function node(id) { for (var i = 0; i < V.nodes.length; i++) if (V.nodes[i].id === id) return V.nodes[i]; return { label: id }; }
 
     R.mount = function (b, ctx) {
@@ -20,19 +21,19 @@
     };
 
     R.load = function (p, es, ctx) {
-      plan = p; entries = es; lastKey = null; lastLane = null;
+      plan = p; entries = es; lastKey = null; lastLane = null; headW = 0;
       var esc = ctx.esc, P = VM.PACE;
       pkOpt = { lead: P.lead, tail: 0.3, fade: true, minTravel: P.minTravel, maxTravel: P.maxTravel };
       var order = (D && D.lanes) || V.nodes.map(function (n) { return n.id; });
-      lanes = order.filter(function (id) { return p.shown.indexOf(id) >= 0; });
-      p.shown.forEach(function (id) { if (lanes.indexOf(id) < 0) lanes.push(id); });
+      var show = still ? VM.usedBy(p) : p.shown;
+      lanes = order.filter(function (id) { return show.indexOf(id) >= 0; });
+      show.forEach(function (id) { if (lanes.indexOf(id) < 0) lanes.push(id); });
       laneX = {};
       lanes.forEach(function (id, i) { laneX[id] = (i + 0.5) / lanes.length * 100; });
       stage.style.setProperty("--n", String(Math.max(1, lanes.length)));
       if (scroller.scrollLeft) scroller.scrollLeft = 0;
-      var lit = p.lit.map(function (l) { return l.id; });
       head.innerHTML = lanes.map(function (id) {
-        return '<span class="ob-lane" data-l="' + esc(id) + '"' + (lit.indexOf(id) >= 0 ? " data-lit" : "") + ' style="left:' + laneX[id].toFixed(3) + "%;width:" + (100 / lanes.length - 1).toFixed(3) + '%">' + esc(node(id).label) + "</span>";
+        return '<span class="ob-lane" data-l="' + esc(id) + '" style="left:' + laneX[id].toFixed(3) + "%;width:" + (100 / lanes.length - 1).toFixed(3) + '%">' + esc(node(id).label) + "</span>";
       }).join("");
       var st = p.stops, atStop = st.map(function (s0) {
         for (var i = 0; i < es.length; i++) if (es[i].focus == null && Math.abs(es[i].at - s0.t) < 1e-9 && es[i].node === s0.id) return es[i];
@@ -81,11 +82,21 @@
 
     R.draw = function (v, t, shown, ctx) {
       var rd = ctx.reduce(), tt = v.t, st = plan.stops;
-      var onLane = null;
+      var onLane = null, wide = still ? stage.clientWidth || 0 : 0;
+      if (wide !== headW) {      // names that don't fit side by side stand on end
+        headW = wide;
+        stage.removeAttribute("data-upright");
+        stage.toggleAttribute("data-upright", Array.prototype.some.call(head.children, function (el) {
+          var r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().width > el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) * 2;
+        }));
+      }
       Array.prototype.forEach.call(head.children, function (el) {
-        var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false };
+        var n = v.nodes[el.getAttribute("data-l")] || { vis: 0, active: false, lit: 0 };
         el.style.opacity = n.vis.toFixed(3);
         el.toggleAttribute("data-now", !!n.active);
+        el.toggleAttribute("data-lit", n.lit > 0.5);      // in focus from the step that lights it, not from the start
         if (n.active) onLane = el.getAttribute("data-l");
       });
       // Narrow, the lanes scroll sideways: the lane the request is on comes into view once each time it changes.
@@ -109,6 +120,7 @@
       for (var i = 0; i < st.length; i++) if (tt >= st[i].t) reached = i;
       if (!rd && pk && pk.a !== pk.b && pk.f > 0 && pk.f < 1) { travel = pk.i + 1; f = pk.f; }
       var cursor = travel >= 0 ? travel - 2 + f : reached - 1;
+      inner.querySelector(".ob-start").style.opacity = pk || reached >= 0 ? "1" : "0";   // no dot on a lane before the request sets off
       var els = rowEls(), labOn = {};
       shown.forEach(function (s) { labOn[s.e.stage] = s.op; });
       rows.forEach(function (r, ri) {
@@ -154,6 +166,7 @@
       var dop = curE ? curE.op : foc.length ? foc[0].op : 0;
       detail.style.opacity = dop.toFixed(3);
     };
+    R.words = function () { return lastKey ? { key: lastKey, box: detail, last: detail } : null; };
     R.reset = function () { lastKey = null; lastLane = null; };
     return R;
   }

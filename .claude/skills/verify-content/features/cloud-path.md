@@ -9,6 +9,7 @@ The hub lets a learner choose AWS, GCP or Both. The choice shows in a summary li
 - `cloud-link` opens with the path from `?cloud=` without saving it.
 - `cloud-saved` keeps a picker choice under `fde_cloud_path` for later pages.
 - `cloud-cert-link` links to the certifications page that maps each path.
+- `cloud-practice` is one short practice per week on `next/certifications.html#practice-w1` to `#practice-w5`. The Resources menu opens this week's.
 
 ## How to get to it (user POV)
 

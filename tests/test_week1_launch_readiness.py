@@ -45,10 +45,6 @@ def node_json(script: str):
     return json.loads(result.stdout)
 
 
-# Advertised check minutes by question count (matches the authored labels).
-CHECK_MINUTES = {6: 5, 7: 5, 9: 6}
-
-
 def elements(root: core30.Element, *, tag: str | None = None, cls: str | None = None):
     found = root.find_all(tag)
     return [node for node in found if cls is None or cls in node.classes()]
@@ -100,7 +96,7 @@ class Week1LaunchReadinessTests(unittest.TestCase):
         an old deep link opens the same view on the consolidated route."""
         for stub, target in ALIAS_STUBS.items():
             html = (ROOT / "weeks" / "w01" / stub).read_text(encoding="utf-8")
-            scripts = re.findall(r"<script>([\s\S]*?)</script>", html)
+            scripts = re.findall(r"<script>([\s\S]*?)</script\b[^>]*>", html, re.I)
             with self.subTest(stub=stub):
                 self.assertEqual(len(scripts), 1)
                 forwarded = node_json(
@@ -132,8 +128,7 @@ class Week1LaunchReadinessTests(unittest.TestCase):
                     questions = sum(cloud in (None, selection) for cloud in clouds)
                     label = core30.label_for(article, selection or "aws")
                     read_minutes = round(words / core30.WPM)
-                    total_minutes = (read_minutes + 3 + 4 * shape["interactions"]
-                                     + CHECK_MINUTES[shape["questions"]])
+                    total_minutes = core30.total_minutes(words, shape["interactions"], shape["questions"])
 
                     self.assertGreaterEqual(words, 700)
                     self.assertLessEqual(words, core30.WORD_BUDGET)

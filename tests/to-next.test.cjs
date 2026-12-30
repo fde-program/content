@@ -50,7 +50,7 @@ test("AC-SWITCH-6: all five Week 1 lessons load it first in <head>, each pointin
   for (const [page, to] of Object.entries(pages)) {
     const html = fs.readFileSync(path.join(root, page), "utf8");
     const head = html.slice(html.indexOf("<head>"), html.indexOf("<head>") + 120);
-    assert.match(head, new RegExp('^<head>\\s*<script src="[./]*assets/js/to-next\\.js" data-to="' + to.replace(/[./]/g, "\\$&") + '"></script>'), page);
+    assert.match(head, new RegExp('^<head>\\s*<script src="[./]*assets/js/to-next\\.js" data-to="' + to.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&") + '"></script>'), page);
     assert.ok(fs.existsSync(path.join(path.dirname(path.join(root, page)), to)), page + " -> " + to + " exists");
   }
 });
@@ -66,11 +66,11 @@ test("AC-SWITCH-7: a locked week's page shows learners only the notice, and its 
 
 test("retired old pages forward to their new page, keeping ?query and #hash", () => {
   const forwards = {
-    "index.html": "next/index.html", "alt-research.html": "next/alt-research.html",
-    "alt-research-example.html": "next/alt-research-example.html", "certifications.html": "next/certifications.html",
+    "index.html": "next/index.html", "alt-research.html": "next/alternatives.html",
+    "alt-research-example.html": "next/alternatives.html", "certifications.html": "next/certifications.html",
     "client-delivery.html": "next/client-lead.html", "client-lead.html": "next/client-lead.html",
-    "coding-prep.html": "next/coding-prep.html", "delivery-track.html": "next/delivery-track.html",
-    "estimating-delivery.html": "next/estimating-delivery.html", "fde-insights.html": "next/index.html",
+    "coding-prep.html": "next/coding-prep.html", "delivery-track.html": "next/delivery.html",
+    "estimating-delivery.html": "next/delivery.html", "fde-insights.html": "next/index.html",
     "gauntlet.html": "next/ai-interview.html", "persona-communications.html": "next/persona-communications.html",
     "system-design.html": "next/system-design.html", "atlas/index.html": "../next/atlas.html",
     "trainer.html": "next/trainer.html",

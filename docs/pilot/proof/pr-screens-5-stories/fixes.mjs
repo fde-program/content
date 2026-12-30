@@ -1,0 +1,31 @@
+// The learner-met bugs of the review, each played out in Chromium on the real page. Service stubbed; nothing leaves this machine.
+//   . ../env.sh; ROOT=<checkout> node fixes.mjs
+import {files} from "../serve.mjs";
+import http from "http";import fs from "fs";import path from "path";import {chromium} from "playwright";
+const here=import.meta.dirname,root=path.resolve(process.env.ROOT),out=path.join(here,"p");
+const T={html:"text/html",js:"text/javascript",css:"text/css",svg:"image/svg+xml",json:"application/json"};
+const s=http.createServer(files(root,T));
+await new Promise(k=>s.listen(0,"127.0.0.1",k));const home="http://127.0.0.1:"+s.address().port,b=await chromium.launch({executablePath:process.env.CHROME_PATH});
+const src=fs.readFileSync(path.join(here,"stories.mjs"),"utf8"),MADE=new Function(src.slice(src.indexOf("const base0="),src.indexOf("const w0={}"))+";return MADE")();
+let bad=0;const say=(ok,name,more)=>{if(!ok)bad++;console.log(ok?"ok  ":"FAIL",name,ok&&!process.env.ALL?"":more||"")};
+async function open(id,{w=1440,h=900,init,made,url}={}){
+ const c=await b.newContext({viewport:{width:w,height:h},timezoneId:"America/New_York"}),p=await c.newPage(),E=[];p.on("pageerror",e=>E.push(e.message));
+ await c.route("**/*",r=>{const u=new URL(r.request().url());if(u.origin!==home)return r.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"},body:'{"ok":true}'});
+  if(made&&u.pathname.endsWith("/news-data.js"))return r.fulfill({contentType:"text/javascript",body:fs.readFileSync(path.join(root,"next/news-data.js"),"utf8")+";NEWS[0].items=NEWS[0].items.concat("+JSON.stringify(MADE)+")"});return r.continue()});
+ if(init)await c.addInitScript(init);await p.clock.install({time:new Date(2026,11,26,10)});await p.goto(home+"/next/"+(url||"news-story.html#2026-w49-"+id));await p.waitForSelector(".is-ready");return{c,p,E}}
+const on=p=>p.evaluate(()=>[...document.querySelectorAll("[data-step]")].findIndex(e=>e.getAttribute("aria-pressed")==="true")),btn=p=>p.locator(".ns-again").getAttribute("aria-label"),line=p=>p.locator(".ns-say").textContent();
+
+{const{c,p,E}=await open("dev-04"),k=await p.locator(".ns-again").boundingBox();await p.clock.runFor(3500);await p.mouse.move(k.x+22,k.y+22);await p.mouse.down();const before=await on(p);await p.clock.runFor(200);const during=await on(p);await p.mouse.up();
+ say(before===0&&during===1&&await btn(p)==="Play again","Stop works when the step changes between down and up",[before,during,await btn(p)].join());await p.clock.runFor(20000);say(await on(p)===1,"and it stays stopped",String(await on(p)));say(!E.length,"no errors",E.join());await c.close()}
+{const{c,p}=await open("dev-04",{init:()=>{let h=true;Object.defineProperty(document,"hidden",{get:()=>h});window.seen=()=>{h=false;document.dispatchEvent(new Event("visibilitychange"))}}});await p.clock.runFor(20000);const a=await on(p);await p.evaluate(()=>seen());const z=[a,await on(p),await btn(p),await p.evaluate(()=>document.getAnimations().length>0)];await p.clock.runFor(20000);say(JSON.stringify(z)==='[0,0,"Stop",true]'&&await on(p)===2,"a hidden tab starts when seen",JSON.stringify(z)+await on(p));await c.close()}
+{const{c,p}=await open("dev-04");await p.clock.runFor(1000);await p.emulateMedia({reducedMotion:"reduce"});await p.waitForTimeout(100);await p.clock.runFor(500);const z=[await on(p),await p.evaluate(()=>document.getAnimations().filter(a=>a.effect?.target?.closest?.(".ns-pic")).length)];say(z.join()==="2,0","reduced motion turned on mid-play goes to the end, still",z.join());await c.close()}
+for(const[name,act]of[["the last sentence",async p=>p.clock.runFor(12000)],["a step pressed mid-play",async p=>{await p.clock.runFor(1000);await p.locator("[data-step]").nth(2).click();await p.clock.runFor(1000)}]]){
+ const{c,p}=await open("dev-04");await p.evaluate(()=>{window.log=[];const e=document.querySelector(".ns-say");new MutationObserver(l=>l.forEach(m=>log.push([m.type==="attributes"?"live "+e.getAttribute("aria-live"):"words "+e.textContent.slice(0,12),Date.now()]))).observe(e,{attributes:true,childList:true,characterData:true})});await act(p);
+ const log=await p.evaluate(()=>log),lastOn=log.findLast(x=>x[0]==="live polite"),last=log.findLast(x=>x[0].startsWith("words"));const gap=last[1]-log.find((x,i)=>x[0]==="live polite"&&log.slice(i).every(y=>y[0]!=="live off"))[1];say(lastOn&&gap>=90,name+" comes "+gap+"ms after its line starts to listen",JSON.stringify(log));await c.close()}
+{const{c,p}=await open("dev-01");await p.clock.runFor(1000);await p.setViewportSize({width:390,height:844});await p.clock.runFor(12000);say(await on(p)===1&&await p.locator(".nr.is-tall").isVisible()&&!await p.locator(".nr.is-wide").isVisible(),"wide to tall mid-play");await c.close()}
+// Twice the text size at 320, and a very long word, on every kind of picture and the front page.
+const ids=["dev-01","dev-02","dev-03","dev-04","dev-05","dev-06","dev-07","dev-08","dev-09","dev-10","practice-01","practice-02","compliance-01","compliance-02","compliance-03","dev-87","dev-88","dev-82"];
+for(const id of[...ids,"front"])for(const w of[320,390,1440]){const{c,p}=await open(id,{w,h:844,made:1,url:id==="front"?"news.html":""});if(w<1000)await p.evaluate(()=>{document.documentElement.style.fontSize="200%"});await p.clock.runFor(16000);
+ const r=await p.evaluate(()=>{const cut=[];document.querySelectorAll("main :is(h1,h2,h3,p,button,a,b,span):not(.nw-picks *)").forEach(e=>{if(!e.checkVisibility()||e.closest(".sr-only,svg"))return;const k=e.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(e);for(const x of g.getClientRects())if(x.width&&(x.right>k.right+2||x.right>innerWidth+1)){cut.push(e.className+" "+e.textContent.slice(0,30));break}});return{side:document.documentElement.scrollWidth-innerWidth,cut:[...new Set(cut)]}});
+ say(r.side<=0&&!r.cut.length,(w<1000?"200% text ":"long words ")+id+" "+w,JSON.stringify(r).slice(0,300));if(/dev-01|dev-04|dev-88/.test(id)&&w===320)await p.screenshot({path:path.join(out,"big-"+id+".png"),fullPage:true});await c.close()}
+await b.close();s.close();console.log("failed",bad);process.exitCode=bad?1:0;

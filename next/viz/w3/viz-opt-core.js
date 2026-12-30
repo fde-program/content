@@ -1,7 +1,8 @@
 /* The chosen view is kept in this browser only (localStorage fde_viz_view); nothing is sent. The hidden view is
    display: none, so neither reserves room for the other.
    VizOpt.create(host, map, { day, views, pace, trace }), views: [{ key, label, renderer }], the first the default
-   renderer: { mount(body, ctx), load(plan, entries, ctx), draw(view, t, shown, ctx), reset() } */
+   renderer: { mount(body, ctx), load(plan, entries, ctx), draw(view, t, shown, ctx), reset(), words() }
+   words(): the step's words as drawn, { key: changes with them, box: all of them, last: the newest }, or null */
 (function (root, factory) {
   var api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -65,7 +66,7 @@
       '<p class="vo-cap" id="' + id + '-d"></p></div>';
     var q = function (s) { return host.querySelector(s); };
     var body = q(".vo-body"), nowEl = q(".vo-now"), capEl = q(".vo-cap"), playBtn = q('[data-act="play"]'), range = q(".vo-track input");
-    var fill = q(".vo-fill"), knobw = q(".vo-knobw"), ticks = q(".vo-ticks"), count = q(".vo-count"), wrap = q(".vo");
+    var fill = q(".vo-fill"), knobw = q(".vo-knobw"), ticks = q(".vo-ticks"), count = q(".vo-count"), wrap = q(".vo"), bar = q(".vo-bar");
     var ctx = { map: V, day: day, reduce: reduce, esc: esc, tx: tx, VM: VM, DT: DT, host: host, redraw: function () { draw(); } };
     var panes = {}, R = {};
     Array.prototype.forEach.call(host.querySelectorAll(".vo-v"), function (el) { panes[el.getAttribute("data-view")] = el; });
@@ -78,12 +79,35 @@
     function settle(k) { var s = P.stages[k]; return Math.min(s.end != null ? s.end - 0.01 : P.duration, s.capAt + 0.75); }
     function atEnd() { return P && t >= settle(P.stages.length - 1) - 1e-3; }
 
+    // Where the player sticks over the views (lesson-board.css), the box it sticks in scrolls each step's words clear of it.
+    // Once per step, and again when the board or the window changes size: scrolled by hand, it stays there until then.
+    // left: where this last put the box. Still there, it starts from the top again, so a short step gets the map back.
+    var GAP = 8, said = null, left = 0;
+    function clearWords(resized) {
+      if (!P || !body.offsetHeight) return;
+      var w = R[cur].words(), key = w ? w.key : "", fresh = said === null;
+      if (key === said && !resized) return;
+      said = key;
+      if (getComputedStyle(bar).position !== "sticky") return;
+      var box = bar.parentNode;
+      while (!/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentNode;
+      if (fresh || !w || box.scrollTop === left) box.scrollTop = 0;
+      if (!w) return;
+      var r = w.box.getBoundingClientRect(), ceil = box.getBoundingClientRect().top + GAP, floor = bar.getBoundingClientRect().top;
+      var top = r.height <= floor - ceil ? r.top : r.bottom - w.last.offsetHeight;
+      // Words that fit sit on the player; words too tall for the space show their last part. Either way the box goes
+      // where this step's words need it, up or down, so a board left low by a hand keeps the map in view.
+      box.scrollTop += r.height <= floor - ceil ? r.bottom - floor : top - ceil;
+      left = box.scrollTop;
+    }
+
     function draw() {
       if (!P) return;
       var rd = reduce(), v = VM.sceneAt(P, t, { reduce: rd, pace: pace });
       last = v;
       var shown = DT.detailAt(entries, rd ? (v.stage >= 0 ? P.stages[v.stage].capAt : -1) : t, { reduce: rd });
       R[cur].draw(v, t, shown, ctx);
+      clearWords();
       if (v.stage !== lastStage) {
         lastStage = v.stage; nowEl.textContent = v.cap;
         if (P.mode === "trace") capEl.innerHTML = v.capHtml;
@@ -173,7 +197,7 @@
 
     function onScreen() { return last ? Object.keys(last.nodes).filter(function (nid) { return last.nodes[nid].vis > 0.5; }) : []; }
     function load(p, es, autoplay, show) {
-      P = p; entries = es; lastStage = null; emitted = -1; autoPaused = false;
+      P = p; entries = es; lastStage = null; emitted = -1; autoPaused = false; said = null;
       ticks.innerHTML = P.stages.map(function (s) { return '<i style="left:' + (s.capAt / P.duration * 100).toFixed(3) + '%"></i>'; }).join("");
       if (P.mode !== "trace") capEl.textContent = P.sceneCaption;
       keys.forEach(function (k) { R[k].load(P, entries, ctx); });
@@ -226,6 +250,9 @@
     }
     var io = root.IntersectionObserver ? new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; sync(); }, { threshold: 0.2 }) : null;
     if (io) io.observe(body);
+    function onSize() { clearWords(true); }
+    var ro = root.ResizeObserver ? new ResizeObserver(onSize) : null;
+    if (ro) { ro.observe(body); root.addEventListener("resize", onSize); }
     function onMQ() { if (reduce() && playing) setPlaying(false); draw(); }
     document.addEventListener("visibilitychange", sync);
     if (reduceMQ.addEventListener) reduceMQ.addEventListener("change", onMQ);
@@ -233,6 +260,7 @@
       setPlaying(false); P = null;
       if (swap) { var a0 = swap; swap = null; a0.cancel(); }
       if (io) io.disconnect();
+      if (ro) { ro.disconnect(); root.removeEventListener("resize", onSize); }
       document.removeEventListener("visibilitychange", sync);
       if (opts.trace) document.removeEventListener("w3:trace", onTrace);
       document.removeEventListener("vo:view", onOther);

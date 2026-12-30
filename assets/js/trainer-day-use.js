@@ -1,20 +1,24 @@
-/* Least used in a day: the Roster tab card from the day-percent draft (fde-program/site-redesign-d/d/day-pct-draft.html,
-   "Least used in a day"; owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
-   being there"; approved "Build it").
+/* Least used in a day: the Roster tab card (owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
+   being there").
    Data, counts only (fde-backend PR 65, src/progress.js): GET /trainer/day-use?day=w01d3&cohort=<slug> ->
    { day, learners, opened, chapters: [{ i, reached }], checks: [{ i, answered }] }. No ids, names or answers.
    Chapter and check names come from next/day-parts.js (built from the lesson pages by next/tools/build-day-parts.cjs).
    Rows are listed fewest learners first; a row reached by under half the cohort is marked. */
 (function (root) {
   "use strict";
-  var S = { el: null, opts: null, day: "", cohort: "", data: null, err: "", seq: 0 };
+  var S = { el: null, opts: null, pick: "", all: false, day: "", cohort: "", data: null, err: "", seq: 0 };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function num(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
   function idOf(d) { var w = Math.ceil(d / 5); return "w" + (w < 10 ? "0" : "") + w + "d" + (((d - 1) % 5) + 1); }
   function nameOf(id) { var m = /^w(\d{2})d([1-5])$/.exec(id); return m ? "Week " + Number(m[1]) + ", Day " + m[2] : id; }
   function parts(id) { var P = root.FDE_DAY_PARTS || {}; return P[id] || { ch: [], ck: [] }; }
-  function cohortNow() { return S.opts && S.opts.cohort ? S.opts.cohort() : "__all"; }
-  function classDay() { return S.opts && S.opts.classDay ? num(S.opts.classDay()) : 0; }
+  function cohorts() { return S.opts && S.opts.cohorts ? S.opts.cohorts() : []; }
+  // The card's own pick, else the cohort the desk is on, else the first one.
+  function cohortNow() {
+    var list = cohorts().map(function (c) { return c.slug; }), desk = S.opts && S.opts.cohort ? S.opts.cohort() : "__all";
+    return S.pick || (list.length && list.indexOf(desk) < 0 ? list[0] : desk);
+  }
+  function classDay() { return S.opts && S.opts.classDay ? num(S.opts.classDay(cohortNow())) : 0; }
   // The days a trainer can pick: the lesson days that have chapter names, up to today's class day.
   function days() {
     var P = root.FDE_DAY_PARTS || {}, t = classDay(), out = [];
@@ -27,38 +31,43 @@
     var sorted = items.slice().sort(function (a, b) { return a.n - b.n || a.i - b.i; });
     return sorted.map(function (r) {
       var low = total > 0 && r.n * 2 < total, w = total > 0 ? Math.round(r.n / total * 100) : 0;
-      return '<div class="du-row' + (low ? " low" : "") + '"><span>' + esc(r.name) + '</span><span class="dk-sp-bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>' +
+      return '<div class="du-row' + (low ? " low" : "") + '"><span class="du-n" title="' + esc(r.name) + '">' + esc(r.name.replace(/`/g, "")) + '</span><span class="dk-sp-bar" aria-hidden="true"><i style="width:' + w + '%"></i></span>' +
         '<span class="n">' + r.n + " of " + total + '<span class="vh"> learners ' + key + (low ? ", under half the cohort" : "") + "</span></span></div>";
     }).join("") || '<p class="dk-muted">No ' + label + " for this day.</p>";
   }
+  function pick(id, label, list, on) {
+    return '<label class="vh" for="' + id + '">' + label + '</label><select id="' + id + '">' + list.map(function (o) {
+      return '<option value="' + esc(o.slug) + '"' + (o.slug === on ? " selected" : "") + ">" + esc(o.name) + "</option>"; }).join("") + "</select>";
+  }
   function cardHTML() {
-    var list = days(), c = cohortNow(), head = '<h2 class="sub-h">Least used in a day</h2>';
-    if (!c || c === "__all" || c === "UAT") return head + '<p class="muted">Pick one cohort at the top to see which chapters and checks few learners reach.</p>';
-    if (!list.length) return head + '<p class="muted">This cohort has no class days with lessons yet.</p>';
+    var list = days(), c = cohortNow(), title = "<h2>Least used in a day</h2>";
+    if (!c || c === "__all") return title + '<p class="muted">No cohorts yet.</p>';
     if (list.indexOf(S.day) < 0) S.day = defaultDay(list);
-    var sel = '<label class="du-pick">Day <select id="du-day">' + list.slice().reverse().map(function (id) {
-      return '<option value="' + esc(id) + '"' + (id === S.day ? " selected" : "") + ">" + esc(nameOf(id)) + "</option>";
-    }).join("") + "</select></label>";
-    var d = S.data, body;
-    if (S.err) body = '<p class="muted">' + esc(S.err) + "</p>";
-    else if (!d || d.day !== S.day) body = '<p class="muted">Loading…</p>';
-    else {
-      var p = parts(S.day), total = num(d.learners);
-      var ch = (d.chapters || []).map(function (r) { return { i: num(r.i), n: num(r.reached), name: p.ch[num(r.i)] || "Chapter " + (num(r.i) + 1) }; });
-      var ck = (d.checks || []).map(function (r) { return { i: num(r.i), n: num(r.answered), name: "Check " + (num(r.i) + 1) + ", " + (p.ck[num(r.i)] || "") }; });
-      body = num(d.opened) === 0
-        ? '<p class="muted">Nobody in this cohort has opened ' + esc(nameOf(S.day)) + " on the new lesson page since the percent started.</p>"
-        : "<h3>Chapters</h3>" + rowsHTML(ch, total, "chapters", "reached it") + "<h3>Checks</h3>" + rowsHTML(ck, total, "checks", "answered it") +
-          '<p class="dk-muted">Under half the cohort is marked in orange. Counts only, no names.</p>';
-    }
-    var lead = d && d.day === S.day && !S.err ? num(d.opened) + " of " + num(d.learners) + " learners opened this day." : "";
-    return head + '<div class="du"><div class="du-head"><p class="muted" style="margin:0">' + esc(lead) + "</p>" + sel + "</div>" + body + "</div>";
+    var head = '<div class="du-head">' + title + '<div class="du-pick">' + (cohorts().length > 1 ? pick("du-cohort", "Cohort", cohorts(), c) : "") +
+      (list.length ? pick("du-day", "Day", list.slice().reverse().map(function (id) { return { slug: id, name: nameOf(id) }; }), S.day) : "") + "</div></div>";
+    if (!list.length) return head + '<p class="muted">No lesson days yet.</p>';
+    var d = S.data;
+    if (S.err) return head + '<p class="muted">' + esc(S.err) + "</p>";
+    if (!d || d.day !== S.day) return head + '<p class="muted">Loading…</p>';
+    if (num(d.opened) === 0) return head + '<p class="muted">Nobody has opened this day yet.</p>';
+    var p = parts(S.day), total = num(d.learners);
+    var rows = (d.chapters || []).map(function (r) { return { i: num(r.i), n: num(r.reached), name: p.ch[num(r.i)] || "Chapter " + (num(r.i) + 1) }; })
+      .concat((d.checks || []).map(function (r) { return { i: 100 + num(r.i), n: num(r.answered), name: "Check " + (num(r.i) + 1) + (p.ck[num(r.i)] ? ", " + p.ck[num(r.i)] : "") }; }))
+      .sort(function (a, b) { return a.n - b.n || a.i - b.i; });
+    var few = rows.slice(0, 5), more = rows.length > few.length;
+    return head + '<div class="du">' + rowsHTML(S.all ? rows : few, total, "parts", "used it") +
+      '<div class="du-foot"><p class="muted">' + num(d.opened) + " of " + total + " opened this day.</p>" + (more ? '<button type="button" class="btn btn-quiet" id="du-all" aria-expanded="' + S.all + '">' + (S.all ? "Show the lowest 5" : "Show all " + rows.length) + "</button>" : "") + "</div></div>";
+  }
+  function wire() {
+    var on = function (id, ev, fn) { var n = S.el.querySelector("#" + id); if (n) n.addEventListener(ev, function () { fn(n); var back = S.el.querySelector("#" + id); if (back) back.focus(); }); };
+    on("du-day", "change", function (n) { S.day = n.value; S.all = false; load(); });
+    on("du-cohort", "change", function (n) { S.pick = n.value; S.data = null; S.err = ""; S.day = ""; S.all = false; render(); });
+    on("du-all", "click", function () { S.all = !S.all; S.el.innerHTML = cardHTML(); wire(); });
   }
   function render() {
     if (!S.el) return;
     S.el.innerHTML = cardHTML();
-    var sel = S.el.querySelector("#du-day");
-    if (sel) sel.addEventListener("change", function () { S.day = sel.value; load(); });
+    wire();
     var c = cohortNow();
     if (c && c !== "__all" && c !== "UAT" && S.day && (!S.data || S.data.day !== S.day || S.cohort !== c) && !S.err) load();
   }
@@ -72,8 +81,7 @@
     if (r && r.ok && r.data && r.data.ok) S.data = r.data;
     else { S.data = null; S.err = r && r.status === 403 ? "Your trainer session has expired. Sign in again to see this." : r && r.status === 404 ? "The backend doesn’t count parts of a day yet." : "This can’t be read right now."; }
     S.el.innerHTML = cardHTML();
-    var sel = S.el.querySelector("#du-day");
-    if (sel) sel.addEventListener("change", function () { S.day = sel.value; load(); });
+    wire();
   }
   root.FDETrainerDayUse = {
     /* opts: { api(path) -> { ok, status, data }, cohort(), classDay() } */

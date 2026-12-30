@@ -1,0 +1,89 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:60745/next/index.html?batch=2567",
+  "rev": "873aa154",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:60745/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".class-link\"",
+      "seen": "Join class",
+      "ok": true
+    },
+    {
+      "step": "click css=\"[data-menu=client]\"",
+      "ok": true
+    },
+    {
+      "step": "press key=Tab",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"How their system works\"",
+      "seen": "How their system works",
+      "ok": true
+    },
+    {
+      "step": "shot name=client-menu",
+      "file": "01-client-menu.png",
+      "ok": true
+    },
+    {
+      "step": "press key=Escape",
+      "ok": true
+    },
+    {
+      "step": "click css=\".av-btn\"",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Model key\"",
+      "seen": "Model key",
+      "ok": true
+    },
+    {
+      "step": "shot name=account-menu",
+      "file": "02-account-menu.png",
+      "ok": true
+    },
+    {
+      "step": "aria name=account-menu",
+      "file": "account-menu.aria.txt",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /me/class-link",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "<evidence>"
+}

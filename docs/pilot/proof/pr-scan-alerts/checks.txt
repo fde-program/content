@@ -1,0 +1,19 @@
+Both suites and lint on a clean copy of this branch
+  python3 -m unittest discover -s tests   Ran 200 tests, OK (skipped=1)
+  node --test tests/*.test.cjs            tests 2070, pass 2069, fail 0, skipped 1
+  node tools/lint/run.cjs                 exit 0
+
+AC-MARKUP-1, 2, 3, 5 and 6 fail on the code before this change. AC-MARKUP-4 did not finish on it.
+
+Page reader, a broken tag with n repeats
+  before   n=24      1134.9 ms, doubling with each repeat
+  after    n=20000   under 1 ms
+
+Ask panel in Chrome, five script-injection texts on each of three pages (w02d2, news, news-story)
+  scripts run 0, tags created 0, before and after
+
+Words on all 50 Week 1 to 5 lesson pages, both designs, before against after: 2,640 pieces of text
+  46 pages the same
+  Week 1 Day 5 (both designs): the "Spot the problem" answer was cut short by a loose quote, now whole
+  Week 1 Day 3 (both designs): the answer lost its <document> tags, now shown
+Week 2 Day 1's diagram data also gets back the pgvector operators <->, <=> and <#>

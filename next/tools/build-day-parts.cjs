@@ -7,10 +7,11 @@
    Run: node next/tools/build-day-parts.cjs   (tests/next-day-percent.test.cjs fails when the file is stale) */
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const NEXT = path.join(__dirname, "..");
+const lib = require("./lesson-lib.cjs");
 const core = require(path.join(NEXT, "day-part-core.js"));
 const ENT = { amp: "&", lt: "<", gt: ">", quot: "\"", "#39": "'", apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", mdash: "—", ndash: "–", hellip: "…" };
 function text(html) {
-  return String(html).replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+  return lib.plain(html).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
     if (e[0] === "#") return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1));
     return ENT[e] != null ? ENT[e] : m;
   }).replace(/\s+/g, " ").trim();

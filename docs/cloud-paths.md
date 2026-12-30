@@ -39,8 +39,8 @@ See the Core-30 section of `docs/week-fanout-plan.md`; the reference page is
 `weeks/w01/d4.html` and the validator is `tests/core30.py`.
 
 ```html
-<span class="core30-meta" data-cloud="aws"><b>Core 30</b> · AWS · ~N min read · K interactions · Q-Q check</span>
-<span class="core30-meta" data-cloud="gcp"><b>Core 30</b> · GCP · ~N min read · K interactions · Q-Q check</span>
+<span class="core30-meta" data-cloud="aws"><b>Core 30</b> · AWS · ~N min read · K interactions · Q-Q check · ~T min required</span>
+<span class="core30-meta" data-cloud="gcp"><b>Core 30</b> · GCP · ~N min read · K interactions · Q-Q check · ~T min required</span>
 <details class="cloud-block" data-cloud="aws" open>
   <summary><span class="cloud-tag">AWS</span>Title<span class="cloud-role"></span></summary>
   … provider prose …
@@ -51,6 +51,9 @@ See the Core-30 section of `docs/week-fanout-plan.md`; the reference page is
 
 - Per provider: shared required words + that provider's block ≤ 1,800; label
   minutes = `round(words / 150)`; interaction and check counts are that path's.
+- "min required" (Weeks 1 to 5) follows `next/tools/core30-minutes.json`: reading,
+  the diagram, each interaction, the check, and in Weeks 2 to 5 the required code.
+  `tests/test_lesson_minutes.py` counts Weeks 2 to 5 again and fails on a wrong label.
 - Make room by moving prose into `details.deep[data-core="optional"]`, never by
   deleting it.
 - Every provider claim traces to `docs/research/<week>/<page>-provider-paths.md`

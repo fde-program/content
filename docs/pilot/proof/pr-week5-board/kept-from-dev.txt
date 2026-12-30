@@ -1,0 +1,7 @@
+# work saved on the Week 5 now on dev, then opened on the new page (made-up answers)
+day   values saved  dropped
+w05d1 30            0
+w05d2 30            0
+w05d3 30            0
+w05d4 30            0
+w05d5 30            0

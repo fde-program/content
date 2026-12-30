@@ -10,12 +10,12 @@ const LINK = 'https://example.zoom.us/j/0';
 
 function fakeBar() {
   const kids = [];
-  const search = { className: 'search-btn' };
+  const nav = { className: 'topnav' }, brand = { className: 'brand' };
   return {
-    kids, search,
+    kids, nav, children: [brand, nav], classList: { add() {} },
     querySelector(sel) {
       if (sel === '.class-link') return kids.find((k) => k.className === 'class-link') || null;
-      if (sel === '.search-btn') return search;
+      if (sel === '.brand') return brand;
       return null;
     },
     insertBefore(node, before) { node.before = before; kids.push(node); },
@@ -39,7 +39,6 @@ function load({ store = {}, fetchImpl, ensure } = {}) {
   globalThis.document = {
     readyState: 'complete',
     querySelector: (sel) => (sel === '.topbar-in' ? bar : null),
-    querySelectorAll: () => [],   // a page with no week headers (no .wk-zoom slots): the bar pill is the fallback
     createElement: fakeEl,
   };
   require('../next/class-link.js');
@@ -67,7 +66,7 @@ test('signed in with no cohort (link:null), a 401 or a failed call: no button', 
   assert.equal(await thrown.api.load(), null);
 });
 
-test('signed in with an assigned cohort that has a link: one Join class link before Search', async () => {
+test('signed in with an assigned cohort that has a link: one Join class link right after the logo', async () => {
   const { api, bar, calls } = load({ store: SIGNED_IN, fetchImpl: async () => reply(200, { ok: true, link: { url: LINK, cohort: 'ALPHA' } }) });
   const link = await api.load();
   assert.deepEqual(link, { url: LINK, cohort: 'ALPHA' });
@@ -78,7 +77,7 @@ test('signed in with an assigned cohort that has a link: one Join class link bef
   assert.equal(a.href, LINK);
   assert.equal(a.target, '_blank');
   assert.equal(a.rel, 'noopener noreferrer');
-  assert.equal(a.before, bar.search);
+  assert.equal(a.before, bar.nav);
   assert.match(a.attrs['aria-label'], /^Join class on Zoom, ALPHA/);
   assert.match(a.innerHTML, /Join class/);
   api.draw(link);
@@ -95,11 +94,88 @@ test('a link that is not https on zoom.us is never drawn', async () => {
   assert.ok(api.zoomOk('https://zoom.us/j/1'));
 });
 
-test('the curriculum page loads the module, and no real Zoom link is in the site', () => {
+test('every page but the trainer desk loads the module once, from shell.js, and no real Zoom link is in the site', () => {
   const root = path.join(__dirname, '..');
-  const hub = fs.readFileSync(path.join(root, 'next/index.html'), 'utf8');
-  assert.match(hub, /<script src="class-link\.js"><\/script>/);
+  const next = path.join(root, 'next');
+  const shell = fs.readFileSync(path.join(next, 'shell.js'), 'utf8');
+  assert.match(shell, /getAttribute\("data-page"\) === "trainer"[^\n]*return;\s*[^\n]*"class-link\.js"/);
+  assert.match(fs.readFileSync(path.join(next, 'trainer.html'), 'utf8'), /<body data-page="trainer"/);
+  for (const f of fs.readdirSync(next).filter((n) => n.endsWith('.html'))) {
+    const page = fs.readFileSync(path.join(next, f), 'utf8');
+    assert.doesNotMatch(page, /class-link\.js/, f + ' would load it twice');
+    // shell.html is the style reference; without roster.js a page has no service address, so no Join class
+    if (f !== 'shell.html' && /class="topbar/.test(page)) assert.match(page, /assets\/js\/roster\.js/, f);
+  }
   const src = fs.readFileSync(path.join(root, 'next/class-link.js'), 'utf8') + fs.readFileSync(path.join(root, 'assets/js/trainer-desk.js'), 'utf8');
   assert.doesNotMatch(src, /zoom\.us\/j\/\d{6,}/, 'a meeting id in the code');
   assert.doesNotMatch(src, /pwd=/, 'a passcode in the code');
+});
+
+/* Class times: Charles, Dec 28: trainers mark them in Eastern, "and then anyone else seeing it sees it in their actual
+   time". TZ is read by Node when it changes, so each reader below is a real time zone. */
+const EASTERN = 'America/New_York';
+const TIMES = [{ time: '10:30', zone: EASTERN }, { time: '13:30', zone: EASTERN }];
+function said(cal, iso, tz) {
+  const before = process.env.TZ;
+  process.env.TZ = tz;
+  try { const { api } = load(), w = api.words(api.calendar(cal), Date.parse(iso)); return w.lead + w.main + w.tail + (w.soon ? ' *' : ''); } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+}
+const CAL = { classTimes: TIMES, start: '2026-12-07', holidays: ['2026-12-25'] };
+
+test('AC-CLASS-TIMES: each reader sees the next class today in their own time zone', () => {
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', EASTERN), 'Join class, 10:30 AM');
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', 'America/Los_Angeles'), 'Join class, 7:30 AM');
+  assert.equal(said(CAL, '2026-12-29T14:00:00Z', 'Asia/Kolkata'), 'Join class, 9:00 PM');
+  assert.equal(said(CAL, '2026-12-29T16:00:00Z', 'America/Los_Angeles'), 'Join class, 10:30 AM', 'then the afternoon one');
+  assert.equal(said(CAL, '2026-12-29T15:30:00Z', 'Asia/Tokyo'), 'Join now *', 'half past midnight there, the class of the day before here');
+});
+
+test('AC-CLASS-TIMES: ten minutes before, it turns and counts down; then Join now for a quarter of an hour', () => {
+  const at = (t) => said(CAL, '2026-12-29T' + t + 'Z', EASTERN);
+  assert.equal(at('15:19:59'), 'Join class, 10:30 AM');
+  assert.equal(at('15:20:00'), 'Class in 10 min *');
+  assert.equal(at('15:29:30'), 'Class in 1 min *');
+  assert.equal(at('15:30:00'), 'Join now *');
+  assert.equal(at('15:44:59'), 'Join now *');
+  assert.equal(at('15:45:00'), 'Join class, 1:30 PM');
+  assert.equal(at('18:45:00'), 'Join class', 'nothing left today');
+});
+
+test('AC-CLASS-TIMES: no time on a weekend, a day off or before the first day, and none without a list', () => {
+  for (const [day, why] of [['2026-12-26', 'Saturday'], ['2026-12-25', 'a day off'], ['2026-12-04', 'before class starts']]) assert.equal(said(CAL, day + 'T15:25:00Z', EASTERN), 'Join class', why);
+  for (const cal of [{}, { classTimes: [] }, { classTimes: null }, { classTimes: [{ time: '25:00', zone: EASTERN }, { time: '10:30', zone: 'Not/AZone' }, { time: '10:30' }, null, 'x'] }]) assert.equal(said(cal, '2026-12-29T15:25:00Z', EASTERN), 'Join class');
+});
+
+test('AC-CLASS-CHANGES: the button follows a class that moved, and skips one that was cancelled', () => {
+  const on = (...list) => ({ ...CAL, classChanges: list.map(([time, to, date = '2026-12-29', zone = EASTERN]) => ({ date, time, to, zone })) });
+  const at = (cal, t) => said(cal, '2026-12-29T' + t + ':00Z', EASTERN);
+  assert.equal(at(on(['13:30', '15:00']), '16:00'), 'Join class, 3:00 PM');
+  assert.equal(at(on(['13:30', '15:00']), '18:30'), 'Join class, 3:00 PM', 'not Join now at the old time');
+  assert.equal(at(on(['13:30', '15:00']), '20:00'), 'Join now *');
+  assert.equal(at(on(['10:30', '']), '15:25'), 'Join class, 1:30 PM');
+  assert.equal(at(on(['10:30', ''], ['13:30', '']), '15:25'), 'Join class', 'no class left that day');
+  for (const [other, why] of [[['10:30', '', '2026-12-30'], 'another day'], [['09:00', ''], 'a time that is no class'], [['10:30', '25:00'], 'no real time']]) assert.equal(at(on(other), '15:00'), 'Join class, 10:30 AM', why);
+});
+
+test('AC-CLASS-TIMES: a clock change moves the moment, not the class', () => {
+  const { api } = load();
+  assert.equal(new Date(api.moment('2027-03-12', '10:30', EASTERN)).toISOString(), '2027-03-12T15:30:00.000Z');
+  assert.equal(new Date(api.moment('2027-03-15', '10:30', EASTERN)).toISOString(), '2027-03-15T14:30:00.000Z');
+  assert.ok(Number.isNaN(api.moment('2027-03-15', '', EASTERN)));
+});
+
+test('AC-CLASS-TIMES: the button carries the time in what is read out, and turns orange by its class', async () => {
+  const real = Date.now;
+  Date.now = () => Date.parse('2026-12-29T15:25:00Z');
+  try {
+    const { api, bar } = load({ store: SIGNED_IN, fetchImpl: async () => reply(200, { ok: true, link: { url: LINK, cohort: 'ALPHA' }, ...CAL }) });
+    globalThis.setTimeout = ((keep) => { const f = () => { globalThis.setTimeout = keep; return 0; }; return f; })(globalThis.setTimeout);
+    globalThis.document.addEventListener = () => {};
+    globalThis.document.dispatchEvent = () => {};
+    const a = api.draw(await api.load());
+    assert.equal(bar.kids.length, 1);
+    assert.equal(a.className, 'class-link is-soon');
+    assert.equal(a.attrs['aria-label'], 'Class in 5 min, on Zoom, ALPHA (opens a new tab)');
+    assert.match(a.innerHTML, /<span class="lbl-x">Class in <\/span>5 min/);
+  } finally { Date.now = real; delete globalThis.FDE_CLASS; }
 });

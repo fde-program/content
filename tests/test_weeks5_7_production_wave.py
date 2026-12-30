@@ -190,9 +190,9 @@ load(Object.entries(pages),0);
         self.assertTrue(set(pages.values()).issubset(captured_urls))
 
         for key in ("w5start", "w5close"):
-            self.assertIn("solo", rendered[key]["project"])
-            self.assertIn("insurance brownfield", rendered[key]["project"])
-            self.assertNotIn("team of 2–3", rendered[key]["project"])
+            # Dec 22: Week 5 names its project in the "Serves your project" note, as Weeks 1 to 4 do
+            self.assertIn("solo insurance brownfield project", rendered[key]["text"])
+            self.assertNotIn("team of 2–3", rendered[key]["text"])
         for key in ("w6start", "w6close", "w7start", "w7close"):
             self.assertIn("team of 2–3", rendered[key]["project"])
             self.assertIn("Morrowfield Payment Control", rendered[key]["project"])
@@ -207,7 +207,24 @@ load(Object.entries(pages),0);
             hub_text.index("Terraform + Ansible & AI CI/CD"),
         ]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("Team handover + Kafka foundations", hub_text)
+        self.assertIn("New client + Kafka foundations", hub_text)
+
+    def test_no_later_week_says_project_one_was_handed_over(self) -> None:
+        """Week 6 starts a new client: the learner brings what they learned at Juniper Vale, none of its code or records.
+        Week 6 was changed on Dec 22 and Weeks 7 and 10 kept the old story, in two quiz answers as well."""
+        old = re.compile(
+            r"prior client|Project 1, handed over|team engagement that inherited|inherits? (?:the RAG|Project 1)"
+            r"|solo engagement's evidence|survive the Week 6 handover|inherited Weeks 1",
+            re.I,
+        )
+        pages = [p for week in range(6, 11) for p in sorted((ROOT / "weeks" / f"w{week:02d}").glob("w*d*.html"))]
+        self.assertEqual(25, len(pages))
+        sources = sorted((ROOT / "assets/js").glob("curriculum-lessons-w*.js"))
+        self.assertEqual(3, len(sources))
+        for path in [*pages, *sources, ROOT / "next/client-delivery-data.js", ROOT / "next/client-lead.html"]:
+            with self.subTest(file=str(path.relative_to(ROOT))):
+                self.assertEqual([], old.findall(path.read_text(encoding="utf-8")))
+        self.assertIn("none of its code or records", (ROOT / "weeks/w06/w06d1.html").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

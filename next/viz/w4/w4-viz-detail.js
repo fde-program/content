@@ -63,7 +63,13 @@
     w4d2: {
       lanes: ["apps", "state", "supervisor", "model", "struct", "legal", "envelope", "back"],
       chapters: [
-        { beats: [] }, // Sign-off today, and what the steps share
+        { // Sign-off today, and what the steps share
+          focus: [
+            { id: "state", t: "One record every step reads and writes." },
+            { id: "envelope", t: "One typed envelope for each handoff." }
+          ],
+          beats: []
+        },
         { // One shared record, typed
           focus: [{ id: "state", t: "Keep the state to facts the steps need; a manuscript's text is stored elsewhere, by its id." }],
           beats: [

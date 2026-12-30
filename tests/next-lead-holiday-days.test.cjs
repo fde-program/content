@@ -69,16 +69,27 @@ test("AC-MORETIME-1: 2480's Week 4 pull request is due at the end of Monday, Jan
 test("AC-MORETIME-2: a made-up later batch and one with no exceptions keep the usual days in all three weeks", () => {
   const box = {}; vm.runInNewContext(read("cohort-days.js"), box);
   for (const c of ["2463", "2567", "Cohort 2567", "12480", "24801", "", null]) for (const m of [new Date(2026, 11, 28), new Date(2027, 0, 4), new Date(2027, 0, 11)]) {
-    assert.deepEqual({ ...box.FDE_COHORT_DAYS.days(c, m) }, { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" }, c + " " + m);
+    assert.deepEqual({ ...box.FDE_COHORT_DAYS.days(c, m) }, { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" }, c + " " + m);
   }
-  assert.deepEqual({ ...box.FDE_COHORT_DAYS.days("2480", new Date(2027, 0, 11)) }, { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday" }, "2480 is back to normal after Week 5");
+  assert.deepEqual({ ...box.FDE_COHORT_DAYS.days("2480", new Date(2027, 0, 11)) }, { tickets: 1, pr: 4, ticketsDay: "Tuesday", prDay: "Friday", last: 4, lastDay: "Friday" }, "2480 is back to normal after Week 5");
 });
 
 test("AC-LEADHOL-5: both pages load the one rule before their own script, and neither keeps a copy", () => {
   for (const [page, script] of [["index.html", "hub.js"], ["client-lead.html", "client-lead.js"]]) {
     const html = read(page);
     assert.ok(html.indexOf('<script src="cohort-days.js"></script>') > 0, page);
-    assert.ok(html.indexOf('src="cohort-days.js"') < html.indexOf(`src="${script}"`), page);
+    assert.ok(html.indexOf('src="cohort-days.js"') < html.indexOf(`src="${script}`), page);
     assert.doesNotMatch(read(script), /2026-12-2[18]|2027-01-0|January [456]/, script);
   }
+});
+
+test("the Client menu's due date follows the cohort: the next deadline, then nothing once the pull request is past", () => {
+  const box = {};
+  vm.runInNewContext(read("cohort-days.js"), box);
+  const due = (cohort, y, m, d, h) => box.FDE_COHORT_DAYS.due(cohort, new Date(y, m - 1, d, h).getTime());
+  assert.equal(due("2480", 2026, 12, 21, 10), "Mon 12/21");
+  assert.equal(due("2480", 2026, 12, 22, 10), "Thu 12/24", "holiday week: tickets were Monday");
+  assert.equal(due("2480", 2026, 12, 24, 13), "", "past noon Thursday");
+  assert.equal(due("2510", 2026, 12, 22, 10), "Tue 12/22", "another cohort keeps the usual days");
+  assert.equal(due("2510", 2026, 12, 23, 10), "Fri 12/25");
 });

@@ -8,6 +8,8 @@ import re
 import unittest
 import xml.etree.ElementTree as ET
 
+from repo_files import repo_files
+
 ROOT = Path(__file__).resolve().parents[1]
 PROVENANCE = ROOT / "docs/research/w07-w08-archify-provenance.json"
 FORBIDDEN = re.compile(
@@ -103,13 +105,14 @@ class Week78ArchifyVisualTest(unittest.TestCase):
             self.assertIn(b"diagram-scroll-hint", figure)
 
     def test_no_runtime_or_disposable_render_artifacts_are_committed(self):
+        files = repo_files()
         tracked_like = [
-            path for path in ROOT.rglob("*")
-            if path.is_file() and any(part in {"node_modules", ".archify-scratch-w78"} for part in path.parts)
+            path for path in files
+            if any(part in {"node_modules", ".archify-scratch-w78"} for part in path.parts)
         ]
         self.assertEqual(tracked_like, [])
         for suffix in ("w07-input.json", "w08-input.json", "w07-render-1.html", "w08-render-1.html"):
-            self.assertFalse(any(ROOT.rglob(suffix)), suffix)
+            self.assertNotIn(suffix, {path.name for path in files})
 
 
 if __name__ == "__main__":

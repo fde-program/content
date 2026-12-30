@@ -49,7 +49,7 @@ function setup(data, opts) {
     if (p.startsWith('/trainer/gateway?id=')) return { ok: true, status: 200, data: id === A ? { ok: true, active: true, expiresAt: '2026-12-17T20:00:00Z' } : id === B ? { ok: true, active: false, endedByTrainer: true } : { ok: true, active: false } };
     return { ok: false, status: 404 };
   };
-  const ctx = { confirm: () => opts.confirm !== false, document: doc, URL, URLSearchParams, console, Date, setTimeout, clearTimeout, Promise };
+  const ctx = { confirm: () => assert.fail('no browser box'), document: doc, URL, URLSearchParams, console, Date, setTimeout, clearTimeout, Promise };
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx, { filename: 'trainer-ai-use.js' });
@@ -58,9 +58,9 @@ function setup(data, opts) {
   return { doc, calls, sent, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
 }
 
-test('AC-DESKAI-1 AI tab: a tab of its own between Logins and Admin, holding the chart, Today, Your model key and the privacy line', () => {
+test('AC-DESKAI-1 AI tab: a tab of its own, Usage, after Roster, holding the chart, Today, Your model key and the privacy line', () => {
   const tabs = PAGE.match(/data-tab="(\w+)"/g).map((m) => m.slice(10, -1));
-  assert.deepEqual(tabs, ['reports', 'logins', 'ai', 'facts', 'admin'], 'Working assumptions sits after AI (cohort fact log, Dec 15)');
+  assert.deepEqual(tabs, ['reports', 'ai', 'facts', 'logins', 'admin'], 'the approved order: Roster, Usage, Working assumptions, Logins, Admin');
   const panel = PAGE.slice(PAGE.indexOf('id="panel-ai"'), PAGE.indexOf('// ----- Logins panel'));
   assert.match(panel, /id="ai-chart"/);
   assert.match(panel, /id="ai-card"/);
@@ -83,36 +83,44 @@ test('AC-DESKAI-1 AI tab chart: 7 days ending today, lessons plus their own apps
   assert.equal(cd.lines.find((l) => l.name === 'Marisol Example').slot, 2);
 });
 
-test('AI tab chart: past 8 learners the rest fold into Everyone else, in gray, and slots stay 1 to 7', () => {
+test('AI tab chart: past 4 learners the rest fold into Everyone else, in gray, and each learner drawn has a slot of their own', () => {
   const { T } = setup(burn());
   const many = { ...burn(), learners: Array.from({ length: 10 }, (_, i) => ({ id: String(i).repeat(32).slice(0, 32).replace(/\d/g, 'abcdef0123'[i]), name: 'Learner ' + i, cohort: '2480', today: { usd: i / 10, n: i }, trend: [{ date: '2026-12-15', usd: i / 10, n: i, byFeature: {} }] })) };
   const cd = T.chartLines(many, '2480');
-  assert.equal(cd.lines.length, 8);
+  assert.deepEqual([...cd.lines.map((l) => l.name)], ['Learner 9', 'Learner 8', 'Learner 7', 'Everyone else']);
   const other = cd.lines.find((l) => l.other);
-  assert.equal(other.name, 'Everyone else');
-  assert.equal(Math.round(other.pts[6].lessonUsd * 10), 0 + 1 + 2, 'the three lowest spenders, summed');
-  assert.deepEqual([...cd.lines.filter((l) => !l.other).map((l) => l.slot)].sort(), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(other.slot, undefined, 'gray, never a learner color');
+  assert.equal(Math.round(other.pts[6].lessonUsd * 10), 0 + 1 + 2 + 3 + 4 + 5 + 6, 'the seven others, summed');
+  assert.deepEqual([...cd.lines.filter((l) => !l.other).map((l) => l.slot)].sort(), [1, 2, 3]);
+  assert.equal(cd.all.length, 10, 'and the numbers by day keep every learner');
   assert.match(CSS, /--ai-s1:#257de0; --ai-s2:#f47230; --ai-s3:#00b894; --ai-s4:#f2a600; --ai-s5:#ee7fac; --ai-s6:#008a17; --ai-s7:#6a4ce2; --ai-s8:#ec4647;/, 'the reference palette in its fixed order');
   assert.match(CSS, /:root\[data-theme="dark"\] \.ai-viz \{ --ai-s1:#338ced;/, 'dark steps for the dark surface');
 });
 
-test('AI tab chart card: legend, numbers by day behind one click, Spend and Requests, owner site meters', async () => {
+test('AI tab chart card: no legend beside the named lines, numbers by day behind one click, Spend and Requests, owner site meters', async () => {
   const s = setup(burn());
   await s.mount();
   const el = s.doc.getElementById('ai-chart');
   assert.equal(el.querySelector('#aic-h').textContent, 'AI use, last 7 days');
-  assert.deepEqual(el.querySelectorAll('.ai-legend li').map((li) => li.textContent), ['Marisol Example', 'Avery Example']);
+  assert.equal(el.querySelector('.ai-legend'), null);
+  el.querySelector('#aic-box').clientWidth = 700;
+  s.AI.drawChart();
+  assert.deepEqual(el.querySelectorAll('#aic-svg .lbl').map((t) => t.textContent), ['Marisol Example', 'Avery Example'], 'each line is named at its end');
+  assert.equal(el.querySelectorAll('#aic-ends li').length, 0, 'and only there');
   const tbl = el.querySelector('#aic-tbl');
   assert.equal(tbl.hidden, true);
   const btn = el.querySelector('#aic-tbl-btn');
   btn.click();
   assert.equal(tbl.hidden, false);
   assert.equal(btn.getAttribute('aria-expanded'), 'true');
-  assert.equal(tbl.querySelectorAll('tbody tr').length, 7);
-  assert.match(tbl.querySelector('tbody tr').textContent, /\$1\.04/, 'today: Marisol lessons $0.86 plus apps $0.18');
+  const day = (name) => el.querySelectorAll('#aic-tbl tbody tr').find((r) => r.querySelector('th').textContent === name).querySelectorAll('td');
+  assert.equal(tbl.querySelectorAll('thead th').length, 8, 'the learner, then 7 days');
+  assert.equal(tbl.querySelectorAll('tbody tr').length, 2, 'a row for each learner');
+  assert.equal(day('Marisol Example').length, 7);
+  assert.equal(day('Marisol Example')[6].textContent, '$1.04', 'today: Marisol lessons $0.86 plus apps $0.18');
   el.querySelectorAll('.seg button')[1].click();
   assert.equal(el.querySelectorAll('.seg button')[1].getAttribute('aria-pressed'), 'true');
-  assert.match(el.querySelector('#aic-tbl tbody tr').textContent, /125/, 'requests: 61 lessons plus 64 apps');
+  assert.equal(day('Marisol Example')[6].textContent, '125', 'requests: 61 lessons plus 64 apps');
   const site = el.querySelector('#aic-site');
   assert.equal(site.hidden, false);
   assert.match(site.textContent, /Whole site, lessons: \$2\.31 of \$10\.00/);
@@ -136,7 +144,7 @@ test('AI tab chart: draws one line per learner with end labels spaced apart once
   assert.deepEqual(labels.map((l) => l.textContent).sort(), ['Avery Example', 'Marisol Example']);
   const ys = labels.map((l) => Number(l.getAttribute('y'))).sort((a, b) => a - b);
   assert.ok(ys[1] - ys[0] >= 15, 'labels never overlap');
-  assert.equal(svg.querySelectorAll('.ln')[0].getAttribute('stroke'), 'var(--ai-s2)');
+  assert.deepEqual(svg.querySelectorAll('.ln').map((l) => l.getAttribute('stroke')).sort(), ['var(--ai-s1)', 'var(--ai-s2)']);
 });
 
 test('AC-DESKAI-2 AI tab Today: lessons, their apps with requests and busiest minute, model key status, and only key dates', async () => {
@@ -167,18 +175,20 @@ test('AI tab: practice and trainer rows stay off the chart (only learner ids), a
 });
 
 test('AC-DESKAI-4 AI tab Today: End key on a live key only, asks first, then ends it through the trainer revoke route (Charles, Dec 15: "yes it should")', async () => {
-  let s = setup(burn(), { confirm: false });
+  const s = setup(burn());
   await s.mount();
-  let card = s.doc.getElementById('ai-card');
+  const card = s.doc.getElementById('ai-card');
   const rows = card.querySelectorAll('tbody tr');
   assert.ok(rows.find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]'), 'a live key gets End key');
   assert.equal(rows.find((r) => /Marisol/.test(r.textContent)).querySelector('[data-ai-endkey]'), null, 'an ended key gets none');
-  rows.find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]').click(); await settle();
+  card.querySelector('[data-ai-endkey]').click(); await settle();
+  assert.match(card.querySelector('.us-ask').textContent, /End Avery Example’s model key now\?/);
+  assert.equal(s.sent.length, 0, 'the question ends nothing');
+  card.querySelector('[data-us="no"]').click(); await settle();
+  assert.equal(card.querySelector('.us-ask'), null);
   assert.equal(s.sent.length, 0, 'saying no to the question ends nothing');
-  s = setup(burn());
-  await s.mount();
-  card = s.doc.getElementById('ai-card');
-  card.querySelectorAll('tbody tr').find((r) => /Avery/.test(r.textContent)).querySelector('[data-ai-endkey]').click(); await settle();
+  card.querySelector('[data-ai-endkey]').click(); await settle();
+  card.querySelector('[data-us="go"]').click(); await settle();
   assert.deepEqual(s.sent.map((x) => [x.p, x.body.id]), [['/trainer/gateway/revoke', A]]);
   assert.match(card.textContent, /Ended\. Avery Example can make a new key/);
 });

@@ -12,7 +12,13 @@ const retrieve = [
   { go: "vindex>fuse" },
   { pass: "fuse", note: "fused", log: "Fusion merges the dense and keyword lists" },
 ];
+const answered = [
+  { go: "rerank>gen" }, { pass: "gen", note: "grounded", log: "The model answers from the passage" },
+  { go: "gen>answer" }, { pass: "answer", note: "5", log: "The answer: 5 retries, then the dead-letter queue" },
+];
 
+/* Every day shows the simple run and its own advanced one (RAG_BOARD in next/tools/build-lessons.cjs). The simple run is
+   the last third of Day 1's, so it adds no steps of its own. */
 export default {
   id: "w02-rag-pipeline",
   title: "The RAG pipeline, documents in and a grounded answer out",
@@ -72,7 +78,15 @@ export default {
     { from: "fuse", to: "gen", hidden: true },
   ],
   scenarios: [
-    { id: "ingest", name: "Day 1: a fact split at the seam", blurb: "Ingestion decides what retrieval can ever find. A cut in the wrong place breaks an answer no model can fix.",
+    { id: "happy", name: "Simple: a question, answered from the documents", blurb: "The documents are already in. A question comes in and is answered from them.",
+      variants: [{ id: "clean", name: "Asked and answered", steps: [
+        ...ask("max retry count?", "A user asks: what is the maximum retry count?"),
+        ...retrieve,
+        { go: "fuse>rerank" }, { pass: "rerank", note: "whole fact", log: "The top chunk holds the whole fact" },
+        ...answered,
+        { end: "ok", title: "Answered from the documents", text: "The number came from a passage in the documents." },
+      ] }] },
+    { id: "ingest", name: "Advanced, optional: a fact split at the seam", blurb: "Ingestion decides what retrieval can ever find. A cut in the wrong place breaks an answer no model can fix.",
       variants: [{ id: "seam", name: "No overlap, then overlap", steps: [
         { decide: "docs", question: "Where should this knowledge live?", options: ["In the prompt: it is under about 200,000 tokens", "Retrieve it: too big to paste, and it changes", "Fine-tune: it is a house voice, not facts"], pick: 1,
           log: "A runbook corpus, too big to paste, updated every week: retrieve it",
@@ -97,11 +111,10 @@ export default {
         ...ask("same question", "The same question again"),
         ...retrieve,
         { go: "fuse>rerank" }, { pass: "rerank", note: "whole fact", log: "The top chunk now holds the whole fact" },
-        { go: "rerank>gen" }, { pass: "gen", note: "grounded", log: "The model answers from the passage" },
-        { go: "gen>answer" }, { pass: "answer", note: "5", log: "The answer: 5 retries, then the dead-letter queue" },
+        ...answered,
         { end: "warn", title: "Fixed at the split, not the model", text: "Treat chunk size and overlap as knobs you evaluate this week, not constants from a tutorial." },
       ] }] },
-    { id: "dims", name: "Day 2: the dimension trap", blurb: "A store's storage limit is not its index limit. Decide the vector size before you load five million rows.",
+    { id: "dims", name: "Advanced, optional: the dimension trap", blurb: "A store's storage limit is not its index limit. Decide the vector size before you load five million rows.",
       variants: [{ id: "trap", name: "Inserts succeed, the index fails", steps: [
         { pass: "docs", note: "chunks ready", log: "The chunks from Day 1 are ready" },
         { go: "docs>chunk" }, { pass: "chunk", note: "chunked", log: "Chunked, with overlap" },
@@ -125,7 +138,7 @@ export default {
         { pass: "vindex", note: "fast, high recall", log: "Nearest chunks come back fast. If search misses the obvious document, raise ef_search: more recall for a little latency, no re-embedding" },
         { end: "ok", title: "Decided before the load", text: "Model, dimensions, metric and store are four choices that each trade quality against cost and speed. Write them down with the limit your store puts on dimensions." },
       ] }] },
-    { id: "hybrid", name: "Day 3: an exact error code", blurb: "Dense and sparse fail on opposite questions. Fuse them safely, then let a re-ranker restore precision.",
+    { id: "hybrid", name: "Advanced, optional: an exact error code", blurb: "Dense and sparse fail on opposite questions. Fuse them safely, then let a re-ranker restore precision.",
       variants: [{ id: "fuse", name: "Raw scores, then RRF", steps: [
         { run: "query", note: "an exact error code", log: "A user pastes an exact error code and asks what it means" },
         { together: [
@@ -148,7 +161,7 @@ export default {
         { go: "gen>answer" }, { pass: "answer", note: "the right page", log: "The answer cites the page for that error code" },
         { end: "ok", title: "Hybrid boosts recall, re-ranking restores precision", text: "When a client says their RAG can't find the right document, walk these knobs before swapping the embedding model: is sparse in the mix, are scores fused safely, is the pool wide enough, is there a re-ranker?" },
       ] }] },
-    { id: "faith", name: "Day 4: a plausible hallucination", blurb: "Score retrieval and generation separately, or you can't tell luck from a bug.",
+    { id: "faith", name: "Advanced, optional: a plausible hallucination", blurb: "Score retrieval and generation separately, or you can't tell luck from a bug.",
       variants: [{ id: "claims", name: "Two of three claims supported", steps: [
         ...ask("refund window?", "A user asks about the refund policy"),
         ...retrieve,
@@ -173,7 +186,7 @@ export default {
         { pass: "eval", open: true, parts: ["pass", "pass", "pass", "idle"], note: "faithful", log: "Faithfulness is back above the threshold you agreed with the client" },
         { end: "warn", title: "Caught before the client saw it", text: "Lead with faithfulness and context recall, in separate columns. The faithfulness threshold is a policy you set with the client." },
       ] }] },
-    { id: "harness", name: "Day 5: change one knob, re-measure", blurb: "A pipeline you can't measure is a pipeline you can't ship. The harness says whether a change helped.",
+    { id: "harness", name: "Advanced, optional: change one knob, re-measure", shows: "a low score, one change, and the same test run again", blurb: "A pipeline you can't measure is a pipeline you can't ship. The harness says whether a change helped.",
       variants: [{ id: "rerank", name: "Low precision, then a re-ranker", steps: [
         { run: "eval", open: true, parts: ["idle", "idle", "idle", "idle"], note: "test set", log: "Ragas generates a labeled test set from your documents: about half single-hop, the rest multi-hop" },
         ...ask("test question", "The harness sends each test question through the pipeline"),

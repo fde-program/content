@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:52059/next/trainer.html?batch=2567",
+  "rev": "9937e11e",
+  "path": "next/index.html",
+  "steps": [
+    {
+      "step": "goto path=\"next/index.html\"",
+      "url": "http://127.0.0.1:52059/next/index.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "fill label=\"Access code\" value=\"SYNTHETIC-LEARNER\"",
+      "ok": true
+    },
+    {
+      "step": "click role=button name=\"Sign in\"",
+      "ok": true
+    },
+    {
+      "step": "expect role=button name=\"Your account: Synthetic Learner\"",
+      "seen": "SL",
+      "ok": true
+    },
+    {
+      "step": "expect text=\"Skip the tour\"",
+      "seen": "Skip the tour",
+      "ok": true
+    },
+    {
+      "step": "click text=\"Skip the tour\"",
+      "ok": true
+    },
+    {
+      "step": "goto path=\"next/trainer.html\"",
+      "url": "http://127.0.0.1:52059/next/trainer.html?batch=2567",
+      "ok": true
+    },
+    {
+      "step": "expect css=\".tr-denied\"",
+      "seen": "Trainers only\n\nThis page is for trainers. If you think you should have access, check with your lead for a trainer code.",
+      "ok": true
+    },
+    {
+      "step": "shot name=01-learner-kept-out",
+      "file": "docs/pilot/proof/pr-screens-4-panel/01-learner-kept-out.png",
+      "ok": true
+    }
+  ],
+  "network": {
+    "worker": [
+      "GET /auth/email/status",
+      "POST /auth/login",
+      "POST /uprog/get",
+      "GET /leads/unread",
+      "GET /me/class-link",
+      "GET /auth/privacy",
+      "GET /me/progress",
+      "GET /notifications",
+      "GET /notifications/banners",
+      "GET /leads/unread",
+      "GET /notifications",
+      "GET /notifications/banners"
+    ],
+    "blocked": []
+  },
+  "consoleErrors": [],
+  "evidence": "docs/pilot/proof/pr-screens-4-panel"
+}

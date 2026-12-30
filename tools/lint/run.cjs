@@ -1,5 +1,6 @@
 "use strict";
-/* Lints next/ with ESLint, Stylelint and HTML-validate, and compares each file's count per rule with baseline.json.
+/* Fails if a removed design comes back (retired.cjs), then lints next/ with ESLint, Stylelint and HTML-validate, and
+   compares each file's count per rule with baseline.json.
      node tools/lint/run.cjs            check
      node tools/lint/run.cjs --all      also print the problems the baseline allows
      node tools/lint/run.cjs --lower    write lower counts to baseline.json; refuses to raise one
@@ -11,6 +12,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 const { compareCounts } = require("../design-tokens.cjs");
+const { retired, HELP } = require("./retired.cjs");
 
 const HERE = __dirname;
 const ROOT = path.join(HERE, "..", "..");
@@ -90,6 +92,10 @@ async function main() {
     for (const l of lowered) console.log(`  went down  ${l}`);
     if (lowered.length && !has("--lower")) console.log("  Fewer problems. Run: node tools/lint/run.cjs --lower");
   });
+  const old = retired(ROOT);
+  console.log(`${old.length ? "FAIL" : "ok  "} retired: ${old.length} old files or styles came back`);
+  if (old.length) console.log(`${old.map((line) => `  ${line}`).join("\n")}\n  ${HELP}`);
+  failed ||= old.length > 0;
   if (has("--lower") && !failed) {
     fs.writeFileSync(BASELINE, JSON.stringify(next, null, 2) + "\n");
     console.log("Wrote tools/lint/baseline.json");

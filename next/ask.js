@@ -1,15 +1,16 @@
 /* Ask: one study-assistant launcher, the same on every page of the FDE program site.
-   It reads the page's context (body[data-ask-context], else the file name) from window.ASK_CONTEXT,
-   which d/tools/build-ask.cjs generates. Each context says what the page delivers, what Ask can
+   It reads the page's context (body[data-ask-context], else the file name) from window.ASK_CONTEXT
+   (ask-context.js). Each context says what the page delivers, what Ask can
    help with, and, on a lesson day, what is coming later in the week, so Ask can point ahead.
    Signed in on a lesson day, answers come from the study assistant the current lessons use (see "live answers").
-   Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it. */
+   Elsewhere, replies are drafted from the page's context. Any [data-ask-open] opens it: data-ask-q asks its question
+   at once, data-ask-draft only writes it in the box for the learner to send. */
 (function () {
   "use strict";
   // ASK_EXTRA: contexts a page adds itself (the news page); FDE_ASK_HOOK: a page-level answerer tried first (briefs)
   var CTX = Object.assign({}, window.ASK_CONTEXT || {}, window.ASK_EXTRA || {});
   var F = window.FDE || {};
-  var esc = F.esc || function (s) { return String(s); };
+  var esc = F.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); };
   var BASE = (document.currentScript && document.currentScript.src || "").replace(/ask\.js(\?.*)?$/, "");
 
   function pageKey() {
@@ -128,12 +129,26 @@
     return "<p>Live, I&rsquo;d answer from this page&rsquo;s own text" + (ctx.delivers.length ? ", starting with <em>" + esc(ctx.delivers[0]) + "</em>" : "") +
       ", and pull an earlier reading back in if the question needs one.</p><p class=\"ask-mock\">Draft reply: no network calls.</p>";
   }
-  function add(role, html) {
+  function message(role) {
     var el = document.createElement("div");
     el.className = "ask-msg ask-" + role;
-    el.innerHTML = role === "me" ? "<p>" + esc(html) + "</p>" : html;
+    return el;
+  }
+  function show(el) {
     log.appendChild(el);
     log.scrollTop = log.scrollHeight;
+  }
+  function add(html) {
+    var el = message("bot");
+    el.innerHTML = html;
+    show(el);
+  }
+  /* The learner's own words go in as text, never as markup. */
+  function addMine(q) {
+    var el = message("me"), p = document.createElement("p");
+    p.textContent = q;
+    el.appendChild(p);
+    show(el);
   }
   /* ---------- live answers: the study assistant, for a signed-in learner on a lesson day ----------
      Same service and budget as the current lessons' reading coach (/reading/start, /reading/message).
@@ -155,7 +170,7 @@
   function textHtml(t) {
     return String(t || "").trim().split(/\n{2,}/).map(function (p) { return "<p>" + esc(p).replace(/\n/g, "<br>") + "</p>"; }).join("");
   }
-  function sysLine(t) { add("bot", '<p class="ask-sys">' + esc(t) + "</p>"); }
+  function sysLine(t) { add('<p class="ask-sys">' + esc(t) + "</p>"); }
   function budget(d) {
     if (window.FDE_usageNotice && d) { var n = window.FDE_usageNotice(d.budgetLeft, d.budgetTotal); if (n) sysLine(n.text); }
   }
@@ -175,26 +190,26 @@
     log.appendChild(wait); log.scrollTop = log.scrollHeight;
     function end() { busy = false; if (wait.parentNode) wait.parentNode.removeChild(wait); }
     session(i).then(function (sid) { return post("/reading/message", { sessionId: sid, text: q }); }).then(function (d) {
-      if (d && d.ok) { end(); add("bot", textHtml(d.reply)); budget(d); if (d.capped) { locked = "This conversation has reached its length. Reload the page to start a fresh one."; sysLine(locked); } return; }
+      if (d && d.ok) { end(); add(textHtml(d.reply)); budget(d); if (d.capped) { locked = "This conversation has reached its length. Reload the page to start a fresh one."; sysLine(locked); } return; }
       var err = d && d.error;
       if (err === "session_not_found" && !retried) { try { sessionStorage.removeItem(sidKey()); } catch (e) {} end(); askLive(i, q, true); return; }
       end();
       if (err === "cap_reached") { locked = "This conversation has reached its length. Reload the page to start a fresh one."; sysLine(locked); return; }
       if (err === "day_cap_reached") { locked = "You have used today\u2019s assistant budget. The reading and the checks are all still here."; sysLine(locked); return; }
-      add("bot", reply(q)); sysLine("The study assistant did not answer, so this is a drafted reply.");
-    }).catch(function () { end(); add("bot", reply(q)); sysLine("The study assistant could not be reached, so this is a drafted reply."); });
+      add(reply(q)); sysLine("The study assistant did not answer, so this is a drafted reply.");
+    }).catch(function () { end(); add(reply(q)); sysLine("The study assistant could not be reached, so this is a drafted reply."); });
   }
   function ask(q) {
     q = String(q || "").trim();
     if (!q || busy) return;
-    add("me", q);
+    addMine(q);
     sugg.hidden = true;
     if (locked) { sysLine(locked); return; }
     var i = live();
     if (i) { askLive(i, q); return; }
-    setTimeout(function () { add("bot", reply(q)); }, F.reducedMotion && F.reducedMotion() ? 0 : 280);
+    setTimeout(function () { add(reply(q)); }, F.reducedMotion && F.reducedMotion() ? 0 : 280);
   }
-  add("bot", "<p>I&rsquo;m set up for <strong>" + esc(ctx.page) + "</strong>." +
+  add("<p>I&rsquo;m set up for <strong>" + esc(ctx.page) + "</strong>." +
     (ctx.later && ctx.later.length ? " I also know what&rsquo;s coming later this week, so I can point you ahead." : "") + "</p>");
 
   /* ---------- where it sits, and keeping what is under it reachable ---------- */
@@ -239,11 +254,20 @@
     document.querySelectorAll('[data-ask-open][aria-controls="ask-panel"]').forEach(function (b) { b.setAttribute("aria-expanded", String(on)); });
   }
 
+  // hub.js sets body[data-ask-week] to the week on show.
+  function suggestWeek() {
+    var wk = +document.body.getAttribute("data-ask-week"), own = sugg.querySelector("[data-week-q]");
+    if (!wk) return;
+    if (!own) { own = document.createElement("li"); own.setAttribute("data-week-q", ""); sugg.insertBefore(own, sugg.firstChild); }
+    own.innerHTML = '<button type="button" class="sugg">What does Week ' + wk + " cover?</button>";
+  }
+
   /* ---------- open and close ---------- */
   var lastFocus = null;
   function open(prefill) {
     if (!panel.hidden) { if (prefill) ask(prefill); input.focus(); return; }
     lastFocus = document.activeElement;
+    suggestWeek();
     panel.hidden = false;
     place();
     syncTriggers(true);
@@ -296,6 +320,7 @@
     e.preventDefault();
     var wk = +t.getAttribute("data-ask-week");
     open(t.getAttribute("data-ask-q") || (wk ? "What does Week " + wk + " cover?" : ""));
+    if (t.hasAttribute("data-ask-draft")) input.value = t.getAttribute("data-ask-draft");
   });
 
   window.FDE_ASK = { open: open, close: close, context: ctx };

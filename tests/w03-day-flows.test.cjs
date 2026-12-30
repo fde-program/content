@@ -30,7 +30,9 @@ test("each Week 3 day opens its own flow, on its simple run", async () => {
     const points = s.scenarios[0].variants[0].steps.filter((x) => !x.go && x.log !== "").length;
     assert.ok(points >= 5 && points <= 7, id + ": the simple run has " + points + " points, ending included");
     assert.ok(s.nodes.length >= 5 && s.nodes.length <= 8, id + " has 5 to 8 blocks, not the week's");
-    assert.ok(read(id + ".html").includes('<h2 id="board-h" class="step-h">' + s.title + "</h2>"), id + " shows the flow's title");
+    // the page's own line names the day, so the heading is the title without it
+    const title = s.title.replace(/^Day \d+: /, "");
+    assert.ok(read(id + ".html").includes('<h2 id="board-h" class="step-h">' + title[0].toUpperCase() + title.slice(1) + "</h2>"), id + " shows the flow's title");
   }
 });
 

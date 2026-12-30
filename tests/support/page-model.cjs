@@ -36,6 +36,7 @@ class ClassList {
 
 class InlineStyle {
   setProperty(name, value) { this[name] = value; }
+  removeProperty(name) { delete this[name]; }
 }
 
 class Node {
@@ -49,7 +50,7 @@ class Node {
     this.data = "";
     this.listeners = new Map();
     this.value = "";
-    this.disabled = false;
+    this.off = false;
     this.classList = new ClassList(this);
     this.style = new InlineStyle();
     const element = this;
@@ -58,6 +59,8 @@ class Node {
       set(_, key, value) { element.setAttribute(`data-${String(key).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value); return true; },
     });
   }
+  get disabled() { return this.off; }
+  set disabled(value) { this.off = Boolean(value); if (this.off && this.ownerDocument.activeElement === this) this.ownerDocument.activeElement = this.ownerDocument.body; }   // a browser drops focus here
   get localName() { return this.tagName.toLowerCase(); }
   get children() { return this.childNodes.filter((child) => child.nodeType === 1); }
   get id() { return this.getAttribute("id") || ""; }
@@ -70,10 +73,15 @@ class Node {
   set href(value) { this.setAttribute("href", value); }
   get src() { return this.getAttribute("src") ?? ""; }
   set src(value) { this.setAttribute("src", value); }
+  get type() { return this.localName === "input" ? this.getAttribute("type") || "text" : this.getAttribute("type") ?? undefined; }
+  set type(value) { this.setAttribute("type", value); }
   get open() { return this.hasAttribute("open"); }
   set open(value) { if (value) this.setAttribute("open", ""); else this.removeAttribute("open"); }
   get firstChild() { return this.childNodes[0] || null; }
   get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+  get nextSibling() { const list = this.parentNode ? this.parentNode.childNodes : []; return list[list.indexOf(this) + 1] || null; }
+  get nextElementSibling() { const list = this.parentNode ? this.parentNode.children : []; return list[list.indexOf(this) + 1] || null; }
+  get isConnected() { return this.ownerDocument.root.contains(this); }
   get tabIndex() { const value = this.getAttribute("tabindex"); return value === null ? 0 : Number(value); }
   set tabIndex(value) { this.setAttribute("tabindex", value); }
   get textContent() { return this.nodeType === 3 ? this.data : this.childNodes.map((child) => child.textContent).join(""); }
@@ -81,6 +89,10 @@ class Node {
     if (this.nodeType === 3) { this.data = String(value); return; }
     this.replaceChildren();
     if (String(value)) this.appendChild(Object.assign(new Node(this.ownerDocument, "#text"), { data: String(value) }));
+  }
+  get innerHTML() {
+    const safe = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    return this.childNodes.map((node) => (node.nodeType === 3 ? safe(node.data) : `<${node.localName}${[...node.attributes].map(([k, v]) => ` ${k}="${safe(v)}"`).join("")}>${VOID_TAGS.has(node.localName) ? "" : `${node.innerHTML}</${node.localName}>`}`)).join("");
   }
   set innerHTML(html) {
     this.replaceChildren();
@@ -90,19 +102,31 @@ class Node {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   removeAttribute(name) { this.attributes.delete(name); }
   hasAttribute(name) { return this.attributes.has(name); }
+  toggleAttribute(name, force = !this.hasAttribute(name)) { if (force) this.setAttribute(name, ""); else this.removeAttribute(name); return force; }
+  // As in a browser: what leaves the page loses the focus, even when it is put back, and nothing outside the page can take it.
+  dropFocus() { const doc = this.ownerDocument; if (doc.activeElement && this.contains(doc.activeElement)) doc.activeElement = doc.body; }
   appendChild(node) {
-    if (node.parentNode) node.parentNode.childNodes.splice(node.parentNode.childNodes.indexOf(node), 1);
+    if (node.parentNode) node.remove();
     node.parentNode = this;
     this.childNodes.push(node);
     return node;
   }
-  append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
+  append(...nodes) { nodes.forEach((node) => this.appendChild(node instanceof Node ? node : this.ownerDocument.createTextNode(node))); }
   insertBefore(node, reference) {
     if (node.parentNode) node.remove();
     if (!reference) return this.appendChild(node);
     this.childNodes.splice(this.childNodes.indexOf(reference), 0, node);
     node.parentNode = this;
     return node;
+  }
+  removeChild(node) { if (node.parentNode !== this) throw new Error("not a child of this node"); node.remove(); return node; }
+  replaceChild(node, old) { if (old.parentNode !== this) throw new Error("not a child of this node"); old.replaceWith(node); return old; }
+  cloneNode(deep) {
+    const copy = new Node(this.ownerDocument, this.localName);
+    if (this.localName === "#text") return Object.assign(copy, { data: this.data });
+    for (const [name, value] of this.attributes) copy.setAttribute(name, value);
+    if (deep) this.childNodes.forEach((child) => copy.appendChild(child.cloneNode(true)));
+    return copy;
   }
   replaceWith(node) {
     this.parentNode.insertBefore(node, this);
@@ -114,17 +138,27 @@ class Node {
   }
   contains(node) { for (let at = node; at; at = at.parentNode) if (at === this) return true; return false; }
   replaceChildren(...nodes) {
-    this.childNodes.forEach((child) => { child.parentNode = null; });
+    this.childNodes.forEach((child) => { child.dropFocus(); child.parentNode = null; });
     this.childNodes = [];
-    nodes.forEach((node) => this.appendChild(node));
+    this.append(...nodes);
   }
-  descendants() { return this.children.flatMap((child) => [child, ...child.descendants()]); }
+  descendants(list = []) {      // one list for the whole walk: a list per level made the lesson tests take ten minutes on GitHub
+    for (const child of this.childNodes) if (child.nodeType === 1) { list.push(child); child.descendants(list); }
+    return list;
+  }
   ancestors() { const list = []; for (let node = this.parentNode; node && node.nodeType === 1 && node.tagName !== "#ROOT"; node = node.parentNode) list.push(node); return list; }
   matches(selector) { return parseSelectorList(selector).some((complex) => matchComplex(this, complex, new Set())); }
   closest(selector) { for (let node = this; node && node.tagName !== "#ROOT"; node = node.parentNode) if (node.matches(selector)) return node; return null; }
   querySelectorAll(selector) { const list = parseSelectorList(selector); return this.descendants().filter((node) => list.some((complex) => matchComplex(node, complex, new Set()))); }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
-  getElementById(id) { return this.descendants().find((node) => node.id === id) || null; }
+  getElementById(id) {
+    for (const child of this.childNodes) {
+      if (child.nodeType !== 1) continue;
+      const found = child.id === id ? child : child.getElementById(id);
+      if (found) return found;
+    }
+    return null;
+  }
   addEventListener(type, listener) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
@@ -136,13 +170,17 @@ class Node {
       event.currentTarget = node;
       (node.listeners.get(type) || []).forEach((listener) => listener.call(node, event));
     }
+    if (/^(click|change|submit)$/.test(type) && !stopped) this.ownerDocument.dispatch(type, event);
     return event;
   }
   dispatchEvent(event) { return this.dispatch(event.type, event); }
   click() { return this.dispatch("click"); }
-  focus() { this.ownerDocument.activeElement = this; }
-  remove() { if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
+  focus() { if (this.isConnected) this.ownerDocument.activeElement = this; }
+  blur() { if (this.ownerDocument.activeElement === this) { this.ownerDocument.activeElement = this.ownerDocument.body; this.dispatch("blur"); } }
+  remove() { this.dropFocus(); if (this.parentNode) this.parentNode.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1); this.parentNode = null; }
   getTotalLength() { return 0; }
+  select() { this.focus(); }
+  setSelectionRange(start, end) { this.selectionStart = start; this.selectionEnd = end; }
   getBoundingClientRect() { return { left: 0, right: 0, top: 0, bottom: 0, width: 0, height: 0 }; }
   scrollIntoView() {}
   showModal() { this.open = true; }
@@ -158,9 +196,14 @@ class Document {
     this.listeners = new Map();
     parseInto(this, this.root, html);
   }
+  // Focus on a node that has left the page falls back to the body, as in a browser.
+  get activeElement() { return this.focused && !this.focused.isConnected ? this.body : this.focused; }
+  set activeElement(node) { this.focused = node; }
   get documentElement() { return this.root.children.find((node) => node.localName === "html") || this.root; }
   get head() { return this.root.querySelector("head"); }
   get body() { return this.root.querySelector("body"); }
+  get title() { const node = this.root.querySelector("title"); return node ? node.textContent.trim() : ""; }
+  set title(value) { const node = this.root.querySelector("title"); if (node) node.textContent = value; }
   createElement(tag) { return new Node(this, tag.toLowerCase()); }
   createElementNS(_, tag) { return new Node(this, tag.toLowerCase()); }
   createTextNode(text) { const node = new Node(this, "#text"); node.data = String(text); return node; }
@@ -171,8 +214,9 @@ class Document {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(listener);
   }
+  removeEventListener(type, listener) { this.listeners.set(type, (this.listeners.get(type) || []).filter((one) => one !== listener)); }
   dispatch(type, init = {}) {
-    const event = Object.assign({ type, target: this }, init);
+    const event = init.type ? init : Object.assign({ type, target: this }, init);
     (this.listeners.get(type) || []).forEach((listener) => listener.call(this, event));
     return event;
   }
@@ -204,6 +248,8 @@ function parseInto(doc, parent, html) {
     }
     const element = new Node(doc, tag);
     parseAttributes(element, match[3]);
+    if (element.hasAttribute("disabled")) element.disabled = true;
+    if (tag === "input") element.value = element.getAttribute("value") ?? "";
     top.appendChild(element);
     if (RAW_TAGS.has(tag)) {
       const close = html.toLowerCase().indexOf(`</${tag}`, pattern.lastIndex);
@@ -235,7 +281,7 @@ function splitTopLevel(text, separator) {
 }
 
 function parseCompound(text) {
-  const compound = { tag: null, ids: [], classes: [], attrs: [], pseudos: [], nots: [], element: false };
+  const compound = { tag: null, ids: [], classes: [], attrs: [], pseudos: [], nots: [], any: [], element: false };
   const pattern = /^(\*|[a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*(?:"([^"]*)"|'([^']*)'|([^\]\s]+)))?\s*\]|::?([\w-]+)(?:\(((?:[^()]|\([^()]*\))*)\))?/y;
   let index = 0;
   while (index < text.length) {
@@ -249,6 +295,7 @@ function parseCompound(text) {
     else if (match[4]) compound.attrs.push({ name: match[4].toLowerCase(), op: match[5], value: match[6] ?? match[7] ?? match[8] });
     else if (match[0].startsWith("::") || ["before", "after", "placeholder", "marker", "selection"].includes(match[9])) compound.element = true;
     else if (match[9] === "not") compound.nots.push(parseSelectorList(match[10]));
+    else if (match[9] === "is") compound.any.push(parseSelectorList(match[10]));
     else compound.pseudos.push(match[10] === undefined ? match[9] : `${match[9]}(${match[10]})`);
   }
   return compound;
@@ -256,7 +303,7 @@ function parseCompound(text) {
 
 function parseComplex(text) {
   const parts = [];
-  const tokens = text.replace(/\s*([>+~])\s*/g, " $1 ").trim().split(/\s+/);
+  const tokens = splitTopLevel(text.replace(/\s*([>+~])\s*(?![^()]*\))/g, " $1 ").replace(/\s+/g, " "), " ");   // a space in quotes, [] or () isn't a combinator
   let combinator = " ";
   for (const token of tokens) {
     if ([">", "+", "~"].includes(token)) { combinator = token; continue; }
@@ -274,6 +321,8 @@ function matchPseudo(node, pseudo, states) {
   if (states.has(pseudo)) return true;
   if (pseudo === "root") return node.localName === "html";
   if (pseudo === "disabled") return Boolean(node.disabled);
+  const inner = /^(is|has)\((.*)\)$/.exec(pseudo);
+  if (inner) return inner[1] === "is" ? node.matches(inner[2]) : node.querySelector(inner[2]) !== null;
   const siblings = elementSiblings(node);
   const sameType = siblings.filter((sibling) => sibling.localName === node.localName);
   if (pseudo === "first-child") return siblings[0] === node;
@@ -299,6 +348,7 @@ function matchCompound(node, compound, states) {
   }
   if (compound.pseudos.some((pseudo) => !matchPseudo(node, pseudo, states))) return false;
   if (compound.nots.some((list) => list.some((complex) => matchComplex(node, complex, states)))) return false;
+  if (compound.any.some((list) => !list.some((complex) => matchComplex(node, complex, states)))) return false;
   return true;
 }
 
@@ -325,7 +375,7 @@ function specificity(parts) {
     total[0] += compound.ids.length;
     total[1] += compound.classes.length + compound.attrs.length + compound.pseudos.length;
     total[2] += (compound.tag ? 1 : 0) + (compound.element ? 1 : 0);
-    for (const list of compound.nots) {
+    for (const list of [...compound.nots, ...compound.any]) {
       const best = list.map(specificity).sort(compareSpecificity).pop() || [0, 0, 0];
       best.forEach((value, i) => { total[i] += value; });
     }
@@ -400,6 +450,9 @@ function mediaMatches(query, env) {
       const value = (raw || "").trim();
       if (name === "max-width") return env.width <= parseFloat(value);
       if (name === "min-width") return env.width >= parseFloat(value);
+      const tall = parseFloat(value) * (/em$/.test(value) ? 16 : 1);   // a test that gives no height matches no height query
+      if (name === "max-height") return env.height <= tall;
+      if (name === "min-height") return env.height >= tall;
       if (name === "prefers-color-scheme") return value === env.colorScheme;
       if (name === "prefers-reduced-motion") return value === (env.reducedMotion ? "reduce" : "no-preference");
       if (name === "scripting") return value === "enabled";
@@ -507,6 +560,8 @@ function storage(entries) {
     getItem: (key) => (map.has(key) ? map.get(key) : null),
     setItem: (key, value) => { map.set(key, String(value)); },
     removeItem: (key) => { map.delete(key); },
+    key: (index) => [...map.keys()][index] ?? null,
+    get length() { return map.size; },
   };
 }
 
@@ -516,8 +571,13 @@ function blockedStorage() {
 }
 
 class Clock {
-  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; }
+  constructor(now) { this.now = now; this.timers = []; this.lastId = 0; this.repeats = new Map(); }
   after(ms, run) { this.lastId += 1; this.timers.push({ id: this.lastId, at: this.now + (ms || 0), run }); return this.lastId; }
+  every(ms, run) {
+    const id = this.after(ms, () => { run(); this.timers.push({ id, at: this.now + ms, run: this.repeats.get(id) }); });
+    this.repeats.set(id, this.timers[this.timers.length - 1].run);
+    return id;
+  }
   cancel(id) { this.timers = this.timers.filter((timer) => timer.id !== id); }
   async advance(ms) {
     const end = this.now + ms;
@@ -540,37 +600,73 @@ class Clock {
   }
 }
 
+// The page's own entries only: back() at the first one stays put. moved(state) is told after back() and forward().
+function pageHistory(url, location, moved) {
+  const entries = [{ state: null, hash: location.hash, search: location.search }];
+  let at = 0;
+  const entry = (state, next) => { if (next == null) return { state, hash: location.hash, search: location.search }; const to = new URL(next, new URL(url.pathname + location.search, url)); return { state, hash: to.hash, search: to.search }; };
+  const show = () => { location.hash = entries[at].hash; location.search = entries[at].search; };
+  const go = (step) => { if (!entries[at + step]) return; at += step; show(); moved(entries[at].state); };
+  return {
+    get state() { return entries[at].state; },
+    get length() { return entries.length; },
+    replaceState(state, title, next) { entries[at] = entry(state, next); show(); },
+    pushState(state, title, next) { const to = entry(state, next); at += 1; entries.splice(at, entries.length, to); show(); },
+    back() { go(-1); },
+    forward() { go(1); },
+  };
+}
+
 function settle() { return new Promise((resolve) => { setImmediate(resolve); }); }
 
-async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, hash = "", now = Date.now(), width = 1280, colorScheme = "light" }) {
-  const url = new URL(relative, SITE);
-  const doc = new Document(readRepo(relative));
+// answer may return a body (200), a promise of one, or { status, body } for an error.
+// files: { "news-data.js": "script text" } uses that text in place of the real file, the page itself included.
+// webgl: canvases hand out a WebGL context, as a browser with 3D does. The window's own "load" event fires last.
+// imports: (url, window) => module answers the page scripts' own import() calls; without it they reject.
+async function openPage(relative, { run, identity = null, stored = {}, answer = () => undefined, search = "", hash = "", now = Date.now(), width = 1280, colorScheme = "light", reducedMotion = false, textSize = 16, webgl = false, files = {}, imports = (target) => { throw new Error("no module for " + target); } }) {
+  const url = new URL(relative + search, SITE);
+  const doc = new Document(files[path.basename(relative)] ?? readRepo(relative));
   const clock = new Clock(now);
-  const loaded = [], requests = [], listeners = new Map();
+  const loaded = [], requests = [], queries = [], listeners = new Map();
+  if (webgl) {
+    const make = doc.createElement.bind(doc);
+    doc.createElement = (tag) => Object.assign(make(tag), tag === "canvas" ? { getContext: () => ({ getExtension: () => null }) } : {});
+  }
   const signedIn = identity ? { fde_identity: JSON.stringify({ code: "SYNTHETIC-CODE", ...identity }), fde_session: "synthetic-session" } : {};
-  const location = { href: url.href + hash, pathname: url.pathname, hash, reload() {} };
+  const location = { href: url.href + hash, pathname: url.pathname, search: url.search, hash, reload() {}, replace(to) { location.href = new URL(to, url).href; } };
   const window = {
-    document: doc, location, console, URL, Date: clock.Date,
+    document: doc, location, console, URL, URLSearchParams, Date: clock.Date,
     localStorage: stored === "blocked" ? blockedStorage() : storage({ ...signedIn, ...stored }),
     sessionStorage: storage({}),
-    history: { replaceState(state, title, next) { location.hash = new URL(next, url).hash; } },
+    history: pageHistory(url, location, (state) => (listeners.get("popstate") || []).forEach((listener) => listener({ type: "popstate", state }))),
     FDE_RUN_URL: SERVICE,
     addEventListener(type, listener) { listeners.set(type, [...(listeners.get(type) || []), listener]); },
-    matchMedia: (query) => ({ matches: mediaMatches(query, { width, colorScheme, reducedMotion: false }), addEventListener() {} }),
-    getComputedStyle: () => ({ getPropertyValue: () => "" }),
+    dispatchEvent(event) { (listeners.get(event.type) || []).forEach((listener) => listener(event)); },
+    Event: class { constructor(type) { this.type = type; } },
+    matchMedia(query) {
+      const told = [], now = () => mediaMatches(query, { width, colorScheme, reducedMotion });
+      const list = { last: now(), get matches() { list.last = now(); return list.last; }, addEventListener(_, fn) { told.push(fn); }, removeEventListener(_, fn) { if (told.includes(fn)) told.splice(told.indexOf(fn), 1); }, told };
+      queries.push(list);
+      return list;
+    },
+    getComputedStyle: () => ({ fontSize: textSize + "px", getPropertyValue: () => "" }),
     setTimeout: (task, ms) => clock.after(ms, task),
     clearTimeout: (id) => clock.cancel(id),
+    setInterval: (task, ms) => clock.every(ms, task),
+    clearInterval: (id) => clock.cancel(id),
     requestAnimationFrame: (task) => clock.after(16, task),
     cancelAnimationFrame: (id) => clock.cancel(id),
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init && init.detail; } },
     atob: (text) => Buffer.from(text, "base64").toString("binary"),
     async fetch(target, init = {}) {
       requests.push({ url: String(target), init });
-      const body = String(target).startsWith(SERVICE + "/") ? answer(String(target).slice(SERVICE.length)) : undefined;
+      const body = String(target).startsWith(SERVICE + "/") ? await answer(String(target).slice(SERVICE.length), init) : undefined;
+      if (body && typeof body.status === "number" && "body" in body) return { ok: body.status < 300, status: body.status, json: async () => body.body };
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, json: async () => body };
     },
   };
   window.window = window;
+  window.__import = async (target) => imports(String(target), window);
   vm.createContext(window);
 
   const seen = new Set();
@@ -586,20 +682,28 @@ async function openPage(relative, { run, identity = null, stored = {}, answer = 
       loaded.push(file);
       if (run.includes(path.basename(file))) {
         doc.currentScript = { src: SITE + file };
-        vm.runInContext(readRepo(file), window, { filename: file });
+        vm.runInContext((files[path.basename(file)] ?? readRepo(file)).replace(/\bimport\(/g, "__import("), window, { filename: file });
         doc.currentScript = null;
       }
       if (script.onload) script.onload();
+      script.dispatch("load");
     }
   }
   runNewScripts();
   doc.readyState = "complete";
   doc.dispatch("DOMContentLoaded");
   runNewScripts();
+  (listeners.get("load") || []).forEach((listener) => listener({ type: "load" }));
   await settle();
 
   return {
-    doc, window, loaded, requests, settle,
+    doc, window, loaded, requests, settle, queries,
+    // As in Chrome: a frame can run first, and a query whose `matches` was read in it gets no change event.
+    setReducedMotion(on, frame = () => {}) {
+      reducedMotion = on;
+      frame();
+      queries.filter((list) => list.last !== list.matches).forEach((list) => [...list.told].forEach((fn) => fn({ type: "change", matches: list.last })));
+    },
     wait: (ms) => clock.advance(ms),
     press: (key, init = {}) => doc.dispatch("keydown", { key, target: doc.activeElement || doc.body, preventDefault() {}, ...init }),
     async goToHash(next) {
