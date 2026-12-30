@@ -182,7 +182,7 @@
           '</div></div></div></div>' +
           '<section class="tr-desk" id="tr-desk" aria-labelledby="dk-title"></section>' +
           '<div id="ov-part" role="group" aria-label="Learners" tabindex="-1">' +
-          '<div class="dk-key"><span class="filt-n" id="ov-count" role="status"></span>' +
+          '<div class="dk-key"><span class="filt-n" id="ov-count" role="status"></span><span class="filt-n" id="ov-fresh" hidden></span>' +
             '<span class="dk-key-m">' + mark("done") + 'Done</span><span class="dk-key-m">' + mark("wait") + 'Waiting</span><span class="dk-key-m">' + mark("back") + 'Sent back</span>' +
             '<span class="dk-key-m">' + mark("none") + 'Nothing yet</span><span class="dk-key-m"><b>+2</b>Lessons opened ahead</span></div>' +
           '<div class="tbl-wrap">' +
@@ -364,7 +364,8 @@
     document.getElementById("au-more").addEventListener("click", olderAudit);
     loadTeamList();
     // Cohorts load first so the add-login + filter selects are populated before use.
-    loadCohorts().then(() => { loadList(); loadOverview(); });
+    if (showKept()) { loadCohorts(); loadList(); loadOverview(); }
+    else loadCohorts().then(() => { loadList(); loadOverview(); });
     if (window.FDETrainerEmail) {
       window.FDETrainerEmail.mount({ run: RUN, headers: authHeaders, you: () => YOU }).then(on => {
         document.querySelectorAll(".ei-col").forEach(th => { th.hidden = !on; });
@@ -457,6 +458,7 @@
       const data = await r.json();
       if (r.ok && data && data.ok && Array.isArray(data.cohorts)) {
         ADDED = ADDED.filter(a => !data.cohorts.some(c => c.slug === a.slug && (c.start || !a.start)));
+        if (window.FDE_KEEP) window.FDE_KEEP.put("/trainer/cohorts", data);
         COHORTS = data.cohorts.filter(c => !ADDED.some(a => a.slug === c.slug)).concat(ADDED);
         ok = true;
       }
@@ -559,6 +561,26 @@
       document.getElementById("ov-count").textContent = "";
     }
   }
+  function takeOverview(data) {
+    document.getElementById("ov-part").hidden = false;
+    OV_LEARNERS = data.learners || [];
+    OV_SCOPE = data.cohort || "__all"; // an older Worker ignores ?cohort= and sends everyone
+    OV_COUNTS = data.counts && typeof data.counts === "object" ? data.counts : null;
+    OV_TODAY = data.today || "";
+  }
+  function ovFresh(words) { const el = document.getElementById("ov-fresh"); el.textContent = words; el.hidden = !words; }
+  // The roster as this tab last read it today, on screen while it is read again. True when there was one.
+  function showKept() {
+    const K = window.FDE_KEEP, co = K && K.get("/trainer/cohorts"), ov = K && K.get("/trainer/overview");
+    if (!co || !ov || ov.body.today !== new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })) return false;
+    COHORTS = co.body.cohorts;
+    takeOverview(ov.body);
+    syncCohortUI();
+    if (deskCohort() !== OV_SCOPE) { OV_LEARNERS = []; OV_COUNTS = null; return false; }
+    ovFresh("As of " + new Date(ov.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + ". Checking for newer work…");
+    loadFinals(deskCohort(), OV_SEQ, true);
+    return true;
+  }
   async function loadOverview() {
     ovWaits();
     // The desk's cohort (newest started one by default): the Worker reads only those learners.
@@ -569,11 +591,9 @@
       if (seq !== OV_SEQ) return;
       if (!(r.ok && data && data.ok)) { ovFailed(r.status === 403 ? "Your trainer session has expired. Sign in again to view the roster." : "The roster service answered with an error. Nothing was changed."); return; }
       OV_LOAD = "ready";
-      document.getElementById("ov-part").hidden = false;
-      OV_LEARNERS = data.learners || [];
-      OV_SCOPE = data.cohort || "__all"; // an older Worker ignores ?cohort= and sends everyone
-      OV_COUNTS = data.counts && typeof data.counts === "object" ? data.counts : null;
-      OV_TODAY = data.today || "";
+      if (window.FDE_KEEP) window.FDE_KEEP.put("/trainer/overview", data);
+      takeOverview(data);
+      ovFresh("");
       deskUpdate();       // the desk first: the roster's pace and ticks read its schedule
       renderOverview();
       renderLogins();     // Last active in the logins table comes from these rows
@@ -594,6 +614,8 @@
   }
   // The table hides on an error unless it already has rows.
   function ovFailed(why) {
+    const fresh = document.getElementById("ov-fresh");
+    if (!fresh.hidden) ovFresh(fresh.textContent.replace(/ Checking.*/, " Newer work couldn’t be checked."));
     OV_LOAD = "error"; OV_WHY = why;
     deskUpdate();
     renderLogins();
@@ -604,13 +626,20 @@
 
   // Client work column: each learner's dev-to-main PR for this week and last (GET /trainer/final-prs,
   // assets/js/trainer-final-pr.js). Until it answers, the column shows the older any-PR reading.
-  function loadFinals(want, seq) {
+  function loadFinals(want, seq, kept) {
     const FP = window.FDETrainerFinalPR, D = window.FDETrainerDesk;
     const day = D && D.classDay ? D.classDay() : 0;
     if (!FP || !day || !want || want === "__all") return;
-    FP.load(deskApi, want, Math.ceil(day / 5)).then(() => { if (seq === OV_SEQ && want === deskCohort()) { renderOverview(); D.redraw(); } });
+    const week = Math.ceil(day / 5);
+    if (kept) { FP.kept(want, week); renderOverview(); return; }
+    FP.load(deskApi, want, week).then(() => {
+      if (seq !== OV_SEQ || want !== deskCohort()) return;
+      renderOverview(); D.redraw();
+      // This week's client work is read quietly, so opening a learner doesn't wait on GitHub. Reads only: no AI, nothing marked seen.
+      if (!document.hidden) FP.warm(deskApi, OV_LEARNERS.filter(l => l.cohort === want && l.role !== "practice" && !HIDDEN.has(l.id)).map(l => l.id), week);
+    });
     D.redraw(); // the list says it is still checking
-    loadTickets(want, Math.ceil(day / 5), seq);
+    loadTickets(want, week, seq);
   }
   // Ticket counts for the Client work column: how many tickets the week's approver reviewed, approved and sent back.
   async function loadTickets(cohort, week, seq) {

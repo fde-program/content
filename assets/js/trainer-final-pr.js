@@ -7,7 +7,7 @@
 
   /* live: the box on screen now. busy, scored and codex are kept by learner and pull request, outside the box, because the
      box is a new element each time the panel opens and an answer can come back after that. */
-  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, files: {} };
+  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, going: {}, files: {} };
   var GH = /^https:\/\/github\.com\/[A-Za-z0-9._\/%-]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -21,6 +21,7 @@
   function forget(path) {
     var id = (/[?&]id=[^&]+/.exec(path) || [""])[0].slice(1);
     Object.keys(S.read).forEach(function (k) { if (k.indexOf(id) > -1) delete S.read[k]; });
+    Object.keys(S.going).forEach(function (k) { if (k.indexOf(id) > -1) delete S.going[k]; });
   }
   /* The page's api() can throw on a dropped connection: answer like a failed call instead. */
   function call(api, path, opts) {
@@ -90,6 +91,20 @@
     var got = weeksFor(cur).map(function (w) { return weekRead(cohort, w); });
     return ["wait", "failed", "none"].find(function (k) { return got.indexOf(k) > -1; }) || "ok";
   }
+  function columnOf(data) {
+    var m = {};
+    data.learners.forEach(function (x) { if (x && x.id) m[x.id] = { final: x.final || null, devPrs: Number(x.devPrs) || 0 }; });
+    return m;
+  }
+  function columnKey(cohort, w) { return "/trainer/final-prs?" + cohort + "&" + w; }
+  /* The column as this tab last read it, until load() answers. */
+  function kept(cohort, cur) {
+    if (S.cohort !== cohort) { S.cohort = cohort; S.weeks = {}; S.reads = {}; }
+    weeksFor(cur).forEach(function (w) {
+      var k = root.FDE_KEEP && root.FDE_KEEP.get(columnKey(cohort, w));
+      if (k && !S.weeks[w]) { S.weeks[w] = columnOf(k.body); S.reads[w] = "ok"; }
+    });
+  }
   /* Fetch this week's and last week's column for one cohort. Resolves true if either loaded. */
   function load(api, cohort, cur) {
     S.api = api || S.api;
@@ -102,9 +117,8 @@
         var ok = !!(res && res.ok && res.data && Array.isArray(res.data.learners));
         S.reads[w] = ok ? "ok" : "failed";
         if (!ok) return false;
-        var m = {};
-        res.data.learners.forEach(function (x) { if (x && x.id) m[x.id] = { final: x.final || null, devPrs: Number(x.devPrs) || 0 }; });
-        S.weeks[w] = m;
+        if (root.FDE_KEEP) root.FDE_KEEP.put(columnKey(cohort, w), res.data);
+        S.weeks[w] = columnOf(res.data);
         return true;
       });
     })).then(function (r) { S.at = Date.now(); return r.some(Boolean); });
@@ -1296,13 +1310,28 @@
   /* The learner a trainer is likely to open next, read once this one's first file is in: their pull request and its first file. */
   function ahead(api, id, wk) {
     var path = panelPath(id, wk);
-    if (!id || S.read[path]) return;
-    call(api, path).then(function (r) {
+    if (!id || S.read[path] || S.going[path]) return Promise.resolve();
+    var on = S.going[path] = call(api, path);
+    return on.then(function (r) {
+      if (S.going[path] !== on) return; // an action on this learner came in between
+      delete S.going[path];
       if (!r.ok || !r.data) return;
       S.read[path] = JSON.stringify(r.data);
       var f = r.data.sha && filesOf(r.data)[0];
-      if (f) partsOf("/trainer/learner/final-pr/file?id=" + encodeURIComponent(id) + "&week=" + r.data.week, f).forEach(function (p) { readFile(api, p, r.data.sha); });
+      if (f) return Promise.all(partsOf("/trainer/learner/final-pr/file?id=" + encodeURIComponent(id) + "&week=" + r.data.week, f).map(function (p) { return readFile(api, p, r.data.sha); }));
     });
+  }
+  /* Reads nobody is waiting for: three at a time, so what a trainer presses still goes first. */
+  var line = [], busy = 0;
+  function quietly(job) { line.push(job); pump(); }
+  function pump() {
+    while (busy < 3 && line.length) { busy += 1; line.shift()().then(done, done); }
+    function done() { busy -= 1; pump(); }
+  }
+  /* The cohort's client work for one week, read once the roster is up. */
+  function warm(api, ids, wk) {
+    line = [];
+    ids.forEach(function (id) { quietly(function () { return ahead(api, id, wk); }); });
   }
   /* next: the id of the learner to read ahead. */
   function mount(box, l, api, cur, week, pr, focusWeek, again, next) {
@@ -1319,7 +1348,7 @@
     var seq = (box._fpSeq = (box._fpSeq || 0) + 1);
     wireBox(box);
     if (had) { draw({ ok: true, data: JSON.parse(had) }, false, true); freshness(box, CHECKING); }
-    call(api, path).then(function (res) {
+    (S.going[path] || call(api, path)).then(function (res) {
       if (box._fpSeq !== seq) return;
       var now = res.ok && res.data ? JSON.stringify(res.data) : "";
       if (now) S.read[path] = now;
@@ -1446,10 +1475,10 @@
         card.appendChild(el);
         v.panes[path] = { el: el, top: 0 };
         v.panes[path].view = viewerFor(v.doc, read1, base, el, fileOf(d, path), v.rv, markFor(path));
-        // The next two files are read once this one is in, so moving on doesn't wait.
+        // The other files are read once this one is in, the next ones first, so moving on doesn't wait.
         Promise.resolve(el._fpReady).then(function () {
           var at = list.map(function (f) { return f.path; }).indexOf(path);
-          if (box._fp === v) list.slice(at + 1, at + 3).forEach(function (f) { partsOf(base, f).forEach(read1); });
+          if (box._fp === v) list.slice(at + 1).concat(list.slice(0, at)).slice(0, 12).forEach(function (f) { partsOf(base, f).forEach(function (p) { quietly(function () { return box._fp === v ? read1(p) : Promise.resolve(); }); }); });
         });
       }
       card.scrollTop = path ? v.panes[path].top : 0;
@@ -1764,7 +1793,7 @@
   root.FDETrainerFinalPR = {
     shown: shown,
     loadingHTML: loadingHTML,
-    load: load, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
+    load: load, kept: kept, warm: warm, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
     _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, navHTML: navHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, hintOf: hintOf, creditWord: creditWord, armedOf: armedOf, reviewFail: reviewFail, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, wireChoices: wireChoices, skipConfirm: skipConfirm, skipHTML: skipHTML, startConfirm: startConfirm, canSkip: canSkip }
   };

@@ -24,11 +24,11 @@ const DOWN = { status: 500, body: { ok: false } };
 const words = (node) => node.textContent.replace(/\s+/g, " ").trim();
 const wait = () => { let free; const gate = new Promise((r) => { free = r; }); return { gate, free }; };
 
-async function open({ progress = PROGRESS, report = REPORT, reviews = codex(), send = () => ({ ok: true }), days = {}, uprog, signedIn = true, stored = {} } = {}) {
+async function open({ progress = PROGRESS, report = REPORT, reviews = codex(), send = () => ({ ok: true }), days = {}, uprog, signedIn = true, stored = {}, kept = {} } = {}) {
   const now = { progress, report, reviews };
   const get = (v) => (typeof v === "function" ? v() : v);
   const page = await openPage("next/progress.html", {
-    run: RUN, identity: signedIn ? { role: "learner", name: "Avery Example", code: "SYNTHETIC" } : null, stored, files: { "auth.js": SETUP }, now: new Date(2026, 11, 22, 10).getTime(),
+    run: RUN, identity: signedIn ? { role: "learner", name: "Avery Example", code: "SYNTHETIC" } : null, stored, files: { "auth.js": SETUP + `window.FDE_KEEP = { get: function (n) { return (${JSON.stringify(kept)})[n] || null; }, put: function () {}, clear: function () {} };` }, now: new Date(2026, 11, 22, 10).getTime(),
     answer: (route, init) => {
       const post = init.method === "POST";
       if (route === "/me/progress") return get(now.progress);
@@ -709,4 +709,19 @@ test("AC-FINAL-UNSURE: a second ask that is refused doesn't make the first one n
   assert.match(words(page.box()), /GitHub is busy.*asked for the final review of #16 earlier and no answer came back/);
   await page.final(); await page.final();
   assert.equal(page.q("#pg-final-box [data-go]").textContent, "Ask again", "the warning is still there");
+});
+
+// AC-SPEED: these fail when a page waits for the service before it shows what it already has.
+test("AC-SPEED-PROGRESS: a page seen before shows its content with the service silent, then the new answer; a failed read says so", async () => {
+  const kept = { "/me/progress": { at: 1, body: PROGRESS }, "/me/report": { at: 1, body: REPORT } }, slow = wait();
+  const page = await open({ kept, progress: () => slow.gate.then(() => ({ ...PROGRESS, ai: { ...PROGRESS.ai, today: { usd: 0.4, n: 40 } } })) });
+  assert.ok(page.shown(page.$("pg-body")));
+  assert.match(page.main(), /Add jitter/);
+  const before = page.main();
+  slow.free(); await page.rest();
+  assert.notEqual(page.main(), before);
+
+  const down = await open({ kept, progress: DOWN });
+  assert.ok(down.shown(down.$("pg-body")));
+  assert.match(down.main(), /couldn't be loaded just now\. This is how it looked when you last opened it/);
 });

@@ -139,7 +139,7 @@ test('AC-FPR-4: the viewer draws each line: number button, sign, code as text, a
 test('AC-FPR-5: wired into the desk page; no chat text; the approved styles sit under .fp8', () => {
   const page = read('next/trainer.html');
   assert.ok(page.indexOf('trainer-final-pr.js') > -1 && page.indexOf('trainer-final-pr.js') < page.indexOf('trainer-desk.js'), 'loads before the desk');
-  assert.match(page, /FP\.load\(deskApi, want, Math\.ceil\(day \/ 5\)\)/);
+  assert.match(page, /const week = Math\.ceil\(day \/ 5\);[\s\S]{0,200}FP\.load\(deskApi, want, week\)/);
   assert.match(page, /openLearner\(b\.getAttribute\("data-open"\), b, null, b\.getAttribute\("data-tab"\) \|\| null\)/);
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /root\.FDETrainerFinalPR\.mount\(d\.querySelector\("#dk-final"\)/);

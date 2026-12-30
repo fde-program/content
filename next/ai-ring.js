@@ -81,6 +81,7 @@
     try { res = await root.fetch(run() + "/me/progress", { headers: { authorization: "Bearer " + t } }); } catch (e) { return null; }
     if (res.status === 401 && !retried) return load(true, true);
     try { body = await res.json(); } catch (e) { return null; }
+    if (root.FDE_KEEP && res.ok && body && body.ok) root.FDE_KEEP.put("/me/progress", body);
     var ai = res.ok && body && body.ok ? body.ai || null : null;
     if (res.ok) { var w = work(body && body.ok ? body : null); keep(ai, body && body.cloud, w); tellCloud(body && body.cloud); tellWork(w); }
     return ai;
