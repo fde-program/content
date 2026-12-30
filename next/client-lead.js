@@ -1441,8 +1441,13 @@
       });
       var before = $("[data-cs-day]", art); if (before) before.textContent = r.on.ticketsDay;
     }
+    /* "What they told you" stays open beside the page until its week or tab goes away. */
+    function closeTold(keep) {
+      $$(".cl-told").forEach(function (t) { if (+t.closest(".cl-week").getAttribute("data-week") !== keep && t.hidePopover && t.matches(":popover-open")) t.hidePopover(); });
+    }
     function syncReq(entered) {
       var w = week(), front = Setup.draw(w, entered);
+      closeTold(entered ? 0 : w);
       $$(".cl-week").forEach(function (a) { a.hidden = +a.getAttribute("data-week") !== w || front === "wait"; });
       var art = $("#cl-w" + w); if (!art) return;
       if (S.data) syncTeam(w, art);
@@ -1492,6 +1497,9 @@
       });
       D.addEventListener("pointerdown", function (e) { if (!menu.hidden && !menu.contains(e.target) && !swb.contains(e.target)) openMenu(false); });
       D.addEventListener("fde:popover", function (e) { if (e.detail !== "menu" && !menu.hidden) openMenu(false); });
+      D.addEventListener("keydown", function (e) { if (e.key === "Escape" && !e.defaultPrevented && !$("dialog[open]")) closeTold(0); });
+      // The browser doesn't return focus when a manual popover closes.
+      $(".cl-req").addEventListener("beforetoggle", function (e) { if (e.newState === "closed" && e.target.contains(D.activeElement)) $('.cl-told-b[popovertarget="' + e.target.id + '"]').focus(); }, true);
       $(".cl-req").addEventListener("click", function (e) {
         var st = e.target.closest(".cl-st");
         if (st) {
@@ -1599,7 +1607,7 @@
     function skeleton() {
       function col(n) { return h("div", { class: "cl-blk" }, [h("h4", null, bone("m"))].concat(Array.from({ length: n }, function () { return h("p", null, bone("l")); }))); }
       return h("div", { class: "cl-req-wait", role: "status" }, [vh("Loading your requirements."),
-        h("div", { class: "cl-hero", "aria-hidden": "true" }, [h("p", { class: "cl-kicker" }, $$("#cl-w1 .cl-kicker span").map(function (s) { return h("span", { text: s.textContent }); }).concat(bone("l"))), h("p", { class: "cl-wait-h" }, [h("span", { text: $("#cl-w1-h").lastChild.textContent }), bone("xl")]), h("div", { class: "cl-fullask" }, h("span", { class: "cl-wait-a" }, bone("l")))]),
+        h("div", { class: "cl-hero", "aria-hidden": "true" }, [h("p", { class: "cl-kicker" }, $$("#cl-w1 .cl-kicker span").map(function (s) { return h("span", { text: s.textContent }); }).concat(bone("l"))), h("p", { class: "cl-wait-h" }, [h("span", { text: $("#cl-w1-h").lastChild.textContent }), bone("xl")]), h("div", { class: "cl-ask" }, ["xl", "xl", "l"].map(function (n) { return h("p", null, bone(n)); }))]),
         h("div", { class: "cl-brief", "aria-hidden": "true" }, h("div", { class: "cl-cols" }, [col(4), col(6), col(4)]))]);
     }
     // Learners can share a browser, so each has their own ticks, under a short hash and never the code itself.
