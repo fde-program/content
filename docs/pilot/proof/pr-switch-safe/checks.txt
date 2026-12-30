@@ -1,0 +1,74 @@
+Before: a browser holding the live site's files opens the new pages (old address, old file)
+ok   mixA w02d3, half-updated page only opened: 2 answers and 1 notes from before all there
+ok   mixA w01d1, half-updated page only opened: 2 answers and 2 notes from before all there
+FAIL mixA w02d3, half-updated page typed in: 2 answers and 1 notes from before LOST  | A 1 now ["B 1"]
+FAIL mixA w01d1, half-updated page typed in: 2 answers and 2 notes from before LOST  | A 1 now ["A 0","B 1"]
+ok   mixA w03d1, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w03d5, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w03d1, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w03d5, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w04d1, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w04d2, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w04d1, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w04d2, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w04d3, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w04d4, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w04d3, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w04d4, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   mixA w04d5, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   mixA w04d5, half-updated page typed in: 2 answers and 0 notes from before all there
+failed 2 of 18
+
+After: same browser, lesson.js and client-lead.js at a new address
+ok   undefined w02d3, half-updated page only opened: 2 answers and 1 notes from before all there
+ok   undefined w02d3, half-updated page typed in: 2 answers and 1 notes from before all there
+ok   undefined w01d1, half-updated page only opened: 2 answers and 2 notes from before all there
+ok   undefined w03d1, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w01d1, half-updated page typed in: 2 answers and 2 notes from before all there
+ok   undefined w03d1, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w03d5, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w04d1, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w03d5, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w04d1, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w04d2, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w04d3, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w04d2, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w04d3, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w04d4, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w04d5, half-updated page only opened: 2 answers and 0 notes from before all there
+ok   undefined w04d4, half-updated page typed in: 2 answers and 0 notes from before all there
+ok   undefined w04d5, half-updated page typed in: 2 answers and 0 notes from before all there
+failed 0 of 18
+
+Saved work carried from today's pages to the new ones and back, all 20 lesson days
+failed 0 of 120
+
+Pages with a script error while old files are cached
+ok   index 
+ok   w01d1 
+ok   w02d3 
+ok   w03d1 
+ok   w04d3 
+ok   client-lead 
+FAIL progress Cannot set properties of null (setting 'textContent')
+FAIL coding-prep Cannot set properties of null (setting 'textContent')
+ok   ai-interview 
+ok   system-design 
+FAIL news Cannot set properties of null (setting 'innerHTML')
+ok   news-story 
+ok   atlas 
+ok   delivery 
+ok   certifications 
+ok   alternatives 
+ok   alt-research-example 
+ok   alt-research 
+ok   client-delivery 
+ok   delivery-track 
+ok   estimating-delivery 
+ok   model-key 
+ok   persona-communications 
+ok   privacy 
+ok   shell 
+ok   survey 
+FAIL trainer Cannot read properties of undefined (reading 'now')
+pages with an error: 4 of 30

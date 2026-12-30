@@ -367,7 +367,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.ok(html.includes(built), "the requirements are what tools/build-client-lead.cjs writes from client-delivery-data.js (run it after editing the data)");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
-  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js?v=2"));
   assert.ok(!scripts.includes("../assets/js/client-lead.js"), "the next/ page runs its own workspace script");
   const js = read("client-lead.js");
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");
@@ -638,4 +638,13 @@ test("Previous and Next say one word; Next toward a chapter's practice reads Pra
     assert.match(html, /<section class="step try" id="[^"]+" data-zone="[a-z]+"[^>]* data-path /, id + " has a practice step on the Next path");
     assert.doesNotMatch(html.match(/<section class="step try"[^>]*>/g).join(""), /data-core|\bcore\b/, id + ": a practice step is not a chapter");
   }
+});
+
+// For ten minutes after a publish a browser may hold the old script. An old lesson.js on a new page shows a saved note as
+// an empty box, and typing there replaced the note. A new address means the new page can't get the old script.
+test("AC-SWITCH-1: no page asks for lesson.js or client-lead.js at the address the old site used", () => {
+  const dir = path.join(__dirname, "..", "next"), pages = fs.readdirSync(dir).filter((f) => f.endsWith(".html"));
+  let seen = 0;
+  for (const f of pages) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/<script src="((?:lesson|client-lead)\.js[^"]*)"/g)) { seen++; assert.match(m[1], /\.js\?v=\d+$/, f); }
+  assert.ok(seen >= 26, "the lesson pages and the client page");
 });
