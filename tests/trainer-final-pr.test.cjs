@@ -25,8 +25,8 @@ const panel = (over) => Object.assign({
   questions: { items: [{ text: 'Why <validate> on the server?', source: { kind: 'file', ref: 'src/intake/form.py', line: 40 }, why: 'It moved <x>' }] },
   codex: null, run: { dueAt: '2026-12-11T17:00:00Z', prLate: false, fixLate: false, round: 1, open: true }, sha: 'abc1234'
 }, over || {});
-// What's inside one of the review's two tabs (GitHub: gh, Questions: q).
-const panelOf = (h, k) => { const m = new RegExp('<div role="tabpanel" id="fp-tp-' + k + '"[^>]*>([^]*?)</div>(?=<div role="tabpanel"|$)').exec(h); assert.ok(m, 'no ' + k + ' tab'); return m[1]; };
+// What's inside one of the panel's tabs (Tickets: t, Files: f, Questions: q).
+const panelOf = (h, k) => { const m = new RegExp('<div role="tabpanel" id="fp-tp-' + k + '"[^>]*>([^]*?)</div>(?=<div role="tabpanel"|</section>|$)').exec(h); assert.ok(m, 'no ' + k + ' tab'); return m[1]; };
 const cx = (over) => Object.assign({ status: 'reviewed', counts: { major: 1, minor: 1, unrated: 0 }, url: 'https://github.com/fde-program/ada-fork/pull/7#pullrequestreview-501',
   findings: [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', changedSince: true }, { severity: 'minor', path: null, line: null, text: 'General note', changedSince: null }] }, over || {});
 
@@ -34,17 +34,17 @@ test('AC-FPR-1: the top line names the pull request; the list holds their ticket
   const h = T.blockHTML(panel(), 2);
   assert.match(h, /^<div class="ld-blk fp fp8"><div class="rv-top"><div class="fp-weeks switcher" role="group" aria-label="Week to review">[^]*?<\/div><div class="rv-pr"><p class="rv-t"><a class="rv-n" href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7" target="_blank" rel="noopener" aria-label="Pull request #7 on GitHub">#7<svg[^]*?<\/a> <b>Week 1 &lt;intake&gt;<\/b><\/p><p class="dk-muted fp-sub">dev into main\. Due Fri 12\/11 at [^<.]+\.<\/p><\/div><section class="fp-qa"/, 'the week switch, the number and title, where it goes and when it was due, then the scores');
   assert.doesNotMatch(h, /<select|PR into dev|Copy questions/);
-  assert.match(h, /<div class="rv-cols"><section class="rv-list" aria-label="Tickets"><div class="rv-cx" data-rv-cx>[^]*<\/div><div data-rv-nav><h4 data-g="none">Their tickets<\/h4><ul class="tks"><li>/, 'Codex first, then the tickets');
-  assert.match(h, /<li><button type="button" class="tk vw" data-tk="1" data-path="src\/intake\/form\.py"><span class="tk-i" data-g="none"><svg[^]*?<\/svg><\/span><span class="tk-t">Validate &lt;policy&gt; number<\/span><span class="tk-n">Week 1: intake form<\/span><\/button><\/li><li><button type="button" class="tk vw" data-tk="2"/, 'a ticket by its title, with why the file matters');
-  assert.match(h, /<p class="dk-muted fr-pick">Sonnet picked 1 of the 3 changed files\. The other 2 are under Also changed\.<\/p><details class="fr-more">/, 'Sonnet picked 1 of 3: one line says so (Charles, Dec 9)');
-  assert.match(h, /<\/section><section class="rv-file" aria-label="The change">[^]*?<\/section><section class="rv-bar" id="fp-rv" aria-label="Your review and questions"><\/section><\/div><\/div>$/, 'the change fills the height beside the list, the review bar under the list (Charles, Dec 28)');
-  const gh = (p) => '<a class="gh" href="https:\\/\\/github\\.com\\/fde-program\\/ada-fork\\/blob\\/abc1234\\/' + p + '" target="_blank" rel="noopener" aria-label="Open ' + p + ' on GitHub" title="Open on GitHub"><svg[^]*?<\\/a>';
-  const nums = '<span class="fr-d num"><span class="a">\\+10<\\/span><span class="r">−2<\\/span><\\/span>';
-  assert.match(h, new RegExp('<details class="fr-more"><summary>Also changed, 2 files<\\/summary><ul class="fr-more-l"><li><span class="fr-more-p" title="README\\.md">README\\.md<\\/span>' + nums + gh('README\\.md') + '<\\/li><li><span class="fr-more-p" title="package-lock\\.json">package-lock\\.json<\\/span>' + nums + gh('package-lock\\.json') + '<span class="fr-more-w">skipped, lock file<\\/span><\\/li><\\/ul><\\/details>'), 'folded, one line per file with its place on GitHub; a skipped file says why');
-  // A changed file no ticket names has its own heading.
-  assert.match(T.blockHTML(panel({ files: { review: [f1, file('src/spare.py')], also: [], skipped: [], total: 2 } }), 2), /<h4>Other changed files<\/h4><ul class="tks"><li><button type="button" class="tk fl vw" data-path="src\/spare\.py"><span class="tk-t">src\/spare\.py <span class="fr-d num"><span class="a">\+10<\/span><span class="r">−2<\/span><\/span><\/span><span class="tk-n">Week 1: intake form<\/span><\/button>/);
-  assert.match(T.alsoHTML({ also: [], skipped: [file('a.lock', { why: [] })] }), /<span class="fr-more-w">skipped, generated or setup file<\/span>/);
-  assert.equal(T.alsoHTML({ also: [], skipped: [] }), '');
+  assert.match(h, /<div class="rv-cols"><section class="rv-list" aria-label="Tickets, files and questions"><div class="switcher rv-tabs" role="tablist"/, 'the panel beside the change, with its tabs on top');
+  assert.match(panelOf(h, 't'), /^<div class="rv-cx" data-rv-cx>[^]*<\/div><div data-rv-nav><h4 data-g="none">Their tickets<\/h4><ul class="tks"><li>/, 'Codex first, then the tickets');
+  assert.match(h, /<li><button type="button" class="tk vw" data-tk="1" data-path="src\/intake\/form\.py" title="Validate &lt;policy&gt; number"><span class="tk-i" data-g="none"><svg[^]*?<\/svg><\/span><span class="tk-id">T1<\/span><span class="tk-t">Validate &lt;policy&gt; number<\/span><span class="tk-c">1 file<\/span><\/button><\/li><li><button type="button" class="tk vw" data-tk="2"/, 'one line a ticket: its number, its title and how many files');
+  const files = panelOf(h, 'f');
+  assert.match(files, /<p class="fd-n">Sonnet picked 1 of the 3 files\. The other 2 are gray\.<\/p>/, 'Sonnet picked 1 of 3: one line says so (Charles, Dec 9)');
+  assert.match(h, /<\/section><section class="rv-file" aria-label="The change">[^]*?<\/section><section class="rv-bar" id="fp-rv" aria-label="Your review"><\/section><\/div><\/div>$/, 'the panel, the change, then the review under the change (Charles, Dec 30)');
+  const nums = '<span class="a">\\+10<\\/span><span class="r">−2<\\/span>';
+  for (const [p, tip] of [['README\\.md', ''], ['package-lock\\.json', ', skipped, lock file']]) assert.match(files, new RegExp('<button type="button" class="tk fl vw" data-path="' + p + '" title="' + p + tip + '" data-plain><span class="tk-t">' + p + '<\\/span><span class="tk-c num">' + nums), 'a file outside the picks is gray, opens like the rest, and a skipped one says why');
+  // A changed file no ticket names is a plain row in its folder.
+  assert.match(T.blockHTML(panel({ files: { review: [f1, file('src/spare.py')], also: [], skipped: [], total: 2 } }), 2), /data-path="src\/spare\.py" title="src\/spare\.py"><span class="tk-t">spare\.py<\/span><span class="tk-c num"><span class="a">\+10/);
+  assert.match(T.filesHTML(panel({ files: { review: [f1], also: [], skipped: [file('a.lock', { why: [] })] } }), { comments: [] }), /title="a\.lock, skipped, generated or setup file"/);
   assert.match(T.blockHTML(panel({ files: { lookFirst: [f1], also: [], skipped: [], total: 1 } }), 2), /data-path="src\/intake\/form\.py"/, 'without picks the look-first files are the ones to read');
   const late = T.blockHTML(panel({ run: Object.assign(panel().run, { prLate: true, fixLate: true }) }), 2);
   assert.match(late, /<b class="late">Opened after the noon deadline\.<\/b> <b class="late">Fix pushed after 2 PM\.<\/b><\/p>/);
@@ -54,13 +54,13 @@ test('AC-FPR-2: only github.com links; missing and due states; fork read failure
   const bad = T.blockHTML(panel({ pr: Object.assign(panel().pr, { url: 'javascript:alert(1)' }), files: { review: [file('a.js', { url: 'https://evil.example/a' })], also: [], skipped: [], total: 1 } }), 1);
   assert.doesNotMatch(bad, /javascript:|evil\.example/);
   assert.match(bad, /<p class="rv-t"><b class="rv-n">#7<\/b> /, 'the number without a link');
-  assert.match(T.alsoHTML({ also: [file('a.js', { url: 'https://evil.example/a' })], skipped: [] }), /<span class="gh" aria-hidden="true"><\/span>/, 'no link, same row width');
+  assert.equal(T.ghIcon('https://evil.example/a', 'a.js'), '<span class="gh" aria-hidden="true"></span>', 'no link, same row width');
   const miss = T.blockHTML(panel({ pr: { state: 'missing', otherMain: 2 }, files: null }), 3);
   assert.match(miss, /<div class="rv-card"><p>No pull request into main for this week\. 2 other pull requests into main, not counted\.<\/p><\/div>/);
   assert.doesNotMatch(miss, /fp-rv|Questions for Monday/, 'no review or questions without a PR');
   assert.match(T.blockHTML(panel({ week: 2, pr: null, files: null }), 2), /No pull request yet this week\. The one into main is due Friday at 12:00 PM\./);
   const noFiles = T.blockHTML(panel({ files: { error: 'rate_limited' } }), 2);
-  assert.doesNotMatch(noFiles, /No changed file|Also changed/, 'files that couldn’t be read are never “none”');
+  assert.doesNotMatch(noFiles, /No changed file|are gray/, 'files that couldn’t be read are never “none”');
   assert.match(T.failWord('rate_limited'), /GitHub is busy/);
   assert.match(T.blockHTML(panel({ fork: { reason: 'not_linked' } }), 2), /They haven’t linked their fork yet\./);
   assert.match(T.failWord('weird'), /Couldn’t read their fork \(weird\)/);
@@ -139,7 +139,7 @@ test('AC-FPR-4: the viewer draws each line: number button, sign, code as text, a
 test('AC-FPR-5: wired into the desk page; no chat text; the approved styles sit under .fp8', () => {
   const page = read('next/trainer.html');
   assert.ok(page.indexOf('trainer-final-pr.js') > -1 && page.indexOf('trainer-final-pr.js') < page.indexOf('trainer-desk.js'), 'loads before the desk');
-  assert.match(page, /FP\.load\(deskApi, want, Math\.ceil\(day \/ 5\)\)/);
+  assert.match(page, /const week = Math\.ceil\(day \/ 5\);[\s\S]{0,200}FP\.load\(deskApi, want, week\)/);
   assert.match(page, /openLearner\(b\.getAttribute\("data-open"\), b, null, b\.getAttribute\("data-tab"\) \|\| null\)/);
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /root\.FDETrainerFinalPR\.mount\(d\.querySelector\("#dk-final"\)/);
@@ -152,11 +152,11 @@ test('AC-FPR-5: wired into the desk page; no chat text; the approved styles sit 
   for (const r of [
     '.fp8 .rv-cols { flex: 1 1 0; display: grid; grid-template-columns: minmax(17.5rem, 22.5rem) minmax(0, 1fr);',
     '.fp8 .rv-list, .fp8 .rv-file { position: relative; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }',
-    '.fp8 .rv-bar { flex: none;', '.fp8 .ln { display: grid; grid-template-columns: 3.6em 2em minmax(0, 1fr); padding-right: 20px; }',
+    '.fp8 .rv-p { flex: 1 1 0; min-height: 0; margin-top: 8px; overflow-y: auto; overscroll-behavior: contain; }', '.fp8 .ln { display: grid; grid-template-columns: 3.6em 2em minmax(0, 1fr); padding-right: 20px; }',
     '.fp8 .tx { white-space: pre-wrap; overflow-wrap: anywhere; }',
     '.fp8 .ln[data-k="add"] { background: color-mix(in srgb, var(--healthy) 9%, transparent); }',
     '.fp8 .ln[data-k="del"] { background: color-mix(in srgb, var(--fault) 8%, transparent); }',
-    '.fp8 .tk[aria-current="true"] { background: var(--surface-3); }', '.fp8 .rv-say { min-height: 3em;',
+    '.fp8 .tk[aria-current="true"] { background: var(--surface-3); }', '.fp8 .rv-say { flex: 1 1 100%;',
     '.fp8 .btn { min-height: 44px;', '.fp8 .btn.go { background: var(--text); color: var(--surface-1); }',
   ]) assert.ok(css.includes(r), r);
   assert.doesNotMatch(css, /#0969da|#4493f8|\.fp8 \.(addc|pop|hov|gauge|dot)\b/, 'the round scores, the hover lists and the blue + are gone');
@@ -188,12 +188,12 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
 test('AC-FPR-7: reading order: the pull request, its scores, Codex, the tickets, the change, then the review bar', () => {
   const h = T.blockHTML(panel({ quality: { scores: [{ metric: 'Tests', score: 4, why: 'Few' }] } }), 2);
   const at = (re) => { const m = re.exec(h); assert.ok(m, String(re)); return m.index; };
-  const order = [/data-fp-wk="1"/, /aria-label="Pull request #7 on GitHub"/, /<section class="fp-qa" aria-label="Scores">/, /Final Codex<\/h3>/, /data-tk="1"/, /data-tk="2"/, /Also changed/, /<section class="rv-file" aria-label="The change">/, /<section class="rv-bar" id="fp-rv"/].map(at);
+  const order = [/data-fp-wk="1"/, /aria-label="Pull request #7 on GitHub"/, /<section class="fp-qa" aria-label="Scores">/, /Final Codex<\/h3>/, /data-tk="1"/, /data-tk="2"/, /id="fp-tp-f"/, /id="fp-tp-q"/, /<section class="rv-file" aria-label="The change">/, /<section class="rv-bar" id="fp-rv"/].map(at);
   assert.deepEqual(order, order.slice().sort((a, b) => a - b), 'in the approved order');
   assert.match(read('assets/js/trainer-desk.js'), /Chats stay private, except a flagged message\. You see counts, scores and what they hand in\./, 'the privacy line is the panel’s own, once, under every tab');
   assert.doesNotMatch(T.blockHTML(panel({ pr: { state: 'missing' }, files: null }), 2), /fp-rv/, 'no review box without a PR');
   const lit = T.navHTML(panel(), { comments: [], sg: {} }, { n: 2, path: f1.path });
-  assert.match(lit, /data-tk="2" data-path="src\/intake\/form\.py" aria-current="true"/, 'the open ticket is marked');
+  assert.match(lit, /data-tk="2" data-path="src\/intake\/form\.py" title="[^"]*" aria-current="true"/, 'the open ticket is marked');
   assert.equal((lit.match(/aria-current/g) || []).length, 1, 'and only that one');
 });
 
@@ -209,12 +209,11 @@ test('AC-FPR-8: your review: line comments in the code, the list, checks before 
   assert.deepEqual([st.comments, st.body, st.event], [[], '', 'COMMENT']);
   assert.equal(T.draftFor('ada', 1, 'a'.repeat(40)), st, 'drafts kept per learner and week');
   const d = panel({ codex: cx() });
-  const box = panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d)), 'gh');
-  assert.doesNotMatch(T.reviewHTML(d, st, 'Ada', T.stageOf(d)), /Round \d of/, 'no round line by the tabs');
+  const box = T.reviewHTML(d, st, 'Ada', T.stageOf(d));
+  assert.doesNotMatch(box, /Round \d of/, 'no round line');
   assert.match(box, /<div data-rv-lc><\/div>/, 'no line comments: nothing said');
-  assert.match(box, /<label class="vh" for="fp-rv-body">Your words<\/label><textarea id="fp-rv-body" maxlength="4000" placeholder="What they did well, and what to fix first"><\/textarea>/);
+  assert.match(box, /<p class="rv-say" id="fp-rv-say" role="status"><\/p><label class="vh" for="fp-rv-body">Your words<\/label><textarea id="fp-rv-body" maxlength="4000" placeholder="What they did well, and what to fix first"><\/textarea>/, 'what a press will do is said over the box, so the buttons under it never move');
   assert.deepEqual([...box.matchAll(/<button type="button" class="btn" data-rv-send="([A-Z_]+)" aria-describedby="fp-rv-say"><svg[^]*?<\/svg><span>([^<]+)<\/span><\/button>/g)].map((m) => [m[1], m[2]]), [['COMMENT', 'Comment'], ['REQUEST_CHANGES', 'Request changes'], ['APPROVE', 'Approve']]);
-  assert.match(box, /<\/div><p class="rv-say" id="fp-rv-say" role="status"><\/p>/, 'one line under the three says what a press will do');
   const mergedPanel = panel({ pr: Object.assign(panel().pr, { state: 'merged' }) });
   const merged = T.reviewHTML(mergedPanel, { comments: [{ path: 'a', key: 'RIGHT:1', line: 1, body: 'x' }], body: '', event: 'APPROVE' }, 'Ada', T.stageOf(mergedPanel));
   assert.deepEqual([...merged.matchAll(/data-rv-send="([A-Z_]+)"/g)].map((m) => m[1]), ['COMMENT']);
@@ -260,11 +259,11 @@ test('AC-FPR-Q: five scores out of 10 as numbers with short labels; a press show
 
 test('AC-FPR-CX: Codex counts open their findings, each jumps to its line; empty states in plain words', () => {
   const h = T.codexHTML(cx());
-  assert.match(h, /^<div class="cx-h"><h3><svg[^]*?<\/svg>Final Codex, 1 major, 1 minor<\/h3>[^]*?<\/div><ul class="fnd"><li data-s="major"><p><b class="fs">Major<\/b> Reads &lt;all&gt; into memory<\/p><div class="fnd-at"><button type="button" class="linkish" data-fp-jump="src\/intake\/form\.py" data-line="40">form\.py 40<\/button><\/div><\/li><li data-s="minor"><p><b class="fs">Minor<\/b> General note<\/p><\/li><\/ul>$/, 'every finding on the page, no hover needed');
+  assert.match(h, /^<div class="cx-h"><button type="button" class="cx-b" data-cx-open aria-expanded="false" aria-controls="fp-fnd"><svg[^]*?<\/svg><span>Final Codex<\/span><span class="tk-c" data-bad>1 major, 1 minor<\/span><\/button>[^]*?<\/div><ul class="fnd" id="fp-fnd" hidden><li data-s="major"><p><b class="fs">Major<\/b> Reads &lt;all&gt; into memory<\/p><div class="fnd-at"><button type="button" class="linkish" data-fp-jump="src\/intake\/form\.py" data-line="40">form\.py 40<\/button><\/div><\/li><li data-s="minor"><p><b class="fs">Minor<\/b> General note<\/p><\/li><\/ul>$/, 'one line with the counts, and every finding under it');
   assert.match(T.codexHTML(cx(), null, () => false), /<div class="fnd-at"><span>form\.py 40<\/span><\/div>/, 'a file that doesn’t open here is named, with no button to nowhere');
-  assert.match(T.codexHTML(cx({ counts: { major: 0, minor: 0, unrated: 0 }, findings: [] })), /Final Codex, no findings<\/h3>/);
+  assert.match(T.codexHTML(cx({ counts: { major: 0, minor: 0, unrated: 0 }, findings: [] })), /Final Codex<\/h3><span class="tk-c">no findings<\/span>/);
   assert.doesNotMatch(h, /without a priority/, 'a zero count is left out');
-  assert.match(T.codexHTML(cx({ counts: { major: 0, minor: 0, unrated: 2 }, findings: [] })), /Final Codex, 2 without a priority<\/h3>/);
+  assert.match(T.codexHTML(cx({ counts: { major: 0, minor: 0, unrated: 2 }, findings: [] })), /Final Codex<\/h3><span class="tk-c">2 without a priority<\/span>/);
   assert.match(h, /<a class="gh" href="https:\/\/github\.com\/fde-program\/ada-fork\/pull\/7#pullrequestreview-501" target="_blank" rel="noopener" aria-label="Open Codex’s review on GitHub"/);
   assert.doesNotMatch(T.codexHTML(cx({ url: 'https://evil.example/x' })), /evil/, 'only fde-program PR links');
   assert.match(T.codexHTML(null), /Shows here once their fork can be read\./);
@@ -285,6 +284,12 @@ test('AC-FPR-CK: after the Sonnet run each Codex finding shows a green check, ye
   const h = T.codexHTML(cx(), checks);
   assert.match(h, /<li data-s="major">[^]*?<span class="ck-w"><span class="ck" data-ck="addressed"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3 8\.5l3\.2 3L13 4\.5"\/><\/svg><\/span><span>Addressed: Streams the file now\.<\/span><\/span>/, 'the check and its word and reason, all on the page');
   assert.match(h, /<li data-s="minor">[^]*?<span class="ck" data-ck="mitigated"><svg[^]*?<\/svg><\/span><span>Mitigated: Now only logs &lt;b&gt;it&lt;\/b&gt;\.<\/span>/, 'matched by sentence when there is no file or line; reason escaped');
+  assert.match(h, /<span class="tk-c">1 major fixed, 1 minor partly fixed<\/span>/, 'the line says what became of them, and is not red once the major one is fixed');
+  const f = (n, severity) => ({ severity, path: 'a.py', line: n, text: 'Finding ' + n }), k = (n, status) => ({ severity: 'major', path: 'a.py', line: n, status });
+  const many = (checks) => /class="tk-c"( data-bad)?>([^<]+)</.exec(T.codexHTML(cx({ counts: { major: 3, minor: 0, unrated: 0 }, findings: [1, 2, 3].map((n) => f(n, 'major')) }), checks)).slice(1);
+  assert.deepEqual(many([k(1, 'addressed'), k(2, 'untouched'), k(3, 'mitigated')]), [' data-bad', '1 of 3 major fixed']);
+  assert.deepEqual(many([1, 2, 3].map((n) => k(n, 'untouched'))), [' data-bad', '3 major not fixed']);
+  assert.deepEqual(many([k(1, 'addressed')]), [' data-bad', '3 major'], 'one that was not checked: no word on what became of them');
   const x = T.codexHTML(cx(), [{ severity: 'major', path: 'src/intake/form.py', line: 40, text: 'Reads <all> into memory', status: 'untouched', why: '' }]);
   assert.match(x, /data-ck="untouched"><svg[^>]*><path d="M4 4l8 8M12 4l-8 8"\/><\/svg><\/span><span>Untouched<\/span>/);
   assert.match(x, /<li data-s="minor"><p><b class="fs">Minor<\/b> General note<\/p><\/li>/, 'a finding Sonnet did not rate has no mark');
@@ -308,7 +313,7 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.deepEqual(at({ changesRequestedAt: asked, approvedAt: '2026-12-11T17:00:00Z' }), ['wait', false, false], 'an approval older than the latest change request doesn’t count');
   assert.deepEqual(at({ changesRequestedAt: asked, approvedAt: '2026-12-12T09:00:00Z' }), ['approved', false, false], 'approved after the changes');
   const st = () => ({ comments: [], body: '', event: 'COMMENT' });
-  const gh = (over, s) => { const d = panel({ codex: cx(over) }); return panelOf(T.reviewHTML(d, Object.assign(st(), s), 'Ada', T.stageOf(d)), 'gh'); };
+  const gh = (over, s) => { const d = panel({ codex: cx(over) }); return T.reviewHTML(d, Object.assign(st(), s), 'Ada', T.stageOf(d)); };
   const all = [gh({}), gh({ changesRequestedAt: asked }), gh({ changesRequestedAt: asked, headAt: '2026-12-11T19:30:00Z' }), gh({ approvedAt: asked })];
   const top = '^<div class="rv-lines"><div data-rv-stand>';
   all.forEach((h) => assert.match(h, /data-rv-send="COMMENT"[^]*data-rv-send="REQUEST_CHANGES"[^]*data-rv-send="APPROVE"/, 'all three can be sent'));
@@ -332,34 +337,33 @@ test('AC-FPR-RUN: the form shows whatever the review state while the pull reques
   assert.equal(T.mergeHTML(panel({ pr: Object.assign(panel().pr, { url: 'javascript:alert(1)' }) }), st(), ok), '', 'only a pull request in fde-program');
 });
 
-test('AC-FPR-TABS: Your review and Questions are two tabs while it’s open; merged shows the questions (Charles, Dec 23)', () => {
+test('AC-FPR-TABS: Tickets, Files and Questions are three tabs with their counts, and the review is always in reach (Charles, Dec 30)', () => {
   const st = (over) => Object.assign({ comments: [], body: '', event: 'COMMENT' }, over);
   const one = { path: 'src/a.py', key: 'RIGHT:4', side: 'RIGHT', line: 4, body: 'Why?' };
   const html = (d, s) => T.reviewHTML(d, s, 'Ada', T.stageOf(d));
+  const tabs = (h) => [...h.matchAll(/<button type="button" role="tab" id="fp-tb-(\w)" data-rv-tab="\1" aria-controls="fp-tp-\1" aria-selected="(\w+)"( tabindex="-1")?>(\w+) <span class="num rv-c" data-rv-n="\1">(\d*)<\/span>/g)].map((m) => [m[4], m[5], m[2] === 'true', !m[3]]);
   // Any week: Week 2 seen in Week 3 used to lose the form.
   for (const d of [panel(), panel({ week: 2, cur: 3 })]) {
-    const h = html(d, st());
-    assert.match(h, /^<div class="rv-h"><div class="switcher rv-tabs" role="tablist" aria-label="Review"><button type="button" role="tab" id="fp-tb-gh" data-rv-tab="gh" aria-controls="fp-tp-gh" aria-selected="true">Your review<\/button><button type="button" role="tab" id="fp-tb-q" data-rv-tab="q" aria-controls="fp-tp-q" aria-selected="false" tabindex="-1">Questions<\/button><\/div>/);
-    assert.match(h, /<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q" hidden><div class="mon">/);
-    assert.match(panelOf(h, 'q'), /<h3 id="fp-mon-h">Questions for Monday<\/h3><\/div><div id="fp-q"><ul class="mq">/, 'the questions are one press away on any week');
+    assert.deepEqual(tabs(T.blockHTML(d, 3)), [['Tickets', '2', true, true], ['Files', '3', false, false], ['Questions', '1', false, false]]);
+    assert.match(html(d, st()), /data-rv-send="APPROVE"/);
   }
-  const q = html(panel(), st({ tab: 'q' }));
-  assert.match(q, /id="fp-tp-gh" aria-labelledby="fp-tb-gh" hidden>/);
-  assert.match(q, /id="fp-tp-q" aria-labelledby="fp-tb-q">/);
-  // Added comments that never reached GitHub are counted in the bar, never on the tab.
+  const q = T.blockHTML(panel(), 2, null, 'q');
+  assert.deepEqual(tabs(q).map((t) => t[2]), [false, false, true], 'the tab the trainer picked');
+  for (const k of ['t', 'f']) assert.match(q, new RegExp('id="fp-tp-' + k + '" aria-labelledby="fp-tb-' + k + '" class="rv-p" hidden>'));
+  assert.match(panelOf(q, 'q'), /^<div id="fp-q"><ul class="mq">/);
+  assert.deepEqual(tabs(T.blockHTML(panel({ tickets: [] }), 2)).map((t) => [t[0], t[2]]), [['Tickets', false], ['Files', true], ['Questions', false]], 'no tickets yet: it opens on the files');
+  // Added comments that never reached GitHub are counted in the review bar.
   const w = html(panel(), st({ comments: [one, Object.assign({}, one, { line: 5, key: 'RIGHT:5' })] }));
-  assert.match(w, /data-rv-tab="gh"[^>]*>Your review<\/button>/);
   assert.match(w, /data-lc-list aria-expanded="false" aria-controls="fp-lcs">2 line comments not on GitHub yet<\/button>/);
   assert.match(html(panel(), st({ comments: [one] })), />1 line comment not on GitHub yet<\/button>/);
-  // Merged: the questions alone, unless comments written here were never posted.
+  // Merged: no review to write, unless comments written here were never posted.
   const merged = panel({ pr: Object.assign(panel().pr, { state: 'merged', mergedAt: '2026-12-12T15:00:00Z' }) });
-  assert.match(html(merged, st()), /^<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday<\/h3><span class="dk-muted">Merged [^<]+<\/span>/);
-  assert.doesNotMatch(html(merged, st()), /role="tab"|data-merge/);
+  assert.equal(html(merged, st()), '');
+  assert.match(T.blockHTML(merged, 2), /dev into main\. Merged [^<]+\./, 'the top line says when it was merged');
   const left = html(merged, st({ comments: [one] }));
-  assert.match(left, /data-rv-tab="gh"[^>]*>Your review<\/button>/);
   assert.match(left, /data-rv-send="COMMENT"/);
   assert.doesNotMatch(left, /data-merge|data-rv-send="(APPROVE|REQUEST_CHANGES)"/);
-  assert.match(html(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) }), st()), /Closed, not merged/);
+  assert.match(T.blockHTML(panel({ pr: Object.assign(panel().pr, { state: 'closed' }) }), 2), /dev into main\. Closed, not merged\./);
 });
 
 test('AC-FPR-KEEP: a review being written survives a refresh, and is cleared once posted (Charles, Dec 23)', () => {
@@ -404,7 +408,7 @@ test('AC-FPR-KEEP: a review being written survives a refresh, and is cleared onc
 
 test('AC-FPR-LINK: a file’s GitHub link opens it on the pull request’s Files changed tab (Charles, Dec 23)', () => {
   const url = 'https://github.com/fde-program/ada-fork/pull/7/files#diff-' + 'a1'.repeat(32) + 'R5';
-  const row = (over) => T.alsoHTML({ also: [file('src/a.py', over)], skipped: [] });
+  const row = (over) => { const f = file('src/a.py', over); return T.ghIcon(f.url, f.path, f.prUrl); };
   assert.match(read('assets/js/trainer-final-pr.js'), /gh\.className = "fv-gh"; gh\.innerHTML = ghIcon\(f\.url, f\.path, f\.prUrl\);/, 'the open file’s own link is the same one');
   assert.ok(row({ prUrl: url }).includes('<a class="gh" href="' + url + '" target="_blank" rel="noopener" aria-label="Open a.py in the pull request on GitHub" title="Open in the pull request">'));
   assert.match(row({}), /href="https:\/\/github\.com\/fde-program\/ada-fork\/blob\//, 'the commit link until the backend sends it');
@@ -454,7 +458,8 @@ test('AC-FPR-PICK: Mark reviewed saves per learner, week and commit, and moves t
   assert.match(js, / of " \+ [^;]+ reviewed"/, 'the count beside Mark reviewed');
   assert.match(js, /v\.open\(next, ticketOf\(next\)\)/, 'opens the next file to read');
   const lost = T.navHTML(panel({ files: { review: [file('x.py', { tickets: [9] })], also: [], skipped: [], total: 1 } }), { comments: [], sg: {} });
-  assert.match(lost, /<h4>Other changed files<\/h4><ul class="tks"><li><button type="button" class="tk fl vw" data-path="x\.py"/, 'a file on a ticket the week doesn’t have is still reachable');
+  const x9 = panel({ files: { review: [file('x.py', { tickets: [9] })], also: [], skipped: [], total: 1 } });
+  assert.match(T.filesHTML(x9, { comments: [] }), /class="tk fl vw" data-path="x\.py" title="x\.py"><span class="tk-t">x\.py<\/span><span class="tk-c num"><span class="a">/, 'a file on a ticket the week doesn’t have is still reachable, with no ticket tag');
   assert.doesNotMatch(lost, /data-tk="9"/);
 });
 
@@ -473,8 +478,8 @@ test('AC-FPR-SRC: scores show the change since round 1, and each Monday question
   assert.equal(T.srcHTML({ kind: 'ticket', ref: '1' }, d), 'ticket 1, Validate &lt;policy&gt; number');
   assert.match(T.srcHTML({ kind: 'codex', ref: '1' }, d), /data-fp-jump="src\/intake\/form\.py" data-line="40"/);
   assert.equal(T.srcHTML({ kind: 'score', ref: 'Tests' }, panel({ quality: qa, qualityRound1: r1 })), 'Tests score, 6 then 4');
-  const mon = panelOf(T.reviewHTML(d, { comments: [] }, 'Ada', T.stageOf(d)), 'q');
-  assert.match(mon, /^<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday<\/h3><\/div><div id="fp-q"><ul class="mq"><li><p class="q">Why &lt;validate&gt; on the server\?<\/p><p class="src">From <button type="button" class="linkish" data-fp-jump="src\/intake\/form\.py" data-line="40">form\.py 40<\/button>\. It moved &lt;x&gt;<\/p><\/li><\/ul><\/div><\/div>$/);
+  const mon = T.mondayHTML(d, false, '');
+  assert.match(mon, /^<ul class="mq"><li><button type="button" class="mq-b" data-mq aria-expanded="false" aria-controls="fp-mq-0"><span class="tk-id">T1<\/span><span>Why &lt;validate&gt; on the server\?<\/span><\/button><div class="mq-w" id="fp-mq-0" hidden><p>It moved &lt;x&gt;<\/p><p>Open <button type="button" class="linkish" data-fp-jump="src\/intake\/form\.py" data-line="40">form\.py 40<\/button><\/p><\/div><\/li><\/ul>$/, 'its ticket beside it, the reason and the source one press away');
 });
 
 test('AC-FPR-9: VS Code style colors: keywords, strings, comments, numbers, names, and bracket pairs by depth', () => {
@@ -529,17 +534,19 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
 
 test('AC-FPR-COUNT: the files under a ticket are counted and listed; a week with no tickets lists its files; no file button row (Charles, Dec 9)', () => {
   const three = { review: [file('src/a.py', { tickets: [1] }), file('src/b.py', { tickets: [1] }), file('tests/c.py')], also: [], skipped: [], total: 3 };
-  const many = T.navHTML(panel({ files: three }), { comments: [], sg: {} }, { n: 1, path: 'src/b.py' });
-  assert.match(many, /<span class="tk-n tk-b">2 files<\/span><\/button><ul class="tk-fs" aria-label="Files in this ticket"><li><button type="button" class="tk fl vw" data-path="src\/a\.py">[^]*<li><button type="button" class="tk fl vw" data-path="src\/b\.py" aria-current="true">/, 'a ticket with several files opens its list');
-  assert.match(many, /<h4>Other changed files<\/h4><ul class="tks"><li><button type="button" class="tk fl vw" data-path="tests\/c\.py">/);
-  assert.match(many, /data-tk="2" data-path=""[^]*?<span class="tk-n">No changed file names this ticket<\/span>/, 'a ticket with no file says so');
+  const many = T.navHTML(panel({ files: three }), { comments: [], sg: {} }, { n: 1, path: 'src/b.py' }), tree = T.filesHTML(panel({ files: three }), { comments: [], sg: {} }, { n: 1, path: 'src/b.py' }, { src: true });
+  assert.match(many, /data-tk="1"[^]*?<span class="tk-c">2 files<\/span>/);
+  const head = T.headHTML(panel({ files: three }), { n: 1, path: 'src/b.py' });
+  assert.match(head, /^<p><span class="tk-id">T1<\/span> <b>Validate &lt;policy&gt; number<\/b> <span class="dk-muted">Week 1: intake form\.<\/span><\/p><div class="rv-chips" role="group" aria-label="Files in T1"><button type="button" data-chip="src\/a\.py" title="src\/a\.py" aria-pressed="false">a\.py<\/button><button type="button" data-chip="src\/b\.py" title="src\/b\.py" aria-pressed="true">b\.py<\/button><\/div>$/, 'the ticket in full, the file’s note, and a button for each of its files');
+  assert.match(T.headHTML(panel({ files: { review: [file('src/a.py', { tickets: [1, 2] })] } }), { n: 1, path: 'src/a.py' }), /a\.py is also part of T2\./);
+  assert.match(tree, /data-fd="src" aria-expanded="true"[^]*data-path="src\/b\.py"[^>]*aria-current="true"[^]*data-fd="tests" aria-expanded="false" aria-controls="fp-fd-1">[^]*<ul class="tks" id="fp-fd-1" hidden><li><button type="button" class="tk fl vw" data-path="tests\/c\.py"/, 'by folder, and only the open one shows its files');
+  assert.match(many, /data-tk="2" data-path=""[^]*?<span class="tk-c">No files<\/span>/, 'a ticket with no file says so');
   assert.doesNotMatch(many, /fp-strip|fp-chip/, 'the file button row is gone');
   const one = T.blockHTML(panel({ tickets: [], files: { review: [file('src/a.py')], also: [], skipped: [], total: 1 } }), 2);
-  assert.match(one, /No ticket signed off for this week yet\.<\/p><h4>Changed files<\/h4>/, 'no tickets: the files under a plain heading');
+  assert.match(one, /No ticket signed off for this week yet\. What they changed is under Files\./);
   assert.equal(T.stripHTML, undefined);
   const picked = T.blockHTML(panel({ files: { review: [file('src/a.py'), file('src/b.py')], also: [file('README.md')], skipped: [file('x.lock')], total: 9 } }), 2);
-  assert.match(picked, /Sonnet picked 2 of the 9 changed files\. The other 7 are under Also changed\./, 'never counts only the picks as all the changed files');
-  assert.doesNotMatch(picked, /2 changed files/);
+  assert.match(picked, /Sonnet picked 2 of the 9 files\. The other 7 are gray\./, 'never counts only the picks as all the changed files');
   const css = read('assets/css/trainer-desk.css');
   assert.doesNotMatch(css, /fp-strip|fp-chip/);
 });
@@ -642,14 +649,13 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
 
 // Charles, Dec 24: "I can just bypass": the trainer can score moved work before Codex has reviewed it.
 test('AC-FPR-MOVE: work moved to a new pull request: the desk says Codex hasn’t reviewed it, names where the findings are from, and one press scores it', async () => {
-  const st = { body: '', comments: [], sg: {}, event: 'COMMENT', tab: 'gh' };
+  const st = { body: '', comments: [], sg: {}, event: 'COMMENT' };
   const from = () => ({ status: 'not_reviewed', counts: null, url: 'https://github.com/fde-program/x/pull/7', earlier: { fromPr: 4, reviewedAt: '2026-12-16T15:30:00Z', url: 'https://github.com/fde-program/x/pull/4#pullrequestreview-9', counts: cx().counts, findings: cx().findings } });
   const moved = (over) => panel(Object.assign({ codex: from(), quality: { scores: [{ metric: 'Tests', score: 5, why: 'x' }] },
     run: { round: 2, roundsUsed: 1, open: false, waitingOn: 'changes_requested', briefOnEarlierCommit: true, moved: true, canScoreMoved: true, canScoreNow: true } }, over || {}));
-  const gh = (d) => panelOf(T.reviewHTML(d, st, 'Ada', T.stageOf(d), []), 'gh');
   // This one isn't reviewed; the findings are named as another one's.
   const c = T.codexHTML(from(), null);
-  assert.match(c, /No final Codex review yet<\/h3>[^]*<p class="dk-muted">Codex hasn’t reviewed this pull request\. These findings are from #4, reviewed [^<]*Dec 16[^<]*\.<\/p><ul class="fnd">/);
+  assert.match(c, /No final Codex review yet<\/h3>[^]*<p class="dk-muted">Codex hasn’t reviewed this pull request\. These findings are from #4, reviewed [^<]*Dec 16[^<]*\.<\/p><div class="cx-h"><button[^>]*data-cx-open[^]*Codex on #4<\/span>[^]*<ul class="fnd"/);
   assert.match(c, /href="[^"]*pull\/4#pullrequestreview-9"[^>]*aria-label="Open #4 on GitHub"/);
   assert.match(T.codexHTML(Object.assign(from(), { status: 'limited' }), null), /Codex hit its limit on this pull request\. These findings are from #4/);
   assert.doesNotMatch(T.codexHTML(Object.assign(cx(), { earlier: from().earlier }), null), /#4/, 'its own review wins');
@@ -755,13 +761,13 @@ test('AC-FPR-SC-1: a row says how many suggestions wait on it, files with the mo
   const h = T.blockHTML(d, 2);
   assert.ok(h.indexOf('data-path="c.py"') < h.indexOf('data-path="b.py"') && h.indexOf('data-path="b.py"') < h.indexOf('data-path="a.py"'), 'drawn in that order');
   const rows = (p) => new RegExp('data-path="' + p + '\\.py"[^]*?</button>').exec(h)[0];
-  assert.match(rows('c'), /<span class="tk-n">Week 1: intake form<\/span><span class="tk-n tk-b">2 suggested comments<\/span>/);
-  assert.match(rows('a'), /<span class="tk-n">Week 1: intake form<\/span><\/button>$/, 'no count on a file without one');
+  assert.match(rows('c'), /<span class="vh">2 comments<\/span>/);
+  assert.doesNotMatch(rows('a'), /comment/, 'no count on a file without one');
   // Nothing to add is said only when a scoring run that offers suggestions answered for this commit.
   const st = { comments: [], sg: {} }, scored = { quality: { scores: [{ metric: 'Tests', score: 5 }] }, files: { review: [file('a.py', { tickets: [1] }), file('b.py', { tickets: [2] })], also: [], skipped: [], total: 2 }, suggested: { items: [sug({ path: 'a.py', ties: {} })] } };
   const heads = (over, s) => [...T.navHTML(panel(Object.assign({}, scored, over)), s || st).matchAll(/<h4 data-g="\w+">([^<]+)<\/h4>/g)].map((m) => m[1]);
-  assert.deepEqual(heads(), ['Worth a comment', 'Nothing to add']);
-  assert.deepEqual(heads({}, { comments: [{ path: 'a.py' }], sg: { c1: 'ok' } }), ['Comment added', 'Nothing to add']);
+  assert.deepEqual(heads(), ['Needs your comment', 'Nothing to add']);
+  assert.deepEqual(heads({}, { comments: [{ path: 'a.py' }], sg: { c1: 'ok' } }), ['Nothing to add'], 'a ticket leaves the first group once nothing waits on it');
   assert.deepEqual(heads({ suggested: null }), ['Their tickets'], 'a run that offered none says nothing about it');
   assert.deepEqual(heads({ quality: null }), ['Their tickets']);
   assert.deepEqual(heads({ run: { briefOnEarlierCommit: true } }), ['Their tickets'], 'scores from an earlier commit don’t speak for this one');
@@ -956,7 +962,7 @@ test('AC-FPR-MON: Monday questions are split client and technical (Charles, Dec 
     { kind: 'client', text: 'What happens to a claim with no policy number?', source: { kind: 'score', ref: 'Input and errors' }, why: 'Low score.' },
   ] } });
   const h = T.mondayHTML(mixed, false, '');
-  assert.match(h, /^<h4 class="mq-h">Client questions<\/h4><ul class="mq"><li><p class="q">What happens to a claim with no policy number\?<\/p>[^]*<\/ul><h4 class="mq-h">Technical questions<\/h4><ul class="mq"><li><p class="q">How did you decide which ticket to build first\?<\/p>/);
+  assert.match(h, /^<h4>Client<\/h4><ul class="mq"><li><button[^>]*><span class="tk-id">Errors<\/span><span>What happens to a claim with no policy number\?<\/span>[^]*<\/ul><h4>Technical<\/h4><ul class="mq"><li><button[^>]*><span class="tk-id">T1<\/span><span>How did you decide which ticket to build first\?<\/span>[^]*data-open-tk="1">Open T1<\/button>/);
   assert.match(T.mondayHTML(panel(), false, ''), /^<ul class="mq"><li>/, 'no kind: one list, as before');
 });
 
@@ -966,4 +972,49 @@ test('AC-FPR-WHEN: a week that opens later says its own time, not Friday', () =>
   assert.equal(T.HELD.before_cutoff('2027-01-05T04:59:00Z'), 'Scored after 11:59 PM ET on Monday, Jan 4, once Codex fixes are in.');
   assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2027-01-05T04:59:00Z' } }), /before 11:59 PM ET on Monday, Jan 4 and any Codex fixes/);
   assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2026-12-11T19:00:00Z' } }), /before 2 PM Friday and any Codex fixes/);
+});
+
+test('AC-FPR-ASIDE: a suggestion on a file Sonnet did not pick counts on its ticket and stays in the review bar', () => {
+  const st = { comments: [], body: '', event: 'COMMENT', sg: {} };
+  const d = panel({ quality: { scores: [{ metric: 'Tests', score: 6, why: 'w' }] }, suggested: { items: [sug({ path: 'README.md', line: 3, ties: { ticket: 2 } })] } });
+  const nav = T.navHTML(d, st, null);
+  assert.match(nav, /Needs your comment<\/h4><ul class="tks"><li><button type="button" class="tk vw" data-tk="2"[^]*?1 comment</, 'the ticket it names asks for the comment');
+  const open = (p) => T.sugItems(d).length && d.files.also.concat(d.files.review, d.files.skipped).some((f) => f.path === p);
+  assert.match(T.reviewListHTML(st, T.sugItems(d), open), /1 suggestion to check[^]*data-lc-ok="c1"[^]*data-lc-no="c1"/, 'Add and Dismiss are there even if the file shows no lines');
+  const mine = Object.assign({}, st, { comments: [{ path: 'README.md', line: 9, key: 'RIGHT:9', body: 'Mine.' }] });
+  assert.match(T.navHTML(d, mine, null), /1 comment, 1 ready</, 'a written one shows beside the one still waiting');
+  const picked = panel({ suggested: { items: [sug()] } });
+  assert.equal(T.reviewListHTML(st, T.sugItems(picked), open), '', 'one on a file to read is already under its line');
+});
+
+test('AC-FPR-DIRS: folders named like built-in words are only folders', () => {
+  const names = ['constructor/a.py', 'toString/b.py', '__proto__/c.py'], fs3 = names.map((n) => file(n));
+  const h = T.filesHTML(panel({ files: { review: fs3, lookFirst: fs3, also: [], skipped: [], total: 3 } }), null, null, null);
+  for (const n of names) assert.match(h, new RegExp('data-fd="' + n.split('/')[0] + '" aria-expanded="false"'));
+});
+
+test('AC-FPR-FIRST: Codex is in the tab that opens first, once, and a skipped file says why over its code', () => {
+  for (const [tickets, on, off] of [[panel().tickets, 't', 'f'], [[], 'f', 't']]) {
+    const h = T.blockHTML(panel({ tickets, codex: cx() }), 2);
+    assert.match(panelOf(h, on), /data-rv-cx/); assert.doesNotMatch(panelOf(h, off), /data-rv-cx/);
+  }
+  assert.match(textOf(T.headHTML(panel(), { path: 'package-lock.json', n: 0 })), /Sonnet skipped this file: lock file\./);
+});
+
+test('AC-FPR-FOLDS: a folder and Codex the trainer opened stay open when newer work is drawn', async () => {
+  const { Document } = require('./support/page-model.cjs');
+  const doc = new Document('<html><body><div id="b"></div></body></html>'), box = doc.getElementById('b');
+  let d = panel({ codex: cx({ findings: [{ severity: 'major', text: 'One.', path: 'README.md', line: 1 }] }) });
+  const api = (p) => Promise.resolve(p.includes('/file') ? { ok: false, status: 500, data: {} } : { ok: true, status: 200, data: JSON.parse(JSON.stringify(d)) });
+  const settle = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setTimeout(r, 0)); };
+  const at = (q) => box.querySelector(q).getAttribute('aria-expanded');
+  FP.mount(box, { id: 'folds', name: 'Ada' }, api, 1); await settle();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['false', 'false']);
+  box.querySelector('[data-fd=""]').click(); box.querySelector('[data-cx-open]').click();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['true', 'true']);
+  box.querySelector('[data-cx-open]').focus();
+  d = Object.assign({}, d, { hasRules: false }); box._fpMount(); await settle();
+  assert.deepEqual([at('[data-fd=""]'), at('[data-cx-open]')], ['true', 'true'], 'still open after the redraw');
+  assert.equal(box.querySelector('#fp-fnd').hidden, false);
+  assert.ok(doc.activeElement.hasAttribute('data-cx-open'), 'and the focus is where it was');
 });

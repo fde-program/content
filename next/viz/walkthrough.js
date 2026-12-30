@@ -118,8 +118,16 @@
     return active;
   }
   function firstVisit(id, steps, opts) {
-    if (done(id) || /[?&]tour=off\b/.test(location.search)) return null;
-    return start(id, steps, opts);
+    if (done(id) || /[?&]tour=off\b/.test(location.search)) return;
+    // Never over the sign-in card, the privacy notice or an open window such as the day's video: it waits its turn.
+    (window.FDE_FIRST_VISIT_CLEAR || Promise.resolve()).then(function next() {
+      setTimeout(function () {
+        if (done(id) || active) return;
+        var d = document.querySelector("dialog[open]");
+        if (d) d.addEventListener("close", next, { once: true });
+        else start(id, steps, opts);
+      }, 0);
+    });
   }
 
   window.FDEViz = window.FDEViz || {};

@@ -88,7 +88,9 @@
     try { return root.localStorage.getItem("fde_session") || ""; } catch (e) { return ""; }
   }
   // once: no second try after a 401, so the report never forces a second session refresh.
-  async function get(path, retried, once) {
+  async function get(path, retried, once, kept) {
+    var K = root.FDE_KEEP, had = kept && K && K.get(path);
+    if (kept) return had ? { status: 200, ok: true, body: had.body } : null;
     if (!run() || typeof root.fetch !== "function") return null;
     var t = await token(retried);
     if (!t) return null;
@@ -96,9 +98,10 @@
     try { res = await root.fetch(run() + path, { headers: { authorization: "Bearer " + t } }); } catch (e) { return null; }
     if (res.status === 401 && !retried && !once) return get(path, true);
     try { body = await res.json(); } catch (e) { body = null; }
+    if (K && res.ok && body && body.ok) K.put(path, body);
     return { status: res.status, ok: !!(res.ok && body && body.ok), body: body };
   }
-  async function remote() { var r = await get("/me/progress"); return r && r.ok ? r.body : null; }
+  async function remote(kept) { var r = await get("/me/progress", false, false, kept); return r && r.ok ? r.body : null; }
 
   // The report's next-step parts, or null when there is no report or the service can't be reached.
   function strings(v) {
@@ -111,8 +114,8 @@
     if (!focus.length && !items.length) return null;
     return { source: "real", generatedAt: typeof rep.generatedAt === "string" ? rep.generatedAt : null, focus: focus, actionItems: items };
   }
-  async function report() {
-    var r = await get("/me/report", false, true);
+  async function report(kept) {
+    var r = await get("/me/report", false, true, kept);
     return { read: !!r && (r.ok || r.status === 404), report: fromReport(r) };
   }
 
@@ -188,14 +191,17 @@
     return Object.assign({ source: "example" }, v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : { value: v });
   }
   function localCloud() { try { var v = root.localStorage.getItem("fde_cloud_path"); return v === "aws" || v === "gcp" ? v : ""; } catch (e) { return ""; } }
-  async function load() {
+  /* kept: only what this tab read before, with no request; null when there is none. */
+  async function load(kept) {
     var me = ident(), signedIn = !!(me && me.code);
-    var route = signedIn ? await remote() : null;
-    var rep = signedIn ? await report() : { read: true, report: example("report") };   // after /me/progress, which refreshes a stale session first
+    if (kept && !signedIn) return null;
+    var route = signedIn ? await remote(kept) : null;
+    if (kept && !route) return null;
+    var rep = signedIn ? await report(kept) : { read: true, report: example("report") };   // after /me/progress, which refreshes a stale session first
     var mine = fromRoute(route);
     // ai-ring.js takes this answer instead of asking again.
     var ring = root.FDE_AI_RING;
-    if (route) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null, cloud: route.cloud || "", work: ring && ring.work ? ring.work(route) : undefined } })); } catch (e) { /* no page */ } }
+    if (route && !kept) { try { root.document.dispatchEvent(new root.CustomEvent("fde-ai-today", { detail: { ai: route.ai || null, cloud: route.cloud || "", work: ring && ring.work ? ring.work(route) : undefined } })); } catch (e) { /* no page */ } }
     var codex = section(mine.codex, "codex", signedIn);
     if (route && mine.codexOff) codex.notConnected = true;
     var cloud = !signedIn ? { source: "example", value: EXAMPLE.cloud }
@@ -203,6 +209,7 @@
       : { source: "browser", value: localCloud() };
     return {
       signedIn: signedIn,
+      kept: !!kept,
       live: !!mine.week,
       week: mine.week || (signedIn ? currentWeek() : EXAMPLE.position.week), // so the table's "this week" row matches the header
       over: !!mine.over,

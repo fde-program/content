@@ -125,14 +125,24 @@ test("AC-REVIEW-READ: the top line names the pull request, its branches and when
 });
 
 test("AC-REVIEW-READ: the list holds Codex first, then the tickets worth a comment, then the rest, and every other file", async () => {
-  const page = await open(), nav = page.say("[data-rv-nav]");
-  assert.match(page.say(".rv-cx"), /Final Codex.*1 major.*1 minor/i);
+  const page = await open();
+  assert.match(page.say(".rv-cx"), /Final Codex.*1 major not fixed, 1 minor fixed/);
+  assert.ok(!page.shown(page.$(".fnd")), "one line until it is opened");
+  await page.press("[data-cx-open]");
+  assert.ok(page.shown(page.$(".fnd")));
   assert.match(page.say(".rv-cx"), /Adjusters would see a system error.*form\.py 4 ?Untouched: The text names no field/);
   assert.match(page.say(".rv-cx"), /The audit line drops the time zone.*log\.py 4 ?Addressed: It writes UTC/);
   const list = page.$(".rv-list");
   assert.ok(list.descendants().indexOf(page.$(".rv-cx")) < list.descendants().indexOf(page.$("[data-rv-nav]")), "Codex comes first");
-  assert.match(nav, /Worth a comment.*Check the policy number.*Show a clear message.*Nothing to add.*Write an audit line/);
-  for (const f of ["README.md", "package-lock.json"]) assert.ok(page.$$("[data-rv-nav] details li").some((n) => words(n).includes(f) && n.querySelector("a")), f + " is in reach, with its GitHub link");
+  assert.match(page.say("[data-rv-nav]"), /Needs your comment.*T1.*Check the policy number.*T2.*Show a clear message.*Nothing to add.*T3.*Write an audit line/);
+  await page.press('[data-rv-tab="f"]');
+  await page.press('[data-fd=""]');
+  for (const f of ["README.md", "package-lock.json"]) {
+    await page.press(`.fl[data-path="${f}"]`);
+    assert.deepEqual(page.file(), [f + " at their commit"], f + " opens here too");
+    assert.ok(page.$$(".fv-gh a").some(page.shown), "with its GitHub link");
+    assert.ok(!page.$$(".mark").some(page.shown), "and is not one of the files to review");
+  }
 });
 
 test("AC-REVIEW-READ: a ticket shows its change and nothing else, a finding goes to its line, and Mark reviewed moves on", async () => {
@@ -145,23 +155,31 @@ test("AC-REVIEW-READ: a ticket shows its change and nothing else, a finding goes
   await page.press('[data-tk="1"]');
   assert.equal(page.requests.length, before, "a file that was read is not read again");
   await page.press('[data-tk="3"]');
+  await page.press("[data-cx-open]");
   await page.press(page.$$(".fnd [data-fp-jump]")[0]);
   assert.deepEqual(page.file(), ["src/intake/form.py at their commit"]);
   page.hasFocus(page.$$('.ln[data-ck="RIGHT:4"] .lnb').find(page.shown), "focus is on the finding's line");
   await page.press(page.$$(".mark").find(page.shown));
   assert.deepEqual(page.file(), ["src/intake/errors.py at their commit"], "the next file opens");
-  assert.match(page.say("[data-rv-nav]"), /Reviewed/);
+  assert.match(page.say('.fl[data-path="src/intake/form.py"]'), /Reviewed/, "its row under Files is ticked");
   assert.deepEqual(page.kept("fde_fp_seen:" + A + ":3:" + SHA), ["src/intake/form.py"]);
 });
 
 test("AC-REVIEW-READ: a ticket with several files lists them, one with none says so, and a file no ticket names is under its own heading", async () => {
   const page = await open({ set: (d) => { d.files.review.push(file("src/intake/fields.py", [1]), file("scripts/seed.py", [])); d.tickets.push({ title: "Name the owner" }); } });
-  assert.match(page.say("[data-rv-nav]"), /2 files.*Other changed files/);
+  assert.match(page.say("[data-rv-nav]"), /T4.*Name the owner ?No files/);
+  await page.press('[data-chip="src/intake/fields.py"]');
+  page.hasFocus(page.$('[data-chip="src/intake/fields.py"]'), "focus stays on the file's button");
+  assert.deepEqual(page.file(), ["src/intake/fields.py at their commit"]);
+  await page.press('[data-rv-tab="f"]');
   await page.press('.fl[data-path="src/intake/fields.py"]');
   assert.deepEqual(page.file(), ["src/intake/fields.py at their commit"]);
+  await page.press('[data-rv-tab="t"]');
   await page.press('[data-tk="4"]');
   assert.match(page.say("[data-rv-none]"), /^No changed file names this ticket/);
   assert.deepEqual(page.file(), []);
+  await page.press('[data-rv-tab="f"]');
+  await page.press('[data-fd="scripts"]');
   await page.press('.fl[data-path="scripts/seed.py"]');
   assert.deepEqual(page.file(), ["scripts/seed.py at their commit"]);
 });
@@ -169,14 +187,17 @@ test("AC-REVIEW-READ: a ticket with several files lists them, one with none says
 test("AC-REVIEW-READ: the questions come with their source, split by who asks", async () => {
   const page = await open();
   await page.press('[data-rv-tab="q"]');
-  assert.ok(!page.shown(page.$("#fp-rv-body")));
-  assert.match(page.say("#fp-q"), /Client questions.*Which fields can be blank\?.*Technical questions.*Why does save\(\) raise\?.*What would a second test cover\?/);
+  assert.ok(page.shown(page.$("#fp-rv-body")), "the review stays in reach");
+  assert.match(page.say("#fp-q"), /Client.*Which fields can be blank\?.*Technical.*Why does save\(\) raise\?.*What would a second test cover\?/);
+  for (const b of page.$$("#fp-q [data-mq]")) await page.press(b);
   assert.match(page.say("#fp-q"), /From Tests score, 4/);
   await page.press("#fp-q [data-fp-jump]");
   page.hasFocus(page.$$('.ln[data-ck="RIGHT:4"] .lnb').find(page.shown), "a source goes to its line");
   await page.key(page.$('[data-rv-tab="q"]'), "ArrowLeft");
-  page.hasFocus(page.$('[data-rv-tab="gh"]'), "arrow keys walk the tabs");
-  assert.ok(page.shown(page.$("#fp-rv-body")));
+  page.hasFocus(page.$('[data-rv-tab="f"]'), "arrow keys walk the tabs");
+  await page.key(page.$('[data-rv-tab="f"]'), "Home");
+  page.hasFocus(page.$('[data-rv-tab="t"]'));
+  assert.ok(page.shown(page.$("[data-rv-nav]")) && !page.shown(page.$("#fp-q")));
 });
 
 test("AC-REVIEW-READ: a file that did not load says so and can be read again", async () => {
@@ -228,7 +249,7 @@ test("AC-REVIEW-LINE: a suggestion can be added as it is, edited first, or dismi
   assert.match(sugs(), /Could the message/, "taking the comment off offers the suggestion again");
   await page.press("[data-sg-ok]");
   assert.deepEqual(page.kept().comments.map((c) => c.body), ["Could the message say which field to fix?"], "word for word");
-  assert.match(page.say("[data-rv-nav]"), /Comment added/);
+  assert.match(page.say("[data-rv-nav]"), /Nothing to add.*T1.*Comment ready/);
 });
 
 test("AC-REVIEW-LINE: every unsent line comment is listed, can be reached and removed, and says when they pushed since", async () => {
@@ -465,7 +486,7 @@ test("AC-REVIEW-SCORE: Overview never scores; Client work asks once, by itself, 
 });
 
 test("AC-REVIEW-SCORE: nothing is called clear of comments until a run that offers them answered for this commit", async () => {
-  const none = /Nothing to add|Worth a comment/;
+  const none = /Nothing to add|Needs your comment/;
   for (const [why, set] of Object.entries({
     "before a run": unscored({ waitingOn: "cutoff" }), "no suggestions in the answer": (d) => { d.suggested = null; }, "a run on an earlier commit": (d) => { d.run.briefOnEarlierCommit = true; d.run.open = false; },
   })) assert.doesNotMatch((await open({ set })).say("[data-rv-nav]"), none, why);
@@ -636,7 +657,9 @@ test("AC-REVIEW-STATES: pull requests into dev are in a picker, and picking one 
 test("AC-REVIEW-STATES: a merged or closed pull request keeps the questions; a line comment brings back Comment alone", async () => {
   for (const state of ["merged", "closed"]) {
     const page = await open({ set: (d) => { d.pr.state = state; } });
-    assert.match(page.say(".rv-bar"), state === "merged" ? /Merged/ : /Closed, not merged/);
+    assert.match(page.say(".rv-top"), state === "merged" ? /Merged/ : /Closed/);
+    assert.ok(!page.shown(page.$("#fp-rv")), "nothing to review");
+    assert.equal(page.$$("#fp-q [data-mq]").length, 3, "the questions stay");
     assert.equal(page.$$("[data-rv-send]").length, 0);
     await page.press("[data-sg-ok]");
     assert.deepEqual(page.$$("[data-rv-send]").map((b) => b.dataset.rvSend), ["COMMENT"]);
@@ -778,7 +801,7 @@ test("AC-REVIEW-UNSURE: once the trainer has checked GitHub, one press clears th
   await quiet.send("APPROVE");
   const merged = await open({ stored: { [KEY]: quiet.window.localStorage.getItem(KEY) }, set: (d) => { d.pr.state = "merged"; } });
   await merged.press("[data-rv-checked]");
-  assert.equal(merged.$$("[data-rv-tab]").length, 0);
+  assert.ok(!merged.shown(merged.$("#fp-rv")));
   assert.equal(merged.kept(), null);
   assert.ok(merged.doc.querySelector("#dk-final").contains(merged.doc.activeElement), "focus is not lost to the page");
 });
@@ -867,6 +890,7 @@ for (const key of ["RIGHT:40", "LEFT:2"]) test("AC-REVIEW-LINE: a link to a line
   assert.match(page.say(".fv-lost"), key === "LEFT:2" ? /^Removed line 2 isn’t in the change shown here\.$/ : /^Line 40 isn’t in the change shown here\.$/);
   assert.ok(page.shown(page.$(".fv-lost")));
   page.hasFocus(page.$(".fv-lost"), "it is read out");
+  await page.press("[data-cx-open]");
   await page.press(page.$$(".fnd [data-fp-jump]")[0]);
   assert.ok(!page.shown(page.$(".fv-lost")), "it goes with the next jump");
 });
@@ -984,22 +1008,22 @@ test("AC-REVIEW-READ: the open file links to its place in the pull request, or t
   assert.equal(link(), GH + "/blob/" + SHA + "/src/intake/errors.py");
 });
 
-const under = (page, title) => { let h = ""; for (const n of page.$$("[data-rv-nav] h4, [data-rv-nav] [data-tk]")) { if (n.localName === "h4") h = words(n); else if (words(n).includes(title)) return h; } return null; };
+const under = (page, n) => { let h = ""; for (const x of page.$$("[data-rv-nav] h4, [data-rv-nav] [data-tk]")) { if (x.localName === "h4") h = words(x); else if (x.dataset.tk === String(n)) return h + ": " + words(x.querySelector(".tk-c")); } return null; };
 test("AC-REVIEW-READ: a ticket says what became of its suggestion: sent, dismissed, or never one", async () => {
-  const page = await open(), at = () => ["Check the policy", "Show a clear", "Write an audit"].map((t) => under(page, t));
-  assert.deepEqual(at(), ["Worth a comment", "Worth a comment", "Nothing to add"]);
+  const page = await open(), at = () => [1, 2, 3].map((n) => under(page, n));
+  assert.deepEqual(at(), ["Needs your comment: 1 comment", "Needs your comment: 1 comment", "Nothing to add: 1 file"]);
   await page.press("[data-sg-ok]");
   await page.press('[data-tk="2"]');
   await page.press(page.$$("[data-sg-no]").find((b) => page.shown(b)));
-  assert.deepEqual(at(), ["Comment added", "Suggestion dismissed", "Nothing to add"]);
+  assert.deepEqual(at(), ["Nothing to add: Comment ready", "Nothing to add: Dismissed", "Nothing to add: 1 file"]);
   await page.send("COMMENT");
-  assert.deepEqual(at(), ["Comment sent", "Suggestion dismissed", "Nothing to add"]);
+  assert.deepEqual(at(), ["Nothing to add: Comment sent", "Nothing to add: Dismissed", "Nothing to add: 1 file"]);
   await page.press('[data-tk="3"]');
   await page.press(page.$$('.lnb[data-ck="RIGHT:3"]').find(page.shown));
   await page.write("My own words", ".cmt.edit textarea");
   await page.press("[data-lc-save]");
   await page.send("COMMENT");
-  assert.deepEqual(at(), ["Comment sent", "Suggestion dismissed", "Comment sent"], "a second send takes nothing back");
+  assert.deepEqual(at(), ["Nothing to add: Comment sent", "Nothing to add: Dismissed", "Nothing to add: Comment sent"], "a second send takes nothing back");
   await page.press("[data-lc-list]");
   assert.match(page.say("[data-sg-back]"), /^1 dismissed suggestion,/, "a posted one is never offered again");
 });
@@ -1121,6 +1145,20 @@ test("AC-REVIEW-FAST: the next learner on the roster is read ahead, and nothing 
   const slow = gate();
   page.state.on[GET] = async () => { await slow.until; };
   await page.open(second); await page.work();
+  assert.match(page.say(".fv-p"), /form\.py/);
+  assert.match(page.say("[data-fp-fresh]"), /Checking GitHub/);
+  slow.free(); await page.settleAll();
+});
+
+test("AC-SPEED-DESK: the cohort's client work is read once the roster is up, reads only, and a learner then opens with the service silent", async () => {
+  const page = await open({ set: unscored({ open: true }), tab: "" });
+  for (let i = 0; i < 8; i++) await page.settleAll();
+  const read = (n) => page.requests.filter((r) => new URL(r.url).pathname === GET && r.url.includes(id(n))).length;
+  assert.deepEqual([read(1), read(2)], [1, 1]);
+  assert.equal(page.requests.filter((r) => r.init && r.init.method === "POST").length, 0, "no scoring, nothing marked");
+  const slow = gate();
+  page.state.on[GET] = page.state.on[FILE] = async () => { await slow.until; };
+  await page.open(2); await page.work();
   assert.match(page.say(".fv-p"), /form\.py/);
   assert.match(page.say("[data-fp-fresh]"), /Checking GitHub/);
   slow.free(); await page.settleAll();

@@ -223,14 +223,22 @@
   var PLAIN = { tickets: "Tickets", pr: "Pull request", interview: "AI interview", design: "System design" };
   async function askCohorts() {
     DESK.list = [];
+    var K = window.FDE_KEEP, had = K && K.get("/trainer/cohorts");
+    if (had) takeCohorts(had.body);
     try {
       var token = window.FDE_ensureSession ? await window.FDE_ensureSession(false) : localStorage.getItem("fde_session");
       if (!token || !window.FDE_RUN_URL) return;
       var res = await fetch(window.FDE_RUN_URL.replace(/\/$/, "") + "/trainer/cohorts", { headers: { authorization: "Bearer " + token }, cache: "no-store" });
       var body = res.ok && await res.json();
-      DESK.list = ((body && body.cohorts) || []).filter(function (c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.start || ""); })
-        .sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : a.slug < b.slug ? 1 : -1; });
+      if (!body || !body.ok) return;
+      body.cohorts = (body.cohorts || []).map(function (c) { var x = Object.assign({}, c); delete x.zoom; return x; });   // the meeting link is never kept
+      if (K) K.put("/trainer/cohorts", body);
+      if (!had || JSON.stringify(had.body) !== JSON.stringify(body)) takeCohorts(body);
     } catch (e) { return; }
+  }
+  function takeCohorts(body) {
+    DESK.list = (body.cohorts || []).filter(function (c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.start || ""); })
+      .sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : a.slug < b.slug ? 1 : -1; });
     var kept = ""; try { kept = sessionStorage.getItem(PICKED); } catch (e) { /* private mode */ }
     pickCohort(DESK.list.some(function (c) { return c.slug === kept; }) ? kept : (DESK.list[0] || {}).slug);
   }
@@ -293,6 +301,7 @@
     if (back) back.focus({ preventScroll: true });
   }
   document.addEventListener("fde-work-known", drawDue);
+  document.addEventListener("fde-class-kit", function () { if (DESK.list) drawDue(); });   // it reads a cohort's marked days, and can load after them
 
   // class-link.js asks for the cohort once for the whole page and sets FDE_COHORT.
   document.addEventListener("fde-cohort", function () {

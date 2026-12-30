@@ -401,6 +401,8 @@
 
   function noteText(data) {
     if (!data.signedIn) return "You're not signed in, so everything here is example work. Sign in to see your own.";
+    if (data.kept && data.failed) return "Your record couldn't be loaded just now. This is how it looked when you last opened it.";
+    if (data.kept) return "";
     if (!data.live) return "Your record couldn't be loaded just now. Parts of this page are missing or may be out of date.";
     if (!data.reportRead) return "Your weekly report couldn't be loaded just now." + (data.report ? " The one here is from earlier." : "");
     var tk = data.sections.tickets.weeks;
@@ -443,7 +445,7 @@
   // Part by part: a later read that fails keeps what the page shows. The days and the cloud also live in this browser.
   function merge(data) {
     if (!shown || !shown.signedIn || !data.signedIn) return data;
-    var out = data.live || !shown.live ? data : Object.assign({}, shown, { position: data.position, cloud: data.cloud, sections: Object.assign({}, shown.sections, { days: data.sections.days }) });
+    var out = data.live || !shown.live ? data : Object.assign({}, shown, { failed: true, position: data.position, cloud: data.cloud, sections: Object.assign({}, shown.sections, { days: data.sections.days }) });
     return Object.assign({}, out, { report: data.reportRead ? data.report : shown.report, reportRead: data.reportRead });
   }
   function draw(data) {
@@ -462,6 +464,7 @@
   // Resolves once the newest read is on the page, which may be one that began after this call.
   async function reload() {
     var mine = ++turn;
+    if (!shown) { var had = await root.FDE_PROGRESS_DATA.load(true); if (had && !shown && mine === turn) draw(had); }
     newest = root.FDE_PROGRESS_DATA.load().then(function (data) { if (mine === turn) draw(merge(data)); });
     for (var p = null; p !== newest;) { p = newest; await p; }
   }

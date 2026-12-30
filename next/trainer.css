@@ -258,12 +258,6 @@ h3.dk-wk-h { font-size: var(--t-body); }
 .dk-dc.now { box-shadow: inset 0 -3px 0 var(--accent); }
 .dk-dc.now[data-s="open"] { box-shadow: inset 0 0 0 1.5px var(--text-muted), inset 0 -3px 0 var(--accent); }
 .dk-dg-line { margin: 12px 0 0; }
-.dk-repo + .dk-repo { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--hairline); }
-.dk-repo-n { margin: 0 0 4px; font-weight: 650; font-size: var(--t-small); overflow-wrap: anywhere; }
-.dk-cw-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
-.dk-cw-stats dt { font-size: var(--t-label); color: var(--text-muted); }
-.dk-cw-stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dk-cw-l { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--t-small); overflow-wrap: anywhere; }
 
 /* ---------- 4. Roster, Logins, Admin and the learner panel ---------- */
 body[data-page="trainer"] .muted { color: var(--text-muted); }
@@ -371,7 +365,6 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }
 .ld-blk p { font-size: var(--t-small); }
 .ld-blk .dk-facts { margin-top: 0; }
 .ld-blk h3 .dk-ic { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
-.ld-blk.cw { margin-top: 16px; }
 .ld .lst li { padding: 6px 0; }
 .ld .btn { white-space: nowrap; }
 .ld > .rep { flex: none; margin: 12px 0 0; max-height: 45%; overflow-y: auto; overscroll-behavior: contain; }
@@ -457,20 +450,26 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }
 .d7-key li { display: flex; align-items: center; gap: 6px; }
 .d7-key li::before { content: ""; width: 12px; height: 12px; background: var(--tone); }
 
-.ac-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: 16px; }
-.ac-grid > * { margin: 0; }
-.ac-grid .ld-blk { padding: 16px 24px; }
-.ac-wide { grid-column: 1 / -1; }
-.ac { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
-.ac-w { flex: 1 1 14rem; min-width: 0; }
+.ac-grid, .ac-row { display: grid; gap: 12px; }
+.ac-grid > *, .ac-row > * { margin: 0; }
+.ac-grid .ld-blk { padding: 16px 20px; }
+.ac { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .ac h3, .ac p { margin: 0; }
 .ac-w p { color: var(--text-muted); }
-.ac-a { display: flex; flex-wrap: wrap; gap: 8px 12px; }
-.ac-a [data-erase] { margin-left: 20px; box-shadow: none; }
+.ac-a { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: auto; }
+.ac-a [data-erase] { box-shadow: none; }
 .ac select { min-width: 0; max-width: 100%; min-height: 44px; }
-.ac .code-out, .ac-msg { flex: 1 0 100%; }
-.ac-msg:empty { height: 0; margin-top: -8px; }
-@media (max-width: 559px) { .ac-grid .ld-blk { padding: 16px; } .ac-a [data-erase] { margin-left: 0; } }
+.ac-msg:empty { display: none; }
+#dk-snaps li { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; break-inside: avoid; }
+#dk-snaps li > b { font-weight: 600; }
+@media (min-width: 900px) {
+  .ac-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ac-row:has(> :nth-child(4)), .ac-row:has(> :last-child:nth-child(-n + 2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ac-row > :only-child { grid-column: 1 / -1; }
+  #dk-snaps { display: block; columns: 2; column-gap: 48px; }
+}
+@media (max-width: 899px) { #dk-snaps li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0; } #dk-snaps li > span { grid-row: 2; } #dk-snaps .btn { grid-area: 1 / 2 / 3 / 3; } }
+@media (max-width: 559px) { .ac-grid .ld-blk { padding: 16px; } }
 
 /* 5. Week by week, Deliverables and the roster's Client work column. */
 .wk { border-top: 1px solid var(--hairline); }
@@ -574,4 +573,3 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }
 /* The key card (next/model-key.js) keeps to the desk's column on a phone. */
 .ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
 /* Links that stand alone get a full press area. */
-.dk-repo-n a, .tl-lead .dk-repo a { display: inline-flex; align-items: center; min-height: 44px; }

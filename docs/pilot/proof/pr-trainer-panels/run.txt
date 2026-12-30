@@ -1,0 +1,16 @@
+Real pages in Chrome with made-up people, at 1440 and 390, light and dark. Nothing scrolls sideways.
+
+client-work.png                    Tickets, Files and Questions in one panel, the change beside it, the review under it
+client-work-files-phone-dark.png   the Files tab on a phone, in dark
+access.png                         sign-in, role, remove access and roll back on one tab
+
+End-to-end run of the trainer walk with scripted GitHub answers and no AI: all pass, no page errors, nothing written to
+GitHub, and a comment half typed is still there after newer work arrives.
+
+An independent review of the branch found eight faults. All eight are fixed. Run on the code before the fix, the new
+tests fail:
+  AC-FPR-ASIDE, AC-FPR-DIRS, AC-FPR-FIRST, AC-FPR-FOLDS, FACTS-11, FACTS-12
+
+node --test tests/*.test.cjs: 2115 tests, 2114 pass, 0 fail, 1 skipped
+python3 -m unittest discover -s tests: 200 tests, OK, 1 skipped
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline

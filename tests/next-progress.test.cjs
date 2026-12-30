@@ -54,8 +54,8 @@ test("AC-PROG-1: one data function feeds the page; a signed-in learner gets thei
   const src = read("progress-data.js");
   assert.match(src, /root\.FDE_PROGRESS_DATA = \{ load: load/);
   assert.match(src, /root\.fetch\(run\(\) \+ path, \{ headers: \{ authorization: "Bearer " \+ t \} \}\)/, "one learner-scoped GET with the session");
-  assert.match(src, /get\("\/me\/progress"\)/);
-  assert.match(src, /get\("\/me\/report", false, true\)/, "the report never forces a second session refresh");
+  assert.match(src, /get\("\/me\/progress"/);
+  assert.match(src, /get\("\/me\/report", false, true, kept\)/, "the report never forces a second session refresh");
   assert.doesNotMatch(src, /XMLHttpRequest|sendBeacon|\?id=|learnerId|[?&]week=/, "nothing names a learner or week; the session does");
   const ctx = { window: {} }; ctx.window.window = ctx.window;
   ctx.window.localStorage = store({ fde_identity: JSON.stringify(SIGNED) });

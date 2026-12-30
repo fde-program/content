@@ -302,6 +302,24 @@ test("AC-HOME-TRAINER: a trainer sees the picked week's dates for their cohort, 
   assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Mon 12/28", "Pull request, Due Mon 1/4, end of day"]);
 });
 
+const HUB = require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/hub.js"), "utf8");
+const keeping = (had) => ({ "hub.js": `window.KEPT = {}; window.FDE_KEEP = { get: () => (${JSON.stringify(had)}), put: (n, b) => { window.KEPT[n] = JSON.stringify(b); }, ahead: async () => {}, clear() {} };\n` + HUB });
+
+test("AC-HOME-TRAINER: what the tab keeps of the cohorts has no meeting link in it", async () => {
+  const hub = await asTrainer({ files: keeping(null), answer: (path) => (path === "/trainer/cohorts" ? { ok: true, cohorts: COHORTS.cohorts.map((c) => ({ ...c, zoom: "https://example.zoom.us/j/000" })) } : undefined) });
+  await hub.settle(); await hub.settle();
+  assert.match(hub.window.KEPT["/trainer/cohorts"], /"slug":"2480"/);
+  assert.doesNotMatch(hub.window.KEPT["/trainer/cohorts"], /zoom/);
+});
+
+test("AC-HOME-TRAINER: dates drawn from the last read still show the marked days, though what reads them loads later", async () => {
+  const hub = await asTrainer({ files: keeping({ at: 0, body: COHORTS }), answer: () => new Promise(() => {}) });
+  hub.doc.getElementById("tab-w5").click();
+  assert.match(dates(hub)[0], /^QC meeting, Mon 1\/4/);
+  const first = await asTrainer({ files: keeping({ at: 0, body: { ok: true, cohorts: [COHORTS.cohorts[1]] } }), answer: () => new Promise(() => {}), now: new Date(2027, 0, 4, 8).getTime() });
+  assert.match(dates(first)[0], /^QC meeting, Mon 1\/4/, "with nothing pressed");
+});
+
 test("AC-HOME-TRAINER: another cohort keeps its own dates, a cohort with no start isn't offered, and the pick is the desk's", async () => {
   const hub = await asTrainer();
   await hub.settle(); await hub.settle();

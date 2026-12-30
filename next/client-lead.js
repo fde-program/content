@@ -1050,12 +1050,27 @@
   function onForkLinked(e) {
     if (e.detail && e.detail.fork && S.data) { S.data.fork = { repo: e.detail.fork }; forkPrompt(S.data); }
   }
+  /* The week as this tab last read it, on screen while it is read again. It stays out of reach (inert) until then, so
+     nothing is sent, ticked or marked read from an older copy. */
+  function keptName() { return "/leads/state?week=" + (S.ask || ""); }
+  function showKept() {
+    var k = !S.data && root.FDE_KEEP && root.FDE_KEEP.get(keptName()), cw = k && Number(k.body.state.week) || 1;
+    if (!k) return;
+    S.data = k.body.state;
+    if (S.cohort == null && k.body.cohort) S.cohort = k.body.cohort;
+    ownWeek(cw);
+    if (!S.open.length) S.open = [cw];
+    S.sel = S.open.indexOf(S.want) >= 0 ? S.want : cw;
+    S.gate = "ready";
+    startPane(); renderAll(); Bar.sync();
+  }
   async function load(quiet) {
     if (!quiet) {
       S.late = false;
       root.clearTimeout(S.hold);
       S.hold = root.setTimeout(function () { if (S.gate === "loading") { S.late = true; Bar.sync(); } }, HOLD_MS);
       showGate("loading");
+      showKept();
     }
     var calls = [call("/leads/state")];
     if (!S.marked) calls.push(call("/leads/unread"));
@@ -1074,6 +1089,7 @@
         S.seen.email = markFromCount(ms, "email", u ? u.email : Infinity);
         S.marked = true;
       }
+      if (root.FDE_KEEP) root.FDE_KEEP.put(keptName(), { state: r.body, cohort: S.cohort });
       apply(r.body, first);
       showGate("ready");
       if (first) startPane();
@@ -1268,6 +1284,7 @@
       if (!await load(false) && S.gate === "error") $("#cl-gate-retry-btn").focus();
     });
     $("#cl-gate-signin-btn").addEventListener("click", function () {
+      if (root.FDE_KEEP) root.FDE_KEEP.clear();
       try { root.localStorage.removeItem("fde_identity"); root.localStorage.removeItem("fde_session"); } catch (e) { /* storage blocked */ }
       root.location.reload();
     });
