@@ -9,7 +9,7 @@
   var HOLIDAY_WEEKS = { "2480": ["2026-12-21", "2026-12-28"] };
   var MORE_TIME = { "2480": {
     "2026-12-28": { tickets: 0, pr: 7, prHour: 24, demo: 8, ticketsDay: "Monday", prDay: "Monday", prWhen: "by the end of the day", last: null, lastDay: "", extra: "on Wednesday, January 6" },
-    "2027-01-04": { tickets: 2, pr: 4, ticketsDay: "Wednesday", prDay: "Friday", last: 4, lastDay: "Friday", first: { until: 1, day: "Mon 1/4", text: "Week 4 pull request due Monday 1/4 by the end of the day." } }
+    "2027-01-04": { tickets: 2, pr: 4, ticketsDay: "Wednesday", prDay: "Friday", last: 4, lastDay: "Friday", first: { week: 4, until: 1, day: "Mon 1/4", text: "Week 4 pull request due Monday 1/4 by the end of the day." } }
   } };
   // The name holds the cohort as a whole word: "2480" and "Cohort 2480" match, "24801" doesn't.
   function inCohort(name, want) {

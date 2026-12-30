@@ -61,6 +61,24 @@ test("AC-MORETIME-3: 2480's Week 4 pull request is due at the end of Monday and 
   assert.deepEqual([at(12, 31, 13), jan(4, 20), jan(6, 9)].map((t) => due("2567", t)), ["Fri 1/1", "Tue 1/5", "Fri 1/8"]);
 });
 
+test("AC-MORETIME-4: on Monday, January 4 the list still names 2480's Week 4 pull request, first, and nobody else sees it", () => {
+  const list = (cohort, d, h) => { const t = new Date(2027, 0, d, h).getTime(), w = globalThis.FDE_COHORT_DAYS.week(cohort, t); return globalThis.FDE_DEADLINES.rows(null, w.on, w, t); };
+  for (const h of [9, 23]) {
+    const l = list("2480", 4, h);
+    assert.deepEqual([l[0].title, l[0].when, l[0].state], ["Open your Week 4 pull request", "Due Mon 1/4, end of day", "open"]);
+    assert.equal(row(l, "pr").when, "Due Fri 1/8, noon");
+  }
+  assert.ok(!row(list("2480", 5, 9), "early"), "gone on Tuesday");
+  assert.ok(!row(list("2567", 4, 9), "early"));
+});
+
+test("the Week 5 pages name no group's date, as each group has its own", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  for (const dir of ["next", "weeks/w05"]) for (const f of fs.readdirSync(path.join(__dirname, "..", dir)).filter((n) => /^w05d\d.*\.(html|js)$/.test(n))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8"), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
+  }
+});
+
 test("each status says only what the service told us", () => {
   const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
   assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
