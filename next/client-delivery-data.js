@@ -113,12 +113,12 @@ window.CLIENT = {
       },
       5: {
         title: "Neo4j Knowledge Graphs & Context Engineering",
-        tie: "One more lookup for last week's case agent: a small graph in Neo4j that shows what's behind a claim.",
-        ask: "Last week's work got us through a storm morning. Now I'd like to give the piece my adjusters can question one more place to look. When an adjuster opens a storm claim, the question is always \"what's behind this one?\" There's the part that failed, the work someone did on it, the batch it came from, whether the maker has warned about that batch, and whether we've already paid for the same thing at another house. I'd like the agent to follow all of it and show the trail, so my adjuster can check each step. Where a trail stops, tell us why. Our platform team wants these connections kept in Neo4j. We expect to keep adding kinds of links to it, and they'll run it for us.",
+        tie: "More places for last week's case agent to look: a small graph in Neo4j that shows what's behind a claim.",
+        ask: "Last week's work got us through a storm morning. When an adjuster opens a storm claim, the first question is always \"what's behind this one?\" Nobody can tell you the second. Each answer tells my people where to look next, and the good ones carry all of that in their heads. When we miss it, we pay. So give the piece my adjusters can question more places to look: the work done at that home, the batch a part came from and any warning from its maker, the losses we've already covered from that batch, and the older decisions people want to copy. Where it goes next should depend on the last answer, and on the notes and messages in the file. Show the trail, and give a reason wherever it stops. Keep these connections in Neo4j. Different questions take different ways through our records, and we add new kinds every year. The claims themselves stay where they are.",
         handover: [
-          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere. And if the tool says two claims are connected, an adjuster will ask how, so every step has to be a record we can open.\"",
+          "Claims architect's message: \"A JSON edge list is an export, not a graph service. Label that boundary everywhere. And if the tool connects one claim to another, an adjuster will ask how, so every step has to be a record we can point to.\"",
           "Compliance analyst's message: \"Do not create relationships that imply fraud, identity or who lives with whom from this data.\"",
-          "Platform lead's message: \"We'll be adding kinds of links to this for years, so it goes in Neo4j, and my team will run it. Show me what the query costs and which index it uses before an agent is allowed to call it.\""
+          "Platform lead's message: \"Different questions go different ways through these records, and new kinds keep coming. That's why it goes in Neo4j, and my team will run it. Show me what the query costs and which index it uses before an agent is allowed to call it.\""
         ],
         dig: [
           "Pick one storm claim and follow it by hand, from the damaged part back. How many records did you open, and where did the trail stop?",
@@ -127,10 +127,10 @@ window.CLIENT = {
           "Which connections must this never draw, whoever asks?"
         ],
         stated: [
-          "Everything behind a storm claim sits in five different places and in a few people's heads.",
+          "The first question about a storm claim is always the same. The next one depends on the answer, and only a few people know where to look.",
           "The platform team has chosen Neo4j and will run it."
         ],
-        deliverable: "Last week's case agent, finished by Tuesday + A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops + Your graph model on one page: what's in it, what stays out and why + Proof the answers are right, including one claim with no connection and one with Neo4j switched off + A one-page close-out: what you built, what you measured and what's still open + The spec, user stories and tickets you wrote for it."
+        deliverable: "Last week's case agent, finished by your ticket deadline + A demo of an adjuster asking what's behind a storm claim, with the trail and a plain reason where it stops + Claims where the agent goes different ways, and why + Your graph model on one page: what's in it, what stays out and why + Proof the answers are right, including one claim with no connection and one with Neo4j switched off + A one-page close-out: what you built, what you measured and what's still open + The spec, user stories and tickets you wrote for it."
       }
     }
   },
