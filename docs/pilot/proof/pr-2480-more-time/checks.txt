@@ -1,0 +1,85 @@
+ok   1440 dark client deadlines, 2480: Tickets to FrankMon 12/28Pull requestMon 1/4, nowCodex fixesMon 1/4DemoTue 1/5 [past,now,next,next] 
+ok   1440 dark client deadlines, 2567: Tickets to FrankTue 12/29Pull requestFri 1/1, nowCodex fixesFri 1/1DemoMon 1/4 [past,now,next,next] 
+ok   1440 dark client page, 2480: no errors or sideways scroll 
+ok   1440 dark client page, 2567: no errors or sideways scroll 
+ok   1440 dark client requirements, 2480: end of Monday, Wednesday, January 6 
+ok   1440 dark client requirements, 2567: the usual Friday noon and Tuesday 
+ok   1440 dark start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   1440 dark start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   1440 dark start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
+ok   1440 dark start page, 2480: no errors or sideways scroll 
+ok   1440 dark start page, 2480: no errors or sideways scroll 
+ok   1440 dark start page, 2480: no errors or sideways scroll 
+ok   1440 dark start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   1440 dark start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
+ok   1440 dark start page, 2567: no errors or sideways scroll 
+ok   1440 dark start page, 2567: no errors or sideways scroll 
+ok   1440 dark w03d1, 2480: new dates in the note 
+ok   1440 dark w03d1, 2480: no errors 
+ok   1440 dark w03d1, 2567: no errors 
+ok   1440 dark w03d1, 2567: no note 
+ok   1440 dark w04d1, 2480: new dates in the note 
+ok   1440 dark w04d1, 2480: no errors 
+ok   1440 dark w04d1, 2567: no errors 
+ok   1440 dark w04d1, 2567: no note 
+ok   1440 dark w04d5, 2480: new dates in the note 
+ok   1440 dark w04d5, 2480: no errors 
+ok   1440 dark w04d5, 2567: no errors 
+ok   1440 dark w04d5, 2567: no note 
+ok   1440 light client deadlines, 2480: Tickets to FrankMon 12/28Pull requestMon 1/4, nowCodex fixesMon 1/4DemoTue 1/5 [past,now,next,next] 
+ok   1440 light client deadlines, 2567: Tickets to FrankTue 12/29Pull requestFri 1/1, nowCodex fixesFri 1/1DemoMon 1/4 [past,now,next,next] 
+ok   1440 light client page, 2480: no errors or sideways scroll 
+ok   1440 light client page, 2567: no errors or sideways scroll 
+ok   1440 light client requirements, 2480: end of Monday, Wednesday, January 6 
+ok   1440 light client requirements, 2567: the usual Friday noon and Tuesday 
+ok   1440 light start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   1440 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   1440 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
+ok   1440 light start page, 2480: no errors or sideways scroll 
+ok   1440 light start page, 2480: no errors or sideways scroll 
+ok   1440 light start page, 2480: no errors or sideways scroll 
+ok   1440 light start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   1440 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
+ok   1440 light start page, 2567: no errors or sideways scroll 
+ok   1440 light start page, 2567: no errors or sideways scroll 
+ok   1440 light w03d1, 2480: new dates in the note 
+ok   1440 light w03d1, 2480: no errors 
+ok   1440 light w03d1, 2567: no errors 
+ok   1440 light w03d1, 2567: no note 
+ok   1440 light w04d1, 2480: new dates in the note 
+ok   1440 light w04d1, 2480: no errors 
+ok   1440 light w04d1, 2567: no errors 
+ok   1440 light w04d1, 2567: no note 
+ok   1440 light w04d5, 2480: new dates in the note 
+ok   1440 light w04d5, 2480: no errors 
+ok   1440 light w04d5, 2567: no errors 
+ok   1440 light w04d5, 2567: no note 
+ok   390 light client deadlines, 2480: Tickets to FrankMon 12/28Pull requestMon 1/4, nowCodex fixesMon 1/4DemoTue 1/5 [past,now,next,next] 
+ok   390 light client deadlines, 2567: Tickets to FrankTue 12/29Pull requestFri 1/1, nowCodex fixesFri 1/1DemoMon 1/4 [past,now,next,next] 
+ok   390 light client page, 2480: no errors or sideways scroll 
+ok   390 light client page, 2567: no errors or sideways scroll 
+ok   390 light client requirements, 2480: end of Monday, Wednesday, January 6 
+ok   390 light client requirements, 2567: the usual Friday noon and Tuesday 
+ok   390 light start page, 2480, 2026-12-31: Pull request due Monday 1/4 by the end of the day. 
+ok   390 light start page, 2480, 2027-01-04: Week 4 pull request due Monday 1/4 by the end of the day. 
+ok   390 light start page, 2480, 2027-01-05: Tickets due Wednesday 1/6. 
+ok   390 light start page, 2480: no errors or sideways scroll 
+ok   390 light start page, 2480: no errors or sideways scroll 
+ok   390 light start page, 2480: no errors or sideways scroll 
+ok   390 light start page, 2567, 2026-12-31: Pull request due Friday 1/1 at noon. 
+ok   390 light start page, 2567, 2027-01-04: Tickets due Tuesday 1/5. 
+ok   390 light start page, 2567: no errors or sideways scroll 
+ok   390 light start page, 2567: no errors or sideways scroll 
+ok   390 light w03d1, 2480: new dates in the note 
+ok   390 light w03d1, 2480: no errors 
+ok   390 light w03d1, 2567: no errors 
+ok   390 light w03d1, 2567: no note 
+ok   390 light w04d1, 2480: new dates in the note 
+ok   390 light w04d1, 2480: no errors 
+ok   390 light w04d1, 2567: no errors 
+ok   390 light w04d1, 2567: no note 
+ok   390 light w04d5, 2480: new dates in the note 
+ok   390 light w04d5, 2480: no errors 
+ok   390 light w04d5, 2567: no errors 
+ok   390 light w04d5, 2567: no note 
+84/84
