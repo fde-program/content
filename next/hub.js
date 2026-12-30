@@ -171,14 +171,15 @@
     var on = DAYS ? DAYS.days(COHORT, d) : USUAL;
     var tix = new Date(d); tix.setDate(d.getDate() + on.tickets);
     var pr = new Date(d); pr.setDate(d.getDate() + on.pr);
-    return { on: on, tix: tix, pr: pr, ticketsPast: t >= tix.getTime() + 864e5, prPast: t >= pr.getTime() + 12 * 36e5 };
+    return { on: on, tix: tix, pr: pr, ticketsPast: t >= tix.getTime() + 864e5, prPast: t >= pr.getTime() + (on.prHour || 12) * 36e5,
+      first: on.first && t < d.getTime() + on.first.until * 864e5 ? on.first.text + " " : "" };
   }
   function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
   function leadHalf(now) {
     var line = document.getElementById("lead-line"), sub = document.getElementById("lead-sub"), go = document.getElementById("hub-lead-go");
     if (!line || !sub || !go) return;
     var w = weekDates(now);
-    sub.textContent = "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
+    sub.textContent = w.first + "Tickets " + (w.ticketsPast ? "were due" : "due") + " " + w.on.ticketsDay + " " + md(w.tix) + ". Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " " + (w.on.prWhen || "at noon") + ".";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {
