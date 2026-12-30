@@ -64,7 +64,7 @@ test('AC-DAYPCT-4: the lesson page sends positions only, from the session, and k
   assert.match(src, /renderNotes\(\); renderFinish\(\); updatePeek\(\);\n    notePart\(\);/, 'a check answered updates it');
   assert.match(src, /if \(coreN > -1 && !wasReached\) notePart\(\);/, 'a chapter reached updates it');
   for (const f of fs.readdirSync(path.join(ROOT, 'next')).filter((f) => /^w\d{2}d[1-5]\.html$/.test(f)).concat(['tools/lesson.tpl.html'])) {
-    assert.match(read('next/' + f), /<script src="day-part-core\.js"><\/script>\n<script src="lesson\.js"><\/script>/, f);
+    assert.match(read('next/' + f), /<script src="day-part-core\.js"><\/script>\n<script src="lesson\.js\?v=2"><\/script>/, f);
   }
 });
 
