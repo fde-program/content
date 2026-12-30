@@ -1573,7 +1573,7 @@ test("AC-LESSON-TOP: the phone's bar grows for a chapter's name on three lines, 
 
 test("AC-LESSON-TOP: a group's note stands right under the row, shows on the first page only, and the menu leads back to it", async () => {
   assert.deepEqual(DAYS.filter((d) => /cohort-note/.test(readRepo(`next/${d}.html`))).sort(),
-    [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`)), "Weeks 3 and 4 carry a group note; Weeks 1, 2 and 5 carry none");
+    [3, 4].flatMap((w) => [1, 2, 3, 4, 5].map((d) => `w0${w}d${d}`)).concat(["w05d1", "w05d2", "w05d3"]), "Weeks 3 and 4 and the first three days of Week 5 carry a group note; no other day does");
   for (const day of DAYS) {
     const page = await open(day), note = page.$(".cohort-note"), look = () => styles(page, { width: 390 });
     if (!note) { assert.ok(!page.$(".row-note"), day + ": no such note, and no link to one"); continue; }
