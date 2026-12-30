@@ -289,3 +289,77 @@ test("AC-WORK-LOAD: a workspace that isn't open yet names no week until the lear
   await picked.click(picked.$('[data-week="2"]'));
   assert.match(words(picked.$("#cl-switch")), /Week 2/);
 });
+
+// One email with colleagues copied in. The service adds thread, cc and parts to a message; without them nothing changes.
+const COPIED = require("./fixtures/client-mail-threads.json");
+const minutes = (n) => at(12, 22, 8) + n * 60000;
+const timed = (list) => list.map((m) => ({ ...m, at: minutes(m.at), ...(m.parts ? { parts: m.parts.map((p) => ({ ...p, at: p.at == null ? null : minutes(p.at) })) } : {}) }));
+const copied = (messages) => ({ ...STATE, stakeholders: COPIED.stakeholders, contact: { chat: "lead", email: "stakeholders" }, messages: timed(messages) });
+const late = (status) => [COPIED.messages[0], { ...COPIED.messages[1], parts: [COPIED.messages[1].parts[0], { ...COPIED.messages[1].parts[1], status, at: null }] }, COPIED.messages[2]];
+const plain = (m) => { const { thread, cc, parts, ...rest } = m; return rest; };
+
+test("AC-WORK-COPIED: one email with colleagues copied in is one thread, with a Cc line and a status under each part", async () => {
+  const page = await open({ hash: "#email", state: () => copied(COPIED.messages) });
+  assert.equal(page.$$(".sim-mrow").length, 1);
+  assert.equal(words(page.$(".sim-mrow-top b")), "Agnes, Ben, Cara");
+  assert.equal(words(page.$(".sim-mrow-meta")), "2 of 2 answered");
+  assert.equal(words(page.$("[data-status]")), "2 of 2 answered");
+  assert.deepEqual(page.$$(".sim-mailmsg-h p span").filter((n) => /^To /.test(words(n))).map(words), [
+    "To Agnes Holt", "To you. Cc Ben Marsh, Cara Lind", "To you. Cc Agnes Holt, Cara Lind", "To you. Cc Agnes Holt, Ben Marsh"]);
+  assert.deepEqual(page.$$(".sim-parts .sim-mention").map(words), ["@Ben Marsh", "@Cara Lind"]);
+  const states = page.$$(".sim-part-st").map(words);
+  assert.match(states[0], /^Answered at 8:31\sAM$/);
+  assert.match(states[1], /^Answered at 8:37\sAM$/);
+  assert.equal(page.$$(".sim-mailmsg")[1].querySelectorAll(".sim-mailmsg-b").length, 4, "the words before, the two parts and the name after");
+});
+
+test("AC-WORK-COPIED: a late answer is named under its part, and Mail Delivery is not a person", async () => {
+  for (const [status, said] of [["waiting", "Waiting for a reply"], ["delayed", "Delayed"], ["on_hold", "On hold"], ["held", "Held"], ["not_delivered", "Not delivered"]]) {
+    const page = await open({ hash: "#email", state: () => copied([...late(status), COPIED.notice]) });
+    assert.equal(words(page.$$(".sim-part-st")[1]), said);
+    assert.equal(words(page.$("[data-status]")), "1 of 2 answered");
+    const note = page.$('.sim-mailmsg[data-from="mail"]');
+    assert.match(words(note), /^Mail Delivery ?To you/);
+    assert.equal(note.querySelectorAll(".ai-mark").length, 0);
+    assert.equal(note.querySelectorAll(".sim-av svg").length, 1, "an envelope, not initials");
+    assert.equal(words(note.querySelector(".sim-mailmsg-s")), "Delayed: Cara's reply");
+    assert.equal(words(page.$(".sim-mrow-top b")), "Agnes, Ben, Cara", "Mail Delivery is not one of the people");
+  }
+});
+
+test("AC-WORK-COPIED: an email with a notice and no answer yet says how it stands, never Replied", async () => {
+  const page = await open({ hash: "#email", state: () => copied([COPIED.messages[0], { ...COPIED.notice, to: "main", subject: "On hold: your email to Agnes" }]) });
+  assert.equal(page.$$(".sim-mrow").length, 1);
+  assert.equal(words(page.$("[data-status]")), "On hold");
+  assert.equal(words(page.$(".sim-mrow-top b")), "Agnes Holt");
+});
+
+test("AC-WORK-COPIED: a reply starts on whoever wrote last, and says which email it answers", async () => {
+  const page = await open({ hash: "#email", state: () => copied([...late("delayed"), COPIED.notice]) });
+  await page.click(page.$("[data-reply]"));
+  const to = page.$("#sim-to");
+  assert.deepEqual([...to.querySelectorAll("option")].map((o) => o.value), ["", "main", "forms", "data"], "and the learner can write to someone else instead");
+  assert.deepEqual([...to.querySelectorAll("option")].filter((o) => o.selected || o.hasAttribute("selected")).map((o) => o.value), ["forms"]);
+  to.value = "forms"; // a browser takes this from the selected option; the page model doesn't
+  assert.match(words(page.$(".sim-quoted-h")), /Ben Marsh wrote:$/, "a notice is never the email being quoted");
+  page.$("#sim-body").value = "Thanks, both.";
+  page.$("#sim-mail-form").dispatchEvent({ type: "submit", bubbles: true, preventDefault() {} });
+  for (let i = 0; i < 4; i++) await page.settle();
+  const sent = page.requests.filter((r) => r.url.includes("/leads/email")).map((r) => JSON.parse(r.init.body));
+  assert.deepEqual(sent, [{ subject: "Re: Three questions about the intake form", body: "Thanks, both.", to: "forms", replyTo: "m3" }]);
+});
+
+test("AC-WORK-COPIED: without the new fields each person's emails stay apart, as before, and a reply sends nothing new", async () => {
+  const page = await open({ hash: "#email", state: () => copied(COPIED.messages.map(plain)) });
+  assert.deepEqual(page.$$(".sim-mrow-top b").map(words), ["Cara Lind", "Ben Marsh", "Agnes Holt"]);
+  assert.equal(page.$$(".sim-mrow-meta, .sim-parts, .sim-part-st, .sim-mailmsg-s").length, 0);
+  await page.click(page.$$(".sim-mrow")[2]);
+  assert.deepEqual(page.$$(".sim-mailmsg-h p span").filter((n) => /^To /.test(words(n))).map(words), ["To Agnes Holt", "To you"]);
+  await page.click(page.$("[data-reply]"));
+  assert.equal(words(page.$(".sim-chip")), "Agnes Holt");
+  page.$("#sim-body").value = "Thanks.";
+  page.$("#sim-mail-form").dispatchEvent({ type: "submit", bubbles: true, preventDefault() {} });
+  for (let i = 0; i < 4; i++) await page.settle();
+  const sent = page.requests.filter((r) => r.url.includes("/leads/email")).map((r) => Object.keys(JSON.parse(r.init.body)));
+  assert.deepEqual(sent, [["subject", "body", "to"]]);
+});

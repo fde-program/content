@@ -1,0 +1,15 @@
+{
+  "note": "Made-up people and words, in the shape of /leads/state messages. 'at' counts minutes from the first email.",
+  "stakeholders": [
+    { "key": "main", "name": "Agnes Holt", "title": "Operations manager", "main": true, "approver": false },
+    { "key": "forms", "name": "Ben Marsh", "title": "Forms editor", "main": false, "approver": true },
+    { "key": "data", "name": "Cara Lind", "title": "Data manager", "main": false, "approver": false }
+  ],
+  "messages": [
+    { "id": "m1", "channel": "email", "sender": "learner", "to": "main", "from": null, "week": 3, "at": 0, "thread": "t1", "subject": "Three questions about the intake form", "body": "Hi Agnes,\n\nThree questions about the intake form:\n\n1. Do we keep the old form open while we test the new one?\n2. Which wording do you want on the last step?\n3. What format should the weekly export be in?\n\nAvery" },
+    { "id": "m2", "channel": "email", "sender": "lead", "to": "main", "from": "Agnes Holt", "week": 3, "at": 24, "thread": "t1", "subject": "Re: Three questions about the intake form", "cc": ["Ben Marsh", "Cara Lind"], "parts": [{ "to": "forms", "name": "Ben Marsh", "status": "answered", "at": 31 }, { "to": "data", "name": "Cara Lind", "status": "answered", "at": 37 }], "body": "Hi Avery,\n\nYes, keep the old form open until everyone has tried the new one.\n\nI've copied Ben and Cara for the rest.\n\n@Ben Marsh Avery wants to know which wording you'd like on the last step. The first ticket depends on it.\n\n@Cara Lind What format should the weekly export be in?\n\nAgnes" },
+    { "id": "m3", "channel": "email", "sender": "lead", "to": "forms", "from": "Ben Marsh", "week": 3, "at": 31, "thread": "t1", "subject": "Re: Three questions about the intake form", "cc": ["Agnes Holt", "Cara Lind"], "body": "Hi Avery,\n\nUse \"Send my form\". People ring us when a button only says \"Submit\".\n\nBen" },
+    { "id": "m4", "channel": "email", "sender": "lead", "to": "data", "from": "Cara Lind", "week": 3, "at": 37, "thread": "t1", "subject": "Re: Three questions about the intake form", "cc": ["Agnes Holt", "Ben Marsh"], "body": "Hi Avery,\n\nA spreadsheet with one row per form, please. Put the date in the first column.\n\nCara" }
+  ],
+  "notice": { "id": "m5", "channel": "email", "sender": "system", "to": "data", "from": "Mail Delivery", "week": 3, "at": 39, "thread": "t1", "subject": "Delayed: Cara's reply", "body": "Your email is saved and pending. The mail service is down right now. Cara's reply will arrive once it's back. You don't need to send it again." }
+}
