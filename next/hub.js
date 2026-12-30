@@ -174,7 +174,7 @@
     if (!line || !sub || !go) return;
     var w = weekDates(now);
     // One line: the next of the two deadlines. "Weekly deadlines" lists them all.
-    if (w) sub.textContent = !w.ticketsPast ? "Tickets due " + w.on.ticketsDay + " " + md(w.tix) + "." : "Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " at noon.";
+    if (w) sub.textContent = w.first ? w.first.text : !w.ticketsPast ? "Tickets due " + w.on.ticketsDay + " " + md(w.tix) + "." : "Pull request " + (w.prPast ? "was due" : "due") + " " + w.on.prDay + " " + md(w.pr) + " " + (w.on.prWhen || "at noon") + ".";
     var state = line.querySelector(".today-state");
     var rest = line.lastChild && line.lastChild !== state ? line.lastChild : line.appendChild(document.createTextNode(""));
     if (!leadOn()) {

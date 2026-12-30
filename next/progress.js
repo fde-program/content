@@ -259,7 +259,8 @@
   // "" until the cohort is known, as the day depends on it.
   function prDue() {
     var w = root.FDE_COHORT && dates();
-    return w ? (w.prPast ? "Was due " : "Due ") + w.on.prDay.slice(0, 3) + " " + root.FDE_COHORT_DAYS.md(w.pr) + ", noon" : "";
+    var early = w && w.first ? "Week " + w.first.week + "'s due " + w.first.day + ", end of day. This week's " : "";
+    return w ? early + (w.prPast ? "Was due " : early ? "due " : "Due ") + w.on.prDay.slice(0, 3) + " " + root.FDE_COHORT_DAYS.md(w.pr) + (w.on.prWhen ? ", end of day" : ", noon") : "";
   }
   var PULL = { merged: "Merged into main", open: "Open, not merged yet", closed: "Closed without merging" };
   var OFF = "Couldn't be loaded just now";

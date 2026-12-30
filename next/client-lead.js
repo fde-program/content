@@ -119,7 +119,7 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
     var on = root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(S.cohort, d) : USUAL;
-    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
+    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + (on.prHour ? (on.prHour - 9) * 36e5 - 6e4 : 3 * 36e5), fix = on.prHour ? due : due + 2 * 36e5, demo = ask + (on.demo || 7) * 864e5 + 1.5 * 36e5;
     return { on: on, ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
@@ -1415,15 +1415,16 @@
     function syncDates(w, art) {
       var r = rhythm(null, w), known = datesKnown(false), now = Date.now();
       function mid(n) { return new Date(r.ask + n * 864e5).toLocaleDateString([], { weekday: "short" }); }
-      var first = r.on.tickets + 1, last = r.on.pr - 1;
+      var late = r.on.prWhen, first = r.on.tickets + 1, last = late ? 3 : r.on.pr - 1;
       var day = {
         ask: fmtDay(r.ask), check: fmtDay(r.check), build: first < last ? mid(first) + " and " + mid(last) : mid(first),
-        due: fmtDay(r.due) + ", noon", fix: new Date(r.fix).toLocaleDateString([], { weekday: "short" }) + ", about 2 PM", demo: fmtDay(r.demo) + ", 10:30 AM"
+        due: fmtDay(r.due) + (late ? ", end of day" : ", noon"), fix: new Date(r.fix).toLocaleDateString([], { weekday: "short" }) + (late ? ", end of day" : ", about 2 PM"), demo: fmtDay(r.demo) + ", 10:30 AM"
       };
       var next = deadlines(r, "", now).filter(function (x) { return x.s === "now"; })[0];
       var cur = now > r.demo ? "" : r.step === "ask" ? "ask" : next && $('.cl-dates [data-step="' + next.key + '"]', art) ? next.key : "due";
       var del = $("#cl-w" + w + "-del").lastChild;
-      del.textContent = known ? "Deliver by " + r.on.prDay + " noon" : "Deliver";
+      del.textContent = known ? "Deliver by " + (late ? "the end of " + r.on.prDay : r.on.prDay + " noon") : "Deliver";
+      if (r.on.extra) $$(".cl-sub", art).forEach(function (p) { p.textContent = p.textContent.replace("on the Tuesday after", r.on.extra); });
       $$(".cl-dates li", art).forEach(function (li) {
         var k = li.getAttribute("data-step");
         $(".cl-dates-d", li).replaceChildren(known ? D.createTextNode(day[k]) : bone("s"));

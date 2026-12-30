@@ -37,12 +37,14 @@
       };
     }
     var last = dates.last || null, lastBy = last ? at(last, 24) : null, lastDay = last ? on.lastDay.slice(0, 3) + " " + md(last) : "";
-    return [
+    // An earlier week's pull request that is still to come (cohort-days.js first). The record read is this week's, so no status.
+    var early = dates.first ? [row("early", "Open your Week " + dates.first.week + " pull request", UNKNOWN, at(dates.tix, 0) - 1, dates.first.day + ", end of day", "Open it", ASK)] : [];
+    return early.concat([
       row("tickets", "Write your tickets", tickets(w.tickets), at(dates.tix, 24), on.ticketsDay.slice(0, 3) + " " + md(dates.tix), "Open tickets", ASK),
-      row("pr", "Open your pull request", PR[w.pr] || UNKNOWN, at(dates.pr, 12), on.prDay.slice(0, 3) + " " + md(dates.pr) + ", noon", "Open it", ASK),
+      row("pr", "Open your pull request", PR[w.pr] || UNKNOWN, at(dates.pr, on.prHour || 12), on.prDay.slice(0, 3) + " " + md(dates.pr) + (on.prWhen ? ", end of day" : ", noon"), "Open it", ASK),
       row("interview", "AI interview", UNKNOWN, lastBy, lastDay, "Start", "ai-interview.html", true),
       row("design", "System design", UNKNOWN, lastBy, lastDay, "Start", "system-design.html", true)
-    ].sort(function (a, b) {
+    ]).sort(function (a, b) {
       return ORDER[a.state] - ORDER[b.state] || (a.by == null) - (b.by == null) || (a.by || 0) - (b.by || 0);
     }).map(function (r) { delete r.by; return r; });
   }
