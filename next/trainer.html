@@ -391,7 +391,7 @@
   }
   function deskCohort() { return window.FDETrainerDesk && window.FDETrainerDesk.cohort ? window.FDETrainerDesk.cohort() : "__all"; }
   async function deskApi(path, opts) {
-    const r = await fetch(RUN + path, Object.assign({ headers: authHeaders() }, opts || {}));
+    const r = await fetch(RUN + path, Object.assign({}, opts, { headers: Object.assign(authHeaders(), opts && opts.headers) }));
     let data = null; try { data = await r.json(); } catch (e) { /* empty body */ }
     return { ok: !!(r.ok && data && data.ok), status: r.status, data };
   }

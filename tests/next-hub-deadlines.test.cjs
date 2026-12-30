@@ -179,7 +179,7 @@ test("the Your progress page passes its answer on, work included, and an answer 
   assert.equal(JSON.parse(later.window.sessionStorage.getItem("fde_ai_today")).work.tickets.done, 4);
 });
 
-test("learners and signed-out visitors get the panel and its one solid button; QC, trainers and admins get only the days", async () => {
+test("learners and signed-out visitors get the panel and its one solid button; QC gets only the days", async () => {
   const solid = (hub) => hub.doc.querySelectorAll("main .btn-primary, main .due-next").map((a) => a.id || a.closest(".due-row").getAttribute("data-due"));
   for (const identity of [LEARNER, null]) {
     const hub = await openHub(route(HALF, null), { identity });
@@ -188,7 +188,7 @@ test("learners and signed-out visitors get the panel and its one solid button; Q
     assert.deepEqual(solid(hub), ["tickets"]);
     if (!identity) { assert.equal(asked(hub), 0); assert.equal(line(hub, "tickets"), "Was due Tue 12/8"); }
   }
-  for (const role of ["qc", "trainer", "admin"]) {
+  for (const role of ["qc"]) {
     const hub = await openHub(route(HALF, null), { identity: { name: "Staff Test", role } });
     await hub.settle();
     assert.equal(hub.doc.getElementById("hub-due").hidden, true, role);
@@ -278,4 +278,36 @@ test("the page follows the learner's next day until they pick a week", async () 
   const linked = await openHub(undefined, { hash: "#week-2" });
   finish(linked, 3);
   assert.equal(linked.doc.querySelector('#wk-tabs [aria-selected="true"]').getAttribute("data-w"), "2", "a linked week stays");
+});
+
+/* Charles, Dec 30: "even as a trainer. I should still see like overall deadlines and dates that come up in that right panel". */
+const COHORTS = { ok: true, cohorts: [
+  { slug: "2456", label: "2456", start: "2026-12-07", holidays: [] },
+  { slug: "2480", label: "2480", start: "2026-12-07", holidays: [], events: [{ date: "2027-01-04", kind: "qc", time: "09:00", zone: "America/New_York" }] },
+  { slug: "2463", label: "2463" }] };
+const asTrainer = (stored = {}) => openHub(undefined, { now: new Date(2026, 11, 30, 15).getTime(), identity: { name: "Trainer One", role: "trainer" }, run: SCRIPTS.concat("class-link.js"),
+  answer: (path) => (path === "/trainer/cohorts" ? COHORTS : undefined), ...stored });
+const dates = (hub) => hub.doc.querySelectorAll("#due-list .due-row").map((li) => li.querySelector("b").textContent + ", " + li.querySelector(".due-s").textContent);
+
+test("AC-HOME-TRAINER: a trainer sees the picked week's dates for their cohort, a closed week's too, with nothing marked done or late", async () => {
+  const hub = await asTrainer();
+  await hub.settle(); await hub.settle();
+  assert.equal(hub.doc.getElementById("hub-due").hidden, false);
+  hub.doc.getElementById("tab-w5").click();
+  const qc = new Date("2027-01-04T14:00:00Z").toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  assert.deepEqual(dates(hub), ["QC meeting, Mon 1/4, " + qc + " your time", "Week 4 pull request, Due Mon 1/4, end of day", "Tickets, Due Wed 1/6", "Pull request, Due Fri 1/8, noon", "AI interview, Due Fri 1/8", "System design, Due Fri 1/8"]);
+  assert.equal(hub.doc.querySelectorAll("#hub-due a, #hub-due [data-state], #due-done li").length, 0);
+  assert.match(hub.doc.getElementById("due-week").textContent, /^Week 5 /);
+  hub.doc.getElementById("tab-w4").click();
+  assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Mon 12/28", "Pull request, Due Mon 1/4, end of day"]);
+});
+
+test("AC-HOME-TRAINER: another cohort keeps its own dates, a cohort with no start isn't offered, and the pick is the desk's", async () => {
+  const hub = await asTrainer();
+  await hub.settle(); await hub.settle();
+  const pick = () => hub.doc.getElementById("due-co");
+  assert.deepEqual(pick().querySelectorAll("option").map((o) => o.textContent), ["2480", "2456"]);
+  pick().value = "2456"; pick().dispatch("change");
+  assert.deepEqual(dates(hub).slice(0, 2), ["Tickets, Was due Tue 12/29", "Pull request, Due Fri 1/1, noon"].slice(0, 2));
+  assert.equal(hub.window.sessionStorage.getItem("fde-desk:cohort"), "2456");
 });

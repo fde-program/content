@@ -1385,25 +1385,17 @@
       if (v !== undefined) { CHECK[w][i] = v; store(KEYS.check, CHECK); }
       return CHECK[w][i] || "todo";
     }
-    /* From Week 2 (Charles, Dec 9): who is on chat, who is on email, who approves tickets, and each ticket
-       file's latest verdict. Names come from /leads/state only, never from this repository. */
+    /* Each ticket file's latest verdict. Who is on chat and email is on those tabs (Charles, Dec 30).
+       Names come from /leads/state only, never from this repository. */
     function teamEl(w) {
-      var ros = isCur(w) ? roster() : [];
-      if (!ros.length) return null;
-      var l = lead(), main = ros.filter(function (x) { return x.main; })[0], appr = ros.filter(function (x) { return x.approver; })[0];
-      var tix = latestTickets(S.data.ticketReviews);
+      var tix = isCur(w) && roster().length ? latestTickets(S.data.ticketReviews) : [];
+      if (!tix.length) return null;
       return h("section", { class: "cl-blk cl-team", id: "cl-team-" + w, "aria-labelledby": "cl-team-" + w + "-h" }, [
-        h("h4", { id: "cl-team-" + w + "-h", text: "Who you work with this week" }),
-        h("ul", { class: "cl-when" }, [
-          h("li", null, [h("b", { text: "Chat:" }), " " + l.name + ", " + l.title + "."]),
-          main ? h("li", null, [h("b", { text: "Email:" }), " " + main.name + (main.title ? ", " + main.title : "") + ", reads the week’s stakeholder emails to check the work still fits what the business needs."]) : null,
-          appr ? h("li", null, [h("b", { text: "Tickets:" }), " by " + rhythm(null, w).on.ticketsDay + ", put one markdown file per ticket under ", h("code", { text: "docs/tickets/" }), " in your fork and email the link to " + appr.name + ", who approves each one or sends it back."]) : null
-        ]),
-        tix.length ? h("h4", { class: "cl-h-quiet", text: "Tickets" }) : null,
-        tix.length ? h("ul", { class: "cl-tix" }, tix.map(function (x) {
+        h("h4", { id: "cl-team-" + w + "-h", text: "Tickets" }),
+        h("ul", { class: "cl-tix" }, tix.map(function (x) {
           var ok = x.verdict === "approved";
           return h("li", { "data-v": ok ? "ok" : "back" }, [h("code", { text: x.ticket }), h("span", { text: (ok ? "Approved" : "Sent back") + (x.by ? " by " + x.by : "") }), !ok && x.note ? h("span", { class: "cl-tix-n", text: x.note }) : null]);
-        })) : null
+        }))
       ]);
     }
     function syncTeam(w, art) {

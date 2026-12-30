@@ -78,7 +78,7 @@ test("NOTES-7: Codex review uses codex-review.js on #pg-codex, as two buttons it
   assert.match(src, /root\.FDE_CODEX_REVIEW\.boot\(\);/);
   assert.doesNotMatch(css + src, /sim-cx|cx-row/, "no row per pull request in this column");
   const html = read("next/client-lead.html");
-  const a = html.indexOf('<script src="codex-review.js"></script>'), b = html.indexOf('<script src="client-lead.js?v=2"></script>');
+  const a = html.indexOf('<script src="codex-review.js"></script>'), b = html.indexOf('<script src="client-lead.js?v=3"></script>');
   assert.ok(a > 0 && a < b, "codex-review.js loads before client-lead.js, so it waits for the column to boot it");
 });
 

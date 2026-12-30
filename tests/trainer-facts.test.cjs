@@ -91,7 +91,7 @@ test('FACTS-2 Needs your call: tier 3 cards for the desk cohort only, sources sh
   assert.equal(txt(c.querySelector('.al-name')), 'Claims a day at peak');
   assert.match(txt(c.querySelector('.kv')), /Learners have\s*1,200\s*Research found\s*4,000/);
   assert.match(txt(c.querySelector('.wa-meta')), /Asked by 2: Marisol Example and Avery Example\s*Given by Wen/);
-  assert.deepEqual(c.querySelectorAll('.al-acts button').map(txt), ['Use 4,000', 'Keep 1,200', 'Edit', 'Remove']);
+  assert.deepEqual(c.querySelectorAll('.al-acts button').map(txt), ['Use research', 'Keep', 'Edit', 'Remove'].map((w) => w + ': Claims a day at peak'));
   const links = c.querySelectorAll('.wa-src a');
   assert.equal(links.length, 1, 'a non-https source is dropped');
   assert.equal(links[0].getAttribute('rel'), 'noopener noreferrer');
@@ -109,7 +109,7 @@ test('FACTS-3 Settled list: filters with counts, removed last, tier words, "was"
   assert.match(txt(ret.querySelector('.wa-val')), /^7 years was 5 years$/);
   assert.match(txt(ret.querySelector('.cw-stats')), /Tier\s*2, follow-up sent on its own/);
   assert.match(txt(ret.querySelector('.cw-stats')), /Follow-up or correction\s*Sent by Rowan, Tue 12:48 PM/);
-  assert.deepEqual(ret.querySelectorAll('.al-acts button').map(txt), ['Make official', 'Edit', 'Remove']);
+  assert.deepEqual(ret.querySelectorAll('.al-acts button').map(txt), ['Make official', 'Edit', 'Remove'].map((w) => w + ': Retention period'));
   assert.match(txt(rows.find((r) => /Policy document count/.test(txt(r)))), /None needed: the figure held/);
   assert.equal(rows[2].querySelectorAll('.al-acts button').length, 0, 'a removed fact has no actions');
   s.root.querySelector('[data-fa-filter="removed"]').click(); await settle();
@@ -118,10 +118,10 @@ test('FACTS-3 Settled list: filters with counts, removed last, tier words, "was"
 
 test('FACTS-4 Keep and Make official save at once with no email; Use opens the correction drafts first', async () => {
   const s = setup(); await s.mount();
-  btns(s.root, /^Keep 1,200$/)[0].click(); await settle();
+  btns(s.root, /^Keep:/)[0].click(); await settle();
   assert.deepEqual(s.posts[0], { id: 'f1', action: 'keep' });
   assert.match(txt(s.root.querySelector('[data-fa-toast]')), /No email: learners already have it\./);
-  btns(s.root, /^Use 4,000$/)[0].click(); await settle();
+  btns(s.root, /^Use research:/)[0].click(); await settle();
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'use_research' }, 'preview first, nothing sent');
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.open, true);
@@ -140,7 +140,7 @@ test('FACTS-4 Keep and Make official save at once with no email; Use opens the c
 
 test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed, never deletes', async () => {
   const s = setup(); await s.mount();
-  const ed = btns(s.root, /^Edit$/)[0]; ed.click(); await settle();
+  const ed = btns(s.root, /^Edit:/)[0]; ed.click(); await settle();
   const dlg = s.root.querySelector('[data-fa-dlg]');
   assert.equal(dlg.querySelector('[data-fa-send]').disabled, true, 'unchanged value: nothing to send');
   assert.equal(s.posts.length, 0);
@@ -151,7 +151,7 @@ test('FACTS-5 Edit keeps Send off until the value changes; Remove marks removed,
   dlg.querySelector('[data-fa-cancel]').click();
   assert.equal(dlg.open, false);
   assert.equal(s.doc.activeElement, ed, 'focus returns to the button that opened it');
-  btns(s.root, /^Remove$/)[0].click(); await settle();
+  btns(s.root, /^Remove:/)[0].click(); await settle();
   assert.equal(txt(dlg.querySelector('[data-fa-send]')), 'Send and remove');
   assert.equal(dlg.querySelector('[data-fa-valwrap]').hidden, true);
   assert.deepEqual(s.posts[1], { id: 'f1', action: 'remove' });
@@ -192,4 +192,16 @@ test('FACTS-9 styles are scoped to the panel and the tab, and the client page wa
   const loose = sel.filter((x) => x.split(',').some((p) => !/^(#panel-facts|\.tr-tabs|\.tr-tab)/.test(p.trim())));
   assert.deepEqual(loose, [], 'every rule is under #panel-facts or the tab row');
   assert.match(LEAD, /Your client team works 8 AM to 6 PM ET on weekdays, so if someone gives you a working figure late in the day, they'll confirm it or send a correction the next morning\./);
+});
+
+/* Charles, Dec 30: "The correction couldn't be drafted, try again, right? I'm not able to save it." The page's own
+   request helper dropped the sign-in key when a call brought its own headers, so the service refused every action. */
+test('FACTS-10 every request from the desk carries the sign-in key, with or without its own headers', async () => {
+  const src = PAGE.match(/async function deskApi\([\s\S]*?\n {2}\}/)[0], sent = [];
+  const ctx = { RUN: 'https://run.test', authHeaders: () => ({ 'content-type': 'application/json', Authorization: 'Bearer key' }), fetch: async (url, init) => { sent.push(init); return { ok: true, status: 200, json: async () => ({ ok: true }) }; } };
+  vm.createContext(ctx);
+  const api = vm.runInContext('(' + src + ')', ctx);
+  for (const opts of [undefined, { method: 'POST', body: '{}' }, { method: 'POST', body: '{}', headers: { 'x-extra': '1' } }]) assert.equal((await api('/trainer/leads/facts/action', opts)).ok, true);
+  assert.deepEqual(sent.map((s) => [s.method, s.headers.Authorization]), [[undefined, 'Bearer key'], ['POST', 'Bearer key'], ['POST', 'Bearer key']]);
+  assert.equal(sent[2].headers['x-extra'], '1');
 });
