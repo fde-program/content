@@ -118,7 +118,7 @@
     d.setDate(d.getDate() - (d.getDay() + 6) % 7);
     if (w != null) d.setDate(d.getDate() + 7 * (Number(w) - curWeek()));
     var on = root.FDE_COHORT_DAYS ? root.FDE_COHORT_DAYS.days(S.cohort, d) : USUAL;
-    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + 3 * 36e5, fix = due + 2 * 36e5, demo = ask + 7 * 864e5 + 1.5 * 36e5;
+    var ask = d.getTime(), check = ask + on.tickets * 864e5, due = ask + on.pr * 864e5 + (on.prHour ? (on.prHour - 9) * 36e5 - 6e4 : 3 * 36e5), fix = on.prHour ? due : due + 2 * 36e5, demo = ask + (on.demo || 7) * 864e5 + 1.5 * 36e5;
     return { on: on, ask: ask, check: check, due: due, fix: fix, demo: demo, step: t < check - 9 * 36e5 ? "ask" : t < check + 15 * 36e5 ? "check" : "due" };
   }
   /* The thread an email belongs to: its subject without Re:/Fwd: and case. */
@@ -1429,7 +1429,8 @@
       var art = $("#cl-w" + w); if (!art) return;
       if (S.data) syncTeam(w, art);
       var del = $("#cl-w" + w + "-del");
-      if (del) del.lastChild.textContent = "Deliver by " + r.on.prDay + " noon";
+      if (del) del.lastChild.textContent = "Deliver by " + (r.on.prWhen ? "the end of " + r.on.prDay : r.on.prDay + " noon");
+      if (r.on.extra) $$(".cl-sub", art).forEach(function (p) { p.textContent = p.textContent.replace("on the Tuesday after", r.on.extra); });
       $$(".cl-time li", art).forEach(function (li) {
         var k = li.getAttribute("data-step"), d = $(".cl-time-d", li);
         if (d) d.textContent = k === "due" ? dueLabel(w) : fmtDay(r[k]);

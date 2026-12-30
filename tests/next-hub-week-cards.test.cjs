@@ -75,7 +75,7 @@ test("AC-HUBBAR-4: signed in with the lead page on, it names the lead, says ther
 
 // Cohort 2480's holiday weeks (Charles, Dec 16: tickets by Monday, Dec 21 and Dec 28; Dec 17: the pull request is due
 // Thursday at noon, "keep it noon for the holiday weeks as well").
-test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets and a Thursday noon pull request", () => {
+test("AC-HUBBAR-2480: in the Dec 21 week, cohort 2480 sees Monday tickets and a Thursday noon pull request", () => {
   const b = leadBox(false);
   b.box.COHORT = "2480";
   b.box.leadHalf(new Date(2026, 11, 21, 10, 0).getTime());           // Mon Dec 21
@@ -87,9 +87,9 @@ test("AC-HUBBAR-2480: in its two holiday weeks, cohort 2480 sees Monday tickets 
   b.box.leadHalf(new Date(2026, 11, 24, 12, 1).getTime());           // Thu Dec 24, 12:01 PM: past
   assert.equal(b.nodes["lead-sub"].textContent, "Tickets were due Monday 12/21. Pull request was due Thursday 12/24 at noon.");
   b.box.leadHalf(new Date(2026, 11, 28, 10, 0).getTime());           // Mon Dec 28
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Thursday 12/31 at noon.");
-  b.box.leadHalf(new Date(2027, 0, 4, 10, 0).getTime());             // Mon Jan 4: back to the usual week
-  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon.");
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Monday 12/28. Pull request due Monday 1/4 by the end of the day.");
+  b.box.leadHalf(new Date(2027, 0, 11, 10, 0).getTime());            // Mon Jan 11: back to the usual week
+  assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 1/12. Pull request due Friday 1/15 at noon.");
   b.box.leadHalf(new Date(2026, 11, 14, 10, 0).getTime());           // Mon Dec 14: an ordinary week for 2480 too
   assert.equal(b.nodes["lead-sub"].textContent, "Tickets due Tuesday 12/15. Pull request due Friday 12/18 at noon.");
 });
@@ -155,6 +155,22 @@ test("AC-HUBBAR-2480-nolink: with no Zoom link saved (link:null), the top-level 
   const both = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: { url: "https://example.zoom.us/j/0", cohort: "Cohort 2480" }, cohort: "2480" }) });
   both.box.loadCohort(); await settle(); await settle(); await settle();
   assert.equal(both.box.cohort(), "2480");
+});
+
+test("AC-HUBBAR-MORETIME: 2480 reads its Week 4 and Week 5 dates, and another cohort reads the usual ones", async () => {
+  const at = async (cohort, ...when) => {
+    const b = cohortBox({ store: SIGNED, answer: ok({ ok: true, link: null, cohort }) });
+    b.box.loadCohort(); await settle(); await settle(); await settle();
+    b.box.leadHalf(new Date(...when).getTime());
+    return b.nodes["lead-sub"].textContent;
+  };
+  assert.equal(await at("2480", 2026, 11, 31, 13), "Tickets were due Monday 12/28. Pull request due Monday 1/4 by the end of the day.");
+  assert.equal(await at("2480", 2027, 0, 4, 20), "Week 4 pull request due Monday 1/4 by the end of the day. Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon.");
+  assert.equal(await at("2480", 2027, 0, 5, 9), "Tickets due Wednesday 1/6. Pull request due Friday 1/8 at noon.");
+  for (const c of ["2463", "2567"]) {
+    assert.equal(await at(c, 2026, 11, 31, 13), "Tickets were due Tuesday 12/29. Pull request due Friday 1/1 at noon.");
+    assert.equal(await at(c, 2027, 0, 4, 20), "Tickets due Tuesday 1/5. Pull request due Friday 1/8 at noon.");
+  }
 });
 
 test("AC-HUBBAR-2480-nolink-others: other cohorts, signed-out visitors and errors keep Tuesday and Friday, and no Zoom slot is filled", async () => {
