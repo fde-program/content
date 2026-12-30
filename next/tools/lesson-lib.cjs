@@ -279,7 +279,7 @@ function xf(n, ctx) {
   if (tag === "h5" || tag === "h6") return "<h4>" + kids(n, ctx).trim() + "</h4>";
   if (tag === "a") {
     const href = rebase(n.attrs.href, ctx);
-    return href ? '<a href="' + escAttr(href) + '">' + kids(n, ctx) + "</a>" : kids(n, ctx);
+    return href ? '<a href="' + escAttr(href) + '"' + ("download" in n.attrs ? " download" : "") + ">" + kids(n, ctx) + "</a>" : kids(n, ctx);
   }
   if (tag === "span") {
     const keep = c.filter((k) => k === "src" || k === "nowrap");
