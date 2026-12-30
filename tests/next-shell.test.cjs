@@ -228,7 +228,9 @@ test("Week 4 uses the shared templates, a flow per day and the Week 4 visualizer
     assert.match(s, /<details class="deep-dive"/, id + " keeps its optional depth outside Core 30");
     assert.match(s, /<aside class="cohort-note" data-cohort-note="2480" hidden>/, id + " carries the cohort 2480 note, hidden");
   }
-  assert.match(read("w04d1.html"), /Your pull request is due Thursday at noon, December 24 and then December 31\./, "the 2480 plan names the noon deadline");
+  // Charles, Dec 30: 2480 has until Monday for Week 4, and demos Tuesday.
+  for (const id of ["w04d1", "w04d5"]) assert.match(read(id + ".html"), /can come as late as the end of Monday, January 4, and the demo is Tuesday, January 5\..*is due Wednesday, January 6\./, id + " gives the 2480 dates");
+  assert.match(read("w03d1.html"), /Week 3 pull request is due Thursday, December 24, at noon.*Week 4 one can come as late as the end of Monday, January 4\./);
   assert.match(read("w04d5.html"), /class="next" href="w05d1\.html"/, "Week 4 Day 5 leads to Week 5 Day 1");
   assert.match(read("w03d5.html"), /Week 4, Day 1, Teams of agents, and when one is enough/, "Week 3 Day 5 names the new Week 4 Day 1");
 });

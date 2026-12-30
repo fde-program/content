@@ -47,6 +47,38 @@ test("a holiday week: Monday and Thursday noon, and no made-up date for the last
   assert.equal(row(over, "design").when, "Due the week's last class day", "undated, so never past");
 });
 
+// Charles, Dec 30, for 2480 only: Week 4's pull request can come as late as Monday, January 4.
+test("AC-MORETIME-3: 2480's Week 4 pull request is due at the end of Monday and never late before it; another cohort's is due Friday noon", () => {
+  const w = work({ total: 3, done: 3 }, "none"), jan = (d, h) => new Date(2027, 0, d, h).getTime(), DEC28 = [12, 28];
+  for (const now of [at(12, 31, 13), jan(2, 12), jan(4, 23)]) {
+    const pr = row(rows(w, now, { cohort: "2480", monday: DEC28 }), "pr");
+    assert.deepEqual([pr.when, pr.state], ["Due Mon 1/4, end of day", "open"]);
+  }
+  const other = row(rows(w, jan(1, 13), { cohort: "2567", monday: DEC28 }), "pr");
+  assert.deepEqual([other.when, other.state], ["Was due Fri 1/1, noon", "late"]);
+  const due = globalThis.FDE_COHORT_DAYS.due;
+  assert.deepEqual([at(12, 31, 13), jan(4, 20), jan(5, 9), jan(7, 9)].map((t) => due("2480", t)), ["Mon 1/4", "Mon 1/4", "Wed 1/6", "Fri 1/8"]);
+  assert.deepEqual([at(12, 31, 13), jan(4, 20), jan(6, 9)].map((t) => due("2567", t)), ["Fri 1/1", "Tue 1/5", "Fri 1/8"]);
+});
+
+test("AC-MORETIME-4: on Monday, January 4 the list still names 2480's Week 4 pull request, first, and nobody else sees it", () => {
+  const list = (cohort, d, h) => { const t = new Date(2027, 0, d, h).getTime(), w = globalThis.FDE_COHORT_DAYS.week(cohort, t); return globalThis.FDE_DEADLINES.rows(null, w.on, w, t); };
+  for (const h of [9, 23]) {
+    const l = list("2480", 4, h);
+    assert.deepEqual([l[0].title, l[0].when, l[0].state], ["Open your Week 4 pull request", "Due Mon 1/4, end of day", "open"]);
+    assert.equal(row(l, "pr").when, "Due Fri 1/8, noon");
+  }
+  assert.ok(!row(list("2480", 5, 9), "early"), "gone on Tuesday");
+  assert.ok(!row(list("2567", 4, 9), "early"));
+});
+
+test("the Week 5 pages name no group's date, as each group has its own", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  for (const dir of ["next", "weeks/w05"]) for (const f of fs.readdirSync(path.join(__dirname, "..", dir)).filter((n) => /^w05d\d.*\.(html|js)$/.test(n))) {
+    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", dir, f), "utf8"), /(Mon|Tues|Wednes|Thurs|Fri)day, (December|January|February) \d/, dir + "/" + f);
+  }
+});
+
 test("each status says only what the service told us", () => {
   const now = at(12, 7), tickets = (t) => row(rows(work(t, null), now), "tickets"), pr = (p) => row(rows(work(null, p), now), "pr");
   assert.deepEqual([tickets(HALF).status, tickets(HALF).state], ["2 of 4 done", "open"]);
