@@ -325,3 +325,14 @@ test("reading pages: worked examples open stacked in place (no carousel), tags r
   assert.doesNotMatch(html, /\u2014/, "no em dashes in the body copy");
   assert.match(html, /<option value="">Choose<\/option><option>P: preventable<\/option>/, "the P/R/A picker still reads plainly");
 });
+
+test("AC-DTCARD-1 on every page in next/, the score chip class sits only on a one-digit score, never on a card", () => {
+  let chips = 0;
+  for (const f of fs.readdirSync(path.join(__dirname, "..", "next")).filter((n) => n.endsWith(".html"))) {
+    for (const m of read(f).matchAll(/<(\w+)[^>]*class="[^"]*\brx-n\b[^"]*"[^>]*>([^<]*)</g)) {
+      chips++;
+      assert.match(m[2].trim(), /^\d$/, f + ": the 28px score chip holds a score, not " + m[0].slice(0, 60));
+    }
+  }
+  assert.ok(chips >= 25, "the scoring guides still use the chip: " + chips);
+});

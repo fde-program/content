@@ -161,7 +161,6 @@ html.js .rd-guide:not(.is-ready) .rd-step + .rd-step { display: none; }   /* no 
 .rx-srcs { font-size: var(--t-small); color: var(--text-muted); }
 .rx-habits { display: grid; gap: 10px; margin: 16px 0; }
 .rx-habit { padding: 14px 16px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--hairline); }
-.rx-paths { display: grid; gap: 8px; margin: 16px 0; }
 .rx-path { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--surface-2); }
 
 /* tables */
