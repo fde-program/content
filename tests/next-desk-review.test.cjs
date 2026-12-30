@@ -1125,3 +1125,17 @@ test("AC-REVIEW-FAST: the next learner on the roster is read ahead, and nothing 
   assert.match(page.say("[data-fp-fresh]"), /Checking GitHub/);
   slow.free(); await page.settleAll();
 });
+
+test("AC-SPEED-DESK: the cohort's client work is read once the roster is up, reads only, and a learner then opens with the service silent", async () => {
+  const page = await open({ set: unscored({ open: true }), tab: "" });
+  for (let i = 0; i < 8; i++) await page.settleAll();
+  const read = (n) => page.requests.filter((r) => new URL(r.url).pathname === GET && r.url.includes(id(n))).length;
+  assert.deepEqual([read(1), read(2)], [1, 1]);
+  assert.equal(page.requests.filter((r) => r.init && r.init.method === "POST").length, 0, "no scoring, nothing marked");
+  const slow = gate();
+  page.state.on[GET] = page.state.on[FILE] = async () => { await slow.until; };
+  await page.open(2); await page.work();
+  assert.match(page.say(".fv-p"), /form\.py/);
+  assert.match(page.say("[data-fp-fresh]"), /Checking GitHub/);
+  slow.free(); await page.settleAll();
+});

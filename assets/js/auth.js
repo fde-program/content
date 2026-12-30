@@ -11,6 +11,42 @@
   const AUTH_BASE = document.currentScript && document.currentScript.src
     ? new URL(".", document.currentScript.src).href
     : "assets/js/";
+  // What the service last answered, kept for this tab so a page seen before opens with it while it asks again. Only this
+  // sign-in can read it, for 12 hours, and signing out clears it. A learner's code is never kept.
+  const KEPT = "fde-keep:";
+  function sum(s) { let n = 5381; for (const c of String(s)) n = (n * 33 ^ c.charCodeAt(0)) >>> 0; return n.toString(36); }
+  window.FDE_KEEP = {
+    get(name) {
+      try {
+        const t = localStorage.getItem(TOKEN_KEY), k = t && JSON.parse(sessionStorage.getItem(KEPT + name));
+        return k && k.who === sum(t) && Date.now() - k.at < 432e5 ? k : null;
+      } catch (e) { return null; }
+    },
+    put(name, body) {
+      try {
+        const t = localStorage.getItem(TOKEN_KEY);
+        if (t && body) sessionStorage.setItem(KEPT + name, JSON.stringify({ who: sum(t), at: Date.now(), body }));
+      } catch (e) { /* private mode or full: the page asks as before */ }
+    },
+    // Reads each [path, shape] nobody is waiting for, one after the other, unless it was read in the last five minutes.
+    async ahead(list) {
+      for (const [path, shape] of list) {
+        const had = this.get(path), t = RUN && localStorage.getItem(TOKEN_KEY);
+        if (!t) return;
+        if (had && Date.now() - had.at < 3e5) continue;
+        try {
+          const r = await fetch(RUN + path, { headers: { authorization: "Bearer " + t } }), body = r.ok && await r.json();
+          if (!body || !body.ok || localStorage.getItem(TOKEN_KEY) !== t) return;
+          this.put(path, shape ? shape(body) : body);
+        } catch (e) { return; }
+      }
+    },
+    clear() {
+      try { Object.keys(sessionStorage).filter(k => k.startsWith(KEPT)).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* private mode */ }
+    }
+  };
+  // The connection to the service opens while the page is still loading.
+  if (RUN && document.head) { const l = document.createElement("link"); l.rel = "preconnect"; l.href = RUN; l.crossOrigin = "anonymous"; document.head.appendChild(l); }
   function get() {
     let idt = null;
     try { idt = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
@@ -33,6 +69,7 @@
     if (token) localStorage.setItem(TOKEN_KEY, token);
   }
   function clear() {
+    window.FDE_KEEP.clear();
     localStorage.removeItem(KEY);
     localStorage.removeItem(TOKEN_KEY);
   }

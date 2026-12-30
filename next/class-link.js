@@ -41,11 +41,13 @@
     if (!run() || !signedIn() || typeof root.fetch !== "function") return null;
     var t = await token();
     if (!t) return null;
-    var res, body = null;
+    var res, body = null, K = root.FDE_KEEP, had = K && K.get("/me/class-link");
+    if (had) tellCohort(had.body);
     try { res = await root.fetch(run() + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" }); } catch (e) { return null; }
     if (!res.ok) return null;
     try { body = await res.json(); } catch (e) { return null; }
-    tellCohort(body);
+    if (K && body && body.ok) K.put("/me/class-link", Object.assign({}, body, { link: body.link && { cohort: body.link.cohort } }));   // not the meeting link
+    if (!had || JSON.stringify(calendar(had.body)) !== JSON.stringify(calendar(body)) || root.FDE_COHORT !== String(body.cohort || (body.link && body.link.cohort) || "").slice(0, 40)) tellCohort(body);
     return pick(body);
   }
   var MIN = 60000, SOON = 10, JUST_ON = 15;   // minutes: orange before class, and how long it says Join now
