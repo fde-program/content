@@ -325,7 +325,7 @@ button.mq-b { cursor: pointer; }
   .fp8 .rv-cols { grid-template: minmax(0, 1fr) auto / minmax(20rem, 25rem) minmax(0, 1fr); }
   .fp8 .rv-list { grid-row: 1 / -1; }
   .fp8 .rv-file { grid-area: 1 / 2; }
-  .fp8 .rv-cols:not(:has(.rv-bar:not([hidden]))) .rv-file { grid-row: 1 / -1; }
+  .fp8 .rv-cols:has(.rv-bar[hidden]) .rv-file, .fp8 .rv-file:last-child { grid-row: 1 / -1; }
   .fp8 .rv-bar { grid-area: 2 / 2; max-height: 45vh; }
 }
 /* Stacked: the list, the change, then the bar, each as tall as it needs. */
