@@ -14,9 +14,10 @@ const SITE = "https://fde-program.github.io/content/";
 function store() { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
-function open(file, { day = "", signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store() } = {}) {
+function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store() } = {}) {
   const doc = new Document("<html><head>" + (day ? '<meta name="fde-day" content="' + day + '">' : "") + "<title>Page | FDE</title></head><body></body></html>");
   doc.readyState = "complete";
+  if (week) doc.body.setAttribute("data-ask-week", String(week));
   const proto = Object.getPrototypeOf(doc.createElement("div"));
   if (!proto.removeChild) proto.removeChild = function (c) { c.remove(); return c; };
   const calls = [];
@@ -93,6 +94,25 @@ test("AC-ASK-10: the next person to sign in on the same tab doesn't continue the
   const back = open("news.html", { session, code: "PERSON-A", answers: [answer()] });
   await back.ask("More");
   assert.equal(back.calls[0].body.sessionId, "a1");
+});
+
+test("AC-ASK-12: on the curriculum page the week on show goes with the question, and each week has its own conversation", async () => {
+  const session = store();
+  const p = open("index.html", { week: 3, session, answers: [answer({ sessionId: "w3" }), answer()] });
+  await p.ask("What will I learn?");
+  assert.deepEqual(p.calls[0].body, { passcode: "SYNTHETIC", page: "index", story: "", text: "What will I learn?", week: 3 });
+  p.doc.body.setAttribute("data-ask-week", "4");
+  await p.ask("And here?");
+  assert.deepEqual([p.calls[1].body.week, p.calls[1].body.sessionId], [4, undefined]);
+  assert.equal(open("news.html", { week: 3, answers: [answer()] }).calls.length, 0);
+});
+
+test("AC-ASK-13: a place to go is linked as one, and nothing promises dates or progress", async () => {
+  const p = open("news.html", { answers: [answer({ answer: "It lists your finished days.", sources: [{ day: "site", lesson: "What is on this site", section: "Your progress", url: SITE + "next/progress.html" }] })] });
+  const said = await p.ask("Where is my progress?");
+  assert.equal(said.textContent, "It lists your finished days.Go to: Your progress");
+  assert.equal(said.querySelector("a").getAttribute("href"), "../next/progress.html");
+  assert.doesNotMatch(read("ask.js"), /What's due this week|Your week:|your own week/);
 });
 
 test("AC-ASK-5: an answer links its source, and general knowledge is set apart in words", async () => {

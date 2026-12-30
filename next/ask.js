@@ -1,7 +1,7 @@
 /* Ask: one study-assistant launcher, the same on every page of the FDE program site.
    The page's context (body[data-ask-context], else the file name) in window.ASK_CONTEXT (ask-context.js) fills the
    panel's heading, summary and suggestions. Answers come only from the study assistant: the panel sends the page's
-   name, a news story's id and the question, never the page's text. Signed out, or when the assistant doesn't answer,
+   name, a news story's id or the week on show, and the question. It never sends the page's text, dates or progress. Signed out, or when the assistant doesn't answer,
    Ask says so. It never makes up a reply. Any [data-ask-open] opens it: data-ask-q asks its question at once,
    data-ask-draft only writes it in the box for the learner to send. */
 (function () {
@@ -26,9 +26,9 @@
   }
 
   function suggestions() {
-    if (ctx.questions) return ctx.questions.concat(["What's due this week?"]);
-    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return ["Explain " + ctx.delivers[0] + " with an example", "What's due this week?"];
-    return ["What is this page for?", "What's due this week?"];
+    if (ctx.questions) return ctx.questions.concat(["Where do I go next?"]);
+    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return ["Explain " + ctx.delivers[0] + " with an example", "Where do I go next?"];
+    return ["What is this page for?", "Where do I go next?"];
   }
 
   /* ---------- markup ---------- */
@@ -63,10 +63,10 @@
   var log = panel.querySelector(".ask-log"), input = panel.querySelector("#ask-input");
   var sugg = panel.querySelector(".ask-sugg"), ctxBody = panel.querySelector(".ask-ctx-body");
 
-  /* What Ask knows: the page, and on every page the site and the learner's own week. */
+  /* What Ask knows: the page, and on every page the open lessons and where things are. Nothing about the learner. */
   function ctxSummary() {
     var h = ctx.delivers.length ? '<p class="ask-ctx-k">This page</p><ul>' + ctx.delivers.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul>" : "";
-    return h + '<p class="ask-ctx-k">On every page</p><ul><li>Your week: lessons, what&rsquo;s due and the client&rsquo;s ask</li><li>What&rsquo;s on this site and where</li></ul>';
+    return h + '<p class="ask-ctx-k">On every page</p><ul><li>Any day or week that&rsquo;s open: name it in your question</li><li>What&rsquo;s on this site and where</li></ul><p class="ask-ctx-k">Not your progress, grades or due dates. Ask links to those pages.</p>';
   }
   ctxBody.innerHTML = ctxSummary();
 
@@ -104,20 +104,20 @@
   function who() {
     try { return window.FDE_getIdentity ? window.FDE_getIdentity() : JSON.parse(localStorage.getItem("fde_identity") || "null"); } catch (e) { return null; }
   }
-  // What the assistant is told about the screen: the page's name and, on a news story, its id.
+  // What the assistant is told about the screen: the page's name, a news story's id, and the curriculum page's week on show.
   function where() {
     var day = DAYMETA ? DAYMETA.getAttribute("content") : "";
     var file = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
     // A group's own lesson file ("w01d1v2") keeps the day's id, so the file name says which text is on screen.
     var page = /^w\d{2}d[1-5]v\d$/.test(file) ? file : /^w\d{2}d[1-5]$/.test(day) ? day : file;
-    return { page: page, story: page === "news-story" ? String(window.FDE_ASK_STORY || (location.hash || "").slice(1)) : "" };
+    return { page: page, week: page === "index" ? +document.body.getAttribute("data-ask-week") || 0 : 0, story: page === "news-story" ? String(window.FDE_ASK_STORY || (location.hash || "").slice(1)) : "" };
   }
   // A conversation belongs to one sign-in, so the next person on this browser starts their own. The mark is a short
   // number made from the code, never the code.
   function sidKey(at, i) {
     var n = 0, c = String(i.code);
     for (var k = 0; k < c.length; k++) n = (n * 31 + c.charCodeAt(k)) >>> 0;
-    return "fde-ask-sid-" + n.toString(36) + "-" + at.page + (at.story ? "-" + at.story : "");
+    return "fde-ask-sid-" + n.toString(36) + "-" + at.page + (at.story ? "-" + at.story : at.week ? "-" + at.week : "");
   }
   function saved(key, value) {
     try {
@@ -157,9 +157,11 @@
   }
   function answerHtml(d) {
     if (d.answer === undefined) return textHtml(d.reply);
+    // Links from the site list are places to go, not where a claim came from.
+    var places = (d.sources || []).length && d.sources.every(function (s) { return s && s.day === "site"; });
     var links = (d.sources || []).map(siteLink).filter(function (x, i, all) { return x && all.indexOf(x) === i; }).slice(0, 3).join(", ");
     var h = textHtml(d.answer);
-    if (links && d.covered) h += '<p class="ask-sys">From: ' + links + "</p>";
+    if (links && d.covered) h += '<p class="ask-sys">' + (places ? "Go to: " : "From: ") + links + "</p>";
     if (d.beyond) h += '<p class="ask-sys">General knowledge, not from the course:</p>' + textHtml(d.beyond);
     if (links && !d.covered) h += '<p class="ask-sys">Closest in the course: ' + links + "</p>";
     if (d.nudge) h += "<p>" + esc(d.nudge.text) + " " + siteLink(d.nudge) + "</p>";
@@ -180,7 +182,7 @@
     log.appendChild(wait); log.scrollTop = log.scrollHeight;
     function end() { busy = false; if (wait.parentNode) wait.parentNode.removeChild(wait); }
     // The first question starts the conversation itself, so it is one trip.
-    post("/reading/message", sid ? { sessionId: sid, text: q } : { passcode: i.code, page: at.page, story: at.story, text: q }).then(function (d) {
+    post("/reading/message", sid ? { sessionId: sid, text: q } : Object.assign({ passcode: i.code, page: at.page, story: at.story, text: q }, at.week ? { week: at.week } : {})).then(function (d) {
       var err = d && d.error;
       if (sid && err === "session_not_found" && !retried) { saved(key, ""); askAgain(); return; }
       end();
@@ -204,11 +206,11 @@
     sugg.hidden = true;
     if (locked) { sysLine(locked); return; }
     var i = who();
-    if (!i || !i.code) { giveBack(q, "Sign in to ask. Ask answers from this page and your own week."); return; }
+    if (!i || !i.code) { giveBack(q, "Sign in to ask. Ask answers from this page and the rest of the course."); return; }
     if (!RUN) { giveBack(q, DOWN); return; }
     askLive(i, q);
   }
-  add("<p>Ask about <strong>" + esc(ctx.page) + "</strong>, what&rsquo;s due this week, or where to find something.</p>");
+  add("<p>Ask about <strong>" + (ctx.kind === "hub" ? "the week you\u2019re looking at" : esc(ctx.page)) + "</strong>, another day of the course, or where to find something.</p>");
 
   /* ---------- where it sits, and keeping what is under it reachable ---------- */
   // It stays an overlay (the page never reflows). From 1024px a page can name the element it should cover
@@ -308,6 +310,11 @@
   window.addEventListener("resize", function () { if (!panel.hidden) place(); });
   syncTriggers(false);
   sugg.addEventListener("click", function (e) { var b = e.target.closest(".sugg"); if (b) ask(b.textContent); });
+  // On a phone the panel covers most of the page, so a link to somewhere on this same page closes it.
+  log.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a");
+    if (a && !wide.matches && a.pathname === location.pathname) close(true);
+  });
   // The box is cleared first, so a question that couldn't be answered can be put back in it.
   function send() { var q = input.value; input.value = ""; ask(q); }
   panel.querySelector(".ask-form").addEventListener("submit", function (e) { e.preventDefault(); send(); });
