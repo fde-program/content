@@ -1407,10 +1407,6 @@
       if (other) return;
       WT.firstVisit("lesson", TOUR);
     };
-    var dv = document.getElementById("dv");
-    setTimeout(function () {
-      if (dv && dv.open) dv.addEventListener("close", firstTour, { once: true });
-      else firstTour();
-    }, 600);
+    setTimeout(firstTour, 600);   // firstVisit waits for the notice and the day's video
   }
 })();
