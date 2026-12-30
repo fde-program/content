@@ -38,7 +38,7 @@ function open(file, { day = "", signedIn = true, code = "SYNTHETIC", script = tr
 const answer = (over) => ({ ok: true, sessionId: "s1", reply: "R", answer: "Spend is capped.", beyond: "", covered: true, sources: [], nudge: null, ...over });
 
 test("AC-ASK-1: on every page the first question is one trip, with the page's name and no page text", async () => {
-  for (const [file, opts, page, story] of [["", {}, "index", ""], ["news.html", {}, "news", ""], ["client-lead.html", {}, "client-lead", ""], ["w01d2.html", { day: "w01d2" }, "w01d2", ""],
+  for (const [file, opts, page, story] of [["", {}, "index", ""], ["news.html", {}, "news", ""], ["client-lead.html", {}, "client-lead", ""], ["w01d2.html", { day: "w01d2" }, "w01d2", ""], ["w01d2v2.html", { day: "w01d2" }, "w01d2v2", ""],
     ["news-story.html", { story: "2026-w49-dev-02" }, "news-story", "2026-w49-dev-02"], ["news-story.html", { hash: "#2026-w49-dev-03" }, "news-story", "2026-w49-dev-03"]]) {
     const p = open(file, { ...opts, answers: [answer(), answer({ answer: "Again." })] });
     await p.ask("What is due?");
@@ -134,6 +134,8 @@ test("AC-ASK-7: a full conversation and a used-up day each say so, and stop ther
 test("AC-ASK-8: the files the assistant reads stay plain data, one assignment that needs no code to run", () => {
   const value = (file, name) => { const js = read(file), from = js.indexOf("=", js.search(new RegExp("window\\." + name + "\\s*="))) + 1, end = js.indexOf(";\n", from); return js.slice(from, end < 0 ? undefined : end).trim().replace(/;$/, ""); };
   for (const [file, name] of [["news-data.js", "NEWS"], ["client-lead-data.js", "CLIENT_LEAD"], ["ask-context.js", "ASK_CONTEXT"], ["open-weeks.js", "FDE_OPEN_WEEKS"]]) assert.doesNotThrow(() => JSON.parse(value(file, name)), file);
+  // One group's own pages and weeks are read from here too, once they are listed (FDE_BATCHES, FDE_PAGE_VERSIONS).
+  assert.doesNotMatch(read("open-weeks.js").replace(/\/\*[\s\S]*?\*\//g, "").split("window.FDE_LEAD_PAGE")[0], /=>|function|new /, "open-weeks.js lists its rules as data, before any code");
   const pages = JSON.parse(value("pages.js", "PAGES").replace(/([{,]\s*)(file|group|title|need|when|purpose):(?=\s*")/g, '$1"$2":'));
   assert.ok(pages.length > 30 && pages.every((p) => p.file && p.title && p.purpose));
 });

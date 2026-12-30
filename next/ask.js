@@ -108,7 +108,8 @@
   function where() {
     var day = DAYMETA ? DAYMETA.getAttribute("content") : "";
     var file = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
-    var page = /^w\d{2}d[1-5]$/.test(day) ? day : file;
+    // A group's own lesson file ("w01d1v2") keeps the day's id, so the file name says which text is on screen.
+    var page = /^w\d{2}d[1-5]v\d$/.test(file) ? file : /^w\d{2}d[1-5]$/.test(day) ? day : file;
     return { page: page, story: page === "news-story" ? String(window.FDE_ASK_STORY || (location.hash || "").slice(1)) : "" };
   }
   // A conversation belongs to one sign-in, so the next person on this browser starts their own. The mark is a short
