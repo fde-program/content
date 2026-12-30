@@ -1,0 +1,24 @@
+ok   1440 dark: click downloads juniper-week-4-addon-v1.2.zip, SHA-256 3c9f4d1530cd652468e77758a7e8bdd28efb472852b8959044031b62a4347cf1
+ok   1440 dark: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   1440 dark: click downloads JVM-GUIDE-FRAUD-2026.md, SHA-256 cde1a245c7a2076fae07bffe2182ae4b00845cb01c30d1b2e308bc91442378fc
+ok   1440 dark: no page errors 
+ok   1440 dark: no sideways scroll
+ok   1440 dark: signed in through the card
+ok   1440 dark: the guideline link is visible
+ok   1440 dark: the note beside it
+ok   1440 light: click downloads juniper-week-4-addon-v1.2.zip, SHA-256 3c9f4d1530cd652468e77758a7e8bdd28efb472852b8959044031b62a4347cf1
+ok   1440 light: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   1440 light: click downloads JVM-GUIDE-FRAUD-2026.md, SHA-256 cde1a245c7a2076fae07bffe2182ae4b00845cb01c30d1b2e308bc91442378fc
+ok   1440 light: no page errors 
+ok   1440 light: no sideways scroll
+ok   1440 light: signed in through the card
+ok   1440 light: the guideline link is visible
+ok   1440 light: the note beside it
+ok   390 light: click downloads juniper-week-4-addon-v1.2.zip, SHA-256 3c9f4d1530cd652468e77758a7e8bdd28efb472852b8959044031b62a4347cf1
+ok   390 light: click downloads juniper-week-4-v0.4.zip, SHA-256 06c8eb245eac4433eaa07c65a81a9e27b1a586883f683a2ee3ef5b5b88d56506
+ok   390 light: click downloads JVM-GUIDE-FRAUD-2026.md, SHA-256 cde1a245c7a2076fae07bffe2182ae4b00845cb01c30d1b2e308bc91442378fc
+ok   390 light: no page errors 
+ok   390 light: no sideways scroll
+ok   390 light: signed in through the card
+ok   390 light: the guideline link is visible
+ok   390 light: the note beside it
