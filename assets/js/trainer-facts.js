@@ -128,7 +128,7 @@
     return h;
   }
 
-  function btn(act, f, label) { return '<button type="button" class="btn btn-quiet btn-sm" data-fa-act="' + act + '" data-fa-id="' + esc(f.id) + '">' + esc(label) + "</button>"; }
+  function btn(act, f, label) { return '<button type="button" class="btn btn-quiet btn-sm" data-fa-act="' + act + '" data-fa-id="' + esc(f.id) + '">' + esc(label) + '<span class="sr-only">: ' + esc(f.label) + "</span></button>"; }
   function needCard(f) {
     var names = askerNames(f), g = givers(f);
     var since = (f.events || []).filter(function (e) { return e.who === "Research"; }).pop();
@@ -140,7 +140,7 @@
       '<p class="wa-meta"><span>Asked by <b>' + names.length + "</b>: " + esc(list(names)) + "</span>" +
       (g.length ? "<span>Given by " + esc(list(g)) + "</span>" : "") + "</p>" +
       '<div><h4 class="wa-h3">Sources</h4>' + sourcesHTML(f) + "</div>" +
-      '<div class="al-acts">' + (f.proposed ? btn("use", f, "Use " + f.proposed) : "") + btn("keep", f, "Keep " + f.value) + btn("edit", f, "Edit") + btn("remove", f, "Remove") + "</div>" +
+      '<div class="al-acts">' + (f.proposed ? btn("use", f, "Use research") : "") + btn("keep", f, "Keep") + btn("edit", f, "Edit") + btn("remove", f, "Remove") + "</div>" +
       toggles(f) + "</li>";
   }
   function row(f) {
@@ -265,7 +265,7 @@
     out.innerHTML = '<p class="muted">Drafting the correction…</p>';
     var key = JSON.stringify(a), body = { id: c.f.id, action: a.action };
     if (a.value != null) body.value = a.value;
-    S.api("/trainer/leads/facts/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify(body) }).then(function (r) {
       if (S.cur !== c || JSON.stringify(actionFor()) !== key) return;
       if (!(r && r.ok)) { out.innerHTML = ""; err.textContent = r && r.data && r.data.error === "bad_value" ? "That figure can’t be used. Keep it short and plain." : "The correction couldn’t be drafted. Try again."; return; }
       out.innerHTML = draftsHTML(c.f, r.data.drafts || []);
@@ -299,7 +299,7 @@
     var a = c.ready.a, body = { id: c.f.id, action: a.action, confirm: true };
     if (a.value != null) body.value = a.value;
     q("[data-fa-send]").disabled = true;
-    S.api("/trainer/leads/facts/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify(body) }).then(function (r) {
       if (!(r && r.ok)) { q("[data-fa-err]").textContent = "It wasn’t saved, and nothing was sent. Try again."; q("[data-fa-send]").disabled = false; return; }
       var sent = Number(r.data.sent) || 0, held = Number(r.data.held) || 0, label = c.f.label;
       var tail = (sent ? " The correction went to " + plural(sent, "learner", "learners") + "." : " No email: no one needed a correction.") + (held ? " " + held + " held back by the checks." : "");
@@ -308,7 +308,7 @@
     }, function () { q("[data-fa-err]").textContent = "It wasn’t saved. Check your connection."; q("[data-fa-send]").disabled = false; });
   }
   function quick(f, action) {
-    S.api("/trainer/leads/facts/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: f.id, action: action }) }).then(function (r) {
+    S.api("/trainer/leads/facts/action", { method: "POST", body: JSON.stringify({ id: f.id, action: action }) }).then(function (r) {
       if (!(r && r.ok)) { toast("That didn’t save. Try again."); return; }
       toast(action === "keep" ? f.label + " stays " + f.value + " and is official. No email: learners already have it." : f.label + " is official. No email: the value didn’t change.");
       load();

@@ -170,7 +170,7 @@ test("AC-PANEL-OVERVIEW: each button goes to the place that answers it, with foc
   const before = page.reads("/trainer/learner/final-pr?");
   await page.click('#dk-look [data-go-pr="2"]');
   assert.equal(page.on(), "Client work");
-  const asks = page.requests.filter((r) => r.url.includes("/trainer/learner/final-pr?")).slice(before);
+  const asks = page.requests.filter((r) => r.url.includes("/trainer/learner/final-pr?")).slice(before).filter((r) => r.url.includes("id=" + id(4)));
   assert.equal(asks.length, 1, "one read");
   assert.match(asks[0].url, /week=2/, "for the week that was pressed");
 });

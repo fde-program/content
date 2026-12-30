@@ -149,7 +149,11 @@
       p.dues = function () { var out = {}; sch.forEach(function (s) { var at = due(s); out[at] = Math.ceil(sch.filter(function (x) { return x <= at; }).length / 5); }); return JSON.stringify(out); };
       return p;
     }
+    /* A cohort with more time for a week has its pull request on its own date, not the week's last class day. */
+    function byWhen(s) { return nth(s) === 0 && due(add(s, -7)) === s ? "by the end of the day" : "at noon"; }
+    function prOn(week) { var d = week.pr && due(week.pr); return d && nth(d) !== 4 ? d : week.pr; }
     function madeUp(up) {
+      var prs = weeksOf(up).filter(function (w) { return !up.weeks[w].left; }).map(function (w) { return prOn(up.weeks[w]); });
       return { first: up.first, last: up.last, up: up,
         at: function (s) {
           if (!up.on[s]) return { words: "No class", week: 0 };
@@ -158,7 +162,7 @@
           var taught = s > today && week.days.some(function (x) { return x <= today && String(kept.on[x]) !== String(up.on[x]); });
           var full = src.weeks[w].left > 0;
           return { words: !n.length ? weekName(w) + ", " + (s === up.last ? "final delivery" : "spare day") : full || taught ? weekName(w) : kit.dayName(n[0]) + (n[1] ? " and Day " + ((n[1] - 1) % 5 + 1) : ""),
-            week: week.days[0] === s ? w : 0, due: week.pr === s && !week.left, two: n.length === 2 && !full, taught: taught };
+            week: week.days[0] === s ? w : 0, due: prs.indexOf(s) > -1, two: n.length === 2 && !full, taught: taught };
         },
         dues: function () { return JSON.stringify(weeksOf(up).map(function (w) { return up.weeks[w].pr; })); } };
     }
@@ -304,7 +308,7 @@
       }).join("");
     }
     function label(s, at) {
-      return kit.fmt(s, true) + ". " + at.words + markWords(s) + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due at noon" : "") + (s === today ? ", today" : s < today ? ", passed" : "");
+      return kit.fmt(s, true) + ". " + at.words + markWords(s) + (at.two ? ", two lessons" : "") + (at.due ? ", pull request due " + byWhen(s) : "") + (s === today ? ", today" : s < today ? ", passed" : "");
     }
     /* What the calendar says about a day's changed classes. The time shows only while there's one thing to say. */
     function changeMark(s, alone) {
@@ -316,7 +320,7 @@
     }
     function dayHTML(s) {
       var i = Number(s.slice(8)), at = cal.at(s), flag = at.due ? '<span class="dk-cf-pr">' + ic("due") + "<span>PR due</span></span>" : "";
-      if (!inside(s)) return "<td><span>" + i + "</span>" + (flag && '<span class="vh">, pull request due at noon</span>' + flag.replace("<span>PR", '<span aria-hidden="true">PR')) + "</td>";
+      if (!inside(s)) return "<td><span>" + i + "</span>" + (flag && '<span class="vh">, pull request due ' + byWhen(s) + "</span>" + flag.replace("<span>PR", '<span aria-hidden="true">PR')) + "</td>";
       var k = kindAt(s), ev = k && k.k !== "off" ? eventAt(s) : null, wk = at.week ? '<span class="dk-cf-w">W<span>eek </span>' + at.week + "</span>" : "", two = at.two ? '<span class="dk-cf-kd dk-cf-two">' + ic("two") + "<span>2 lessons</span></span>" : "";
       var change = changeMark(s, !k), mark = k ? '<span class="dk-cf-kd">' + ic(k.i) + "<span>" + k.w + "</span>" + (ev && !change && clock(ev.time) ? '<span class="dk-cf-tt">' + clock(ev.time) + "</span>" : "") + "</span>" : two;
       return '<td role="gridcell" aria-selected="' + (picked.indexOf(s) > -1) + '"><button type="button" data-d="' + s + '" tabindex="' + (s === focus ? 0 : -1) + '" aria-label="' + label(s, at) + '"' + (k ? ' data-k="' + k.k + '"' : "") +
@@ -329,15 +333,15 @@
         focus = picked.find(function (s) { return inside(s) && s.slice(0, 7) === view; }) || "";
         for (var f = view + "-01"; !focus && f.slice(0, 7) === view; f = add(f, 1)) if (inside(f)) focus = f;
       }
-      var lead = nth(view + "-01"), s = view + "-01", cells = new Array(lead).fill("<td></td>"), rows = [], on = marked(), title = MONTHS[Number(view.slice(5)) - 1] + " " + view.slice(0, 4);
-      for (; s.slice(0, 7) === view; s = add(s, 1)) cells.push(dayHTML(s));
+      var lead = nth(view + "-01"), s = view + "-01", cells = new Array(lead).fill("<td></td>"), rows = [], on = marked(), late = "", title = MONTHS[Number(view.slice(5)) - 1] + " " + view.slice(0, 4);
+      for (; s.slice(0, 7) === view; s = add(s, 1)) { cells.push(dayHTML(s)); if (cal.at(s).due && byWhen(s) !== "at noon") late = s; }
       while (cells.length) rows.push("<tr>" + cells.splice(0, 7).join("") + "</tr>");
       $(".dk-cf-cal").innerHTML = '<div class="dk-cf-ms"><div role="group" aria-label="Month">' + ms.map(function (m) {
         var n = on.filter(function (x) { return x.slice(0, 7) === m; }).length;
         return '<button type="button" data-m="' + m + '" aria-pressed="' + (m === view) + '"><b>' + MONTHS[Number(m.slice(5)) - 1] + "</b><span>" + (n ? n + " marked" : "None marked") + "</span></button>";
       }).join("") + '</div><button type="button" data-several aria-pressed="' + several + '">Pick several</button></div>' +
         '<table role="grid" aria-label="' + title + '" aria-multiselectable="true" aria-describedby="dk-keys"><thead><tr>' + WEEKDAYS.map(function (w, i) { return '<th scope="col" abbr="' + w + (i > 4 ? '" class="dk-cf-we' : "") + '">' + w.slice(0, 3) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table>" +
-        '<p class="dk-cf-key"><span>' + ic("due") + "Pull request due at noon</span><span>" + (keeps ? ic("two") + "Two lessons</span><span>" : "") + ic("x") + 'No class</span><span class="dk-cf-tip" id="dk-keys">Drag, or hold Shift, to pick days in a row.</span></p>';
+        '<p class="dk-cf-key"><span>' + ic("due") + "Pull request due at noon" + (late ? ", " + short(late) + " by the end of the day" : "") + "</span><span>" + (keeps ? ic("two") + "Two lessons</span><span>" : "") + ic("x") + 'No class</span><span class="dk-cf-tip" id="dk-keys">Drag, or hold Shift, to pick days in a row.</span></p>';
     }
     function paintPicked() {
       form.querySelectorAll("[data-d]").forEach(function (b) {

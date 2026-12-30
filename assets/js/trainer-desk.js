@@ -48,6 +48,15 @@
     }
     return out;
   }
+  /* The date of each of the 50 program days when days off are made up (makeup-days.js): a crunched day's lessons share a
+     date, and the last week counts back from the end date. */
+  function madeUp(c) {
+    var MU = root.FDEMakeUp, p = MU.plan(c.start, c.holidays || [], c.shiftedDays, MU.RULES.ltm), out = [], end = p.weeks[DAYS / 5].days, i;
+    p.days.forEach(function (d) { p.on[d].forEach(function (n) { out[n - 1] = d; }); });
+    for (i = 0; i < 5; i++) out[DAYS - 5 + i] = end[Math.max(0, end.length - 5 + i)] || p.last;
+    for (i = DAYS - 1; i >= 0; i--) if (!out[i]) out[i] = out[i + 1]; // a lesson its week can't hold
+    return out;
+  }
   function wk(d) { return Math.ceil(d / 5); }
   function dIn(d) { return ((d - 1) % 5) + 1; }
   function dayName(d) { return "Week " + wk(d) + ", Day " + dIn(d); }
@@ -61,7 +70,7 @@
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
   function cohortRec() { return S.cohorts.find(function (c) { return c.slug === S.cohort; }) || null; }
-  function schedOf(c) { return c && c.start && ISO.test(c.start) ? schedule(c.start, Array.isArray(c.holidays) ? c.holidays : []) : null; }
+  function schedOf(c) { return !c || !ISO.test(c.start || "") ? null : root.FDEMakeUp && Array.isArray(c.shiftedDays) ? madeUp(c) : schedule(c.start, c.holidays || []); }
   function sched() { return schedOf(cohortRec()); }
   function schedFor(slug) { return schedOf(S.cohorts.find(function (c) { return c.slug === slug; }) || null); }
   function todayDay(sch) { var n = 0; sch.forEach(function (d, i) { if (d <= S.today) n = i + 1; }); return n; }
@@ -92,7 +101,7 @@
   /* Class days since the learner last finished anything: weekends and holidays don't count. */
   function idle(l, sch) {
     if (!l.lastActive) return null;
-    return sch.filter(function (d) { return d > l.lastActive && d <= S.today; }).length;
+    return sch.filter(function (d, i) { return d > l.lastActive && d <= S.today && d !== sch[i - 1]; }).length;
   }
   /* Day percent (Dec 9): GET /trainer/overview gives dayPct, { "w01d2": 85 } for days
      a learner has read part of (fde-backend PR 65). Owner, Dec 9: "80% counts", so for pace a day at 80% or more
@@ -1010,10 +1019,14 @@
     }
     // The PR review loads as soon as the learner opens, in the background (Charles, Dec 10: "When we go to
     // click client work, hopefully it's already loaded"). Its newest PR, into main first, is the backend's pick.
+    function nextOn(id) {
+      var ids = Array.prototype.map.call(d.ownerDocument.querySelectorAll("#ov-body .rname[data-open]"), function (b) { return b.getAttribute("data-open"); }), at = ids.indexOf(id);
+      return at < 0 ? "" : ids[at + 1] || ids[at - 1];
+    }
     function loadFinal() {
       if (acc.only || !root.FDETrainerFinalPR || !S.bridge || !S.bridge.api) return;
       finalLoaded = true;
-      root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined);
+      root.FDETrainerFinalPR.mount(d.querySelector("#dk-final"), l, S.bridge.api, t ? weekOf(t) : 0, goWeek || undefined, undefined, undefined, undefined, nextOn(l.id));
       goWeek = 0;
     }
     wireTabs(d, onTab);
@@ -1432,6 +1445,6 @@
       again: function () { S.bridge.again(); },
       prOf: prOf, signoffWord: signoffWord
     },
-    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);
