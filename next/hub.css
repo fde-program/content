@@ -257,3 +257,6 @@ a.day-link:active { transform: scale(0.99); }
   .wk-strip { display: none; }
   .hub-cols, #wk-panels, .wk-sec, .wk-sec[hidden] { display: block; }
 }
+.due-co { min-height: 32px; margin-left: 4px; padding: 0 8px; border: 1px solid var(--control-line); border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-small); }
+@media (pointer: coarse) { .due-co { min-height: 44px; } }
+.due-list:has(> .due-row:not([data-state])) .due-row { min-height: 64px; }   /* a trainer's list: dates only */

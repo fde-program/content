@@ -59,7 +59,7 @@ test("AC-LAYOUT-5: the layout stays in this browser: one localStorage key, no ne
 });
 
 test("AC-LAYOUT-6: the page loads client-layout.js before client-lead.js, which mounts it once on the workspace", () => {
-  const a = html.indexOf('<script src="client-layout.js"></script>'), b = html.indexOf('<script src="client-lead.js?v=2"></script>');
+  const a = html.indexOf('<script src="client-layout.js"></script>'), b = html.indexOf('<script src="client-lead.js?v=3"></script>');
   assert.ok(a > 0 && a < b);
   assert.match(src, /if \(LAY\(\)\) LAY\(\)\.mount\(ws, \{ say: say, redraw: drawSideSafe \}\);/);
   assert.match(src, /function drawSideSafe\(\) \{ if \(LAY\(\) && LAY\(\)\.hold\(\)\) return; keep\(side, drawSide\); \}/, "a refresh waits while a card is being dragged");

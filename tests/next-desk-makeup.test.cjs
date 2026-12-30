@@ -624,3 +624,17 @@ test("AC-MAKEUP-OFF: without the field, or with a page that lacks the rule, the 
   assert.match(without.seen[0], /Lessons after it move one class day later\..*The last class day moves from Fri, Mar 12 to Mon, Mar 15\./);
   assert.doesNotMatch(without.seen[0], /Crunch|Shift\b(?!, to pick)|2 lessons/);
 });
+
+/* Charles, Dec 30: "the last working day should be February 12th, not what's showing as the 16th". */
+test("AC-CRUNCH-2480: two days off keep February 12, and 2480's Week 4 pull request sits on January 4", async () => {
+  const base = { slug: "2480", label: "2480", start: "2026-12-07", holidays: ["2026-12-25", "2027-01-01"] };
+  const crunched = await config({ today: "2026-12-30", cohort: { ...base, shiftedDays: [] } });
+  assert.equal(crunched.say("#dk-s-line"), "The last class day stays Fri, Feb 12.");
+  const D = crunched.window.FDETrainerDesk._test, days = D.schedOf({ ...base, shiftedDays: [] });
+  assert.equal(days.length, 50);
+  assert.equal(days[49], "2027-02-12");
+  assert.deepEqual([days[10], days[11], days[15], days[16], days[20]], ["2026-12-21", "2026-12-21", "2026-12-28", "2026-12-28", "2027-01-04"]);
+  assert.equal(D.todayDay(days), 19);
+  assert.match(crunched.$('[data-d="2026-12-31"]').getAttribute("aria-label"), /^(?!.*pull request)/);
+  assert.equal(D.schedOf(base)[49], "2027-02-16", "a record without the setting keeps its dates");
+});

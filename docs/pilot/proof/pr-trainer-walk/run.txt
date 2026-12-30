@@ -1,0 +1,31 @@
+Local run, made-up people, GitHub answers scripted with a fixed half-second wait, no AI call.
+
+ok   2480 ends Fri Feb 12
+ok   Jan 4 says end of day
+ok   a new day off crunches by default and keeps Feb 12
+ok   Shift uses a spare day, so the end stays Feb 12
+ok   looking changed nothing in the saved record
+ok   1440 light, 1440 dark, 390 light: the trainer's deadlines open on this week, show Week 5's dates, no sideways scroll
+ok   before: "The correction couldn't be drafted. Try again."
+ok   1440 light, 1440 dark, 390 light: the correction is drafted
+ok   drafting changed nothing and sent nothing
+ok   Keep saves the figure as it is
+ok   Edit saves and sends the made-up learner one correction
+ok   scoring time is 2480's own
+ok   a reopened panel says it's being checked
+ok   the line goes when the check is in
+ok   a half-typed comment is still there after newer work arrives
+ok   client page: no "Who you work with this week"
+ok   no page errors
+ok   nothing written to GitHub
+
+Milliseconds from the press to code on screen, one run each:
+                       before   after
+first learner opened     2333    2433
+next learner             2352      50
+next file                 644      11
+back to a learner         399      84
+
+node --test tests/*.test.cjs: 2099 tests, 2098 pass, 0 fail
+python3 -m unittest discover -s tests: 200 tests, OK (skipped=1)
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline
