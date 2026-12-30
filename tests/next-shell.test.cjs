@@ -367,7 +367,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   assert.ok(html.includes(built), "the requirements are what tools/build-client-lead.cjs writes from client-delivery-data.js (run it after editing the data)");
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(scripts.indexOf("../assets/js/auth.js") < scripts.indexOf("../assets/js/ai-kit.js"));
-  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js?v=2"));
+  assert.ok(scripts.indexOf("../assets/js/ai-kit.js") < scripts.indexOf("client-lead.js?v=3"));
   assert.ok(!scripts.includes("../assets/js/client-lead.js"), "the next/ page runs its own workspace script");
   const js = read("client-lead.js");
   assert.deepEqual((js.match(/fetch\(([^)]*)\)/g) || []).map((c) => c.slice(0, 11)), ["fetch(run()"], "one fetch, to the program's service");

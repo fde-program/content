@@ -217,6 +217,60 @@
     return '<li class="due-row" data-meet>' + MEET + '<div class="due-t"><b>' + e.title + '</b><span class="due-s">' + on.toLocaleDateString("en-US", { weekday: "short" }) + " " + md(on) + ", " +
       on.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) + " your time" + (was ? ", was " + was.toLocaleTimeString("en-US", time) : "") + "</span></div></li>";
   }
+  /* A trainer is in no cohort, so the panel shows the picked week's dates for one of theirs: the one they last picked here
+     or on the desk (trainer-desk.js keeps it), else the newest. Until a week is picked, the page opens on the week the cohort is in. The dates only: there is no work of theirs to report. */
+  var DESK = { list: null, slug: "", week: 0 }, PICKED = "fde-desk:cohort";
+  var PLAIN = { tickets: "Tickets", pr: "Pull request", interview: "AI interview", design: "System design" };
+  async function askCohorts() {
+    DESK.list = [];
+    try {
+      var token = window.FDE_ensureSession ? await window.FDE_ensureSession(false) : localStorage.getItem("fde_session");
+      if (!token || !window.FDE_RUN_URL) return;
+      var res = await fetch(window.FDE_RUN_URL.replace(/\/$/, "") + "/trainer/cohorts", { headers: { authorization: "Bearer " + token }, cache: "no-store" });
+      var body = res.ok && await res.json();
+      DESK.list = ((body && body.cohorts) || []).filter(function (c) { return /^\d{4}-\d{2}-\d{2}$/.test(c.start || ""); })
+        .sort(function (a, b) { return a.start < b.start ? 1 : a.start > b.start ? -1 : a.slug < b.slug ? 1 : -1; });
+    } catch (e) { return; }
+    var kept = ""; try { kept = sessionStorage.getItem(PICKED); } catch (e) { /* private mode */ }
+    pickCohort(DESK.list.some(function (c) { return c.slug === kept; }) ? kept : (DESK.list[0] || {}).slug);
+  }
+  function mondayOf(slug) {
+    var p = DESK.list.filter(function (c) { return c.slug === slug; })[0].start.split("-"), mon = new Date(+p[0], p[1] - 1, +p[2]);
+    mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+    return mon;
+  }
+  function pickCohort(slug) {
+    if (!slug) return;
+    DESK.slug = COHORT = slug;
+    DESK.week = Math.min(10, Math.max(1, Math.floor((Date.now() - mondayOf(slug)) / 6048e5) + 1));
+    leadHalf();
+    if (picked) drawDue(); else select(DESK.week, { auto: true });
+  }
+  function drawDesk(box) {
+    if (!DESK.list) askCohorts();
+    var c = DESK.list.filter(function (x) { return x.slug === DESK.slug; })[0], CD = window.FDE_COHORT_DAYS;
+    box.hidden = !c || !CD || !CD.week;
+    if (box.hidden) return;
+    var mon = mondayOf(c.slug);
+    mon.setDate(mon.getDate() + 7 * (selected - 1));
+    var next = new Date(mon), w = CD.week(c.slug, +mon), kit = window.FDE_CLASS_LINK;
+    next.setDate(mon.getDate() + 7);
+    var met = kit && kit.calendar ? kit.calendar(c).events.filter(function (e) { return e.at >= +mon && e.at < +next; }) : [];
+    document.getElementById("due-week").innerHTML = "Week " + selected + (DESK.list.length > 1 ? ' <select class="due-co" id="due-co" aria-label="Cohort">' + DESK.list.map(function (x) {
+      return '<option value="' + esc(x.slug) + '"' + (x === c ? " selected" : "") + ">" + esc(x.label || x.slug) + "</option>";
+    }).join("") + "</select>" : ", " + esc(c.label || c.slug));
+    document.getElementById("due-list").innerHTML = met.map(meetingRow).join("") + window.FDE_DEADLINES.rows(null, w.on, w).map(function (r) {
+      var title = PLAIN[r.key] || "Week " + w.first.week + " pull request", icon = r.key === "pr" || r.key === "early" ? MERGE : r.key === "interview" ? MIC : shellIcon(DUE_ICON[r.key]);
+      return '<li class="due-row" data-due="' + r.key + '">' + icon + '<div class="due-t"><b>' + title + '</b><span class="due-s">' + r.when + "</span></div></li>";
+    }).join("");
+    document.getElementById("due-done").innerHTML = "";
+    var pick = document.getElementById("due-co");
+    if (pick) pick.addEventListener("change", function () {
+      try { sessionStorage.setItem(PICKED, pick.value); } catch (e) { /* private mode */ }
+      pickCohort(pick.value);
+      document.getElementById("due-co").focus({ preventScroll: true });
+    });
+  }
   function drawDue() {
     var box = document.getElementById("hub-due"), D = window.FDE_DEADLINES, go = document.getElementById("hub-continue");
     if (!box || !D) return;
@@ -225,6 +279,7 @@
     var w = weekDates(), show = !!w && !(me && STAFF[me.role]);
     box.hidden = !show;
     if (go) { go.classList.toggle("btn-primary", !show); go.classList.toggle("btn-quiet", show); }
+    if (me && STAFF[me.role] && me.role !== "qc") return drawDesk(box);
     if (!show) return;
     var work = me && window.FDE_WORK || null, focus = document.activeElement && document.activeElement.closest && document.activeElement.closest("[data-due]");
     var rows = D.rows(work, w.on, w), todo = rows.filter(function (r) { return r.state !== "done"; });
@@ -257,7 +312,7 @@
     var focused = document.activeElement && document.activeElement.id;
     tablist.innerHTML = strip(nd);
     panels.innerHTML = WEEKS.map(function (wk) { return weekSection(wk, nd); }).join("");
-    if (!picked) selected = nd ? nd.w : 1;
+    if (!picked) selected = DESK.week || (nd ? nd.w : 1);
     select(selected, { auto: true });
     if (focused && /^tab-w\d+$/.test(focused)) { var f = document.getElementById(focused); if (f) f.focus(); }
   }

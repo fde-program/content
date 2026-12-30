@@ -7,7 +7,7 @@
 
   /* live: the box on screen now. busy, scored and codex are kept by learner and pull request, outside the box, because the
      box is a new element each time the panel opens and an answer can come back after that. */
-  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null };
+  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, files: {} };
   var GH = /^https:\/\/github\.com\/[A-Za-z0-9._\/%-]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -17,10 +17,25 @@
     if (isNaN(d)) return "";
     return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   }
+  /* An action can change what the next read says about its learner. */
+  function forget(path) {
+    var id = (/[?&]id=[^&]+/.exec(path) || [""])[0].slice(1);
+    Object.keys(S.read).forEach(function (k) { if (k.indexOf(id) > -1) delete S.read[k]; });
+  }
   /* The page's api() can throw on a dropped connection: answer like a failed call instead. */
   function call(api, path, opts) {
+    if (opts && opts.method === "POST") forget(path);
     return Promise.resolve().then(function () { return api(path, opts); }).then(function (r) { return r || { ok: false, status: 0, data: null }; }, function () { return { ok: false, status: 0, data: null }; });
   }
+
+  /* When a week's scoring opens: the service's own time when it isn't Friday 2 PM, as in a holiday week or one with more time. */
+  function opensAt(at) {
+    var d = new Date(at || NaN), z = { timeZone: "America/New_York" };
+    if (isNaN(d)) return "2 PM Friday";
+    var day = d.toLocaleDateString("en-US", Object.assign({ weekday: "long" }, z)), time = d.toLocaleTimeString("en-US", Object.assign({ hour: "numeric", minute: "2-digit" }, z));
+    return day === "Friday" && time === "2:00 PM" ? "2 PM Friday" : time.replace(":00", "") + " ET on " + d.toLocaleDateString("en-US", Object.assign({ weekday: "long", month: "short", day: "numeric" }, z));
+  }
+  function scoredAfter(at) { return "Scored after " + opensAt(at) + ", once Codex fixes are in."; }
 
   /* The state of one week's final PR: { s: data-s, w: words }. week < cur with nothing in = missing. */
   var WORD = { merged: "Merged", open: "Open", closed: "Closed, not merged" };
@@ -231,7 +246,7 @@
   }
   function qualityHTML(qa, note, r1, old) {
     var two = !!(r1 && r1.scores && r1.scores.length);
-    if (!qa || !qa.scores || !qa.scores.length) return '<div class="sc-none"><b>Not scored yet</b><span>Tickets, errors, tests, readable, security</span></div><p class="sc-n" role="status">' + esc(note || "Scored after 2 PM Friday, once Codex fixes are in.") + "</p>";
+    if (!qa || !qa.scores || !qa.scores.length) return '<div class="sc-none"><b>Not scored yet</b><span>Tickets, errors, tests, readable, security</span></div><p class="sc-n" role="status">' + esc(note || scoredAfter()) + "</p>";
     var rows = '<span class="sc-h">Out of 10' + (two ? ", with the change since round 1" : "") + '</span><ul class="scs">' + qa.scores.map(function (x) {
       var n = clamp10(x.score), w0 = two ? wasOf(r1, x.metric) : null, dd = w0 == null ? 0 : n - w0;
       var why = String(x.why || "No reason given.").trim().replace(/([^.!?])$/, "$1.") + (w0 == null ? "" : dd ? " Was " + w0 + " in round 1." : " Same as round 1.");
@@ -405,7 +420,7 @@
     var ld = box.closest && box.closest(".ld"), at = ld && ld.querySelector("[data-fp-by]"), word = creditWord(d);
     if (at) at.innerHTML = word ? pic("ai") + "<span>" + word + "</span>" : "";
   }
-  function scoreNote(d) { return d.run && !d.run.open && d.run.waitingOn === "fix" ? HELD.waiting_on_fix() : ""; }
+  function scoreNote(d) { return d.run && !d.run.open && d.run.waitingOn === "fix" ? HELD.waiting_on_fix() : scoredAfter(d.run && d.run.after); }
 
   /* The viewer for one changed file. Changes shows each change with 3 lines around it; unchanged stretches over 6 lines
      fold into one "N unchanged lines" row. Whole file shows every line with changes marked.
@@ -508,7 +523,11 @@
   /* One file. mk = { done(), toggle(), count() } for its Reviewed mark. */
   var JUMP = '<button type="button" data-cj="-1" aria-label="Previous comment"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg></button><span class="num" role="status"></span>' +
     '<button type="button" data-cj="1" aria-label="Next comment"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>';
-  function viewerFor(doc, api, base, pane, f, rv, mk) {
+  function partsOf(base, f) {
+    var q = base + "&path=" + encodeURIComponent(f.path);
+    return f.status === "removed" ? [q + "&view=changes"] : [q + "&view=changes", q + "&view=whole"];
+  }
+  function viewerFor(doc, read1, base, pane, f, rv, mk) {
     var view = "changes", model = null, stop = "";
     pane.textContent = "";
     var bar = doc.createElement("div"); bar.className = "fv-bar";
@@ -568,11 +587,10 @@
     mark.addEventListener("click", function () { if (mk) mk.toggle(); markWord(); });
     function pick(v) { view = v; draw(); showEdits(); }
     whole.addEventListener("click", function () { pick(view === "whole" ? "changes" : "whole"); });
-    var q = base + "&path=" + encodeURIComponent(f.path);
     var wantWhole = f.status !== "removed";
     function read() {
       foot.textContent = "Loading…";
-      pane._fpReady = Promise.all([call(api, q + "&view=changes"), wantWhole ? call(api, q + "&view=whole") : Promise.resolve(null)]).then(function (r) {
+      pane._fpReady = Promise.all(partsOf(base, f).map(read1)).then(function (r) {
         var ch = r[0] && r[0].data ? r[0].data : {}, wh = r[1] && r[1].ok && r[1].data ? r[1].data : null;
         var patch = r[0] && r[0].ok && typeof ch.text === "string" ? ch.text : null;
         // A cut patch can't say what changed past the cut, so its gaps aren't filled from the whole file.
@@ -1003,7 +1021,7 @@
   function startConfirm(d, name) {
     var scored = !!d.questions || canMove(d);
     return "<p>Ask Codex for the final review of #" + esc(d.pr.number) + "? This uses up " + esc(name) + "’s one final review this week." +
-      (scored ? " Scoring stays a separate press." : " Scoring waits for 2 PM Friday and Codex fixes, as usual.") + "</p>" +
+      (scored ? " Scoring stays a separate press." : " Scoring waits for " + opensAt(d.run && d.run.after) + " and Codex fixes, as usual.") + "</p>" +
       (scored ? "" : '<label class="owner-sw"><input type="checkbox" role="switch" data-cx-now> Also score right away</label><p class="dk-muted" data-cx-early hidden>Scoring starts now too and uses round 1 of 2, so it grades the code before any Codex fixes.</p>') +
       '<div class="acts"><button type="button" class="btn go" data-cx-post>Ask Codex</button><button type="button" class="btn" data-cxc-back>Back</button></div>';
   }
@@ -1257,23 +1275,66 @@
   /* Draw the block for one learner into box. cur = the cohort's week today. again: the same pull request, read again
      after a scoring run. The old drawing stays until the answer is in; then everything is drawn new, the file is read
      again, and the trainer is put back where they were. */
-  function mount(box, l, api, cur, week, pr, focusWeek, again) {
+  /* A file at one commit never changes, so it is read once while the page is open. */
+  function readFile(api, path, sha) {
+    var k = sha + path;
+    return S.files[k] || (S.files[k] = call(api, path).then(function (r) {
+      if (!r.ok || !r.data || r.data.error || r.data.sha !== sha) delete S.files[k];
+      return r;
+    }));
+  }
+  /* A pull request read before is drawn at once and says so while it is read again. It is drawn again only if something
+     changed. Until then nothing is written: no scoring starts from an older read. */
+  var CHECKING = "Shown as last read. Checking GitHub for newer work…", UNCHECKED = "Shown as last read. GitHub couldn’t be checked for newer work.";
+  function freshness(box, say, retry) {
+    var el = box.querySelector("[data-fp-fresh]"), top = box.querySelector(".rv-top");
+    if (!say) { if (el) el.remove(); return; }
+    if (!el && top) { el = box.ownerDocument.createElement("p"); el.className = "fp-fresh"; el.setAttribute("role", "status"); el.setAttribute("data-fp-fresh", ""); top.parentNode.insertBefore(el, top.nextSibling); }
+    if (el) el.innerHTML = esc(say) + (retry ? ' <button type="button" class="btn btn-sm" data-fp-again>Try again</button>' : "");
+  }
+  function panelPath(id, wk) { return "/trainer/learner/final-pr?id=" + encodeURIComponent(id) + "&week=" + wk; }
+  /* The learner a trainer is likely to open next, read once this one's first file is in: their pull request and its first file. */
+  function ahead(api, id, wk) {
+    var path = panelPath(id, wk);
+    if (!id || S.read[path]) return;
+    call(api, path).then(function (r) {
+      if (!r.ok || !r.data) return;
+      S.read[path] = JSON.stringify(r.data);
+      var f = r.data.sha && filesOf(r.data)[0];
+      if (f) partsOf("/trainer/learner/final-pr/file?id=" + encodeURIComponent(id) + "&week=" + r.data.week, f).forEach(function (p) { readFile(api, p, r.data.sha); });
+    });
+  }
+  /* next: the id of the learner to read ahead. */
+  function mount(box, l, api, cur, week, pr, focusWeek, again, next) {
     if (!box || !api || !l) return;
     var doc = box.ownerDocument || root.document, wk = week || cur || 1;
     var q = "?id=" + encodeURIComponent(l.id) + "&week=";
     if (!again) { box._fp = null; S.disarm = null; }
-    if (!again) box.innerHTML = loadingHTML(weeksHTML(wk, cur));
+    var path = panelPath(l.id, wk) + (pr ? "&pr=" + encodeURIComponent(pr) : ""), had = again ? "" : S.read[path];
+    if (!again && !had) box.innerHTML = loadingHTML(weeksHTML(wk, cur));
     box._fpAsk = null;
     box._fpCtx = { l: l, api: api, cur: cur, week: wk, pr: pr };
     S.live = box;
     if (focusWeek) showWeek(box, true);
     var seq = (box._fpSeq = (box._fpSeq || 0) + 1);
     wireBox(box);
-    call(api, "/trainer/learner/final-pr" + q + wk + (pr ? "&pr=" + encodeURIComponent(pr) : "")).then(function (res) {
+    if (had) { draw({ ok: true, data: JSON.parse(had) }, false, true); freshness(box, CHECKING); }
+    call(api, path).then(function (res) {
       if (box._fpSeq !== seq) return;
+      var now = res.ok && res.data ? JSON.stringify(res.data) : "";
+      if (now) S.read[path] = now;
+      if (!had) return draw(res, again);
+      if (!now && res.status !== 403) return freshness(box, UNCHECKED, true);
+      if (now !== had) return draw(res, true);
+      freshness(box); firstAsk(box._fp.d);
+    }).then(function () {
+      var v = box._fp, on = v && v.panes[v.sel.path];
+      if (next) Promise.resolve(on && on.el._fpReady).then(function () { ahead(api, next, wk); });
+    });
+    function draw(res, again, old) {
       if (!res || !res.ok || !res.data) {
-        if (again && box._fp) { scoresIn(box, l, api, box._fp.d, q); return; }
         var no = res && res.status === 403;
+        if (again && box._fp && !no) { scoresIn(box, l, api, box._fp.d, q); return; }
         box.innerHTML = '<div class="ld-blk fp fp8"><div class="rv-top">' + weeksHTML(wk, cur) + '</div><div class="rv-card"><p role="status">' + (no ? "That learner isn’t in your cohorts." : "Couldn’t load their pull request (" + esc((res && res.data && res.data.error) || (res && res.status) || "no answer") + ").") + "</p>" + (no ? "" : '<button type="button" class="btn btn-sm" data-fp-again>Try again</button>') + "</div></div>";
         showWeek(box, focusWeek); return;
       }
@@ -1297,6 +1358,10 @@
       else if (!dev && d.pr && d.pr.state !== "missing") { var rb = box.querySelector("#fp-rv"), t0 = {}; if (rb) { rb.innerHTML = reviewHTML(d, { comments: [] }, v.name, stageOf(d), []); wireTabs(rb, t0); } }
       if (S.busy[busyKey(l, d, "score")]) scoring(box, d, S.busy[busyKey(l, d, "score")]);
       if (was) putBack(v, was);
+      if (!old) firstAsk(d);
+    }
+    function firstAsk(d) {
+      var dev = !!(d.view === "dev" && d.devPr);
       // First open of a pull request with no questions yet: write them once, with the scores. Only when the run is
       // open: before 2 PM or while waiting on a fix, nothing is called. The panel loads in the background when the
       // learner opens, so the write waits until Client work is on screen; opening Overview alone never calls the model.
@@ -1304,12 +1369,13 @@
         if (hiddenBox(box)) box._fpAsk = function () { ask(box, l, api, d, q, false); };
         else ask(box, l, api, d, q, false);
       }
-    });
+    }
   }
   /* What's on screen for one pull request: the chosen ticket and file, and the parts that redraw. */
   function viewOf(v) {
     var box = v.box, d = v.d, st = v.rv && v.rv.st, list = filesOf(d), base = "/trainer/learner/final-pr/file" + v.q + d.week + (v.dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
     var nav = box.querySelector("[data-rv-nav]"), card = box.querySelector(".rv-file"), none = box.querySelector("[data-rv-none]");
+    function read1(path) { return readFile(v.api, path, d.sha); }
     v.sel = {}; v.panes = {}; v.bar = function () {};
     v.here = function (p) { return list.some(function (f) { return f.path === p; }); };
     function isDone(p) { return seenOf(d).indexOf(p) > -1; }
@@ -1379,7 +1445,12 @@
         var el = v.doc.createElement("div"); el.className = "fv"; el.setAttribute("role", "region"); el.setAttribute("aria-label", path + " at their commit");
         card.appendChild(el);
         v.panes[path] = { el: el, top: 0 };
-        v.panes[path].view = viewerFor(v.doc, v.api, base, el, fileOf(d, path), v.rv, markFor(path));
+        v.panes[path].view = viewerFor(v.doc, read1, base, el, fileOf(d, path), v.rv, markFor(path));
+        // The next two files are read once this one is in, so moving on doesn't wait.
+        Promise.resolve(el._fpReady).then(function () {
+          var at = list.map(function (f) { return f.path; }).indexOf(path);
+          if (box._fp === v) list.slice(at + 1, at + 3).forEach(function (f) { partsOf(base, f).forEach(read1); });
+        });
       }
       card.scrollTop = path ? v.panes[path].top : 0;
       v.nav();
@@ -1535,8 +1606,8 @@
       '<div class="conf" data-fp-now-confirm hidden></div></div>';
   }
   function scoreNowConfirm(d) {
-    var wait = d.run && d.run.waitingOn === "fix" ? "before their fix for Codex’s findings" : "before 2 PM Friday and any Codex fixes";
-    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked. It takes the place of Friday’s automatic score.</p>" +
+    var wait = d.run && d.run.waitingOn === "fix" ? "before their fix for Codex’s findings" : "before " + opensAt(d.run && d.run.after) + " and any Codex fixes";
+    return "<p>Score #" + esc(d.pr.number) + " now? Claude Sonnet grades the code as it is, " + wait + ", and this uses round 1 of 2. Codex isn’t asked. It takes the place of the automatic score.</p>" +
       '<div class="acts"><button type="button" class="btn go" data-fp-now-post>Score the code</button><button type="button" class="btn" data-fp-now-back>Back</button></div>';
   }
   function wireScoreNow(box, l, api, d, q) {
@@ -1616,7 +1687,7 @@
   }
   /* Why scoring didn't run yet. Nothing was spent. */
   var HELD = {
-    before_cutoff: function (at) { return "Scored after 2 PM Friday" + (at ? " (" + when(at) + ")" : "") + ", once Codex fixes are in."; },
+    before_cutoff: function (at) { return opensAt(at) === "2 PM Friday" && at ? "Scored after 2 PM Friday (" + when(at) + "), once Codex fixes are in." : scoredAfter(at); },
     waiting_on_fix: function () { return "Codex found a major problem, so Claude Sonnet waits for their fix commit."; },
     no_changes_requested: function () { return "Round 2 runs after you request changes and they push an update."; },
     rounds_used: function () { return "Both rounds are scored for this pull request."; },

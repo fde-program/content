@@ -1065,3 +1065,63 @@ test("AC-REVIEW-STATES: merged or closed, saved words still show, and a comment 
     page.hasFocus(page.$("[data-rv-last]"));
   }
 });
+
+/* Charles, Dec 30: "there's like a long load time for when I jump between these". */
+test("AC-REVIEW-FAST: a pull request already read is there at once, says it is being checked, and changes only if GitHub has something new", async () => {
+  const page = await open();
+  await page.open(1);
+  assert.equal(page.$("[data-fp-fresh]"), null, "nothing to say after a first read");
+  await page.shut();
+  const slow = gate();
+  page.state.on[GET] = async () => { await slow.until; };
+  await page.open(1);
+  await page.work();
+  assert.match(page.say(".fv-p"), /form\.py/);
+  assert.equal(page.say("[data-fp-fresh]"), "Shown as last read. Checking GitHub for newer work…");
+  slow.free(); await page.settleAll();
+  assert.equal(page.$("[data-fp-fresh]"), null, "the same answer takes the line away");
+
+  await page.shut();
+  page.state.on[GET] = undefined;
+  page.state.set = (d) => { d.pr.title = "Intake form, second try"; };
+  await page.open(1);
+  assert.match(page.say(".rv-top"), /second try/);
+  assert.equal(page.$("[data-fp-fresh]"), null);
+
+  await page.shut();
+  page.state.on[GET] = () => fail(502, "github_unavailable");
+  await page.open(1);
+  assert.match(page.say("[data-fp-fresh]"), /^Shown as last read\. GitHub couldn’t be checked for newer work\. Try again$/);
+});
+
+test("AC-REVIEW-FAST: no paid scoring starts from an older read, and a file at one commit is read once", async () => {
+  const slow = gate(), page = await open({ set: unscored({ open: false }), on: { [FILE]: (q) => ({ ok: true, sha: SHA, path: q.get("path"), text: q.get("view") === "whole" ? FORM.join("\n") + "\n" : PATCH }) } });
+  await page.open(1); await page.shut();
+  const files = () => page.requests.filter((r) => new URL(r.url).pathname === FILE).map((r) => r.url);
+  assert.equal(new Set(files()).size, files().length);
+  assert.equal(files().length, 8, "the first file and the next two, and the next learner's first, both views");
+  page.state.set = unscored({ open: true });
+  page.state.on[GET] = async () => { await slow.until; };
+  await page.open(1); await page.work();
+  assert.equal(page.posts(ASK).length, 0);
+  assert.equal(files().length, 8);
+  slow.free(); await page.settleAll();
+  assert.equal(page.posts(ASK).length, 1);
+});
+
+test("AC-REVIEW-FAST: the next learner on the roster is read ahead, and nothing is scored for them", async () => {
+  const page = await open({ set: unscored({ open: true }) });
+  const asked = (n) => page.requests.filter((r) => new URL(r.url).pathname === GET && r.url.includes(id(n))).length;
+  const order = [...page.doc.querySelectorAll("#ov-body .rname[data-open]")].map((b) => b.getAttribute("data-open"));
+  const [first, second] = order[0] === A ? [1, 2] : [2, 1];
+  await page.open(first);
+  assert.equal(asked(second), 1);
+  assert.equal(page.posts(ASK).filter((p) => p.q.includes(id(second))).length, 0);
+  await page.shut();
+  const slow = gate();
+  page.state.on[GET] = async () => { await slow.until; };
+  await page.open(second); await page.work();
+  assert.match(page.say(".fv-p"), /form\.py/);
+  assert.match(page.say("[data-fp-fresh]"), /Checking GitHub/);
+  slow.free(); await page.settleAll();
+});

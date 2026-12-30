@@ -129,7 +129,7 @@ test('AC-FPR-4: the viewer draws each line: number button, sign, code as text, a
 
   const js = read('assets/js/trainer-final-pr.js');
   assert.match(js, /tx\.appendChild\(doc\.createTextNode\(l\.t\)\)/, 'fork code is text, never HTML');
-  assert.match(js, /call\(api, q \+ "&view=changes"\), wantWhole \? call\(api, q \+ "&view=whole"\)/);
+  assert.match(js, /\? \[q \+ "&view=changes"\] : \[q \+ "&view=changes", q \+ "&view=whole"\]/, 'the whole file is read with the changes, unless it was deleted');
   assert.match(js, /"\/trainer\/learner\/final-pr\/file" \+ v\.q \+ d\.week/);
   assert.match(js, /whole\.textContent = "Whole file"/);
   assert.match(js, /whole\.setAttribute\("aria-pressed", String\(view === "whole"\)\)/, 'one button that is on or off');
@@ -144,7 +144,7 @@ test('AC-FPR-5: wired into the desk page; no chat text; the approved styles sit 
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /root\.FDETrainerFinalPR\.mount\(d\.querySelector\("#dk-final"\)/);
   const js = read('assets/js/trainer-final-pr.js');
-  for (const route of ['"/trainer/final-prs?cohort="', '"/trainer/learner/final-pr"', '"/trainer/learner/final-pr/questions"']) assert.ok(js.includes(route), route);
+  for (const route of ['"/trainer/final-prs?cohort="', '"/trainer/learner/final-pr?id="', '"/trainer/learner/final-pr/questions"']) assert.ok(js.includes(route), route);
   assert.doesNotMatch(js, /"\/(leads|ask|trainer\/leads)[\/?"]/, "never calls Ask or lead chat routes");
   const css = read('assets/css/trainer-desk.css');
   // The approved drawing: two columns that scroll by themselves over a bar that stays, long lines that wrap, and marks
@@ -181,7 +181,7 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
   assert.doesNotMatch(D.weeksHTML(prog, { id: 'a', cohort: 'C13' }), /No dev to main PR/, 'a read for one cohort says nothing about a learner in another');
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /closest\("\[data-go-pr\]"\)/);
-  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
+  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined, undefined, undefined, undefined, nextOn\(l\.id\)\)/);
   Object.assign(T.S, { weeks: {}, cohort: '', reads: {} });
 });
 
@@ -522,7 +522,7 @@ test('AC-FPR-LOAD: Client work loads in the background with a loading frame, and
   assert.match(desk, /if \(!finalLoaded\) loadFinal\(\);/, 'mounted when the learner opens');
   assert.match(desk, /root\.FDETrainerFinalPR\.shown\(d\.querySelector\("#dk-final"\)\)/, 'a waiting write runs when Client work shows');
   const src = read('assets/js/trainer-final-pr.js');
-  assert.match(src, /if \(!again\) box\.innerHTML = loadingHTML\(weeksHTML\(wk, cur\)\);\n\s*box\._fpAsk = null;/, 'the loading frame keeps the week switch on top');
+  assert.match(src, /if \(!again && !had\) box\.innerHTML = loadingHTML\(weeksHTML\(wk, cur\)\);\n\s*box\._fpAsk = null;/, 'the loading frame keeps the week switch on top');
   const css = read('assets/css/trainer-desk.css');
   assert.ok(css.includes('@media (prefers-reduced-motion: reduce) { .fp8 .sk { animation: none; } }'));
 });
@@ -609,7 +609,7 @@ test('AC-FPR-NOW: Score this PR starts round 1 on its own while scoring waits on
   assert.match(h, /<section class="fp-qa" aria-label="Scores"><div class="sc-none"><b>Not scored yet<\/b>[^]*?Scored after 2 PM Friday, once Codex fixes are in\.<\/p><div class="fp-now" data-fp-now><button type="button" class="btn" data-fp-now-go><svg[^]*?<\/svg>Score the code<\/button><div class="conf" data-fp-now-confirm hidden><\/div><\/div><\/section>/);
   assert.doesNotMatch(T.blockHTML(panel(), 1), /data-fp-now/);
   // The confirm says what it does and what it uses.
-  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked. It takes the place of Friday’s automatic score.</p>');
+  assert.equal(T.scoreNowConfirm(wait('cutoff')).replace(/<div class="acts">.*$/, ''), '<p>Score #7 now? Claude Sonnet grades the code as it is, before 2 PM Friday and any Codex fixes, and this uses round 1 of 2. Codex isn’t asked. It takes the place of the automatic score.</p>');
   assert.match(T.scoreNowConfirm(wait('fix')), /before their fix for Codex’s findings,/);
   // Pressing: Score this PR -> confirm -> Back puts the button back with no call; Score this PR -> confirm -> Score this PR posts once with now=1.
   const el = () => ({ hidden: false, disabled: false, innerHTML: '', _on: {}, addEventListener(t, f) { this._on[t] = f; }, click() { if (this._on.click) this._on.click(); }, focus() {} });
@@ -943,7 +943,7 @@ test('AC-FPR-WEEKS: Client work can switch between past weeks and this week (Cha
   assert.match(html, /data-fp-wk="2" aria-pressed="true"/, 'Week 2 stays picked after it answers');
   // The desk still opens Client work on this week; Overview's Review the PR still opens a given week.
   const desk = read('assets/js/trainer-desk.js');
-  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined\)/);
+  assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined, undefined, undefined, undefined, nextOn\(l\.id\)\)/);
   const css = read('assets/css/trainer-desk.css');
   assert.doesNotMatch(css, /\.fp-weeks (button|\[aria-pressed)/, 'the shared switch draws it (next/shell.css .switcher)');
   assert.match(T.weeksHTML(6, 6), /^<div class="fp-weeks tabrow"/, 'past Week 4 it is the shared row of tabs, so a phone lists every week');
@@ -958,4 +958,12 @@ test('AC-FPR-MON: Monday questions are split client and technical (Charles, Dec 
   const h = T.mondayHTML(mixed, false, '');
   assert.match(h, /^<h4 class="mq-h">Client questions<\/h4><ul class="mq"><li><p class="q">What happens to a claim with no policy number\?<\/p>[^]*<\/ul><h4 class="mq-h">Technical questions<\/h4><ul class="mq"><li><p class="q">How did you decide which ticket to build first\?<\/p>/);
   assert.match(T.mondayHTML(panel(), false, ''), /^<ul class="mq"><li>/, 'no kind: one list, as before');
+});
+
+/* Charles, Dec 30: a cohort's own dates everywhere. 2480's Week 4 scoring opens at the end of Monday, January 4. */
+test('AC-FPR-WHEN: a week that opens later says its own time, not Friday', () => {
+  const run = { waitingOn: 'cutoff', canScoreNow: true, open: false };
+  assert.equal(T.HELD.before_cutoff('2027-01-05T04:59:00Z'), 'Scored after 11:59 PM ET on Monday, Jan 4, once Codex fixes are in.');
+  assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2027-01-05T04:59:00Z' } }), /before 11:59 PM ET on Monday, Jan 4 and any Codex fixes/);
+  assert.match(T.scoreNowConfirm({ pr: { number: 7 }, run: { ...run, after: '2026-12-11T19:00:00Z' } }), /before 2 PM Friday and any Codex fixes/);
 });

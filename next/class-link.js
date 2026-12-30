@@ -150,7 +150,7 @@
 
   async function start() { draw(await load()); }
 
-  root.FDE_CLASS_LINK = { _test: { zoomOk: zoomOk, pick: pick, draw: draw, load: load, signedIn: signedIn, moment: moment, calendar: calendar, words: words } };
+  root.FDE_CLASS_LINK = { calendar: calendar, _test: { zoomOk: zoomOk, pick: pick, draw: draw, load: load, signedIn: signedIn, moment: moment, calendar: calendar, words: words } };
   if (D && !root.FDE_CLASS_LINK_NO_AUTO) {
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start);
     else start();
