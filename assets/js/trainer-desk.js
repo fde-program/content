@@ -675,22 +675,28 @@
   }
   function cohortWord(slug) { var c = S.cohorts.find(function (x) { return x.slug === slug; }); return c ? (c.label || c.slug) : (slug || "UAT"); }
   var ACC_MSG = '<p class="dk-muted ac-msg" role="status" aria-live="polite"></p>';
+  /* One card for both ways in, so Access stays three cards whether or not the login has an email. */
+  function signInHTML(acc) {
+    var mail = acc.email;
+    return '<section class="ld-blk ac"' + (mail ? ' id="dk-mail"' : "") + '><div class="ac-w"><h3' + (mail ? ' tabindex="-1"' : "") + '>Can’t sign in?</h3>' + (acc.reset ? "<p>Give them a new code yourself. It replaces the old one and signs them out.</p>" : "") +
+      (mail ? '<p id="dk-mail-is">They can sign in with ' + esc(mail) + ".</p>" : "") + '</div><div class="ac-a">' + (acc.reset ? '<button type="button" class="btn btn-quiet" data-do="reissue">Issue new code</button>' : "") +
+      (mail ? '<button type="button" class="btn btn-quiet" data-do="email">Remove email</button>' : "") + "</div>" +
+      (mail ? '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' : "") +
+      '<p class="code-out" id="dk-code-out" hidden></p>' + ACC_MSG + "</section>";
+  }
   function accessHTML(l, acc) {
     var h = "", erase = l.role !== "trainer", hid = isHidden(l.id);
     if (acc.reset) {
       var lgRole = ((S.bridge && S.bridge.loginOf && S.bridge.loginOf(l.id)) || l).role || l.role;
       var meOwner = !!((S.bridge && S.bridge.you && S.bridge.you()) || {}).owner;
       var roles = ROLE_CHOICES.filter(function (r) { return r[0] !== "trainer" || meOwner || lgRole === "trainer"; });
-      h += '<section class="ld-blk ac"><div class="ac-w"><h3>Can’t sign in?</h3><p>Give them a new code yourself. It replaces the old one and signs them out.</p></div>' +
-        '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="reissue">Issue new code</button></div><p class="code-out" id="dk-code-out" hidden></p>' + ACC_MSG + "</section>" +
+      h += signInHTML(acc) +
         '<section class="ld-blk ac"><div class="ac-w"><h3 id="dk-role-h">Role</h3><p>Their code and saved work stay the same.</p></div>' +
         '<div class="ac-a"><select id="dk-role" aria-labelledby="dk-role-h" data-was="' + esc(lgRole) + '">' +
         roles.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === lgRole ? " selected" : "") + ">" + esc(r[1]) + "</option>"; }).join("") +
         '</select><button type="button" class="btn btn-quiet" data-do="role" disabled>Change role</button></div>' + ACC_MSG + "</section>";
     }
-    if (acc.email) h += '<section class="ld-blk ac" id="dk-mail"><div class="ac-w"><h3 tabindex="-1">Email sign-in</h3><p>They can sign in with ' + esc(acc.email) + '.</p></div>' +
-        '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="email">Remove email</button></div>' +
-        '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' + ACC_MSG + "</section>";
+    if (!acc.reset && acc.email) h += signInHTML(acc);
     if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac"><div class="ac-w"><h3>Remove access</h3><p>' +
         [acc.hide ? "Hide takes them off the desk." : "", acc.reset ? "Revoke stops their sign-in, and Logins can restore it." : "", erase ? "Delete can’t be undone." : ""].filter(Boolean).join(" ") + "</p></div>" +
         '<div class="ac-a">' + (acc.hide ? '<button type="button" class="btn btn-quiet" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + hideWord(hid) + "</button>" : "") +
@@ -1151,7 +1157,7 @@
     // The panel can be closed before an answer, so a result goes on the Logins tab too.
     function result(words, tab) { say(words); S.bridge.said(tab || l.name + "’s email: " + words); }
     function show(on) { q.hidden = !on; b.hidden = on; (on ? no : b).focus(); }
-    function gone(words, tab) { q.hidden = true; b.hidden = true; box.querySelector(".ac-w p").textContent = "They sign in with their access code."; result(words, tab); box.querySelector("h3").focus(); }
+    function gone(words, tab) { q.hidden = true; b.hidden = true; box.querySelector("#dk-mail-is").textContent = "They sign in with their access code."; result(words, tab); box.querySelector("h3").focus(); }
     function lost() { delete S.mailUnsure[l.id]; var words = "The answer was lost, but the list shows no email for " + l.name + " now."; gone(words, words); }
     b.addEventListener("click", async function () {
       if (taken(key, say)) return;
