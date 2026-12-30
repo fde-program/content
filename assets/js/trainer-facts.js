@@ -8,14 +8,14 @@
 (function (root) {
   "use strict";
 
-  var S = { api: null, cohort: null, el: null, data: null, err: "", filter: "all", open: {}, convo: {}, dlg: null, seq: 0, cur: null };
+  var S = { api: null, cohort: null, el: null, data: null, err: "", filter: "all", open: null, convo: {}, dlg: null, sheet: null, seq: 0, cur: null };
   var STATUS = {
     assumed: { w: "Assumed", a: 'data-on="watch"' },
     confirmed: { w: "Confirmed", a: 'data-on="on"' },
     official: { w: "Official", a: 'data-s="submitted"' },
     removed: { w: "Removed", a: "" }
   };
-  var ICON_ALERT = '<svg class="al-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.9" r="1.1" fill="currentColor"/></svg>';
+  var ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function list(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
@@ -28,7 +28,6 @@
       return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(ms));
     } catch (e) { return new Date(ms).toISOString().slice(0, 16).replace("T", " "); }
   }
-  function hour(h) { h = Number(h) || 0; return (h % 12 || 12) + (h < 12 ? " AM" : " PM"); }
   function safeUrl(u) { u = String(u || ""); return /^https:\/\//.test(u) ? u : ""; }
 
   function cohortFacts() {
@@ -88,87 +87,60 @@
   }
   function convoHTML(f) {
     var c = S.convo[f.id];
+    if (!(f.askers || []).length) return "";
     if (!c) return '<p class="muted">Loading…</p>';
     if (c.err) return '<p class="tr-err" role="alert">' + esc(c.err) + "</p>";
-    var first = (f.askers || [])[0] || {};
-    var msgs = (c.before || []).concat(c.reply ? [c.reply] : []);
-    var h = '<p class="dk-privacy">Only trainers see this. Learners aren’t told you opened it.</p>';
-    if (!msgs.length) h += '<p class="wa-empty">The message is no longer on file.</p>';
-    else {
-      h += '<ul class="tl-esc-list">' + msgs.map(function (m) {
-        var who = m.from === "learner" ? first.learner || "Learner" : m.who || "Client";
-        return '<li><p class="tl-esc-meta"><b>' + esc(who) + "</b> " + (m.channel === "email" ? "by email" : "in chat") + ", " + esc(when(m.at)) + "</p>" +
-          (m.subject ? '<p class="tl-esc-subject">' + esc(m.subject) + "</p>" : "") +
-          '<p class="tl-esc-body">' + esc(m.body) + (m.cut ? "…" : "") + "</p></li>";
-      }).join("") + "</ul>";
-    }
-    var others = (f.askers || []).slice(1);
-    if (others.length) h += '<p class="dk-privacy">Also asked: ' + esc(others.map(function (a) { return a.learner + " (" + when(a.at) + ")"; }).join(", ")) + ".</p>";
-    return h;
+    var first = f.askers[0], msgs = (c.before || []).concat(c.reply ? [c.reply] : []);
+    if (!msgs.length) return '<p class="wa-empty">The message is no longer on file.</p>';
+    return '<ul class="wa-talk">' + msgs.map(function (m) {
+      var me = m.from === "learner", who = me ? first.learner || "Learner" : m.who || "Client";
+      return "<li" + (me ? " data-me" : "") + '><p class="wa-by"><b>' + esc(who) + "</b> " + (m.channel === "email" ? "by email" : "in chat") + ", " + esc(when(m.at)) + "</p>" +
+        (m.subject ? '<p class="wa-subject">' + esc(m.subject) + "</p>" : "") +
+        '<p class="wa-said">' + esc(m.body) + (m.cut ? "…" : "") + "</p></li>";
+    }).join("") + "</ul>";
   }
-  function drop(f, kind) {
-    if (kind === "src") return sourcesHTML(f);
-    if (kind === "hist") return '<ul class="wa-hist">' + (f.events || []).map(function (e) { return "<li><time>" + esc(when(e.at)) + "</time><span>" + esc(histLine(e)) + "</span></li>"; }).join("") + "</ul>";
-    return convoHTML(f);
+  /* The side panel: the conversation, then everything the cards no longer spell out. */
+  function sheetHTML(f) {
+    var g = givers(f), ask = f.askers || [], settled = !f.needsCall;
+    return '<p class="muted">Only trainers see this. Learners aren’t told.</p><div data-fa-talk>' + convoHTML(f) + "</div>" +
+      (ask.length ? "<h3>Asked by</h3><p>" + esc(list(ask.map(function (a) { return a.learner + " (" + when(a.at) + ")"; }))) + "." + (g.length ? " Given by " + esc(list(g)) + "." : "") + "</p>" : "") +
+      (settled ? "<h3>How it was settled</h3><p>" + (why(f) ? esc(why(f)) + "<br>" : "") + "Tier " + esc(tierWords(f)) + ".<br>" + esc(followUp(f)) + ".</p>" : "") +
+      "<h3>Sources</h3>" + sourcesHTML(f) +
+      ((f.events || []).length ? '<h3>History</h3><ul class="wa-hist">' + f.events.map(function (e) { return "<li>" + esc(when(e.at)) + ", " + esc(histLine(e)) + "</li>"; }).join("") + "</ul>" : "");
   }
-  function toggles(f) {
-    var kinds = [["src", "Sources (" + (f.sources || []).length + ")"], ["hist", "History (" + (f.events || []).length + ")"], ["convo", "Show conversation"]];
-    if (f.needsCall) kinds.shift();
-    if (!(f.askers || []).length) kinds.pop();
-    var h = '<p class="wa-more">';
-    kinds.forEach(function (k) {
-      var key = f.id + "-" + k[0];
-      h += '<button type="button" class="linkish" data-fa-drop="' + esc(key) + '" aria-expanded="' + !!S.open[key] + '" aria-controls="fa-dp-' + esc(key) + '">' + esc(k[1]) + "</button>";
-    });
-    h += "</p>";
-    kinds.forEach(function (k) {
-      var key = f.id + "-" + k[0];
-      h += '<div class="wa-drop" id="fa-dp-' + esc(key) + '"' + (S.open[key] ? "" : " hidden") + ">" + (S.open[key] ? drop(f, k[0]) : "") + "</div>";
-    });
-    return h;
+  function convoBtn(f) {
+    var n = askerNames(f).length, open = S.open === f.id;
+    return '<button type="button" class="linkish wa-conv" data-fa-convo="' + esc(f.id) + '" aria-expanded="' + open + '" aria-controls="fa-sheet">Show ' + (n ? "conversation" : "history") +
+      '<span class="sr-only">: ' + esc(f.label) + "</span>" + (n && f.needsCall ? '<span class="muted">, ' + n + " asked</span>" : "") + "</button>";
   }
+  function openAttr(f) { return S.open === f.id ? " data-open" : ""; }
 
   function btn(act, f, label) { return '<button type="button" class="btn btn-quiet btn-sm" data-fa-act="' + act + '" data-fa-id="' + esc(f.id) + '">' + esc(label) + '<span class="sr-only">: ' + esc(f.label) + "</span></button>"; }
   function needCard(f) {
-    var names = askerNames(f), g = givers(f);
-    var since = (f.events || []).filter(function (e) { return e.who === "Research"; }).pop();
-    return '<li class="al" data-tone="degraded" data-fa-fact="' + esc(f.id) + '">' +
-      '<div class="al-top">' + ICON_ALERT + '<h3 class="al-name">' + esc(f.label) + "</h3>" + chip(f) + "</div>" +
-      '<p class="al-what"><b>' + esc(f.reason || "Research couldn’t settle it.") + "</b>" + (since ? "Waiting since " + esc(when(since.at)) + "." : "") + "</p>" +
-      '<dl class="kv"><div><dt>Learners have</dt><dd class="num">' + esc(f.value) + "</dd></div>" +
-      '<div><dt>Research found</dt><dd class="num">' + esc(f.proposed || "No figure") + "</dd></div></dl>" +
-      '<p class="wa-meta"><span>Asked by <b>' + names.length + "</b>: " + esc(list(names)) + "</span>" +
-      (g.length ? "<span>Given by " + esc(list(g)) + "</span>" : "") + "</p>" +
-      '<div><h4 class="wa-h3">Sources</h4>' + sourcesHTML(f) + "</div>" +
-      '<div class="al-acts">' + (f.proposed ? btn("use", f, "Use research") : "") + btn("keep", f, "Keep") + btn("edit", f, "Edit") + btn("remove", f, "Remove") + "</div>" +
-      toggles(f) + "</li>";
+    return '<li class="al" data-fa-fact="' + esc(f.id) + '"' + openAttr(f) + ">" +
+      '<h3 class="al-name">' + esc(f.label) + '</h3><p class="wa-why">' + esc(f.reason || "Research couldn’t settle it.") + "</p>" +
+      '<dl class="wa-two"><div><dt>Working</dt><dd class="num">' + esc(f.value) + "</dd></div>" +
+      '<div><dt>Research</dt><dd class="num">' + esc(f.proposed || "No figure") + "</dd></div></dl>" +
+      '<div class="al-acts">' + btn("keep", f, "Keep") + (f.proposed ? btn("use", f, "Use research") : "") + btn("edit", f, "Edit") + btn("remove", f, "Remove") + "</div>" +
+      convoBtn(f) + "</li>";
   }
   function row(f) {
-    var names = askerNames(f), g = givers(f), w = was(f), acts = "";
+    var w = was(f), acts = "";
     if (f.status !== "removed") {
       if (f.status !== "official") acts += btn("official", f, "Make official");
       acts += btn("edit", f, "Edit") + btn("remove", f, "Remove");
     }
-    return '<li class="wa-row" data-fa-fact="' + esc(f.id) + '" data-status="' + esc(f.status) + '">' +
-      '<div class="wa-main">' +
-        '<div class="wa-top"><h3 class="wa-topic">' + esc(f.label) + "</h3>" + chip(f) + "</div>" +
-        '<p class="wa-val">' + esc(f.value) + (w ? ' <span class="wa-was">was ' + esc(w) + "</span>" : "") + "</p>" +
-        (why(f) ? '<p class="wa-why">' + esc(why(f)) + "</p>" : "") +
-        (acts ? '<div class="al-acts">' + acts + "</div>" : "") +
-      "</div>" +
-      '<dl class="cw-stats">' +
-        "<div><dt>Asked by " + names.length + "</dt><dd>" + esc(list(names) || "No one yet") + "</dd></div>" +
-        "<div><dt>Given by</dt><dd>" + esc(list(g) || "Not recorded") + "</dd></div>" +
-        "<div><dt>Tier</dt><dd>" + esc(tierWords(f)) + "</dd></div>" +
-        "<div><dt>Follow-up or correction</dt><dd>" + esc(followUp(f)) + "</dd></div>" +
-      "</dl>" +
-      '<div class="wa-full">' + toggles(f) + "</div></li>";
+    return '<li class="wa-row" data-fa-fact="' + esc(f.id) + '" data-status="' + esc(f.status) + '"' + openAttr(f) + ">" +
+      '<h3 class="wa-topic">' + esc(f.label) + "</h3>" +
+      '<p class="wa-val">' + esc(f.value) + (w ? ' <span class="wa-was">was ' + esc(w) + "</span>" : "") + "</p>" + chip(f) +
+      '<div class="al-acts">' + acts + "</div>" + convoBtn(f) + "</li>";
   }
+  function hour(h) { h = Number(h) || 0; return (h % 12 || 12) + (h < 12 ? " AM" : " PM"); }
   function runLine() {
     var s = (S.data && S.data.schedule) || {};
     if (s.on === false) return '<p class="wa-run">The fact log is off on the server, so nothing new is recorded or researched.</p>';
-    return '<p class="wa-run">Research runs every 30 min, ' + hour(s.fromHour == null ? 8 : s.fromHour) + "–" + hour(s.toHour == null ? 18 : s.toHour) + " ET weekdays." +
-      (s.nextRun ? " <b>Next run " + esc(when(s.nextRun)) + ".</b>" : "") + "</p>";
+    if (s.nextRun) return '<p class="wa-run">Next research run <b>' + esc(when(s.nextRun)) + "</b></p>";
+    return '<p class="wa-run">Research runs every 30 min, ' + hour(s.fromHour == null ? 8 : s.fromHour) + "–" + hour(s.toHour == null ? 18 : s.toHour) + " ET weekdays.</p>";
   }
   function setTabCount(n) {
     var t = typeof document !== "undefined" && document.getElementById("tab-facts-n");
@@ -194,7 +166,7 @@
     box.innerHTML = runLine() +
       '<section class="wa-sec" aria-labelledby="fa-need-h">' +
         '<h2 class="sec-h" id="fa-need-h">Needs your call <span class="muted num">' + (need.length || "") + "</span></h2>" +
-        (need.length ? '<p class="wa-intro">Research couldn’t settle these on its own. Learners keep the working figure until you decide, and nothing is emailed before you do.</p>' +
+        (need.length ? '<p class="wa-intro">Learners keep the working figure until you decide, and nothing is emailed before you do.</p>' +
           '<ul class="al-grid wa-need">' + need.map(needCard).join("") + "</ul>"
           : '<p class="wa-empty">Nothing waits on you. New ones come from the next research run at the earliest.</p>') +
       "</section>" +
@@ -203,9 +175,9 @@
           '<div class="switcher" role="group" aria-label="Show">' + F.map(function (x) {
             return '<button type="button" data-fa-filter="' + x[0] + '" aria-pressed="' + (S.filter === x[0]) + '">' + x[1] + ' <span class="num">' + counts[x[0]] + "</span></button>";
           }).join("") + "</div></div>" +
-        '<p class="wa-intro">Research agreed (tier 1) or found a different reasonable figure and the stakeholder sent the follow-up (tier 2). What you decide lands here too.</p>' +
         '<ul class="wa-list">' + (shown.length ? shown.map(row).join("") : '<li class="wa-row"><p class="wa-empty">None yet.</p></li>') + "</ul>" +
       "</section>";
+    if (S.open) { var f = byId(S.open); if (f && facts.indexOf(f) > -1) drawSheet(f); else closeSheet(true); }
   }
 
   function load() {
@@ -217,14 +189,42 @@
       render();
     }, function () { if (seq === S.seq) { S.err = "Working assumptions couldn’t be loaded. Check your connection and reload."; render(); } });
   }
-  function openConvo(f) {
-    if (S.convo[f.id] || !(f.askers || []).length) return;
-    S.convo[f.id] = null;
+  function readConvo(f) {
+    if (S.convo[f.id] && !S.convo[f.id].err || !(f.askers || []).length) return;
+    var kept = S.convo;
+    kept[f.id] = null;
+    function done(v) {
+      kept[f.id] = v;
+      var d = S.open === f.id && S.sheet.querySelector("[data-fa-talk]");
+      if (d) d.innerHTML = convoHTML(f);
+    }
     S.api("/trainer/leads/fact/conversation?asker=" + encodeURIComponent(f.askers[0].asker)).then(function (r) {
-      S.convo[f.id] = r && r.ok ? r.data : { err: "The conversation couldn’t be loaded." };
-      var d = S.el.querySelector('[id="fa-dp-' + f.id + '-convo"]');
-      if (d && !d.hidden) d.innerHTML = convoHTML(f);
-    }, function () { S.convo[f.id] = { err: "The conversation couldn’t be loaded." }; });
+      done(r && r.ok ? r.data : { err: "The conversation couldn’t be loaded." });
+    }, function () { done({ err: "The conversation couldn’t be loaded." }); });
+  }
+  function drawSheet(f) {
+    S.sheet.querySelector("h2").textContent = f.label;
+    readConvo(f);
+    S.sheet.querySelector("[data-fa-sheet-body]").innerHTML = sheetHTML(f);
+  }
+  function mark() {
+    S.el.querySelectorAll("[data-fa-convo]").forEach(function (b) {
+      var on = b.getAttribute("data-fa-convo") === S.open, li = b.closest("li");
+      b.setAttribute("aria-expanded", String(on));
+      if (on) li.setAttribute("data-open", ""); else li.removeAttribute("data-open");
+    });
+  }
+  function openSheet(f) {
+    S.open = f.id; S.sheet.hidden = false;
+    drawSheet(f); mark();
+    S.sheet.querySelector("[data-fa-sheet-body]").scrollTop = 0;
+    S.sheet.querySelector("h2").focus({ preventScroll: true });
+  }
+  function closeSheet(quiet) {
+    var id = S.open; if (!id) return;
+    S.open = null; S.sheet.hidden = true; mark();
+    var b = !quiet && (S.el.querySelector('[data-fa-convo="' + id + '"]') || S.el.querySelector('[data-fa-filter][aria-pressed="true"]'));
+    if (b) b.focus({ preventScroll: true });
   }
 
   var tt = null;
@@ -328,18 +328,11 @@
   function onClick(e) {
     var b = e.target && e.target.closest ? e.target.closest("button") : null;
     if (!b || !S.el) return;
-    var key = b.getAttribute("data-fa-drop");
-    if (key) {
-      var on = !S.open[key]; S.open[key] = on;
-      b.setAttribute("aria-expanded", String(on));
-      var id = key.replace(/-(src|hist|convo)$/, ""), kind = key.slice(id.length + 1), f = byId(id);
-      var d = S.el.querySelector('[id="fa-dp-' + key + '"]');
-      if (kind === "convo" && on && f) openConvo(f);
-      if (d) { d.hidden = !on; d.innerHTML = on && f ? drop(f, kind) : ""; }
-      return;
-    }
+    var id = b.getAttribute("data-fa-convo"), about = id && byId(id);
+    if (about) { if (S.open === id) closeSheet(); else openSheet(about); return; }
+    if (b.hasAttribute("data-fa-sheet-x")) { closeSheet(); return; }
     var flt = b.getAttribute("data-fa-filter");
-    if (flt) { S.filter = flt; render(); var c = S.el.querySelector('[data-fa-filter="' + flt + '"]'); if (c && c.focus) c.focus(); return; }
+    if (flt) { S.filter = flt; render(); if (S.open && !S.el.querySelector('[data-fa-convo="' + S.open + '"]')) closeSheet(true); var c = S.el.querySelector('[data-fa-filter="' + flt + '"]'); if (c && c.focus) c.focus(); return; }
     if (b.hasAttribute("data-fa-cancel")) { closeDraft(); return; }
     var act = b.getAttribute("data-fa-act"), fact = act && byId(b.getAttribute("data-fa-id"));
     if (!fact) return;
@@ -349,8 +342,15 @@
 
   function mount(el, opts) {
     S.el = el; S.api = opts.api; S.cohort = opts.cohort || null;
-    el.innerHTML = '<div data-fa-body><p class="muted">Loading…</p></div>' + dialogHTML() + '<div class="wa-toast" role="status" aria-live="polite" data-fa-toast hidden></div>';
+    el.innerHTML = '<div data-fa-body><p class="muted">Loading…</p></div>' + dialogHTML() +
+      '<aside class="wa-sheet" id="fa-sheet" role="dialog" aria-labelledby="fa-sheet-h" hidden><header><h2 id="fa-sheet-h" tabindex="-1"></h2><button type="button" class="icon-btn" data-fa-sheet-x aria-label="Close the conversation">' + ICON_X + '</button></header><div data-fa-sheet-body></div></aside>' +
+      '<div class="wa-toast" role="status" aria-live="polite" data-fa-toast hidden></div>';
     S.dlg = el.querySelector("[data-fa-dlg]");
+    S.sheet = el.querySelector("#fa-sheet");
+    // The panel leaves the page usable, so Escape closes it from anywhere, unless a dialog on top takes the key first.
+    el.ownerDocument.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && S.open && !e.defaultPrevented && !el.ownerDocument.querySelector("dialog[open]") && !el.closest("[hidden]")) closeSheet();
+    });
     el.addEventListener("click", onClick);
     var val = q("[data-fa-val]");
     if (val) val.addEventListener("input", function () { if (pv) clearTimeout(pv); pv = setTimeout(preview, 400); });

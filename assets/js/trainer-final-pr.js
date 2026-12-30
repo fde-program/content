@@ -7,7 +7,7 @@
 
   /* live: the box on screen now. busy, scored and codex are kept by learner and pull request, outside the box, because the
      box is a new element each time the panel opens and an answer can come back after that. */
-  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, going: {}, files: {} };
+  var S = { api: null, cohort: "", weeks: {}, reads: {}, at: 0, drafts: {}, live: null, busy: {}, scored: {}, codex: {}, disarm: null, read: {}, going: {}, files: {}, tabs: {}, folds: {} };
   var GH = /^https:\/\/github\.com\/[A-Za-z0-9._\/%-]+$/;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
@@ -141,6 +141,7 @@
   function seenOf(d) { try { return JSON.parse(root.localStorage.getItem(seenKey(d)) || "[]") || []; } catch (e) { return []; } }
   function seenSet(d, list) { try { root.localStorage.setItem(seenKey(d), JSON.stringify(list)); } catch (e) { /* private mode: marks last this view only */ } }
   var PIC = {
+    chev: '<path d="M9 6l6 6-6 6"/>', tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', fold: '<path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4l2 2.5h8a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z"/>',
     spark: '<path d="M12 3.5 13.8 9 19.5 10.5 13.8 12 12 17.5 10.2 12 4.5 10.5 10.2 9z"/><path d="M18.5 16.5v4M16.5 18.5h4"/>',
     say: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', ok: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.3 4.6-5"/>',
     none: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/>', back: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 5 5V18"/>',
@@ -159,9 +160,13 @@
   function addsHTML(f) { var r = Number(f.deletions) || 0; return '<span class="a">+' + (Number(f.additions) || 0) + "</span>" + (r ? '<span class="r">−' + r + "</span>" : ""); }
   function sugItems(d) {
     if (!d || !d.suggested || !Array.isArray(d.suggested.items)) return [];
-    var at = d.suggested.writtenAt ? String(d.suggested.writtenAt) + "|" : "";
+    var at = d.suggested.writtenAt ? String(d.suggested.writtenAt) + "|" : "", f = d.files && !d.files.error ? d.files : {};
+    var read = (f.review && f.review.length ? f.review : f.lookFirst || []).map(function (x) { return x.path; });
     return d.suggested.items.filter(function (s) { return s && s.id && s.path && s.line && s.body; })
-      .map(function (s) { return at ? Object.assign({}, s, { id: at + s.id }) : s; });
+      .map(function (s) {
+        var x = at ? Object.assign({}, s, { id: at + s.id }) : s;
+        return read.indexOf(s.path) < 0 ? Object.assign({}, x, { aside: true }) : x;   // on a file Sonnet didn't pick
+      });
   }
   function sugFor(d, path) { return sugItems(d).filter(function (s) { return s.path === path; }); }
   /* Files with the most suggested comments first; ties keep their order. */
@@ -173,66 +178,106 @@
     var f = d.files;
     return !f || f.error ? [] : byComments(f.review && f.review.length ? f.review : f.lookFirst || [], d);
   }
-  function plainOf(files) { return { also: files.review && files.review.length ? files.also : [], skipped: [].concat(files.review && files.review.length ? [] : files.also || [], files.skipped || []) }; }
+  function moreOf(d) { var f = d.files; return !f || f.error ? [] : [].concat(f.also || [], f.skipped || []).filter(function (x) { return !(f.review && f.review.length) || f.review.every(function (r) { return r.path !== x.path; }); }); }
+  /* Every changed file. The ones to read come first, by comments; the rest open too. */
+  function allOf(d) { return filesOf(d).concat(moreOf(d)); }
   /* Each signed-off ticket with the files that name it, and what became of its suggestions and comments.
      A suggestion on a file two tickets share goes with the ticket it names. */
   function ticketRows(d, list, st) {
     var sg = (st && st.sg) || {}, posted = (st && st.posted) || {}, sugs = sugItems(d);
     return (d.tickets || []).map(function (t, i) {
-      var n = i + 1, fs = list.filter(function (f) { return (f.tickets || []).indexOf(n) > -1; });
+      var n = i + 1, fs = list.filter(function (f) { return (f.tickets || []).indexOf(n) > -1; }).concat(moreOf(d).filter(function (f) {
+        return sugs.some(function (s) { return s.aside && s.path === f.path && s.ties && s.ties.ticket === n; });
+      }));
       function has(p) { return fs.filter(function (f) { return f.path === p; })[0]; }
-      var about = sugs.filter(function (s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && f.tickets.indexOf(own) > -1 ? own === n : true); });
+      function ours(s) { var f = has(s.path), own = s.ties && s.ties.ticket; return !!f && (own && (s.aside || (f.tickets || []).indexOf(own) > -1) ? own === n : true); }
+      var about = sugs.filter(ours);
       return { n: n, title: t.title, files: fs, had: about.length > 0,
         wait: about.filter(function (s) { return !sg[s.id]; }).length,
         sent: about.some(function (s) { return sg[s.id] === "done"; }) || fs.some(function (f) { return posted[d.sha + "|" + f.path]; }),
-        mine: ((st && st.comments) || []).filter(function (c) { return has(c.path); }).length };
+        mine: ((st && st.comments) || []).filter(function (c) { return ours(sugs.filter(function (s) { return s.id === c.from; })[0] || c); }).length };
     });
   }
   /* Only a scoring run that offers suggestions, on this commit, can say there is nothing to add. */
   function offers(d) {
     return !!(d.suggested && Array.isArray(d.suggested.items) && d.quality && d.quality.scores && d.quality.scores.length && !(d.run && d.run.briefOnEarlierCommit));
   }
-  var GROUPS = [["Worth a comment", "say"], ["Comment added", "say"], ["Comment sent", "ok"], ["Suggestion dismissed", "none"], ["Nothing to add", "ok"]];
+  /* Two groups: tickets with a suggestion still to check, then the rest. A row says what became of its suggestion. */
   function groupsOf(d, list, st) {
     var rows = ticketRows(d, list, st);
     if (!rows.length) return [];
     if (!offers(d)) return [{ h: "Their tickets", k: "none", rows: rows }];
-    function at(r) { return r.wait ? 0 : r.mine ? 1 : r.sent ? 2 : r.had ? 3 : 4; }
-    return GROUPS.map(function (g, i) { return { h: g[0], k: g[1], rows: rows.filter(function (r) { return at(r) === i; }) }; }).filter(function (g) { return g.rows.length; });
+    return [{ h: "Needs your comment", k: "say", rows: rows.filter(function (r) { return r.wait; }) }, { h: "Nothing to add", k: "tick", rows: rows.filter(function (r) { return !r.wait; }) }].filter(function (g) { return g.rows.length; });
   }
-  function noteHTML(fs, wait, mine, seen, read) {
-    var why = fs[0] && fs[0].why && fs[0].why[0], bits = [];
-    if (!fs.length) return read ? '<span class="tk-n">No changed file names this ticket</span>' : "";
-    if (wait) bits.push(plural(wait, "suggested comment", "suggested comments"));
-    if (mine) bits.push(plural(mine, "comment added", "comments added"));
-    if (fs.length > 1) bits.push(fs.length + " files");
-    if (fs.every(function (f) { return seen.indexOf(f.path) > -1; })) bits.push("Reviewed");
-    return (why ? '<span class="tk-n">' + esc(why) + "</span>" : "") + (bits.length ? '<span class="tk-n tk-b">' + bits.join(", ") + "</span>" : "");
+  function rowWord(r, seen, read) {
+    if (r.wait) return plural(r.wait, "comment", "comments") + (r.mine ? ", " + r.mine + " ready" : "");
+    if (r.mine) return r.mine > 1 ? r.mine + " comments ready" : "Comment ready";
+    if (r.sent) return "Comment sent";
+    if (r.had) return "Dismissed";
+    if (!r.files.length) return read ? "No files" : "";
+    return r.files.every(function (f) { return seen.indexOf(f.path) > -1; }) ? "Reviewed" : plural(r.files.length, "file", "files");
   }
-  function fileRow(f, d, st, seen, on, why) {
-    var w = sugFor(d, f.path).filter(function (s) { return !((st && st.sg) || {})[s.id]; }).length, m = ((st && st.comments) || []).filter(function (c) { return c.path === f.path; }).length;
-    var note = why ? noteHTML([f], w, m, seen, true) : noteHTML([Object.assign({}, f, { why: [] })], w, m, seen, true);
-    return '<li><button type="button" class="tk fl vw" data-path="' + esc(f.path) + '"' + (on ? ' aria-current="true"' : "") + '><span class="tk-t">' + esc(f.path) + ' <span class="fr-d num">' + addsHTML(f) + "</span></span>" + note + "</button></li>";
-  }
-  /* The list beside the change. sel is what's showing: { n: ticket number or 0, path }. */
+  /* The Tickets tab: one line a ticket. sel is what's showing: { n: ticket number or 0, path }. */
   function navHTML(d, st, sel) {
-    var list = filesOf(d), seen = seenOf(d), read = !!d.files && !d.files.error, cur = sel || {};
-    var h = groupsOf(d, list, st).map(function (g) {
+    var seen = seenOf(d), read = !!d.files && !d.files.error, cur = sel || {};
+    var h = groupsOf(d, filesOf(d), st).map(function (g) {
       return '<h4 data-g="' + g.k + '">' + g.h + '</h4><ul class="tks">' + g.rows.map(function (r) {
-        var on = cur.n === r.n;
-        return '<li><button type="button" class="tk vw" data-tk="' + r.n + '" data-path="' + esc(r.files[0] ? r.files[0].path : "") + '"' + (on ? ' aria-current="true"' : "") + '><span class="tk-i" data-g="' + g.k + '">' + pic(g.k) + '</span><span class="tk-t">' + esc(r.title) + "</span>" + noteHTML(r.files, r.wait, r.mine, seen, read) + "</button>" +
-          (on && r.files.length > 1 ? '<ul class="tk-fs" aria-label="Files in this ticket">' + r.files.map(function (f) { return fileRow(f, d, st, seen, f.path === cur.path, false); }).join("") + "</ul>" : "") + "</li>";
+        return '<li><button type="button" class="tk vw" data-tk="' + r.n + '" data-path="' + esc(r.files[0] ? r.files[0].path : "") + '" title="' + esc(r.title) + '"' + (cur.n === r.n ? ' aria-current="true"' : "") + '><span class="tk-i" data-g="' + g.k + '">' + pic(g.k) + '</span><span class="tk-id">T' + r.n + '</span><span class="tk-t">' + esc(r.title) + '</span><span class="tk-c">' + rowWord(r, seen, read) + "</span></button></li>";
       }).join("") + "</ul>";
     }).join("");
-    if (!(d.tickets || []).length) h += '<p class="dk-muted">No ticket signed off for this week yet.</p>';
-    var nt = (d.tickets || []).length, rest = list.filter(function (f) { return !(f.tickets || []).some(function (n) { return n >= 1 && n <= nt; }); });
-    if (rest.length) h += "<h4>" + (rest.length < list.length || nt ? "Other changed files" : "Changed files") + '</h4><ul class="tks">' + rest.map(function (f) { return fileRow(f, d, st, seen, !cur.n && f.path === cur.path, true); }).join("") + "</ul>";
-    if (read) {
-      var all = Number(d.files.total) || list.length, picked = !!(d.files.review && d.files.review.length);
-      if (picked && all > list.length) h += '<p class="dk-muted fr-pick">Sonnet picked ' + list.length + " of the " + all + " changed files. The other " + (all - list.length) + (all - list.length === 1 ? " is" : " are") + " under Also changed.</p>";
-      h += alsoHTML(plainOf(d.files));
-    }
-    return h;
+    return h || '<p class="dk-muted">No ticket signed off for this week yet. ' + (read ? "What they changed is under Files." : "") + "</p>";
+  }
+  /* The folder a file sits in: src/intake, tests, or Top folder. */
+  function dirOf(path) { var z = String(path).split("/"); return z.length < 2 ? "" : z[0] === "src" && z.length > 2 ? z[0] + "/" + z[1] : z[0]; }
+  function tagsOf(d, f) { var nt = (d.tickets || []).length; return (f.tickets || []).filter(function (n) { return n >= 1 && n <= nt; }); }
+  function skipOf(d, f) { return moreOf(d).indexOf(f) > -1 && (d.files.skipped || []).indexOf(f) > -1 ? ((f.why && f.why[0]) || "generated or setup file") : ""; }
+  /* The Files tab: every changed file, by folder. dirs says which folders are open. */
+  function filesHTML(d, st, sel, dirs) {
+    if (!d.files || d.files.error) return '<p class="dk-muted">' + esc(d.files ? failWord(d.files.error) : "The changed files didn’t come back.") + "</p>";
+    var list = filesOf(d), more = moreOf(d), seen = seenOf(d), sg = (st && st.sg) || {}, by = Object.create(null), order = [], cur = sel || {}, open = dirs || Object.create(null);
+    (d.files.review && d.files.review.length ? d.files.review : d.files.lookFirst || []).concat(more).forEach(function (f) { var k = dirOf(f.path); if (!by[k]) { by[k] = []; order.push(k); } });
+    list.concat(more).forEach(function (f) { by[dirOf(f.path)].push(f); });
+    if (!order.length) return '<p class="dk-muted">No changed file to read.</p>';
+    function said(f) { return sugFor(d, f.path).filter(function (s) { return !sg[s.id]; }).length + ((st && st.comments) || []).filter(function (c) { return c.path === f.path; }).length; }
+    var h = order.map(function (k, i) {
+      var c = by[k].reduce(function (n, f) { return n + said(f); }, 0), on = !!open[k];
+      return '<div class="fd"><button type="button" class="fd-b" data-fd="' + esc(k) + '" aria-expanded="' + on + '" aria-controls="fp-fd-' + i + '">' + pic("chev") + pic("fold") + '<span class="tk-t">' + esc(k || "Top folder") + '</span><span class="tk-c">' + (c ? "<b>" + plural(c, "comment", "comments") + "</b>, " : "") + by[k].length + '<span class="vh">' + (by[k].length === 1 ? " file" : " files") + '</span></span></button><ul class="tks" id="fp-fd-' + i + '"' + (on ? "" : " hidden") + ">" + by[k].map(function (f) {
+        var plain = more.indexOf(f) > -1, tags = tagsOf(d, f).map(function (n) { return "T" + n; }).join(", "), w = said(f), skip = skipOf(d, f);
+        return '<li><button type="button" class="tk fl vw" data-path="' + esc(f.path) + '" title="' + esc(f.path + (skip ? ", skipped, " + skip : "")) + '"' + (plain ? " data-plain" : "") + (f.path === cur.path ? ' aria-current="true"' : "") + '><span class="tk-t">' + esc(k ? f.path.slice(k.length + 1) : f.path) + "</span>" +
+          (w ? '<span class="tk-i" data-g="say">' + pic("say") + '<span class="vh">' + plural(w, "comment", "comments") + "</span></span>" : "") + (seen.indexOf(f.path) > -1 ? '<span class="tk-i" data-g="tick">' + pic("tick") + '<span class="vh">Reviewed</span></span>' : "") +
+          '<span class="tk-c num">' + (tags ? tags + " " : "") + addsHTML(f) + "</span></button></li>";
+      }).join("") + "</ul></div>";
+    }).join("");
+    var all = Math.max(Number(d.files.total) || 0, list.length + more.length), rest = all - list.length;
+    return h + (d.files.review && d.files.review.length && rest > 0 ? '<p class="fd-n">Sonnet picked ' + list.length + " of the " + all + " files. The other " + (rest === 1 ? "one is" : rest + " are") + " gray.</p>" : "");
+  }
+  /* Over the change: the ticket in full, the file's note, and a button for each of the ticket's files. */
+  function headHTML(d, sel) {
+    var n = sel.n, t = n && (d.tickets || [])[n - 1], f = sel.path ? fileOf(d, sel.path) : {}, fs = t ? filesOf(d).filter(function (x) { return (x.tickets || []).indexOf(n) > -1; }) : [];
+    var also = tagsOf(d, f).filter(function (x) { return x !== n; }).map(function (x) { return "T" + x; }), skip = skipOf(d, f), why = skip ? "Sonnet skipped this file: " + skip : moreOf(d).indexOf(f) < 0 && f.why && f.why[0];
+    if (!t && !why) return "";
+    return "<p>" + (t ? '<span class="tk-id">T' + n + "</span> <b>" + esc(t.title) + "</b> " : "") + (t && also.length ? '<span class="dk-muted">' + esc(baseName(sel.path)) + " is also part of " + also.join(", ") + ".</span> " : "") + (why ? '<span class="dk-muted">' + esc(String(why).trim().replace(/([^.!?])$/, "$1.")) + "</span>" : "") + "</p>" +
+      (fs.length > 1 ? '<div class="rv-chips" role="group" aria-label="Files in T' + n + '">' + fs.map(function (x) {
+        return '<button type="button" data-chip="' + esc(x.path) + '" title="' + esc(x.path) + '" aria-pressed="' + (x.path === sel.path) + '">' + esc(baseName(x.path)) + "</button>";
+      }).join("") + "</div>" : "");
+  }
+  /* The panel beside the change: Tickets, Files and, for the pull request into main, Questions. */
+  function listTabs(isDev) { return [["t", "Tickets"], ["f", "Files"]].concat(isDev ? [] : [["q", "Questions"]]); }
+  function countOf(d, k) {
+    if (k === "t") return (d.tickets || []).length;
+    if (k === "q") return d.questions && d.questions.items ? d.questions.items.length : 0;
+    return Math.max(d.files && !d.files.error ? Number(d.files.total) || 0 : 0, allOf(d).length);
+  }
+  function listHTML(d, st, isDev, tab) {
+    var tabs = listTabs(isDev), here = allOf(d).map(function (f) { return f.path; }), on = tabs.some(function (t) { return t[0] === tab; }) ? tab : (d.tickets || []).length ? "t" : "f";
+    // Codex is at the top of the tab that opens first, so it is never behind a press.
+    var cx = '<div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return here.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div>", first = (d.tickets || []).length ? "t" : "f";
+    function panel(k, body) { return '<div role="tabpanel" id="fp-tp-' + k + '" aria-labelledby="fp-tb-' + k + '" class="rv-p"' + (k === on ? "" : " hidden") + ">" + body + "</div>"; }
+    return '<div class="switcher rv-tabs" role="tablist" aria-label="Tickets' + (isDev ? " and files" : ", files and questions") + '">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" id="fp-tb-' + t[0] + '" data-rv-tab="' + t[0] + '" aria-controls="fp-tp-' + t[0] + '" aria-selected="' + (t[0] === on) + '"' + (t[0] === on ? "" : ' tabindex="-1"') + ">" + t[1] + ' <span class="num rv-c" data-rv-n="' + t[0] + '">' + (countOf(d, t[0]) || "") + "</span></button>";
+    }).join("") + "</div>" +
+      panel("t", (first === "t" ? cx : "") + "<div data-rv-nav>" + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "")) +
+      panel("f", (first === "f" ? cx : "") + "<div data-rv-files>" + filesHTML(d, st, null, null) + "</div>") + (isDev ? "" : panel("q", '<div id="fp-q">' + mondayHTML(d, false, "") + "</div>"));
   }
   /* What the tab shows while the pull request loads: the same frame, so nothing moves when it arrives. */
   function loadingHTML(top) {
@@ -240,16 +285,6 @@
       '<div class="rv-cols"><div class="rv-list"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div>' +
       '<div class="rv-file"><i class="sk sk-h"></i><i class="sk"></i><i class="sk"></i></div><div class="rv-bar"><i class="sk"></i></div></div></div>';
   }
-  /* The changed files that don't open here, folded: one line each, with why it was left out and its place on GitHub. */
-  function alsoHTML(files) {
-    var rows = (files.also || []).map(function (f) { return [f, ""]; })
-      .concat((files.skipped || []).map(function (f) { return [f, f.why && f.why[0] ? "skipped, " + f.why[0] : "skipped, generated or setup file"]; }));
-    if (!rows.length) return "";
-    return '<details class="fr-more"><summary>Also changed, ' + plural(rows.length, "file", "files") + '</summary><ul class="fr-more-l">' + rows.map(function (r) {
-      return '<li><span class="fr-more-p" title="' + esc(r[0].path) + '">' + esc(r[0].path) + '</span><span class="fr-d num">' + addsHTML(r[0]) + "</span>" + ghIcon(r[0].url, r[0].path, r[0].prUrl) + (r[1] ? '<span class="fr-more-w">' + esc(r[1]) + "</span>" : "") + "</li>";
-    }).join("") + "</ul></details>";
-  }
-
   /* Five scores out of 10, each a number over its word; a press shows the reason. */
   var SHORT = [[/ticket/i, "Tickets"], [/error|input/i, "Errors"], [/test/i, "Tests"], [/secur/i, "Security"], [/read/i, "Readable"]];
   function shortOf(m) { for (var i = 0; i < SHORT.length; i++) if (SHORT[i][0].test(String(m))) return SHORT[i][1]; return String(m || ""); }
@@ -289,23 +324,35 @@
   function markHTML(k) {
     return k ? '<span class="ck" data-ck="' + k.status + '"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + CHK[k.status].svg + "</svg></span>" : "";
   }
-  /* here(path): whether the file opens on this page. One that doesn't is named, with no button to nowhere. */
+  /* How many of each severity, and what became of them once they were checked. bad: a major one isn't fixed. */
+  function codexSum(fs, n, checks) {
+    var bad = false, words = ["major", "minor", "unrated"].filter(function (sev) { return n[sev]; }).map(function (sev) {
+      var mine = fs.filter(function (f) { return (SEV[f.severity] ? f.severity : "minor") === sev; }).map(function (f) { return (checkOf(f, checks) || {}).status; }), all = n[sev], w = " " + SEV_W[sev];
+      function of(k) { return mine.filter(function (s) { return s === k; }).length; }
+      var known = mine.length === all && mine.every(Boolean), done = of("addressed");
+      if (sev === "major" && !(known && done === all)) bad = true;
+      return !known ? all + w : done === all ? all + w + " fixed" : of("untouched") === all ? all + w + " not fixed" : of("mitigated") === all ? all + w + " partly fixed" : done + " of " + all + w + " fixed";
+    });
+    return { say: words.join(", ") || "no findings", bad: bad };
+  }
+  /* One line that opens to the findings. here(path): whether the file opens on this page. One that doesn't is named,
+     with no button to nowhere. */
   function codexHTML(c, checks, here) {
-    function top(w, a) { return '<div class="cx-h"><h3>' + pic("spark") + w + "</h3>" + (a || "") + "</div>"; }
+    function top(w, a) { return '<div class="cx-h"><h3>' + w + "</h3>" + (a || "") + "</div>"; }
     if (!c) return top("Final Codex") + '<p class="dk-muted">Shows here once their fork can be read.</p>';
     if (c.error) return top("Final Codex") + '<p class="dk-muted">Couldn’t read Codex’s review just now.</p>';
     var GH_CX = /^https:\/\/github\.com\/fde-program\/[A-Za-z0-9._-]+\/pull\/\d+(#pullrequestreview-\d+)?$/;
     function link(u, w) { return GH_CX.test(String(u || "")) ? '<a class="gh" href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="' + w + '" title="' + w + '">' + pic("out") + "</a>" : ""; }
     // Findings from another pull request into main this week, named, until this one has its own.
-    var e = c.status !== "reviewed" && c.earlier && c.earlier.fromPr ? c.earlier : null, not = c.status === "limited" ? "Codex hit its limit on this pull request." : "", h;
+    var e = c.status !== "reviewed" && c.earlier && c.earlier.fromPr ? c.earlier : null, not = c.status === "limited" ? "Codex hit its limit on this pull request." : "", note = "";
     if (c.status !== "reviewed" && !e) return top("No final Codex review yet", link(c.url, "Open on GitHub")) + (not ? '<p class="dk-muted">' + not + "</p>" : "");
-    if (e) h = top("No final Codex review yet", link(e.url, "Open #" + esc(e.fromPr) + " on GitHub")) + '<p class="dk-muted">' + (not || "Codex hasn’t reviewed this pull request.") + " These findings are from #" + esc(e.fromPr) + ", reviewed " + esc(when(e.reviewedAt)) + ".</p>";
+    if (e) note = top("No final Codex review yet") + '<p class="dk-muted">' + (not || "Codex hasn’t reviewed this pull request.") + " These findings are from #" + esc(e.fromPr) + ", reviewed " + esc(when(e.reviewedAt)) + ".</p>";
     c = e || c;
     var fs = Array.isArray(c.findings) ? c.findings : [], n = {}, order = ["major", "minor", "unrated"];
     function sevOf(f) { return SEV[f.severity] ? f.severity : "minor"; }
     order.forEach(function (sev) { n[sev] = c.counts ? Number(c.counts[sev]) || 0 : fs.filter(function (f) { return sevOf(f) === sev; }).length; });
-    var said = order.filter(function (sev) { return n[sev]; }).map(function (sev) { return n[sev] + " " + SEV_W[sev]; }).join(", ");
-    if (!e) h = top("Final Codex, " + (said || "no findings"), link(c.url, "Open Codex’s review on GitHub"));
+    var sum = codexSum(fs, n, checks), name = e ? "Codex on #" + esc(e.fromPr) : "Final Codex", out = e ? link(e.url, "Open #" + esc(e.fromPr) + " on GitHub") : link(c.url, "Open Codex’s review on GitHub");
+    var say = '<span class="tk-c"' + (sum.bad ? " data-bad" : "") + ">" + sum.say + "</span>";
     var rows = order.map(function (sev) {
       return fs.filter(function (f) { return sevOf(f) === sev; }).map(function (f) {
         var k = checkOf(f, checks), at = f.path ? baseName(f.path) + (f.line ? " " + f.line : "") : "", kw = k && String(k.why || "").trim();
@@ -314,7 +361,8 @@
           (k ? '<span class="ck-w">' + markHTML(k) + "<span>" + esc(CHK[k.status].label + (kw ? ": " + kw : "")) + "</span></span>" : "") + "</div>" : "") + "</li>";
       }).join("");
     }).join("");
-    return h + (rows ? '<ul class="fnd">' + rows + "</ul>" : "");
+    if (!rows) return note + '<div class="cx-h"><h3>' + name + "</h3>" + say + out + "</div>";
+    return note + '<div class="cx-h"><button type="button" class="cx-b" data-cx-open aria-expanded="false" aria-controls="fp-fnd">' + pic("chev") + "<span>" + name + "</span>" + say + "</button>" + out + '</div><ul class="fnd" id="fp-fnd" hidden>' + rows + "</ul>";
   }
 
   /* Where the pull request stands, from GitHub. done: merged or closed, so there's nothing left to approve.
@@ -350,23 +398,34 @@
     }
     return "";
   }
-  /* Client and technical questions, each under its own heading.
+  /* Client and technical questions, each under its own heading. A question opens to its reason and its source.
      Questions written before Dec 21 carry no kind and show as one list, as before. */
-  var KIND_HEAD = { client: "Client questions", technical: "Technical questions" };
+  var KIND_HEAD = { client: "Client", technical: "Technical" };
+  /* What a question is about, in a word: its ticket, else the kind of source. */
+  function tagOf(src, d) {
+    if (!src || !src.kind) return "";
+    if (src.kind === "ticket") return "T" + src.ref;
+    if (src.kind === "score") return shortOf(src.ref);
+    var f = src.kind === "codex" ? ((d.codex && d.codex.findings) || [])[Number(src.ref) - 1] : { path: src.ref }, t = f && f.path ? tagsOf(d, fileOf(d, f.path))[0] : 0;
+    return t ? "T" + t : src.kind === "codex" ? "Codex" : "Code";
+  }
   function mondayHTML(d, busy, err) {
     if (busy) return '<p class="dk-muted" role="status">Writing questions from the changed code…</p>';
-    var q = d.questions;
+    var q = d.questions, id = 0;
     function list(items) {
       return '<ul class="mq">' + items.map(function (x) {
-        var s = srcHTML(x.source, d);
-        return '<li><p class="q">' + esc(x.text) + "</p>" + (s || x.why ? '<p class="src">' + (s ? "From " + s + ". " : "") + esc(x.why || "") + "</p>" : "") + "</li>";
+        var s = srcHTML(x.source, d), tag = tagOf(x.source, d), n = "fp-mq-" + id++, k = x.source && x.source.kind, t = k === "ticket" && d.tickets && d.tickets[Number(x.source.ref) - 1];
+        var ask = (tag ? '<span class="tk-id">' + esc(tag) + "</span>" : "") + "<span>" + esc(x.text) + "</span>";
+        if (!s && !x.why) return '<li><p class="mq-b">' + ask + "</p></li>";
+        return '<li><button type="button" class="mq-b" data-mq aria-expanded="false" aria-controls="' + n + '">' + ask + '</button><div class="mq-w" id="' + n + '" hidden>' + (x.why ? "<p>" + esc(x.why) + "</p>" : "") +
+          (t ? '<button type="button" class="linkish" data-open-tk="' + esc(x.source.ref) + '">Open T' + esc(x.source.ref) + "</button>" : s ? "<p>" + (/data-fp-jump/.test(s) ? "Open " + s : "From " + s + ".") + "</p>" : "") + "</div></li>";
       }).join("") + "</ul>";
     }
     if (q && q.items && q.items.length) {
       if (!q.items.some(function (x) { return KIND_HEAD[x.kind]; })) return list(q.items);
       return ["client", "technical"].map(function (k) {
         var mine = q.items.filter(function (x) { return (KIND_HEAD[x.kind] ? x.kind : "client") === k; });
-        return mine.length ? '<h4 class="mq-h">' + KIND_HEAD[k] + "</h4>" + list(mine) : "";
+        return mine.length ? "<h4>" + KIND_HEAD[k] + "</h4>" + list(mine) : "";
       }).join("");
     }
     return '<p class="dk-muted">' + esc(err || "Written with the scores once Claude Sonnet runs.") + "</p>";
@@ -404,12 +463,12 @@
   /* The top line. The other pull requests into main are said once, here. */
   function prHTML(d, isDev) {
     var pr = isDev ? d.devPr : d.pr, r = d.run || {}, num = "#" + esc(pr.number), url = String(pr.url || ""), more = !isDev && Number(pr.otherMain) ? " " + otherWord(Number(pr.otherMain)) + "." : "";
-    var state = isDev ? " " + (DEV_WORD[pr.state] || String(pr.state)).replace(/^./, function (c) { return c.toUpperCase(); }) + "." : pr.state === "open" ? "" : " " + (WORD[pr.state] || String(pr.state)) + ".";
+    var state = isDev ? " " + (DEV_WORD[pr.state] || String(pr.state)).replace(/^./, function (c) { return c.toUpperCase(); }) + "." : pr.state === "open" ? "" : " " + (WORD[pr.state] || String(pr.state)) + (pr.state === "merged" && pr.mergedAt ? " " + when(pr.mergedAt) : "") + ".";
     return '<div class="rv-pr"><p class="rv-t">' + (GH.test(url) ? '<a class="rv-n" href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Pull request ' + num + ' on GitHub">' + num + pic("out") + "</a>" : '<b class="rv-n">' + num + "</b>") + " <b>" + esc(pr.title || "") + "</b></p>" +
       '<p class="dk-muted fp-sub">' + (isDev ? "Into dev." : "dev into main.") + esc(state) + (!isDev && r.dueAt ? " Due " + esc(dueWord(r.dueAt)) + "." : "") +
       (!isDev && r.prLate ? ' <b class="late">Opened after the noon deadline.</b>' : "") + (!isDev && r.fixLate ? ' <b class="late">Fix pushed after 2 PM.</b>' : "") + esc(more) + "</p></div>";
   }
-  function blockHTML(d, cur, st) {
+  function blockHTML(d, cur, st, tab) {
     var pr = d.pr;
     var fork = d.fork && d.fork.reason ? '<p class="fp-note">' + esc(failWord(d.fork.reason)) + "</p>" : "";
     var isDev = !!(d.view === "dev" && d.devPr);
@@ -417,13 +476,11 @@
       var other = pr && pr.otherMain ? " " + plural(pr.otherMain, "other pull request", "other pull requests") + " into main, not counted." : "";
       return '<div class="ld-blk fp fp8"><div class="rv-top">' + weeksHTML(d.week, cur) + '</div><div class="rv-card">' + fork + "<p>" + (fork ? "" : d.week >= cur ? "No pull request yet this week. The one into main is due Friday at 12:00 PM." : "No pull request into main for this week.") + esc(other) + "</p></div></div>";
     }
-    var openHere = filesOf(d).map(function (f) { return f.path; });
     return '<div class="ld-blk fp fp8"' + (isDev ? " data-fp-dev" : "") + '><div class="rv-top">' + weeksHTML(d.week, cur) + prHTML(d, isDev) + pickHTML(d) +
       (isDev ? "" : '<section class="fp-qa" aria-label="Scores">' + scoresHTML(d) + "</section>") + "</div>" + (isDev ? devNote(d, cur) : "") + fork +
-      '<div class="rv-cols"><section class="rv-list" aria-label="Tickets"><div class="rv-cx" data-rv-cx>' + codexHTML(d.codex, isDev ? null : d.codexChecks, function (p) { return openHere.indexOf(p) > -1; }) + (isDev ? "" : choicesHTML()) + "</div>" +
-      '<div data-rv-nav>' + navHTML(d, st, null) + "</div>" + (isDev ? '<p class="dk-muted">Scores, your review and the Monday questions are for the pull request into main.</p>' : "") + "</section>" +
-      '<section class="rv-file" aria-label="The change"><p class="dk-muted" data-rv-none hidden></p></section>' +
-      (isDev ? "" : '<section class="rv-bar" id="fp-rv" aria-label="Your review and questions"></section>') + "</div></div>";
+      '<div class="rv-cols"><section class="rv-list" aria-label="Tickets' + (isDev ? " and files" : ", files and questions") + '">' + listHTML(d, st, isDev, tab) + "</section>" +
+      '<section class="rv-file" aria-label="The change"><div class="rv-head" data-rv-head hidden></div><p class="dk-muted" data-rv-none hidden></p></section>' +
+      (isDev ? "" : '<section class="rv-bar" id="fp-rv" aria-label="Your review"></section>') + "</div></div>";
   }
   function scoresHTML(d) { return qualityHTML(d.quality, scoreNote(d), d.qualityRound1, !!(d.run && d.run.briefOnEarlierCommit)) + scoreNowHTML(d) + rescoreHTML(d) + skipHTML(d); }
   /* Who wrote the notes and scores, at the foot of the panel. */
@@ -551,6 +608,7 @@
     var seen = doc.createElement("span"); seen.className = "dk-muted num fv-n"; seen.setAttribute("data-fp-seen-n", ""); seen.setAttribute("aria-live", "polite"); seen.textContent = mk ? mk.count() : "";
     var whole = doc.createElement("button"); whole.type = "button"; whole.className = "btn btn-sm"; whole.textContent = "Whole file"; whole.setAttribute("data-v", "whole");
     var mark = doc.createElement("button"); mark.type = "button"; mark.className = "btn btn-sm mark";
+    mark.hidden = !mk; // a file outside the picks opens here too, and isn't counted
     function markWord() { var on = !!(mk && mk.done()); mark.setAttribute("aria-pressed", String(on)); mark.textContent = on ? "Reviewed, undo" : "Mark reviewed"; }
     markWord();
     var acts = doc.createElement("div"); acts.className = "fv-acts";
@@ -626,7 +684,7 @@
       });
     }
     read();
-    return { hint: function () { if (model) tell(); }, seen: function (w) { seen.textContent = w; },
+    return { hint: function () { if (model) tell(); }, seen: function (w) { if (mk) seen.textContent = w; },
       jump: function (w) { var say = jump.querySelector("span"); jump.hidden = !w; if (say.textContent !== w) say.textContent = w; },
       stop: function (key) { if (key) stop = key; return stop; },
       // The line, or null. A key is a line in the change itself; a plain number inside a fold opens the whole file.
@@ -893,8 +951,8 @@
   /* The line comments still in this browser, the suggestions to check and the dismissed ones, behind one button. */
   function reviewListHTML(st, pend, here) {
     var n = st.comments.length, p = pend || [], gone = Object.keys(st.sg || {}).filter(function (k) { return st.sg[k] === "no"; }).length, half = typed(st);
-    // A suggestion waiting in a file that opens here is already on its ticket and under its line.
-    if (!n && !gone && !half.length && !p.some(function (s) { return here && !here(s.path); })) return "";
+    // A suggestion on a file to read is already on its ticket and under its line. One on another file may have no line to sit under.
+    if (!n && !gone && !half.length && !p.some(function (s) { return s.aside || (here && !here(s.path)); })) return "";
     function jump(path, line, key) {
       var w = esc(baseName(path) + " " + line);
       return here && !here(path) ? "<b>" + w + "</b>" : '<button type="button" class="linkish" data-fp-jump="' + esc(path) + '" data-line="' + esc(line) + '" data-key="' + esc(key) + '">' + w + "</button>";
@@ -916,9 +974,9 @@
   }
   /* The last review sent from here, while this is still the commit it was about. */
   function lastOf(d, st) { var x = st.last; return x && d.pr && x.pr === d.pr.number && x.sha === d.sha ? x : null; }
-  /* Two tabs: the review and the Monday questions. Merged or closed: the questions alone, unless something written here
-     was never posted, may have been, or was just posted as a comment. */
-  function tabsOf(d, st, stg) { return stg.done && !written(st) && !st.unsure && (lastOf(d, st) || {}).kind !== "COMMENT" ? ["q"] : ["gh", "q"]; }
+  /* Merged or closed: no review to write, unless something written here was never posted, may have been, or was just
+     posted as a comment. */
+  function reviews(d, st, stg) { return !stg.done || written(st) || !!st.unsure || (lastOf(d, st) || {}).kind === "COMMENT"; }
   /* The line above the form: where the pull request stands, and what changed since. */
   function standHTML(st, name, stg) {
     var who = esc(name), at = st.approvedAt || stg.approvedAt;
@@ -946,38 +1004,27 @@
     var fold = folds(st, stg);
     return '<div class="rv-lines"><div data-rv-stand>' + lastHTML(d, st, name, stg) + "</div>" + (st.unsure ? '<p class="need" data-rv-unsure>The try on ' + esc(when(st.unsure.at)) + " may have posted. Check #" + esc(st.unsure.pr) + ' on GitHub before you send again. <button type="button" class="linkish" data-rv-checked>I’ve checked</button></p>' : "") + "<div data-rv-lc>" + reviewListHTML(st, pend, here) + "</div></div>" +
       '<div class="rv-fold"' + (fold ? "" : " hidden") + '><button type="button" class="btn" data-rv-more>Write another comment</button>' + mergeHTML(d, st, stg, true) + "</div>" +
-      '<div class="rv-form"' + (fold ? " hidden" : "") + '><label class="vh" for="fp-rv-body">Your words</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well, and what to fix first">' + esc(st.body) + "</textarea>" +
+      '<div class="rv-form"' + (fold ? " hidden" : "") + '><p class="rv-say" id="fp-rv-say" role="status"></p><label class="vh" for="fp-rv-body">Your words</label><textarea id="fp-rv-body" maxlength="' + LIM.body + '" placeholder="What they did well, and what to fix first">' + esc(st.body) + "</textarea>" +
       '<div class="rv-acts"><div class="rv-bs">' + ACTS.filter(function (a) { return !stg.done || a[0] === "COMMENT"; }).map(function (a) {
         return '<button type="button" class="btn" data-rv-send="' + a[0] + '" aria-describedby="fp-rv-say">' + pic(a[2]) + "<span>" + a[1] + "</span></button>";
-      }).join("") + mergeHTML(d, st, stg, false) + '</div><p class="rv-say" id="fp-rv-say" role="status"></p></div></div>';
+      }).join("") + mergeHTML(d, st, stg, false) + "</div></div></div>";
   }
-  /* The line under the buttons while nothing is armed. A press that is missing words says so and goes to the box. */
+  /* The line over the buttons while nothing is armed. A press that is missing words says so and goes to the box. */
   function hintOf(d, st, stg) {
     if (st.comments.length > LIM.comments) return RV_FAIL.too_many_comments;
     var words = !!String(st.body || "").trim(), lines = st.comments.length;
     if (stg.done) return "This pull request is " + (d.pr.state === "merged" ? "merged" : "closed") + ", so only a comment fits." + (words || lines ? "" : " It needs words first.");
     return "";
   }
-  /* The line under the buttons while one is armed: everything the second press will do. */
+  /* The line over the buttons while one is armed: everything the second press will do. */
   function armedOf(d, st, stg, ev, left) {
     var n = st.comments.length, half = typed(st).length, not = [left ? plural(left, "suggestion", "suggestions") : "", half ? plural(half, "unsaved line comment", "unsaved line comments") : ""].filter(Boolean);
     return "Not sent yet. Press again to send this " + EVENT[ev] + " on #" + d.pr.number + (n ? ", with " + plural(n, "line comment", "line comments") : "") + "." +
       (not.length ? " Not included: " + not.join(" and ") + "." : "") +
       (ev === "REQUEST_CHANGES" && stg.final ? " It would add a third round." : "");
   }
-  function questionsHTML(d, stg) {
-    var end = d.pr && d.pr.state === "merged" ? "Merged" + (d.pr.mergedAt ? " " + when(d.pr.mergedAt) : "") : stg.done ? "Closed, not merged" : "";
-    return '<div class="mon"><div class="hrow"><h3 id="fp-mon-h">Questions for Monday</h3>' + (end ? '<span class="dk-muted">' + esc(end) + "</span>" : "") + '</div><div id="fp-q">' + mondayHTML(d, false, "") + "</div></div>";
-  }
   function reviewHTML(d, st, name, stg, pend, here) {
-    var tabs = tabsOf(d, st, stg);
-    if (tabs.length < 2) return questionsHTML(d, stg);
-    var on = tabs.indexOf(st.tab) > -1 ? st.tab : "gh", W = { gh: "Your review", q: "Questions" };
-    return '<div class="rv-h"><div class="switcher rv-tabs" role="tablist" aria-label="Review">' + tabs.map(function (k) {
-      return '<button type="button" role="tab" id="fp-tb-' + k + '" data-rv-tab="' + k + '" aria-controls="fp-tp-' + k + '" aria-selected="' + (k === on) + '"' + (k === on ? "" : ' tabindex="-1"') + ">" + W[k] + "</button>";
-    }).join("") + "</div></div>" +
-      '<div role="tabpanel" id="fp-tp-gh" aria-labelledby="fp-tb-gh"' + (on === "gh" ? "" : " hidden") + ">" + (d.sha ? approvalHTML(d, st, name, stg, pend, here) : '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>') + "</div>" +
-      '<div role="tabpanel" id="fp-tp-q" aria-labelledby="fp-tb-q"' + (on === "q" ? "" : " hidden") + ">" + questionsHTML(d, stg) + "</div>";
+    return !reviews(d, st, stg) ? "" : d.sha ? approvalHTML(d, st, name, stg, pend, here) : '<p class="dk-muted">Reviews open once GitHub has this pull request’s commit.</p>';
   }
   /* What the trainer will send, or a reason it can't go yet. */
   function reviewPlan(st, ev) {
@@ -1095,10 +1142,10 @@
   // This week's scores are all from another pull request the work moved from.
   function canMove(d) { return !!(d && d.view !== "dev" && d.sha && d.pr && d.pr.number && d.run && d.run.canScoreMoved); }
   /* As on the desk's own tabs. The pick lasts while the page is open. */
-  function wireTabs(el, st) {
+  function wireTabs(el, key) {
     var tabs = Array.prototype.slice.call(el.querySelectorAll("[data-rv-tab]"));
     function pick(b, focus) {
-      st.tab = b.getAttribute("data-rv-tab");
+      S.tabs[key] = b.getAttribute("data-rv-tab");
       tabs.forEach(function (x) {
         var on = x === b, p = el.querySelector("#" + x.getAttribute("aria-controls"));
         x.setAttribute("aria-selected", String(on));
@@ -1123,14 +1170,14 @@
     if (st.approvedAt && st.approvedSha && st.approvedSha !== d.sha) st.approvedAt = null;
     if (st.asked && st.last && st.last.sha !== d.sha) st.asked = false; // they pushed after the request
     el.innerHTML = reviewHTML(d, st, v.name, stg, rv.pending(), v.here);
-    wireTabs(el, st);
+    el.hidden = !el.innerHTML;
     var ta = el.querySelector("#fp-rv-body");
     if (!ta) { // merged or closed: a comment written here brings the form back, so it never sits unsent
       S.disarm = null; v.bar = function () {}; rv.onTyping = null;
       rv.onChange = function () {
         v.nav();
         if (!written(st) || !box.contains(el)) return;
-        st.tab = "gh"; wireReview(v);
+        wireReview(v);
         if (st.comments.length) v.codex();
       };
       return;
@@ -1256,21 +1303,22 @@
   }
   /* Where the trainer is in the block, so a redraw puts them back: the file, the scroll, the focus and the caret. */
   function placeOf(box) {
-    var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list"), now = v && v.sel && v.panes[v.sel.path];
+    var v = box._fp, a = box.ownerDocument.activeElement, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-p:not([hidden])"), now = v && v.sel && v.panes[v.sel.path];
     var p = { sel: v && v.sel, file: f ? f.scrollTop : 0, list: n ? n.scrollTop : 0, stop: now ? now.view.stop() : "" };
     if (!a || !box.contains(a)) return p;
-    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump", "data-cj"].filter(function (k) { return a.hasAttribute(k); })[0];
+    var c = a.closest(".cmt.edit"), by = ["data-fp-wk", "data-rv-tab", "data-rv-send", "data-tk", "data-fp-jump", "data-cj", "data-fd", "data-chip", "data-cx-open", "data-open-tk"].filter(function (k) { return a.hasAttribute(k); })[0];
     p.code = !!c || a.matches(".lnb[data-ck]");
-    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
+    p.at = c ? '.cmt.edit[data-ck="' + c.getAttribute("data-ck") + '"] textarea' : p.code ? '.lnb[data-ck="' + a.getAttribute("data-ck") + '"]' : a.id === "fp-rv-body" ? "#fp-rv-body" : a.classList.contains("fl") ? flAt(a) : a.hasAttribute("data-mq") ? '[aria-controls="' + a.getAttribute("aria-controls") + '"]' : by ? "[" + by + '="' + a.getAttribute(by) + '"]' : ".fp-qa button";
     p.from = a.selectionStart; p.to = a.selectionEnd;
     return p;
   }
+  function flAt(b) { return '.fl[data-path="' + String(b.getAttribute("data-path")).replace(/["\\]/g, "\\$&") + '"]'; }
   function focusAt(to, p) {
     to.focus({ preventScroll: true });
     if (p.from != null && to.localName === "textarea") to.setSelectionRange(p.from, p.to);
   }
   function putBack(v, p) {
-    var box = v.box, pane = v.panes[v.sel.path], same = !!pane && v.sel.path === (p.sel || {}).path, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-list");
+    var box = v.box, pane = v.panes[v.sel.path], same = !!pane && v.sel.path === (p.sel || {}).path, f = box.querySelector(".rv-file"), n = box.querySelector(".rv-p:not([hidden])");
     if (f) f.scrollTop = p.file;
     if (n) n.scrollTop = p.list;
     // Their line isn't drawn until the file is read. Focus waits on the code, where a key does nothing.
@@ -1372,19 +1420,21 @@
       var dev = !!(d.view === "dev" && d.devPr), got = !dev && S.scored[busyKey(l, d, "score")];
       if (got && !d.questions && got.sha === d.sha) take(d, got.data); // answered while this read was on its way
       var rv = !dev && d.pr && d.pr.state !== "missing" && d.sha ? makeReview(doc, draftFor(l.id, d.week, d.sha), box, d) : null;
-      box.innerHTML = blockHTML(d, cur || d.week, rv && rv.st);
+      var tabKey = l.id + ":" + d.week + ":" + (dev ? d.devPr.number : (d.pr && d.pr.number) || 0);
+      box.innerHTML = blockHTML(d, cur || d.week, rv && rv.st, S.tabs[tabKey]);
+      wireTabs(box, tabKey);
       showWeek(box, focusWeek);
       credit(box, d);
       var sel = box.querySelector("[data-fp-pr]");
       if (sel) sel.addEventListener("change", function () { mount(box, l, api, cur, d.week, sel.value); });
-      var v = viewOf({ box: box, l: l, api: api, cur: cur, d: d, q: q, dev: dev, rv: rv, name: firstName(l), doc: doc });
+      var v = viewOf({ box: box, l: l, api: api, cur: cur, d: d, q: q, dev: dev, rv: rv, name: firstName(l), doc: doc, key: tabKey });
       box._fp = v;
       box._fpMount = function () { mount(box, l, api, cur, d.week, undefined, false, true); };
       v.first(was && was.sel);
       if (!dev) { wireScoreNow(box, l, api, d, q); wireRescore(box, l, api, d, q); }
       if (!dev) wireSkip(box, l, api, d, q);
       if (rv) { wireReview(v); if (!stageOf(d).done || rv.st.comments.length) wireChoices(box, box, l, api, d, q); }
-      else if (!dev && d.pr && d.pr.state !== "missing") { var rb = box.querySelector("#fp-rv"), t0 = {}; if (rb) { rb.innerHTML = reviewHTML(d, { comments: [] }, v.name, stageOf(d), []); wireTabs(rb, t0); } }
+      else if (!dev && d.pr && d.pr.state !== "missing") { var rb = box.querySelector("#fp-rv"); if (rb) { rb.innerHTML = reviewHTML(d, { comments: [] }, v.name, stageOf(d), []); rb.hidden = !rb.innerHTML; } }
       if (S.busy[busyKey(l, d, "score")]) scoring(box, d, S.busy[busyKey(l, d, "score")]);
       if (was) putBack(v, was);
       if (!old) firstAsk(d);
@@ -1402,26 +1452,38 @@
   }
   /* What's on screen for one pull request: the chosen ticket and file, and the parts that redraw. */
   function viewOf(v) {
-    var box = v.box, d = v.d, st = v.rv && v.rv.st, list = filesOf(d), base = "/trainer/learner/final-pr/file" + v.q + d.week + (v.dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
-    var nav = box.querySelector("[data-rv-nav]"), card = box.querySelector(".rv-file"), none = box.querySelector("[data-rv-none]");
+    var box = v.box, d = v.d, st = v.rv && v.rv.st, list = filesOf(d), every = allOf(d), base = "/trainer/learner/final-pr/file" + v.q + d.week + (v.dev ? "&pr=" + encodeURIComponent(d.devPr.number) : "");
+    var side = box.querySelector(".rv-list"), nav = box.querySelector("[data-rv-nav]"), tree = box.querySelector("[data-rv-files]"), head = box.querySelector("[data-rv-head]"), card = box.querySelector(".rv-file"), none = box.querySelector("[data-rv-none]");
     function read1(path) { return readFile(v.api, path, d.sha); }
     v.sel = {}; v.panes = {}; v.bar = function () {};
-    v.here = function (p) { return list.some(function (f) { return f.path === p; }); };
+    // Folders, Codex and questions the trainer opened stay open when the panel is drawn again.
+    var kept = S.folds[v.key] || (S.folds[v.key] = { dirs: Object.create(null), open: Object.create(null) });
+    v.dirs = kept.dirs;
+    function foldKey(b) { return b.hasAttribute("data-cx-open") ? "codex" : "q " + b.textContent; }
+    if (side) side.querySelectorAll("[data-cx-open], [data-mq]").forEach(function (b) { if (kept.open[foldKey(b)]) fold(b, side); });
+    v.here = function (p) { return every.some(function (f) { return f.path === p; }); };
     function isDone(p) { return seenOf(d).indexOf(p) > -1; }
     function count() { return list.filter(function (f) { return isDone(f.path); }).length + " of " + list.length + " reviewed"; }
+    /* Draws one part again and keeps the focus on the same button. */
+    function redraw(host, html) {
+      var a = v.doc.activeElement, had = host && a && host.contains(a) ? a : null, k = had && ["data-tk", "data-fd", "data-chip"].filter(function (x) { return had.hasAttribute(x); })[0];
+      var by = had && (k ? "[" + k + '="' + String(had.getAttribute(k)).replace(/["\\]/g, "\\$&") + '"]' : had.classList.contains("fl") ? flAt(had) : "");
+      if (!host) return;
+      host.innerHTML = html;
+      if (by && host.querySelector(by)) host.querySelector(by).focus({ preventScroll: true });
+    }
     v.nav = function () {
-      if (!nav) return;
-      var a = v.doc.activeElement, had = a && nav.contains(a) ? a : null, on = nav.querySelector("details"), open = !!on && on.open;
-      var by = had && (had.hasAttribute("data-tk") ? '[data-tk="' + had.getAttribute("data-tk") + '"]' : had.hasAttribute("data-path") ? '.fl[data-path="' + String(had.getAttribute("data-path")).replace(/["\\]/g, "\\$&") + '"]' : "");
-      nav.innerHTML = navHTML(d, st, v.sel);
-      if (open) nav.querySelector("details").open = true;
-      if (by && nav.querySelector(by)) nav.querySelector(by).focus({ preventScroll: true });
+      redraw(nav, navHTML(d, st, v.sel));
+      redraw(tree, filesHTML(d, st, v.sel, v.dirs));
+      redraw(head, headHTML(d, v.sel));
+      if (head) head.hidden = !head.innerHTML;
+      box.querySelectorAll("[data-rv-n]").forEach(function (n) { n.textContent = countOf(d, n.getAttribute("data-rv-n")) || ""; });
       sayJump();
     };
     /* Every comment in the files that open here: written, being written or suggested. In file order, then by line. */
     function stops() {
       if (!v.rv) return [];
-      var had = {}, out = [], at = list.map(function (f) { return f.path; });
+      var had = {}, out = [], at = every.map(function (f) { return f.path; });
       function add(path, key) {
         if (at.indexOf(path) < 0 || had[path + "|" + key]) return;
         had[path + "|" + key] = 1;
@@ -1434,7 +1496,7 @@
     }
     function byPlace(a, b) { return a.file - b.file || a.line - b.line || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0); }
     /* The comment last jumped to, while its file is open. Else the top of the open file. */
-    function placeNow() { return v.at && v.at.path === v.sel.path ? v.at : { file: list.map(function (f) { return f.path; }).indexOf(v.sel.path), line: 0, key: "" }; }
+    function placeNow() { return v.at && v.at.path === v.sel.path ? v.at : { file: every.map(function (f) { return f.path; }).indexOf(v.sel.path), line: 0, key: "" }; }
     function sayJump() {
       var all = stops(), now = placeNow(), i = all.findIndex(function (s) { return !byPlace(s, now); });
       var pane = v.panes[v.sel.path];
@@ -1459,7 +1521,9 @@
     v.codex = function () {
       var c = box.querySelector("[data-rv-cx]"), conf = c && c.querySelector("[data-cxc-confirm]");
       if (!c || (conf && !conf.hidden)) return; // a question is open there
+      var was = c.querySelector("[data-cx-open]"), open = !!was && was.getAttribute("aria-expanded") === "true";
       c.innerHTML = codexHTML(d.codex, d.codexChecks, v.here) + choicesHTML();
+      if (open) fold(c.querySelector("[data-cx-open]"), box);
       wireChoices(box, box, v.l, v.api, d, v.q);
     };
     /* Show one file, or say why there's none. n is the ticket it was opened from. */
@@ -1467,14 +1531,15 @@
       if (!card) return;
       if (v.sel.path && v.panes[v.sel.path]) v.panes[v.sel.path].top = card.scrollTop;
       v.sel = { path: path || "", n: n || 0 };
+      if (path) v.dirs[dirOf(path)] = true;
       Object.keys(v.panes).forEach(function (p) { v.panes[p].el.hidden = p !== path; });
       none.hidden = !!path;
-      if (!path) none.textContent = d.files && d.files.error ? failWord(d.files.error) : !d.files ? "The changed files didn’t come back." : n ? "No changed file names this ticket. The other changed files are in the list." : "No changed file to read.";
+      if (!path) none.textContent = d.files && d.files.error ? failWord(d.files.error) : !d.files ? "The changed files didn’t come back." : n ? "No changed file names this ticket. The other changed files are under Files." : "No changed file to read.";
       else if (!v.panes[path]) {
         var el = v.doc.createElement("div"); el.className = "fv"; el.setAttribute("role", "region"); el.setAttribute("aria-label", path + " at their commit");
         card.appendChild(el);
         v.panes[path] = { el: el, top: 0 };
-        v.panes[path].view = viewerFor(v.doc, read1, base, el, fileOf(d, path), v.rv, markFor(path));
+        v.panes[path].view = viewerFor(v.doc, read1, base, el, fileOf(d, path), v.rv, list.some(function (f) { return f.path === path; }) ? markFor(path) : null);
         // The other files are read once this one is in, the next ones first, so moving on doesn't wait.
         Promise.resolve(el._fpReady).then(function () {
           var at = list.map(function (f) { return f.path; }).indexOf(path);
@@ -1497,7 +1562,7 @@
         for (var k = 1; k < list.length && !next; k++) if (!isDone(list[(i + k) % list.length].path)) next = list[(i + k) % list.length].path;
         if (!next) return;
         v.open(next, ticketOf(next));
-        var to = nav.querySelector('[aria-current="true"]');
+        var to = side.querySelector('.rv-p:not([hidden]) .vw[aria-current="true"]') || card.querySelector(".fv:not([hidden]) .mark");
         if (to) { if (to.scrollIntoView) to.scrollIntoView({ block: "nearest" }); to.focus(); }
       } };
     }
@@ -1511,16 +1576,29 @@
       if (sel && sel.path && v.here(sel.path)) return v.open(sel.path, sel.n);
       if (list.length || box.querySelector("[data-rv-none]")) v.open(list.length ? list[0].path : "", list.length ? ticketOf(list[0].path) : 0);
     };
-    if (nav) nav.addEventListener("click", function (e) {
-      var b = e.target && e.target.closest ? e.target.closest(".vw") : null;
+    if (side) side.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target : null, b = t && t.closest(".vw"), dir = t && t.closest("[data-fd]"), tk = t && t.closest("[data-open-tk]"), shut = t && t.closest("[data-cx-open], [data-mq]");
+      if (dir) { v.dirs[dir.getAttribute("data-fd")] = dir.getAttribute("aria-expanded") !== "true"; fold(dir, side); return; }
+      if (shut) { fold(shut, side); kept.open[foldKey(shut)] = shut.getAttribute("aria-expanded") === "true"; return; }
+      if (tk) b = nav.querySelector('[data-tk="' + tk.getAttribute("data-open-tk") + '"]');
       if (!b) return;
-      var fl = b.classList.contains("fl"), up = fl && b.closest(".tk-fs") ? v.sel.n : 0;
-      v.open(b.getAttribute("data-path"), fl ? up : Number(b.getAttribute("data-tk")));
+      var path = b.getAttribute("data-path");
+      v.open(path, b.hasAttribute("data-tk") ? Number(b.getAttribute("data-tk")) : ticketOf(path));
       // Stacked on a phone, the change is below the list: bring it up.
       var win = v.doc.defaultView, r = card.getBoundingClientRect && card.getBoundingClientRect();
       if (win && r && r.height && r.top > (win.innerHeight || 0) * 0.6 && card.scrollIntoView) card.scrollIntoView({ block: "start" });
     });
+    if (head) head.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-chip]") : null;
+      if (b) v.open(b.getAttribute("data-chip"), v.sel.n);
+    });
     return v;
+  }
+  /* A button that shows or hides the part it names. */
+  function fold(b, host) {
+    var part = b && host.querySelector("#" + b.getAttribute("aria-controls")), on = b && b.getAttribute("aria-expanded") !== "true";
+    if (!part) return;
+    b.setAttribute("aria-expanded", String(on)); part.hidden = !on;
   }
   function hiddenBox(box) { for (var n = box; n && n.nodeType === 1; n = n.parentNode) if (n.hidden) return true; return false; }
   function shown(box) {
@@ -1794,7 +1872,7 @@
     shown: shown,
     loadingHTML: loadingHTML,
     load: load, kept: kept, warm: warm, readState: readState, weekRead: weekRead, cellWeek: cellWeek, cellHTML: cellHTML, otherWord: otherWord, mount: mount, weekState: weekState,
-    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, tabsOf: tabsOf, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, navHTML: navHTML, alsoHTML: alsoHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
+    _test: { S: S, loadingHTML: loadingHTML, weeksHTML: weeksHTML, hiddenBox: hiddenBox, stateOf: stateOf, stageOf: stageOf, savedDraft: savedDraft, saveDraft: saveDraft, reviews: reviews, mergeHTML: mergeHTML, srcHTML: srcHTML, mondayHTML: mondayHTML, navHTML: navHTML, filesHTML: filesHTML, headHTML: headHTML, ghIcon: ghIcon, listHTML: listHTML, shortOf: shortOf, dueWord: dueWord, HELD: HELD, blockHTML: blockHTML, qualityHTML: qualityHTML, codexHTML: codexHTML, hunksOf: hunksOf, rowsOf: rowsOf, drawRows: drawRows, failWord: failWord,
       keyOf: keyOf, scanLine: scanLine, specOf: specOf, colorModel: colorModel, lineWord: lineWord, reviewHTML: reviewHTML, reviewListHTML: reviewListHTML, reviewPlan: reviewPlan, hintOf: hintOf, creditWord: creditWord, armedOf: armedOf, reviewFail: reviewFail, draftFor: draftFor, makeReview: makeReview, sugItems: sugItems, sugFor: sugFor, byComments: byComments, sugWhyHTML: sugWhyHTML, tiesOf: tiesOf, RV_FAIL: RV_FAIL, startState: startState, startHTML: startHTML, CX_FAIL: CX_FAIL, canScoreNow: canScoreNow, scoreNowHTML: scoreNowHTML, canRescore: canRescore, rescoreHTML: rescoreHTML, rescoreConfirm: rescoreConfirm, wireRescore: wireRescore, ask: ask, scoreNowConfirm: scoreNowConfirm, wireScoreNow: wireScoreNow, wireChoices: wireChoices, skipConfirm: skipConfirm, skipHTML: skipHTML, startConfirm: startConfirm, canSkip: canSkip }
   };
 })(typeof window !== "undefined" ? window : globalThis);

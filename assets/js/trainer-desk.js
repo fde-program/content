@@ -657,35 +657,6 @@
     if (!m) return null;
     var o = {}; o[m[1]] = m[2]; return o;
   }
-  /* "Their repo", on Client work: the fork link a learner gave the
-     platform, read by the backend (GET /trainer/leads/learner, forks[]). Commits ahead and
-     open pull requests are the only numbers it has; nothing here is guessed. */
-  var CLIENT_NAME = { "juniper-vale": "Juniper Vale", "morrowfield": "Morrowfield" };
-  var FORK_WHY = {
-    not_found: "Their fork can't be found. It may be private, renamed or deleted.",
-    private: "Their fork is private, so you can't see it.",
-    not_a_fork: "What they linked isn't a fork of this project.",
-    rate_limited: "GitHub isn't answering right now.",
-    github_unavailable: "GitHub isn't answering right now."
-  };
-  var REPO_RE = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/;
-  function repoHTML(d) {
-    if (!d || !Array.isArray(d.forks)) return '<p class="dk-muted">Their fork can’t be read right now.</p>';
-    var fs = d.forks;
-    if (!fs.length) return '<p class="dk-muted">No fork linked yet.</p>';
-    return fs.map(function (x) {
-      var repo = String(x.repo || ""), link = REPO_RE.test(repo) ? '<a href="https://github.com/' + esc(repo) + '" target="_blank" rel="noopener noreferrer">' + esc(repo) + "</a>" : esc(repo);
-      var pulls = Array.isArray(x.pulls) ? x.pulls : [];
-      var h = '<div class="dk-repo"><p class="dk-repo-n">' + (CLIENT_NAME[x.client] ? esc(CLIENT_NAME[x.client]) + ": " : "") + link + "</p>";
-      if (!x.readable) return h + '<p class="dk-muted">' + esc(FORK_WHY[x.reason] || FORK_WHY.github_unavailable) + "</p></div>";
-      h += '<p class="dk-muted">Forked from the brownfield project. Only they push here; the original stays locked.</p>' +
-        '<dl class="dk-cw-stats"><div><dt>Commits ahead of the original</dt><dd>' + (Number(x.aheadBy) || 0) + "</dd></div><div><dt>Open pull requests</dt><dd>" + pulls.length + "</dd></div></dl>";
-      if (pulls.length) h += '<ul class="dk-cw-l">' + pulls.map(function (pr) {
-        return "<li>#" + (Number(pr.number) || 0) + " " + esc(pr.title) + ' <span class="dk-muted">' + esc(pr.head) + " into " + esc(pr.base) + "</span></li>";
-      }).join("") + "</ul>";
-      return h + "</div>";
-    }).join("");
-  }
   // The roles a login can have (backend MANAGED_LOGIN_ROLES), as the Add login form names them.
   var ROLE_CHOICES = [["learner", "Learner"], ["qc", "QC auditor (view only)"], ["practice", "Practice (not scored)"], ["trainer", "Trainer"]];
   var ROLE_EFFECT = {
@@ -717,16 +688,17 @@
         roles.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === lgRole ? " selected" : "") + ">" + esc(r[1]) + "</option>"; }).join("") +
         '</select><button type="button" class="btn btn-quiet" data-do="role" disabled>Change role</button></div>' + ACC_MSG + "</section>";
     }
-    if (acc.email) h += '<section class="ld-blk ac ac-wide" id="dk-mail"><div class="ac-w"><h3 tabindex="-1">Email sign-in</h3><p>They can sign in with ' + esc(acc.email) + '.</p></div>' +
+    if (acc.email) h += '<section class="ld-blk ac" id="dk-mail"><div class="ac-w"><h3 tabindex="-1">Email sign-in</h3><p>They can sign in with ' + esc(acc.email) + '.</p></div>' +
         '<div class="ac-a"><button type="button" class="btn btn-quiet" data-do="email">Remove email</button></div>' +
         '<div class="dk-cf-ask" hidden><p id="dk-mail-q"></p><div class="dk-cf-acts"><button type="button" class="btn btn-quiet" data-mail="no" aria-describedby="dk-mail-q">Keep the email</button><button type="button" class="btn btn-quiet btn-danger" data-mail="yes">Remove email</button></div></div>' + ACC_MSG + "</section>";
-    if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac ac-wide"><div class="ac-w"><h3>Remove access</h3><p>' +
+    if (acc.hide || acc.reset || erase) h += '<section class="ld-blk ac"><div class="ac-w"><h3>Remove access</h3><p>' +
         [acc.hide ? "Hide takes them off the desk." : "", acc.reset ? "Revoke stops their sign-in, and Logins can restore it." : "", erase ? "Delete can’t be undone." : ""].filter(Boolean).join(" ") + "</p></div>" +
         '<div class="ac-a">' + (acc.hide ? '<button type="button" class="btn btn-quiet" data-do="hide" data-hidden="' + (hid ? "1" : "0") + '">' + hideWord(hid) + "</button>" : "") +
         (acc.reset ? '<button type="button" class="btn btn-quiet" data-do="revoke">Revoke</button>' : "") +
         (erase ? '<button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete</button>' : "") + "</div>" + ACC_MSG + "</section>";
-    if (!acc.reset && !acc.hide) h += '<p class="dk-muted ac-wide">' + (erase ? "You can’t change this login’s code or role." : "You can’t change this login.") + "</p>";
-    if (acc.rollback) h += '<section class="ld-blk ac-wide"><h3>Roll back reading progress</h3><p>A point is saved each day they make progress. Rolling back saves what it replaces, so you can undo it here.</p>' +
+    if (!acc.reset && !acc.hide) h += '<p class="dk-muted">' + (erase ? "You can’t change this login’s code or role." : "You can’t change this login.") + "</p>";
+    h = '<div class="ac-row">' + h + "</div>";
+    if (acc.rollback) h += '<section class="ld-blk"><h3>Roll back reading progress</h3><p>A point is saved each day they make progress. Rolling back saves what it replaces, so you can undo it here.</p>' +
       '<p class="dk-muted" id="dk-sn-msg" role="status" aria-live="polite">Loading saved points…</p><ul class="lst" id="dk-snaps"></ul></section>';
     return '<div class="ac-grid">' + h + "</div>";
   }
@@ -954,7 +926,6 @@
     var lsch = schedFor(l.cohort), lt = lsch ? todayDay(lsch) : 0;
     var FPm = root.FDETrainerFinalPR;
     var work = '<div id="dk-final">' + (FPm && FPm.loadingHTML ? FPm.loadingHTML() : '<p class="dk-muted">Loading their pull request…</p>') + "</div>";
-    work += '<section class="ld-blk cw"><h3>' + ic("git") + 'Their repo</h3><div id="dk-repo">' + (hasLead ? '<p class="dk-muted">Loading their fork…</p>' : '<p class="dk-muted">Their fork shows here once client leads are switched on.</p>') + "</div></section>";
     return '<div class="ld"><div class="ld-head"><div class="ld-who"><h2 id="dk-l-h">' + esc(l.name) + '</h2><p class="dk-sub">' + subHTML(l, p, acc) + '</p></div><div class="ld-acts">' +
       (acc.only ? "" : '<button type="button" class="btn btn-quiet" id="dk-rep-b" aria-expanded="false" aria-controls="dk-rep">Weekly report</button>') +
       '<button type="button" class="icon-btn" data-x aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>' +
@@ -1093,7 +1064,7 @@
       if (d.ownerDocument.activeElement === h) item.focus({ preventScroll: true });
     }, onData: function (now) {
       lead = now;
-      put("#dk-repo", repoHTML(now.data)); drawOverview();
+      drawOverview();
     } });
   }
   function putIn(frame, q, html) {
@@ -1142,7 +1113,8 @@
   }
   function snapLabel(sn) {
     if (sn.kind === "before-rollback") return "Before a rollback on " + String(sn.at || "").slice(0, 16).replace("T", " ") + " UTC (undo)";
-    return "End of " + String(sn.snapshot || "");
+    var day = String(sn.snapshot || ""), at = new Date(day + "T12:00:00Z");
+    return "End of " + (isNaN(at) ? day : at.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" }));
   }
   async function loadSnaps(d, l) {
     var msg = d.querySelector("#dk-sn-msg"), ul = d.querySelector("#dk-snaps");
@@ -1154,8 +1126,8 @@
     if (!list.length) { msg.textContent = "No saved points yet. One is taken each day they have progress."; return; }
     msg.textContent = (res.data.name || l.name) + " has " + plural(Number(res.data.daysCompleted) || 0, "day", "days") + " done now.";
     ul.innerHTML = list.map(function (sn) {
-      return "<li><span>" + esc(snapLabel(sn)) + ", " + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
-        '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back</button></li>';
+      return "<li><b>" + esc(snapLabel(sn)) + '</b><span class="dk-muted num">' + plural(Number(sn.daysCompleted) || 0, "day", "days") + " done</span>" +
+        '<button type="button" class="btn btn-outline btn-sm" data-snap="' + esc(sn.snapshot) + '">Roll back<span class="vh"> to ' + esc(snapLabel(sn).replace(/^E/, "e").replace(/^B/, "b")) + "</span></button></li>";
     }).join("");
     ul.querySelectorAll("[data-snap]").forEach(function (b) {
       b.addEventListener("click", async function () {
@@ -1445,6 +1417,6 @@
       again: function () { S.bridge.again(); },
       prOf: prOf, signoffWord: signoffWord
     },
-    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, repoHTML: repoHTML, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

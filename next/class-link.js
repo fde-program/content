@@ -154,6 +154,7 @@
 
   root.FDE_CLASS_LINK = { calendar: calendar, _test: { zoomOk: zoomOk, pick: pick, draw: draw, load: load, signedIn: signedIn, moment: moment, calendar: calendar, words: words } };
   if (D && !root.FDE_CLASS_LINK_NO_AUTO) {
+    try { D.dispatchEvent(new root.CustomEvent("fde-class-kit")); } catch (e) {}   // a trainer's Home may have drawn its dates already
     if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", start);
     else start();
   }

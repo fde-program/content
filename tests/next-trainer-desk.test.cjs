@@ -161,25 +161,15 @@ test('AC-TDESK-9: the learner Overview compares last week with this week, and ha
   assert.doesNotMatch(html, /Sections|overall/i, 'no section totals and no overall progress');
 });
 
-test('AC-TDESK-10: Their repo shows the linked fork, read by the backend, and nothing guessed', () => {
-  const D = freshDesk();
-  const r = D._test.repoHTML;
-  assert.match(r(null), /can’t be read right now/);
-  assert.match(r({ forks: [] }), /No fork linked yet\./);
-  const ok = r({ forks: [{ client: 'juniper-vale', repo: 'fde-program/AB-fde-pc-insurance-modernization', readable: true, aheadBy: 7,
-    pulls: [{ number: 3, title: 'Claims intake <b>', head: 'feat/intake', base: 'main' }] }] });
-  assert.match(ok, /Juniper Vale: <a href="https:\/\/github\.com\/fde-program\/AB-fde-pc-insurance-modernization" target="_blank" rel="noopener noreferrer">/);
-  assert.match(ok, /<dt>Commits ahead of the original<\/dt><dd>7<\/dd>/);
-  assert.match(ok, /<dt>Open pull requests<\/dt><dd>1<\/dd>/);
-  assert.match(ok, /#3 Claims intake &lt;b&gt; <span class="dk-muted">feat\/intake into main<\/span>/, 'learner-written titles are escaped');
-  const bad = r({ forks: [{ client: 'morrowfield', repo: 'javascript:alert(1)', readable: false, reason: 'private' }] });
-  assert.doesNotMatch(bad, /<a /, 'no link unless it is owner/repo');
-  assert.match(bad, /Their fork is private, so you can't see it\./);
+test('AC-TDESK-10: Client work is the review alone, with no Their repo section under it', () => {
+  const D = freshDesk(), l = { id: '1'.repeat(32), name: 'Ada Byron', cohort: 'C12', role: 'learner' };
+  assert.doesNotMatch(D._test.learnerHTML(l, null, 'work', true), /Their repo|dk-repo/);
+  assert.doesNotMatch(read('assets/js/trainer-desk.js') + read('next/trainer.css'), /dk-repo|repoHTML/, 'removed, not folded away');
 });
 
 test('AC-TDESK-11: the new parts take the desk look', () => {
   const css = read('next/trainer.css');
-  for (const rule of ['.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.wkc .sp-bar {', '.dk-cw-stats {']) {
+  for (const rule of ['.dk-ticks {', '.dk-ticks i.now { height: 16px; background: var(--accent); }', '.tr-pace::before {', '.wkc .sp-bar {']) {
     assert.ok(css.includes(rule), rule);
   }
 });
@@ -293,7 +283,7 @@ test('AC-TDESK-15: the learner panel is a drill-down, with an Access tab wired t
   assert.match(html, /id="dk-tab-access"[^>]*class="ld-body">/, 'Access is open');
   assert.match(html, /<h3>Roll back reading progress<\/h3>/);
   assert.match(html, /<h3>Can’t sign in\?<\/h3>.*data-do="reissue">Issue new code<\/button><\/div><p class="code-out" id="dk-code-out" hidden><\/p>/);
-  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><section class="ld-blk ac-wide"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
+  assert.match(html, /<h3>Remove access<\/h3>.*class="btn btn-quiet" data-do="revoke">Revoke<\/button><button type="button" class="btn btn-quiet btn-danger" data-erase aria-label="Delete their data">Delete<\/button><\/div><p class="dk-muted ac-msg" role="status" aria-live="polite"><\/p><\/section><\/div><section class="ld-blk"><h3>Roll back reading progress<\/h3>/, 'Delete follows Revoke and ends its block, with only the roll back below it');
   assert.doesNotMatch(html, /id="dk-mv"|Move to/, 'a learner stays in their cohort');
   assert.match(html, /<p class="privacy">Chats stay private, except a flagged message\. You see counts, scores and what they hand in\.<\/p><p class="fp-by" data-fp-by><\/p><\/div><\/div>$/, 'the last line on every tab');
   assert.doesNotMatch(html, /Saved points|Their login/, 'the old bottom buttons are gone; their jobs are on Access');
@@ -387,7 +377,6 @@ test('AC-TDESK-D4b: phone fixes from the PR 213 screenshots: section heading wra
   assert.match(css, /#ov-sec-h \{ white-space: normal; width: 9rem; min-width: 9rem; \}/);
   assert.match(css, /@media \(max-width: 559px\) \{ \.ld \.tabrow \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.ld-head \{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; \}/);
-  assert.doesNotMatch(css, /#dk-repo \{ min-height/);
   assert.match(page, /<label class="fl">Tickets<select id="ovf-work">/);
   assert.match(read('assets/js/trainer-desk.js'), /aria-label="Where everyone is' \+/);
 });
@@ -450,7 +439,7 @@ test('AC-TDESK-PARTS: the desk uses the shared head, tabs and switches, keeps ev
   assert.match(scripts, /'<div class="switcher seg" role="group" aria-label="Show">/, 'Spend and Requests');
   assert.match(scripts, /'<div class="switcher" role="group" aria-label="Show">/, 'the Settled filter');
   assert.match(scripts, /querySelector\("\.ld > \.tabs"\)\.classList\.add\("tabrow"\)/, 'the learner panel tabs');
-  assert.match(scripts, /'<div class="rv-h"><div class="switcher rv-tabs" role="tablist"/, 'Your review and Questions');
+  assert.match(scripts, /'<div class="switcher rv-tabs" role="tablist"/, 'Tickets, Files and Questions');
   for (const own of ['.tr-tab[', '.tr-tab {', '.ld .tabs', '.fp8 .seg {', '.ai-viz .seg', '.dk-h {']) assert.ok(!css.includes(own), own + ' is drawn by the shared parts now');
   assert.doesNotMatch(css, /border-(top|left): [34]px/, 'no colored stripe on a card');
   // Text the desk draws uses commas and colons, never a middle dot. Comments may still use one.

@@ -9,6 +9,9 @@
   var AGAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 8-8 8.5 8.5 0 0 0-6 2.5L4 8.5M4 4v4.5h4.5"/></svg>';
   var STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>';
   var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  // body[data-no-ask] is the one switch for Ask: this page draws no box and shell.js loads no Ask.
+  var ASK = !document.body.hasAttribute("data-no-ask");
+  var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   var BUILT = {};
   (window.PAGES || []).forEach(function (p) { BUILT[p.file] = true; });
 
@@ -34,6 +37,8 @@
   }
   function dateItem(k) { return "<li><b>" + N.full(k.date) + "</b> " + esc(k.label) + ". <span>" + N.daysLeft(k.date, now) + ".</span></li>"; }
   function part(name, items) { return items ? "<h3>" + name + "</h3><ul>" + items + "</ul>" : ""; }
+
+  function column(html) { return html ? "<div>" + html + "</div>" : ""; }
 
   function head() {
     var newer = story.superseded && N.find(weeks, story.superseded);
@@ -61,16 +66,16 @@
     return '<div class="ns-side"><section><h2>' + (l.why ? "Why it matters" : "What happened") + '</h2><p class="ns-line' + (l.why ? " is-short" : "") + '">' + esc(l.why || N.firstSentence(story.summary)) + "</p>" +
       (story.links.length ? '<ul class="ns-lessons">' + story.links.map(lesson).join("") + "</ul>" : "") + "</section>" +
       (l.act ? '<section><h2>Do now</h2><p class="ns-line is-short">' + esc(l.act) + "</p></section>" : "") +
-      '<section class="ns-ask"><h2>Ask about this story</h2>' + ["What should I check with a client?", "Is this hype?"].map(function (q) {
+      (ASK ? '<section class="ns-ask"><h2>Ask about this story</h2>' + ["What should I check with a client?", "Is this hype?"].map(function (q) {
         return '<button type="button" class="ns-q" data-ask-open data-ask-draft="' + q + '">' + q + "</button>";
-      }).join("") + '<form><input type="text" aria-label="Your question about this story" placeholder="Your question" autocomplete="off"><button type="submit" class="btn btn-quiet">Send</button></form></section></div>';
+      }).join("") + '<form><input type="text" aria-label="Your question about this story" placeholder="Your question" autocomplete="off"><button type="submit" class="btn btn-quiet">Send</button></form></section>' : "") + "</div>";
   }
   function foot() {
     var next = N.next(weeks, story.id), older = N.updates(weeks, story.id), newer = story.superseded && N.find(weeks, story.superseded), week = N.weekOf(weeks, story.id);
-    return '<div class="ns-foot"><details class="ns-full"><summary>Read the full detail</summary>' + (l.head ? "<p><b>" + esc(story.headline) + "</b></p>" : "") + "<p>" + esc(story.summary) + "</p>" + part("Dates", N.dates(story).map(dateItem).join("")) +
-      part(story.sources.length === 1 ? "Source" : "Sources", story.sources.map(source).join("")) + part("Note", story.flags.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("")) +
+    return '<div class="ns-foot"><details class="ns-full"><summary>' + CHEV + 'Read the full detail</summary><div class="ns-cols"><div>' + (l.head ? "<p><b>" + esc(story.headline) + "</b></p>" : "") + "<p>" + esc(story.summary) + "</p></div>" + column(part("Dates", N.dates(story).map(dateItem).join(""))) +
+      column(part(story.sources.length === 1 ? "Source" : "Sources", story.sources.map(source).join("")) + part("Note", story.flags.map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("")) +
       part("Newer update", newer ? "<li>" + storyLink(newer) + "</li>" : "") + part("Updates an earlier story", older.map(function (s) { return "<li>" + storyLink(s) + "</li>"; }).join("")) +
-      '<p class="ns-brief">From the brief of ' + N.span(week) + ".</p></details>" +
+      '<p class="ns-brief">From the brief of ' + N.span(week) + ".</p>") + "</div></details>" +
       (next ? '<a class="ns-next" href="' + N.hrefOf(next) + '"><span>Next: <b>' + esc(N.headline(next)) + "</b></span>" + ARROW + "</a>" : "") + "</div>";
   }
 
@@ -179,7 +184,7 @@
         dates.querySelectorAll("[data-step]")[to].focus();
       });
     }
-    $("form").addEventListener("submit", function (e) {
+    if (ASK) $("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var box = $("form input"), q = box.value.trim();
       if (!q || !window.FDE_ASK) { box.focus(); return; }

@@ -196,7 +196,7 @@ test('AC-TL-PILL: open trainer flags carry a worded status pill in the D audit l
   assert.equal(handled.length, 2, 'the trainer can still close each one');
 });
 
-test('AC-TL-TABS: the learner dialog opens on Overview or the tab asked for; Client work is the PR review then their repo, and the lead box is on Practice and AI', () => {
+test('AC-TL-TABS: the learner dialog opens on Overview or the tab asked for; Client work is the PR review, and the lead box is on Practice and AI', () => {
   const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Mira Okafor', cohort: 'c12', role: 'learner' };
   const over = D.learnerHTML(l, null, 'overview', true);
@@ -211,10 +211,9 @@ test('AC-TL-TABS: the learner dialog opens on Overview or the tab asked for; Cli
   assert.match(work, /id="dk-tab-work"[^>]*role="tabpanel"(?![^>]*hidden)/);
   const workPanel = work.slice(work.indexOf('id="dk-tab-work"'), work.indexOf('id="dk-tab-practice"'));
   assert.ok(workPanel.includes('id="dk-final"'), 'the Friday PR review sits in Client work');
-  assert.ok(workPanel.indexOf('Their repo') > workPanel.indexOf('id="dk-final"'), 'Their repo sits below the review, so nothing above the review moves it');
+  assert.ok(!workPanel.includes('Their repo'), 'and nothing else does');
   const leadPanel = work.slice(work.indexOf('id="dk-tab-practice"'), work.indexOf('id="dk-tab-access"'));
   assert.ok(leadPanel.includes('id="dk-lead"') && !workPanel.includes('id="dk-lead"'), 'the lead box sits on Practice and AI');
-  assert.ok(!leadPanel.includes('Their repo'), 'and the repo is in one place');
   assert.match(over.slice(over.indexOf('id="dk-tab-overview"'), over.indexOf('id="dk-tab-work"')), /<div class="tl-lead" id="dk-flags">/, 'open flags and scope changes are answered on Overview');
   assert.ok(!workPanel.includes('Weekly code review'), 'the old code review slot is gone; Codex sits inside the PR review');
   assert.ok(!D.learnerHTML(l, null, 'work', false).includes('id="dk-lead"'), 'no lead box when the helper is missing');
