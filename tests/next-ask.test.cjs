@@ -1,0 +1,120 @@
+"use strict";
+// next/ask.js: every answer comes from the study assistant, on every page. The panel sends the page's name and, on a
+// news story, its id. Without an answer it says so and gives the question back. Runs the real script against the page model.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { Document } = require("./support/page-model.cjs");
+
+const dir = path.join(__dirname, "..", "next");
+const read = (f) => fs.readFileSync(path.join(dir, f), "utf8");
+const SITE = "https://fde-program.github.io/content/";
+function store() { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
+const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+
+function open(file, { day = "", signedIn = true, script = true, story = "", hash = "", answers = [], session = store() } = {}) {
+  const doc = new Document("<html><head>" + (day ? '<meta name="fde-day" content="' + day + '">' : "") + "<title>Page | FDE</title></head><body></body></html>");
+  doc.readyState = "complete";
+  const proto = Object.getPrototypeOf(doc.createElement("div"));
+  if (!proto.removeChild) proto.removeChild = function (c) { c.remove(); return c; };
+  const calls = [];
+  const fetch = (url, opts) => {
+    calls.push({ url, body: JSON.parse(opts.body) });
+    const next = answers.shift();
+    return next instanceof Error || !next ? Promise.reject(next || new Error("offline")) : Promise.resolve({ ok: !next.error, json: () => Promise.resolve(next) });
+  };
+  const win = { document: doc, location: { pathname: "/content/next/" + file, hash }, localStorage: store(), sessionStorage: session, FDE: {}, FDE_RUN_URL: "https://run.example", FDE_ASK_STORY: story,
+    FDE_getIdentity: () => (signedIn ? { code: "SYNTHETIC", role: "learner" } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
+    matchMedia: () => ({ matches: true, addEventListener() {} }), requestAnimationFrame: (f) => f() };
+  if (!script) { delete win.FDE_getIdentity; if (signedIn) win.localStorage.setItem("fde_identity", '{"code":"SYNTHETIC","role":"learner"}'); }
+  win.window = win;
+  vm.runInNewContext(read("ask.js"), win);
+  const input = doc.querySelector("#ask-input");
+  const ask = async (q) => { input.value = q; doc.querySelector(".ask-form").dispatch("submit", { type: "submit", preventDefault() {} }); await tick(); return doc.querySelectorAll(".ask-bot").pop(); };
+  return { doc, calls, ask, input, session };
+}
+const answer = (over) => ({ ok: true, sessionId: "s1", reply: "R", answer: "Spend is capped.", beyond: "", covered: true, sources: [], nudge: null, ...over });
+
+test("AC-ASK-1: on every page the first question is one trip, with the page's name and no page text", async () => {
+  for (const [file, opts, page, story] of [["", {}, "index", ""], ["news.html", {}, "news", ""], ["client-lead.html", {}, "client-lead", ""], ["w01d2.html", { day: "w01d2" }, "w01d2", ""],
+    ["news-story.html", { story: "2026-w49-dev-02" }, "news-story", "2026-w49-dev-02"], ["news-story.html", { hash: "#2026-w49-dev-03" }, "news-story", "2026-w49-dev-03"]]) {
+    const p = open(file, { ...opts, answers: [answer(), answer({ answer: "Again." })] });
+    await p.ask("What is due?");
+    assert.deepEqual(p.calls.map((c) => [c.url, c.body]), [["https://run.example/reading/message", { passcode: "SYNTHETIC", page, story, text: "What is due?" }]], file);
+    await p.ask("And after that?");
+    assert.deepEqual(p.calls[1].body, { sessionId: "s1", text: "And after that?" }, "the conversation goes on");
+  }
+});
+
+test("AC-ASK-2: signed out, nothing is sent, Ask says to sign in and keeps the question", async () => {
+  const p = open("news.html", { signedIn: false });
+  const said = await p.ask("Is this hype?");
+  assert.match(said.textContent, /^Sign in to ask\./);
+  assert.deepEqual([p.calls.length, p.input.value], [0, "Is this hype?"]);
+});
+
+test("AC-ASK-9: a page that doesn't load the sign-in script still knows who is signed in", async () => {
+  const p = open("news.html", { script: false, answers: [answer()] });
+  assert.equal((await p.ask("What changed?")).textContent, "Spend is capped.");
+  assert.equal(p.calls[0].body.passcode, "SYNTHETIC");
+  const out = open("news.html", { script: false, signedIn: false });
+  assert.match((await out.ask("What changed?")).textContent, /^Sign in to ask\./);
+});
+
+test("AC-ASK-3: when the assistant fails, Ask says so, gives the question back and makes nothing up", async () => {
+  for (const bad of [new Error("offline"), { ok: false, error: "server" }]) {
+    const p = open("news.html", { answers: [bad, answer()] });
+    const said = await p.ask("What changed?");
+    assert.match(said.textContent, /can.t answer right now/);
+    assert.equal(p.input.value, "What changed?");
+    assert.equal((await p.ask("What changed?")).textContent, "Spend is capped.", "sending it again works");
+  }
+  assert.doesNotMatch(read("ask.js") + read("news-ask.js"), /drafted repl|Draft reply|no network calls|FDE_ASK_HOOK/i);
+});
+
+test("AC-ASK-4: an old conversation that has ended starts again on its own", async () => {
+  const session = store(); session.setItem("fde-ask-sid-news", "gone");
+  const p = open("news.html", { session, answers: [{ ok: false, error: "session_not_found" }, answer({ sessionId: "s2" })] });
+  assert.equal((await p.ask("Hi there")).textContent, "Spend is capped.");
+  assert.deepEqual(p.calls.map((c) => c.body.sessionId || c.body.page), ["gone", "news"]);
+  assert.equal(session.getItem("fde-ask-sid-news"), "s2");
+});
+
+test("AC-ASK-5: an answer links its source, and general knowledge is set apart in words", async () => {
+  const src = (over) => ({ day: "week", lesson: "This learner's week", section: "What is due", url: SITE + "next/client-lead.html#requirements", ...over });
+  const p = open("index.html", { answers: [answer({ sources: [src()], beyond: "Some teams alert at 80%." })] });
+  const said = await p.ask("budget?");
+  assert.equal(said.querySelector("a").getAttribute("href"), "../next/client-lead.html#requirements");
+  assert.match(said.textContent, /^Spend is capped\.From: What is dueGeneral knowledge, not from the course:Some teams alert at 80%\.$/);
+  const far = open("index.html", { answers: [answer({ answer: "", covered: false, beyond: "It splits.", sources: [src({ section: "", lesson: "Day 1", url: SITE + "next/w01d1.html" })] })] });
+  assert.match((await far.ask("how?")).textContent, /^General knowledge, not from the course:It splits\.Closest in the course: Day 1$/);
+});
+
+test("AC-ASK-6: the assistant's words can't become markup, and only this site's pages are linked", async () => {
+  const x = '<img src=x onerror=alert(1)>';
+  const p = open("news.html", { answers: [answer({ answer: x + "\n\n- **" + x + "**\n- `" + x + "`\n\n```\n" + x + "\n```", beyond: x, nudge: { text: x, title: x, url: "javascript:alert(1)" },
+    sources: [{ section: x, url: "https://evil.example/content/../x" }, { section: "Out", url: "https://evil.example/" }, { section: x, url: SITE + "next/news.html" }] })] });
+  const said = await p.ask("?!");
+  assert.equal(said.querySelectorAll("img").length, 0);
+  assert.deepEqual(said.querySelectorAll("a").map((a) => a.getAttribute("href")), ["../next/news.html"]);
+  assert.deepEqual([said.querySelectorAll("li").length, said.querySelectorAll("strong").length, said.querySelectorAll("pre").length], [2, 1, 1]);
+});
+
+test("AC-ASK-7: a full conversation and a used-up day each say so, and stop there", async () => {
+  const full = open("news.html", { answers: [{ ok: false, error: "cap_reached" }] });
+  assert.match((await full.ask("one")).textContent, /reached its length/);
+  assert.equal(full.session.getItem("fde-ask-sid-news"), null, "a reload starts a fresh one");
+  const day = open("news.html", { answers: [{ ok: false, error: "day_cap_reached" }] });
+  assert.match((await day.ask("one")).textContent, /used today.s questions/);
+  await day.ask("two");
+  assert.equal(day.calls.length, 1);
+});
+
+test("AC-ASK-8: the files the assistant reads stay plain data, one assignment that needs no code to run", () => {
+  const value = (file, name) => { const js = read(file), from = js.indexOf("=", js.search(new RegExp("window\\." + name + "\\s*="))) + 1, end = js.indexOf(";\n", from); return js.slice(from, end < 0 ? undefined : end).trim().replace(/;$/, ""); };
+  for (const [file, name] of [["news-data.js", "NEWS"], ["client-lead-data.js", "CLIENT_LEAD"], ["ask-context.js", "ASK_CONTEXT"], ["open-weeks.js", "FDE_OPEN_WEEKS"]]) assert.doesNotThrow(() => JSON.parse(value(file, name)), file);
+  const pages = JSON.parse(value("pages.js", "PAGES").replace(/([{,]\s*)(file|group|title|need|when|purpose):(?=\s*")/g, '$1"$2":'));
+  assert.ok(pages.length > 30 && pages.every((p) => p.file && p.title && p.purpose));
+});

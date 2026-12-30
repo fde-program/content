@@ -229,9 +229,6 @@ html:not(.js) .nw-js { display: none; }
   .ns-dates.is-words button { min-height: 44px; }
 }
 
-/* Ask's drafted replies (news-ask.js) */
-.nw-ac { display: grid; gap: 10px; padding-left: 0; list-style: none; }
-.nw-ac-m { color: var(--text-muted); font-size: var(--t-label); }
 
 @media (prefers-reduced-motion: reduce) {
   .nw-picks button:active:not(:disabled), .nw-card a:active, .ns-again:active, .ns-dates button:active, .ns-q:active { transform: none; }

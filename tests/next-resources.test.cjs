@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8
 
 test("News works out today from the learner's clock, not a fixed date", () => {
   assert.doesNotMatch(read("news-data.js"), /NEWS_TODAY/, "news-data.js sets no fixed today");
-  for (const f of ["news.js", "news-story.js", "news-ask.js"]) {
+  for (const f of ["news.js", "news-story.js"]) {
     assert.doesNotMatch(read(f), /NEWS_TODAY/);
     assert.match(read(f), /N\.today\(new Date\(\)\)/, f);
   }

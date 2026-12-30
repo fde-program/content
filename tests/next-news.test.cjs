@@ -392,12 +392,13 @@ test("markup in any field of a story shows as words, on both pages and in Ask", 
   const plain = { ...bad, id: "b", lines: undefined, superseded: "a" }, weeks = [week([bad, plain])];
   for (const page of [await front({ weeks }), await detail("a", { weeks }), await detail("b", { weeks })]) {
     page.window.FDE_ASK.open("What should I act on this week?");
+    assert.equal(page.requests.length, 0, "signed out, nothing is sent");
     await page.wait(5000);
     assert.equal(page.doc.querySelectorAll("main img").length, 0);
     assert.doesNotMatch(words(page.doc.querySelector("main")), /undefined|NaN/);
     assert.equal(page.doc.querySelectorAll("[onerror]").length, 0);
     if (page.doc.querySelector("h1").classList.contains("is-short")) assert.equal(page.doc.querySelectorAll(".ns-pic .nr").length, 2, "the road is drawn, with the markup in it");
-    assert.doesNotMatch(page.window.FDE_ASK_HOOK("what should I act on"), /<img/);
+    assert.equal(page.doc.querySelectorAll(".ask-panel img").length, 0);
   }
   for (const [kind, w] of Object.entries(GOOD)) {
     const swap = (v) => (Array.isArray(v) ? v.map(swap) : typeof v === "string" ? "<i>&" : v);
@@ -734,9 +735,8 @@ test("a typed question is asked about this story, and only once it is sent", asy
   await page.wait(5000);
   const log = words(doc.querySelector(".ask-log"));
   assert.ok(log.includes("Is it on Bedrock too?"));
-  assert.ok(log.includes(ALL.find((s) => s.id === "2026-w49-dev-02").headline), "the answer is about this story");
-  assert.deepEqual(page.requests, []);
-  assert.doesNotMatch(readRepo("next/news.html") + readRepo("next/news-story.html"), /name="fde-day"/, "the pages never use the paid tutor");
+  assert.equal(page.window.FDE_ASK_STORY, "2026-w49-dev-02", "the question goes out with this story's id");
+  assert.doesNotMatch(readRepo("next/news-ask.js") + readRepo("next/ask.js"), /[Dd]raft(?:ed)? repl/, "no made-up answers");
 });
 
 test("on a story that isn't there, Ask knows how many briefs the page really holds", async () => {
