@@ -1,0 +1,14 @@
+Real pages in Chrome at 1440 and 390, a made-up learner who has not accepted the privacy notice, and a service that takes
+1.5 seconds to say so.
+
+                              before                                  after
+Lesson with a day video       video over the notice, no press works   notice alone; video after Continue, then the tour
+Home, progress                tour over the notice                    notice alone; tour after Continue
+Signed out, on a lesson       video over the sign-in card             card alone, and the code can be typed
+V, /, ? and Cmd or Ctrl K     not run                                 do nothing while a card is up
+
+After: all checks pass, no page errors.
+
+node --test tests/*.test.cjs: 2102 tests, 2101 pass, 0 fail, 1 skipped
+python3 -m unittest discover -s tests: 200 tests, OK, 1 skipped
+node tools/lint/run.cjs: eslint 32, stylelint 47, html-validate 2, all in the baseline

@@ -323,6 +323,18 @@
     } catch (e) { /* the bell stays away; nothing else depends on it */ }
   }
 
+  // Resolves once no sign-in card or privacy notice is up or on its way. What opens by itself (the day's video, a tour)
+  // waits for it: a window opened over the notice would leave the learner with nothing that answers a press.
+  let clearNow;
+  window.FDE_FIRST_VISIT_CLEAR = new Promise(resolve => { clearNow = resolve; });
+  // While a card is up, the page's own shortcuts (V, /, ?, the arrows) don't reach the page behind it.
+  if (window.addEventListener) window.addEventListener("keydown", e => {
+    if (!document.querySelector(".login-overlay") || document.querySelector("dialog[open]")) return;
+    const palette = (e.metaKey || e.ctrlKey) && String(e.key).toLowerCase() === "k";
+    const typing = e.target && e.target.matches && e.target.matches("input:not([type=checkbox])");
+    if (palette || (!typing && !["Tab", "Enter", " ", "Escape"].includes(e.key))) e.stopPropagation();
+  }, true);
+
   window.FDE_getIdentity = get;
   window.FDE_ensureSession = ensureSession;
   document.addEventListener("DOMContentLoaded", () => {
@@ -332,10 +344,10 @@
     if (RUN && emailLinkInHash()) {
       loadEmailSignin().then(() => {
         const link = window.FDEEmailSignin.takeLink();
-        if (!link) return;
+        if (!link) { clearNow(); return; }
         window.FDEEmailSignin.showLink(link, signedInByEmail, nextLook());
         holdTab(document.querySelector(".login-overlay"));
-      }).catch(() => { if (!get()) overlay(); });
+      }).catch(() => { if (get()) clearNow(); else overlay(); });
       initAiAndBell(get());
       return;
     }
@@ -343,9 +355,9 @@
     if (idt) { window.FDE_IDENTITY = idt; if (idt.role === "trainer") document.body.classList.add("is-trainer"); if (idt.role === "qc") document.body.classList.add("is-qc"); trainerNav(idt); leadNav(idt); badge(idt); }
     if (idt && idt.role === "learner") {
       loadScriptOnce(AUTH_BASE + "privacy-notice.js", () => !!window.FDEPrivacyNotice)
-        .then(() => window.FDEPrivacyNotice.check())
-        .catch(() => { /* the notice never blocks learning */ });
-    }
+        .then(() => window.FDEPrivacyNotice.check(clearNow))
+        .catch(() => { clearNow(); /* the notice never blocks learning */ });
+    } else if (idt) clearNow();
     // Only someone with no saved identity is asked to sign in. (Trainers and owners
     // have an identity too; tying this to the learner check above sent them back to
     // the sign-in card on every page load.)
