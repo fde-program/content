@@ -326,12 +326,12 @@ test("AC-PANEL-OVERVIEW: older weeks, days read in part and the privacy notice a
   assert.match(words(more), /Opened, not finished: W3 D4 \(20%\)/);
 });
 
-test("AC-PANEL-PRACTICE: Client work is the review and their repo; the scores, AI use and client lead are on Practice and AI", async () => {
+test("AC-PANEL-PRACTICE: Client work is the review; the scores, AI use and client lead are on Practice and AI", async () => {
   const page = await open({ leadMore: { forks: [{ client: "juniper-vale", repo: "example/fork", readable: true, aheadBy: 7, pulls: [] }], messageCounts: [{ week: 3, chat: { learner: 4, lead: 5 }, email: { learner: 1, lead: 2 }, held: 0 }], signoffs: [{ signoff_id: id("d"), week: 2, decision: "approved", summary: "Met every point.", criteria: [], created_at: 1 }] } });
   await page.learner(1);
   await page.tab("work");
-  assert.equal(page.$("#dk-repo a").getAttribute("href"), "https://github.com/example/fork");
-  assert.equal(page.reads("/trainer/leads/learner"), 1, "one read feeds the flags, the lead and the repo");
+  assert.ok(!page.$("#dk-tab-work").textContent.includes("example/fork"));
+  assert.equal(page.reads("/trainer/leads/learner"), 1, "one read feeds the flags and the lead");
   await page.tab("practice");
   assert.deepEqual(page.$$(".pr-c").map(words), ["AI interview7 best scoreThis week’s is done", "System design8 best scoreMastered", "Pair work6 best score", "Weak spotsRetries"]);
   assert.match(page.say("#dk-ai"), /\$0\.42 of their \$1\.00 daily limit/);
@@ -449,7 +449,7 @@ test("AC-PANEL-ACCESS: hide says what it did, and the same button shows them aga
   await page.tab("access");
   await page.click('[data-do="hide"]');
   assert.equal(page.say('[data-do="hide"]'), "Show on desk");
-  assert.match(page.say(".ac-wide .ac-msg"), /^Hidden\./);
+  assert.match(page.say(".ac:has([data-do=hide]) .ac-msg"), /^Hidden\./);
   await page.click('[data-do="hide"]');
   assert.deepEqual(page.sent(), [["/trainer/hide", { id: id(1), hidden: true }], ["/trainer/hide", { id: id(1), hidden: false }]]);
 });
@@ -765,17 +765,14 @@ test("AC-PANEL-READS 7: a write that is still saving when another one redraws th
   assert.equal(page.sent().filter(([at]) => at.endsWith("scope-change/review")).length, 1);
 });
 
-test("AC-PANEL-READS: one read of the client lead feeds the lead, the flags and their repo, and a read that failed says so in each", async () => {
-  const fork = { client: "juniper-vale", repo: "example/fork", readable: true, aheadBy: 7, pulls: [] };
-  const page = await open({ escalations: [flag(2)], leadMore: { forks: [fork] } });
+test("AC-PANEL-READS: one read of the client lead feeds the lead and the flags, and a read that failed says so in each", async () => {
+  const page = await open({ escalations: [flag(2)] });
   await page.learner(2);
   assert.equal(page.reads(LEAD), 1);
   assert.match(page.say("#dk-flags"), DISTRESS);
   assert.match(page.say("#dk-lead"), /Client lead/);
-  assert.match(page.say("#dk-repo"), /Juniper Vale: example\/fork/);
   const off = await open({ fail: /leads\/learner/ });
   await off.learner(2);
-  assert.match(off.say("#dk-repo"), /can’t be read right now/);
   assert.match(off.say("#dk-lead"), /Couldn't load the client lead/);
   assert.match(off.say("#dk-flags"), /Client lead flags: Couldn't load/);
 });
@@ -1541,10 +1538,15 @@ test("AC-PANEL-KNOWN 11: ticket counts that failed are named, and only an older 
   assert.deepEqual(await tiles({ over: { "/trainer/ticket-counts": GONE }, leadMore: { items: null } }), off);
 });
 
-test("AC-PANEL-KNOWN 11: a lead answer with no list of forks doesn't say none is linked", async () => {
-  const say = async (forks) => { const page = await open({ leadMore: { forks } }); await page.learner(1); return page.say("#dk-repo"); };
-  assert.equal(await say(undefined), "Their fork can’t be read right now.");
-  assert.equal(await say([]), "No fork linked yet.");
+test("AC-PANEL-ACCESS: each saved point is a day in words, and its button says which day it rolls back to", async () => {
+  const page = await open();
+  await page.learner(1);
+  await page.tab("access");
+  assert.equal(page.say("#dk-snaps li > b"), "End of Tue, Dec 22");
+  assert.equal(page.say("#dk-snaps li > span"), "12 days done");
+  assert.equal(page.say("[data-snap]"), "Roll back to end of Tue, Dec 22");
+  assert.equal(page.$("[data-snap]").getAttribute("data-snap"), "2026-12-22", "the service still gets its own date");
+  assert.deepEqual(page.$$(".ac-row h3").map(words), ["Can’t sign in?", "Role", "Remove access"]);
 });
 
 test("AC-PANEL-KNOWN 11: a refused Mark handled that lands under another learner leaves the flag on the roster", async () => {

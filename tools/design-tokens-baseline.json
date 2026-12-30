@@ -132,9 +132,6 @@
       "color": 4,
       "font-size": 1
     },
-    "next/trainer-facts.css": {
-      "font-size": 1
-    },
     "next/trainer.css": {
       "font-size": 8,
       "radius": 4,
