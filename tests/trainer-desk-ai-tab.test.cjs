@@ -38,7 +38,7 @@ function burn(site) {
 }
 function setup(data, opts) {
   opts = opts || {};
-  const doc = new Document('<html><body><div id="ai-chart"></div><div id="ai-card"></div></body></html>');
+  const doc = new Document('<html><body><div id="ai-chart"></div><div id="ai-card"></div><div id="ai-site" hidden></div></body></html>');
   const calls = [];
   const sent = [];
   const api = async (p, o) => {
@@ -54,7 +54,7 @@ function setup(data, opts) {
   vm.createContext(ctx);
   vm.runInContext(SRC, ctx, { filename: 'trainer-ai-use.js' });
   const AI = ctx.FDETrainerAI;
-  const o = { api, cohort: () => opts.cohort || '2480', open() {} };
+  const o = { api, cohort: () => opts.cohort || '2480', site: doc.getElementById('ai-site'), owner: () => true, label: (slug) => 'Batch ' + slug, open() {} };
   return { doc, calls, sent, AI, T: AI._test, mount: async () => { AI.mountRoster(doc.getElementById('ai-card'), o); AI.mountChart(doc.getElementById('ai-chart'), o); await settle(); } };
 }
 
@@ -121,14 +121,17 @@ test('AI tab chart card: no legend beside the named lines, numbers by day behind
   el.querySelectorAll('.seg button')[1].click();
   assert.equal(el.querySelectorAll('.seg button')[1].getAttribute('aria-pressed'), 'true');
   assert.equal(day('Marisol Example')[6].textContent, '125', 'requests: 61 lessons plus 64 apps');
-  const site = el.querySelector('#aic-site');
+  const site = s.doc.getElementById('ai-site');
   assert.equal(site.hidden, false);
-  assert.match(site.textContent, /Whole site, lessons: \$2\.31 of \$10\.00/);
+  assert.equal(el.querySelector('#aic-site'), null, 'the site meters are not inside the AI use card');
+  assert.match(site.textContent, /Whole site today/);
+  assert.match(site.textContent, /Every cohort together/);
+  assert.match(site.textContent, /Lessons: \$2\.31 of \$10\.00/);
   assert.match(site.textContent, /Learner apps: \$0\.62 of \$5\.00/);
   assert.match(site.textContent, /Trainer keys: \$0\.08 of \$5\.00/);
   const t = setup(burn(null));
   await t.mount();
-  assert.equal(t.doc.getElementById('aic-site').hidden, true, 'other trainers see no site meters');
+  assert.equal(t.doc.getElementById('ai-site').hidden, true, 'other trainers see no site meters');
 });
 
 test('AI tab chart: draws one line per learner with end labels spaced apart once the tab has a width', async () => {
