@@ -14,6 +14,10 @@ const box = {}; box.window = box;
 vm.runInNewContext(readRepo("next/news-data.js"), box);
 const STORED = JSON.parse(JSON.stringify(box.NEWS)), ALL = STORED.flatMap((w) => w.items);
 const WRITTEN = ALL.filter((s) => "lines" in s), plainly = ({ lines, ...s }) => s;
+// Each brief week records the day it was last read again against its sources, so a new brief needs no test edit.
+const CHECKED = box.NEWS_CHECKED || {}, checkedFor = (s) => CHECKED[STORED.find((w) => w.items.includes(s)).week];
+// A story's words either play through steps or stand still; news-story.js draws both, so the bar differs.
+const claimsToPlay = (s) => Array.isArray(s.lines.steps) || s.lines.road != null;
 const LEARNER = { name: "Avery Example", role: "learner" };
 const at = (y, m, d) => new Date(y, m - 1, d, 10).getTime();
 const NOW = at(2026, 12, 9);
@@ -266,7 +270,6 @@ test("the front page says so when every date has passed or the news is missing",
 });
 
 /* ---------- one story ---------- */
-const CHECKED = "2026-12-27"; // the day all 58 stories were read again against their sources
 test("AC-NEWS-STORY every stored story opens with its facts: sources, dates, lessons, flags and updates", async () => {
   let linked = 0, unlinked = 0;
   for (const s of ALL) {
@@ -300,9 +303,10 @@ test("AC-NEWS-STORY every stored story opens with its facts: sources, dates, les
 test("AC-NEWS-CURRENT a story names the lesson it links to by the lesson's own title, and a date that has gone by is marked so", () => {
   const { WEEKS } = (() => { const window = {}; new Function("window", readRepo("next/data.js"))(window); return window; })();
   const title = (l) => WEEKS.find((w) => w.w === l.w).days[l.d - 1].t;
+  for (const w of STORED) assert.ok(N.isDate(CHECKED[w.week]), w.week + " does not record the day it was read again against its sources");
   for (const s of ALL) {
     for (const l of s.links) assert.deepEqual([l.t, l.id], [title(l), `w${String(l.w).padStart(2, "0")}d${l.d}`], s.id);
-    for (const d of s.dates) assert.equal(d.passed, d.date <= CHECKED, s.id + " " + d.date);
+    for (const d of s.dates) assert.equal(d.passed, d.date <= checkedFor(s), s.id + " " + d.date + ", checked on " + checkedFor(s));
   }
 });
 
@@ -431,7 +435,7 @@ test("AC-STORY-LINES the 15 stories of 2026-W49 have lines the page can play, an
   text = text.replace(/"short":"[^"]*",/g, "");
   // A later brief may mark one of these as updated; that is the one saved field that is allowed to change.
   text = text.replace(/"superseded":"(?!2026-w4\d-)\d{4}-w\d\d-[a-z]+-\d+"/g, '"superseded":null');
-  assert.equal(crypto.createHash("sha256").update(text).digest("hex"), "7916271de6f9ff6a5e05eacc7b6639569a1a8105df98f3e8720659ea4f03519d", "the saved facts of 2026-W49 are as they were rechecked on " + CHECKED);
+  assert.equal(crypto.createHash("sha256").update(text).digest("hex"), "7916271de6f9ff6a5e05eacc7b6639569a1a8105df98f3e8720659ea4f03519d", "the saved facts of 2026-W49 are as they were rechecked on " + CHECKED["2026-W49"]);
 });
 
 test("AC-NEWS-SOON: every date still ahead has a short label, so Coming up stays on one line", () => {
@@ -456,13 +460,16 @@ const barsAgree = ([a, b]) => {
   return Math.abs(a[1] / b[1] / shown - 1) < 0.05;
 };
 function problems(s) {
-  const l = N.lines(s), play = P.play(s), raw = s.lines, found = ["head", "why", "act"].filter((k) => !l[k]).map((k) => k + " is missing or isn't words");
+  const l = N.lines(s), raw = s.lines, found = ["head", "why", "act"].filter((k) => !l[k]).map((k) => k + " is missing or isn't words");
   if (!P.own(s)) found.push("the card's picture falls back to the plain one");
+  if (/[—<>]|\b(it.s not|isn.t just)\b/i.test(JSON.stringify(raw))) found.push("the words aren't plain");
+  // A swap or a date stands still by design, and so does any kind with no steps written for it.
+  if (!claimsToPlay(s)) return found;
+  const play = P.play(s);
   if (!play) return [...found, "the picture doesn't play; check the kind, its words and its steps (news-rules.js, news-pics.js)"];
   if (play.dated !== "road" in raw) found.push("the road is broken");
   if (play.steps.length !== raw.steps.length) found.push("a step is lost");
   if (!play.steps.every((x) => /^\S.*[.]$/.test(x.say))) found.push("a step's sentence isn't one");
-  if (/[—<>]|\b(it.s not|isn.t just)\b/i.test(JSON.stringify(raw))) found.push("the words aren't plain");
   if (raw.pic.kind === "bars" && !barsAgree(raw.pic.words)) found.push("the bars' lengths don't match the numbers shown beside them");
   return found;
 }
@@ -511,8 +518,8 @@ function namesWhatItDraws(svg, sentence, why) {
   assert.deepEqual(bare(words(svg)).filter((w) => !said.includes(w)), [], why + ": drawn but not named in: " + name);
   assert.ok(!name.includes(sentence), why + ": the sentence is read twice");
 }
-test("AC-STORY-PLAY every stored picture plays through its steps once, a sentence each, then rests", async () => {
-  for (const s of WRITTEN) {
+test("AC-STORY-PLAY every stored picture that has steps plays through them once, a sentence each, then rests", async () => {
+  for (const s of WRITTEN.filter(claimsToPlay)) {
     const { doc, wait } = await detail(s.id, { now: at(2026, 12, 26) }), steps = P.play(s).steps, ahead = steps.findIndex((x) => "road" in s.lines && x.date >= "2026-12-26"), rest = ahead < 0 ? steps.length - 1 : ahead, again = doc.querySelector(".ns-again");
     assert.equal(doc.querySelectorAll("[data-step]").length, steps.length > 1 ? steps.length : 0, s.id);
     if (steps.length === 1) { assert.deepEqual([say(doc), again], [steps[0].say, null], s.id); continue; }
@@ -530,6 +537,22 @@ test("AC-STORY-PLAY every stored picture plays through its steps once, a sentenc
     }
     await wait(20000);
     assert.equal(pressed(doc), rest, s.id + " plays once");
+  }
+});
+
+test("AC-STORY-PLAY a stored picture with no steps written for it stands still, with nothing to press", async () => {
+  const still = WRITTEN.filter((s) => !claimsToPlay(s));
+  assert.ok(still.length > 0, "no stored story stands still, so this test checks nothing");
+  for (const s of still) {
+    const { doc, wait } = await detail(s.id, { now: at(2026, 12, 26) });
+    await wait(20000);
+    assert.equal(doc.querySelectorAll("[data-step]").length, 0, s.id + ": nothing to press");
+    assert.equal(doc.querySelectorAll(".ns-pic .np-own").length, 1, s.id + ": its own picture, not the plain one");
+    assert.equal(doc.querySelectorAll(".ns-pic .nr").length, 0, s.id + ": no step picture is half drawn");
+    // With no steps to narrate, the line under the picture carries the story's own next date, or nothing.
+    const k = N.nextDate(s, "2026-12-26") || N.lastDate(s);
+    assert.equal(say(doc), k ? `${N.soon(k.date, "2026-12-26")}: ${k.label}. ${N.daysLeft(k.date, "2026-12-26")}.` : "", s.id);
+    assert.equal(doc.querySelectorAll(".ns-again").length, 1, s.id + ": it can be played again");
   }
 });
 
