@@ -42,8 +42,8 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
   assert.match(h, /<caption class="vh">AI use today, by learner<\/caption>/);
-  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
-  assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
+  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters have their own strip, not a column in this table');
+  assert.match(T.siteHTML(burn().site), /Lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
   assert.equal(T.siteHTML(null), '', 'trainers do not');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
