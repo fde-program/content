@@ -45,7 +45,7 @@
   {
    "name": "1440 light: its Next button is Week 2 Day 1",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/w02d1.html?batch=2567"
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
   },
   {
    "name": "1440 light: the Friday hand-in still names the prompt library and the readout",
@@ -65,7 +65,7 @@
   {
    "name": "1440 light: next/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "1440 light: next/survey.html ends on next/index.html, still carrying w=2",
@@ -80,7 +80,7 @@
   {
    "name": "1440 light: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/weeks/w01/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "1440 light: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
@@ -95,7 +95,7 @@
   {
    "name": "1440 light: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "1440 light: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -110,7 +110,7 @@
   {
    "name": "1440 light: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "1440 light: persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -145,12 +145,12 @@
   {
    "name": "1440 light: nothing about a survey or the persona practice was sent anywhere",
    "ok": true,
-   "note": "/uprog/get,/leads/unread,/me/class-link,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/me/day-part,/uprog/get,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners"
+   "note": "/uprog/get,/me/class-link,/leads/unread,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog/get,/uprog,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners"
   },
   {
    "name": "1440 light: what the pages asked the service for, all answered on this machine",
    "ok": true,
-   "note": "/uprog/get /leads/unread /me/class-link /auth/privacy /me/progress /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
+   "note": "/uprog/get /me/class-link /leads/unread /auth/privacy /me/progress /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
   },
   {
    "name": "1440 dark: Home's footer has no Weekly feedback link",
@@ -195,7 +195,7 @@
   {
    "name": "1440 dark: its Next button is Week 2 Day 1",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/w02d1.html?batch=2567"
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
   },
   {
    "name": "1440 dark: the Friday hand-in still names the prompt library and the readout",
@@ -215,7 +215,7 @@
   {
    "name": "1440 dark: next/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "1440 dark: next/survey.html ends on next/index.html, still carrying w=2",
@@ -230,7 +230,7 @@
   {
    "name": "1440 dark: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/weeks/w01/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "1440 dark: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
@@ -245,7 +245,7 @@
   {
    "name": "1440 dark: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "1440 dark: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -260,7 +260,7 @@
   {
    "name": "1440 dark: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "1440 dark: persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -295,12 +295,12 @@
   {
    "name": "1440 dark: nothing about a survey or the persona practice was sent anywhere",
    "ok": true,
-   "note": "/uprog/get,/leads/unread,/me/class-link,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners"
+   "note": "/uprog/get,/me/class-link,/leads/unread,/me/progress,/auth/privacy,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/uprog/get,/me/class-link,/leads/unread,/uprog,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners"
   },
   {
    "name": "1440 dark: what the pages asked the service for, all answered on this machine",
    "ok": true,
-   "note": "/uprog/get /leads/unread /me/class-link /auth/privacy /me/progress /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
+   "note": "/uprog/get /me/class-link /leads/unread /me/progress /auth/privacy /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
   },
   {
    "name": "390 light: Home's footer has no Weekly feedback link",
@@ -345,7 +345,7 @@
   {
    "name": "390 light: its Next button is Week 2 Day 1",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/w02d1.html?batch=2567"
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
   },
   {
    "name": "390 light: the Friday hand-in still names the prompt library and the readout",
@@ -365,7 +365,7 @@
   {
    "name": "390 light: next/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "390 light: next/survey.html ends on next/index.html, still carrying w=2",
@@ -380,7 +380,7 @@
   {
    "name": "390 light: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/weeks/w01/survey.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2#top http://127.0.0.1:55891/next/index.html?w=2&batch=2567#top"
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
   },
   {
    "name": "390 light: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
@@ -395,7 +395,7 @@
   {
    "name": "390 light: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/next/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "390 light: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -410,7 +410,7 @@
   {
    "name": "390 light: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
    "ok": true,
-   "note": "http://127.0.0.1:55891/persona-communications.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#top http://127.0.0.1:55891/next/client-lead.html?w=2#workspace http://127.0.0.1:55891/next/client-lead.html?w=2&batch=2567#workspace"
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
   },
   {
    "name": "390 light: persona-communications.html ends on next/client-lead.html, still carrying w=2",
@@ -445,7 +445,7 @@
   {
    "name": "390 light: nothing about a survey or the persona practice was sent anywhere",
    "ok": true,
-   "note": "/uprog/get,/leads/unread,/me/class-link,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog/get,/uprog,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners,/uprog/get,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners"
+   "note": "/uprog/get,/leads/unread,/me/class-link,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners"
   },
   {
    "name": "390 light: what the pages asked the service for, all answered on this machine",
