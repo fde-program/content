@@ -110,17 +110,33 @@
     var root = $("#iv");
     if (!root) return;
     var C = PR.copy || {}, say = announcer("iv-live"), W = window.WEEKS || [];
-    var flowEl = $("#iv-flow");
+    var flowEl = $("#iv-flow"), headEl = $(".iv-head"), weekEl = $("#iv-week");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
       design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } }
     };
     var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
+    // nowWeek: the program's week, 0 until the service says it. scores: null until they have been read.
+    var PASS = 75, BRIEFS = 8, nowWeek = 0, scores = null;
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
     function screen(name) { return $('[data-screen="' + name + '"]', root); }
     var curRec = null;
+    /* The title says where you are: the practice's name once one is open, else this page and the program's week. */
+    function paintHead(name) {
+      var flow = null;
+      Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = k; });
+      flowEl.hidden = !flow;
+      weekEl.hidden = !(name === "arena" && nowWeek);
+      weekEl.textContent = weekEl.hidden ? "" : (W[nowWeek - 1] || {}).title || "";
+      $("#iv-title").textContent = flow === "interview" ? "AI interview"
+        : flow ? (name !== "track" && name !== "scen" && sd.sc && sd.sc.title) || "System design"
+        : "Simulated practice" + (weekEl.hidden ? "" : ", Week " + nowWeek);
+      if (!flow) return;
+      var at = FLOWS[flow].at[name];
+      flowEl.innerHTML = FLOWS[flow].steps.map(function (s, i) { return "<li" + (i === at ? ' aria-current="step"' : i < at ? " data-done" : "") + "><span>" + s + (i < at ? '<span class="vh">, done</span>' : "") + "</span></li>"; }).join("");
+    }
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
       sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false); sessRun(false);
@@ -135,21 +151,20 @@
       // a drawn screen is drawn again each time it opens, so empty the one being left: no second #iv-ans behind it
       $$(".iv-screen", root).forEach(function (s) { if (s !== el && !s.hidden && RENDER[s.getAttribute("data-screen")]) s.innerHTML = ""; s.hidden = s !== el; });
       if (!reduced()) enter(el, "fwd");
-      var flow = null;
-      Object.keys(FLOWS).forEach(function (k) { if (name in FLOWS[k].at) flow = FLOWS[k]; });
-      flowEl.hidden = !flow;
-      if (flow) {
-        var at = flow.at[name];
-        flowEl.innerHTML = flow.steps.map(function (s, i) { return "<li" + (i === at ? ' aria-current="step"' : i < at ? " data-done" : "") + ">" + s + (i < at ? '<span class="vh">, done</span>' : "") + "</li>"; }).join("");
-      }
-      scrollToTop(flow ? flowEl : root);
+      paintHead(name);
+      scrollToTop(headEl);
       var h = $("h2", el); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
       if (name === "arena" || name === "scen") sdPeek();
+      if (name === "arena") readScores();
     }
     root.addEventListener("click", function (e) {
       var c = e.target.closest("[data-sd-continue]"); if (c) { sdContinue(c); return; }
-      var b = e.target.closest("[data-mode],[data-track],[data-show]"); if (!b) return;
-      if (b.hasAttribute("data-mode")) show(b.getAttribute("data-mode") === "interview" ? "lobby" : "track");
+      var b = e.target.closest("[data-mode],[data-pick-weeks],[data-reread],[data-try],[data-track],[data-show]"); if (!b) return;
+      var mode = b.getAttribute("data-mode") || b.getAttribute("data-try"), wk = +b.getAttribute("data-of") || 0;
+      if (mode === "interview") { iv.weeks = [wk || thisWeek()]; show("lobby"); }
+      else if (mode) openDesign(wk || thisWeek(), b);
+      else if (b.hasAttribute("data-reread")) { $("#iv-arena-h", root).focus({ preventScroll: true }); readScores(); }
+      else if (b.hasAttribute("data-pick-weeks")) { show("lobby"); $("#ivp-weeks [aria-pressed]", root).focus(); }
       else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), pick: null, clar: [] }; show("scen"); }
       else show(b.getAttribute("data-show"));
     });
@@ -259,15 +274,16 @@
         var t = a.finished ? a.scenarioTitle : a.attempt.scenarioTitle, used = a.finished ? 0 : Math.round((a.attempt.activeMs || 0) / 60000);
         slot.innerHTML = '<div class="sd-paused">' + (a.finished
           ? "<div><h3>Your system design results are ready</h3><p>" + esc(t || "Your last attempt") + " was scored after you left. Open it to see the critics\u2019 feedback.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>See your results</button>'
+            '<button type="button" class="btn ivp-solid" data-sd-continue>See your results</button>'
           : a.attempt.grading
           ? "<div><h3>Your system design review is still running</h3><p>" + esc(t || "Your attempt") + ": " + (a.attempt.grading === "followup" ? "your follow-up answers are being scored" : "the two critics are reviewing your design") + ". Nothing is lost; open it to watch it finish.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>See where it is</button>'
+            '<button type="button" class="btn ivp-solid" data-sd-continue>See where it is</button>'
           : "<div><h3>Your system design attempt is paused</h3><p>" + esc(t || "Your attempt") + ", at " + PHASE_T[a.attempt.phase] + ". Saved " + ago(a.attempt.savedAt) +
             (a.attempt.phase === "design" ? ", with " + used + " of 20 design minutes used" : "") + (a.attempt.sessionMs ? ", " + Math.round(a.attempt.sessionMs / 60000) + " of 45 minutes in all" : "") + ". The clock stopped when you left.</p></div>" +
-            '<button type="button" class="btn btn-primary" data-sd-continue>Continue where you left off</button>') + "</div>";
+            '<button type="button" class="btn ivp-solid" data-sd-continue>Continue where you left off</button>') + "</div>";
         slot.hidden = false;
       });
+      paintStart();
     }
     function sdPeek() {
       var L = live(), code = L ? L.code() : "";
@@ -515,11 +531,13 @@
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
-    // Starts on the newest open week this learner has begun, so "this week's interview" asks about this week.
-    if (!iv.weeks.length && OPEN.length) {
+    // The program's week once the service has said it, else the newest open week this learner has begun.
+    function thisWeek() {
+      if (OPEN.indexOf(nowWeek) >= 0) return nowWeek;
       var begun = !F.dayState ? [] : OPEN.filter(function (n) { return ((W[n - 1] || {}).days || []).some(function (_, i) { return F.dayState(slug(n, i)) !== "not-started"; }); });
-      iv.weeks = [begun.length ? Math.max.apply(null, begun) : OPEN[0]];
+      return begun.length ? Math.max.apply(null, begun) : OPEN[0] || 1;
     }
+    iv.weeks = [thisWeek()];
     var FINE = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
     var BANDS = ["", "Significant gaps", "Developing", "Benchmark", "Strong", "Client-ready"];
     function bandOfStep(i) { return i <= 2 ? 1 : i <= 5 ? 2 : i === 6 ? 3 : i <= 8 ? 4 : 5; }
@@ -548,7 +566,72 @@
     function leftText(n) { return n == null ? "" : n ? n + " interview" + (n > 1 ? "s" : "") + " left today." : "No interviews left today. Back tomorrow."; }
     function paintLeft() {
       var a = $("#ivp-arena-left");
-      if (a) a.textContent = iv.practice ? "No daily limit" : iv.left == null ? "Up to 4 a day" : iv.left ? iv.left + " left today" : "None left today";
+      if (a) a.textContent = iv.practice ? "No daily limit" : iv.left == null ? "Up to 4" : iv.left ? iv.left + " left today" : "None left today";
+      paintStart();
+    }
+
+    /* ---------- the start page: this week's bests, past weeks, and the one solid button ---------- */
+    function best(kind, w) { return ((scores || []).filter(function (r) { return r.week === w; })[0] || {})[kind]; }
+    // The solid button is the practice still to pass this week. An attempt left open comes first, on its own card.
+    function paintStart() {
+      var todo = function (kind) { return !(best(kind, nowWeek) >= PASS); };
+      var next = sdOpen ? "" : todo("interview") && (iv.practice || iv.left !== 0) ? "interview" : todo("design") ? "design" : "";
+      $$("[data-mode]", screen("arena")).forEach(function (b) {
+        var on = b.getAttribute("data-mode") === next;
+        b.classList.toggle("ivp-solid", on); b.classList.toggle("btn-outline", !on);
+      });
+    }
+    function tryCell(kind, w, open) {
+      var n = best(kind, w), name = kind === "interview" ? "AI interview" : "System design";
+      return "<td>" + (scores ? n == null ? "<span>No score yet</span>" : '<b class="num">' + n + "</b>" : "") +
+        (open ? '<button type="button" class="linkish" data-try="' + kind + '" data-of="' + w + '">' + (n == null ? "Try it" : "Try again") + '<span class="vh">, Week ' + w + " " + name + "</span></button>" : "") + "</td>";
+    }
+    function paintScores(state) {
+      $$("[data-best]", root).forEach(function (d) {
+        var n = best(d.getAttribute("data-best"), nowWeek);
+        d.innerHTML = state === "out" ? "Sign in to see it" : state === "wait" ? "Checking\u2026" : state === "off" ? "Didn\u2019t load"
+          : n == null ? "Not yet" : '<span class="num">' + n + "</span>" + (n < PASS ? "<small>, needs " + PASS + "</small>" : "");
+      });
+      var past = $("#ivp-past", root), rows = "";
+      for (var w = Math.min(nowWeek - 1, W.length); w > 0; w--) {
+        rows += '<tr><th scope="row">Week ' + w + "<small>" + esc((W[w - 1] || {}).title || "") + "</small></th>" + tryCell("interview", w, OPEN.indexOf(w) >= 0) + tryCell("design", w, w <= BRIEFS) + "</tr>";
+      }
+      past.hidden = !rows;
+      past.innerHTML = rows && '<h3 id="ivp-past-h">Past weeks</h3><p class="pr-hint">Your best from each week. A new try counts toward this week.</p>' +
+        '<table class="ivp-past" aria-labelledby="ivp-past-h"><thead><tr><th scope="col">Week</th><th scope="col">AI interview<span>, best</span></th><th scope="col">System design<span>, best</span></th></tr></thead><tbody>' + rows + "</tbody></table>";
+      $("#ivp-msg", root).innerHTML = state === "off" ? 'Your scores didn\u2019t load. <button type="button" class="linkish" data-reread>Try again</button>' : "";
+      paintStart();
+      if (!screen("arena").hidden) paintHead("arena");
+    }
+    /* Read only, from the same record Your progress shows. What this tab read before paints first. */
+    var reads = 0;
+    function readScores() {
+      var P = window.FDE_PROGRESS_DATA, L = live(), mine = ++reads;
+      if (!L || !L.code()) { paintScores("out"); return; }
+      if (!P) { paintScores("off"); return; }
+      function take(d) {
+        if (mine !== reads || !d) return;
+        if (d.live) nowWeek = d.week;
+        scores = d.sections.scores.source === "real" ? d.sections.scores.weeks : null;
+        paintScores(scores && d.live ? "" : "off");
+      }
+      if (!scores) paintScores("wait");
+      P.load(true).then(take, function () {}).then(function () { return P.load(); }).then(take, function () { if (mine === reads && !scores) paintScores("off"); });
+    }
+    function pickDesign(id, w) { sd = { week: w, track: /^ag-/.test(id) ? "agentic" : "fullstack", pick: id, clar: [] }; show("scen"); }
+    /* A week's brief opens with its scenario first in the list. Weeks with no brief start at the track. */
+    function openDesign(w, b) {
+      var L = live(), code = L ? L.code() : "", msg = $("#ivp-msg", root), label = b.innerHTML;
+      if (!code || w > BRIEFS) { show("track"); return; }
+      if (b.getAttribute("aria-busy")) return;
+      b.setAttribute("aria-busy", "true"); b.textContent = "Opening\u2026"; msg.textContent = "";
+      function done(id) {
+        b.removeAttribute("aria-busy"); b.innerHTML = label;
+        if (screen("arena").hidden) return;
+        if (/^[a-z0-9-]{1,80}$/.test(id)) pickDesign(id, w);
+        else msg.innerHTML = "Week " + w + '\u2019s design didn\u2019t load. Try again, or <button type="button" class="linkish" data-show="track">choose a track</button>.';
+      }
+      L.post("/design/assignment", { w: String(w), code: code }).then(function (r) { var x = r.data || {}; done(r.ok && x.ok && x.scenario && x.scenario.id || ""); }, function () { done(""); });
     }
 
     /* Week tooltip: the week's title and its five lessons, locked weeks included. On a fine pointer the first
@@ -1138,7 +1221,7 @@
     var RENDER = {
       lobby: function (el) {
         var L = live(), code = L ? L.code() : "", block = "";
-        el.innerHTML = '<h2 id="iv-lobby-h">Customize your interview</h2><p class="pr-hint" id="ivp-sess" role="status"></p>' +
+        el.innerHTML = '<h2 id="iv-lobby-h" class="vh">Customize your interview</h2>' +
           '<div class="ivp-split"><div class="iv-panel ivp-col"><fieldset class="iv-fs"><legend><h3>Weeks</h3></legend>' +
           '<p class="pr-hint" id="ivp-weeks-h">Pick one, or several to mix their questions in one interview.</p>' +
           '<div class="ivp-weeks" id="ivp-weeks" aria-describedby="ivp-weeks-h">' + W.map(weekChip).join("") + "</div>" +
@@ -1150,7 +1233,7 @@
           '<button type="button" class="mode-switch ivp-sw" id="ivp-tts" role="switch" aria-checked="' + !!tts + '"><span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Read each question aloud</button>' +
           '<div class="pr-field ivp-count"><label for="ivp-count">Questions <b class="num" id="ivp-count-v"></b></label><input type="range" class="iv-slider" id="ivp-count" min="10" max="20" step="1" aria-describedby="ivp-count-h"><p class="pr-hint ivp-ends" id="ivp-count-h" aria-hidden="true"><span>10</span><span>20</span></p></div>' +
           '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="ivp-est"></b><span class="pr-hint">About 2 minutes a question.</span></p></div></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn btn-primary" id="iv-start">Start interview</button></p>' +
+          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn ivp-solid" id="iv-start">Start interview</button><span class="pr-hint" id="ivp-sess" role="status"></span></p>' +
           '<p class="pr-hint" id="ivp-why" role="status"></p>' +
           '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>";
         var sess = $("#ivp-sess", el), startBtn = $("#iv-start", el), why = $("#ivp-why", el), weeksEl = $("#ivp-weeks", el);
@@ -1390,7 +1473,7 @@
           scs.sort(function (a, b) { return (b.id === sd.pick) - (a.id === sd.pick); });
           msg.textContent = scs.length ? "" : "No scenarios for this track yet.";
           list.innerHTML = scs.map(function (s) {
-            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">This week’s brief</span>' : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
+            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">' + (sd.week && sd.week !== thisWeek() ? "Week " + sd.week : "This week") + "’s brief</span>" : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
               '<p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
               '<p class="iv-row"><button type="button" class="btn btn-primary" data-sc="' + esc(s.id || "") + '">' + (done[s.id] ? "Practice again" : "Start, about 20 min") + "</button></p></li>";
           }).join("");
@@ -1414,7 +1497,7 @@
       },
       design: function (el) {
         var L = live(), ph = PR.phases.slice(0, 3), s = sd.sc || {};
-        el.innerHTML = '<h2 id="iv-d-h">' + esc(s.title || "System Design Simulator") + '</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
+        el.innerHTML = '<h2 id="iv-d-h" class="vh">Scope and design</h2><p class="iv-lede">' + esc(C.sdSub || "") + "</p>" +
           '<div class="iv-panel"><div class="iv-phases" aria-hidden="true">' + ph.map(function (p, i) { return '<span class="iv-phase" data-ph="' + i + '"><i></i>' + esc(p[0].replace(/^\d\.\s*/, "")) + ", " + esc(p[2]) + "</span>"; }).join("") + "</div>" +
           '<p class="pr-hint num" id="iv-elapsed" role="timer" aria-live="off"></p><p class="pr-hint num sd-sess" id="sd-sess" aria-live="off"></p></div>' +
           '<div class="iv-design"><div class="sd-canvas" id="sd-canvas" aria-label="Diagram canvas"><p class="pr-hint">Loading the drawing canvas…</p></div>' +
@@ -1645,8 +1728,9 @@
         var x = r.data || {}; sdOpen = r.ok && x.ok && (x.open || x.finished) ? x : null; paintOpen();
         var b = $("[data-sd-resume] [data-sd-continue]", root); if (b) sdContinue(b);
       }, function () {});
-    } else if (want && /^[a-z0-9-]{1,80}$/.test(want)) { sd = { track: /^ag-/.test(want) ? "agentic" : "fullstack", pick: want, clar: [] }; show("scen"); }
+    } else if (want && /^[a-z0-9-]{1,80}$/.test(want)) pickDesign(want);
     if (!again && !want) sdPeek();
+    if (!screen("arena").hidden) readScores();
   }
 
   /* =================================================================== coding */

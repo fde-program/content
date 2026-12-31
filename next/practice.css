@@ -17,7 +17,7 @@ select.pr-input { appearance: auto; }
 .iv-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
 
 /* ---------- stepper (survey) ---------- */
-.pr-stepper, .iv-flow, .iv, .cd-mods { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); }
+.pr-stepper, .iv-head, .cd-mods { scroll-margin-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 16px); }
 .pr-stepper { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .pr-pips ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .pr-pip {
@@ -68,12 +68,6 @@ html:not(.js) .pr-pips { display: none; }
 
 /* ---------- interview ---------- */
 .iv { margin-top: 28px; }
-.iv-flow { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: var(--t-label); color: var(--text-muted); }
-.iv-flow li { display: inline-flex; align-items: center; }
-.iv-flow li + li::before { content: ""; width: 18px; height: 1px; margin: 0 8px; background: var(--control-line); }
-.iv-flow [aria-current="step"] { color: var(--text); font-weight: 650; }
-.iv-flow [data-done] { color: var(--text); }
-.iv-flow + .iv { margin-top: 16px; }
 .iv-screen { max-width: 60rem; }
 .iv-screen[data-screen="design"] { max-width: none; }
 .iv-screen[data-enter] { animation: pr-in-fwd var(--dur-swap) var(--ease-out); }

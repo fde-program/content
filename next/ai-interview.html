@@ -36,33 +36,38 @@
 
 <main id="main" tabindex="-1">
   <div class="wrap">
-    <div class="page-head is-work">
+    <div class="page-head is-work iv-head">
       <div>
-        <h1>Simulated practice</h1>
+        <h1 id="iv-title">Simulated practice</h1>
+        <p class="page-sub" id="iv-week" hidden></p>
       </div>
+      <ol class="iv-flow" id="iv-flow" aria-label="Where you are" hidden></ol>
     </div>
 
     <noscript><p class="pr-note">The AI interview needs JavaScript.</p></noscript>
-    <ol class="iv-flow" id="iv-flow" aria-label="Where you are" hidden></ol>
     <div class="iv" id="iv">
       <section class="iv-screen" data-screen="arena" aria-labelledby="iv-arena-h">
         <h2 id="iv-arena-h" class="vh" tabindex="-1">Pick a practice</h2>
         <div data-sd-resume hidden></div>
-        <ul class="iv-cards iv-cards-2">
-          <li><button type="button" class="iv-card ivp-card" data-mode="interview">
-            <span class="ivp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></span>
-            <span class="iv-card-t">AI interview</span>
-            <span class="iv-card-b">Answer out loud, two minutes a question, on the weeks you pick. Get a scored report you can save.</span>
-            <span class="ivp-card-f"><span class="num" id="ivp-arena-left">Up to 4 a day</span><span>10 to 20 questions</span></span>
-          </button></li>
-          <li><button type="button" class="iv-card ivp-card" data-mode="design">
-            <span class="ivp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="4" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 10v2.5h11V10M12 12.5V15"/></svg></span>
-            <span class="iv-card-t">System design</span>
-            <span class="iv-card-b">Scope a loose client brief, draw it on a canvas, defend your choices, then adapt when the constraints change.</span>
-            <span class="ivp-card-f"><span>About 20 minutes</span><span>Two AI reviewers</span></span>
-          </button></li>
-        </ul>
-        <p class="iv-row"><button type="button" class="btn btn-outline" data-show="playbook">System design playbook</button></p>
+        <div class="ivp-two">
+          <section class="ivp-card" aria-labelledby="ivp-i-h">
+            <h3 id="ivp-i-h"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>AI interview</h3>
+            <p>Answer out loud, two minutes a question, 10 to 20 questions.</p>
+            <ul><li>Questions on this week’s lessons, or any weeks you pick</li><li>A scored report you can save</li></ul>
+            <dl><div><dt>Best this week</dt><dd data-best="interview"></dd></div><div><dt>Each day</dt><dd id="ivp-arena-left">Up to 4</dd></div></dl>
+            <p class="ivp-go"><button type="button" class="btn ivp-solid" data-mode="interview">Start the interview</button><button type="button" class="btn btn-quiet" data-pick-weeks>Pick other weeks</button></p>
+          </section>
+          <section class="ivp-card" aria-labelledby="ivp-d-h">
+            <h3 id="ivp-d-h"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="4" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 10v2.5h11V10M12 12.5V15"/></svg>System design</h3>
+            <p>Scope a loose client brief, draw it, defend it, then adapt when things change.</p>
+            <ul><li>Out Tuesday, defended Friday, about 20 minutes to design</li><li>Scored by two AI reviewers</li></ul>
+            <dl><div><dt>Best this week</dt><dd data-best="design"></dd></div><div><dt>Each day</dt><dd>1, starting uses it</dd></div></dl>
+            <p class="ivp-go"><button type="button" class="btn btn-outline" data-mode="design">Start this week’s design</button><button type="button" class="btn btn-quiet" data-show="playbook">Read the playbook</button></p>
+          </section>
+        </div>
+        <p class="pr-hint ivp-msg" id="ivp-msg" role="status"></p>
+        <div id="ivp-past" hidden></div>
+        <p class="ivp-more"><a href="system-design.html#step-practice">Four extra design prompts</a><a href="coding-prep.html">Coding prep</a></p>
       </section>
       <section class="iv-screen" data-screen="lobby" aria-labelledby="iv-lobby-h" hidden></section>
       <section class="iv-screen" data-screen="question" aria-labelledby="iv-q-h" hidden></section>
@@ -99,6 +104,7 @@
 <script src="../assets/js/auth.js"></script>
 <script src="learner.js"></script>
 <script src="open-weeks.js"></script>
+<script src="progress-data.js"></script>
 <script src="live.js"></script>
 <script src="../assets/gauntlet/js/stt.js"></script>
 <script src="practice.js"></script>

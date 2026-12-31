@@ -5,8 +5,20 @@
    press 0.97, nothing grows from scale(0), CSS transitions for anything pressed (they reverse mid-flight) and
    keyframes only for what runs by itself, hover only on fine pointers, and a plain cross-fade when the learner
    asks for reduced motion. */
-/* Arena: the interview's cards press at 0.97, matching buttons (shell.css), instead of 0.98 (practice.css). */
-.ivp-card:active { transform: scale(0.97); }
+/* ---------- The header: the title, and once a practice is open its steps on the same row ---------- */
+.iv-head { align-items: end; justify-content: flex-start; }
+.page-head.iv-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; max-width: none; }
+.page-head.iv-head .page-sub { margin: 0; }
+.iv-head + noscript + .iv { margin-top: 20px; }
+.iv-flow { list-style: none; margin: 0; padding: 0; flex: 1 1 30rem; min-width: 0; display: flex; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
+.iv-flow li { flex: 1 1 0; min-width: 0; padding-top: 8px; border-top: 4px solid var(--surface-3); white-space: nowrap; }
+.iv-flow [data-done] { border-color: var(--healthy); }
+.iv-flow [aria-current="step"] { border-color: var(--accent); color: var(--text); font-weight: 650; }
+.ivp-solid { background: var(--text); color: var(--bg); }
+@media (max-width: 767.98px) {
+  .iv-flow { flex-basis: 100%; }
+  .iv-flow li:not([aria-current]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
 /* Lobby: two columns, weeks left and settings right, one column on a phone. The panels are the live .iv-panel
    (practice.css); only the grid is new. */
@@ -194,18 +206,45 @@
    60rem). The system design screens keep that cap. */
 .iv-screen:is([data-screen="arena"], [data-screen="lobby"], [data-screen="question"], [data-screen="scoring"], [data-screen="results"]) { max-width: none; }
 
-/* Start page cards: a line icon, plain copy, a footer line of facts pushed to the bottom. */
-.ivp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; min-height: 13rem; }
-.ivp-ico { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); transition: background-color var(--dur-1) var(--ease-out); }
-.ivp-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ivp-card .iv-card-b { max-width: 34ch; line-height: 1.5; }
-.ivp-card-f { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; padding-top: 6px; font-size: var(--t-label); color: var(--text-muted); }
-@media (hover: hover) and (pointer: fine) { .ivp-card:hover .ivp-ico { background: var(--surface-3); } }
+/* The start page: two practices side by side, then past weeks. */
+.ivp-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ivp-card { display: flex; flex-direction: column; padding: 28px; border-radius: var(--r-card); background: var(--surface-1); }
+.ivp-card h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: var(--t-title); line-height: 1.2; }
+.ivp-card h3 svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ivp-card ul { margin: 14px 0 22px; padding-left: 20px; line-height: 1.75; }
+.ivp-card dl { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0 0 24px; }
+.ivp-card dt { font-size: var(--t-small); color: var(--text-muted); }
+.ivp-card dd { margin: 2px 0 0; font-size: var(--t-prose); font-weight: 650; }
+.ivp-card dd small { font-size: inherit; }
+.ivp-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+.ivp-msg:not(:empty) { margin-top: 12px; }
+.ivp-msg .linkish { color: var(--text); font-size: inherit; }
+#ivp-past h3 { margin-top: 32px; font-size: var(--t-prose); font-weight: 650; }
+.ivp-past { width: 100%; margin-top: 12px; border-collapse: collapse; border-radius: var(--r-card); background: var(--surface-1); }
+.ivp-past :is(th, td) { padding: 10px 28px; text-align: left; font-weight: 400; }
+.ivp-past thead th { padding-block: 14px 4px; font-size: var(--t-small); color: var(--text-muted); }
+.ivp-past tbody tr + tr { border-top: 1px solid var(--hairline); }
+.ivp-past tbody th { font-weight: 650; }
+.ivp-past small { display: block; font-size: var(--t-small); font-weight: 400; color: var(--text-muted); }
+.ivp-past :is(b, td > span) { display: inline-block; min-width: 5.2ch; margin-right: 12px; }
+.ivp-past .linkish, .ivp-more a { color: var(--text); font-size: var(--t-small); }
+.ivp-more { display: flex; flex-wrap: wrap; gap: 0 32px; margin-top: 12px; }
+.ivp-more a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
+@media (min-width: 900px) { .ivp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 899.98px) {
+  .ivp-past :is(th, td) { vertical-align: top; }
+  .ivp-past thead span { display: none; }
+  .ivp-past :is(b, td > span) { display: block; margin: 0; }
+}
+@media (max-width: 599.98px) {
+  .ivp-card { padding: 20px; }
+  .ivp-past :is(th, td) { padding-inline: 12px; }
+}
 
 /* ---------- The interview while it runs, its waits, and its results ---------- */
 /* From the first question to the results the window belongs to the interview. The page title and the step line
    stay for screen readers. */
-body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) :is(.page-head, .iv-flow) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) main > .wrap { max-width: none; }
 html body:is([data-iv="question"], [data-iv="scoring"]) { padding-bottom: 0; }
 body:is([data-iv="question"], [data-iv="scoring"]) :is(main, main > .wrap, .iv) { margin: 0; padding: 0; }
@@ -385,7 +424,7 @@ textarea.ivq-words { width: 100%; border: 1px solid var(--control-line); border-
 
 /* Reduced motion: no movement anywhere, fades stay. */
 @media (prefers-reduced-motion: reduce) {
-  .ivp-card:active, .ivp-wk:active { transform: none; }
+  .ivp-wk:active { transform: none; }
   .mode-thumb { transition: none; }
   .ivp-box svg { transform: none; transition: opacity var(--dur-1) linear; }
   .rep-score[data-in] .rep-big b { animation: pr-fade var(--dur-ui) linear; }
