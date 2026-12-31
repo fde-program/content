@@ -11,6 +11,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const page = read('next/trainer.html');
 
+require('../assets/js/trainer-ui.js'); // the page loads it before the desk
+
 test('AC-TDESK-1: the old trainer.html forwards to the new desk, keeping ?learner=…&change=… and the #hash', () => {
   const old = read('trainer.html');
   const js = /<script>\n([\s\S]*?)<\/script>/.exec(old)[1];
@@ -75,7 +77,7 @@ test('AC-TDESK-4: the desk is one bar: one h1 for screen readers, then the cohor
   assert.match(bridge.week.innerHTML, /<h2 class="dk-wk-h">Week 1<\/h2>/);
   desk.state.bridge = null;
   // One list beside the board says who needs you, and the circle keeps its mark.
-  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">1 needs you<\/h2>/);
+  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-h"><h2 id="dk-nd-h">1 needs you<\/h2>/);
   assert.match(h, /aria-label="Where everyone is, Weeks 1 and 2"/);
   assert.match(h, /<button type="button" class="dk-lc"[^>]* data-open="a{32}" data-need="(urgent|soon)" data-tip="Test Learner: [^"]+"[^>]* aria-label="Test Learner, needs you: [^"]+"/);
   assert.match(h, /<span class="dk-lc-nd" aria-hidden="true">!<\/span>/);
