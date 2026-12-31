@@ -961,20 +961,21 @@
      class day. Without it a trainer's page opens on the newest open week, then the server's answer (week 1, since a
      trainer login has no cohort date) shrinks the switcher back to Week 1 (Dec 14). */
   function weekParam(path) { return S.ask ? (path.indexOf("?") < 0 ? "?" : "&") + "week=" + S.ask : ""; }
-  /* A shared file's bytes, or null. */
-  async function bytes(path, retried) {
-    var t = run() ? await token(retried) : "";
-    if (!t) return null;
-    try {
-      var res = await root.fetch(run() + path + weekParam(path), { headers: { authorization: "Bearer " + t } });
-      if (res.status === 401 && !retried) return bytes(path, true);
-      return res.ok ? await res.blob() : null;
-    } catch (e) { return null; }
+  async function call(path, payload) {
+    var res = await reach(path, payload), data = null;
+    if (res.json) try { data = await res.json(); } catch (e) { /* empty */ }
+    return { ok: !!res.ok && !!(data && data.ok), status: res.status, body: data };
   }
-  async function call(path, payload, retried) {
-    if (!run()) return { ok: false, status: 0, body: null };
+  /* A shared file's bytes, or null. */
+  async function bytes(path) {
+    var res = await reach(path);
+    try { return res.ok ? await res.blob() : null; } catch (e) { return null; }
+  }
+  /* The one request, signed in and with the week: the response, or { status } when there is none (0 offline, 401 signed out). */
+  async function reach(path, payload, retried) {
+    if (!run()) return { status: 0 };
     var t = await token(retried);
-    if (!t) return { ok: false, status: 401, body: null };
+    if (!t) return { status: 401 };
     var res;
     try {
       res = await root.fetch(run() + path + weekParam(path), {
@@ -982,11 +983,8 @@
         headers: Object.assign({ authorization: "Bearer " + t }, payload ? { "content-type": "application/json" } : {}),
         body: payload ? JSON.stringify(payload) : undefined
       });
-    } catch (e) { return { ok: false, status: 0, body: null }; }
-    if (res.status === 401 && !retried) return call(path, payload, true);
-    var data = null;
-    try { data = await res.json(); } catch (e) { /* empty */ }
-    return { ok: res.ok && !!(data && data.ok), status: res.status, body: data };
+    } catch (e) { return { status: 0 }; }
+    return res.status === 401 && !retried ? reach(path, payload, true) : res;
   }
   /* The learner has seen the lead's messages on this channel: clear the top bar's count. */
   function markSeen(ch) {

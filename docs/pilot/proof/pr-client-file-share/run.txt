@@ -1,0 +1,263 @@
+Client file sharing: run on made-up files only, with the lead service stubbed.
+
+node --test tests/*.test.cjs (3 shards)
+# tests 511 # pass 511 # fail 0 # skipped 0 # tests 773 # pass 772 # fail 0 # skipped 1 # tests 846 # pass 846 # fail 0 # skipped 0
+
+node --test tests/next-client-files.test.cjs
+✔ AC-FILE-1: a chat message with a file gets a card with its title, one line of detail and Open
+✔ AC-FILE-2: a message without a file, or with one the page can't show, looks as it did
+✔ AC-FILE-3: an email's card sits after the words and above the sign-off
+✔ AC-FILE-3: only a short last paragraph with no full stop is a sign-off
+✔ AC-FILE-4: each kind says what it is in one line
+✔ AC-FILE-5: a diagram saves as text with every step
+✔ AC-FILE-6: a file sent with no words goes by its title in the list of conversations
+✔ AC-FILE-6: the page loads client-files.js before client-lead.js, and builds with textContent only
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+
+python3 -m unittest discover -s tests
+Ran 200 tests in 67.176s
+
+OK (skipped=1)
+
+node tools/lint/run.cjs
+ok   eslint: 32 problems, all in the baseline: yes
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 2 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back
+
+End-to-end walk of the learner pages: 31 steps, ALL PASS
+
+Browser walk of the file card and the opened view
+ok   1440 dark email: one card 
+ok   1440 light email: one card 
+ok   1440 dark email: title and steps 
+ok   1440 dark workspace: one card 
+ok   1440 light email: title and steps 
+ok   1440 light workspace: one card 
+ok   1440 dark workspace: title and steps 
+ok   1440 dark email: preview drawn 
+ok   1440 light email: preview drawn 
+ok   1440 light workspace: title and steps 
+ok   1440 dark workspace: preview drawn 
+ok   1440 light workspace: preview drawn 
+ok   1440 dark email: the card sits above the sign-off 
+ok   1440 light email: the card sits above the sign-off 
+ok   1440 dark email: Open is big enough to press 
+ok   1440 light email: Open is big enough to press 
+ok   1440 light workspace: Open is big enough to press 
+ok   1440 dark workspace: Open is big enough to press 
+ok   1440 dark email: opens by keyboard, on Close 
+ok   1440 light email: opens by keyboard, on Close 
+ok   1440 dark email: nothing scrolls sideways 
+ok   1440 light email: nothing scrolls sideways 
+ok   1440 dark email: drawing and every step 
+ok   1440 light email: drawing and every step 
+ok   1440 dark email: Close and Save as text both in reach 
+ok   1440 light workspace: opens by keyboard, on Close 
+ok   1440 light email: Close and Save as text both in reach 
+ok   1440 dark email: no step name runs into its time 
+ok   1440 light email: no step name runs into its time 
+ok   1440 light workspace: nothing scrolls sideways 
+ok   1440 dark workspace: opens by keyboard, on Close 
+ok   1440 dark workspace: nothing scrolls sideways 
+ok   1440 light workspace: drawing and every step 
+ok   1440 light workspace: Close and Save as text both in reach 
+ok   1440 dark workspace: drawing and every step 
+ok   1440 light workspace: no step name runs into its time 
+ok   1440 dark workspace: Close and Save as text both in reach 
+ok   1440 dark workspace: no step name runs into its time 
+ok   1440 dark email: Escape closes, back on Open 
+ok   1440 light email: Escape closes, back on Open 
+ok   1440 dark workspace: saves the steps as text 
+ok   1440 light workspace: saves the steps as text 
+ok   1440 dark email: Close works too 
+ok   1440 light email: Close works too 
+ok   1440 dark email: pressing the preview opens it 
+ok   1440 light email: pressing the preview opens it 
+ok   1440 dark workspace: Escape closes, back on Open 
+ok   1440 light workspace: Escape closes, back on Open 
+ok   1440 dark email: leaving the tab closes it 
+ok   1440 dark email: read once, signed in 
+ok   1440 dark email: no page errors 
+ok   1440 light email: leaving the tab closes it 
+ok   1440 light email: read once, signed in 
+ok   1440 light email: no page errors 
+ok   1440 light workspace: Close works too 
+ok   1440 dark workspace: Close works too 
+ok   1440 light workspace: pressing the preview opens it 
+ok   1440 dark workspace: pressing the preview opens it 
+ok   1440 light workspace: leaving the tab closes it 
+ok   1440 light workspace: read once, signed in 
+ok   1440 light workspace: no page errors 
+ok   1440 dark workspace: leaving the tab closes it 
+ok   1440 dark workspace: read once, signed in 
+ok   1440 dark workspace: no page errors 
+ok   1024 light email: one card 
+ok   1024 light workspace: one card 
+ok   1024 light email: title and steps 
+ok   1024 light email: preview drawn 
+ok   1024 light workspace: title and steps 
+ok   1024 light workspace: preview drawn 
+ok   1024 light email: the card sits above the sign-off 
+ok   1024 light email: Open is big enough to press 
+ok   1024 light workspace: Open is big enough to press 
+ok   1024 dark email: one card 
+ok   1024 dark email: title and steps 
+ok   1024 dark email: preview drawn 
+ok   1024 dark workspace: one card 
+ok   1024 dark workspace: title and steps 
+ok   1024 dark workspace: preview drawn 
+ok   1024 dark email: the card sits above the sign-off 
+ok   1024 dark email: Open is big enough to press 
+ok   1024 dark workspace: Open is big enough to press 
+ok   1024 light email: opens by keyboard, on Close 
+ok   1024 light email: nothing scrolls sideways 
+ok   1024 light workspace: opens by keyboard, on Close 
+ok   1024 light workspace: nothing scrolls sideways 
+ok   1024 light email: drawing and every step 
+ok   1024 light email: Close and Save as text both in reach 
+ok   1024 light email: no step name runs into its time 
+ok   1024 light workspace: drawing and every step 
+ok   1024 light workspace: Close and Save as text both in reach 
+ok   1024 light workspace: no step name runs into its time 
+ok   1024 light workspace: saves the steps as text 
+ok   1024 light email: Escape closes, back on Open 
+ok   1024 light workspace: Escape closes, back on Open 
+ok   1024 dark email: opens by keyboard, on Close 
+ok   1024 dark email: nothing scrolls sideways 
+ok   1024 dark email: drawing and every step 
+ok   1024 dark email: Close and Save as text both in reach 
+ok   1024 dark email: no step name runs into its time 
+ok   1024 dark workspace: opens by keyboard, on Close 
+ok   1024 dark workspace: nothing scrolls sideways 
+ok   1024 dark workspace: drawing and every step 
+ok   1024 dark workspace: Close and Save as text both in reach 
+ok   1024 dark workspace: no step name runs into its time 
+ok   1024 light email: Close works too 
+ok   1024 light email: pressing the preview opens it 
+ok   1024 dark workspace: saves the steps as text 
+ok   1024 light workspace: Close works too 
+ok   1024 light workspace: pressing the preview opens it 
+ok   1024 dark email: Escape closes, back on Open 
+ok   1024 dark workspace: Escape closes, back on Open 
+ok   1024 light email: leaving the tab closes it 
+ok   1024 light email: read once, signed in 
+ok   1024 light email: no page errors 
+ok   1024 light workspace: leaving the tab closes it 
+ok   1024 light workspace: read once, signed in 
+ok   1024 light workspace: no page errors 
+ok   1024 dark email: Close works too 
+ok   1024 dark email: pressing the preview opens it 
+ok   1024 dark workspace: Close works too 
+ok   1024 dark workspace: pressing the preview opens it 
+ok   1024 dark email: leaving the tab closes it 
+ok   1024 dark email: read once, signed in 
+ok   1024 dark email: no page errors 
+ok   1024 dark workspace: leaving the tab closes it 
+ok   1024 dark workspace: read once, signed in 
+ok   1024 dark workspace: no page errors 
+ok   390 light workspace: one card 
+ok   390 light workspace: title and steps 
+ok   390 light workspace: preview drawn 
+ok   390 light workspace: Open is big enough to press 
+ok   390 light email: one card 
+ok   390 dark workspace: one card 
+ok   390 light email: title and steps 
+ok   390 dark workspace: title and steps 
+ok   390 light email: preview drawn 
+ok   390 dark workspace: preview drawn 
+ok   390 dark workspace: Open is big enough to press 
+ok   390 light email: the card sits above the sign-off 
+ok   390 light email: Open is big enough to press 
+ok   390 light workspace: opens by keyboard, on Close 
+ok   390 light workspace: nothing scrolls sideways 
+ok   390 light workspace: drawing and every step 
+ok   390 light workspace: Close and Save as text both in reach 
+ok   390 light workspace: no step name runs into its time 
+ok   390 dark email: one card 
+ok   390 dark email: title and steps 
+ok   390 dark email: preview drawn 
+ok   390 dark email: the card sits above the sign-off 
+ok   390 dark email: Open is big enough to press 
+ok   390 dark workspace: opens by keyboard, on Close 
+ok   390 dark workspace: nothing scrolls sideways 
+ok   390 light workspace: saves the steps as text 
+ok   390 dark workspace: drawing and every step 
+ok   390 dark workspace: Close and Save as text both in reach 
+ok   390 light email: opens by keyboard, on Close 
+ok   390 dark workspace: no step name runs into its time 
+ok   390 light email: nothing scrolls sideways 
+ok   390 light email: drawing and every step 
+ok   390 light email: Close and Save as text both in reach 
+ok   390 light email: no step name runs into its time 
+ok   390 light workspace: Escape closes, back on Open 
+ok   390 light email: Escape closes, back on Open 
+ok   390 dark email: opens by keyboard, on Close 
+ok   390 dark email: nothing scrolls sideways 
+ok   390 dark email: drawing and every step 
+ok   390 dark email: Close and Save as text both in reach 
+ok   390 dark email: no step name runs into its time 
+ok   390 dark workspace: saves the steps as text 
+ok   390 light workspace: Close works too 
+ok   390 light workspace: read once, signed in 
+ok   390 light workspace: no page errors 
+ok   390 light email: Close works too 
+ok   390 light email: read once, signed in 
+ok   390 light email: no page errors 
+ok   390 dark email: Escape closes, back on Open 
+ok   390 dark workspace: Escape closes, back on Open 
+ok   390 dark email: Close works too 
+ok   390 dark email: read once, signed in 
+ok   390 dark email: no page errors 
+ok   390 dark workspace: Close works too 
+ok   390 dark workspace: read once, signed in 
+ok   390 dark workspace: no page errors 
+ok   1440 photo: one line of detail 
+ok   1440 pdf: one line of detail 
+ok   390 photo: one line of detail 
+ok   1440 text: one line of detail 
+ok   1440 photo: no steps 
+ok   1440 photo: Save as text only where there is text 
+ok   1440 photo: shown in full 
+ok   1440 photo: nothing scrolls sideways 
+ok   1440 pdf: no steps 
+ok   1440 pdf: Save as text only where there is text 
+ok   1440 pdf: the PDF, or a link to it 
+ok   1440 pdf: nothing scrolls sideways 
+ok   1440 pdf: no page errors 
+ok   1440 photo: no page errors 
+ok   390 photo: no steps 
+ok   390 photo: Save as text only where there is text 
+ok   390 photo: shown in full 
+ok   390 photo: nothing scrolls sideways 
+ok   1440 text: no steps 
+ok   1440 text: Save as text only where there is text 
+ok   1440 text: shown as words 
+ok   1440 text: nothing scrolls sideways 
+ok   390 photo: no page errors 
+ok   1440 text: no page errors 
+ok   390 pdf: one line of detail 
+ok   390 text: one line of detail 
+ok   failed preview says so, the card still opens 
+ok   a page sent as a photo is refused 
+ok   failed file says so 
+ok   390 pdf: no steps 
+ok   390 pdf: Save as text only where there is text 
+ok   390 pdf: the PDF, or a link to it 
+ok   390 pdf: nothing scrolls sideways 
+ok   390 text: no steps 
+ok   390 text: Save as text only where there is text 
+ok   390 text: shown as words 
+ok   390 text: nothing scrolls sideways 
+ok   390 pdf: no page errors 
+ok   390 text: no page errors 
+ok   focus finds the button after a redraw 
+ok   Try again brings it in 
+ok   390 diagram: Open can be pressed 
+ok   390 diagram: chat rests at the very end after the picture loads 
+ok   no file, or one it can't show: the chat is as today 
+ok   390 pdf: Open can be pressed 
+ok   390 pdf: chat rests at the very end after the picture loads 
+ALL PASS
