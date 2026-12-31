@@ -193,6 +193,13 @@
   /* ---------- load: the spec now, the engine and three.js when the tab opens ---------- */
   var specP = import(SPEC).then(function (m) {
     spec = m.default;
+    if (window.FDE_clientBoard) window.FDE_clientBoard(spec);
+    if (window.FDE_clientWords) (function each(o) {   // a batch with its own Week 1 has its own words on model access (client-v2.js)
+      Object.keys(o).forEach(function (k) {
+        if (typeof o[k] === "string") { var t = window.FDE_clientWords(o[k]); if (t !== o[k]) o[k] = t; }
+        else if (o[k] && typeof o[k] === "object") each(o[k]);
+      });
+    })(spec);
     tabs.innerHTML = spec.scenarios.map(function (s) {
       return '<button type="button" class="ca-tab" data-walk="' + esc(s.id) + '" aria-label="' + esc(SHORT[s.id] ? SHORT[s.id] + ": " + s.name : s.name) + '">' + esc(SHORT[s.id] || s.name) + "</button>";
     }).join("");

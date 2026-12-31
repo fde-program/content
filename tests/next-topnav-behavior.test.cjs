@@ -75,8 +75,9 @@ test("signed out, the Client menu works and nothing is fetched, even with an old
 
 test("signed in, the Client menu names the lead and reads out what is new", async () => {
   const page = await open("news.html", { identity: LEARNER, answer: service(UNREAD) });
-  assert.deepEqual(page.requests.map((request) => request.url), [`${SERVICE}/leads/unread`]);
-  assert.equal(page.requests[0].init.headers.Authorization, "Bearer synthetic-session");
+  const asked = page.requests.filter((request) => !/class-link$/.test(request.url));   // the batch read is open-weeks.js's
+  assert.deepEqual(asked.map((request) => request.url), [`${SERVICE}/leads/unread`]);
+  assert.equal(asked[0].init.headers.Authorization, "Bearer synthetic-session");
   assert.match(clean(menu(page, "client")), /Dana Okafor ?Your client lead, Juniper Vale/);
   assert.match(clean(button(page, "client")), /, 3 new$/);
   assert.match(clean(menu(page, "client")), /, 2 new.*, 1 new/);
@@ -96,7 +97,7 @@ test("reading the messages clears what is new", async () => {
 
 test("with the service down, the Client menu keeps its links and claims nothing is new", async () => {
   const page = await open("news.html", { identity: LEARNER });
-  assert.equal(page.requests.length, 1);
+  assert.equal(page.requests.filter((request) => !/class-link$/.test(request.url)).length, 1);
   assert.equal(clean(button(page, "client")), "Client");
   assert.deepEqual(names(menu(page, "client")), ["Chat", "Email", "This week's ask", "How their system works"]);
 });

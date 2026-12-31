@@ -1,0 +1,18 @@
+ok   2512 curriculum names its own Week 1
+ok   every open lesson link goes to its own pages
+ok   Week 2 is still locked for them
+ok   no page errors
+ok   an old link to Day 1 goes to the 2512 page
+ok   reading is sent under the day's own id with this page's own counts
+ok   it stays there after a reload
+ok   Week 2 says it isn't open yet
+ok   a 2480 learner who opens a 2512 page is sent back to their own
+ok   their saved Day 1 is untouched
+ok   what is saved is exactly what today's page alone would save
+ok   nothing is sent with the other page's checks
+ok   a signed-out visitor is sent to today's page
+ok   a trainer can read the 2512 page
+ok   and sees a link to each version
+ok   the client page opens for 2512 with no error
+
+16 checks, 0 failed

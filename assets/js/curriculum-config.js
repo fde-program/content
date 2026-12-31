@@ -26,6 +26,10 @@
         "2480": Object.freeze({
           id: "ltm-2480",
           clientIdentity: partnerIdentity
+        }),
+        "2512": Object.freeze({
+          id: "fde-2512",
+          clientIdentity: partnerIdentity
         })
       }),
       temporary: Object.freeze({
