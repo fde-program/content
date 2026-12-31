@@ -3,7 +3,7 @@
 The News page stopped at Nov 29. It now carries five more brief weeks, through Jan 3, and a tool writes
 that file so the next catch-up is a command rather than hand-editing.
 Size: feature
-Criteria: AC-NEWS-CURRENT, AC-STORY-LINES, AC-STORY-PLAY
+Criteria: AC-STORY-PLAY, AC-NEWS-TOOLS, AC-NEWS-TOOLS-PUBLIC, AC-NEWS-TOOLS-SOURCED, AC-NEWS-TOOLS-HELD, AC-NEWS-TOOLS-ALERTS
 
 ## Proof
 
@@ -13,7 +13,7 @@ Criteria: AC-NEWS-CURRENT, AC-STORY-LINES, AC-STORY-PLAY
 - Two stories were left out, each named with its reason in `next/news-held.json`: `2027-w01-dev-04`
   (npm now serves 1.2.30, so its headline's point is no longer supported) and `2027-w01-compliance-01`
   (all three sources answer 403, so no claim could be checked).
-- Every added story was opened at its own sources. Two claims were cut rather than published:
+- Every added story was opened at its own sources, and `next/news-held.json` names the two refused. Two claims were cut rather than published:
   `2027-w01-dev-02` lost a "critics call it spyware" sentence no reachable source supports, and
   `2027-w01-compliance-02`'s do-now line was rewritten to say only what its sources say.
 - `next/tools/news-add.cjs` is the file's writer. It refuses a story with no source, a bad date, a
