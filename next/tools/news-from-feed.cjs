@@ -6,7 +6,7 @@
 
    The feed carries the brief-pipeline item shape (brief-pipeline/schema/brief-item.schema.json).
    The page carries a narrower one. This writes only the fields the page reads and drops the rest,
-   so a field the page has no use for, a trainer-only note among them, cannot reach the public repo
+   so a field the page has no use for, a private field among them, cannot reach the public repo
    even if the feed grows one. next/tools/news-add.cjs then refuses anything that still does not fit.
 
    It invents nothing. A date whose label is too long for the page's "Coming up" line is left without
@@ -112,7 +112,7 @@ function main(argv) {
   const out = [...weeks.values()].sort((a, b) => (a.from < b.from ? 1 : -1));
   fs.writeFileSync(outPath, JSON.stringify(out, null, 1) + "\n");
   for (const s of skipped) console.log(`not for the page  ${s.id}: ${s.why.join("; ")}`);
-  console.log(`\n${out.reduce((n, w) => n + w.items.length, 0)} stories in ${out.length} brief week(s) written to ${outPath}; ${skipped.length} left in the feed.`);
+  console.log(`\n${out.reduce((n, w) => n + w.items.length, 0)} stories in ${out.length} brief week(s) written to ${path.basename(outPath)}; ${skipped.length} left in the feed.`);
   return 0;
 }
 

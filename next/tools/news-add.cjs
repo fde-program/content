@@ -11,7 +11,7 @@
    --report   write the verdicts as JSON for a PR's proof folder
 
    What it guarantees, because the daily run leans on all four:
-     public only   a story carries the fields below and no others, so a trainer-only note cannot reach the public repo
+     public only   a story carries the fields below and no others, so a private field cannot reach the public repo
      sourced       every story has a source that opens over https, and every date, link and flag holds its shape
      playable      a story's own short words pass the page's own rules (next/news-rules.js, next/news-pics.js)
      idempotent    a story already in the file is left alone; the same input twice adds nothing the second time
@@ -56,10 +56,37 @@ const KINDS = ["primary", "secondary"];
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isStr = (v) => typeof v === "string" && v.trim() !== "";
 
-/* Every key outside the list above, named with its path, so a trainer-only note is reported and not guessed at. */
+/* Every key outside the list above, named with its path, so a private field is reported and not guessed at. */
+/* The allow-list has to go all the way down. A key the page reads as words, or as a list of words,
+   may not hold an object: otherwise a private field rides into the public file inside an allowed
+   field, past a check that only ever read the names at the top. NESTS says which keys hold their own
+   kind of object; every other allowed key must be a plain value. */
+const NESTS = { story: { dates: "date", sources: "source", links: "link", lines: "lines" }, lines: { pic: "pic", steps: "step", road: "road" } };
+// A week's items are its stories, and checkStory reads each one whole; nothing here judges them.
+const ELSEWHERE = new Set(["week.items"]);
+// These hold a list. One object in place of the list reads as a single thing and quietly skips the
+// checks written for the list, so it is refused by shape and not only by the names inside it.
+const LISTS = new Set(["story.dates", "story.sources", "story.links", "lines.steps"]);
+
 function strayKeys(value, kind, at, found) {
   if (!isObj(value)) return;
-  for (const key of Object.keys(value)) if (!FIELDS[kind].includes(key)) found.push(`${at}.${key} is not a field the public page carries`);
+  for (const key of Object.keys(value)) {
+    if (!FIELDS[kind].includes(key)) { found.push(`${at}.${key} is not a field the public page carries`); continue; }
+    if (ELSEWHERE.has(`${kind}.${key}`)) continue;
+    const inner = (NESTS[kind] || {})[key];
+    const held = value[key];
+    if (inner) {
+      if (LISTS.has(`${kind}.${key}`) && held != null && !Array.isArray(held)) found.push(`${at}.${key} is not a list of ${inner}s`);
+      else if (Array.isArray(held)) held.forEach((one, i) => {
+        if (!isObj(one)) found.push(`${at}.${key}[${i}] is not the ${inner} the page draws`);
+        else strayKeys(one, inner, `${at}.${key}[${i}]`, found);
+      });
+      else if (isObj(held)) strayKeys(held, inner, `${at}.${key}`, found);
+      else if (held != null) found.push(`${at}.${key} is not the ${inner} the page draws`);
+    } else if (isObj(held) || (Array.isArray(held) && held.some(isObj))) {
+      found.push(`${at}.${key} holds an object where the page reads words`);
+    }
+  }
   for (const key of REQUIRED[kind] || []) if (!(key in value)) found.push(`${at}.${key} is missing`);
 }
 
@@ -127,7 +154,9 @@ function checkStory(story, week, checked, known, titles) {
   });
 
   if ("lines" in story) bad.push(...checkLines(story));
-  if (known.has(id)) bad.push("already in next/news-data.js");
+  /* A story a person read and refused stays refused. Without this the morning run would offer it
+     again every day, because it is in the feed and not on the page. next/news-held.json says why. */
+  if (known.get(id)) bad.push(known.get(id));
   return bad;
 }
 
@@ -136,16 +165,17 @@ function checkStory(story, week, checked, known, titles) {
 function checkLines(story) {
   const bad = [];
   const raw = story.lines;
-  strayKeys(raw, "lines", "lines", bad);
   if (!isObj(raw)) return ["lines is not an object"];
-  strayKeys(raw.pic, "pic", "lines.pic", bad);
-  (Array.isArray(raw.steps) ? raw.steps : []).forEach((s, i) => strayKeys(s, "step", `lines.steps[${i}]`, bad));
-  strayKeys(raw.road, "road", "lines.road", bad);
+  strayKeys(raw, "lines", "lines", bad);   // descends into pic, steps and road on its own
+  if (bad.length) return bad;              // a nest that is the wrong shape makes every check below a guess
 
   const l = N.lines(story);
   for (const key of ["head", "why", "act"]) if (!l[key]) bad.push(`lines.${key} is missing or is not words`);
   if (!P.own(story)) bad.push("lines.pic does not draw: check the kind, its words, and that they are short enough to read (next/news-pics.js)");
   if (/[—<>]|\b(it.s not|isn.t just)\b/i.test(JSON.stringify(raw))) bad.push("lines holds words the page does not use: a long dash, an angle bracket, or \u201cit's not\u201d");
+
+  // Checked before the early return: a still bar chart's lengths lie just as loudly as a playing one's.
+  if (raw.pic.kind === "bars" && !barsAgree(raw.pic.words)) bad.push("the bars' lengths do not match the numbers shown beside them");
 
   const claimsToPlay = Array.isArray(raw.steps) || raw.road != null;
   if (!claimsToPlay) return bad;
@@ -157,7 +187,6 @@ function checkLines(story) {
   if (play.dated !== (raw.road != null)) bad.push("the road is broken, so its steps are not used");
   if (play.steps.length !== raw.steps.length) bad.push("a step is lost between the file and the page");
   if (!play.steps.every((x) => /^\S.*[.]$/.test(x.say))) bad.push("a step's sentence is not one");
-  if (raw.pic.kind === "bars" && !barsAgree(raw.pic.words)) bad.push("the bars' lengths do not match the numbers shown beside them");
   return bad;
 }
 
@@ -182,6 +211,20 @@ function barsAgree(words) {
 
 /* ---------- next/news-data.js as text, one week at a time ---------- */
 // Only the weeks a story joins are written again, so every other week keeps the bytes it was checked with.
+/* The stories a person read against their sources and refused, so the morning run stops offering them.
+   Public by design: an id, a day, and one sentence of reason. It carries no story and nothing private. */
+function held() {
+  const at = path.join(REPO, "next/news-held.json");
+  if (!fs.existsSync(at)) return {};
+  const list = JSON.parse(fs.readFileSync(at, "utf8"));
+  for (const [id, note] of Object.entries(list)) {
+    const stray = Object.keys(note).filter((k) => !["why", "on"].includes(k));
+    if (stray.length) throw new Error(`next/news-held.json: ${id} carries ${stray.join(", ")}; it may hold only why and on`);
+    if (!note.why || !N.isDate(note.on)) throw new Error(`next/news-held.json: ${id} needs a why and a real on date`);
+  }
+  return list;
+}
+
 function readData() {
   const text = fs.readFileSync(DATA, "utf8");
   const open = text.indexOf("window.NEWS=[");
@@ -248,7 +291,10 @@ function main(argv) {
   }
 
   const data = readData();
-  const known = new Set(data.weeks.flatMap((w) => w.items).map((s) => s.id));
+  /* Each id the run must not add, with the sentence it will print. A story already on the page, and a
+     story a person read and refused: both are decisions already made, and neither is reopened here. */
+  const known = new Map(data.weeks.flatMap((w) => w.items).map((s) => [s.id, "already in next/news-data.js"]));
+  for (const [id, note] of Object.entries(held())) if (!known.has(id)) known.set(id, `held back in next/news-held.json: ${note.why}`);
   const titles = lessons();
   const verdicts = [];
   const touched = new Map();
@@ -273,7 +319,7 @@ function main(argv) {
       verdicts.push({ week: week.week, id: story && story.id, kept: !why.length, why: why });
       if (why.length) continue;
       into.items.push(story);
-      known.add(story.id);
+      known.set(story.id, "already in next/news-data.js");
       added++;
     }
     if (added) touched.set(week.week, into);
@@ -343,4 +389,4 @@ function sortItems(week) {
 
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
-module.exports = { checkStory, checkLines, FIELDS, readData };
+module.exports = { held, checkStory, checkLines, FIELDS, readData };

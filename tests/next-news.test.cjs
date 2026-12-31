@@ -463,14 +463,15 @@ function problems(s) {
   const l = N.lines(s), raw = s.lines, found = ["head", "why", "act"].filter((k) => !l[k]).map((k) => k + " is missing or isn't words");
   if (!P.own(s)) found.push("the card's picture falls back to the plain one");
   if (/[—<>]|\b(it.s not|isn.t just)\b/i.test(JSON.stringify(raw))) found.push("the words aren't plain");
+  // Checked whichever way the picture goes: a still bar chart's lengths lie as loudly as a playing one's.
+  if (raw.pic && raw.pic.kind === "bars" && !barsAgree(raw.pic.words)) found.push("the bars' lengths do not match the numbers shown beside them");
   // A swap or a date stands still by design, and so does any kind with no steps written for it.
   if (!claimsToPlay(s)) return found;
   const play = P.play(s);
   if (!play) return [...found, "the picture doesn't play; check the kind, its words and its steps (news-rules.js, news-pics.js)"];
-  if (play.dated !== "road" in raw) found.push("the road is broken");
+  if (play.dated !== (raw.road != null)) found.push("the road is broken");
   if (play.steps.length !== raw.steps.length) found.push("a step is lost");
   if (!play.steps.every((x) => /^\S.*[.]$/.test(x.say))) found.push("a step's sentence isn't one");
-  if (raw.pic.kind === "bars" && !barsAgree(raw.pic.words)) found.push("the bars' lengths don't match the numbers shown beside them");
   return found;
 }
 test("AC-STORY-LINES every story with lines passes the page's own rules, so a wrong shape fails here first", () => {

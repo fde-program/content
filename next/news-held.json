@@ -1,0 +1,10 @@
+{
+  "2027-w01-dev-04": {
+    "why": "its point is that npm has no fixed version, but npm now serves 1.2.30 and no source says whether that fixes it",
+    "on": "2026-12-31"
+  },
+  "2027-w01-compliance-01": {
+    "why": "all three of its sources refuse an automated read, so not one of its claims could be checked",
+    "on": "2026-12-31"
+  }
+}
