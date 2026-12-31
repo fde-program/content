@@ -235,6 +235,10 @@ const S = {
     await wait(p, 500);
     const fields = await p.locator("#dk-ai [data-us-lim]").count();
     say(fields === 2, "the panel asked with " + fields + " field(s), not one per budget");
+    // One card, one day: what the question says was used agrees with the card it sits in.
+    const used = (await all(p, '#dk-ai [data-us-note="platform"]'))[0].match(/\$[\d.]+/)[0];
+    const card = (await all(p, "#dk-ai .ai-c .meter"))[0].match(/\$[\d.]+/)[0];
+    say(used === card, "the question says " + used + " used today beside a card that says " + card);
     await look(p, w, 0);
   } },
   // Raising a limit: a dollar field per budget, and how long it lasts.

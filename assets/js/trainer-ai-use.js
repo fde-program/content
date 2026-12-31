@@ -846,7 +846,7 @@
       // The desk draws the panel first and then asks for the learner's own meter (ai), so that read is no older than this.
       S.open = { box: box, spot: "", said: {}, from: turn() };
     }
-    S.open.l = l; S.open.refresh = refresh;
+    S.open.l = l; S.open.refresh = refresh; S.open.ai = ai;
     if (ai && ai.metered) {
       ai = Object.assign({}, ai, { id: l.id });
       learnMeter(ai, S.open.from);
@@ -1459,7 +1459,10 @@
   /* ---------- Raising a limit, in dollars ----------
      One form for both budgets. Absent leaves a limit alone, so only a field the trainer changed is sent. */
   function limitFields(a) {
-    var row = rowFor(a.id) || {}, t = row.today || {}, gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
+    /* What they have used today comes from the same read as the numbers beside the question: the panel's own where the
+       question is asked there, the meter's on the desk. Two reads of one day would otherwise disagree in one card. */
+    var pan = a.at === "panel" && S.open && panelHas(a.id) ? S.open.ai : null;
+    var row = pan || rowFor(a.id) || {}, t = row.today || {}, gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
     return [
       { k: "platform", head: "Platform", used: num(t.usd), lim: a.lims.platform },
       { k: "apps", head: "Their apps", used: num(gw.usd), lim: a.lims.apps }
