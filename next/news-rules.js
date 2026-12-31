@@ -155,7 +155,7 @@
   }
 
   root.FDE_NEWS = {
-    SECTION: SECTION, esc: esc, today: today, daysTo: daysTo, daysLeft: daysLeft, month: month, md: md, full: full, soon: soon, span: span,
+    SECTION: SECTION, esc: esc, today: today, isDate: isDate, daysTo: daysTo, daysLeft: daysLeft, month: month, md: md, full: full, soon: soon, span: span,
     dates: dates, nextDate: nextDate, lastDate: lastDate, order: order, all: all, lead: lead, find: find, next: next, weekOf: weekOf, updates: updates,
     inSection: inSection, inWeek: inWeek, upcoming: upcoming, home: home, firstSentence: firstSentence, lines: lines, headline: headline,
     restStep: restStep, lessonName: lessonName, linkFor: linkFor, safeUrl: safeUrl, isId: isId, hrefOf: hrefOf, ownWeek: ownWeek

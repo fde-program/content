@@ -1,0 +1,38 @@
+{
+  "checked": "2026-12-31",
+  "in": [
+    "feed-weeks-checked.json"
+  ],
+  "added": [
+    "2027-w01-dev-05",
+    "2027-w01-dev-06",
+    "2027-w01-practice-03",
+    "2027-w01-compliance-03",
+    "2027-w01-dev-03",
+    "2027-w01-practice-02",
+    "2027-w01-compliance-02",
+    "2027-w01-dev-01",
+    "2027-w01-dev-02",
+    "2027-w01-practice-01",
+    "2026-w53-dev-01",
+    "2026-w53-practice-03",
+    "2026-w53-practice-04",
+    "2026-w53-practice-05",
+    "2026-w53-practice-01",
+    "2026-w53-practice-02",
+    "2026-w53-compliance-01"
+  ],
+  "leftOut": [
+    {
+      "week": "2026-W51",
+      "id": "2026-w51-compliance-01",
+      "kept": false,
+      "why": [
+        "already in next/news-data.js"
+      ]
+    }
+  ],
+  "datesReached": [
+    "2026-w53-dev-57 2026-12-31: passed false becomes true"
+  ]
+}
