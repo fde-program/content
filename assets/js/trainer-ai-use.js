@@ -81,7 +81,7 @@
     var was = known("limit", r.id).data;
     // The panel's own read is not the meter's, and it carries no limits. What was read stays until a read brings new ones.
     learn("limit", r.id, from, { limit: r.limit == null ? null : r.limit, uncapped: r.uncapped != null ? !!r.uncapped : r.limit == null && !!was.uncapped,
-      limits: r.limits !== undefined ? r.limits : was.limits, canRaise: r.canRaise !== undefined ? r.canRaise : was.canRaise });
+      limits: r.limits !== undefined ? r.limits : was.limits });
     learn("unpause", r.id, from, { paused: r.paused ? { reason: r.paused.reason } : null });
   }
   function latest(r) { return Object.assign({}, r, known("limit", r.id).data, known("unpause", r.id).data); }
@@ -402,14 +402,15 @@
       ask: function (a) { return "Daily AI limit for " + a.name + ", in dollars. 0 turns their AI off."; },
       told: function (r) {
         var d = r.data || {}, now = d.limit;
-        if (d.limits !== undefined) return { limits: d.limits };
+        // stopped says whether each budget still holds them after the save, which a raise too small does not change.
+        if (d.limits !== undefined) return { limits: d.limits, stopped: d.stopped || null };
         return typeof now === "number" ? { limit: now, uncapped: false } : { limit: undefined, uncapped: undefined };
       },
       done: function (a) {
         var d = known("limit", a.id).data, L;
         if (a.lims) {
           L = limitsOf({ limits: d.limits });
-          return L ? "Saved. " + a.name + "’s limits read " + money0(L.platform.typed) + " for Platform and " + money0(L.apps.typed) + " for Their apps" + forWord(L.platform.when) + "." : "Saved.";
+          return L ? "Saved. " + a.name + "’s limits read " + money0(L.platform.typed) + " for Platform and " + money0(L.apps.typed) + " for Their apps" + forWord(L.platform.when) + "." + stoppedWord(d.stopped) : "Saved.";
         }
         return "Saved. " + (d.limit !== undefined ? a.name + "’s limit is " + usd(d.limit) + " a day." : a.sent === null ? a.name + " is back on the default limit." : "The limit sent for " + a.name + " was " + usd(a.sent) + " a day.");
       },
@@ -478,10 +479,10 @@
   }
   function whyNot(a, r) {
     var act = ACTS[a.what], err = r.data && r.data.error, still = S.unconfirmed[doubtOf(a)] ? " This second try changed nothing." : " Nothing changed.";
-    var d = r.data || {}, bound = d.max != null ? d.max : d.base != null ? d.base : d.bound;
+    var d = r.data || {}, bound = d.max != null ? d.max : d.base;
     return (err === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them." :
-      err === "owner_only_raise" || err === "owner_only" ? "Only the program owner can raise a limit above the default" + (bound == null ? "" : ", which is " + usd(bound) + " a day") + "." :
-      err === "above_site_limit" || err === "over_site_limit" ? "That’s more than the whole site allows in a day" + (bound == null ? "" : ", which is " + money0(bound)) + "." :
+      err === "owner_only_raise" ? "Only the program owner can raise a limit above the default" + (bound == null ? "" : ", which is " + usd(bound) + " a day") + "." :
+      err === "above_site_limit" ? "That’s more than the whole site allows in a day" + (bound == null ? "" : ", which is " + money0(bound)) + "." :
       err === "bad_limit" ? "That isn’t a dollar amount the service will take." :
       err === "bad_scope" ? "That isn’t a length of time the service will take." :
       err === "grant_limit" ? "That’s the most extra tries for one day." :
@@ -573,7 +574,7 @@
     lock();
     if (S.unconfirmed[doubtOf(a)] && a.what === "unpause") load(true);
   }
-  function limsOf(id) { var d = known("limit", id).data; return limitsOf({ limits: d.limits, canRaise: d.canRaise }); }
+  function limsOf(id) { return limitsOf({ limits: known("limit", id).data.limits }); }
   function fill(a, fresh) {
     var act = ACTS[a.what], risk = !!S.unconfirmed[doubtOf(a)], had = fresh || a.node.contains(active()) || lost();
     var b = function (does, word) { return '<button type="button" class="btn btn-quiet" data-us="' + does + '">' + word + "</button>"; };
@@ -735,9 +736,16 @@
       '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
   }
   // What the openers read: the learner's row from the meter where there is one, else the panel's own read.
+  /* A learner opened without the Usage tab has no meter read, so their limits and who may raise are unknown and the
+     panel would fall back to today's one amount. The read is asked for once, and the panel is drawn again when it lands. */
+  function askMeter(l) {
+    var c = cohortNow();
+    if (!S.api || S.loading || covers(c) || S.triedCohort === c) return;
+    load(false).then(function () { if (S.open && S.open.refresh && panelHas(l.id)) S.open.refresh(); });
+  }
   function panelRow(ai, l) {
     var row = rowFor(l.id);
-    return row || { id: l.id, name: l.name, paused: ai && ai.paused, limits: ai && ai.limits, canRaise: ai && ai.canRaise };
+    return row || { id: l.id, name: l.name, paused: ai && ai.paused, limits: ai && ai.limits };
   }
   function aiTabHTML(ai, l) {
     var side = '<div class="ai-side ai-side-2">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return (first || "") + side; };
@@ -955,9 +963,9 @@
     var l = r && r.limits;
     if (!l || typeof l !== "object" || (!l.platform && !l.apps)) return null;
     var one = function (k) {
-      var x = l[k] || {}, now = x.usd == null ? null : num(x.usd);
-      var typed = x.limit != null ? num(x.limit) : now == null ? null : now - num(x.allowance);
-      return { usd: now, typed: typed, base: x.base == null ? null : num(x.base), when: x["for"] == null ? null : String(x["for"]) };
+      var x = l[k] || {}, now = x.usd == null ? null : num(x.usd), allow = num(x.allowance);
+      var typed = now == null ? null : now - allow;
+      return { usd: now, typed: typed, allow: allow, base: x.base == null ? null : num(x.base), when: x["for"] == null ? null : String(x["for"]) };
     };
     return { platform: one("platform"), apps: one("apps"), canRaise: !!(S.data && S.data.canRaise) };
   }
@@ -1217,8 +1225,10 @@
       if (!h.since || dnum(d) >= dnum(h.since)) {
         row = at[d];
         one = row ? row[kind] : null;
-        // Inside the record a day with no row is a real zero; a day whose own kind is missing is still a gap.
-        if (!row || one) got = (got || 0) + (one ? num(one[metric === "n" ? "n" : "usd"]) : 0);
+        /* Inside the record a day with no row is a real zero. A day whose own kind the service could not finish leaves
+           a gap: a total that quietly left it out would read as the truth. */
+        if (row && !one) return null;
+        got = (got || 0) + (one ? num(one[metric === "n" ? "n" : "usd"]) : 0);
       }
       d = shift(d, 1);
     }
@@ -1245,9 +1255,11 @@
      learner's default, never the site's, so they are only ever used in one learner's own panel. */
   function siteLimits(data, h) {
     var s = data && data.site, b = (s && s.budgets) || {}, k = (s && s.kinds) || {};
-    if (!s) return null;
+    var month = (h && h.limits && h.limits.month) || null;
+    // The month limits are the record's and every trainer sees them. The day limit is the site's, which only owners read.
+    if (!s) return month ? { day: null, month: month } : null;
     var one = function (kind, old) { var x = k[kind]; return x && x.limit != null ? num(x.limit) : old == null ? null : num(old); };
-    return { day: { platform: one("platform", s.ceiling), apps: one("apps", b.learnerApps) }, month: (h && h.limits && h.limits.month) || null };
+    return { day: { platform: one("platform", s.ceiling), apps: one("apps", b.learnerApps) }, month: month };
   }
   function ownLimits(row, h) {
     var L = limitsOf(row), was = (h && h.limits && h.limits.day) || null, pick = function (v, k) { return v != null ? v : was && was[k] != null ? num(was[k]) : null; };
@@ -1415,6 +1427,7 @@
      Their own limit is the mark, never the whole site's, and the whole site is not drawn here at all. */
   function panelCostHTML(ai, l) {
     dayShown();
+    askMeter(l);
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
     var q = { from: bs[0].from, to: bs[bs.length - 1].to, id: l.id };
     // The panel's own read is what the cards under the graphs say, so the graphs read it too and the two agree.
@@ -1453,7 +1466,7 @@
     ];
   }
   function leftWord(f, typed) {
-    var want = typed == null ? f.lim.usd : typed;   // f.lim.usd takes in an unpause's extra day, so it is what is left
+    var want = typed == null ? f.lim.usd : typed + f.lim.allow;   // an unpause's extra day stands whatever is typed
     if (want == null) return "<b>" + spent(f.used) + "</b> used today";
     return "<b>" + spent(f.used) + "</b> used today, <b>" + usd(Math.max(0, want - f.used)) + "</b> left at this limit";
   }
@@ -1512,6 +1525,13 @@
       var p = parseLimit(box.value);
       note.innerHTML = leftWord(f, p.ok && p.usd !== null ? p.usd : null);
     });
+  }
+  /* A raise that does not clear what already stopped them leaves them stopped, and the trainer is told so rather than
+     left to read it off the row. */
+  function stoppedWord(st) {
+    if (!st) return "";
+    var on = KINDS.filter(function (k) { return st[k.k]; }).map(function (k) { return k.head; });
+    return on.length ? " They’re still stopped on " + on.join(" and ") + "." : "";
   }
   function forWord(when) { return when === "today" ? " today only" : " until someone changes them"; }
 

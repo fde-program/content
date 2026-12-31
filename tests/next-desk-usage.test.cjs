@@ -47,10 +47,11 @@ function gate() { let free; const until = new Promise((r) => { free = r; }); ret
 
 /* The service change this screen waits for: a limit per budget, in dollars, that an owner may raise, for today or
    until they change it. `soon` makes the stub answer that way; without it the stub is today's live service. */
-const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, limit: platform, base: 1, for: when }, apps: { usd: apps, limit: apps, base: 5, for: when } });
-async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null, soon = false } = {}) {
+const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, base: 1, for: when }, apps: { usd: apps, base: 5, for: when } });
+async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null, soon = false, lims = null } = {}) {
   const live = { over, history, soon, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
   if (soon) live.people.forEach((l) => { l.limits = l.limits || LIMS(l.limit == null ? null : l.limit); });
+  if (soon && lims) live.people.find((l) => l.id === id(1)).limits = lims;
   const who = (n) => live.people.find((l) => l.id === n);
   const kinds = () => [{ kind: "iv", used: 2, allowed: 3 + live.extra, extra: live.extra, left: 1 + live.extra, canAdd: true }, { kind: "sd", used: 1, allowed: 3, extra: 0, left: 2, canAdd: true }];
   // What the service does when a request reaches it, whether or not its answer makes it back.
@@ -61,10 +62,10 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
       for (const k of ["platform", "apps"]) {
         if (b[k] === undefined) continue;
         const bound = k === "platform" ? SITE.ceiling : SITE.budgets.learnerApps;
-        if (b[k] !== null && b[k] > bound) return { status: 409, body: { ok: false, error: "above_site_limit", max: bound } };
+        if (b[k] !== null && b[k] > bound) return { status: 400, body: { ok: false, error: "above_site_limit", max: bound } };
         if (b[k] !== null && !owner && b[k] > l.limits[k].base) return { status: 403, body: { ok: false, error: "owner_only_raise", base: l.limits[k].base } };
         const was = b[k] === null ? l.limits[k].base : b[k];
-        l.limits[k] = { ...l.limits[k], usd: was, limit: was, for: b[k] === null ? null : b["for"] };
+        l.limits[k] = { ...l.limits[k], usd: was + (l.limits[k].allowance || 0), for: b[k] === null ? null : b["for"] };
       }
       if (b.platform !== undefined) l.limit = l.limits.platform.usd;
       return { ok: true, limit: l.limit, limits: l.limits, stopped: { platform: false, apps: false } };
@@ -948,6 +949,19 @@ test("AC-USAGE-RAISE: a field per budget, only what the trainer changed is sent,
   assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 2.5, for: "today" }]], "their apps were left alone, so nothing was sent for them");
   assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limits read \$2\.50 for Platform and \$5 for Their apps today only\./);
   assert.match(page.cell(1, 1), /^\$0\.50 of \$2\.50/);
+});
+
+test("AC-USAGE-RAISE: an unpause's extra day is not a figure anyone typed, and still says what is left", async () => {
+  // usd is the figure in force: the $1.00 they were given plus the $0.75 an unpause added for today.
+  const lims = LIMS();
+  lims.platform = { usd: 1.75, base: 1, allowance: 0.75, for: "today" };
+  const page = await open({ soon: true, lims });
+  await page.ask("limit", 1);
+  assert.equal(page.$$(".us-ask [data-us-lim]").map((n) => n.value)[0], "1.00", "the field shows what a trainer set, not the extra day");
+  assert.equal(page.say('[data-us-note="platform"]'), "$0.50 used today, $1.25 left at this limit", "what is left is measured against the figure in force");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [], "nothing was changed, so nothing is sent");
+  assert.match(page.say(page.row(1)), /Change an amount or how long first, or press Cancel\./);
 });
 
 test("AC-USAGE-RAISE: Until I change it says so, and sends both fields when both were typed", async () => {

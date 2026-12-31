@@ -79,7 +79,7 @@ const DAYS = () => {
 };
 const HISTORY = () => ({ ok: true, from: "2026-12-17", to: "2026-12-23", since: "2026-12-01", days: DAYS(), site: DAYS().map((x) => ({ ...x, platform: { usd: +(x.platform.usd + 1.5).toFixed(2), n: x.platform.n * 2 } })), limits: { day: { platform: 1, apps: 4 }, month: { platform: 200, apps: 500 } } });
 const head = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-const LIM = () => ({ platform: { usd: 1, limit: 1, base: 1, for: null }, apps: { usd: 4, limit: 4, base: 4, for: null } });
+const LIM = () => ({ platform: { usd: 1, base: 1, allowance: 0, for: null }, apps: { usd: 4, base: 4, for: null } });
 
 async function service(p, { record = false, limits = false, lose = false, owner = true } = {}) {
   const mine = LIM();
@@ -92,7 +92,7 @@ async function service(p, { record = false, limits = false, lose = false, owner 
     if (limits) {
       const [, b2] = answer("/trainer/burn", "GET", p.mode);
       const row = (b2.learners || []).find((l) => l.id === u.searchParams.get("id"));
-      d.ai = { ...d.ai, paused: row && row.paused ? { ...row.paused, reason: "daily_cap" } : null, limits: mine, canRaise: owner };
+      d.ai = { ...d.ai, paused: row && row.paused ? { ...row.paused, reason: "daily_cap" } : null };
     }
     return r.fulfill({ status, headers: head, body: JSON.stringify(d) });
   });
@@ -110,10 +110,10 @@ async function service(p, { record = false, limits = false, lose = false, owner 
       for (const k of ["platform", "apps"]) {
         if (body[k] === undefined) continue;
         const bound = k === "platform" ? 10 : 5;
-        if (body[k] > bound) return r.fulfill({ status: 409, headers: head, body: JSON.stringify({ ok: false, error: "above_site_limit", max: bound }) });
+        if (body[k] > bound) return r.fulfill({ status: 400, headers: head, body: JSON.stringify({ ok: false, error: "above_site_limit", max: bound }) });
         if (body[k] !== null && !owner && body[k] > mine[k].base) return r.fulfill({ status: 403, headers: head, body: JSON.stringify({ ok: false, error: "owner_only_raise", base: mine[k].base }) });
         const set = body[k] === null ? mine[k].base : body[k];
-        mine[k] = { ...mine[k], usd: set, limit: set, for: body[k] === null ? null : body["for"] };
+        mine[k] = { ...mine[k], usd: set + (mine[k].allowance || 0), for: body[k] === null ? null : body["for"] };
       }
       if (lose) return r.abort();
       return r.fulfill({ status: 200, headers: head, body: JSON.stringify({ ok: true, limit: mine.platform.usd, limits: mine, stopped: { platform: false, apps: false } }) });
@@ -175,8 +175,12 @@ const S = {
     await mark(p, "#ai-chart .limt", /^Limit \$10 a day$/);
     // The record's day limits are a learner's default, so a cohort's line is read against the whole site's instead.
     say((await marks(p, "#ai-chart .limt")).join("|") === "Limit $10 a day|Limit $5 a day", "the marks read: " + (await marks(p, "#ai-chart .limt")).join(" | "));
-    const gaps = await p.evaluate(() => document.querySelectorAll("#aic-apps svg .ln").length);
-    say(gaps >= 1, "the apps line was not drawn");
+    /* Dec 19's apps row is missing, so its point is not drawn: the apps line breaks into two paths there while the
+       platform line, which the service did finish, stays one. */
+    const split = await p.evaluate(() => [document.querySelectorAll("#aic-apps svg polyline.ln").length,
+      document.querySelectorAll("#aic-platform svg polyline.ln").length]);
+    say(split[0] === 4 && split[1] === 2,
+      "apps drew " + split[0] + " piece(s) and platform " + split[1] + "; each apps line should break in two, each platform line stay whole");
     const names = await marks(p, "#aic-platform svg .lbl");
     say(names.sort().join("|") === "Cohort A|Whole site", "the lines are named: " + names.join(" | "));
     const r = await look(p, w);
@@ -211,7 +215,27 @@ const S = {
     await texts(p, "#ai-top", /^Wednesday, Dec 23 /);
     say(!(await p.locator("#ai-chart .mk-cap").count()), "an ordinary trainer is shown the whole site");
     await texts(p, "#ai-chart", /Whole site/, false);
+    // Monthly: the record's own month limits are the site's, so an ordinary trainer still sees the mark.
+    await span(p, "month");
+    const m = await marks(p, "#ai-chart .limt");
+    say(m.join("|") === "Limit $200 a month|Limit $500 a month", "an ordinary trainer's monthly marks read: " + m.join(" | "));
+    await span(p, "day");
+    say(!(await p.locator("#ai-chart .limt").count()), "a daily mark was drawn with no source for it");
     await look(p, w);
+  } },
+  /* A learner opened from the Roster, with the Usage tab never visited: the panel still asks per budget, because it
+     reads the meter itself rather than falling back to today's single amount. */
+  panelcold: { act: async (p, w) => {
+    await service(p, { record: true, limits: true });
+    await p.locator("#tr-desk [data-open]").locator("visible=true").first().click();
+    await wait(p, 900);
+    await p.click("#dk-tb-practice");
+    await wait(p, 1200);
+    await p.locator("#dk-ai .row-acts button").last().click();
+    await wait(p, 500);
+    const fields = await p.locator("#dk-ai [data-us-lim]").count();
+    say(fields === 2, "the panel asked with " + fields + " field(s), not one per budget");
+    await look(p, w, 0);
   } },
   // Raising a limit: a dollar field per budget, and how long it lasts.
   raise: { act: async (p, w) => {

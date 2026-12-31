@@ -103,11 +103,9 @@ test("AC-COST-WIRE-2: a learner with no limits is on today's service, and only a
   assert.equal(T.limitsOf({ id: "a" }), null, "today's service: one amount, no form");
   T.state.data = { canRaise: true };
   // usd is what stops them today and takes in an unpause's extra allowance; the typed figure is what a trainer set.
-  const L = T.limitsOf({ id: "a", limits: { platform: { usd: 4, limit: 3, base: 3, for: "today" }, apps: { usd: 2, base: 2, for: null } } });
-  assert.deepEqual(L.platform, { usd: 4, typed: 3, base: 3, when: "today" });
-  assert.deepEqual(L.apps, { usd: 2, typed: 2, base: 2, when: null }, "with nothing added, the two are the same");
-  assert.deepEqual(T.limitsOf({ id: "a", limits: { platform: { usd: 4, allowance: 1, base: 3, for: "today" } } }).platform,
-    { usd: 4, typed: 3, base: 3, when: "today" }, "an allowance is taken off where the typed figure is not sent");
+  const L = T.limitsOf({ id: "a", limits: { platform: { usd: 4, allowance: 1, base: 3, for: "today" }, apps: { usd: 2, base: 2, for: null } } });
+  assert.deepEqual(L.platform, { usd: 4, typed: 3, allow: 1, base: 3, when: "today" }, "an unpause's extra day is not a figure anyone typed");
+  assert.deepEqual(L.apps, { usd: 2, typed: 2, allow: 0, base: 2, when: null }, "with nothing added, the two are the same");
   assert.equal(L.canRaise, true);
   T.state.data = { canRaise: false };
   assert.equal(T.limitsOf({ id: "a", canRaise: true, limits: { platform: { usd: 4 } } }).canRaise, false, "who may raise is said once for the whole read, never per learner");
@@ -147,7 +145,9 @@ test("AC-COST-GAP-2: a day whose own kind is missing is a gap, and the record st
     [null, null, null, null, 0.5, null, 0], "the day the service could not finish is a gap, never a zero");
   assert.deepEqual([...T.lineOf(h, "platform", "usd", bs, false, "days", "2026-12-23")],
     [null, null, null, null, 1, 2, 0], "and the kind it did write is still a number");
-  assert.equal(T.costAt(h, "apps", "usd", "2026-12-21", "2026-12-23", "days"), 0.5, "a whole week adds only the days it holds");
+  assert.equal(T.costAt(h, "apps", "usd", "2026-12-21", "2026-12-23", "days"), null,
+    "a span holding that day is a gap too, because a total that left it out would read as the truth");
+  assert.equal(T.costAt(h, "platform", "usd", "2026-12-21", "2026-12-23", "days"), 3, "the kind it did write still adds up");
 });
 
 test("AC-COST-MARK-3: a cohort is read against the whole site's own limit, a learner against their own", () => {
