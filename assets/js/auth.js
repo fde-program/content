@@ -167,7 +167,7 @@
         '<div class="lc-brand">FDE program</div>' +
         (look ? '<h2 id="login-title">Sign in</h2>'
           : '<h2 id="login-title">Sign in to continue</h2>' +
-            '<p>Use the access code from your trainer. It connects saved readings, checks, and surveys to your learner profile.</p>') +
+            '<p>Use the access code from your trainer. It connects saved readings and checks to your learner profile.</p>') +
         '<label class="lc-label" for="fde-access-code">' + (look ? "Access code from your trainer" : "Access code") + '</label>' +
         '<input id="fde-access-code" type="text" class="lc-input" autocomplete="off" spellcheck="false" maxlength="128" aria-describedby="login-error">' +
         '<button class="btn lc-go" type="button">Sign in</button>' +
