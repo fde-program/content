@@ -36,11 +36,11 @@ Criteria: AC-NEWS-TOOLS-PUBLIC, AC-NEWS-TOOLS-SOURCED, AC-NEWS-TOOLS-HELD, AC-NE
   the top, so an object under an allowed key such as `lines.steps` carried whatever it liked into the
   public file. A key the page reads as words may now not hold an object at all, and `dates`, `sources`,
   `links` and `steps` must be lists, not a single object wearing their name.
-- Four tests cover the runner itself (`AC-NEWS-DAILY`), by running it: it refuses `--base main` and
+- Four `AC-NEWS-DAILY` tests in `tests/next-news-tools.test.cjs` cover the runner by running it: `--base main` and
   `--base master` before it reads anything; it pushes exactly one branch and refuses six branch names
   that are not dates (`main`, `dev`, `../../etc`, `2026-13-01`, `2026-02-30`, `HEAD`); it stops on a
   missing feed; and handed the page's own newest brief it adds nothing and opens nothing.
-- Alerts already sort first: `order()` ranks `act_now` first and `lead()` picks one, so the run does no
+- Alerts already sort first: `order()` in `next/news-rules.js` ranks `act_now` first and `lead()` picks one, so the run does no
   ordering of its own. `AC-NEWS-TOOLS-ALERTS` holds that against the real data.
 - `docs/workflows/news-daily.md` is the runbook, with the scheduled task's prompt and the four things
   turning it on needs from the program owner.
