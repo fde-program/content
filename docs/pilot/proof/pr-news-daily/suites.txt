@@ -1,0 +1,7 @@
+# branch claude/news-daily
+### node --test --test-shard=1/3 tests/*.test.cjs
+ℹ tests 697
+ℹ pass 697
+ℹ fail 0
+ℹ skipped 0
+### node --test --test-shard=2/3 tests/*.test.cjs

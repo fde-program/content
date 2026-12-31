@@ -1,0 +1,50 @@
+{
+  "feed": "made-up stories, to show what the morning run refuses. Every one of these is invented.",
+  "items": [
+    {
+      "id": "2027-w02-dev-01", "week": "2027-W02", "section": "dev", "badge": "act_now", "published": "2027-01-05",
+      "source_org": "Nowhere Labs", "headline": "A story with a private field stapled to it",
+      "summary": "The story itself is ordinary and well formed. The notes stapled beside it are private and must never reach a public file.",
+      "curriculum_note": "PRIVATE: made up for this test, to prove this field never reaches the repository.",
+      "details": ["PRIVATE: made up for this test, and it should not survive the mapping."],
+      "trainer_note": "PRIVATE: made up for this test, and it should not survive the mapping.",
+      "sources": [{ "url": "https://example.invalid/a", "title": "Nowhere Labs: the note", "kind": "primary" }],
+      "key_dates": [{ "date": "2027-01-05", "label": "Published" }],
+      "links": [{ "id": "w03d2", "w": 3, "d": 2, "label": "W3 \u00b7 Tue", "t": "Read tools you can trust", "strength": "strong", "why": "Where a tool's login is kept" }],
+      "lines": { "head": "A story with a note", "why": "It carries anything private.", "act": "Nothing.", "pic": { "kind": "swap", "words": ["Note", "Gone"] } }
+    },
+    {
+      "id": "2027-w02-dev-02", "week": "2027-W02", "section": "dev", "badge": "act_now", "published": "2027-01-05",
+      "source_org": "Nowhere Labs", "headline": "A story that names no source at all",
+      "summary": "Nobody can check this. It says a thing is broken and points at nothing.",
+      "sources": [],
+      "links": [{ "id": "w03d2", "w": 3, "d": 2, "label": "W3 \u00b7 Tue", "t": "Read tools you can trust", "strength": "strong", "why": "Where a tool's login is kept" }],
+      "lines": { "head": "No source", "why": "Nobody can check it.", "act": "Nothing.", "pic": { "kind": "swap", "words": ["Claim", "Nothing"] } }
+    },
+    {
+      "id": "2027-w02-dev-03", "week": "2027-W02", "section": "dev", "badge": "emergency", "published": "2027-06-01",
+      "source_org": "Nowhere Labs", "headline": "A story that is wrong in every field it has",
+      "summary": "no stop at all here",
+      "sources": [{ "url": "http://example.invalid/insecure", "title": "Nowhere Labs: over http", "kind": "blog" }],
+      "key_dates": [{ "date": "2027-02-30", "label": "A day that does not exist" }],
+      "links": [{ "id": "w99d9", "w": 99, "d": 9, "label": "W99", "t": "A lesson nobody wrote", "strength": "strong", "why": "It does not exist" }],
+      "lines": { "head": "Wrong", "why": "Use fastmcp>=4.2.11 \u2014 it's not optional.", "act": "Nothing.", "pic": { "kind": "wheel", "words": ["a"] } }
+    },
+    {
+      "id": "2027-w01-dev-05", "week": "2027-W01", "section": "dev", "badge": "fyi", "published": "2026-12-30",
+      "source_org": "Nowhere Labs", "headline": "A rewrite of a story the page already carries, with different facts",
+      "summary": "Same id as the Langfuse story on the page, different words. It must not quietly replace it.",
+      "sources": [{ "url": "https://example.invalid/b", "title": "Nowhere Labs: the rewrite", "kind": "primary" }],
+      "links": [{ "id": "w03d2", "w": 3, "d": 2, "label": "W3 \u00b7 Tue", "t": "Read tools you can trust", "strength": "strong", "why": "Where a tool's login is kept" }],
+      "lines": { "head": "A rewrite", "why": "It would replace a checked story.", "act": "Nothing.", "pic": { "kind": "swap", "words": ["Checked", "Rewritten"] } }
+    },
+    {
+      "id": "2027-w01-dev-04", "week": "2027-W01", "section": "dev", "badge": "act_now", "published": "2026-12-30",
+      "source_org": "Nowhere Labs", "headline": "The story a person read and refused, offered again the next morning",
+      "summary": "It is in the feed and not on the page, so nothing but the held-back list stops it coming back.",
+      "sources": [{ "url": "https://example.invalid/c", "title": "Nowhere Labs: again", "kind": "primary" }],
+      "links": [{ "id": "w03d2", "w": 3, "d": 2, "label": "W3 \u00b7 Tue", "t": "Read tools you can trust", "strength": "strong", "why": "Where a tool's login is kept" }],
+      "lines": { "head": "Refused once", "why": "A person already said no.", "act": "Nothing.", "pic": { "kind": "swap", "words": ["No", "No"] } }
+    }
+  ]
+}

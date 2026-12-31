@@ -1,0 +1,23 @@
+not for the page  2027-w02-dev-02: it has no source
+
+4 stories in 2 brief week(s) written to weeks.json; 1 left in the feed.
+left out  2027-w02-dev-03
+            badge "emergency" is not one of act_now, plan, fyi, background
+            published 2027-06-01 is after the day it was checked, 2027-01-05
+            the summary's first sentence is too short to stand alone: no stop at all here
+            the summary's first sentence does not end like one: no stop at all here
+            sources[0].kind "blog" is not primary or secondary
+            sources[0].url "http://example.invalid/insecure" does not open over https, so a reader cannot check it
+            dates[0].date "2027-02-30" is not a real date
+            links[0] names Week 99, Day 9, which is not a lesson
+            lines.pic does not draw: check the kind, its words, and that they are short enough to read (next/news-pics.js)
+            lines holds words the page does not use: a long dash, an angle bracket, or “it's not”
+left out  2027-w01-dev-05
+            already in next/news-data.js
+left out  2027-w01-dev-04
+            held back in next/news-held.json: its point is that npm has no fixed version, but npm now serves 1.2.30 and no source says whether that fixes it
+
+1 added, 3 left out, into 1 brief week(s): 2027-W02
+dry run: nothing written. Pass --apply to write.
+
+Dry run: 1 stories would go in. Nothing was written.

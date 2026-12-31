@@ -215,3 +215,59 @@ test("AC-NEWS-TOOLS every brief week the page holds records the day it was last 
   for (const w of STORED) assert.ok(globalThis.FDE_NEWS.isDate((box.NEWS_CHECKED || {})[w.week]), w.week);
 });
 
+
+// next/tools/news-daily.cjs is the one tool that pushes, so its three refusals are held here by
+// running it, not by reading it. Each case runs the real command and reads what it printed.
+const daily = (args) => {
+  try {
+    return { code: 0, said: execFileSync("node", [path.join(REPO, "next/tools/news-daily.cjs"), ...args], { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
+  } catch (e) {
+    return { code: e.status, said: String(e.stdout || "") + String(e.stderr || "") };
+  }
+};
+
+test("AC-NEWS-DAILY the morning run refuses to aim a pull request at main", () => {
+  for (const base of ["main", "master"]) {
+    const { code, said } = daily(["--feed", __filename, "--base", base, "--dry-run"]);
+    assert.equal(code, 1, base);
+    assert.match(said, /this never opens a pull request into main\./, base);
+  }
+  // It stops on the base before it has read anything, so a bad base can never reach the feed.
+  assert.doesNotMatch(daily(["--feed", "/nowhere/at/all.json", "--base", "main"]).said, /no feed at/);
+});
+
+test("AC-NEWS-DAILY the only branch it can push is today's, named from a real date", () => {
+  const src = fs.readFileSync(path.join(REPO, "next/tools/news-daily.cjs"), "utf8");
+  const pushes = src.match(/git\("push"[^)]*\)/g) || [];
+  assert.deepEqual(pushes, ['git("push", "-u", "origin", branch)'], "it pushes once, and only that branch");
+  assert.match(src, /const branch = `claude\/news-daily-\$\{today\}`/);
+  // today has to be a real date before anything runs, so the branch name cannot be made into a ref.
+  for (const bad of ["main", "dev", "../../etc", "2026-13-01", "2026-02-30", "HEAD"]) {
+    const { code, said } = daily(["--feed", __filename, "--today", bad, "--dry-run"]);
+    assert.equal(code, 1, bad);
+    assert.match(said, /usage: node next\/tools\/news-daily\.cjs/, bad);
+  }
+});
+
+test("AC-NEWS-DAILY a feed that is not there stops the run, and nothing is written", () => {
+  const { code, said } = daily(["--feed", path.join(os.tmpdir(), "no-such-feed-" + Date.now() + ".json")]);
+  assert.equal(code, 1);
+  assert.match(said, /no feed at .*\. The scheduled task saves it before calling this\./);
+});
+
+test("AC-NEWS-DAILY a dry run on a feed the page already carries adds nothing and opens nothing", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "news-daily-test-"));
+  const feed = path.join(dir, "feed.json");
+  // The newest brief, handed back as if it were today's feed: every story is already on the page.
+  fs.writeFileSync(feed, JSON.stringify({ feed: "the page's own newest brief", items: NEWEST.items.map((s) => ({
+    ...s, week: NEWEST.week, source_org: s.sources[0].org,
+    sources: s.sources.map((x) => ({ url: x.url, title: `${x.org}: ${x.title}`, kind: x.kind })),
+    key_dates: (s.dates || []).map((d) => ({ date: d.date, label: d.label })),
+  })) }));
+  const { code, said } = daily(["--feed", feed, "--today", CHECKED, "--dry-run"]);
+  assert.equal(code, 0, said);
+  assert.match(said, /0 added, \d+ left out/);
+  assert.match(said, /Nothing new in today's feed that the page can carry\. No commit, no pull request\./);
+  assert.doesNotMatch(said, /\bwould go in\b/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
