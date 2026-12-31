@@ -110,7 +110,7 @@ test("late rows come first, then the nearest deadline", () => {
 
 const LEARNER = { name: "Avery Quinn", role: "learner" };
 // 1 while next/open-weeks.js lists a batch with its own pages, else 0: only then does it ask which batch a login is in
-const LISTED = Number(/^window\.FDE_BATCHES = \[\{/m.test(fs.readFileSync(path.join(__dirname, "../next/open-weeks.js"), "utf8")));
+const LISTED = Number(/^window\.FDE_BATCHES = \[\{/m.test(require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/open-weeks.js"), "utf8")));
 const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = at(12, 9);
 const route = (tickets, pr, read = true) => ({
