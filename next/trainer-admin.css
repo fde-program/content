@@ -1,23 +1,27 @@
 /* The trainer desk's Admin tab, its whole-cohort pop-up, Announce, and the course team's list at the foot of the Roster. */
 
 /* ---------- Admin ---------- */
-.ad-cards { align-items: start; }
 .ad-cards .btn-danger { box-shadow: none; }
-/* Nothing on Admin reads the cohort in the bar, so its controls step aside and the bar keeps its height. */
-.dk-bar:has(#tab-admin[aria-selected="true"]) .dk-tools { visibility: hidden; }
-@media (max-width: 700px) { .dk-bar:has(#tab-admin[aria-selected="true"]) .dk-tools { display: none; } }
-.ad-cards .card { margin: 0; padding: 20px 24px; }
-.ad-cards h2 { margin: 0 0 12px; font-size: var(--t-prose); line-height: 1.3; }
+/* Admin reads the bar's cohort, but its other two buttons belong to the Roster. */
+.dk-bar:has(#tab-admin[aria-selected="true"]) .dk-tools > .btn { display: none; }
+/* Two equal columns, and the last card across both. */
+.ad-cards { grid-template-columns: minmax(0, 1fr); }
+.ad-cards .card { min-width: 0; margin: 0; padding: 20px 24px; }
+.ad-cards h2 { margin: 0; font-size: var(--t-prose); line-height: 1.3; }
 .ad-cards p { margin: 0; max-width: 72ch; line-height: 1.6; }
+.ad-cards p + p:not(:empty) { margin-top: 12px; }
+.ad-cards p b { font-weight: 650; }
 .ad-cards .muted { font-size: var(--t-small); }
-.ad-cards .row-acts { margin-top: 16px; }
+.ad-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 8px; }
+#tc-h { display: flex; align-items: center; min-height: 44px; }
+.ad-cards .pg { margin-left: auto; }
+.ad-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-cards .row-acts:has(> [hidden]:only-child) { display: none; }
 .ad-cards .ad-said { overflow-wrap: anywhere; }
 .ad-cards .ad-said:not(:empty) { margin-top: 16px; padding: 12px 16px; border-radius: var(--r-ctl); background: var(--surface-2); }
-/* Floats, so a long log on the right doesn't push the card on the left down with it. */
-@media (min-width: 1000px) {
-  .ad-cards { display: flow-root; }
-  .ad-cards > .card { float: left; clear: left; width: calc(61% - 8px); margin-bottom: 16px; box-sizing: border-box; }
-  .ad-cards > .card:nth-child(even) { float: right; clear: right; width: calc(39% - 8px); }
+@media (min-width: 1100px) {
+  .ad-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-cards > #du-card { grid-column: 1 / -1; }
 }
 
 .ad-tc th, .ad-tc td { height: 52px; padding: 4px 16px 4px 0; border-top: 0; white-space: normal; }
@@ -32,8 +36,7 @@
 .ad-log li > span:first-child { flex: 1 1 14rem; min-width: 0; }
 .ad-log .muted { flex: none; font-size: var(--t-small); font-variant-numeric: tabular-nums; }
 
-.ad-cards .ad-mail { margin-top: 12px; color: var(--text-muted); }
-.ad-cards [data-alert-test-out]:not(:empty) { margin-top: 12px; }
+.ad-cards .ad-mail { color: var(--text-muted); }
 
 /* ---------- The whole-cohort pop-up ---------- */
 /* The words change during a hold. A set width keeps the button from shrinking out from under the finger, which counts as letting go. */
@@ -80,7 +83,6 @@
 @media (prefers-reduced-motion: reduce) { .tm summary svg { transition: none; } }
 
 /* Least used in a day */
-.ad-cards .du-head h2 { margin: 0; }
 .ad-cards .du-head { margin-bottom: 8px; }
 .ad-cards .du-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-cards .du-row { font-size: var(--t-body); }
@@ -88,3 +90,4 @@
 .ad-cards .du-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 8px; }
 .ad-cards .du-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 700px) { .ad-cards .du-n { white-space: normal; overflow-wrap: anywhere; } }
+@media (min-width: 1100px) { .ad-cards .du-row { grid-template-columns: minmax(0, 1fr) minmax(0, 20rem) 4.6rem; gap: 24px; } }

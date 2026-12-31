@@ -119,6 +119,7 @@ function dayUse(opts, data) {
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(read('next/day-parts.js'), ctx);
+  vm.runInContext(read('assets/js/trainer-ui.js'), ctx);
   vm.runInContext(read('assets/js/trainer-day-use.js'), ctx);
   const U = ctx.FDETrainerDayUse;
   U._test.state.opts = opts;
@@ -140,11 +141,11 @@ test('AC-DAYPCT-8: least used card: counts only, one list fewest first, under ha
   assert.match(h, /<option value="w01d2" selected>Week 1, Day 2<\/option>/);
   assert.doesNotMatch(h, /<h3>Chapters<\/h3>|<h3>Checks<\/h3>/, 'chapters and checks share one list');
   const counts = [...h.matchAll(/class="n">(\d+) of 9/g)].map((m) => +m[1]);
-  assert.equal(counts.length, 5, 'the lowest five, with the rest behind a press');
+  assert.equal(counts.length, 5, 'the lowest five on the first page');
   assert.deepEqual(counts, [...counts].sort((a, b) => a - b), 'sorted fewest first');
   assert.match(h, /<span class="n">1 of 9<span class="vh"> learners used it, under half the cohort<\/span><\/span>/);
   assert.match(h, /<div class="du-row low"><span class="du-n" title="Check 8, Cloud path check \(AWS or Google Cloud version\)">/);
-  assert.match(h, /id="du-all" aria-expanded="false">Show all 18<\/button>/);
+  assert.match(h, /1 to 5 of 18<\/span>.*aria-label="Previous parts" aria-disabled="true".*aria-label="Next parts">/, 'the rest is on the next pages');
   assert.doesNotMatch(h, /Mira Okafor|Sam Hartley|learner_id|"id"/, 'no names or ids');
 });
 
@@ -152,7 +153,8 @@ test('AC-DAYPCT-9: on Admin the card picks a cohort itself, and says when nobody
   assert.match(dayUse({ cohort: () => '__all', cohorts: () => [], classDay: () => 0 }).cardHTML(), /No cohorts yet\./);
   const two = [{ slug: 'C14', name: 'Cohort A' }, { slug: 'C15', name: 'Cohort B' }];
   const picks = dayUse({ cohort: () => '__all', cohorts: () => two, classDay: () => 3 });
-  assert.match(picks.cardHTML(), /<select id="du-cohort"><option value="C14" selected>Cohort A<\/option>/, 'the first cohort, since Admin has no picker of its own');
+  assert.match(picks.cardHTML(), /<select id="du-cohort"><option value="C14" selected>Cohort A<\/option>/, 'under All cohorts the card starts on the first one');
+  assert.doesNotMatch(dayUse({ cohort: () => 'C15', cohorts: () => two, classDay: () => 3 }).cardHTML(), /id="du-cohort"/, 'with a cohort picked in the bar, the card follows it');
   assert.doesNotMatch(dayUse({ cohort: () => 'C14', cohorts: () => [two[0]], classDay: () => 3 }).cardHTML(), /id="du-cohort"/, 'one cohort needs no picker');
   const U = dayUse({ cohort: () => 'C14', cohorts: () => [{ slug: 'C14', name: 'Cohort A' }], classDay: () => 3 }, { ok: true, day: 'w01d2', learners: 4, opened: 0, chapters: [], checks: [] });
   assert.match(U.cardHTML(), /Nobody has opened this day yet\./);
@@ -160,7 +162,7 @@ test('AC-DAYPCT-9: on Admin the card picks a cohort itself, and says when nobody
 
 test('AC-DAYPCT-10: the desk page loads the helper and names file before the desk scripts, and mounts the card on Admin', () => {
   const h = read('next/trainer.html');
-  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
+  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="day-parts-v2\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
   assert.match(h, /id="du-card"><h2>Least used in a day<\/h2>/);
   const admin = h.slice(h.indexOf('id="panel-admin"'), h.indexOf('Outside the admin panel'));
   assert.ok(admin.includes('id="du-card"'), 'the card sits on the Admin tab');
