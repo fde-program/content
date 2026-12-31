@@ -52,7 +52,7 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
   assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone');
-  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
+  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js?v=2', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
     assert.ok(page.includes('src="' + s + '"'), s);
   }
 });
