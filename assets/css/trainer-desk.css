@@ -413,9 +413,7 @@ button.mq-b { cursor: pointer; }
 .ai-viz .ai-bone { display: block; width: auto; height: 260px; }
 .ai-more { margin: 10px 0 0; }
 #aic-tbl { margin-top: 10px; }
-.ai-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px 24px; margin: 18px 0 0; }
-.ai-site div { display: grid; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
-.ai-key { max-width: 640px; }
+/* The whole-site strip and Your model key are the desk's own, so their rules live in next/trainer-usage.css. */
 .kp-desk { margin: 0; max-width: none; gap: 0; }
 .kp-desk .kp-card { box-shadow: none; padding: 14px 0; border-radius: 0; background: transparent; }
 .kp-desk .kp-card + .kp-card { border-top: 1px solid var(--hairline); }

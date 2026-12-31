@@ -10,6 +10,8 @@
    "fde-learner-progress"). Links: #week-3 or #w3 opens a week; #w03d2 opens its week and focuses the day. */
 (function () {
   "use strict";
+  // a day's page: a batch on its own version of a week (open-weeks.js) links straight to it
+  function pageOf(id) { return id + (window.FDE_versionOf ? window.FDE_versionOf(+id.slice(1, 3)) : "") + ".html"; }
   var F = window.FDE || {};
   var WEEKS = window.WEEKS || [];
   var PHASES = window.PHASES || {};
@@ -77,7 +79,7 @@
       (isOpen ? '<span class="day-st">' + icon(s) + '<span class="day-stw">' + (part(k) ? '<span class="num">' + part(k) + "%</span> through" : word(s)) + "</span></span>"
               : '<span class="day-st"><span class="day-stw">Opens soon</span></span>') + "</span>";
     var link = linkable(wk.w, d)
-      ? '<a class="day-link" href="' + k + '.html"' + (cur ? ' aria-current="step"' : "") + ">" + main + "</a>"
+      ? '<a class="day-link" href="' + pageOf(k) + '"' + (cur ? ' aria-current="step"' : "") + ">" + main + "</a>"
       : '<div class="day-link">' + main + "</div>";
     return '<li class="day" id="' + k + '" data-state="' + s + '"' + (cur ? " data-current" : "") + (isOpen ? "" : " data-locked") + ">" + link + "</li>";
   }
@@ -141,7 +143,7 @@
     var wk = WEEKS[nd.w - 1], day = wk.days[nd.d - 1], num = pday(nd.w, nd.d);
     var c = phaseOf(wk).c;
     if (card && c) card.style.setProperty("--phase", c);
-    go.href = nd.id + ".html";
+    go.href = pageOf(nd.id);
     if (n) n.textContent = num;
     if (nd.all) {
       if (line) line.innerHTML = '<span class="today-state" data-state="done">Done</span> You finished every open day.';
@@ -426,7 +428,7 @@
   F.onJump = function (it) {
     var m = /^w(\d{2})d([1-5])$/.exec(it.id || "");
     if (!m) return;
-    if (linkable(+m[1], +m[2])) { location.href = it.id + ".html"; return; }
+    if (linkable(+m[1], +m[2])) { location.href = pageOf(it.id); return; }
     try { history.replaceState(null, "", "#" + it.id); } catch (e) { /* sandboxed */ }
     select(+m[1], { animate: true });
     requestAnimationFrame(function () { focusDay(it.id, true); });

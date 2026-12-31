@@ -85,11 +85,12 @@
     return ({ aws: "Your AWS exam", gcp: "Your Google Cloud exam", both: "Your two exams" }[c] || "Your exam") + " and all five weeks";
   }
   function cloudPanel() {
-    var p = practice(), d = el("div", "nm-cloud"), go = el("a", "btn nm-go", "Start practice"), more = el("a", null, examWords());
-    go.href = CLOUD + "#practice-w" + p.w;
+    var p = practice(), d = el("div", "nm-cloud"), go = el("a", "btn nm-go", "Open this week"), more = el("a", null, examWords());
+    // The page itself now opens on the week's cloud lessons and offers its practice under them, so the menu lands there.
+    go.href = CLOUD + "#this-week";
     more.href = CLOUD;
     d.append(el("h3", null, "Cloud and certifications"), el("b", null, PRACTICES[p.w - 1]),
-      el("p", null, (p.now ? "This week’s" : "Week " + p.w) + " practice, about 15 minutes"), go, more);
+      el("p", null, (p.now ? "This week’s" : "Week " + p.w) + " lessons, then this practice"), go, more);
     return d;
   }
   function drawCloud() {

@@ -130,9 +130,11 @@ h3.dk-wk-h { font-size: var(--t-body); }
 .dk-tipbox { position: fixed; z-index: 50; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: var(--r-ctl); background: var(--text); color: var(--bg); font-size: var(--t-label); line-height: 1.35; pointer-events: none; box-shadow: var(--shadow-2, 0 2px 8px rgba(0,0,0,.18)); }
 .dk-tipbox[hidden] { display: none; }
 
-.dk-nd { min-width: 0; border-radius: var(--r-panel); background: var(--surface-1); }
-.dk-nd-in { position: relative; padding: 8px; }
-.dk-nd-h { display: flex; align-items: center; min-height: 36px; margin: 0; padding: 0 12px; font-size: var(--t-body); font-weight: 650; }
+.dk-nd { display: flex; flex-direction: column; min-width: 0; border-radius: var(--r-panel); background: var(--surface-1); }
+.dk-nd-in { padding: 0 8px 8px; }
+.dk-nd-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 52px; padding: 8px 8px 0 20px; }
+.dk-nd-h h2 { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.dk-nd-h .pg { margin-left: auto; }
 /* One name column for the whole list, as wide as its longest name up to 40%, so every reason starts on the same line. */
 .dk-nd ul { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); column-gap: 14px; margin: 0; padding: 0; list-style: none; }
 .dk-nd-r { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; align-content: center; justify-items: start; min-height: 28px; padding: 2px 12px; border-radius: var(--r-ctl); color: var(--text); font-size: var(--t-small); line-height: 1.35; }
@@ -145,7 +147,7 @@ h3.dk-wk-h { font-size: var(--t-body); }
 .dk-nd-bad { color: var(--fault); }
 .dk-nd-at { color: var(--text-muted); font-weight: 400; }
 .dk-nd-note { margin: 0; padding: 4px 12px 8px; font-size: var(--t-small); color: var(--text-muted); }
-.dk-nd-wait { position: absolute; top: 8px; right: 20px; margin: 0; font-size: var(--t-label); line-height: 36px; color: var(--text-muted); }
+.dk-nd-wait { margin: 0; font-size: var(--t-label); color: var(--text-muted); }
 
 .dk-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; min-height: 44px; padding: 4px 8px 4px 20px; font-size: var(--t-label); color: var(--text-muted); }
 .dk-key .filt-n { margin: 0 auto 0 0; font-size: var(--t-label); }
@@ -172,15 +174,12 @@ h3.dk-wk-h { font-size: var(--t-body); }
 @media (min-width: 1200px) {
   .dk-top { grid-template-columns: minmax(0, 7fr) minmax(300px, 3fr); gap: 20px; }
   .dk-boards { grid-column: 1; grid-row: 1; }
-  .dk-nd { position: relative; grid-column: 2; grid-row: 1; }
+  .dk-nd { grid-column: 2; grid-row: 1; }
   .dk-boards > .dk-bd-scroll { display: grid; }
-  /* Several boards: the list stays in view beside them. */
-  .dk-top.is-many .dk-nd { position: sticky; top: calc(var(--header-h) + 12px); align-self: start; }
-  .dk-top.is-many .dk-nd-in { max-height: calc(100dvh - var(--header-h) - 24px); }
-  /* The row is as tall as its content. Past nine learners the list scrolls inside it, so a long list never stretches the board. */
-  .dk-top:not(.is-many) .dk-nd:has(.dk-nd-r:nth-child(10)) { min-height: 20rem; }
-  .dk-top:not(.is-many) .dk-nd:has(.dk-nd-r:nth-child(10)) .dk-nd-in { position: absolute; inset: 0; }
-  .dk-nd-in { overflow-y: auto; overscroll-behavior: contain; }
+  /* Several boards: the title sits beside the first board's title, and the block runs from that board's top to the last one's end. */
+  .dk-top.is-many .dk-nd { margin-top: 4px; background: none; }
+  .dk-top.is-many .dk-nd-h { min-height: 44px; padding: 0 0 0 4px; }
+  .dk-top.is-many .dk-nd-in { flex: 1; padding-top: 8px; border-radius: var(--r-panel); background: var(--surface-1); }
   #ov-tbl .was { display: inline; margin-left: 8px; }
 }
 /* Under 900px the ten days don't fit side by side, so each day is a row and its learners run along it. */
@@ -589,6 +588,15 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }
 .ld-blk > p + .lst, .ld-blk > p + .btn { margin-top: 12px; }
 /* A long pace word wraps on a phone, so the column is never cut in the middle of it. */
 @media (max-width: 559px) { .rt .tr-pace { white-space: normal; min-width: 7rem; max-width: 9rem; } }
-/* The key card (next/model-key.js) keeps to the desk's column on a phone. */
-.ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
 /* Links that stand alone get a full press area. */
+
+/* Pages for a long list (pagerHTML in trainer-ui.js). The new rows slide in from the side they came from. */
+.pg { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--t-small); white-space: nowrap; }
+.pg .num { margin-right: 8px; }
+.pg .icon-btn { flex: none; }
+.pg [aria-disabled="true"] { background: transparent; color: var(--control-line); box-shadow: inset 0 0 0 1px var(--hairline); cursor: default; }
+.pg [aria-disabled="true"]:active { transform: none; }
+[data-slide] { animation: pg-in var(--dur-ui) var(--ease-out); --from: 24px; }
+[data-slide="back"] { --from: -24px; }
+@keyframes pg-in { from { opacity: 0; transform: translateX(var(--from)); } }
+@media (prefers-reduced-motion: reduce) { [data-slide] { animation: none; } }

@@ -64,6 +64,7 @@
       "used_in": ["w03d1", "w03d2", "w03d3", "w03d4", "w03d5", "w04d1", "w04d2", "w04d3", "w04d4", "w04d5", "w05d1", "w05d2", "w05d3", "w05d4", "w05d5"],
       "week5": "Week 5 plays the same files on next/viz/w5/<day>-viz.js, with its detail lines in next/viz/w5/w5-viz-detail.js (keys w5d1 to w5d5). Chapters that branch open one hop at a time in branch-hops. tests/w05-visualizer.test.cjs guards it.",
       "week4": "Week 4 plays the same files on its own day maps, next/viz/w4/<day>-viz.js, with its detail lines in next/viz/w4/w4-viz-detail.js (added to viz-opt-detail.js under the keys w4d1 to w4d5). tests/w04-visualizer.test.cjs guards it.",
+      "v2": "The v2 pages of Weeks 1 and 2 (next/tools/build-v2.cjs) play the same files on their own day maps, next/viz/v2/<day>-viz.js, with detail lines in next/viz/v2/w1-viz-detail.js and w2-viz-detail.js (added to viz-opt-detail.js under the keys w1d1 to w2d5). tests/next-v2-lessons.test.cjs guards them.",
       "could_apply": ["later weeks, with their own day maps and detail"]
     },
     {
@@ -434,6 +435,24 @@
       "inputs": "FDE_PROGRESS_DATA.load(): days finished from the lesson progress record; PR, tickets and AI requests from the backend's GET /me/progress (session only); Codex stays example work, marked not connected, until the route reports codex.available.",
       "used_in": ["avatar menu, Your progress"],
       "could_apply": ["the trainer desk's learner detail, with the same tiles and chart"]
+    },
+    {
+      "id": "v2-day-flows",
+      "decision": "template",
+      "files": ["next/board/specs/w01d1-flow.js", "next/board/specs/w01d2-flow.js", "next/board/specs/w01d3-flow.js", "next/board/specs/w01d4-flow.js", "next/board/specs/w01d5-flow.js", "next/board/specs/w02d1-flow.js", "next/board/specs/w02d2-flow.js", "next/board/specs/w02d3-flow.js", "next/board/specs/w02d4-flow.js", "next/board/specs/w02d5-flow.js"],
+      "shows": "Each day's idea on the week's made-up practice client (Pellingbrook Catering in Week 1, Thistlemere Nursery in Week 2) as a short working system, with a simple and an advanced run.",
+      "inputs": "Played by the flow board (flow-board). Only the v2 pages of Weeks 1 and 2 open them (boards in next/tools/build-v2.cjs).",
+      "used_in": ["w01d1v2", "w01d2v2", "w01d3v2", "w01d4v2", "w01d5v2", "w02d1v2", "w02d2v2", "w02d3v2", "w02d4v2", "w02d5v2"],
+      "could_apply": ["later weeks with a practice client of their own"]
+    },
+    {
+      "id": "change-one-thing",
+      "decision": "template",
+      "files": ["next/change.js", "next/change.css"],
+      "shows": "\"Change one thing\": two versions of the same few lines of code, what each one makes happen, and why. Also the \"Ask your client\" box and the colored code of the v2 pages.",
+      "inputs": "A div.w3-change with its spec in data-spec, written in the day's source (next/tools/v2/<day>.html).",
+      "used_in": ["w01d1v2", "w01d2v2", "w01d3v2", "w01d4v2", "w01d5v2", "w02d1v2", "w02d2v2", "w02d3v2", "w02d4v2", "w02d5v2"],
+      "could_apply": ["any lesson with a before and after in code"]
     }
   ]
 }

@@ -66,7 +66,7 @@
   function sectionOf(w) { for (var i = 0; i < SECTIONS.length; i++) if (w >= SECTIONS[i].a && w <= SECTIONS[i].b) return SECTIONS[i]; return SECTIONS[SECTIONS.length - 1]; }
 
   /* ---- state ---- */
-  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {}, mailUnsure: {} };
+  var S = { el: null, bridge: null, learners: [], cohorts: [], today: iso(new Date()), cohort: "", lastFocus: null, lead: null, leadAt: 0, leadSeq: 0, leadWait: false, noCohorts: false, pending: null, counts: null, week: {}, load: "loading", why: "", saving: {}, mailUnsure: {}, needPage: 0, needPer: 8 };
   function TL() { return root.FDETrainerLeads || null; }
   function leadOf(id) { return TL() ? TL().forLearner(S.lead, id) : { changes: [], escalations: [], markers: [], scope: false }; }
 
@@ -321,6 +321,7 @@
     if (b.week) b.week.innerHTML = v.week;
     S.el.innerHTML = v.main;
     bind();
+    fitNeeds();
     if (focus) focusBack(focus);
     if (S.panel) S.panel();
     if (root.FDETrainerReport) root.FDETrainerReport.sync();
@@ -333,7 +334,7 @@
     return a && a.closest && a !== S.el && places().some(function (p) { return p.contains(a); }) ? a : null;
   }
   function focusBack(old) {
-    var key = ["id", "data-roster", "data-go", "data-open"].find(function (k) { return old.hasAttribute(k); }), inList = !!old.closest(".dk-nd");
+    var key = ["id", "data-roster", "data-go", "data-open", "data-pg"].find(function (k) { return old.hasAttribute(k); }), inList = !!old.closest(".dk-nd");
     var on = function (list) { return list.find(function (x) { return !x.hasAttribute("disabled") && x.getAttribute("data-slug") === old.getAttribute("data-slug"); }); };
     var n = key && on(all("[" + key + "]").filter(function (x) { return x.getAttribute(key) === old.getAttribute(key) && !!x.closest(".dk-nd") === inList; }));
     (n || on(all(".icon-btn[data-go]")) || desk()).focus({ preventScroll: true });
@@ -506,7 +507,7 @@
     return '<div class="dk-bd-scroll" aria-busy="true"><div class="dk-bd">' + [0, 5].map(function (from) { return '<div class="dk-week"><div class="dk-wl">' + bone("s") + '</div><div class="dk-days">' + days(from) + "</div></div>"; }).join("") + "</div></div>";
   }
   function needsWaitHTML() {
-    return '<section class="dk-nd" aria-busy="true"><div class="dk-nd-in"><p class="vh">Loading who needs you.</p><div class="dk-nd-h">' + bone("s") + "</div>" + "<ul>" + new Array(9).fill('<li class="dk-nd-r">' + bone("s") + bone("l") + "</li>").join("") + "</ul></div></section>";
+    return '<section class="dk-nd" aria-busy="true"><div class="dk-nd-h"><p class="vh">Loading who needs you.</p>' + bone("s") + '</div><div class="dk-nd-in"><ul>' + new Array(9).fill('<li class="dk-nd-r">' + bone("s") + bone("l") + "</li>").join("") + "</ul></div></section>";
   }
 
   /* Pull requests waiting for review are listed but put no mark on the circle. */
@@ -547,17 +548,52 @@
   function andWords(list) { return list.length < 2 ? list.join("") : list.slice(0, -1).join(", ") + " and " + list[list.length - 1]; }
   function needsHTML(gs) {
     var on = gs.filter(function (g) { return g.t; });
-    if (!on.length) return "";
+    return on.length ? '<section class="dk-nd" aria-labelledby="dk-nd-h">' + needsIn(gs, on) + "</section>" : "";
+  }
+  function needsIn(gs, on) {
     var rows = needRows(on), many = gs.length > 1, rd = reads(on[0]), named = function (is) { return andWords(rd.filter(function (r) { return r.is === is; }).map(function (r) { return r.name; })); };
     var wait = named("wait"), failed = named("failed"), pr = rd[3].is, all = rd.every(function (r) { return r.is === "ok"; });
     var note = (failed ? failed.charAt(0).toUpperCase() + failed.slice(1) + " couldn’t be checked just now. " : "") +
       (pr === "all" ? "Pull requests aren’t checked for all cohorts at once. Pick one cohort to see its pull requests." : pr === "none" ? "Pull requests haven’t been checked. Reload the page to check them." : "");
     if (!rows.length && all) note = on.some(function (g) { return g.ls.length; }) ? "Everyone is on pace, with nothing waiting on you." : "No hidden learner has an open client lead flag.";
-    return '<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">' +
+    var U = root.FDETrainerUI, at = U.pageOf(rows.length, S.needPer, S.needPage);
+    S.needPage = at.at;
+    return '<div class="dk-nd-h"><h2 id="dk-nd-h">' +
       (rows.length ? rows.length + (rows.length === 1 ? " needs" : " need") + " you" : all ? "No one needs you" : wait ? "Checking who needs you" : "Not everything was checked") + "</h2>" +
+      (wait && rows.length ? '<p class="dk-nd-wait">Still checking<span class="vh"> ' + wait + "</span></p>" : "") + U.pagerHTML(at, "learners who need you") + '</div><div class="dk-nd-in">' +
       (note ? '<p class="dk-nd-note">' + note.trim() + "</p>" : "") +
-      (rows.length ? "<ul>" + rows.map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
-      (wait ? '<p class="' + (rows.length ? "dk-nd-wait" : "dk-nd-note") + '">Still checking<span' + (rows.length ? ' class="vh"' : "") + "> " + wait + "</span></p>" : "") + "</div></section>";
+      (rows.length ? "<ul>" + rows.slice(at.from, at.to).map(function (r) { return needHTML(r, many); }).join("") + "</ul>" : "") +
+      (wait && !rows.length ? '<p class="dk-nd-note">Still checking<span> ' + wait + "</span></p>" : "") + "</div>";
+  }
+  // Only a change of width can move the boards, and a phone's bar sliding away changes the height alone.
+  var refitAt = 0, refitW = 0;
+  function refit() {
+    if (root.innerWidth === refitW) return;
+    refitW = root.innerWidth;
+    root.clearTimeout(refitAt);
+    refitAt = root.setTimeout(function () { var was = focused(); fitNeeds(); if (was && was.isConnected === false) focusBack(was); }, 150);
+  }
+  function drawNeeds(nd) {
+    var gs = groups().filter(function (g) { return S.cohort !== ALL || g.ls.length || g.hid.length; });
+    tipHide();
+    nd.innerHTML = needsIn(gs, gs.filter(function (g) { return g.t; }));
+    bindRows(nd);
+  }
+  /* A page holds as many learners as fit beside the boards, five at least, so the list never stretches them and never
+     scrolls inside itself. Under 1200px it stands alone and a page holds eight. */
+  function fitNeeds() {
+    var nd = S.el.querySelector(".dk-nd"), boards = S.el.querySelector(".dk-boards"), per = 8;
+    if (!nd || nd.getAttribute("aria-busy") || !nd.querySelector("li")) return;
+    if (boards && root.matchMedia && root.matchMedia("(min-width: 1200px)").matches) {
+      S.needPer = Infinity; drawNeeds(nd);
+      var ul = nd.querySelector("ul"), top = ul.getBoundingClientRect().top - nd.getBoundingClientRect().top, li = Array.from(ul.children);
+      var full = ul.offsetHeight, tall = Math.max.apply(null, li.map(function (x) { return x.offsetHeight; }));
+      nd.style.display = "none";
+      var room = boards.offsetHeight - top - 8;
+      nd.style.display = "";
+      if (tall > 0) per = full <= room ? li.length : Math.max(5, Math.floor(room / tall));
+    }
+    S.needPer = per; drawNeeds(nd);
   }
   /* The row says the main reason only. The name is the control, the same one the roster table draws, and a press
      opens that learner's panel. Every reason is in its spoken label, shown on hover or focus, and in the panel. */
@@ -626,25 +662,29 @@
 
   function bind() {
     var sel = all("#dk-cohort")[0];
-    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
+    if (sel) sel.addEventListener("change", function () { S.cohort = sel.value; S.needPage = 0; remember(S.cohort); render(); if (S.bridge && S.bridge.onCohort) S.bridge.onCohort(S.cohort); });
     all("#dk-sched, #dk-sched2").forEach(function (b) { b.addEventListener("click", function () { openSetup({ slug: S.cohort, from: b }); }); });
     all("[data-go]").forEach(function (b) { b.addEventListener("click", function () { goWeek(b); }); });
     all("[data-again]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.again) S.bridge.again(); }); });
-    S.el.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
+    bindRows(S.el);
+    tipEscape();
+    var bn = all("#dk-banner")[0];
+    if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
+    all("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
+  }
+  // The names and circles in a box: a press opens the learner, a hover or focus says why they need you.
+  function bindRows(box) {
+    box.querySelectorAll("[data-open]").forEach(function (b) { b.addEventListener("click", function () { openLearner(b.getAttribute("data-open"), b, focusOf(b.getAttribute("data-focus")), b.getAttribute("data-tab") || null); }); });
     // Charles, Dec 10: "it hovers the short details then when you click it opens their panel like it would on the
     // name in the roster". Hover or keyboard focus shows the reason beside the circle; a click goes through
     // openLearner, the same call the roster's names make.
-    S.el.querySelectorAll("[data-tip]").forEach(function (b) {
+    box.querySelectorAll("[data-tip]").forEach(function (b) {
       b.addEventListener("mouseenter", function () { tipShow(b); });
       b.addEventListener("focus", function () { tipShow(b); });
       b.addEventListener("mouseleave", tipHide);
       b.addEventListener("blur", tipHide);
       b.addEventListener("click", tipHide);
     });
-    tipEscape();
-    var bn = all("#dk-banner")[0];
-    if (bn) bn.addEventListener("click", function () { TL().openBanner(document, S.bridge.api, cohortRec(), bn); });
-    all("[data-roster]").forEach(function (b) { b.addEventListener("click", function () { if (S.bridge && S.bridge.roster) S.bridge.roster(S.cohort, b.getAttribute("data-roster")); }); });
   }
 
   /* ---- dialogs ---- */
@@ -1395,7 +1435,7 @@
   }
 
   root.FDETrainerDesk = {
-    mount: function (el, bridge) { S.el = el; S.bridge = bridgeOf(bridge); S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(S.bridge.api); render(); refreshLead(true); },
+    mount: function (el, bridge) { S.el = el; S.bridge = bridgeOf(bridge); S.pending = readDeepLink(); if (root.FDETrainerAI) root.FDETrainerAI.use(S.bridge.api); root.FDETrainerUI.bindPager(el, ".dk-nd ul", function (step) { S.needPage += step; drawNeeds(el.querySelector(".dk-nd")); }); if (root.addEventListener) root.addEventListener("resize", refit); render(); refreshLead(true); },
     /* The bar's cohort: a slug, "__all" or "UAT". The roster and the AI use card follow it. */
     cohort: function () { return S.cohort || ALL; },
     /* Draws again with no request. */

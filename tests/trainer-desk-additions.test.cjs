@@ -42,8 +42,8 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
   const h = T.rosterHTML(burn(), 'C12');
   assert.match(h, /<caption class="vh">AI use today, by learner<\/caption>/);
-  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters moved to the chart card');
-  assert.match(T.siteHTML(burn().site), /Whole site, lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
+  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters have their own strip, not a column in this table');
+  assert.match(T.siteHTML(burn().site), /Lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
   assert.equal(T.siteHTML(null), '', 'trainers do not');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
@@ -101,7 +101,7 @@ test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today
 
 // ---- learner panel: tabs, weekly report under the name, scores and AI use together, Delete on Access
 test('AC-DADD-3: learner panel: Practice and AI tab, weekly report under the name, Delete their data on Access', () => {
-  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const D = load(['assets/js/trainer-ui.js', 'assets/js/trainer-leads.js', 'assets/js/trainer-ai-use.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const l = { id: A, name: 'Synthetic Learner Alpha', role: 'learner', cohort: 'C12', furthestDay: 3 };
   const html = D.learnerHTML(l, null, 'overview', true, { reset: true, move: true, rollback: true, only: false });
   assert.deepEqual([...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]), ['overview', 'work', 'practice', 'access']);
@@ -126,7 +126,7 @@ test('AC-DADD-3: learner panel: Practice and AI tab, weekly report under the nam
 
 // ---- section 8: one cohort picker
 test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the roster lost its own picker and Refresh', () => {
-  const D = load(['assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
+  const D = load(['assets/js/trainer-ui.js', 'assets/js/trainer-leads.js', 'assets/js/trainer-desk.js']).FDETrainerDesk._test;
   const S = D.state;
   const el = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] };
   S.el = el;
@@ -145,7 +145,7 @@ test('AC-DADD-4: one cohort picker: the header select has All cohorts, and the r
   assert.match(el.innerHTML, /Synthetic Learner Alpha/);
   assert.match(el.innerHTML, /Where everyone is: Cohort 12/, 'one board per cohort with dates');
   assert.match(el.innerHTML, /<b>Cohort 13<\/b> has no start date yet/, 'a cohort with no dates says so');
-  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><ul><li class="dk-nd-r">.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
+  assert.match(el.innerHTML, /id="dk-nd-h">1 needs you<\/h2><p class="dk-nd-wait">Still checking.*?<\/div><div class="dk-nd-in"><ul><li class="dk-nd-r">.*Synthetic Learner Alpha <span class="dk-nd-at">Cohort 12<\/span>/s, 'one list for every cohort, each name with its cohort');
   assert.equal(el.innerHTML.match(/class="dk-nd"/g).length, 1, 'one list, not one per cohort');
   assert.equal(D.groups().length, 2);
   for (const id of ['id="ov-cohort"', 'id="ov-refresh"', 'id="rep-name"']) assert.ok(!page.includes(id), id + ' is gone from the roster');

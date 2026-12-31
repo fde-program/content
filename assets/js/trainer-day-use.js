@@ -1,4 +1,4 @@
-/* Least used in a day: the Roster tab card (owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
+/* Least used in a day: the Admin tab card (owner Dec 9: "see what they're not interacting with so much and evaluate if it's truly worth
    being there").
    Data, counts only (fde-backend PR 65, src/progress.js): GET /trainer/day-use?day=w01d3&cohort=<slug> ->
    { day, learners, opened, chapters: [{ i, reached }], checks: [{ i, answered }] }. No ids, names or answers.
@@ -6,17 +6,22 @@
    Rows are listed fewest learners first; a row reached by under half the cohort is marked. */
 (function (root) {
   "use strict";
-  var S = { el: null, opts: null, pick: "", all: false, day: "", cohort: "", data: null, err: "", seq: 0 };
+  var S = { el: null, opts: null, pick: "", page: 0, day: "", cohort: "", data: null, err: "", seq: 0 };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; }); }
   function num(v) { var n = Number(v); return isFinite(n) && n > 0 ? Math.floor(n) : 0; }
   function idOf(d) { var w = Math.ceil(d / 5); return "w" + (w < 10 ? "0" : "") + w + "d" + (((d - 1) % 5) + 1); }
   function nameOf(id) { var m = /^w(\d{2})d([1-5])$/.exec(id); return m ? "Week " + Number(m[1]) + ", Day " + m[2] : id; }
-  function parts(id) { var P = root.FDE_DAY_PARTS || {}; return P[id] || { ch: [], ck: [] }; }
+  // a batch on its own version of a week (next/open-weeks.js) gets that version's names (next/day-parts-v2.js)
+  function parts(id) {
+    var P = root.FDE_DAY_PARTS || {}, v = root.FDE_versionFor ? root.FDE_versionFor(cohortNow(), +id.slice(1, 3)) : "";
+    var own = v && ((root.FDE_DAY_PARTS_BY_VERSION || {})[v] || {})[id];
+    return own || P[id] || { ch: [], ck: [] };
+  }
   function cohorts() { return S.opts && S.opts.cohorts ? S.opts.cohorts() : []; }
-  // The card's own pick, else the cohort the desk is on, else the first one.
+  // The cohort the desk is on. Under All cohorts the card has its own picker, which starts on the first one.
   function cohortNow() {
     var list = cohorts().map(function (c) { return c.slug; }), desk = S.opts && S.opts.cohort ? S.opts.cohort() : "__all";
-    return S.pick || (list.length && list.indexOf(desk) < 0 ? list[0] : desk);
+    return list.indexOf(desk) > -1 || !list.length ? desk : S.pick || list[0];
   }
   function classDay() { return S.opts && S.opts.classDay ? num(S.opts.classDay(cohortNow())) : 0; }
   // The days a trainer can pick: the lesson days that have chapter names, up to today's class day.
@@ -43,7 +48,7 @@
     var list = days(), c = cohortNow(), title = "<h2>Least used in a day</h2>";
     if (!c || c === "__all") return title + '<p class="muted">No cohorts yet.</p>';
     if (list.indexOf(S.day) < 0) S.day = defaultDay(list);
-    var head = '<div class="du-head">' + title + '<div class="du-pick">' + (cohorts().length > 1 ? pick("du-cohort", "Cohort", cohorts(), c) : "") +
+    var head = '<div class="du-head">' + title + '<div class="du-pick">' + (cohorts().length > 1 && c !== (S.opts.cohort && S.opts.cohort()) ? pick("du-cohort", "Cohort", cohorts(), c) : "") +
       (list.length ? pick("du-day", "Day", list.slice().reverse().map(function (id) { return { slug: id, name: nameOf(id) }; }), S.day) : "") + "</div></div>";
     if (!list.length) return head + '<p class="muted">No lesson days yet.</p>';
     var d = S.data;
@@ -54,15 +59,15 @@
     var rows = (d.chapters || []).map(function (r) { return { i: num(r.i), n: num(r.reached), name: p.ch[num(r.i)] || "Chapter " + (num(r.i) + 1) }; })
       .concat((d.checks || []).map(function (r) { return { i: 100 + num(r.i), n: num(r.answered), name: "Check " + (num(r.i) + 1) + (p.ck[num(r.i)] ? ", " + p.ck[num(r.i)] : "") }; }))
       .sort(function (a, b) { return a.n - b.n || a.i - b.i; });
-    var few = rows.slice(0, 5), more = rows.length > few.length;
-    return head + '<div class="du">' + rowsHTML(S.all ? rows : few, total, "parts", "used it") +
-      '<div class="du-foot"><p class="muted">' + num(d.opened) + " of " + total + " opened this day.</p>" + (more ? '<button type="button" class="btn btn-quiet" id="du-all" aria-expanded="' + S.all + '">' + (S.all ? "Show the lowest 5" : "Show all " + rows.length) + "</button>" : "") + "</div></div>";
+    var U = root.FDETrainerUI, at = U.pageOf(rows.length, 5, S.page);
+    S.page = at.at;
+    return head + '<div class="du"><div class="du-list">' + rowsHTML(rows.slice(at.from, at.to), total, "parts", "used it") + "</div>" +
+      '<div class="du-foot"><p class="muted">' + num(d.opened) + " of " + total + " opened this day.</p>" + U.pagerHTML(at, "parts") + "</div></div>";
   }
   function wire() {
     var on = function (id, ev, fn) { var n = S.el.querySelector("#" + id); if (n) n.addEventListener(ev, function () { fn(n); var back = S.el.querySelector("#" + id); if (back) back.focus(); }); };
-    on("du-day", "change", function (n) { S.day = n.value; S.all = false; load(); });
-    on("du-cohort", "change", function (n) { S.pick = n.value; S.data = null; S.err = ""; S.day = ""; S.all = false; render(); });
-    on("du-all", "click", function () { S.all = !S.all; S.el.innerHTML = cardHTML(); wire(); });
+    on("du-day", "change", function (n) { S.day = n.value; S.page = 0; load(); });
+    on("du-cohort", "change", function (n) { S.pick = n.value; S.data = null; S.err = ""; S.day = ""; S.page = 0; render(); });
   }
   function render() {
     if (!S.el) return;
@@ -85,8 +90,8 @@
   }
   root.FDETrainerDayUse = {
     /* opts: { api(path) -> { ok, status, data }, cohort(), classDay() } */
-    mount: function (el, opts) { S.el = el; S.opts = opts || {}; render(); },
-    onCohort: function () { S.data = null; S.err = ""; S.day = ""; render(); },
+    mount: function (el, opts) { S.el = el; S.opts = opts || {}; root.FDETrainerUI.bindPager(el, ".du-list", function (step) { S.page += step; S.el.innerHTML = cardHTML(); wire(); }); render(); },
+    onCohort: function () { S.data = null; S.err = ""; S.day = ""; S.page = 0; render(); },
     render: render,
     _test: { state: S, cardHTML: cardHTML, days: days, rowsHTML: rowsHTML }
   };

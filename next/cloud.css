@@ -44,6 +44,27 @@ body[data-practice] .cc-head { gap: 4px; }
 .cc-qs { display: grid; gap: 10px; }
 .cc-qs li { counter-increment: step; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
 .cc-qs li::before { content: counter(step); font-weight: 650; }
+
+/* This week: one row per day of the week that has a cloud part, then the week's practice under the one solid button. */
+.cc-days { list-style: none; display: grid; margin: 8px 0 0; padding: 0; }
+.cc-days li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); column-gap: 16px; }
+.cc-dayn { padding: 9px 0; color: var(--text-muted); }
+.cc-dayr { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 9px 0; line-height: 1.4; }
+.cc-days li + li .cc-dayr { border-top: 1px solid var(--hairline); }
+.cc-dayt[data-next] { font-weight: 650; }
+.cc-days .state { font-size: var(--t-small); }
+.cc-days .state[data-state="in-progress"] { color: var(--text); }   /* the orange on this screen is the week that is now */
+.cc-lead > .cc-days ~ .cc-row { margin-top: 0; }
+.cc-then { display: grid; gap: 4px 20px; margin-top: auto; padding: 16px 20px; border-radius: var(--r-ctl); background: var(--surface-2); }
+.cc-then h4 { font-size: var(--t-body); }
+.cc-then p { margin: 0; }
+.cc-then .btn { justify-self: start; }
+@media (min-width: 560px) {
+  .cc-then { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .cc-then > :is(h4, p) { grid-column: 1; }
+  .cc-then .btn { grid-column: 2; grid-row: 1 / span 2; }
+}
+
 .cc-exam { display: grid; gap: 16px; align-content: start; }
 .cc-exam h2 { font-size: var(--t-prose); }
 .cc-exam h3 { font-size: var(--t-body); }
@@ -66,6 +87,10 @@ body[data-practice] .cc-head { gap: 4px; }
 [data-now] .cc-wk { color: var(--accent-ink); font-weight: 600; }
 .cc-weeks p, .cc-state { margin: 0; color: var(--text-muted); font-size: var(--t-small); line-height: 1.45; }
 .cc-state { margin-top: auto; }
+/* How many of that week's cloud lessons are done; the words under it say the same thing. */
+.cc-weeks .cc-bar { margin-top: auto; }
+.cc-weeks .cc-bar + .cc-state { margin-top: 0; }
+.cc-weeks .cc-bar i[data-done] { background: var(--healthy); }
 @media (hover: hover) and (pointer: fine) { .cc-weeks a[href]:hover h3, .cc-doms a:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* A practice: the picture or the table on the left, the one thing to do on the right. */

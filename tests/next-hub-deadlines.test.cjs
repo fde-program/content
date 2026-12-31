@@ -23,7 +23,7 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
     ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
-    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "ai-interview.html?design", true],
   ]);
   const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
@@ -246,7 +246,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
     await hub.settle(); await hub.settle();
     assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
-    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 2, "asked once for the class link and once for the batch (open-weeks.js)");
   }
 });
 
