@@ -1,4 +1,4 @@
-Stacked on the News catch-up branch (`claude/news-catch-up`). Read that one first; this adds no stories.
+Stacked on #399 (`claude/news-catch-up`). Read that one first; this adds no stories.
 
 ## Intent
 
