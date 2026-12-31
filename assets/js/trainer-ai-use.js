@@ -1459,7 +1459,7 @@
       note.innerHTML = leftWord(f, p.ok && p.usd !== null ? p.usd : null);
     });
   }
-  function forWord(when) { return when === "today" ? " today only" : ""; }
+  function forWord(when) { return when === "today" ? " today only" : " until someone changes them"; }
 
   var ALERT_WORD = { soft: "A learner near their limit", hard: "A learner paused at their limit", loop: "A learner paused for a loop", site80: "Site at 80%", site100: "Site at 100%", injection: "An injection try" };
   function lastAlert() {

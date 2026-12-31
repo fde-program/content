@@ -45,13 +45,29 @@ const drop = () => { throw new Error("dropped"); };
 const refuse = (status, error) => () => ({ status, body: { ok: false, error } });
 function gate() { let free; const until = new Promise((r) => { free = r; }); return { until, free }; }
 
-async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null } = {}) {
-  const live = { over, history, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
+/* The service change this screen waits for: a limit per budget, in dollars, that an owner may raise, for today or
+   until they change it. `soon` makes the stub answer that way; without it the stub is today's live service. */
+const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, base: 1, for: when }, apps: { usd: apps, base: 5, for: when } });
+async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null, soon = false } = {}) {
+  const live = { over, history, soon, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
+  if (soon) live.people.forEach((l) => { l.limits = l.limits || LIMS(l.limit == null ? null : l.limit); });
   const who = (n) => live.people.find((l) => l.id === n);
   const kinds = () => [{ kind: "iv", used: 2, allowed: 3 + live.extra, extra: live.extra, left: 1 + live.extra, canAdd: true }, { kind: "sd", used: 1, allowed: 3, extra: 0, left: 2, canAdd: true }];
   // What the service does when a request reaches it, whether or not its answer makes it back.
   live.does = {
-    [LIMIT](b) { who(b.id).limit = b.usd === null ? 1 : b.usd; return { ok: true, ...(b.usd === null ? {} : { limit: b.usd }) }; },
+    [LIMIT](b) {
+      const l = who(b.id);
+      if (!live.soon) { l.limit = b.usd === null ? 1 : b.usd; return { ok: true, ...(b.usd === null ? {} : { limit: b.usd }) }; }
+      for (const k of ["platform", "apps"]) {
+        if (b[k] === undefined) continue;
+        const bound = k === "platform" ? SITE.ceiling : SITE.budgets.learnerApps;
+        if (b[k] !== null && b[k] > bound) return { status: 409, body: { ok: false, error: "over_site_limit", bound } };
+        if (b[k] !== null && !owner && b[k] > l.limits[k].base) return { status: 403, body: { ok: false, error: "owner_only" } };
+        l.limits[k] = { ...l.limits[k], usd: b[k] === null ? l.limits[k].base : b[k], for: b[k] === null ? null : b["for"] };
+      }
+      if (b.platform !== undefined) l.limit = l.limits.platform.usd;
+      return { ok: true, limits: l.limits };
+    },
     [UNPAUSE](b) { who(b.id).paused = null; return { ok: true }; },
     [END](b) { live.keys[b.id] = "ended"; return { ok: true, active: false }; },
     [GRANT]() { live.extra += 1; return { ok: true, kinds: kinds() }; },
@@ -69,7 +85,7 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
       return structuredClone({ ok: true, ...({
         "/trainer/cohorts": { cohorts }, "/auth/list": { you: { id: id(9), owner, cohorts: ["C-A", "C-B"] }, logins: live.people.map((l) => ({ id: l.id, name: l.name, role: "learner", cohort: l.cohort })), revoked: [] },
         [OVER]: { today: TODAY, cohort: co, learners: rows(co).map((l) => ({ id: l.id, name: l.name, role: "learner", cohort: l.cohort, lastActive: TODAY, furthestDay: 13, daysCompleted: 13, daysOpened: [], dayPct: {} })), counts: {} },
-        [BURN]: { metered, cohort: co || "__all", site: owner && metered ? SITE : null, learners: metered ? rows(co) : [], events: [] },
+        [BURN]: { metered, cohort: co || "__all", site: owner && metered ? SITE : null, learners: metered ? rows(co) : [], events: [], ...(soon ? { canRaise: owner } : {}) },
         [KEY]: { active: live.keys[who1] === "on", expiresAt: "2026-12-24T17:00:00Z", endedByTrainer: live.keys[who1] === "ended" },
         [TRIES]: { date: TODAY, kinds: kinds() },
         "/trainer/learner/progress": { week: 3, weeks: [], ai: { metered: true, today: (who(who1) || {}).today, limit: (who(who1) || {}).limit, paused: (who(who1) || {}).paused, trend: [] } },
@@ -90,6 +106,7 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
   page.click = async (q, more = {}) => { const n = typeof q === "string" ? page.$(q) : q; assert.ok(page.shown(n) && !n.disabled, q + " is there to press"); n.focus(); n.dispatch("click", more); await page.settleAll(); };
   page.key = async (key, more = {}) => { let stopped = false; page.doc.activeElement.dispatch("keydown", { key, preventDefault() { stopped = true; }, ...more }); await page.settleAll(); return stopped; };
   page.type = (value) => { page.$("#us-lim").value = value; };
+  page.fill = (k, value) => { const n = page.$(`[data-us-lim="${k}"]`); n.value = value; n.dispatch("input", { target: n }); };
   page.at = (q, why) => assert.ok(!!page.$(q) && page.doc.activeElement === page.$(q), why || "focus is on " + q);
   page.row = (n) => `[data-us-row="${id(n)}"]`;
   page.cell = (n, i) => words(page.$(page.row(n)).querySelectorAll("th, td")[i]);
@@ -910,4 +927,95 @@ test("AC-USAGE-ROLES: the tab asks for nothing more than before: the meter once,
   assert.equal(page.reads(BURN), 1);
   assert.equal(page.reads(KEY), 6);
   assert.deepEqual(page.sent(), []);
+});
+
+/* ---- raising a limit in dollars: the service change this screen waits for (r62, e-raise) ---- */
+
+test("AC-USAGE-RAISE: a field per budget, only what the trainer changed is sent, and for how long", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  assert.equal(page.say("#us-q"), "Avery Example’s daily limits");
+  assert.deepEqual(page.$$(".us-ask label").map(words), ["Platform", "Their apps"], "one dollar field each");
+  assert.deepEqual(page.$$(".us-ask [data-us-lim]").map((n) => n.value), ["1.00", "5.00"], "each starts at the limit it has now");
+  assert.deepEqual(page.$$(".us-ask [data-us-note]").map(words), ["$0.50 used today, $0.50 left at this limit", "$0.31 used today, $4.69 left at this limit"]);
+  assert.deepEqual(page.$$(".us-ask [data-us-for]").map(words), ["Today only", "Until I change it"]);
+  assert.equal(page.$('[data-us-for="today"]').getAttribute("aria-pressed"), "true", "today only, until the trainer says otherwise");
+  assert.equal(page.say("[data-us-back]"), "Back to $1.00 and $5.00 at midnight Eastern");
+  page.fill("platform", "2.50");
+  assert.equal(page.say('[data-us-note="platform"]'), "$0.50 used today, $2.00 left at this limit");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 2.5, for: "today" }]], "their apps were left alone, so nothing was sent for them");
+  assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limits read \$2\.50 for Platform and \$5 for Their apps today only\./);
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$2\.50/);
+});
+
+test("AC-USAGE-RAISE: Until I change it says so, and sends both fields when both were typed", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  await page.click('[data-us-for="changed"]');
+  assert.equal(page.say("[data-us-back]"), "Until someone changes it again");
+  assert.equal(page.$('[data-us-for="changed"]').getAttribute("aria-pressed"), "true");
+  page.fill("platform", "3");
+  page.fill("apps", "4.25");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 3, apps: 4.25, for: "changed" }]]);
+  assert.match(page.say(page.row(1)), /read \$3 for Platform and \$4\.25 for Their apps until someone changes them\.$/);
+});
+
+test("AC-USAGE-RAISE: a learner stopped at their limit is offered Raise limit; a loop pause still needs Unpause", async () => {
+  const page = await open({ soon: true, people: [PEOPLE[2], one(7, "Parker Example", flat(1), { paused: { reason: "loop", at: TODAY + "T15:00:00Z" } })] });
+  assert.equal(page.say(page.opener("limit", 3)), "Raise limit", "in place of Unpause, as the drawing has it");
+  assert.ok(!page.$(page.opener("unpause", 3)));
+  assert.equal(page.say(page.opener("unpause", 7)), "Unpause", "a loop pause is not about the limit");
+  assert.ok(!page.$(page.opener("limit", 7)));
+  await page.ask("limit", 3);
+  page.fill("platform", "2");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(3), platform: 2, for: "today" }]]);
+});
+
+test("AC-USAGE-RAISE: a trainer who is not the owner may lower a limit but never raise one past the default", async () => {
+  const page = await open({ soon: true, owner: false });
+  await page.ask("limit", 1);
+  assert.match(page.say(".us-ask"), /Only the program owner can raise one above the default\./);
+  page.fill("platform", "2.50");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [], "the page never offers what the service would refuse");
+  assert.match(page.say(page.row(1)), /Only the program owner can take Platform above \$1\.00 a day\./);
+  assert.equal(page.$('[data-us-lim="platform"]').getAttribute("aria-invalid"), "true");
+  page.fill("platform", "0.40");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 0.4, for: "today" }]]);
+});
+
+test("AC-USAGE-RAISE: above the whole site's own limit the service refuses, and says which limit", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  assert.match(page.say(".us-ask"), /The whole site still stops at \$10 a day for Platform and \$5 for apps\./);
+  page.fill("platform", "12");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 12, for: "today" }]]);
+  assert.match(page.say(page.row(1)), /That’s more than the whole site allows in a day, which is \$10\. Nothing changed\./);
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$1\.00/, "and nothing was saved");
+});
+
+test("AC-USAGE-RAISE: a reply that never arrives is settled by a re-read, and is never sent twice", async () => {
+  const page = await open({ soon: true });
+  page.live.over[LIMIT] = (b) => { page.live.does[LIMIT](b); };
+  await page.ask("limit", 1);
+  page.fill("platform", "2.50");
+  await page.click(GO);
+  assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limits read \$2\.50 for Platform and \$5 for Their apps today only\./, "the re-read settles it");
+  assert.equal(page.sent().length, 1, "and the amount was sent once");
+  await page.ask("limit", 1);
+  assert.equal(page.$('[data-us-lim="platform"]').value, "2.50", "and the form opens on what is now true");
+});
+
+test("AC-USAGE-RAISE: the old single field is what today's service still gets", async () => {
+  const page = await open();
+  await page.ask("limit", 1);
+  assert.equal(page.$$("[data-us-lim]").length, 0, "no per-budget fields the service couldn't honor");
+  assert.equal(page.$$("[data-us-for]").length, 0, "and no How long it couldn't keep");
+  assert.equal(page.$("#us-lim").value, "1.00");
+  assert.equal(page.say(page.opener("unpause", 3)), "Unpause", "a paused learner is unpaused, never raised");
 });
