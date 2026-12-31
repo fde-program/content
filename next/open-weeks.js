@@ -14,8 +14,9 @@ window.FDE_OPEN_WEEKS = [1, 2, 3, 4];
      version  weeks where it gets its own lesson files: "v2" means w01d1v2.html in place of w01d1.html
    A login in no listed batch (cohort 2480), a trainer, a signed-out visitor and any error keep the list and pages above.
    While a batch is listed, a signed-in learner's browser asks which batch they are in, once an hour, and remembers it.
-   With an empty list nothing below runs: no request, nothing saved. */
-window.FDE_BATCHES = [{ cohort: "2512", open: [1], version: { 1: "v2", 2: "v2" } }];
+   With an empty list nothing below runs: no request, nothing saved.
+   Batch 2512's pages are ready and off. To turn them on, put the example entry above in the list. */
+window.FDE_BATCHES = [];
 /* The titles of each version's weeks, for the curriculum page, the search box, Ask and the trainer desk. The pages are built by next/tools/build-v2.cjs, which reads these titles too. */
 window.FDE_PAGE_VERSIONS = {
   v2: {
@@ -132,15 +133,22 @@ window.FDE_LEAD_PAGE = true;
     if (!run || !k || role() === "trainer" || role() === "qc" || typeof fetch !== "function") return;
     if (had && Date.now() - had.at < 36e5) return;
     var plain = ""; try { plain = localStorage.getItem("fde_session") || ""; } catch (e) { /* storage blocked */ }
-    var asked = Promise.resolve(typeof window.FDE_ensureSession === "function" ? window.FDE_ensureSession(false) : plain).then(function (t) {
-      return t ? fetch(run + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" }) : null;
-    }).then(function (res) { return res && res.ok ? res.json() : null; }).then(function (b) {
-      if (!b || !b.ok || k !== loginHash()) return;   // no answer, or someone else signed in meanwhile: change nothing
-      var before = had ? ruleFor(had.c) : null;
-      if (!remember(k, b.cohort, Date.now())) return;
-      if (ruleFor(b.cohort) !== before) { window.FDE_LEAVING = true; location.reload(); }
-    }).catch(function () {}).then(function () { window.FDE_BATCH_WAIT = null; });
+    var known;   // settles once the server has answered
+    var asked = new Promise(function (done) { known = done; }).then(function () { window.FDE_BATCH_WAIT = null; });
+    function ask(tries) {
+      Promise.resolve(typeof window.FDE_ensureSession === "function" ? window.FDE_ensureSession(false) : plain).then(function (t) {
+        return t ? fetch(run + "/me/class-link", { headers: { authorization: "Bearer " + t }, cache: "no-store" }) : null;
+      }).then(function (res) { return res && res.ok ? res.json() : null; }).then(function (b) {
+        if (k !== loginHash()) return;   // someone else signed in meanwhile: change nothing
+        if (!b || !b.ok) throw new Error("no answer");
+        var before = had ? ruleFor(had.c) : null;
+        if (remember(k, b.cohort, Date.now()) && ruleFor(b.cohort) !== before) { window.FDE_LEAVING = true; location.reload(); }
+        known();
+      }).catch(function () { if (tries) setTimeout(function () { ask(tries - 1); }, 4000); });
+    }
+    ask(2);
     // A first visit doesn't know its batch yet: lesson.js sends no reading until it does, so none goes by the wrong page's chapters.
+    // With no answer at all, this visit's reading stays in the browser and goes with the next lesson opened.
     if (!had) window.FDE_BATCH_WAIT = asked;
   }
   // Trainers get one line on a lesson that has more than one version, with a link to each.
