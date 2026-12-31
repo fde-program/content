@@ -1,0 +1,42 @@
+ok   w01d3 desktop its own video starts 3:06
+ok   w01d3 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d2 desktop its own video starts 3:32
+ok   w01d4 desktop its own video starts 3:08
+ok   w01d5 desktop its own video starts 2:46
+ok   w01d5 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d2 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d4 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d1 desktop its own video starts 3:43
+ok   w01d1 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d2 desktop its own video starts 3:08
+ok   w02d2 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d5 desktop its own video starts 3:12
+ok   w02d1 desktop its own video starts 3:57
+ok   w02d3 desktop its own video starts 3:06
+ok   w02d4 desktop its own video starts 3:02
+ok   w02d3 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d5 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d1 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d4 desktop transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d2 phone   its own video starts 3:32
+ok   w01d2 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d4 phone   its own video starts 3:08
+ok   w01d4 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d5 phone   its own video starts 2:46
+ok   w01d5 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d3 phone   its own video starts 3:06
+ok   w01d3 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w01d1 phone   its own video starts 3:43
+ok   w01d1 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d4 phone   its own video starts 3:02
+ok   w02d4 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d1 phone   its own video starts 3:57
+ok   w02d3 phone   its own video starts 3:06
+ok   w02d2 phone   its own video starts 3:08
+ok   w02d5 phone   its own video starts 3:12
+ok   w02d5 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d2 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d1 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+ok   w02d3 phone   transcript under it, nothing "on its way", no sideways scroll, no page errors 
+
+40 checks, 0 failed
