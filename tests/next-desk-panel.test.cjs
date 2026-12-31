@@ -320,10 +320,35 @@ test("AC-PANEL-OVERVIEW: older weeks, days read in part and the privacy notice a
   const more = page.$("details.more");
   assert.ok(!more.hasAttribute("open"));
   assert.equal(words(more.querySelector("summary")), "Week by week and more");
-  assert.deepEqual([...more.querySelectorAll("#dk-weeks summary b:first-child")].map(words), ["Week 3", "Week 2", "Week 1"]);
+  assert.deepEqual([...more.querySelectorAll("#dk-weeks tbody th")].map(words), ["Week 3 Now", "Week 2", "Week 1"]);
   assert.match(words(more), /Days finished ?13/);
   assert.match(words(more), /Privacy notice ?Accepted Dec 8/);
-  assert.match(words(more), /Opened, not finished: W3 D4 \(20%\)/);
+  assert.match(words(more), /20% ?Day 4, part read/);
+});
+
+const verdicts = (week, approved, sentBack) => (route) => ({ ok: true, learners: route.includes("week=" + week) ? [{ id: id(1), reviewed: approved + sentBack, approved, sentBack }] : [] });
+const weekCells = (page, name) => page.$$(`#dk-weeks [data-l="${name}"]`).map(words);
+const openWeeks = async (page) => { const more = page.$("details.more"); more.open = true; more.dispatch("toggle"); await page.settleAll(); };
+test("AC-PANEL-WEEKS: opening the list reads each week's ticket verdicts once, and not before", async () => {
+  const page = await open({ over: { "/trainer/ticket-counts": verdicts(2, 5, 1) } });
+  await page.learner(1);
+  const before = page.reads("/trainer/ticket-counts");
+  await openWeeks(page);
+  assert.equal(page.reads("/trainer/ticket-counts") - before, 3, "one read a week");
+  assert.deepEqual(weekCells(page, "Tickets"), ["None yet", "5 signed off, 1 sent back", "None yet"]);
+  assert.deepEqual(weekCells(page, "Pull request"), ["Open #6 on GitHub", "Merged #5 on GitHub", "Merged #4 on GitHub"]);
+  await openWeeks(page);
+  assert.equal(page.reads("/trainer/ticket-counts") - before, 3, "nothing is read again");
+});
+
+test("AC-PANEL-WEEKS: a verdict read that failed says so, and opening the list again tries again", async () => {
+  const page = await open({ fail: /ticket-counts/ });
+  await page.learner(1);
+  await openWeeks(page);
+  assert.deepEqual(weekCells(page, "Tickets"), ["Couldn’t load", "Couldn’t load", "Couldn’t load"]);
+  page.state.fail = null;
+  await openWeeks(page);
+  assert.deepEqual(weekCells(page, "Tickets"), ["None yet", "None yet", "None yet"]);
 });
 
 test("AC-PANEL-PRACTICE: Client work is the review; the scores, AI use and client lead are on Practice and AI", async () => {
@@ -334,9 +359,9 @@ test("AC-PANEL-PRACTICE: Client work is the review; the scores, AI use and clien
   assert.equal(page.reads("/trainer/leads/learner"), 1, "one read feeds the flags and the lead");
   await page.tab("practice");
   assert.deepEqual(page.$$(".pr-c").map(words), ["AI interview7 best scoreThis week’s is done", "System design8 best scoreMastered", "Pair work6 best score", "Weak spotsRetries"]);
-  assert.match(page.say("#dk-ai"), /\$0\.42 of their \$1\.00 daily limit/);
+  assert.match(page.say("#dk-ai"), /\$0\.42 of \$1\.00 today/);
   assert.match(page.say("#dk-ai"), /AI interview 2 of 3 used, 1 left/);
-  assert.equal(page.$$(".d7 li").length, 2);
+  assert.equal(page.$$(".d7 li").length, 7, "seven calendar days, used or not");
   assert.match(page.say("#dk-lead"), /Past decisions.*Change this decision.*Notes to the lead/);
 });
 
@@ -621,13 +646,13 @@ test("AC-PANEL-READS 3: while the roster's pull requests are being read the pane
   await page.learner(1);
   assert.equal(page.say("#dk-look-note"), "Checking pull requests…");
   assert.equal(page.week("This week")["Pull request"], "", "not their other read's answer");
-  const weeks = () => page.$$("#dk-weeks .wk").map((w) => [words(w.querySelector("p")), w.querySelectorAll("summary .wst").map(words).join()]);
-  assert.deepEqual(weeks().slice(0, 2), [["Checking… Review the PR", ""], ["Checking… Review the PR", ""]]);
+  const weeks = () => page.$$('#dk-weeks [data-l="Pull request"]').map(words);
+  assert.deepEqual(weeks().slice(0, 2), ["Checking…", "Checking…"]);
   g.free();
   await page.settleAll();
   assert.equal(page.week("This week")["Pull request"], "Open #6");
   assert.deepEqual(page.look(), ["Pull request #6 is waiting for your reviewWeek 3Review"]);
-  assert.deepEqual(weeks()[0], ["Open #6 Review the PR", "Open"], "the week's line and its first row say the same");
+  assert.equal(weeks()[0], "Open #6", "the week's row says the same");
   assert.equal(page.say("#dk-look-note"), "");
 });
 
@@ -1049,12 +1074,21 @@ test("AC-PANEL-PRACTICE: each of the last days says its day, its requests and it
   const days = (page) => page.$$(".d7 li").map(words);
   const lessons = await open({ over: { "/trainer/burn": { ok: true, metered: true, learners: [], events: [] } } });
   await lessons.learner(1);
-  assert.deepEqual(days(lessons), ["9 requestsTueTue, Dec 22, $0.20", "31 requestsWedWed, Dec 23, $0.42"]);
-  assert.match(lessons.say(".d7-card"), /Requests a day and what they cost, on lessons only\. Their own app isn’t split out here\.$/);
+  assert.deepEqual(days(lessons).slice(4), ["Mon, Dec 21: $0.00.Mon 21", "Tue, Dec 22: $0.20.Tue 22", "Wed, Dec 23: $0.42.Today 23"], "a day with none is there as zero");
+  assert.match(lessons.say(".d7-card"), /Lessons only\. Their own app isn’t split out here\.$/);
+  await lessons.tab("practice");
+  await lessons.click('[data-d7="n"]');
+  assert.deepEqual(days(lessons).slice(5), ["Tue, Dec 22: 9 requests.Tue 22", "Wed, Dec 23: 31 requests.Today 23"]);
+  lessons.focusIs(lessons.$('[data-d7="n"]'), "the switch keeps the focus");
   const both = await open({ over: { "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), cohort: "C-A", today: METER.today, limit: 1, trend: [{ date: TODAY, usd: 0.42, n: 31, byFeature: { "learner-gateway": { usd: 0.1, n: 4 } } }] }], events: [] } } });
   await both.learner(1);
-  assert.deepEqual(days(both), ["35 requests, 4 from their own app and 31 on lessonsWedWed, Dec 23, $0.52"]);
-  assert.match(both.say(".d7-card"), /Requests a day and what they cost\.$/);
+  assert.equal(days(both)[6], "Wed, Dec 23: $0.52. Their own app $0.10, lessons $0.42.Today 23");
+  assert.equal(both.say(".d7-key"), "Their own app $0.10Lessons $0.42");
+  assert.doesNotMatch(both.say(".d7-card"), /isn’t split out/);
+  await both.tab("practice");
+  await both.click('[data-d7="n"]');
+  await both.limit();
+  assert.equal(days(both)[6], "Wed, Dec 23: 35 requests. Their own app 4, lessons 31.Today 23", "a redraw keeps Requests on show");
 });
 
 /* ---- the panel says only what it knows, and each button sends once ---- */
@@ -1516,7 +1550,7 @@ test("AC-PANEL-KNOWN 11: a pull request with no state draws, and is never all is
   await page.learner(1);
   assert.equal(page.week("This week")["Pull request"], "Status unknown #3");
   assert.equal(page.week("This week").Tickets, "1 of 3");
-  assert.match(page.say("#dk-weeks"), /x, Status unknown/);
+  assert.match(page.say("#dk-weeks"), /Status unknown #3/);
   assert.equal(page.say("#dk-look-note"), "Pull requests couldn’t be checked just now.");
 });
 
