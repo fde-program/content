@@ -1,0 +1,1126 @@
+{
+ "checks": 224,
+ "failed": 0,
+ "rows": [
+  {
+   "name": "1440 light: Pick shows this week's design and its best",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Pick names eight weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: nothing has started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Pick shows this week's design and its best",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Pick names eight weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: nothing has started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark, picking up: Pick keeps the paused design on top",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, picking up: Pick keeps the paused design on top",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Pick shows this week's design and its best",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Pick names eight weeks",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: nothing has started",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1-pick: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1-pick: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1-pick: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1-pick: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1-pick: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1-pick: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1-pick: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1-pick: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1-pick: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1-pick: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: See AI designs lists the AI designs",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: See AI designs lists the AI designs",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1-pick: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1-pick: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1-pick: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1-pick: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1-pick: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark, picking up: it opens on the same follow-up with the words kept",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: See AI designs lists the AI designs",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1b-all: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1b-all: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1b-all: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1b-all: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 1b-all: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1b-all: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1b-all: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1b-all: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1b-all: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 1b-all: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1b-all: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1b-all: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1b-all: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1b-all: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 1b-all: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, picking up: it opens on the same follow-up with the words kept",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark, picking up: a scoring that fails keeps the answers and offers another try",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Start opens that design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Start opens that design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark, picking up: both answers went in",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark, picking up: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, picking up: a scoring that fails keeps the answers and offers another try",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Start opens that design",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, picking up: both answers went in",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, picking up: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the client's answer shows under the question",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the client's answer shows under the question",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the clock counts down and the part to do now is marked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the clock counts down and the part to do now is marked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 2-design: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 2-design: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Done sends the drawing and its picture",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the drawing stays beside the explanation",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Submit waits for words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Done sends the drawing and its picture",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the drawing stays beside the explanation",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Submit waits for words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the client's answer shows under the question",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the clock counts down and the part to do now is marked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 2-design: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Done sends the drawing and its picture",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the drawing stays beside the explanation",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Submit waits for words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 3-explain: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Submit wakes with words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 3-explain: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Submit wakes with words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Back to drawing keeps the drawing, and time spent explaining is not counted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Back to drawing keeps the drawing, and time spent explaining is not counted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, drawing on: each change to the drawing is saved",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, drawing on: no picture is sent while drawing",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the words typed before are still there",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the drawing is still whole after coming back",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the words typed before are still there",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the drawing is still whole after coming back",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 3-explain: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Submit wakes with words",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the wait says what is being read",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Back to drawing keeps the drawing, and time spent explaining is not counted",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 4-review: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 4-review: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 4-review: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 4-review: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 4-review: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the wait says what is being read",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the words typed before are still there",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the drawing is still whole after coming back",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Submit sent the drawing, the words and the time drawn, not the time explaining",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the first follow-up is the headline",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 4-review: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 4-review: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 4-review: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 4-review: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 4-review: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, drawing on: leaving sends one new picture",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, drawing on: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 5-follow: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Submit sent the drawing, the words and the time drawn, not the time explaining",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the first follow-up is the headline",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the wait says what is being read",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the second follow-up opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 5-follow: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 4-review: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 4-review: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 4-review: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 4-review: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 4-review: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Submit sent the drawing, the words and the time drawn, not the time explaining",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the first follow-up is the headline",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the second follow-up opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show the score and the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show all five areas",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show both reviewers",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show what to keep, fix and try",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show the drawing's own score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show both follow-ups with scores",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show what was asked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Results show what would have helped",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: the bar takes under a fifth of the window",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 5-follow: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: a follow-up opens to the answer given and a strong one",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show the score and the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show all five areas",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show both reviewers",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show what to keep, fix and try",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show the drawing's own score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show both follow-ups with scores",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show what was asked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Results show what would have helped",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the drawing opens full size",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the second follow-up opens",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Save as PDF gives a PDF",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: a follow-up opens to the answer given and a strong one",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: the drawing opens full size",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 6-results: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 6-results: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 6-results: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 6-results: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light, 6-results: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Save as PDF gives a PDF",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show the score and the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show all five areas",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show both reviewers",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show what to keep, fix and try",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show the drawing's own score",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show both follow-ups with scores",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show what was asked",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Results show what would have helped",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Another design goes back to Pick",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: one try used and scored once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 6-results: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 6-results: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 6-results: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 6-results: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark, 6-results: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: a follow-up opens to the answer given and a strong one",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the drawing opens full size",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: Another design goes back to Pick",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: one try used and scored once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1920 dark: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Save as PDF gives a PDF",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 6-results: nothing runs off the side",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 6-results: every button is at least 44 px tall",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 6-results: Ask covers no button in the bar",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 6-results: step names don't run into each other",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light, 6-results: one solid button at most",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Another design goes back to Pick",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: one try used and scored once",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: no page errors",
+   "ok": true,
+   "note": ""
+  }
+ ]
+}

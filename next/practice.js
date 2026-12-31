@@ -140,7 +140,7 @@
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
       sdAsk++; // a brief still on its way must not open over the screen being shown
-      sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false); sessRun(false);
+      sdFlush = null; clearInterval(sdTick); clearInterval(sessT); sdTick = 0; sdGuard(false); sessRun(false);
       clearTimers();
       unmountEx();
       if (curRec) { try { curRec.stop(); } catch (e) { /* already stopped */ } curRec = null; }
@@ -167,7 +167,7 @@
       else if (b.hasAttribute("data-reread")) { $("#iv-arena-h", root).focus({ preventScroll: true }); readScores(); }
       else if (b.hasAttribute("data-pick-weeks")) { iv.weeks = [thisWeek()]; show("lobby"); $("#ivp-weeks [aria-pressed]", root).focus(); }
       else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), clar: [] }; show("scen"); }
-      else { if (b.getAttribute("data-show") === "track") sd = { week: screen("playbook").hidden ? 0 : sd.week, clar: [] }; show(b.getAttribute("data-show")); }
+      else { if (b.getAttribute("data-show") === "track") sd = screen("playbook").hidden ? { week: 0, clar: [] } : { week: sd.week, pick: sd.pick, clar: [] }; show(b.getAttribute("data-show")); }
     });
     /* the drawing canvas: React, ReactDOM and Excalidraw are served from this site (assets/vendor/, each with a SOURCE.md)
        and load only when a design session opens */
@@ -228,7 +228,7 @@
        program every 15 seconds and at each step, so backing out, closing the tab or a crash pauses the attempt
        instead of losing it. The design clock counts only while the page is open. A resumed attempt is the
        same attempt: nothing here starts or counts one. */
-    var SDKEY = "sd-open", sdFlush = null, sdTick = 0, sdOpen = null, PHASE_T = { design: "scope and design", explain: "explain your design", adapt: "the follow-ups" };
+    var SDKEY = "sd-open", sdFlush = null, sdTick = 0, sessT = 0, sdOpen = null, PHASE_T = { design: "scope and design", explain: "explain your design", adapt: "the follow-ups" };
     /* The whole attempt aims at 45 minutes, an hour at most (Charles, Dec 18). The clock runs while the
        page is open on a step and stops on the waits and while away; only design time over 20 costs points. */
     var SESS_T = 45 * 60000, SESS_MAX = 60 * 60000, sdSess = { acc: 0, on: 0 };
@@ -243,7 +243,8 @@
     function sessTick(el) {
       var n = $("#sd-sess", el); if (!n) return;
       function paint() { var ms = sessMs(); n.textContent = sessText(); n.setAttribute("data-over", ms >= SESS_MAX ? "2" : ms >= SESS_T ? "1" : "0"); }
-      paint(); timers.push(setInterval(paint, 1000));
+      // Its own timer: opening the answer box clears the step's timers, and this clock runs on.
+      paint(); clearInterval(sessT); sessT = setInterval(paint, 1000);
     }
     function sdActive() { return sd.start ? Math.max(0, (sd.end || Date.now()) - sd.start) : 0; }
     function sdKeep(extra) {
@@ -567,13 +568,11 @@
     function band(sc) { return sc == null ? 0 : bandOfStep(Math.floor(Math.max(0, Math.min(100, sc | 0)) / 10)); }
     var ICON = {
       worked: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-      improve: '<path d="M7 17L17 7M9 7h8v8"/>',
-      delivery: '<path d="M4 12h2M8 8v8M12 5v14M16 9v6M20 11v2"/>',
-      answer: '<path d="M5 5h14v10H9l-4 4z"/>',
-      strong: '<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>',
       mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'
     };
     function bars(n) { return '<div class="ivq-bars" aria-hidden="true">' + new Array(n + 1).join("<i></i>") + "</div>"; }
+    // a button that was off while it worked has lost the focus; give it back unless the learner moved on
+    function refocus(b) { if (document.activeElement === document.body) b.focus(); }
     function icon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + ICON[k] + "</svg>"; }
     function weekChip(w) {
       var n = w.w, open = OPEN.indexOf(n) >= 0;
@@ -668,7 +667,9 @@
           : '<button type="button" data-sd-week="' + w + '" aria-pressed="' + (sd.week === w) + '">' + body + (n != null ? sdNum(n) : "<small>" + (scores ? "No score yet" : "") + "</small>") + "</button>") + "</li>";
       }
       list.innerHTML = rows;
-      if (at) $('[data-sd-week="' + at + '"]', list).focus();
+      // The week that had the focus can turn out not to be open yet; the current one takes it then.
+      var to = at && ($('[data-sd-week="' + at + '"]', list) || $('[data-sd-week="' + Math.min(cur, BRIEFS) + '"]', list));
+      if (to) to.focus();
     }
     function sdNum(n) { return '<b class="num sd-n" data-' + (n >= PASS ? "ok" : "low") + ">" + n + "</b>"; }
     function readWeekNames() {
@@ -1493,8 +1494,6 @@
         }
         open(first);
         if (keep) { var had = keep.focus && $(keep.focus, el); (had || $("#ivr-check", el) || $("#ivr-band", el)).focus({ preventScroll: !!had }); }
-        // a button that was off while it worked has lost the focus; give it back unless the learner moved on
-        function refocus(b) { if (document.activeElement === document.body) b.focus(); }
         $("#iv-dl", el).onclick = function () {
           var b = this; if (b.disabled) return;
           b.disabled = true; pmsg.textContent = "Making your PDF\u2026";
@@ -1619,14 +1618,18 @@
           try { curRec.start(); } catch (e) { stopMic(); }
         };
         drawLog();
-        // After Back to drawing the program already holds a picture, so a changed drawing sends a new one with it.
         function flush() {
           var j = sceneJson(), b = {};
-          if (j && j.length !== sd.snapLen) { sd.snapLen = j.length; b.sceneJson = j; sd.scene = j; if (sd.png) pngOf().then(function (p) { if (p) { sd.png = p; sdSave({ scenePng: p }); } }); }
+          if (j && j.length !== sd.snapLen) { sd.snapLen = j.length; b.sceneJson = j; sd.scene = j; }
           sdSave(b);
         }
+        // After Back to drawing the program already holds a picture, so leaving sends a new one, once.
+        function repicture() {
+          var mine = sd;
+          if (sd.png) pngOf().then(function (p) { if (p && mine === sd) { sd.png = p; sdSave({ scenePng: p }); } });
+        }
         sdFlush = flush;
-        $("#sd-leave", el).onclick = function () { flush(); sdFlush = null; show("arena"); say("Saved. Continue from the card at the top when you’re back."); };
+        $("#sd-leave", el).onclick = function () { flush(); repicture(); sdFlush = null; show("arena"); say("Saved. Continue from the card at the top when you’re back."); };
         $("#sd-done", el).onclick = function () {
           var b = this; b.disabled = true; b.textContent = "Saving your diagram…";
           sd.end = sd.end || Date.now(); sd.scene = sceneJson(); sdFlush = null;
@@ -1679,7 +1682,7 @@
       dscoring: function (el) {
         var L = live();
         sdWait(el, {
-          hid: "iv-d-h", title: "Scoring your follow-ups", next: "Your results will show here",
+          hid: "iv-ds-h", title: "Scoring your follow-ups", next: "Your results will show here",
           steps: ["Your answers are saved", "Scoring each answer", "Adding up your scores by area", "Putting your report together"],
           done: 1, running: 1,
           msg: "This is the last step before your results.",
@@ -1737,7 +1740,7 @@
           '<section class="sd-box sd-draw" aria-label="Your drawing"><div class="sd-draw-h"><h3>Your drawing</h3>' + (R.diagram ? num(R.diagram.score) : "") + "</div>" +
           (R.png ? '<button type="button" class="sdr-zoom" id="sdr-zoom" aria-haspopup="dialog" aria-label="Open your drawing full size">' + sdImg() + '</button><p class="pr-hint">' + esc(R.figLine) + "</p>" : '<p class="pr-hint">Nothing was drawn for this attempt.</p>') +
           (R.diagram ? '<div class="sdr-three"><div>' + list("What works", R.diagram.worked) + "</div><div>" + list("What\u2019s missing", R.diagram.missing) + "</div><div>" + list("To make it clearer, add", R.diagram.add) + "</div></div>" : '<p class="pr-hint">The drawing wasn\u2019t reviewed on its own this time.</p>') + "</section></div>" +
-          '<div class="sd-foot sdr-foot"><p class="sd-say">Your trainer can see this report. ' + esc(R.meta) + '. <span id="sdr-msg" role="status"></span></p><button type="button" class="btn btn-quiet" id="sdr-dl">Save as PDF</button><button type="button" class="btn btn-quiet" data-show="track">Another design</button><button type="button" class="btn ivp-solid" data-show="arena">Back to practice</button></div>' +
+          '<div class="sd-foot sdr-foot"><p class="sd-say">Your trainer can see this report. Save it as a PDF to keep your own copy. ' + esc(R.meta) + '. <span id="sdr-msg" role="status"></span></p><button type="button" class="btn btn-quiet" id="sdr-dl">Save as PDF</button><button type="button" class="btn btn-quiet" data-show="track">Another design</button><button type="button" class="btn ivp-solid" data-show="arena">Back to practice</button></div>' +
           (R.png ? '<dialog class="sdr-dialog" id="sdr-dialog" aria-label="Your drawing">' + sdImg() + '<form method="dialog"><button class="btn ivp-solid" value="close">Close</button></form></dialog>' : "");
         var msg = $("#sdr-msg", el), dlg = $("#sdr-dialog", el);
         if (dlg) {
@@ -1749,7 +1752,7 @@
           b.disabled = true; msg.textContent = "Making your PDF\u2026";
           Promise.all([loadPdf(), imgSize(R.png)]).then(function (a) { R.imgDims = a[1]; sdPdf(a[0], R).save(R.file); msg.textContent = "Saved " + R.file + " to your downloads."; },
             function () { msg.textContent = "The PDF didn\u2019t build. Check your connection and try again."; })
-            .then(function () { b.disabled = false; });
+            .then(function () { b.disabled = false; refocus(b); });
         };
       },
       playbook: function (el) {

@@ -16,16 +16,19 @@ const SETUP = `(function () {
   window.removeEventListener = proto.removeEventListener = function () {};
   window.fetch = function () { return fetched.apply(window, arguments).then(function (r) { r.headers = { get: function () { return "application/json"; } }; return r; }); };
   window.FDE_ensureSession = function () { return Promise.resolve("synthetic.token"); };
+  document.baseURI = "https://synthetic.test/next/ai-interview.html";
 })();`;
 const words = (node) => node.textContent.replace(/\s+/g, " ").trim();
 const SCORES = [{ week: 1, interview: 74, design: null }, { week: 2, interview: 81, design: 77 }, { week: 3, interview: null, design: 68 }];
 
-async function open({ week = 3, scores = SCORES, progress = "ok", brief = "ok", paused = false, signedIn = true, gate = null, search = "", tries = 0 } = {}) {
+async function open({ week = 3, scores = SCORES, progress = "ok", brief = "ok", paused = false, signedIn = true, gate = null, search = "", tries = 0, openWeeks = null, progressGate = null } = {}) {
   const state = { progress, brief };
   const page = await openPage("next/ai-interview.html", {
-    run: RUN, search, identity: signedIn ? { role: "learner", name: "Avery Example", code: "SYNTHETIC" } : null, files: { "auth.js": SETUP }, now: new Date(2026, 11, 25, 10).getTime(),
+    run: RUN, search, identity: signedIn ? { role: "learner", name: "Avery Example", code: "SYNTHETIC" } : null, files: { "auth.js": SETUP, ...(openWeeks ? { "open-weeks.js": openWeeks } : {}) }, now: new Date(2026, 11, 25, 10).getTime(),
     async answer(route, init) {
       const body = init.body ? JSON.parse(init.body) : {};
+      if (route === "/me/progress" && progressGate) await progressGate;
+      if (route === "/design/start") return { ok: true, sessionId: "sd-1", scenario: { title: "Rate limiter", clientBrief: "Build a limiter" }, deadlineAt: new Date(2026, 11, 25, 10, 20).getTime() };
       if (route === "/me/progress") return state.progress === "ok" ? { ok: true, week, weeks: [], forks: [], scores } : { status: 502, body: { ok: false } };
       if (route === "/design/assignment" && gate && body.code) await gate(body.w);
       if (route === "/design/assignment") return state.brief === "ok" ? { ok: true, perDayCap: 1, attemptsToday: body.code ? tries : null, scenario: body.w === "1" ? { id: "fs-pay", title: "Payment flow" } : { id: "fs-limit", title: "Rate limiter" } } : { status: 502, body: { ok: false } };
@@ -258,4 +261,37 @@ test("AC-SD-BACK: the playbook goes back to where it was opened, on the same wee
   await page.click('[data-screen="playbook"] [data-show]');
   assert.equal(page.screen(), "track");
   assert.match(page.now(), /Payment flow/);
+});
+
+test("AC-SD-BACK: a design opened from a link is still the one shown after the playbook", async () => {
+  const page = await open({ search: "?sd=fs-pay" });
+  assert.match(page.now(), /Payment flow/);
+  await page.click('#sd-now [data-show="playbook"]');
+  await page.click('[data-screen="playbook"] [data-show]');
+  assert.match(page.now(), /Payment flow/);
+});
+
+test("AC-SD-WEEKS: Pick still opens when the program's week comes in lower than the one the learner was on", async () => {
+  let free;
+  const page = await open({ week: 2, search: "?design", progressGate: new Promise((r) => { free = r; }), openWeeks: `window.FDE_OPEN_WEEKS = [1,2,3,4,5,6,7,8];
+    window.FDE_weekOpen = function () { return true; }; window.FDE = window.FDE || {}; window.FDE.dayState = function () { return "done"; };` });
+  page.$('#sd-weeks [data-sd-week="6"]').focus();
+  free();
+  await page.tick();
+  assert.match(page.now(), /Rate limiter/, "the card is past Loading");
+  assert.ok(page.$('#sd-weeks [data-sd-week="6"]') === null, "Week 6 isn't open");
+  assert.ok(page.doc.activeElement === page.$('#sd-weeks [data-sd-week="2"]'), "the current week has the focus");
+});
+
+test("AC-SD-CLOCK: the whole attempt's clock keeps counting while an answer is typed", async () => {
+  const page = await open(), clock = () => words(page.$("#sd-sess"));
+  await page.click('[data-mode="design"]');
+  await page.click("#sd-start");
+  await page.click("#sd-done");
+  await page.click("#iv-x-box [data-type]");
+  const was = clock();
+  await page.wait(30000);
+  await page.tick();
+  assert.match(was, /0:0\d of 45:00/);
+  assert.match(clock(), /0:3\d of 45:00/);
 });
