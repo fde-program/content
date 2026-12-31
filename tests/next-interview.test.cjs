@@ -353,7 +353,7 @@ test("AC-IV-KEEP: a whole interview sends the same calls in the same order and s
     ...SCORES.map((_, i) => ["/judge", typed(i + 1)]),
     ["/interview/finish", { interviewId: "run-1" }],
   ]);
-  assert.deepEqual([...page.window.saves], []);
+  assert.deepEqual([...page.window.saves].filter((key) => key !== "fde_batch"), []);   // which batch the login is in, not the interview
 });
 
 test("AC-IV-KEEP: a spoken answer shows its words, stops at two minutes and sends its pace", async () => {
@@ -620,7 +620,7 @@ test("AC-IV-PENDING: the page says leaving loses it, promises no message, and ne
   assert.ok(page.$(CHECK).matches(".ivd-on"));
   await page.wait(7 * 3600e3);
   assert.equal(page.sent("/interview/finish").length, 1);
-  assert.deepEqual([...page.window.saves], []);
+  assert.deepEqual([...page.window.saves].filter((key) => key !== "fde_batch"), []);   // which batch the login is in, not the interview
 });
 
 test("AC-IV-PENDING: Check for my score asks again for the same interview and shows the score once it lands", async () => {

@@ -246,7 +246,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
     await hub.settle(); await hub.settle();
     assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
-    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 2, "asked once for the class link and once for the batch (open-weeks.js)");
   }
 });
 

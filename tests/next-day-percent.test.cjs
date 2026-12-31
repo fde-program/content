@@ -160,7 +160,7 @@ test('AC-DAYPCT-9: on Admin the card picks a cohort itself, and says when nobody
 
 test('AC-DAYPCT-10: the desk page loads the helper and names file before the desk scripts, and mounts the card on Admin', () => {
   const h = read('next/trainer.html');
-  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
+  assert.match(h, /<script src="day-part-core\.js"><\/script>\n<script src="day-parts\.js"><\/script>\n<script src="day-parts-v2\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-desk\.js"><\/script>\n<script src="\.\.\/assets\/js\/trainer-day-use\.js"><\/script>/);
   assert.match(h, /id="du-card"><h2>Least used in a day<\/h2>/);
   const admin = h.slice(h.indexOf('id="panel-admin"'), h.indexOf('Outside the admin panel'));
   assert.ok(admin.includes('id="du-card"'), 'the card sits on the Admin tab');
