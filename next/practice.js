@@ -1230,24 +1230,33 @@
       return doc;
     }
 
+    /* Cumulative draws about evenly from every week up to the latest one picked, after the 40% that is about clients
+       and teams. So the share from the weeks not picked is their part of the other 60%. */
+    function weekMix(weeks, cum) {
+      var last = Math.max.apply(null, weeks.concat(0)), early = [];
+      if (cum) for (var i = 1; i < last; i++) if (weeks.indexOf(i) < 0) early.push(i);
+      return { early: early, share: early.length ? Math.round(60 * early.length / last) : 0 };
+    }
+    function andList(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+
     var RENDER = {
       lobby: function (el) {
         var L = live(), code = L ? L.code() : "", block = "";
         el.innerHTML = '<h2 id="iv-lobby-h" class="vh">Customize your interview</h2>' +
-          '<div class="ivp-split"><div class="iv-panel ivp-col"><fieldset class="iv-fs"><legend><h3>Weeks</h3></legend>' +
+          '<div class="ivp-split"><div class="ivp-side"><div class="iv-panel ivp-col"><fieldset class="iv-fs"><legend><h3>Weeks</h3></legend>' +
           '<p class="pr-hint" id="ivp-weeks-h">Pick one, or several to mix their questions in one interview.</p>' +
           '<div class="ivp-weeks" id="ivp-weeks" aria-describedby="ivp-weeks-h">' + W.map(weekChip).join("") + "</div>" +
-          '<div class="ivp-tip" id="ivp-tip" role="tooltip" hidden></div><p class="pr-hint">Later weeks open as your cohort reaches them.</p></fieldset>' +
-          '<h4 id="ivp-topics-h">What the questions cover</h4><ul class="ivp-topics" id="ivp-topics" aria-labelledby="ivp-topics-h" aria-live="polite"></ul></div>' +
-          '<div class="iv-panel ivp-col"><h3>Settings</h3>' +
+          '<div class="ivp-tip" id="ivp-tip" role="tooltip" hidden></div><p class="pr-hint">Later weeks open as your cohort reaches them.</p></fieldset></div>' +
+          '<section class="ivp-cov" aria-labelledby="ivp-topics-h"><h3 id="ivp-topics-h">What the questions cover</h3><p class="pr-hint" id="ivp-mix" aria-live="polite"></p><div class="ivp-cards" id="ivp-topics"></div></section></div>' +
+          '<div class="ivp-side"><div class="iv-panel ivp-col"><h3>Settings</h3>' +
           '<button type="button" class="mode-switch ivp-sw" id="ivp-cum" role="switch" aria-checked="' + iv.cum + '" aria-describedby="ivp-cum-h"><span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Cumulative</button>' +
           '<p class="pr-hint ivp-sw-h" id="ivp-cum-h">Also draw from earlier weeks\u2019 material.</p>' +
           '<button type="button" class="mode-switch ivp-sw" id="ivp-tts" role="switch" aria-checked="' + !!tts + '"><span class="mode-track" aria-hidden="true"><span class="mode-thumb"></span></span>Read each question aloud</button>' +
           '<div class="pr-field ivp-count"><label for="ivp-count">Questions <b class="num" id="ivp-count-v"></b></label><input type="range" class="iv-slider" id="ivp-count" min="10" max="20" step="1" aria-describedby="ivp-count-h"><p class="pr-hint ivp-ends" id="ivp-count-h" aria-hidden="true"><span>10</span><span>20</span></p></div>' +
-          '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="ivp-est"></b><span class="pr-hint">About 2 minutes a question.</span></p></div></div>' +
-          '<p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn ivp-solid" id="iv-start">Start interview</button><span class="pr-hint" id="ivp-sess" role="status"></span></p>' +
-          '<p class="pr-hint" id="ivp-why" role="status"></p>' +
-          '<div class="iv-panel"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div>";
+          '<p class="iv-est"><span class="pr-hint">Est. time</span><b class="num" id="ivp-est"></b><span class="pr-hint">About 2 minutes a question.</span></p>' +
+          '<div class="ivp-start"><p class="iv-row"><button type="button" class="btn btn-quiet" data-show="arena">Back</button><button type="button" class="btn ivp-solid" id="iv-start">Start interview</button></p>' +
+          '<p class="pr-hint" id="ivp-sess" role="status"></p><p class="pr-hint" id="ivp-why" role="status"></p></div></div>' +
+          '<div class="iv-panel ivp-how"><h3>How it works</h3><ol class="iv-how">' + PR.how.map(function (h) { return "<li>" + esc(h) + "</li>"; }).join("") + "</ol></div></div></div>";
         var sess = $("#ivp-sess", el), startBtn = $("#iv-start", el), why = $("#ivp-why", el), weeksEl = $("#ivp-weeks", el);
         function sync() {
           var any = iv.weeks.length > 0, out = !iv.practice && iv.left === 0;
@@ -1255,18 +1264,17 @@
           $("#ivp-count", el).value = iv.count;
           $("#ivp-count-v", el).textContent = iv.count;
           $("#ivp-est", el).textContent = iv.count * 2 + " min";
-          var tl = $("#ivp-topics", el); tl.textContent = "";
-          iv.weeks.forEach(function (n) {
-            var wk = W[n - 1] || { days: [] }, li = document.createElement("li"), b = document.createElement("b");
-            b.textContent = "Week " + n + ": "; li.appendChild(b);
-            li.appendChild(document.createTextNode(wk.days.map(function (d) { return d.t; }).join(", ") + "."));
-            tl.appendChild(li);
-          });
-          var g = document.createElement("li");
-          g.textContent = any ? "Every run also has a few general questions about how you work with clients and teams." : "Pick a week to see what it covers.";
-          tl.appendChild(g);
+          $("#ivp-topics", el).innerHTML = iv.weeks.map(function (n) {
+            var wk = W[n - 1] || { days: [] };
+            return '<article class="ivp-topic"><h4>Week ' + n + "</h4><p>" + esc(wk.title || "") + "</p><ul>" + wk.days.map(function (d) { return "<li>" + esc(d.t) + "</li>"; }).join("") + "</ul></article>";
+          }).join("") + (iv.weeks.length < 3 ? '<p class="ivp-topic ivp-more-wk">' + (any ? "Pick another week to add its card" : "Pick a week to see what it covers") + "</p>" : "");
+          var mix = weekMix(iv.weeks, iv.cum), few = Math.round(iv.count * 0.4);
+          $("#ivp-mix", el).textContent = !any ? "" : "About " + few + " of your " + iv.count + " questions are about working with clients and teams. The rest come from " +
+            (mix.share ? "the weeks you picked and earlier ones." : iv.weeks.length > 1 ? "the weeks you picked." : "this week.");
+          $("#ivp-cum-h", el).textContent = mix.share ? "About " + mix.share + "% of your questions come from Week" + (mix.early.length > 1 ? "s " : " ") + andList(mix.early) + ". It varies from one interview to the next."
+            : iv.cum && any ? "You\u2019ve picked every week so far, so there\u2019s nothing earlier to add." : "Also draw from earlier weeks\u2019 material.";
           startBtn.disabled = !!block || !any || out;
-          why.textContent = block ? "" : !any ? "Pick at least one week to start." : out ? "You\u2019ve used today\u2019s interviews. Back tomorrow." : "";
+          why.textContent = block ? "" : !any ? "Pick at least one week to start." : "";   // no interviews left is said by #ivp-sess
         }
         function stop(t) { block = t; sess.textContent = t; sync(); }
         if (!L) stop("Interviews aren\u2019t available right now. Try again later.");
@@ -1292,7 +1300,7 @@
           }
           if (s) {
             var on = s.getAttribute("aria-checked") !== "true"; s.setAttribute("aria-checked", String(on));
-            if (s.id === "ivp-cum") iv.cum = on;
+            if (s.id === "ivp-cum") { iv.cum = on; sync(); }
             else { tts = on; save("iv-tts", tts); if (!tts) hush(); }
             return;
           }
