@@ -47,7 +47,7 @@ function gate() { let free; const until = new Promise((r) => { free = r; }); ret
 
 /* The service change this screen waits for: a limit per budget, in dollars, that an owner may raise, for today or
    until they change it. `soon` makes the stub answer that way; without it the stub is today's live service. */
-const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, base: 1, for: when }, apps: { usd: apps, base: 5, for: when } });
+const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, limit: platform, base: 1, for: when }, apps: { usd: apps, limit: apps, base: 5, for: when } });
 async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null, soon = false } = {}) {
   const live = { over, history, soon, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
   if (soon) live.people.forEach((l) => { l.limits = l.limits || LIMS(l.limit == null ? null : l.limit); });
@@ -61,12 +61,13 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
       for (const k of ["platform", "apps"]) {
         if (b[k] === undefined) continue;
         const bound = k === "platform" ? SITE.ceiling : SITE.budgets.learnerApps;
-        if (b[k] !== null && b[k] > bound) return { status: 409, body: { ok: false, error: "over_site_limit", bound } };
-        if (b[k] !== null && !owner && b[k] > l.limits[k].base) return { status: 403, body: { ok: false, error: "owner_only" } };
-        l.limits[k] = { ...l.limits[k], usd: b[k] === null ? l.limits[k].base : b[k], for: b[k] === null ? null : b["for"] };
+        if (b[k] !== null && b[k] > bound) return { status: 409, body: { ok: false, error: "above_site_limit", max: bound } };
+        if (b[k] !== null && !owner && b[k] > l.limits[k].base) return { status: 403, body: { ok: false, error: "owner_only_raise", base: l.limits[k].base } };
+        const was = b[k] === null ? l.limits[k].base : b[k];
+        l.limits[k] = { ...l.limits[k], usd: was, limit: was, for: b[k] === null ? null : b["for"] };
       }
       if (b.platform !== undefined) l.limit = l.limits.platform.usd;
-      return { ok: true, limits: l.limits };
+      return { ok: true, limit: l.limit, limits: l.limits, stopped: { platform: false, apps: false } };
     },
     [UNPAUSE](b) { who(b.id).paused = null; return { ok: true }; },
     [END](b) { live.keys[b.id] = "ended"; return { ok: true, active: false }; },
@@ -205,11 +206,11 @@ test("AC-USAGE-COST: with the record, Weekly's mark is a guide and Monthly runs 
   await page.span("week");
   assert.deepEqual(page.marks(), ["$46, a week of $200", "$115, a week of $500"]);
   page.marks().forEach((t) => assert.doesNotMatch(t, /limit/i, "there is no weekly limit, so the mark never claims one"));
-  assert.equal(page.big()[0], "$6.00 this week", "Dec 21 to 23");
+  assert.equal(page.big()[0], "$6.68 this week", "Dec 21 to 23");
   await page.span("month");
   assert.deepEqual(page.marks(), ["Limit $200 a month", "Limit $500 a month"]);
-  assert.equal(page.big()[0], "$46.00 this month");
-  assert.match(page.caps()[0], /^Whole site: \$69\.00 of \$200\. About \$93 by Dec 31 at this pace\.$/);
+  assert.equal(page.big()[0], "$46.68 this month");
+  assert.match(page.caps()[0], /^Whole site: \$68\.31 of \$200\. About \$92 by Dec 31 at this pace\.$/);
   page.draw(900);
   assert.deepEqual(page.lines("platform").sort(), ["Cohort A", "Whole site"], "the cohort in colour, the whole site in gray");
 });
@@ -894,12 +895,12 @@ test("AC-DESK-USAGE-2: an empty cohort says so under its own name; a failed or l
 
 test("AC-DESK-USAGE-3: the whole site is a line and a caption of its own, never added into the cohort's", async () => {
   const page = await open({ history: () => RECORD() });
-  const CAP = /^Whole site: \$3\.00 of \$10\.$/;
+  const CAP = /^Whole site: \$2\.31 of \$10\.$/;   // today is the meter's own number, never the record's
   assert.match(page.caps()[0], CAP);
   page.draw(900);
   assert.deepEqual(page.lines("platform").sort(), ["Cohort A", "Whole site"]);
   assert.deepEqual(page.lines("apps").sort(), ["Cohort A", "Whole site"]);
-  assert.equal(page.big()[0], "$2.00 today", "the cohort's own number is the cohort's alone");
+  assert.equal(page.big()[0], "$2.68 today", "the cohort's own number is the cohort's alone");
   for (const slug of ["__all", "C-A"]) {
     await page.pick(slug);
     assert.match(page.caps()[0], CAP, slug + " still reads the whole site the same way");
@@ -986,6 +987,12 @@ test("AC-USAGE-RAISE: a trainer who is not the owner may lower a limit but never
   page.fill("platform", "0.40");
   await page.click(GO);
   assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 0.4, for: "today" }]]);
+  // The service says the same thing in its own words where a trainer gets past the page.
+  page.live.over[LIMIT] = () => ({ status: 403, body: { ok: false, error: "owner_only_raise", base: 1 } });
+  await page.ask("limit", 1);
+  page.fill("apps", "4");
+  await page.click(GO);
+  assert.match(page.say(page.row(1)), /Only the program owner can raise a limit above the default, which is \$1\.00 a day\. Nothing changed\.$/);
 });
 
 test("AC-USAGE-RAISE: above the whole site's own limit the service refuses, and says which limit", async () => {
@@ -995,18 +1002,18 @@ test("AC-USAGE-RAISE: above the whole site's own limit the service refuses, and 
   page.fill("platform", "12");
   await page.click(GO);
   assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 12, for: "today" }]]);
-  assert.match(page.say(page.row(1)), /That’s more than the whole site allows in a day, which is \$10\. Nothing changed\./);
+  assert.match(page.say(page.row(1)), /That’s more than the whole site allows in a day, which is \$10\. Nothing changed\.$/);
   assert.match(page.cell(1, 1), /^\$0\.50 of \$1\.00/, "and nothing was saved");
 });
 
 test("AC-USAGE-RAISE: a reply that never arrives is settled by a re-read, and is never sent twice", async () => {
   const page = await open({ soon: true });
-  page.live.over[LIMIT] = (b) => { page.live.does[LIMIT](b); };
+  page.live.over[LIMIT] = (b) => { page.live.does[LIMIT](b); drop(); };   // it reaches the service; the answer never comes back
   await page.ask("limit", 1);
   page.fill("platform", "2.50");
   await page.click(GO);
-  assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limits read \$2\.50 for Platform and \$5 for Their apps today only\./, "the re-read settles it");
-  assert.equal(page.sent().length, 1, "and the amount was sent once");
+  assert.match(page.say(page.row(1)), /This couldn’t be confirmed at first\. Platform reads \$2\.50 and Their apps \$5 now, today only\.$/, "the re-read settles it");
+  assert.equal(page.sent().length, 1, "and the amount reached the service once");
   await page.ask("limit", 1);
   assert.equal(page.$('[data-us-lim="platform"]').value, "2.50", "and the form opens on what is now true");
 });

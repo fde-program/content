@@ -66,17 +66,36 @@ async function look(p, w, want = 2) {
 
 /* The service change this screen waits for. `record` adds the route that keeps full days; `limits` adds a dollar
    limit per budget that an owner may raise. Neither exists in the live service, so each is layered here. */
+// The numbers are made up per route and do not add up across them, so what the walk checks is the shape and the words.
 const DAYS = () => {
   const d = [];
-  for (let i = 1; i <= 23; i++) d.push({ date: `2026-12-${String(i).padStart(2, "0")}`, platform: { usd: +(1 + (i % 5) * 0.4).toFixed(2), n: 40 + i }, apps: { usd: +(0.3 + (i % 3) * 0.2).toFixed(2), n: 12 + i } });
+  for (let i = 1; i <= 23; i++) {
+    const row = { date: `2026-12-${String(i).padStart(2, "0")}`, platform: { usd: +(1 + (i % 5) * 0.4).toFixed(2), n: 40 + i }, apps: { usd: +(0.3 + (i % 3) * 0.2).toFixed(2), n: 12 + i } };
+    // A day the service could not finish: its own kind is missing, so the line keeps a gap there rather than a zero.
+    if (i === 19) { row.partial = true; row.apps = null; }
+    d.push(row);
+  }
   return d;
 };
-const HISTORY = () => ({ ok: true, from: "2026-12-17", to: "2026-12-23", since: "2026-12-01", days: DAYS(), site: DAYS().map((x) => ({ ...x, platform: { usd: +(x.platform.usd + 1.5).toFixed(2), n: x.platform.n * 2 } })), limits: { day: { platform: 10, apps: 6 }, month: { platform: 200, apps: 500 } } });
+const HISTORY = () => ({ ok: true, from: "2026-12-17", to: "2026-12-23", since: "2026-12-01", days: DAYS(), site: DAYS().map((x) => ({ ...x, platform: { usd: +(x.platform.usd + 1.5).toFixed(2), n: x.platform.n * 2 } })), limits: { day: { platform: 1, apps: 4 }, month: { platform: 200, apps: 500 } } });
 const head = { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-const LIM = () => ({ platform: { usd: 1, base: 1, for: null }, apps: { usd: 4, base: 4, for: null } });
+const LIM = () => ({ platform: { usd: 1, limit: 1, base: 1, for: null }, apps: { usd: 4, limit: 4, base: 4, for: null } });
 
 async function service(p, { record = false, limits = false, lose = false, owner = true } = {}) {
   const mine = LIM();
+  p.posts = 0;
+  /* The panel's own read carries the same limits and the same pause the meter does, so the panel and the table
+     offer the same thing for the same learner. */
+  await p.context().route((u) => u.pathname === "/trainer/learner/progress", async (r) => {
+    const u = new URL(r.request().url());
+    const [status, d] = answer(u.pathname + u.search, "GET", p.mode);
+    if (limits) {
+      const [, b2] = answer("/trainer/burn", "GET", p.mode);
+      const row = (b2.learners || []).find((l) => l.id === u.searchParams.get("id"));
+      d.ai = { ...d.ai, paused: row && row.paused ? { ...row.paused, reason: "daily_cap" } : null, limits: mine, canRaise: owner };
+    }
+    return r.fulfill({ status, headers: head, body: JSON.stringify(d) });
+  });
   await p.context().route((u) => /\/trainer\/burn/.test(u.pathname), async (r) => {
     const q = r.request(), u = new URL(q.url());
     if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: head });
@@ -87,18 +106,22 @@ async function service(p, { record = false, limits = false, lose = false, owner 
     }
     if (u.pathname === "/trainer/burn/limit") {
       const body = JSON.parse(q.postData() || "{}");
+      p.posts += 1;
       for (const k of ["platform", "apps"]) {
         if (body[k] === undefined) continue;
         const bound = k === "platform" ? 10 : 5;
-        if (body[k] > bound) return r.fulfill({ status: 409, headers: head, body: JSON.stringify({ ok: false, error: "over_site_limit", bound }) });
-        mine[k] = { ...mine[k], usd: body[k] === null ? mine[k].base : body[k], for: body[k] === null ? null : body["for"] };
+        if (body[k] > bound) return r.fulfill({ status: 409, headers: head, body: JSON.stringify({ ok: false, error: "above_site_limit", max: bound }) });
+        if (body[k] !== null && !owner && body[k] > mine[k].base) return r.fulfill({ status: 403, headers: head, body: JSON.stringify({ ok: false, error: "owner_only_raise", base: mine[k].base }) });
+        const set = body[k] === null ? mine[k].base : body[k];
+        mine[k] = { ...mine[k], usd: set, limit: set, for: body[k] === null ? null : body["for"] };
       }
       if (lose) return r.abort();
-      return r.fulfill({ status: 200, headers: head, body: JSON.stringify({ ok: true, limits: mine }) });
+      return r.fulfill({ status: 200, headers: head, body: JSON.stringify({ ok: true, limit: mine.platform.usd, limits: mine, stopped: { platform: false, apps: false } }) });
     }
     if (u.pathname !== "/trainer/burn") return r.fallback();
     const [status, d] = answer(u.pathname + u.search, "GET", p.mode);
     if (limits) { d.canRaise = owner; (d.learners || []).forEach((l) => { l.limits = mine; if (l.paused) l.paused = { ...l.paused, reason: "daily_cap" }; }); }
+    if (d.site && owner) d.site.kinds = { platform: { usd: d.site.usd, n: d.site.n, limit: 10 }, apps: { usd: (d.site.byFeature || {})["learner-gateway"].usd, n: 0, limit: 5 } };
     if (!owner) d.site = null;
     return r.fulfill({ status, headers: head, body: JSON.stringify(d) });
   });
@@ -150,6 +173,10 @@ const S = {
     await service(p, { record: true });
     await tab(p, "ai");
     await mark(p, "#ai-chart .limt", /^Limit \$10 a day$/);
+    // The record's day limits are a learner's default, so a cohort's line is read against the whole site's instead.
+    say((await marks(p, "#ai-chart .limt")).join("|") === "Limit $10 a day|Limit $5 a day", "the marks read: " + (await marks(p, "#ai-chart .limt")).join(" | "));
+    const gaps = await p.evaluate(() => document.querySelectorAll("#aic-apps svg .ln").length);
+    say(gaps >= 1, "the apps line was not drawn");
     const names = await marks(p, "#aic-platform svg .lbl");
     say(names.sort().join("|") === "Cohort A|Whole site", "the lines are named: " + names.join(" | "));
     const r = await look(p, w);
@@ -241,8 +268,7 @@ const S = {
     await fill(p, "platform", "2.50");
     await press(p, "Save");
     await texts(p, "#ai-card .us-said", /^This couldn’t be confirmed at first\. Platform reads \$2\.50 and Their apps \$4 now, today only\.$/);
-    const posts = p.reqs.filter((x) => x.startsWith("POST /trainer/burn/limit")).length;
-    say(posts <= 1, "the amount was sent " + posts + " times");
+    say(p.posts === 1, "the amount reached the service " + p.posts + " times");
     await look(p, w);
   } },
   // A learner at their limit is offered Raise limit in place of Unpause.
@@ -264,9 +290,24 @@ const S = {
     await wait(p, 600);
     await p.click("#dk-tb-practice");
     await wait(p, 900);
+    say((await all(p, "#dk-ai .row-acts button")).length > 0, "the panel lost its own buttons");
     say((await all(p, "#dk-cost .mk-two h3")).join("|") === "Platform|Their apps", "the panel's two graphs are missing");
     await mark(p, "#dk-cost .limt", /^Their limit, \$1 a day$/);
     await texts(p, "#dk-cost", /Whole site/, false);
+    await look(p, w, 0);
+  } },
+  // A learner paused at their limit: the panel offers Raise limit there too, in place of Unpause.
+  panelraise: { act: async (p, w) => {
+    await tab(p, "ai");
+    await service(p, { record: true, limits: true });
+    await tab(p, "ai");
+    const row = p.locator("#ai-card tbody").filter({ hasText: "Paused at limit" }).first();
+    await row.locator("[data-open]").first().click();
+    await wait(p, 700);
+    await p.click("#dk-tb-practice");
+    await wait(p, 900);
+    const acts = await all(p, "#dk-ai .row-acts button");
+    say(acts.join("|") === "Raise limit", "the panel offers: " + acts.join(" | "));
     await look(p, w, 0);
   } },
   // An empty cohort says so under its own name; the bar and the pick stay.
@@ -318,6 +359,7 @@ const S = {
 };
 
 const V = [[1440, "light"], [1440, "dark"], [390, "light"]];
+const EVIDENCE = "docs/pilot/proof/pr-usage-line-graphs/shots (a few of them, compressed; the walk writes every shot to p/, which is not committed)";
 
 let bad = 0;
 const lines = [];
@@ -361,7 +403,7 @@ if (!only) {
     scenes: lines,
     failed: bad,
     of: total,
-    evidence: "docs/pilot/proof/pr-usage-line-graphs/p",
+    evidence: EVIDENCE,
   }, null, 2) + "\n");
 }
 process.exit(bad ? 1 : 0);

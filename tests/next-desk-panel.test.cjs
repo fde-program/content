@@ -1083,7 +1083,8 @@ test("AC-PANEL-PRACTICE: their cost is two line graphs against their own limits,
     const box = page.$("#dkc-" + kind); box.focus(); box.dispatch("focus");
     box.dispatch("keydown", { key: "ArrowRight", preventDefault() {} });
     return box; };
-  const both = await open({ over: { "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), cohort: "C-A", today: METER.today, limit: 1, trend: [{ date: TODAY, usd: 0.42, n: 31, byFeature: { "learner-gateway": { usd: 0.1, n: 4 } } }] }], events: [] } } });
+  const mine = { ...METER, today: { ...METER.today, byFeature: { "learner-gateway": { usd: 0.1, n: 4 } } } };
+  const both = await open({ over: { "/trainer/learner/progress": { ok: true, week: 3, weeks: WEEKS, ai: mine }, "/trainer/burn": { ok: true, metered: true, learners: [{ id: id(1), cohort: "C-A", today: mine.today, limit: 1, trend: mine.trend }], events: [] } } });
   await both.learner(1);
   await both.tab("practice");
   read(both, "platform");

@@ -33,6 +33,9 @@
     "ok   panel 1440 dark",
     "ok   panel 1440 light",
     "ok   panel 390 light",
+    "ok   panelraise 1440 dark",
+    "ok   panelraise 1440 light",
+    "ok   panelraise 390 light",
     "ok   raise 1440 dark",
     "ok   raise 1440 light",
     "ok   raise 390 light",
@@ -65,6 +68,6 @@
     "ok   week 390 light"
   ],
   "failed": 0,
-  "of": 54,
-  "evidence": "docs/pilot/proof/pr-usage-line-graphs/shots (eight of the 54, compressed; the walk writes all of them to p/, which is not committed)"
+  "of": 57,
+  "evidence": "docs/pilot/proof/pr-usage-line-graphs/shots (a few of them, compressed; the walk writes every shot to p/, which is not committed)"
 }

@@ -101,11 +101,16 @@ test("AC-COST-WIRE-1: no history route is not a failure, and a whole-site line i
 
 test("AC-COST-WIRE-2: a learner with no limits is on today's service, and only a limit the trainer changed is sent", () => {
   assert.equal(T.limitsOf({ id: "a" }), null, "today's service: one amount, no form");
-  const L = T.limitsOf({ id: "a", canRaise: true, limits: { platform: { usd: 4, base: 3, for: "today" }, apps: { usd: 2, base: 2, for: null } } });
-  assert.deepEqual(L.platform, { usd: 4, base: 3, when: "today" });
-  assert.deepEqual(L.apps, { usd: 2, base: 2, when: null });
+  T.state.data = { canRaise: true };
+  // usd is what stops them today and takes in an unpause's extra allowance; the typed figure is what a trainer set.
+  const L = T.limitsOf({ id: "a", limits: { platform: { usd: 4, limit: 3, base: 3, for: "today" }, apps: { usd: 2, base: 2, for: null } } });
+  assert.deepEqual(L.platform, { usd: 4, typed: 3, base: 3, when: "today" });
+  assert.deepEqual(L.apps, { usd: 2, typed: 2, base: 2, when: null }, "with nothing added, the two are the same");
+  assert.deepEqual(T.limitsOf({ id: "a", limits: { platform: { usd: 4, allowance: 1, base: 3, for: "today" } } }).platform,
+    { usd: 4, typed: 3, base: 3, when: "today" }, "an allowance is taken off where the typed figure is not sent");
   assert.equal(L.canRaise, true);
-  assert.equal(T.limitsOf({ id: "a", limits: { platform: { usd: 4 } } }).canRaise, false, "raising is the owner's unless the read says so");
+  T.state.data = { canRaise: false };
+  assert.equal(T.limitsOf({ id: "a", canRaise: true, limits: { platform: { usd: 4 } } }).canRaise, false, "who may raise is said once for the whole read, never per learner");
   assert.deepEqual(T.limitBody({ id: "a", send: { platform: 4, when: "today" } }), { id: "a", platform: 4, for: "today" });
   assert.deepEqual(T.limitBody({ id: "a", send: { platform: null, apps: null, when: "changed" } }), { id: "a", platform: null, apps: null, for: "changed" });
 });
@@ -128,4 +133,32 @@ test("AC-COST-TICKS-1: a grid step is a round amount, so every grid label is exa
   assert.equal(T.stepOf(200, true), 50);
   assert.equal(T.stepOf(0, true), 0.01);
   assert.equal(T.stepOf(9, false), 5);
+});
+
+test("AC-COST-GAP-2: a day whose own kind is missing is a gap, and the record starts at its first day without a since", () => {
+  const h = T.historyOf({ ok: true, status: 200, data: { days: [
+    { date: "2026-12-21", platform: { usd: 1, n: 2 }, apps: { usd: 0.5, n: 1 } },
+    { date: "2026-12-22", partial: true, platform: { usd: 2, n: 3 }, apps: null },
+    { date: "2026-12-23", platform: { usd: 0, n: 0 }, apps: { usd: 0, n: 0 } },
+  ] } });
+  assert.equal(h.since, "2026-12-21", "without a since, the record starts where its days do");
+  const bs = T.SPANS.day.buckets("2026-12-23", "2026-12-23");
+  assert.deepEqual([...T.lineOf(h, "apps", "usd", bs, false, "days", "2026-12-23")],
+    [null, null, null, null, 0.5, null, 0], "the day the service could not finish is a gap, never a zero");
+  assert.deepEqual([...T.lineOf(h, "platform", "usd", bs, false, "days", "2026-12-23")],
+    [null, null, null, null, 1, 2, 0], "and the kind it did write is still a number");
+  assert.equal(T.costAt(h, "apps", "usd", "2026-12-21", "2026-12-23", "days"), 0.5, "a whole week adds only the days it holds");
+});
+
+test("AC-COST-MARK-3: a cohort is read against the whole site's own limit, a learner against their own", () => {
+  const site = { usd: 2, n: 9, ceiling: 10, budgets: { learnerApps: 5 }, byFeature: { "learner-gateway": { usd: 1, n: 4 } } };
+  const rec = { limits: { day: { platform: 1, apps: 2 }, month: { platform: 200, apps: 500 } } };
+  // The record's day limits are a learner's default, so they never set the mark on a cohort's own line.
+  assert.deepEqual(T.siteLimits({ site }, rec), { day: { platform: 10, apps: 5 }, month: { platform: 200, apps: 500 } });
+  const kinds = { ...site, kinds: { platform: { usd: 3, n: 9, limit: 12 }, apps: { usd: 1, n: 4, limit: 6 } } };
+  assert.deepEqual(T.siteLimits({ site: kinds }, rec).day, { platform: 12, apps: 6 }, "where the service says it by kind, that is the limit");
+  T.state.data = { canRaise: false };
+  const own = { id: "a", limits: { platform: { usd: 3, limit: 3, base: 1, for: "today" }, apps: {} } };
+  assert.deepEqual(T.ownLimits(own, rec).day, { platform: 3, apps: 2 }, "their own figure, then the default for the one they have none for");
+  assert.deepEqual(T.ownLimits({ id: "b", limit: null, uncapped: true }, rec).day, { platform: 1, apps: 2 }, "and the default alone for a learner with none");
 });

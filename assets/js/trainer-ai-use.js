@@ -409,7 +409,7 @@
         var d = known("limit", a.id).data, L;
         if (a.lims) {
           L = limitsOf({ limits: d.limits });
-          return L ? "Saved. " + a.name + "’s limits read " + money0(L.platform.usd) + " for Platform and " + money0(L.apps.usd) + " for Their apps" + forWord(L.platform.when) + "." : "Saved.";
+          return L ? "Saved. " + a.name + "’s limits read " + money0(L.platform.typed) + " for Platform and " + money0(L.apps.typed) + " for Their apps" + forWord(L.platform.when) + "." : "Saved.";
         }
         return "Saved. " + (d.limit !== undefined ? a.name + "’s limit is " + usd(d.limit) + " a day." : a.sent === null ? a.name + " is back on the default limit." : "The limit sent for " + a.name + " was " + usd(a.sent) + " a day.");
       },
@@ -425,10 +425,10 @@
         ["platform", "apps"].forEach(function (k) {
           var want = a.send[k], at = L[k];
           if (want === undefined) return;
-          if (want === null) { if (at.usd != null && at.base != null && Math.abs(at.usd - at.base) > 0.004) yes = false; }
-          else if (at.usd == null || Math.abs(num(at.usd) - want) > 0.004 || at.when !== a.send.when) yes = false;
+          if (want === null) { if (at.typed != null && at.base != null && Math.abs(at.typed - at.base) > 0.004) yes = false; }
+          else if (at.typed == null || Math.abs(num(at.typed) - want) > 0.004 || at.when !== a.send.when) yes = false;
         });
-        return { yes: yes, t: "Platform reads " + money0(L.platform.usd) + " and Their apps " + money0(L.apps.usd) + " now," + (forWord(L.platform.when) || " until someone changes them") + "." };
+        return { yes: yes, t: "Platform reads " + money0(L.platform.typed) + " and Their apps " + money0(L.apps.typed) + " now," + (forWord(L.platform.when) || " until someone changes them") + "." };
       }
     },
     unpause: {
@@ -478,10 +478,12 @@
   }
   function whyNot(a, r) {
     var act = ACTS[a.what], err = r.data && r.data.error, still = S.unconfirmed[doubtOf(a)] ? " This second try changed nothing." : " Nothing changed.";
-    var bound = r.data && r.data.bound;
+    var d = r.data || {}, bound = d.max != null ? d.max : d.base != null ? d.base : d.bound;
     return (err === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them." :
-      err === "owner_only" ? "Only the program owner can raise a limit above the default." :
-      err === "over_site_limit" ? "That’s more than the whole site allows in a day" + (bound == null ? "" : ", which is " + money0(bound)) + "." :
+      err === "owner_only_raise" || err === "owner_only" ? "Only the program owner can raise a limit above the default" + (bound == null ? "" : ", which is " + usd(bound) + " a day") + "." :
+      err === "above_site_limit" || err === "over_site_limit" ? "That’s more than the whole site allows in a day" + (bound == null ? "" : ", which is " + money0(bound)) + "." :
+      err === "bad_limit" ? "That isn’t a dollar amount the service will take." :
+      err === "bad_scope" ? "That isn’t a length of time the service will take." :
       err === "grant_limit" ? "That’s the most extra tries for one day." :
       r.status === 401 ? "Your trainer session has expired. Sign in again." :
       r.status === 403 ? "You can only change learners in cohorts you train." : act.no + " The service refused it (error " + r.status + ").") + still;
@@ -585,7 +587,7 @@
     var box = a.node.querySelector("input"), now = known("limit", a.id).data;
     if (a.lims) limitFields(a).forEach(function (f) {
       var at = a.node.querySelector('[data-us-lim="' + f.k + '"]');
-      if (at) at.value = f.lim.usd == null ? "" : num(f.lim.usd).toFixed(2);
+      if (at) at.value = f.lim.typed == null ? "" : num(f.lim.typed).toFixed(2);
     });
     else if (box) box.value = now.limit == null || now.uncapped ? "" : num(now.limit).toFixed(2);
     if (!had) return;
@@ -642,7 +644,8 @@
     if (got.bad) { say(a, got.bad, true); bad = a.node.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
     if (got.send.platform === undefined && got.send.apps === undefined) {
       if (got.send.when === (a.lims.platform.when || "changed")) { say(a, "Change an amount or how long first, or press Cancel.", true); return; }
-      got.send.platform = a.lims.platform.usd; got.send.apps = a.lims.apps.usd;
+      ["platform", "apps"].forEach(function (k) { if (a.lims[k].typed != null) got.send[k] = a.lims[k].typed; });
+      if (got.send.platform === undefined && got.send.apps === undefined) { say(a, "Set an amount first: there is no limit to hold for " + forWord(got.send.when).trim() + ".", true); return; }
     }
     a.send = got.send;
     send(a, limitBody(a));
@@ -731,6 +734,11 @@
       }).join("") + "</ul>" : '<p class="dk-muted">' + noFlags(l, row, today) + "</p>") +
       '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
   }
+  // What the openers read: the learner's row from the meter where there is one, else the panel's own read.
+  function panelRow(ai, l) {
+    var row = rowFor(l.id);
+    return row || { id: l.id, name: l.name, paused: ai && ai.paused, limits: ai && ai.limits, canRaise: ai && ai.canRaise };
+  }
   function aiTabHTML(ai, l) {
     var side = '<div class="ai-side ai-side-2">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return (first || "") + side; };
     var said = function (title, why, wait) { return '<section class="ld-blk' + (wait ? " ai-wait" : "") + '"><h3>' + title + '</h3><p class="dk-muted">' + why + "</p></section>"; };
@@ -745,8 +753,8 @@
     };
     return panelCostHTML(ai, l) + head + '<div class="ai-two">' +
       card("Platform", '<span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span>", u, lim == null ? "" : "of " + usd(lim) + " ", lim == null ? "" : barHTML(pct(u, lim), st), [["Requests", t.n], ["Of those, Ask", (by[ASK_FEATURE] || {}).n]],
-        '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
-        '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +
+        '<div class="row-acts">' + (ai.paused && !raises(panelRow(ai, l)) ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
+        openerHTML("limit", panelRow(ai, l)) + "</div>" +
         '<div id="dk-ai-ask"></div><p class="us-said" id="dk-ai-msg" role="status" aria-live="polite"></p>') +
       card("Their apps", "", gw.usd, "", "", [["Requests", gw.req], ["Answered", gw.n], ["Busiest minute", gw.peak]], "") + "</div>" + low();
   }
@@ -938,15 +946,20 @@
   /* ---------- What the burn service says ----------
      Every name the service uses for limits and history is read here and nowhere else, so a change to one of them is a
      change to this block. A learner with no limits is on today's service: one dollar amount, and no history route. */
-  function pairOf(x) { x = x || {}; return { usd: num(x.usd), n: num(x.n) }; }
+  // A kind the record has no row for is a gap. Only a row of its own is a number, and a zero in one is a real zero.
+  function pairOf(x) { return x == null ? null : { usd: num(x.usd), n: num(x.n) }; }
+  /* usd is the figure in force and takes in an unpause's extra allowance for the day; typed is the figure a trainer
+     set, which is what the form shows and what a save is measured against. Who may raise is said once, for the whole
+     read, not per learner. */
   function limitsOf(r) {
     var l = r && r.limits;
     if (!l || typeof l !== "object" || (!l.platform && !l.apps)) return null;
     var one = function (k) {
-      var x = l[k] || {};
-      return { usd: x.usd == null ? null : num(x.usd), base: x.base == null ? null : num(x.base), when: x["for"] == null ? null : String(x["for"]) };
+      var x = l[k] || {}, now = x.usd == null ? null : num(x.usd);
+      var typed = x.limit != null ? num(x.limit) : now == null ? null : now - num(x.allowance);
+      return { usd: now, typed: typed, base: x.base == null ? null : num(x.base), when: x["for"] == null ? null : String(x["for"]) };
     };
-    return { platform: one("platform"), apps: one("apps"), canRaise: !!(r.canRaise != null ? r.canRaise : (S.data && S.data.canRaise)) };
+    return { platform: one("platform"), apps: one("apps"), canRaise: !!(S.data && S.data.canRaise) };
   }
   // Absent leaves a limit alone, so only what the trainer changed is sent. null is the default.
   function limitBody(a) {
@@ -955,6 +968,32 @@
     if (a.send.apps !== undefined) b.apps = a.send.apps;
     b["for"] = a.send.when;
     return b;
+  }
+  /* The meter's own `today` is the live number. The record may not hold today's row yet, and never holds the part of
+     today still being spent, so today is always taken from the meter and put in the record's place. */
+  function todayPair(t) {
+    var gw = ((t && t.byFeature) || {})[GW_FEATURE] || {};
+    return { platform: { usd: num(t && t.usd), n: num(t && t.n) }, apps: { usd: num(gw.usd), n: num(gw.n) } };
+  }
+  function siteTodayPair(s) {
+    var k = s && s.kinds;
+    if (k && (k.platform || k.apps)) return { platform: pairOf(k.platform) || { usd: 0, n: 0 }, apps: pairOf(k.apps) || { usd: 0, n: 0 } };
+    return todayPair(s);
+  }
+  function sumToday(rows) {
+    var out = { platform: { usd: 0, n: 0 }, apps: { usd: 0, n: 0 } };
+    (rows || []).forEach(function (r) {
+      var one = todayPair(r && r.today);
+      ["platform", "apps"].forEach(function (k) { out[k].usd += one[k].usd; out[k].n += one[k].n; });
+    });
+    return out;
+  }
+  function withToday(h, rows) {
+    if (h.is !== "ok" || !CH.today) return h;
+    h.days[CH.today] = sumToday(rows);
+    if (h.site && S.data && S.data.site) h.site[CH.today] = siteTodayPair(S.data.site);
+    if (!h.since || dnum(CH.today) < dnum(h.since)) h.since = CH.today;
+    return h;
   }
   function historyPath(q) {
     return "/trainer/burn/history?from=" + q.from + "&to=" + q.to +
@@ -966,10 +1005,16 @@
     var d = res && res.data, days = {}, site = {};
     if (res && (res.status === 404 || res.status === 501)) return { is: "none" };
     if (!res || !res.ok || !d || !Array.isArray(d.days)) return { is: "failed" };
-    var put = function (at, row) { if (row && row.date) at[row.date] = { platform: pairOf(row.platform), apps: pairOf(row.apps) }; };
+    var first = "";
+    var put = function (at, row) {
+      if (!row || !row.date) return;
+      at[row.date] = { platform: pairOf(row.platform), apps: pairOf(row.apps) };
+      if (at === days && (!first || dnum(row.date) < dnum(first))) first = row.date;
+    };
     d.days.forEach(function (row) { put(days, row); });
     (Array.isArray(d.site) ? d.site : []).forEach(function (row) { put(site, row); });
-    return { is: "ok", since: d.since || "", days: days, site: Array.isArray(d.site) ? site : null, limits: d.limits || null };
+    // since is not written until the first nightly rollup, so until then the record starts at its own first day.
+    return { is: "ok", since: d.since || first, days: days, site: Array.isArray(d.site) ? site : null, limits: d.limits || null };
   }
   // Today's service keeps seven days of each learner's own trend. Lesson spend is Platform; the gateway is Their apps.
   function daysFromRows(rows) {
@@ -1009,8 +1054,8 @@
   function historyFor(q, rows, redraw) {
     var h = readHistory(q, redraw);
     // Daily still reads from the seven-day trend where the service keeps no history.
-    if (h.is === "none" && CH.mode === "day" && rows) return daysFromRows(rows);
-    return h;
+    if (h.is === "none" && CH.mode === "day" && rows) h = daysFromRows(rows);
+    return withToday(h, rows);
   }
 
   /* ---------- One chart ----------
@@ -1166,12 +1211,14 @@
      A day the record does not reach is null, so the line starts where the record starts instead of reading as a zero.
      A day inside the record with no row is a real zero. */
   function costAt(h, kind, metric, from, to, which) {
-    var at = which === "site" ? h.site : h.days, got = null, d = from, row;
+    var at = which === "site" ? h.site : h.days, got = null, d = from, row, one;
     if (!at) return null;
     while (dnum(d) <= dnum(to)) {
       if (!h.since || dnum(d) >= dnum(h.since)) {
         row = at[d];
-        got = (got || 0) + (row ? num(row[kind][metric === "n" ? "n" : "usd"]) : 0);
+        one = row ? row[kind] : null;
+        // Inside the record a day with no row is a real zero; a day whose own kind is missing is still a gap.
+        if (!row || one) got = (got || 0) + (one ? num(one[metric === "n" ? "n" : "usd"]) : 0);
       }
       d = shift(d, 1);
     }
@@ -1194,20 +1241,24 @@
     var w = Math.round(num(month) * 7 / 30.44);
     return { v: w, t: money0(w) + ", a week of " + money0(month) };
   }
-  function siteLimits(data) {
-    var s = data && data.site, b = (s && s.budgets) || {};
+  /* The whole site's own daily limit, which is what a cohort's line is read against. The record's day limits are a
+     learner's default, never the site's, so they are only ever used in one learner's own panel. */
+  function siteLimits(data, h) {
+    var s = data && data.site, b = (s && s.budgets) || {}, k = (s && s.kinds) || {};
     if (!s) return null;
-    return { day: { platform: s.ceiling == null ? null : num(s.ceiling), apps: b.learnerApps == null ? null : num(b.learnerApps) }, month: null };
+    var one = function (kind, old) { var x = k[kind]; return x && x.limit != null ? num(x.limit) : old == null ? null : num(old); };
+    return { day: { platform: one("platform", s.ceiling), apps: one("apps", b.learnerApps) }, month: (h && h.limits && h.limits.month) || null };
   }
-  function ownLimits(row) {
-    var L = limitsOf(row);
-    if (L) return { day: { platform: L.platform.usd, apps: L.apps.usd }, month: null };
-    if (!row || row.uncapped || row.limit == null) return null;
-    return { day: { platform: num(row.limit), apps: null }, month: null };
+  function ownLimits(row, h) {
+    var L = limitsOf(row), was = (h && h.limits && h.limits.day) || null, pick = function (v, k) { return v != null ? v : was && was[k] != null ? num(was[k]) : null; };
+    if (L) return { day: { platform: pick(L.platform.usd, "platform"), apps: pick(L.apps.usd, "apps") }, month: null };
+    if (!row || row.uncapped || row.limit == null) return was ? { day: { platform: pick(null, "platform"), apps: pick(null, "apps") }, month: null } : null;
+    return { day: { platform: num(row.limit), apps: pick(null, "apps") }, month: null };
   }
   function siteToday(data, kind) {
-    var s = data && data.site;
+    var s = data && data.site, k = s && s.kinds && s.kinds[kind];
     if (!s) return null;
+    if (k && k.usd != null) return num(k.usd);
     if (kind === "platform") return num(s.usd);
     var gw = (s.byFeature || {})[GW_FEATURE];
     return gw ? num(gw.usd) : null;
@@ -1326,7 +1377,7 @@
     if (h.is === "wait") { putCost(draw, '<p class="dk-muted">Reading the record…</p>'); return; }
     if (h.is === "failed") { putCost(draw, failHTML("The record of past days couldn’t be read right now.")); return; }
     if (h.is === "none") { putCost(draw, "<p>" + NO_HISTORY + "</p>"); return; }
-    var lims = h.limits || siteLimits(data), name = cohortWord();
+    var lims = siteLimits(data, h), name = cohortWord();
     var specs = KINDS.map(function (K) { return specFor(h, K, bs, lims, false, name, !!h.site); });
     putCost(draw, cardsHTML({
       idbase: "aic", cls: "mk-card", by: sp.by,
@@ -1366,13 +1417,14 @@
     dayShown();
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
     var q = { from: bs[0].from, to: bs[bs.length - 1].to, id: l.id };
-    var h = historyFor(q, [(row && (row.trend || []).length) ? row : ai], function () { if (S.open && S.open.refresh) S.open.refresh(); });
+    // The panel's own read is what the cards under the graphs say, so the graphs read it too and the two agree.
+    var h = historyFor(q, [ai], function () { if (S.open && S.open.refresh) S.open.refresh(); });
     var bar = spanBarHTML("dk-cost-h", "h3"), body;
     if (h.is === "wait") body = '<p class="dk-muted">Reading the record…</p>';
     else if (h.is === "failed") body = '<p class="dk-muted">The record of past days couldn’t be read right now.</p>';
     else if (h.is === "none") body = "<p class=\"dk-muted\">" + NO_HISTORY + "</p>";
     else {
-      var lims = ownLimits(row || ai);
+      var lims = ownLimits(row || ai, h);
       body = cardsHTML({
         idbase: "dkc", cls: "ld-blk", by: sp.by,
         spec: function (K) { return specFor(h, K, bs, lims, true, "", false); }
@@ -1385,9 +1437,9 @@
     if (!at || !at.querySelector("#dkc-platform")) return;
     dayShown();
     var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
-    var h = historyFor({ from: bs[0].from, to: bs[bs.length - 1].to, id: l.id }, [(row && (row.trend || []).length) ? row : ai]);
+    var h = historyFor({ from: bs[0].from, to: bs[bs.length - 1].to, id: l.id }, [ai]);
     if (h.is !== "ok") return;
-    var lims = ownLimits(row || ai);
+    var lims = ownLimits(row || ai, h);
     KINDS.forEach(function (K) { chartAt(at.querySelector("#dkc-" + K.k), specFor(h, K, bs, lims, true, "", false)); });
   }
 
@@ -1401,7 +1453,7 @@
     ];
   }
   function leftWord(f, typed) {
-    var want = typed == null ? f.lim.usd : typed;
+    var want = typed == null ? f.lim.usd : typed;   // f.lim.usd takes in an unpause's extra day, so it is what is left
     if (want == null) return "<b>" + spent(f.used) + "</b> used today";
     return "<b>" + spent(f.used) + "</b> used today, <b>" + usd(Math.max(0, want - f.used)) + "</b> left at this limit";
   }
@@ -1438,17 +1490,18 @@
   function readForm(a) {
     var out = { when: a.send.when || "today" }, bad = null;
     limitFields(a).forEach(function (f) {
-      var box = a.node.querySelector('[data-us-lim="' + f.k + '"]'), was = f.lim.usd;
+      var box = a.node.querySelector('[data-us-lim="' + f.k + '"]'), was = f.lim.typed;
       if (!box) return;
       var p = parseLimit(box.value);
       if (!p.ok) { bad = bad || "Enter a dollar amount for " + f.head + ", like 0.50."; box.setAttribute("aria-invalid", "true"); return; }
       box.removeAttribute("aria-invalid");
       if (p.usd === null) return;                   // left blank: this one is left alone
+      if (was != null && Math.abs(p.usd - was) <= 0.004) return;   // left as it was: nothing to send, nothing to check
       if (!a.lims.canRaise && f.lim.base != null && p.usd > f.lim.base) {
         bad = bad || "Only the program owner can take " + f.head + " above " + usd(f.lim.base) + " a day.";
         box.setAttribute("aria-invalid", "true"); return;
       }
-      if (was == null || Math.abs(p.usd - was) > 0.004) out[f.k] = p.usd;
+      out[f.k] = p.usd;
     });
     return bad ? { bad: bad } : { send: out };
   }

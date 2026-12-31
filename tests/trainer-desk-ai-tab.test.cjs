@@ -95,7 +95,7 @@ test('AI tab cost card: two line graphs, the whole site as the owner\u2019s capt
   const el = s2.doc.getElementById('ai-chart');
   assert.equal(el.querySelector('.ai-legend'), null);
   assert.deepEqual([...el.querySelectorAll('.mk-two h3').map((t) => t.textContent)], ['Platform', 'Their apps']);
-  assert.deepEqual([...el.querySelectorAll('.mk-big').map((t) => t.textContent.trim())], ['$0.86 today', '$0.18 today'], 'each kind keeps its own total, read from the days the record holds');
+  assert.deepEqual([...el.querySelectorAll('.mk-big').map((t) => t.textContent.trim())], ['$1.27 today', '$0.18 today'], 'each kind keeps its own total, today read from the meter itself');
   assert.deepEqual([...el.querySelectorAll('.mk-cap').map((t) => t.textContent)], [
     'Whole site: $2.31 of $10.',
     'Whole site: $0.62 of $5. Trainers\u2019 own keys: $0.08 of $5, their own budget.',
@@ -107,10 +107,10 @@ test('AI tab cost card: two line graphs, the whole site as the owner\u2019s capt
   const line = (name) => el.querySelectorAll('#aic-tbl tbody tr').find((r) => r.querySelector('th').textContent === name).querySelectorAll('td');
   assert.equal(el.querySelectorAll('#aic-tbl thead th').length, 8, 'the line, then its seven days');
   assert.deepEqual([...el.querySelectorAll('#aic-tbl tbody th').map((t) => t.textContent)], ['Platform', 'Their apps'], 'a row each, never one summed row');
-  assert.equal(line('Platform')[6].textContent, '$0.86');
+  assert.equal(line('Platform')[6].textContent, '$1.27', 'today, from the meter itself');
   assert.equal(line('Their apps')[6].textContent, '$0.18');
   el.querySelector('[data-cost-metric]').click();
-  assert.equal(line('Platform')[6].textContent, '61');
+  assert.equal(line('Platform')[6].textContent, '99');
   assert.equal(line('Their apps')[6].textContent, '64');
   const t = setup(burn(null));
   await t.mount();
@@ -155,7 +155,7 @@ test('AI tab: practice and trainer rows stay out of the cost and the table (only
   const s2 = setup(d);
   await s2.mount();
   assert.doesNotMatch(s2.doc.getElementById('ai-card').textContent, /Some Trainer/);
-  assert.equal(s2.doc.getElementById('ai-chart').querySelectorAll('.mk-big')[0].textContent.trim(), '$0.86 today', 'and their spend is not in the total');
+  assert.equal(s2.doc.getElementById('ai-chart').querySelectorAll('.mk-big')[0].textContent.trim(), '$1.27 today', 'and their spend is not in the total');
   assert.doesNotMatch(SRC, /\b(r|row|l)\.(prompt|messages|content|text)\b/, 'no learner text is read');
 });
 
