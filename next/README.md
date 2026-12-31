@@ -5,7 +5,7 @@ This folder holds the pages learners and trainers use. The design contract is `.
 ## What is here now
 
 - `shell.css`, `shell.js`: tokens for light and dark, the top bar, controls, search (`/` or Ctrl+K) and the theme switch.
-- `ask.css`, `ask.js`, `ask-context.js`: the Ask side chat. Signed in on a lesson day, answers come from the study assistant; everywhere else it gives drafted replies.
+- `ask.css`, `ask.js`, `ask-context.js`: the Ask side chat. Answers come only from the study assistant, for anyone signed in; without an answer it says so.
 - `data.js`: the 50-day program outline that search and Ask read.
 - `pages.js`: the pages search can open. A page is listed here in the same pull request that adds it.
 - `index.html`: the curriculum page. All ten weeks; open weeks link each day, locked weeks show what they cover.
