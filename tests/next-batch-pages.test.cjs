@@ -109,12 +109,16 @@ test('AC-BATCH-7: a version named in the live list has its five pages, each keep
   assert.doesNotMatch(SRC, /removeItem|\.clear\(/, 'and never clears anything saved in the browser');
 });
 
-test('AC-BATCH-8: a first visit holds its reading until the batch is known, and any answer or failure lets it go', async () => {
-  for (const o of [{ answer: says('2480') }, { answer: says('2601') }, { answer: { ok: false } }, { down: true }]) {
+test('AC-BATCH-8: a first visit holds its reading until the server names the batch, and a failure never lets it go', async () => {
+  for (const o of [{ answer: says('2480') }, { answer: says('2601') }, { answer: says(null) }]) {
     const r = await run({ who: A, page: 'w01d1.html', ...o });
     assert.deepEqual([r.waited, r.wait], [true, null]);
   }
-  assert.equal((await run({ who: A, page: 'w01d1.html', cache: { ...await remembered(A, '2480'), at: 0 }, answer: says('2480') })).waited, false, 'a known batch never waits');
+  for (const o of [{ answer: { ok: false } }, { down: true }]) {
+    const r = await run({ who: A, page: 'w01d1.html', ...o });
+    assert.ok(r.waited && r.wait, 'nothing may be sent by the wrong page\'s chapters');
+  }
+  assert.equal((await run({ who: A, page: 'w01d1.html', cache: { ...await remembered(A, '2480'), at: 0 }, down: true })).waited, false, 'a known batch never waits');
 });
 
 test('AC-BATCH-9: a QC auditor opens either version and is never sent to the other', async () => {
