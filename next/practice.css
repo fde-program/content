@@ -56,28 +56,11 @@ html:not(.js) .pr-pips { display: none; }
 .pc-req dl { margin: 0; display: grid; gap: 8px; font-size: var(--t-small); }
 .pc-req dt { font-weight: 650; }
 .pc-req dd { margin: 0; }
-.pc-panel-head { display: grid; gap: 4px; margin-bottom: 12px; }
-.pc-panel-head h3 { font-size: var(--t-body); font-weight: 650; }
 
 /* chat */
-.pc-log { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; }
-.pc-msg { max-width: 88%; display: grid; gap: 4px; }
-.pc-msg p { padding: 10px 14px; border-radius: var(--r-panel); font-size: var(--t-small); line-height: 1.5; }
-.pc-msg-meta { font-size: var(--t-label); color: var(--text-muted); padding: 0 6px; }
-.pc-msg[data-from="lead"] p { background: var(--surface-2); border-bottom-left-radius: 6px; }
-.pc-msg[data-from="learner"] { align-self: flex-end; }
-.pc-msg[data-from="learner"] .pc-msg-meta { text-align: right; }
-.pc-msg[data-from="learner"] p { background: var(--text); color: var(--bg); border-bottom-right-radius: 6px; }
-.pc-msg[data-new] { animation: pc-msg-in var(--dur-ui) var(--ease-out); }
-@keyframes pc-msg-in { from { opacity: 0; transform: translateY(8px); } }
 .pc-typing { font-size: var(--t-label); color: var(--text-muted); min-height: 20px; padding: 2px 6px; }
-.pc-compose { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .pc-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
 .pc-row textarea { flex: 1 1 220px; }
-.pc-found {
-  align-self: center; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: var(--r-ctl);
-  background: var(--accent-wash); font-size: var(--t-label); font-weight: 600;
-}
 
 .pc-status { font-size: var(--t-label); font-weight: 600; }
 .pc-status[data-s="awaiting"], .pc-status[data-s="sent"] { color: var(--degraded); }
@@ -110,18 +93,13 @@ html:not(.js) .pr-pips { display: none; }
 .iv-card-e { font-size: var(--t-label); color: var(--text-muted); }
 .iv-panel { margin-top: 20px; padding: 20px; border-radius: var(--r-card); background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); display: grid; gap: 14px; }
 .iv-panel h3 { font-size: var(--t-body); font-weight: 650; }
-.iv-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 768px) { .iv-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .iv-fs { border: 0; padding: 0; margin: 16px 0 0; min-width: 0; }
 .iv-panel-flush { margin-top: 0; }
 .iv-q { display: grid; gap: 10px; justify-items: start; margin-bottom: 18px; }
 .iv-q-t { font-size: var(--t-prose); line-height: 1.5; font-weight: 550; max-width: var(--measure); }
-.iv-sum { margin: 12px 0; max-width: var(--measure); }
 .iv-panel h4 { margin: 14px 0 6px; font-size: var(--t-small); }
 .iv-panel h4 + ul { padding-left: 18px; display: grid; gap: 6px; font-size: var(--t-small); }
-.iv-score .chip { align-self: center; margin-left: 8px; }
 .sv-dl { margin-top: 16px; }
-.iv-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .iv-slider { width: 100%; accent-color: var(--accent-fill); min-height: 44px; }
 .iv-est { display: inline-grid; padding: 8px 14px; border-radius: var(--r-panel); background: var(--surface-2); }
 .iv-est b { font-size: var(--t-title); }
@@ -129,12 +107,6 @@ html:not(.js) .pr-pips { display: none; }
 .iv-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .iv-clock { font-size: var(--t-title); font-weight: 650; }
 .iv-recdot { width: 10px; height: 10px; border-radius: 50%; background: var(--fault); }
-.iv-score { display: flex; align-items: baseline; gap: 6px; }
-.iv-score b { font-size: var(--t-display); line-height: 1; }
-.iv-dims { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-.iv-dim { padding: 12px 14px; border-radius: var(--r-panel); background: var(--surface-2); display: grid; gap: 2px; }
-.iv-dim span { font-size: var(--t-label); color: var(--text-muted); }
-.iv-dim b { font-size: 1.25rem; }
 .iv-design { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
 @media (min-width: 1024px) { .iv-design { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
 .sd-canvas { position: relative; height: clamp(420px, 68vh, 760px); border-radius: var(--r-media); overflow: hidden; box-shadow: inset 0 0 0 1px var(--hairline); background: var(--surface-2); }
@@ -386,7 +358,7 @@ input:checked ~ .cd-done { display: block; color: var(--healthy); }
 .sv-wrap { overflow-x: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pr-step[data-enter], .cd-mod[data-enter], .iv-screen[data-enter], .pc-msg[data-new], .cd-sheet[open]:not([data-still]) { animation: pr-fade 160ms linear; }
+  .pr-step[data-enter], .cd-mod[data-enter], .iv-screen[data-enter], .cd-sheet[open]:not([data-still]) { animation: pr-fade 160ms linear; }
   .cd-prob [data-lc]:active { transform: none; }
   .sv-bar i { transition: none; }
 }
@@ -396,20 +368,4 @@ input:checked ~ .cd-done { display: block; color: var(--healthy); }
 body[data-page] { --maxw: 96rem; }
 .pr-step, .pr-stepbar { max-width: 64rem; }
 
-/* collaborator chat (ai-interview.html): reuses the client chat bubbles, with room for code */
-.cb-left { font-size: var(--t-label); color: var(--text-muted); }
-.cb-left[data-low] { color: var(--text); font-weight: 650; }
-.cb-msg { grid-template-columns: minmax(0, 1fr); }
-.cb-body { padding: 10px 14px; border-radius: var(--r-panel); font-size: var(--t-small); line-height: 1.5; display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-.pc-msg[data-from="lead"] .cb-body { background: var(--surface-2); border-bottom-left-radius: 6px; }
-.pc-msg[data-from="learner"] .cb-body { background: var(--text); color: var(--bg); border-bottom-right-radius: 6px; }
-.pc-msg .cb-body p { padding: 0; border-radius: 0; background: none; color: inherit; }
-.cb-body code { font-family: var(--font-mono); font-size: 0.92em; }
-.cb-code { border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); box-shadow: 0 0 0 1px var(--hairline); overflow: hidden; min-width: 0; }
-.cb-code-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 4px 2px 12px; font-size: var(--t-label); color: var(--text-muted); border-bottom: 1px solid var(--hairline); }
-.cb-copy { min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--text); font: inherit; cursor: pointer; }
-.cb-copy:hover { background: var(--surface-2); }
-.cb-code pre { margin: 0; padding: 10px 12px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.5; white-space: pre; overflow-wrap: normal; }
-.cb-code pre code { padding: 0; border-radius: 0; background: none; font-size: inherit; }
-.cb-row textarea { min-height: 88px; resize: vertical; }
 .iv-screen .btn:disabled { opacity: 0.45; cursor: not-allowed; }

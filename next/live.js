@@ -8,7 +8,6 @@
   var RUN = String(window.FDE_RUN_URL || "").replace(/\/$/, "");
   var PATHS = ["/track", "/coach/brief", "/coach/start", "/coach/message", "/design/assignment",
     "/session", "/interview/start", "/judge", "/interview/finish",
-    "/collab/start", "/collab/message", "/collab/finish",
     "/design/scenarios", "/design/start", "/design/clarify", "/design/snapshot", "/design/submit", "/design/followup"];
 
   function ident() {
