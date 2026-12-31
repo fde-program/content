@@ -261,8 +261,8 @@ test('AC-TDESK-14: Admin is owners only and holds its cards; rollback moved into
   assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'Admin is hidden from non-owners');
   const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
   assert.match(admin, /'<div class="cards2 ad-cards">' \+\n\s+'<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort<\/h2>'/);
-  assert.match(admin, /<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did<\/h2>/);
-  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
+  assert.match(admin, /<section class="card" id="au-card" aria-labelledby="au-h"><div class="ad-head"><h2 id="au-h">What trainers did<\/h2>/);
+  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><div class="ad-head"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
   assert.match(admin, /<button class="hold" id="bk-hold" type="button" aria-describedby="bk-how" disabled hidden><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
   assert.match(admin, /<ul class="ad-log" id="au-list"><\/ul>/);
   assert.doesNotMatch(page, /id="sn-who"|Roll back reading progress<\/h2>/, 'per-learner rollback is on the Access tab now');

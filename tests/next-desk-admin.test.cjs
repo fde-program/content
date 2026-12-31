@@ -249,36 +249,72 @@ test("AC-ADMIN-SEES: a row waiting for its answer takes no second tick, and a co
 test("AC-ADMIN-SEES: what trainers did is newest first, dated, and an unknown kind shows its own words", async () => {
   const page = await open();
   await page.admin();
+  await page.fill("#dk-cohort", "__all");
   assert.equal(page.sent("/owner/audit").length, 1);
   assert.deepEqual(page.$$("#au-list li").map(words), ["Trainer One did a brand new thing, Cohort BTue, Dec 22", "Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20"]);
-  assert.ok(page.$("#au-more").hidden);
+  assert.equal(page.$$("#au-card [data-pg]").length, 0, "one page needs no page buttons");
 });
 
-test("AC-ADMIN-SEES: older entries open in place with no request, markup stays text, and a failed read keeps the list", async () => {
+test("AC-ADMIN-SEES: older entries come a page at a time with no request, markup stays text, and a failed read keeps the list", async () => {
   const many = Array.from({ length: 7 }, (_, i) => ({ at: `2026-12-0${i + 1}T15:00:00Z`, actorName: "<img src=x>", action: "a" + i }));
   const page = await open({ over: { "/owner/audit": () => ({ ok: true, entries: many }) } });
   await page.admin();
+  await page.fill("#dk-cohort", "__all");
   const before = page.requests.length;
   assert.equal(page.$$("#au-list li").length, 5);
-  await page.click("#au-more");
-  assert.equal(page.$$("#au-list li").length, 7);
+  assert.match(page.say("#au-pg"), /1 to 5 of 7/);
+  assert.match(page.say("#au-list"), /<img src=x> a6/);
+  await page.click('#au-card [data-pg="1"]');
+  assert.match(page.say("#au-pg"), /6 to 7 of 7/);
+  assert.equal(page.$$("#au-list li").length, 2);
+  page.at('#au-card [data-pg="1"]', "the focus stays on the button");
+  assert.equal(page.$('#au-card [data-pg="1"]').getAttribute("aria-disabled"), "true");
+  await page.click('#au-card [data-pg="-1"]');
+  assert.equal(page.$$("#au-list li").length, 5);
   assert.equal(page.requests.length, before);
   assert.equal(page.$$("#au-list img").length, 0);
-  assert.match(page.say("#au-list"), /<img src=x> a6/);
   page.live.over["/owner/audit"] = drop;
   await page.click("#tab-admin");
   assert.equal(page.say("#au-msg"), "Roster service is temporarily unavailable. This is the list from before.");
-  assert.equal(page.$$("#au-list li").length, 7);
+  assert.equal(page.$$("#au-list li").length, 5);
 });
 
 test("AC-ADMIN-SEES: an entry with no usable date shows none and sorts last, odd fields get plain words", async () => {
   const entries = [{ at: null, actorName: "Null" }, { at: 0, actorName: "Zero" }, { at: "soon", actorName: "Word" }, { at: {}, actorName: { a: 1 }, action: { b: 1 }, targetName: [], cohort: {} }, ...LOG];
   const page = await open({ over: { "/owner/audit": () => ({ ok: true, entries }) } });
   await page.admin();
-  await page.click("#au-more");
-  assert.deepEqual(page.$$("#au-list li").map(words).slice(1), ["Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20", "Null made a changeNo date", "Zero made a changeNo date", "Word made a changeNo date", "Someone made a changeNo date"]);
-  assert.match(page.say("#au-list"), /^Trainer One did a brand new thing/);
-  assert.match(page.$$("#au-list .muted")[1].getAttribute("title"), /10:00 AM/, "the exact time is on hover");
+  await page.fill("#dk-cohort", "__all");
+  const first = page.$$("#au-list li").map(words), title = page.$$("#au-list .muted")[1].getAttribute("title");
+  await page.click('#au-card [data-pg="1"]');
+  assert.deepEqual([...first, ...page.$$("#au-list li").map(words)].slice(1), ["Trainer Two moved a login, Casey Example, Cohort ASun, Dec 20", "Null made a changeNo date", "Zero made a changeNo date", "Word made a changeNo date", "Someone made a changeNo date"]);
+  assert.match(first[0], /^Trainer One did a brand new thing/);
+  assert.match(title, /10:00 AM/, "the exact time is on hover");
+});
+
+test("AC-ADMIN-SEES: the log follows the cohort in the bar, and All cohorts brings everything back", async () => {
+  const page = await open();
+  await page.admin();
+  await page.fill("#dk-cohort", "C-A");
+  assert.deepEqual(page.$$("#au-list li").map(words), ["Trainer Two moved a login, Casey ExampleSun, Dec 20"]);
+  page.live.over["/owner/audit"] = () => ({ ok: true, entries: [LOG.find((e) => e.cohort === "C-A")] });
+  await page.click("#tab-admin");
+  await page.fill("#dk-cohort", "C-B");
+  assert.equal(page.say("#au-msg"), "Nothing logged for Cohort B.");
+  page.live.over["/owner/audit"] = () => ({ ok: true, entries: LOG });
+  await page.click("#tab-admin");
+  await page.fill("#dk-cohort", "__all");
+  assert.equal(page.$$("#au-list li").length, 2);
+  assert.equal(page.say("#au-msg"), "");
+});
+
+test("AC-ADMIN-SAFE: the card and the pop-up promise a saved copy for a roll back, and none for a delete", async () => {
+  const page = await open();
+  await page.admin();
+  assert.match(page.say("#bk-card"), /Roll back progress puts everyone’s.*Each learner’s progress is saved first/);
+  assert.match(page.say("#bk-card"), /Delete a cohort takes.*No copy of the cohort is saved/);
+  await page.pick("cohort.delete");
+  assert.match(page.say("#bk-what"), /Their work is kept\. No copy of the cohort is saved/);
+  assert.doesNotMatch(page.say("#bk-what"), /saved first/);
 });
 
 test("AC-ADMIN-SEES: an older answer for the log doesn't replace a newer one", async () => {
