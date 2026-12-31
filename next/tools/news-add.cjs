@@ -293,19 +293,31 @@ function main(argv) {
     }
   }
 
+  /* A week a story joins is being read again today, so every date in it is marked against today, never
+     against the day the week was last read. Nothing else in an earlier story is touched, and each flag
+     that moves is named below so it shows up in the run as well as in the diff. */
+  const moved = [];
+  for (const week of touched.values()) for (const story of week.items) for (const d of story.dates || []) {
+    const now = d.date <= checked;
+    if (d.passed === now) continue;
+    moved.push(`${story.id} ${d.date}: passed ${d.passed} becomes ${now}`);
+    d.passed = now;   // the short label stays: Coming up still shows a date on the day it arrives
+  }
+
   const kept = verdicts.filter((v) => v.kept);
   const left = verdicts.filter((v) => !v.kept);
+  for (const m of moved) console.log(`date reached  ${m}`);
   for (const v of left) console.log(`left out  ${v.id || v.week}\n            ${v.why.join("\n            ")}`);
   console.log(`\n${kept.length} added, ${left.length} left out, into ${touched.size} brief week(s): ${[...touched.keys()].sort().join(", ") || "none"}`);
 
   const report = arg("--report");
-  if (report) fs.writeFileSync(report, JSON.stringify({ checked: checked, in: files, added: kept.map((v) => v.id), leftOut: left }, null, 2) + "\n");
+  if (report) fs.writeFileSync(report, JSON.stringify({ checked: checked, in: files, added: kept.map((v) => v.id), leftOut: left, datesReached: moved }, null, 2) + "\n");
 
   if (apply && touched.size) {
     const order = after.slice().sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
     const body = order.map((w) => {
       const at = data.weeks.indexOf(w);
-      return at < 0 ? JSON.stringify(sortItems(w)) : data.parts[at];
+      return at < 0 ? JSON.stringify(sortItems(w)) : data.parts[at];   // a touched week is a new object, so it is written again
     }).join(",");
     const days = { ...data.checked };
     for (const week of touched.keys()) days[week] = checked;
