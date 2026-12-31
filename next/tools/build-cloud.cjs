@@ -142,7 +142,8 @@ const map = data.exams.map((exam) => '<article class="rd-cert" data-col="' + exa
   '<p class="cc-quiet">Parts and weights read ' + day(data.read) + '.</p><p class="cc-row"><a class="btn cc-out" href="' + exam.guide + '" target="_blank" rel="noopener">Official exam guide' + OUT + '</a><a class="btn cc-out" href="' + exam.page + '" target="_blank" rel="noopener">Certification page' + OUT + "</a></p></div></div></article>").join("\n");
 
 const byWeek = {};
-data.lessons.forEach(([id, title]) => { (byWeek[when(id).week] = byWeek[when(id).week] || []).push('<li><a href="' + lessonHref(id) + '">Day ' + when(id).day + ": " + esc(title) + "</a></li>"); });
+// data-day: This week reads its own day list from here, so the card and this tab can never disagree.
+data.lessons.forEach(([id, title]) => { (byWeek[when(id).week] = byWeek[when(id).week] || []).push('<li><a href="' + lessonHref(id) + '" data-day="' + id + '">Day ' + when(id).day + ": " + esc(title) + "</a></li>"); });
 const list = Object.keys(byWeek).map((w) => '<section class="card"><h3>Week ' + w + "</h3><ul>" + byWeek[w].join("") + "</ul></section>").join("\n");
 
 let page = fs.readFileSync(PAGE, "utf8");

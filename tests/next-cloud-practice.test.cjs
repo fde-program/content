@@ -57,7 +57,7 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
   assert.ok(menu.querySelector("*") === block, "the practice comes first");
   assert.equal(words(block.querySelector("b")), "Find the step that froze intake");
   assert.deepEqual([...block.querySelectorAll("a")].map((a) => [words(a), a.getAttribute("href")]),
-    [["Start practice", "certifications.html#practice-w3"], ["Your AWS exam and all five weeks", "certifications.html"]]);
+    [["Open this week", "certifications.html#this-week"], ["Your AWS exam and all five weeks", "certifications.html"]]);
   const groups = [...menu.querySelectorAll(".nm-col")].map((c) => [words(c.querySelector("h3")), [...c.querySelectorAll("a b")].map(words)]);
   const want = [["With your client", ["Delivery", "Alternatives"]], ["Interview prep", ["Simulated practice", "Coding prep"]], ["Think", ["Mindset atlas"]]];
   assert.deepEqual(groups, want);
@@ -69,13 +69,15 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
   assert.ok(readRepo("next/persona-communications.html").length > 0, "the page stays");
 });
 
-test("AC-CLOUD-MENU: with no open week known it still starts a practice, says which week, and never calls it this week", async () => {
+test("AC-CLOUD-MENU: with no open week known it still opens the page, says which week, and never calls it this week", async () => {
   const p = await open({ page: "index.html", run: MENU });
   const vague = () => {
-    const [start, exam] = [...p.menu().querySelectorAll("a")], w = /#practice-w([1-5])$/.exec(start.getAttribute("href"));
-    assert.ok(w, start.getAttribute("href"));
-    assert.match(words(p.menu()), new RegExp("Week " + w[1] + " practice, about 15 minutes"));
-    assert.doesNotMatch(words(p.menu()), /this week/i);
+    const [start, exam] = [...p.menu().querySelectorAll("a")], w = /Week ([1-5]) lessons, then this practice/.exec(words(p.menu()));
+    assert.ok(w, words(p.menu()));
+    assert.equal(start.getAttribute("href"), "certifications.html#this-week");
+    assert.equal(words(p.menu().querySelector("b")), DATA.practices[w[1] - 1].title, "the week it names is the practice it names");
+    // The claim lives in the line that names the week; the button only names the tab it opens.
+    assert.doesNotMatch(words(p.menu().querySelector("p")), /this week/i);
     assert.equal(exam.getAttribute("href"), "certifications.html");
   };
   vague();
@@ -285,7 +287,8 @@ test("AC-CLOUD-PRACTICE: a week that isn't open says so, and a trainer can previ
   assert.ok(p.practice().hasAttribute("data-closed"));
   assert.match(words(p.practice().querySelector(".cc-closed")), /^Opens with the week/);
   assert.equal(p.$$('.cc-weeks li[data-week="5"] a[href]').length, 0, "its card is no link");
-  assert.deepEqual(p.$$(".cc-weeks .cc-state").map(words), [...Array(4).fill("About 15 minutes"), "Opens with the week"]);
+  assert.deepEqual(p.$$(".cc-weeks .cc-state").map(words),
+    ["0 of 2 AWS lessons done", "0 of 2 AWS lessons done", "0 of 5 AWS lessons done", "0 of 5 AWS lessons done", "Opens with the week"]);
   const t = await open({ hash: "#practice-w5", role: "trainer" });
   assert.equal(t.practice().hasAttribute("data-closed"), false);
 });
@@ -296,11 +299,11 @@ test("AC-CLOUD-PRACTICE: This week shows the learner's own week, and claims none
   assert.equal(p.$$(".cc-weeks [data-now]").length, 0);
   assert.doesNotMatch(words(p.$("#cc-lead")), /This week/i);
   await p.week(3);
-  assert.equal(words(p.$("#cc-lead h3")), "Find the step that froze intake");
-  assert.equal(p.$("#cc-lead .cc-go").getAttribute("href"), "#practice-w3");
+  assert.equal(words(p.$("#cc-lead h3")), "Week 3 on Google Cloud");
+  assert.equal(p.$("#cc-lead .cc-go").getAttribute("href"), "w03d1.html#cloud");
   assert.deepEqual(p.$$(".cc-weeks [data-now]").map((li) => li.getAttribute("data-week")), ["3"]);
-  assert.ok(p.$$("#cc-lead .cc-qs li").map(words).includes("Where would you see it on Google Cloud?"));
-  assert.doesNotMatch(words(p.$("#this-week")), /\bDone\b|Not started/, "nothing claims a practice is done");
+  assert.match(words(p.$("#cc-lead .cc-then")), /Then practice: find the step that froze intake/);
+  assert.doesNotMatch(words(p.$(".cc-weeks")), /\bDone\b|Not started/, "nothing claims a practice is done");
 });
 
 test("AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called now, on the page or in the menu", async () => {
@@ -314,14 +317,112 @@ test("AC-CLOUD-PRACTICE: a learner whose week isn't open yet sees no week called
       assert.equal(p.$$(".cc-weeks [data-now]").length, 0, `${role}, Week ${w}`);
       assert.doesNotMatch(words(p.$(".cc-weeks")), /, now/);
       assert.equal(p.$("#cc-lead").innerHTML, plainLead, "the lead is the plain one again");
-      assert.match(words(p.menu()), /Week 4 practice, about 15 minutes/);
+      assert.match(words(p.menu()), /Week 4 lessons, then this practice/);
     }
     p.window.FDE_weekOpen = () => true;
     await p.week(5);
     assert.equal(words(p.$('.cc-weeks [data-now]')).slice(0, 11), "Week 5, now");
     assert.doesNotMatch(words(p.$(".cc-weeks")), /Opens with the week/);
-    assert.equal(p.menu().querySelector("a").getAttribute("href"), "certifications.html#practice-w5");
+    assert.equal(p.menu().querySelector("a").getAttribute("href"), "certifications.html#this-week");
   }
+});
+
+/* This week opens on the week's cloud lessons. The day rows read F.dayState for done and cloud.js's own lessonStarted
+   for started, so a saved "not started" still beats a percentage another learner left in this browser. */
+const W3 = ["The week's tech, and what a client changes", "Read tools you can trust", "Nothing is written without a person",
+  "Remember the conversation, admit the gaps", "Show it works, then hand it in"];
+const rows = (p) => p.$$("#cc-lead .cc-days li").map((li) => [words(li.querySelector(".cc-dayn")), text(li.querySelector(".cc-dayt")), words(li.querySelector(".state"))]);
+
+test("AC-CERT-START-1: This week names the week and the cloud, then one row per day with a cloud part and what the learner has done", async () => {
+  const p = await open({ cloud: "aws", week: 3, days: { w03d1: "done", w03d2: "in-progress" } });
+  assert.equal(words(p.$("#cc-lead h3")), "Week 3 on AWS");
+  assert.equal(words(p.$("#cc-lead h3 + p")), "Each lesson opens at its AWS part.");
+  assert.deepEqual(rows(p), W3.map((t, i) => ["Day " + (i + 1), t, ["Done", "Started", "Not started", "Not started", "Not started"][i]]));
+  assert.deepEqual(p.$$("#cc-lead .cc-days .state").map((n) => n.getAttribute("data-state")),
+    ["done", "in-progress", "not-started", "not-started", "not-started"], "the state is in the words and in the attribute");
+  await p.switchTo("gcp");
+  assert.equal(words(p.$("#cc-lead h3")), "Week 3 on Google Cloud");
+  assert.equal(words(p.$("#cc-lead h3 + p")), "Each lesson opens at its Google Cloud part.");
+  await p.switchTo("both");
+  assert.equal(words(p.$("#cc-lead h3")), "Week 3 on both clouds");
+  assert.equal(text(p.$("#cc-lead h3 + p")), "Each lesson opens at both clouds' parts.");
+  // Week 1 has two days with a cloud part, Week 3 has five: the card lists the week's own, never five every time.
+  const one = await open({ cloud: "aws", week: 1 });
+  assert.deepEqual(rows(one).map((r) => r[0]), ["Day 2", "Day 4"]);
+});
+
+test("AC-CERT-START-2: the one solid button opens the first lesson not done at its cloud part, and the practice once they all are", async () => {
+  const fresh = await open({ cloud: "aws", week: 3 });
+  const solid = (q) => q.$$("#cc-lead .cc-go");
+  assert.deepEqual(solid(fresh).map((a) => [words(a), a.getAttribute("href")]), [["Start Day 1", "w03d1.html#cloud"]]);
+  const going = await open({ cloud: "aws", week: 3, days: { w03d1: "done", w03d2: "in-progress" } });
+  assert.deepEqual(solid(going).map((a) => [words(a), a.getAttribute("href")]), [["Continue Day 2", "w03d2.html#cloud"]]);
+  assert.equal(going.$(".cc-dayt[data-next]").textContent, "Read tools you can trust", "the row the button points at is the one marked");
+  const skipped = await open({ cloud: "aws", week: 3, days: { w03d1: "done", w03d2: "done", w03d4: "done" } });
+  assert.deepEqual(solid(skipped).map((a) => words(a)), ["Start Day 3"], "the first one not done, not the last one touched");
+  const done = await open({ cloud: "aws", week: 3, days: Object.fromEntries(W3.map((_, i) => ["w03d" + (i + 1), "done"])) });
+  assert.deepEqual(solid(done).map((a) => [words(a), a.getAttribute("href")]), [["Practice questions", "#practice-w3"]], "nothing left but the practice");
+  assert.equal(done.$$("#cc-lead .cc-days .state[data-state=done]").length, 5);
+  // #cloud is the day's cloud part, and every lesson the card can send a learner to carries it.
+  for (const [id] of DATA.lessons.filter(([id]) => +id.slice(1, 3) <= 5)) {
+    assert.match(readRepo("next/" + id + ".html"), /<div class="cloudpath" id="cloud">/, id);
+  }
+});
+
+test("AC-CERT-START-3: under the lessons, the week's practice with its real question count and a quiet way in", async () => {
+  const p = await open({ cloud: "aws", week: 3, days: { w03d1: "done" } });
+  const then = p.$("#cc-lead .cc-then");
+  assert.equal(words(then.querySelector("h4")), "Then practice: find the step that froze intake");
+  assert.equal(words(then.querySelector("p")), "Four questions, about 15 minutes. No cloud account needed.");
+  const go = then.querySelector("a");
+  assert.deepEqual([words(go), go.getAttribute("href"), go.classList.contains("cc-go")], ["Practice questions", "#practice-w3", false], "quiet while a lesson is left");
+  assert.equal(p.$$("#cc-lead .cc-go").length, 1, "one solid button on the card");
+  await p.switchTo("both");
+  assert.equal(words(p.$("#cc-lead .cc-then p")), "Five questions, about 15 minutes. No cloud account needed.", "Both adds the other cloud's question");
+  await p.go("#practice-w3");
+  assert.equal(p.practice().getAttribute("id"), "practice-w3", "the quiet button's address still opens the questions");
+});
+
+test("AC-CERT-START-4: each week card counts its own cloud lessons done and draws them; a week not open says so and offers no way in", async () => {
+  const p = await open({ cloud: "aws", week: 3, days: { w01d2: "done", w01d4: "done", w03d1: "done", w03d2: "in-progress" } });
+  assert.deepEqual(p.$$(".cc-weeks .cc-state").map(words),
+    ["All 2 AWS lessons done", "0 of 2 AWS lessons done", "1 of 5 AWS lessons done", "0 of 5 AWS lessons done", "Opens with the week"]);
+  assert.deepEqual(p.$$(".cc-weeks li").map((li) => li.querySelectorAll(".cc-bar i").length), [2, 2, 5, 5, 0], "real counts: a week with fewer cloud lessons draws fewer");
+  assert.deepEqual(p.$$('.cc-weeks li[data-week="3"] .cc-bar i').map((i) => i.hasAttribute("data-done")), [true, false, false, false, false]);
+  assert.equal(p.$$('.cc-weeks li[data-week="5"] a[href]').length, 0, "a week that isn't open is no link");
+  await p.switchTo("gcp");
+  assert.equal(words(p.$('.cc-weeks li[data-week="1"] .cc-state')), "All 2 Google Cloud lessons done");
+  await p.switchTo("both");
+  assert.equal(words(p.$('.cc-weeks li[data-week="1"] .cc-state')), "All 2 cloud lessons done");
+});
+
+test("AC-CERT-START-5: signed out, with no week yet, or with the week never read, nothing on This week is called Not started", async () => {
+  const out = await open({ cloud: "aws", role: null, week: 3, days: { w03d1: "done" } });
+  assert.equal(out.$("#cc-lead .cc-days"), null, "signed out, no day rows");
+  assert.doesNotMatch(words(out.$("#this-week")), /\bDone\b|Not started|lessons done/);
+  assert.equal(out.$(".cc-signin").hidden, false, "it says to sign in instead");
+  /* The week comes from the service; until it answers, and if it never does, the lead names no week and lists no day.
+     Saved progress is this browser's own, so the week cards still count it. */
+  const waiting = await open({ cloud: "aws", days: { w03d1: "done" } });
+  assert.equal(waiting.$("#cc-lead .cc-days"), null);
+  assert.equal(words(waiting.$("#cc-lead h3")), "A short cloud practice each week");
+  assert.doesNotMatch(words(waiting.$("#cc-lead")), /\bDone\b|Not started|Week 3/);
+  assert.equal(words(waiting.$('.cc-weeks li[data-week="3"] .cc-state')), "1 of 5 AWS lessons done");
+  assert.equal(waiting.$$(".cc-weeks [data-now]").length, 0, "no week is called now");
+});
+
+test("AC-CERT-START-6: This week only reads saved progress; the switch, the tabs and a practice leave it byte for byte", async () => {
+  const days = { w03d1: "done", w03d2: "in-progress" };
+  const p = await open({ cloud: "aws", week: 3, days });
+  // The cloud switch writes its own pick (AC-CLOUD-KEEP); what the day rows read is days and lesson, and those stand.
+  const work = (q) => { const s = JSON.parse(saved(q)[SHELL]); return JSON.stringify([s.days, s.lesson]); };
+  const before = work(p);
+  assert.equal(JSON.parse(before)[0].w03d1, "done", "it is the saved progress being read");
+  for (const c of ["gcp", "both", "aws"]) await p.switchTo(c);
+  for (const h of ["#step-lessons", "#step-certs", "#practice-w3", "#this-week"]) await p.go(h);
+  await p.progress(days);
+  assert.equal(work(p), before, "not one byte of the saved progress changed");
+  assert.deepEqual(Object.keys(saved(p)).sort(), ["fde-d:v1", "fde_cloud_path", "fde_identity", "fde_session"], "and no new key of its own");
 });
 
 // Each row of the exam map: its lessons, then what Google's exam covers that they don't. Weeks 3 and 4 follow the
