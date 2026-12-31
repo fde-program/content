@@ -1,0 +1,26 @@
+# branch claude/news-catch-up at ba211255
+### node --test --test-shard=1/3 tests/*.test.cjs
+ℹ tests 659
+ℹ pass 659
+ℹ fail 0
+ℹ skipped 0
+### node --test --test-shard=2/3 tests/*.test.cjs
+ℹ tests 764
+ℹ pass 763
+ℹ fail 0
+ℹ skipped 1
+### node --test --test-shard=3/3 tests/*.test.cjs
+ℹ tests 746
+ℹ pass 746
+ℹ fail 0
+ℹ skipped 0
+### python3 -m unittest discover -s tests
+----------------------------------------------------------------------
+Ran 198 tests in 47.796s
+
+OK (skipped=1)
+### node tools/lint/run.cjs
+ok   eslint: 32 problems, all in the baseline: yes
+ok   stylelint: 47 problems, all in the baseline: yes
+ok   html-validate: 0 problems, all in the baseline: yes
+ok   retired: 0 old files or styles came back
