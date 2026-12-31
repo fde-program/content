@@ -1,0 +1,93 @@
+{
+  "steps": [
+    {
+      "name": "desktop: a learner with no attempt sees no card, and the week's button still says Start",
+      "ok": true
+    },
+    {
+      "name": "desktop: \"Save and leave for now\" shows the paused card at once, with the question and the drawing saved",
+      "ok": true
+    },
+    {
+      "name": "desktop: two hours later, in another browser, the card and the week's button both offer to continue",
+      "ok": true
+    },
+    {
+      "name": "desktop: Continue opens the same attempt in the design step, with the chat and drawing back and the two hours off the clock",
+      "ok": true,
+      "clock": "Design budget: 0:06 of 20:00",
+      "savedSeconds": 5
+    },
+    {
+      "name": "desktop: a tab closed while explaining comes back to the explain step with the typed words and the diagram",
+      "ok": true
+    },
+    {
+      "name": "desktop: a reload during the review goes straight back to the wait, then on to the follow-ups",
+      "ok": true
+    },
+    {
+      "name": "desktop: a tab closed on the second follow-up comes back to it with the typed words",
+      "ok": true
+    },
+    {
+      "name": "desktop: an attempt scored after the learner left offers its results, with both answers kept",
+      "ok": true
+    },
+    {
+      "name": "desktop: once the results are seen, the card is gone and the button says Start again; one attempt was started and counted",
+      "ok": true
+    },
+    {
+      "name": "phone: a learner with no attempt sees no card, and the week's button still says Start",
+      "ok": true
+    },
+    {
+      "name": "phone: \"Save and leave for now\" shows the paused card at once, with the question and the drawing saved",
+      "ok": true
+    },
+    {
+      "name": "phone: two hours later, the card and the week's button both offer to continue",
+      "ok": true
+    },
+    {
+      "name": "phone: Continue opens the same attempt in the design step, with the chat and drawing back and the two hours off the clock",
+      "ok": true,
+      "clock": "Design budget: 0:06 of 20:00",
+      "savedSeconds": 5
+    },
+    {
+      "name": "phone: a tab closed while explaining comes back to the explain step with the typed words and the diagram",
+      "ok": true
+    },
+    {
+      "name": "phone: a reload during the review goes straight back to the wait, then on to the follow-ups",
+      "ok": true
+    },
+    {
+      "name": "phone: a tab closed on the second follow-up comes back to it with the typed words",
+      "ok": true
+    },
+    {
+      "name": "phone: an attempt scored after the learner left offers its results, with both answers kept",
+      "ok": true
+    },
+    {
+      "name": "phone: once the results are seen, the card is gone and the button says Start again; one attempt was started and counted",
+      "ok": true
+    },
+    {
+      "name": "each learner's design and follow-ups were reviewed once, no other address was called, no page errors",
+      "ok": true
+    }
+  ],
+  "modelCalls": {
+    "design.clarify": 2,
+    "design.judge": 2,
+    "design.diagram": 2,
+    "design.followup": 2
+  },
+  "blocked": [],
+  "pageErrors": [],
+  "ok": true
+}
