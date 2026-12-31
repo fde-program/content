@@ -110,7 +110,7 @@
     var root = $("#iv");
     if (!root) return;
     var C = PR.copy || {}, say = announcer("iv-live"), W = window.WEEKS || [];
-    var flowEl = $("#iv-flow"), headEl = $(".iv-head"), weekEl = $("#iv-week");
+    var flowEl = $("#iv-flow"), headEl = $(".page-head"), weekEl = $("#iv-week");
     var FLOWS = {
       interview: { steps: ["Customize", "Questions", "Scoring", "Results"], at: { lobby: 0, question: 1, scoring: 2, results: 3 } },
       design: { steps: ["Track", "Scope and design", "Explain", "Adapt", "Results"], at: { track: 0, scen: 0, design: 1, explain: 2, reviewing: 3, adapt: 3, dscoring: 3, dresults: 4 } }
@@ -118,7 +118,7 @@
     var iv = { weeks: [], cum: false, count: 15, left: null, practice: false, qi: 0, qs: [], recs: [], id: null, queue: null, graded: null, done: null, t0: 0, runWeeks: [], runCum: false, fold: false, rep: null };
     var sd = { track: null, pick: null, clar: [] };
     // nowWeek: the program's week, 0 until the service says it. scores: null until they have been read.
-    var PASS = 75, BRIEFS = 8, nowWeek = 0, scores = null;
+    var PASS = 75, BRIEFS = 8, nowWeek = 0, scores = null, sdAsk = 0;
     var timers = [];
     function clearTimers() { timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = []; }
     function screen(name) { return $('[data-screen="' + name + '"]', root); }
@@ -130,7 +130,7 @@
       flowEl.hidden = !flow;
       weekEl.hidden = !(name === "arena" && nowWeek);
       weekEl.textContent = weekEl.hidden ? "" : (W[nowWeek - 1] || {}).title || "";
-      $("#iv-title").textContent = flow === "interview" ? "AI interview"
+      $("h1", headEl).textContent = flow === "interview" ? "AI interview"
         : flow ? (name !== "track" && name !== "scen" && sd.sc && sd.sc.title) || "System design"
         : "Simulated practice" + (weekEl.hidden ? "" : ", Week " + nowWeek);
       if (!flow) return;
@@ -139,6 +139,7 @@
     }
     function show(name) {
       if (sdFlush) { try { sdFlush(); } catch (e) { /* best effort */ } }
+      sdAsk++; // a brief still on its way must not open over the screen being shown
       sdFlush = null; clearInterval(sdTick); sdTick = 0; sdGuard(false); sessRun(false);
       clearTimers();
       unmountEx();
@@ -162,9 +163,9 @@
       var b = e.target.closest("[data-mode],[data-pick-weeks],[data-reread],[data-try],[data-track],[data-show]"); if (!b) return;
       var mode = b.getAttribute("data-mode") || b.getAttribute("data-try"), wk = +b.getAttribute("data-of") || 0;
       if (mode === "interview") { iv.weeks = [wk || thisWeek()]; show("lobby"); }
-      else if (mode) openDesign(wk || thisWeek(), b);
+      else if (mode) openDesign(wk || nowWeek || thisWeek(), b);
       else if (b.hasAttribute("data-reread")) { $("#iv-arena-h", root).focus({ preventScroll: true }); readScores(); }
-      else if (b.hasAttribute("data-pick-weeks")) { show("lobby"); $("#ivp-weeks [aria-pressed]", root).focus(); }
+      else if (b.hasAttribute("data-pick-weeks")) { iv.weeks = [thisWeek()]; show("lobby"); $("#ivp-weeks [aria-pressed]", root).focus(); }
       else if (b.hasAttribute("data-track")) { sd = { track: b.getAttribute("data-track"), pick: null, clar: [] }; show("scen"); }
       else show(b.getAttribute("data-show"));
     });
@@ -531,9 +532,11 @@
 
     /* ---------- the scored interview: lobby helpers, report data and the PDF ---------- */
     var OPEN = (window.FDE_OPEN_WEEKS || [1]).filter(function (n) { return n >= 1 && n <= W.length; });
-    // The program's week once the service has said it, else the newest open week this learner has begun.
+    // The week an interview asks about: the program's week, or the newest open one before it. Until the service
+    // names the week, the newest open week this learner has begun.
     function thisWeek() {
-      if (OPEN.indexOf(nowWeek) >= 0) return nowWeek;
+      var upTo = OPEN.filter(function (n) { return n <= nowWeek; });
+      if (upTo.length) return Math.max.apply(null, upTo);
       var begun = !F.dayState ? [] : OPEN.filter(function (n) { return ((W[n - 1] || {}).days || []).some(function (_, i) { return F.dayState(slug(n, i)) !== "not-started"; }); });
       return begun.length ? Math.max.apply(null, begun) : OPEN[0] || 1;
     }
@@ -575,11 +578,17 @@
     // The solid button is the practice still to pass this week. An attempt left open comes first, on its own card.
     function paintStart() {
       var todo = function (kind) { return !(best(kind, nowWeek) >= PASS); };
-      var next = sdOpen ? "" : todo("interview") && (iv.practice || iv.left !== 0) ? "interview" : todo("design") ? "design" : "";
+      var next = sdOpen ? "" : todo("interview") && (iv.practice || iv.left !== 0) ? "interview" : nowWeek <= BRIEFS && todo("design") ? "design" : "";
       $$("[data-mode]", screen("arena")).forEach(function (b) {
         var on = b.getAttribute("data-mode") === next;
         b.classList.toggle("ivp-solid", on); b.classList.toggle("btn-outline", !on);
       });
+      // Say which week a button runs when it isn't the week in the title.
+      var asks = thisWeek(), behind = nowWeek && asks !== nowWeek, brief = nowWeek <= BRIEFS, d = $('[data-mode="design"]', root);
+      $('[data-mode="interview"]', root).textContent = behind ? "Start a Week " + asks + " interview" : "Start the interview";
+      $("#ivp-i-what", root).textContent = "Questions on " + (behind ? "Week " + asks + "\u2019s" : "this week\u2019s") + " lessons, or any weeks you pick";
+      if (!d.getAttribute("aria-busy")) d.textContent = brief ? "Start this week\u2019s design" : "Choose a design";
+      $("#ivp-d-what", root).textContent = (brief ? "Out Tuesday, defended Friday" : "No set brief this week, so pick any") + ", about 20 minutes to design";
     }
     function tryCell(kind, w, open) {
       var n = best(kind, w), name = kind === "interview" ? "AI interview" : "System design";
@@ -589,7 +598,7 @@
     function paintScores(state) {
       $$("[data-best]", root).forEach(function (d) {
         var n = best(d.getAttribute("data-best"), nowWeek);
-        d.innerHTML = state === "out" ? "Sign in to see it" : state === "wait" ? "Checking\u2026" : state === "off" ? "Didn\u2019t load"
+        d.innerHTML = state === "out" ? "Sign in to see it" : state === "wait" ? "Checking\u2026" : state === "off" && !scores ? "Didn\u2019t load"
           : n == null ? "Not yet" : '<span class="num">' + n + "</span>" + (n < PASS ? "<small>, needs " + PASS + "</small>" : "");
       });
       var past = $("#ivp-past", root), rows = "";
@@ -599,7 +608,7 @@
       past.hidden = !rows;
       past.innerHTML = rows && '<h3 id="ivp-past-h">Past weeks</h3><p class="pr-hint">Your best from each week. A new try counts toward this week.</p>' +
         '<table class="ivp-past" aria-labelledby="ivp-past-h"><thead><tr><th scope="col">Week</th><th scope="col">AI interview<span>, best</span></th><th scope="col">System design<span>, best</span></th></tr></thead><tbody>' + rows + "</tbody></table>";
-      $("#ivp-msg", root).innerHTML = state === "off" ? 'Your scores didn\u2019t load. <button type="button" class="linkish" data-reread>Try again</button>' : "";
+      $("#ivp-msg", root).innerHTML = state === "off" ? (scores ? "These scores may be out of date." : "Your scores didn\u2019t load.") + ' <button type="button" class="linkish" data-reread>Try again</button>' : "";
       paintStart();
       if (!screen("arena").hidden) paintHead("arena");
     }
@@ -612,8 +621,9 @@
       function take(d) {
         if (mine !== reads || !d) return;
         if (d.live) nowWeek = d.week;
-        scores = d.sections.scores.source === "real" ? d.sections.scores.weeks : null;
-        paintScores(scores && d.live ? "" : "off");
+        var got = d.sections.scores.source === "real" && d.sections.scores.weeks;
+        if (got) scores = got; // a read that failed never takes away scores already on the page
+        paintScores(got && d.live ? "" : "off");
       }
       if (!scores) paintScores("wait");
       P.load(true).then(take, function () {}).then(function () { return P.load(); }).then(take, function () { if (mine === reads && !scores) paintScores("off"); });
@@ -624,10 +634,12 @@
       var L = live(), code = L ? L.code() : "", msg = $("#ivp-msg", root), label = b.innerHTML;
       if (!code || w > BRIEFS) { show("track"); return; }
       if (b.getAttribute("aria-busy")) return;
-      b.setAttribute("aria-busy", "true"); b.textContent = "Opening\u2026"; msg.textContent = "";
+      b.setAttribute("aria-busy", "true"); b.textContent = "Opening\u2026";
+      if (!$("[data-reread]", msg)) msg.textContent = "";
+      var mine = ++sdAsk;
       function done(id) {
         b.removeAttribute("aria-busy"); b.innerHTML = label;
-        if (screen("arena").hidden) return;
+        if (mine !== sdAsk) return;
         if (/^[a-z0-9-]{1,80}$/.test(id)) pickDesign(id, w);
         else msg.innerHTML = "Week " + w + '\u2019s design didn\u2019t load. Try again, or <button type="button" class="linkish" data-show="track">choose a track</button>.';
       }
@@ -1473,7 +1485,7 @@
           scs.sort(function (a, b) { return (b.id === sd.pick) - (a.id === sd.pick); });
           msg.textContent = scs.length ? "" : "No scenarios for this track yet.";
           list.innerHTML = scs.map(function (s) {
-            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">' + (sd.week && sd.week !== thisWeek() ? "Week " + sd.week : "This week") + "’s brief</span>" : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
+            return '<li class="iv-panel sd-card"><h3>' + esc(s.title || "") + (s.id === sd.pick ? ' <span class="chip">' + (sd.week && sd.week !== (nowWeek || thisWeek()) ? "Week " + sd.week : "This week") + "’s brief</span>" : "") + (done[s.id] ? ' <span class="chip">Done before</span>' : "") + "</h3>" +
               '<p class="sd-brief-t">' + esc(s.clientBrief || "") + "</p>" + srcLine(s) +
               '<p class="iv-row"><button type="button" class="btn btn-primary" data-sc="' + esc(s.id || "") + '">' + (done[s.id] ? "Practice again" : "Start, about 20 min") + "</button></p></li>";
           }).join("");
@@ -1652,7 +1664,7 @@
             '<div class="rep-peek">' + a.b + (m ? m.b : "") + "</div>" + a.p + (m ? m.p : "") + "</article>";
         }
         el.innerHTML = '<div class="rep-layout" id="sdr-layout"' + (iv.fold ? " data-fold" : "") + '><article class="rep" aria-labelledby="iv-dr-h">' +
-          '<header class="rep-head"><h2 id="iv-dr-h">' + esc(R.title) + '</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
+          '<header class="rep-head"><h2 id="iv-dr-h" class="vh">Your results</h2><p class="rep-meta">' + esc(R.meta) + "</p></header>" +
           '<div class="rep-top"><div class="rep-score" data-band="' + tb + '" data-in><p class="rep-big"><b class="num">' + R.total + '</b><span class="rep-of">/ 100</span><span class="rep-band">' + BANDS[tb] + "</span>" +
           (R.best ? '<span class="chip">Personal best today</span>' : "") + "</p>" +
           '<div class="rep-bar" role="img" aria-label="' + R.total + " out of 100, in the " + BANDS[tb] + ' band">' + Array.from({ length: 10 }, function (_, i) { return i < filled ? '<i data-band="' + bandOfStep(i + 1) + '"></i>' : "<i></i>"; }).join("") + "</div>" +

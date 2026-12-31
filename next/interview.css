@@ -6,10 +6,10 @@
    keyframes only for what runs by itself, hover only on fine pointers, and a plain cross-fade when the learner
    asks for reduced motion. */
 /* ---------- The header: the title, and once a practice is open its steps on the same row ---------- */
-.iv-head { align-items: end; justify-content: flex-start; }
-.page-head.iv-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; max-width: none; }
-.page-head.iv-head .page-sub { margin: 0; }
-.iv-head + noscript + .iv { margin-top: 20px; }
+[data-page="interview"] .page-head { align-items: end; justify-content: flex-start; }
+[data-page="interview"] .page-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; max-width: none; }
+[data-page="interview"] .page-head .page-sub { margin: 0; }
+.page-head + noscript + .iv { margin-top: 20px; }
 .iv-flow { list-style: none; margin: 0; padding: 0; flex: 1 1 30rem; min-width: 0; display: flex; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
 .iv-flow li { flex: 1 1 0; min-width: 0; padding-top: 8px; border-top: 4px solid var(--surface-3); white-space: nowrap; }
 .iv-flow [data-done] { border-color: var(--healthy); }
