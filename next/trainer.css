@@ -589,6 +589,4 @@ body[data-page="trainer"] .muted { color: var(--text-muted); }
 .ld-blk > p + .lst, .ld-blk > p + .btn { margin-top: 12px; }
 /* A long pace word wraps on a phone, so the column is never cut in the middle of it. */
 @media (max-width: 559px) { .rt .tr-pace { white-space: normal; min-width: 7rem; max-width: 9rem; } }
-/* The key card (next/model-key.js) keeps to the desk's column on a phone. */
-.ai-key .kp-grid, .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
 /* Links that stand alone get a full press area. */
