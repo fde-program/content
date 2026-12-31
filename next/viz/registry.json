@@ -285,16 +285,6 @@
       "could_apply": []
     },
     {
-      "id": "persona-sim",
-      "decision": "one-off",
-      "files": ["next/persona-communications.html", "next/persona.css", "assets/js/persona-communications.js", "assets/js/persona-communications-fixtures.js"],
-      "shows": "The local persona communications practice: a Juniper Vale or Morrowfield switch, the scenario's shared facts beside a desk with three tabs (technical-lead chat with suggested prompts, a stakeholder inbox with a compose form, and formative coaching cards).",
-      "inputs": "The repository fixtures in persona-communications-fixtures.js, run by persona-communications.js unchanged (the same script as the current page). It reads the browser's fde_identity and keeps practice in this browser; no network. ?project=juniper-vale or morrowfield (and the old riverbend or meridian) opens that project.",
-      "used_in": ["persona-communications"],
-      "could_apply": [],
-      "why_one_off": "Its markup is fixed by the shared script's element ids and class names; the client lead page is the live counterpart and has its own template."
-    },
-    {
       "id": "design-canvas",
       "decision": "one-off",
       "files": ["next/practice.js", "next/practice.css", "assets/vendor/excalidraw/0.17.6/excalidraw.production.min.js"],

@@ -63,8 +63,6 @@ window.PAGES = [
     when: "", purpose: "One short cloud practice for each of Weeks 1 to 5, practice questions, what each exam asks and the lessons that teach it." },
   { file: "atlas.html", group: "Think and reflect", title: "FDE mindset atlas", need: "",
     when: "", purpose: "A map of the FDE mindset: open a branch, then read a node's notes and their sources." },
-  { file: "persona-communications.html", group: "Delivery", title: "Persona communications", need: "",
-    when: "", purpose: "Practise with a local, scripted technical lead and stakeholder inbox for Juniper Vale and Morrowfield, with formative coaching. Not graded." },
   { file: "news.html", group: "News", title: "News: the weekly AI market brief", need: "",
     when: "Weekly", purpose: "What changed in AI tools, practice and compliance this week, and which lessons it touches." },
   { file: "ai-interview.html", group: "Interview prep", title: "Simulated practice", need: "",

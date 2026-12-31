@@ -11,10 +11,10 @@ const { execFileSync } = require("node:child_process");
 // every source under next/, including board/, context/ and the tools/ that generate the Day 1 page
 const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.(html|css|js|cjs|json|md)$/.test(f));
 // pages are the top-level HTML files; tools/ holds templates and parts that only the builder reads.
-// Six are retired and only forward (tests/next-client-delivery.test.cjs, tests/next-delivery.test.cjs,
+// Seven are retired and only forward (tests/next-client-delivery.test.cjs, tests/next-delivery.test.cjs,
 // tests/next-alternatives.test.cjs and tests/next-dropped-pages.test.cjs check them).
 const FORWARDERS = ["alt-research.html", "alt-research-example.html", "client-delivery.html", "delivery-track.html", "estimating-delivery.html",
-  "survey.html"];
+  "survey.html", "persona-communications.html"];
 const pages = files.filter((f) => f.endsWith(".html") && !f.includes(path.sep) && !FORWARDERS.includes(f));
 const css = read("shell.css");
 const mediaBase = JSON.parse(read(path.join("tools", "media.json"))).base || "";
@@ -359,7 +359,7 @@ test("the client lead page is the direction D client workspace (d/client.html), 
   const ids = ["cl-switch", "cl-sw-p", "cl-sw-w", "cl-due", "cl-t-work", "cl-t-req", "cl-t-arch",
     "cl-menu", "cl-p-work", "cl-p-req", "cl-p-arch", "sim", "sim-ws", "sim-live", "cl-toasts", "client-arch",
     // this page's own sign-in and not-open-yet gate, over the workspace only
-    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-practice", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
+    "cl-gate", "cl-gate-title", "cl-gate-body", "cl-gate-signin", "cl-gate-signin-btn", "cl-gate-retry", "cl-gate-retry-btn"];
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), "client-lead.html must keep #" + id);
   for (const gone of ["cl-starter", "cl-bell", "cl-npanel", "cl-bar-r"]) assert.ok(!html.includes(gone), gone + " is gone from the page");
   assert.match(html, /<div class="sim-ws" id="sim-ws" data-pane="list" data-view="chat">/, "the workspace host");

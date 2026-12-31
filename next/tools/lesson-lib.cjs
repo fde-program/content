@@ -115,7 +115,7 @@ function nextPage(abs) {
   if ((m = /^weeks\/w(\d\d)\/w\1d([1-5])\.html$/.exec(abs))) return "w" + m[1] + "d" + m[2] + ".html";
   return { "market-brief.html": "news.html", "atlas/index.html": "atlas.html", "atlas": "atlas.html",
     "index.html": "index.html", "alt-research.html": "alternatives.html", "system-design.html": "system-design.html",
-    "coding-prep.html": "coding-prep.html", "persona-communications.html": "persona-communications.html" }[abs] || null;
+    "coding-prep.html": "coding-prep.html" }[abs] || null;
 }
 function rebase(href, ctx) {
   if (!href || /^(javascript|data|vbscript):/i.test(href.trim())) return null;

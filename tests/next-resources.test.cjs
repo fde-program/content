@@ -176,7 +176,6 @@ test("the curriculum page, the resource pages, News and the top bar link only to
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
-  assert.ok(!nav.includes("persona-communications.html"), "Persona communications left the menu; its page stays, listed above");
 });
 
 // next-news.test.cjs opens every story and checks its source links.

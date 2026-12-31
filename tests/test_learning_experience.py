@@ -203,10 +203,7 @@ class ProgramOrientation(unittest.TestCase):
 class PersonaBinding(unittest.TestCase):
     """Class 4: new-brownfield personas exclusively."""
 
-    ACTIVE_SURFACES = (
-        "persona-communications.html",
-        "client-delivery.html",
-    )
+    ACTIVE_SURFACES = ("client-delivery.html",)
 
     def test_retired_personas_absent_from_week_routes(self):
         offenders = []
@@ -222,44 +219,6 @@ class PersonaBinding(unittest.TestCase):
             if RETIRED_PERSONAS.search(text):
                 offenders.append(rel)
         self.assertEqual(offenders, [])
-
-    def test_persona_scenarios_are_the_two_active_engagements(self):
-        """The executed fixture book exposes only the active engagements, and
-        nothing it can render to a learner names a retired client."""
-        book = node_json(
-            "const fixtures = require('./assets/js/persona-communications-fixtures.js');"
-            "console.log(JSON.stringify(fixtures));"
-        )
-        self.assertEqual(sorted(book["scenarios"]), ["juniper-vale", "morrowfield"])
-        self.assertIsNone(RETIRED_PERSONAS.search(json.dumps(book["scenarios"])))
-
-    def test_legacy_disclosure_requires_stored_v1_history(self):
-        """Retired-scenario history keeps its honest old name only through the
-        legacy-state lookup: it is detected solely by a stored v1 key for the
-        same identity/scope, and active state never uses the v1 prefix."""
-        probe = node_json(
-            "const comms = require('./assets/js/persona-communications.js');"
-            "const identity = { code: 'L-1', name: 'Learner', role: 'learner' };"
-            "const store = (entries) => ({ getItem: (key) => (key in entries ? entries[key] : null) });"
-            "const v2 = comms.storageKeyForIdentity(identity, 'accelerated');"
-            "const v1 = comms.storageKeyForIdentity(identity, 'accelerated', 'fde_local_synthetic_persona_v1:');"
-            "console.log(JSON.stringify({"
-            " v2, v1,"
-            " empty: comms.hasLegacyState(store({}), identity, 'accelerated'),"
-            " activeOnly: comms.hasLegacyState(store({ [v2]: '{}' }), identity, 'accelerated'),"
-            " legacy: comms.hasLegacyState(store({ [v1]: '{}' }), identity, 'accelerated'),"
-            " otherScope: comms.hasLegacyState(store({ [v1]: '{}' }), identity, ''),"
-            " noStorage: comms.hasLegacyState(null, identity, 'accelerated')"
-            "}));"
-        )
-        self.assertNotEqual(probe["v1"], probe["v2"])
-        self.assertTrue(probe["v1"].startswith("fde_local_synthetic_persona_v1:"))
-        self.assertFalse(probe["v2"].startswith("fde_local_synthetic_persona_v1:"))
-        self.assertFalse(probe["empty"])
-        self.assertFalse(probe["activeOnly"])
-        self.assertTrue(probe["legacy"])
-        self.assertFalse(probe["otherScope"])
-        self.assertFalse(probe["noStorage"])
 
     def test_week_routes_bind_to_active_projects(self):
         failures = []

@@ -1,25 +1,22 @@
 "use strict";
-// AC-PP: the practice and persona pages use the shared title, switch, tabs and note from next/shell.css,
-// and the text that is stored or sent with a learner's answers stays as it was.
+// AC-PP: the practice pages use the shared title, switch, tabs and note from next/shell.css.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const read = (f) => fs.readFileSync(path.join(__dirname, "..", "next", f), "utf8");
-const PAGES = ["ai-interview.html", "coding-prep.html", "persona-communications.html"];
+const PAGES = ["ai-interview.html", "coding-prep.html"];
 
-test("AC-PP-1: practice and persona pages use the shared title, switch, tabs and notes, with no copies of their own", () => {
+test("AC-PP-1: the practice pages use the shared title, switch, tabs and notes, with no copies of their own", () => {
   for (const f of PAGES) assert.match(read(f), /<div class="page-head is-work">\s*<div>\s*<h1>/, f + " uses the work-page title");
-  const coding = read("coding-prep.html"), persona = read("persona-communications.html");
+  const coding = read("coding-prep.html");
   assert.match(coding, /class="switcher cd-tiers" role="tablist"/);
   assert.equal((coding.match(/<nav class="cd-mods" aria-label="Modules, [^"]+">/g) || []).length, 3);
   assert.equal((coding.match(/<details class="cd-bar" id="cd-bar">[\s\S]*?<\/details>/)[0].match(/<h2>The (bar|method|platform)<\/h2>/g) || []).length, 3);
-  assert.match(persona, /class="switcher is-tall pcs-proj" role="tablist"/);
-  assert.match(persona, /class="tabrow pcs-tabs" role="tablist"/);
-  const css = read("practice.css") + read("persona.css");
-  assert.doesNotMatch(css, /\.(cd-tier|cd-mod-pill|pcs-proj-tab|pcs-tab)\b/, "no second copy of the switch or the tabs");
-  assert.doesNotMatch(css, /\.(pr-pips ol|cd-mods|pcs-tabs)[^{]*\{[^}]*overflow-x/, "no step or tab is hidden in a sideways strip");
+  const css = read("practice.css");
+  assert.doesNotMatch(css, /\.(cd-tier|cd-mod-pill)\b/, "no second copy of the switch or the tabs");
+  assert.doesNotMatch(css, /\.cd-mods[^{]*\{[^}]*overflow-x/, "no module tab is hidden in a sideways strip");
 });
 
 test("AC-PP-3: every coding problem keeps its row, its checkbox id and a label around the checkbox", () => {
