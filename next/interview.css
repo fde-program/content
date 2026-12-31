@@ -5,14 +5,41 @@
    press 0.97, nothing grows from scale(0), CSS transitions for anything pressed (they reverse mid-flight) and
    keyframes only for what runs by itself, hover only on fine pointers, and a plain cross-fade when the learner
    asks for reduced motion. */
-/* Arena: the interview's cards press at 0.97, matching buttons (shell.css), instead of 0.98 (practice.css). */
-.ivp-card:active { transform: scale(0.97); }
+/* ---------- The header: the title, and once a practice is open its steps on the same row ---------- */
+[data-page="interview"] .page-head { align-items: end; justify-content: flex-start; }
+[data-page="interview"] .page-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; max-width: none; }
+[data-page="interview"] .page-head .page-sub { margin: 0; }
+.page-head + noscript + .iv { margin-top: 20px; }
+.iv-flow { list-style: none; margin: 0; padding: 0; flex: 1 1 30rem; min-width: 0; display: flex; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
+.iv-flow li { flex: 1 1 auto; min-width: 0; padding-top: 8px; border-top: 4px solid var(--surface-3); white-space: nowrap; }
+.iv-flow [data-done] { border-color: var(--healthy); }
+.iv-flow [aria-current="step"] { border-color: var(--accent); color: var(--text); font-weight: 650; }
+.ivp-solid { background: var(--text); color: var(--bg); }
+@media (max-width: 767.98px) {
+  .iv-flow { flex-basis: 100%; }
+  .iv-flow li:not([aria-current]) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 
-/* Lobby: two columns, weeks left and settings right, one column on a phone. The panels are the live .iv-panel
-   (practice.css); only the grid is new. */
+/* Lobby: the weeks and what they cover on the left, the settings with Start and how it works on the right. On a
+   phone the settings and Start come right after the weeks, so Start is never under the week cards, and Start stays at the
+   bottom of the screen with room beside it for the Ask button. */
 .ivp-split { display: grid; gap: 16px; margin-top: 20px; }
-.ivp-split > .iv-panel { margin-top: 0; align-content: start; }
-@media (min-width: 760px) { .ivp-split { grid-template-columns: 1fr 1fr; } }
+.ivp-side { display: contents; }
+.ivp-side > .iv-panel { margin-top: 0; align-content: start; }
+.ivp-cov { order: 1; min-width: 0; }
+.ivp-side > .ivp-how { order: 2; }
+.ivp-how ol { margin: 0; }
+.ivp-start .iv-row { margin: 0; }
+.ivp-start #iv-start { flex: 1 1 auto; }
+.ivp-start .pr-hint { margin: 8px 0 0; }
+.ivp-start .pr-hint:empty { display: none; }
+@media (max-width: 899.98px) {
+  .ivp-start { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px -20px; padding: 12px 76px max(12px, env(safe-area-inset-bottom)) 20px; border-top: 1px solid var(--hairline); border-radius: 0 0 var(--r-card) var(--r-card); background: var(--surface-1); }
+}
+@media (min-width: 900px) {
+  .ivp-split { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); align-items: start; }
+  .ivp-side { display: grid; gap: 16px; min-width: 0; }
+}
 .ivp-col .iv-fs { margin: 0; }
 .ivp-col legend { padding: 0; }
 
@@ -31,11 +58,16 @@
 .ivp-wk[aria-disabled="true"]:active { transform: none; }
 .ivp-lock { width: 14px; height: 14px; flex: none; }
 
-/* Topic preview under the weeks: the picked weeks' lesson titles, one line per week, in the small hint type
-   the lobby already uses. Updates as weeks are picked; no motion. */
-.ivp-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
-.ivp-topics b { color: var(--text); font-weight: 650; }
-.iv-panel .ivp-topics { padding: 0; }  /* beats .iv-panel h4 + ul (practice.css), which indents a bulleted list */
+/* What the questions cover: a card for each picked week, three across. Updates as weeks are picked; no motion. */
+.ivp-cov h3 { margin: 8px 0 4px; }
+.ivp-cov > .pr-hint { margin: 0 0 12px; }
+.ivp-cards { display: grid; gap: 12px; }
+@media (min-width: 600px) { .ivp-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ivp-topic { margin: 0; padding: 16px; border-radius: var(--r-card); background: var(--surface-1); font-size: var(--t-small); overflow-wrap: break-word; }
+.ivp-topic h4 { margin: 0; font-size: var(--t-body); }
+.ivp-topic p { margin: 2px 0 10px; color: var(--text-muted); }
+.ivp-topic ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.ivp-more-wk { display: grid; place-items: center; border: 1px dashed var(--control-line); background: none; color: var(--text-muted); text-align: center; }
 
 /* Switches: copied from the lesson page's "Read as one page" switch (lesson.css:339-346), which this page
    does not load. Same sizes, colors and 220 ms thumb slide. */
@@ -50,9 +82,6 @@
 .ivp-count { margin-top: 4px; max-width: 18rem; }
 .ivp-ends { display: flex; justify-content: space-between; margin: -6px 0 0; }
 
-/* The start line: the reason Start is off sits under it, not in a tooltip. */
-#ivp-why { min-height: 1.5em; }
-
 /* Week tooltip: the week's title and its five lessons. One element, moved from chip to chip.
    Emil's tooltip rule: a short wait the first time, then none while the pointer moves along the row, and no
    enter animation on those later moves. Enters with opacity and a scale from 0.96, origin at the chip it
@@ -65,147 +94,49 @@
 .ivp-tip ol { margin: 0; padding-left: 18px; }
 .ivp-tip p { margin: 6px 0 0; font-weight: 600; }
 
-/* ---------- System design results, laid out like a printed report. ---------- */
-/* Band colors. Fills for the bar and score badges, ink for band words. Tints are solid mixes, not opacity. */
-:root {
-  --band-1: #c93b3b; --band-on-1: #ffffff; --band-ink-1: var(--fault);
-  --band-2: #ee8a1a; --band-on-2: #1c1e22; --band-ink-2: var(--degraded);
-  --band-3: #f2c230; --band-on-3: #1c1e22; --band-ink-3: #7a5c00;
-  --band-4: #23824b; --band-on-4: #ffffff; --band-ink-4: var(--healthy);
-  --band-5: #155e75; --band-on-5: #ffffff; --band-ink-5: #155e75;
-  --band-tint: 14%;
-}
-:root[data-theme="dark"] { --band-1: #ff7676; --band-on-1: #17191d; --band-2: #f0a73a; --band-on-2: #17191d; --band-3: #f2c94c; --band-on-3: #17191d; --band-ink-3: #f2c94c; --band-4: #63cf78; --band-on-4: #17191d; --band-5: #5ec4e0; --band-on-5: #17191d; --band-ink-5: #5ec4e0; --band-tint: 16%; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --band-1: #ff7676; --band-on-1: #17191d; --band-2: #f0a73a; --band-on-2: #17191d; --band-3: #f2c94c; --band-on-3: #17191d; --band-ink-3: #f2c94c; --band-4: #63cf78; --band-on-4: #17191d; --band-5: #5ec4e0; --band-on-5: #17191d; --band-ink-5: #5ec4e0; --band-tint: 16%; } }
-[data-band="1"] { --b: var(--band-1); --b-on: var(--band-on-1); --b-ink: var(--band-ink-1); }
-[data-band="2"] { --b: var(--band-2); --b-on: var(--band-on-2); --b-ink: var(--band-ink-2); }
-[data-band="3"] { --b: var(--band-3); --b-on: var(--band-on-3); --b-ink: var(--band-ink-3); }
-[data-band="4"] { --b: var(--band-4); --b-on: var(--band-on-4); --b-ink: var(--band-ink-4); }
-[data-band="5"] { --b: var(--band-5); --b-on: var(--band-on-5); --b-ink: var(--band-ink-5); }
-
-.rep { color: var(--text); }
-.rep h2 { margin: 0; font-size: var(--t-page); font-weight: 700; line-height: 1.15; }
-.rep-meta { margin: 6px 0 0; font-size: var(--t-small); color: var(--text-muted); }
-.rep-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
-.rep-big b { font-size: clamp(2.75rem, 2rem + 2.4vw, 3.75rem); font-weight: 700; line-height: 1; color: var(--b-ink); }
-.rep-of { font-size: var(--t-body); color: var(--text-muted); }
-.rep-band { margin-left: 6px; font-size: var(--t-title); font-weight: 650; color: var(--b-ink); }
-.rep-big .chip { align-self: center; }
-.rep-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 16px; }
-.rep-bar i { height: 8px; border-radius: 4px; background: var(--surface-3); }
-.rep-bar i[data-band] { background: var(--b); }
-.rep-scale { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 6px; font-size: var(--t-label); color: var(--text-muted); }
-.rep-scale span:nth-child(1) { grid-column: 1 / span 2; }
-.rep-scale span:nth-child(2) { grid-column: 3 / span 3; }
-.rep-scale span:nth-child(3) { grid-column: 6 / span 1; }
-.rep-scale span:nth-child(4) { grid-column: 7 / span 2; }
-.rep-scale span:nth-child(5) { grid-column: 9 / span 2; justify-self: end; white-space: nowrap; }
-.rep-scale [data-on] { color: var(--b-ink); font-weight: 650; }
-@media (max-width: 560px) { .rep-scale span:not([data-on]) { visibility: hidden; } }
-
-/* Width: the report fills the page column (up to 1240px, shell.css) in a few grids; each text block keeps
-   its own short line. */
-.rep-sec { margin-top: 32px; min-width: 0; }
-.rep-sec h3 { margin: 0 0 8px; font-size: var(--t-body); font-weight: 650; }
-.rep-sec p { margin: 0; line-height: 1.55; }
-.rep-lead { font-size: var(--t-prose); max-width: var(--measure); }
-.rep-top { display: grid; gap: 0 40px; margin-top: 28px; }
-.rep-top > .rep-sec { margin-top: 28px; }
-@media (min-width: 900px) {
-  .rep-top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
-  .rep-top > .rep-sec { margin-top: 0; }
-}
-.rep-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; max-width: 30rem; }
-.rep-note { margin-top: 8px !important; font-size: var(--t-small); color: var(--text-muted); }
-
-/* Score rows: min-width: 0 keeps a long name from pushing its row wider than the column. */
-.rep-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.rep-rows li { min-width: 0; }
-.rep-row-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rep-row-t b { font-weight: 650; }
-.rep-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; min-width: 9rem; padding: 4px 10px; border-radius: 6px; background: var(--b); color: var(--b-on); font-size: var(--t-label); font-weight: 600; }
-.rep-badge b { font-weight: 750; font-variant-numeric: tabular-nums; min-width: 1.6em; }
-
-/* Notes by question: one card per question, all one height (grid-auto-rows: 1fr). The body holds What worked, To
-   improve and Delivery. "Your answer" and "A strong answer" open a panel that drops below the card on a press. The
-   panel overlays the card below, so no card changes size. */
-.rep-notes-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
-.rep-notes-h h3 { margin: 0; }
-.rep-cards { display: grid; gap: 12px; grid-auto-rows: 1fr; }
-@media (min-width: 1100px) { .rep-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rep-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px 18px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); scroll-margin-top: calc(var(--header-h) + 16px); }
-.rep-card[data-open] { z-index: 6; }
-.rep-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.rep-card-h h4 { margin: 0; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
-.rep-card .rep-q { margin: 0; font-weight: 600; line-height: 1.45; }
-.rep-pts { display: grid; gap: 12px; margin: 0; font-size: var(--t-small); line-height: 1.45; }
-.rep-pts > div { display: grid; gap: 2px; align-content: start; min-width: 0; }
-.rep-pts dt { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 650; }
-.rep-pts svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--b-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rep-pts dd { margin: 0 0 0 26px; color: var(--text); }
-/* The three points in three columns ; stacked on a phone. */
-@media (min-width: 640px) { .rep-pts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
-.rep-peek { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 2px; }
-.rep-peek-b { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-ctl); background: var(--surface-1); color: var(--text); font: inherit; font-size: var(--t-small); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--control-line); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
-.rep-peek-b svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rep-peek-b:active { transform: scale(0.97); }
-.rep-peek-b[aria-expanded="true"] { background: var(--text); color: var(--bg); box-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .rep-peek-b:hover:not([aria-expanded="true"]) { background: var(--surface-2); } }
-@media (pointer: coarse) { .rep-peek-b { min-height: 44px; } }
-.rep-pop { position: absolute; z-index: 7; left: 0; right: 0; top: calc(100% + 6px); max-height: min(22rem, 60vh); overflow: auto; padding: 14px 16px; border-radius: var(--r-ctl); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); font-size: var(--t-small); line-height: 1.55; opacity: 0; transform: translateY(-4px); transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
-.rep-pop[data-on] { opacity: 1; transform: none; }
-.rep-pop h5 { margin: 0 0 4px; font-size: var(--t-small); font-weight: 650; }
-.rep-pop p { margin: 0; max-width: var(--measure); }
-
-/* "Your report": Save as PDF, Run again, Change weeks. From 1200px it is a right-hand column that stays in view
-   (sticky) and folds to a thin tab; below that it floats at the bottom of the window and folds to one line.
-   The fold moves the column width over 220 ms (interruptible CSS transition). */
-.rep-layout { display: grid; gap: 24px; }
-.rep-dock-in { padding: 16px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline), var(--shadow-float); animation: ivp-rise var(--dur-ui) var(--ease-out); }
-.rep-dock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rep-dock-top h3 { margin: 0; font-size: var(--t-small); font-weight: 650; }
-.rep-dock-body { display: grid; gap: 8px; margin-top: 10px; }
-.rep-dock-body .btn { width: 100%; justify-content: center; }
-.rep-dock-h { margin: -2px 0 6px; font-size: var(--t-label); }
-.ivp-fold { display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -6px -6px -6px 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); transition: transform var(--dur-press) var(--ease-out); }
-.ivp-fold svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-ui) var(--ease-out); }
-.ivp-fold:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) { .ivp-fold:hover { background: var(--surface-2); color: var(--text); } }
-.rep-layout[data-fold] .rep-dock-body { display: none; }
-@media (min-width: 1200px) {
-  .rep-layout { grid-template-columns: minmax(0, 1fr) 264px; align-items: start; transition: grid-template-columns var(--dur-ui) var(--ease-out); }
-  .rep-layout[data-fold] { grid-template-columns: minmax(0, 1fr) 52px; }
-  .rep-dock { position: sticky; top: calc(var(--header-h) + 16px); }
-  .rep-layout[data-fold] .rep-dock-in { padding: 10px 8px; }
-  .rep-layout[data-fold] .rep-dock-top { flex-direction: column-reverse; gap: 12px; }
-  .rep-layout[data-fold] .rep-dock-top h3 { writing-mode: vertical-rl; }
-  .rep-layout[data-fold] .ivp-fold { margin: 0; }
-  .rep-layout[data-fold] .ivp-fold svg { transform: rotate(180deg); }
-}
-@media (max-width: 1199.98px) {
-  .rep-dock { position: fixed; z-index: 20; right: var(--gutter-r); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(26rem, calc(100vw - var(--gutter-l) - var(--gutter-r))); }
-  .ivp-fold svg { transform: rotate(90deg); }
-  .rep-layout[data-fold] .ivp-fold svg { transform: rotate(-90deg); }
-  .rep-layout[data-fold] .rep-dock-in { padding: 10px 16px; }
-}
-
 /* ---------- Arena cards, question and scoring ---------- */
-/* The arena and the interview's screens use the page column's full width (practice.css caps a screen at
-   60rem). The system design and collaborator screens keep that cap. */
-.iv-screen:is([data-screen="arena"], [data-screen="lobby"], [data-screen="question"], [data-screen="scoring"], [data-screen="results"]) { max-width: none; }
+/* practice.css caps a screen at 60rem, for the playbook's prose. Every other screen uses the page column's full width. */
+.iv-screen:not([data-screen="playbook"]) { max-width: none; }
 
-/* Start page cards: a line icon, plain copy, a footer line of facts pushed to the bottom. */
-.ivp-card { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; min-height: 13rem; }
-.ivp-ico { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-ctl); background: var(--surface-2); color: var(--text); transition: background-color var(--dur-1) var(--ease-out); }
-.ivp-ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ivp-card .iv-card-b { max-width: 34ch; line-height: 1.5; }
-.ivp-card-f { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; padding-top: 6px; font-size: var(--t-label); color: var(--text-muted); }
-@media (hover: hover) and (pointer: fine) { .ivp-card:hover .ivp-ico { background: var(--surface-3); } }
+/* The start page: two practices side by side, then past weeks. */
+.ivp-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ivp-card { display: flex; flex-direction: column; padding: 28px; border-radius: var(--r-card); background: var(--surface-1); }
+.ivp-card h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: var(--t-title); line-height: 1.2; }
+.ivp-card h3 svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ivp-card ul { margin: 14px 0 22px; padding-left: 20px; line-height: 1.75; }
+.ivp-card dl { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0 0 24px; }
+.ivp-card dt { font-size: var(--t-small); color: var(--text-muted); }
+.ivp-card dd { margin: 2px 0 0; font-size: var(--t-prose); font-weight: 650; }
+.ivp-card dd small { font-size: inherit; }
+.ivp-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+.ivp-msg:not(:empty) { margin-top: 12px; }
+.ivp-msg .linkish { color: var(--text); font-size: inherit; }
+#ivp-past h3 { margin-top: 32px; font-size: var(--t-prose); font-weight: 650; }
+.ivp-past { width: 100%; margin-top: 12px; border-collapse: collapse; border-radius: var(--r-card); background: var(--surface-1); }
+.ivp-past :is(th, td) { padding: 10px 28px; text-align: left; font-weight: 400; }
+.ivp-past thead th { padding-block: 14px 4px; font-size: var(--t-small); color: var(--text-muted); }
+.ivp-past tbody tr + tr { border-top: 1px solid var(--hairline); }
+.ivp-past tbody th { font-weight: 650; }
+.ivp-past small { display: block; font-size: var(--t-small); font-weight: 400; color: var(--text-muted); }
+.ivp-past :is(b, td > span) { display: inline-block; min-width: 5.2ch; margin-right: 12px; }
+.ivp-past .linkish, .ivp-more a { color: var(--text); font-size: var(--t-small); }
+.ivp-more { display: flex; flex-wrap: wrap; gap: 0 32px; margin-top: 12px; }
+.ivp-more a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
+@media (min-width: 900px) { .ivp-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 899.98px) {
+  .ivp-past :is(th, td) { vertical-align: top; }
+  .ivp-past thead span { display: none; }
+  .ivp-past :is(b, td > span) { display: block; margin: 0; }
+}
+@media (max-width: 599.98px) {
+  .ivp-card { padding: 20px; }
+  .ivp-past :is(th, td) { padding-inline: 12px; }
+}
 
 /* ---------- The interview while it runs, its waits, and its results ---------- */
 /* From the first question to the results the window belongs to the interview. The page title and the step line
    stay for screen readers. */
-body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) :is(.page-head, .iv-flow) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) .page-head { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 body:is([data-iv="question"], [data-iv="scoring"], [data-iv="results"]) main > .wrap { max-width: none; }
 html body:is([data-iv="question"], [data-iv="scoring"]) { padding-bottom: 0; }
 body:is([data-iv="question"], [data-iv="scoring"]) :is(main, main > .wrap, .iv) { margin: 0; padding: 0; }
@@ -366,9 +297,6 @@ textarea.ivq-words { width: 100%; border: 1px solid var(--control-line); border-
 }
 
 /* The wait between system design steps (sdWait in practice.js). */
-.ivp-wait { max-width: 36rem; margin: clamp(8px, 4vw, 48px) auto 0; padding: 28px; gap: 18px; }
-.ivp-wait h2 { margin: 0; font-size: var(--t-title); }
-.ivp-wait h2:focus { outline: none; }
 .ivp-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ivp-steps li { display: flex; align-items: center; gap: 12px; color: var(--text-muted); }
 .ivp-steps li[data-st="done"], .ivp-steps li[data-st="now"] { color: var(--text); }
@@ -379,48 +307,19 @@ textarea.ivq-words { width: 100%; border: 1px solid var(--control-line); border-
 [data-st="now"] > .ivp-dot { background: var(--accent); box-shadow: none; animation: ivp-pulse 1.1s var(--ease-in-out) infinite alternate; }
 @keyframes ivp-pulse { to { opacity: 0.45; } }
 
-/* The one orchestrated moment: the run score settles in once, when results open. */
-.rep-score[data-in] .rep-big b { animation: ivp-rise var(--dur-ui) var(--ease-out); }
-@keyframes ivp-rise { from { opacity: 0; transform: translateY(6px); } }
-
 /* Reduced motion: no movement anywhere, fades stay. */
 @media (prefers-reduced-motion: reduce) {
-  .ivp-card:active, .ivp-wk:active { transform: none; }
+  .ivp-wk:active { transform: none; }
   .mode-thumb { transition: none; }
   .ivp-box svg { transform: none; transition: opacity var(--dur-1) linear; }
-  .rep-score[data-in] .rep-big b { animation: pr-fade var(--dur-ui) linear; }
   .ivp-tip { transition: opacity var(--dur-1) linear; transform: none !important; }
   [data-st="now"] > .ivp-dot { animation: none; }
-  .ivp-fold:active, .rep-peek-b:active { transform: none; }
-  .rep-pop { transform: none !important; }
-  .rep-layout { transition: none !important; }
-  .ivp-fold svg { transition: none; }
-  .rep-dock-in { animation: pr-fade var(--dur-ui) linear; }
 }
 
-/* System design results (practice.js dresults): the interview report's layout, plus the diagram, the two
-   critics, scores by area and the scoping chat. A paused attempt shows as one card on the practice page. */
-.sdr-bar { margin: 10px 0 0; font-size: var(--t-small); color: var(--text-muted); }
-.sdr-fig figure { margin: 0; }
-.sdr-zoom { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-panel); background: #fff; box-shadow: inset 0 0 0 1px var(--hairline); cursor: zoom-in; overflow: hidden; transition: transform var(--dur-press) var(--ease-out); }
+.sdr-zoom { display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-panel); background: #fff; cursor: zoom-in; overflow: hidden; transition: transform var(--dur-press) var(--ease-out); }
 .sdr-zoom:active { transform: scale(0.99); }
+.sdr-zoom { flex: 1 1 auto; }
 .sdr-zoom img { display: block; width: 100%; max-height: min(560px, 70vh); object-fit: contain; }
-.sdr-fig figcaption { margin-top: 8px; font-size: var(--t-small); color: var(--text-muted); max-width: var(--measure); }
-.sdr-critics { display: grid; gap: 12px; }
-@media (min-width: 760px) { .sdr-critics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sdr-critic { min-width: 0; padding: 16px 18px; border-radius: var(--r-ctl); background: var(--surface-2); }
-.sdr-critic h4 { margin: 0 0 6px; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
-.sdr-verdict { margin: 0 0 12px !important; font-size: var(--t-prose); line-height: 1.5; }
-.sdr-pts { display: grid; gap: 12px; margin: 0; font-size: var(--t-small); line-height: 1.45; }
-.sdr-pts dt { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 650; }
-.sdr-pts svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sdr-pts dd { margin: 0 0 0 26px; }
-.sdr-pts ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
-.sdr-rows > li > span { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 6px 6px 12px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--b) var(--band-tint), var(--surface-1)); font-size: var(--t-small); }
-.sdr-adapt { margin-bottom: 12px !important; }
-.sdr-convo { margin: 0; padding-left: 20px; display: grid; gap: 10px; max-width: var(--measure); font-size: var(--t-small); line-height: 1.5; }
-.sdr-convo p { margin: 0; }
-.sdr-convo .sdr-a { color: var(--text-muted); }
 .sdr-dialog { width: min(96vw, 1400px); max-height: 92vh; padding: 16px; border: 0; border-radius: var(--r-panel); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-float); overscroll-behavior: contain; }
 .sdr-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 .sdr-dialog img { display: block; width: 100%; max-height: calc(92vh - 96px); object-fit: contain; border-radius: var(--r-ctl); background: #fff; }
@@ -428,57 +327,133 @@ textarea.ivq-words { width: 100%; border: 1px solid var(--control-line); border-
 .sd-paused { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 0 0 20px; padding: 16px 18px; border-radius: var(--r-panel); background: var(--surface-1); box-shadow: 0 0 0 1px var(--hairline); }
 .sd-paused h3 { margin: 0 0 4px; font-size: var(--t-body); font-weight: 650; }
 .sd-paused p { margin: 0; max-width: var(--measure); font-size: var(--t-small); color: var(--text-muted); line-height: 1.5; }
-/* The design results use the full page width like the interview report, with room under them for the dock
-   that floats at the bottom below 1200px. */
-.iv-screen[data-screen="dresults"] { max-width: none; }
-@media (max-width: 1199.98px) { [data-screen="dresults"] { padding-bottom: 300px; } }
-@media (prefers-reduced-motion: reduce) { .sdr-zoom:active { transform: none; } }
-
-/* Dec 18 review round: the drawn design beside its review, the 2x2 with scores by area, rated follow-ups
-   and the scoping chat beside the questions that would have added more. Two columns where the width allows,
-   so no section leaves the right side empty. */
-.sdr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
-.sdr-head h3 { margin: 0; }
-.sdr-design { display: grid; gap: 16px 28px; }
-@media (min-width: 900px) { .sdr-design { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; } }
-.sdr-dreview .sdr-pts { gap: 16px; }
-.sdr-w { color: var(--text-muted); font-weight: 400; }
-.sdr-two { grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .rep-pts.sdr-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sdr-scope { display: grid; gap: 20px 40px; }
-.sdr-scope h4 { margin: 0 0 8px; font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
-.sdr-convo, .sdr-better { list-style: none; margin: 0; padding: 0; max-width: none; display: grid; gap: 8px; font-size: var(--t-small); line-height: 1.5; }
-.sdr-convo li { padding: 10px 12px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--b, var(--surface-2)) var(--band-tint), var(--surface-1)); }
-.sdr-convo li:not([data-band]) { background: var(--surface-2); }
-.sdr-qh { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.sdr-q { font-weight: 600; }
-.sdr-qh .rep-badge { min-width: 0; }
-.sdr-note { margin-top: 4px !important; }
-.sdr-better li { padding: 2px 0 8px; border-bottom: 1px solid var(--hairline); }
-.sdr-better li:last-child { border-bottom: 0; }
-.sdr-better p:first-child { font-weight: 600; }
-.rep-card:not([data-band]) { background: var(--surface-2); }
-
-/* Dec 18 second round (Charles): the three short lists sit in three columns with bullets running down, and the
-   scoping questions run the full width like the other rows. */
-.sdr-three { display: grid; gap: 0 32px; }
-@media (min-width: 760px) { .sdr-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.sdr-three .rep-list { max-width: none; }
-.sdr-scope { gap: 24px; }
-
-/* The wait between system design steps (Dec 18, Charles): what is running, what comes next, how long, and
-   that a reload loses nothing. Reuses the interview's step list. */
-.sd-wait { max-width: 40rem; }
-.sd-wait .iv-lede { margin: 0; }
-.sd-wait-run { margin: 0; font-size: var(--t-small); color: var(--text-muted); }
-.sd-wait-run b { color: var(--text); font-weight: 650; }
-.sd-wait-safe { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--surface-2); font-size: var(--t-small); line-height: 1.45; }
-.sd-wait-safe svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* The whole-attempt clock (Dec 18, Charles: aim for 45 minutes, an hour at most). Past 45 it turns to the
-   amber band ink, past an hour the red one; neither costs points. */
-.sd-sess { margin: 4px 0 0; }
-.sd-sess[data-over="1"] { color: var(--band-ink-2); font-weight: 600; }
-.sd-sess[data-over="2"] { color: var(--band-ink-1); font-weight: 600; }
 @media (max-width: 559px) { .ivr .ivd .btn { width: 100%; justify-content: center; } }
 @media (max-width: 359px) { .ivd .ivq-bars { display: none; } .ivw-steps li { gap: 14px; min-height: 60px; font-size: var(--t-body); } }
+
+/* ---------- System design: Pick, Scope and design, Explain, the waits, Follow-ups, Results ---------- */
+.sd-box { min-width: 0; padding: 24px; border-radius: var(--r-card); background: var(--surface-1); overflow-wrap: break-word; }
+.sd-box :is(h2, h3, h4, p, ul, ol) { margin: 0; }
+.sd-box h2 { font-size: var(--t-title); line-height: 1.25; text-wrap: pretty; }
+.sd-box h3 { font-size: var(--t-body); font-weight: 650; }
+.sd-box h4 { font-size: var(--t-small); font-weight: 650; }
+.sd-box h2:focus { outline: none; }
+.sd-n { flex: none; }
+:is(.sd-n, .sdr-score span)[data-ok] { color: var(--healthy); }
+:is(.sd-n, .sdr-score span)[data-low] { color: var(--accent-ink); }
+
+/* Pick: the design to start, the weeks beside it, and every other design under both. */
+.sd-pick { display: grid; gap: 16px; margin-top: 20px; }
+.sd-now { display: grid; align-content: start; justify-items: start; gap: 14px; }
+.sd-now > p { max-width: var(--measure); }
+.sd-now .iv-row { margin: 0; align-items: center; }
+.sd-box .sd-k { font-weight: 650; color: var(--accent-ink); }
+.sd-box .sd-t { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: var(--t-page); font-weight: 700; line-height: 1.15; }
+.sd-box .sd-three { display: grid; gap: 12px 20px; width: 100%; margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--text-muted); }
+.sd-three b { display: block; font-size: var(--t-body); font-weight: 650; color: var(--text); }
+.sd-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.sd-links a { color: var(--text); font-size: var(--t-small); text-underline-offset: 3px; }
+#sd-weeks { margin: 8px -12px -8px; padding: 0; list-style: none; }
+#sd-weeks li > * { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 12px; border: 0; border-radius: var(--r-ctl); background: none; color: inherit; font: inherit; text-align: left; }
+#sd-weeks :is(span:first-child, small) { font-size: var(--t-small); font-weight: 400; color: var(--text-muted); }
+#sd-weeks [aria-pressed="true"] { background: var(--surface-3); font-weight: 650; }
+#sd-weeks [aria-pressed="true"] :is(span:first-child, small) { color: var(--text); }
+@media (hover: hover) and (pointer: fine) { #sd-weeks button:not([aria-pressed="true"]):hover { background: var(--surface-2); } }
+.sd-more { display: grid; gap: 8px 40px; }
+.sd-kind { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-top: 8px; }
+.sd-kind p { flex: 1 1 18rem; min-width: 0; }
+.sd-kind :is(span, small) { display: block; font-size: var(--t-small); color: var(--text-muted); }
+.sd-list { display: grid; gap: 16px; margin: 16px 0; padding: 0; list-style: none; }
+.sd-list li { display: grid; align-content: start; justify-items: start; gap: 12px; }
+.sd-list .btn { margin-top: auto; align-self: end; }
+@media (min-width: 640px) { .sd-box .sd-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) {
+  .sd-pick { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .sd-now { padding: 32px 36px; }
+  .sd-more { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sd-more > :is(h3, .pr-hint) { grid-column: 1 / -1; }
+  .sd-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The steps: what to do now on the right, the drawing on the left, and one bar under both. The words come first in the
+   page, so on a phone, and to a screen reader, the brief or the question is read before the drawing. */
+.sd-two { display: grid; gap: 16px; margin-top: 16px; }
+.sd-side { display: flex; flex-direction: column; gap: 14px; }
+.sd-side details :is(p, h4) { margin-top: 8px; font-size: var(--t-small); }
+.sd-side details p { color: var(--text-muted); }
+.sd-box summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 0; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.sd-box summary::-webkit-details-marker { display: none; }
+.sd-box summary::after { content: ""; flex: none; order: 1; width: 8px; height: 8px; margin: 0 4px; border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sd-box [open] > summary::after { transform: rotate(-135deg); }
+.sd-box summary > span { min-width: 0; }
+.sd-box summary > span:first-child { flex: 1; }
+.sd-canvas { position: relative; height: clamp(420px, 68vh, 760px); min-width: 0; border-radius: var(--r-card); overflow: hidden; background: var(--surface-1); }
+.sd-draw { display: flex; flex-direction: column; gap: 14px; }
+.sd-draw-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.sd-img { display: block; flex: 1 1 0; width: 100%; min-height: 0; object-fit: contain; border-radius: var(--r-ctl); background: #fff; }
+.sd-side .iv-chatlog { flex: 1 1 8rem; max-height: none; align-content: start; }
+.sd-side .iv-chatlog li { max-width: 88%; justify-self: start; }
+.sd-side .iv-chatlog li[data-me] { justify-self: end; background: var(--surface-3); box-shadow: none; }
+.sd-ask { display: flex; gap: 8px; align-items: flex-end; }
+.sd-ask textarea { flex: 1; min-width: 0; }
+.sd-box .btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sd-mic[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.sd-box .sd-tell { padding-left: 20px; display: grid; gap: 8px; }
+.sd-ans { display: grid; gap: 10px; }
+.sd-ans .pr-field { margin: 0; }
+.sd-of { font-size: var(--t-small); font-weight: 650; color: var(--text-muted); }
+.sd-sk { display: grid; gap: 10px; }
+.sd-sk i { height: 14px; border-radius: calc(var(--r-ctl) / 2); background: var(--surface-3); }
+.sd-sk i:nth-child(2) { width: 80%; }
+.sd-sk i:nth-child(3) { width: 55%; }
+.sd-end { margin-top: auto !important; }
+.sd-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px; }
+.sd-foot p { margin: 0; }
+.sd-clk { font-size: var(--t-title); font-weight: 700; }
+.sd-clk[data-over] { color: var(--accent-ink); }
+.sd-say { flex: 1 1 20rem; min-width: 0; font-size: var(--t-small); color: var(--text-muted); }
+.sd-say [data-cur] { font-weight: 650; color: var(--text); }
+/* The whole attempt aims at 45 minutes, an hour at most. Past either it is colored; neither costs points. */
+.sd-sess[data-over="1"] { color: var(--degraded); font-weight: 600; }
+.sd-sess[data-over="2"] { color: var(--fault); font-weight: 600; }
+@media (min-width: 1000px) {
+  .sd-two { grid-template-columns: minmax(0, 1fr) clamp(22rem, 32%, 28rem); }
+  .sd-two:not(.sdr-low) { height: max(32rem, calc(100dvh - var(--header-h) - 15rem)); }
+  .sd-two > * { grid-row: 1; }
+  .sd-two > .sd-side { grid-column: 2; overflow-y: auto; }
+  .sd-canvas { height: auto; }
+}
+@media (max-width: 999.98px) {
+  .sd-img { flex: none; max-height: 60vh; }
+  .sd-side .iv-chatlog { max-height: 260px; }
+  .sd-wide { display: none; }
+  .sd-foot:not(.sdr-foot) .sd-say { flex: 1 1 calc(100% - 6rem); }
+  .sd-foot:not(.sdr-foot) .btn { padding-inline: 12px; font-size: var(--t-small); }
+  .sd-foot:not(.sdr-foot) { gap: 8px; position: sticky; bottom: 0; z-index: 5; margin-inline: calc(-1 * var(--gutter-l)) calc(-1 * var(--gutter-r)); padding: 8px 84px max(8px, env(safe-area-inset-bottom)) var(--gutter-l); border-top: 1px solid var(--hairline); background: var(--bg); }
+}
+
+/* Results. */
+.sdr-top { display: grid; gap: 16px; margin-top: 16px; }
+.sdr-top > section { display: grid; align-content: start; gap: 12px; }
+.sd-box ul:not([class]) { display: grid; gap: 6px; padding-left: 20px; }
+.sd-box li small { display: block; font-size: var(--t-small); color: var(--text-muted); }
+.sdr-top h4 { font-size: var(--t-body); }
+.sdr-top h4:not(:first-child), .sdr-top h3:not(:first-child) { margin-top: 8px; }
+.sdr-top details h4 { font-size: var(--t-small); }
+.sdr-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.sdr-score b { font-size: var(--t-display); font-weight: 700; line-height: 1; }
+.sdr-score span { font-weight: 650; }
+.sdr-meter { position: relative; height: 10px; border-radius: calc(var(--r-ctl) / 2); background: var(--surface-3); }
+.sdr-meter i { display: block; height: 100%; border-radius: inherit; background: var(--text-muted); transform: scaleX(var(--w)); transform-origin: 0 50%; }
+.sdr-score:has([data-ok]) + .sdr-meter i { background: var(--healthy); }
+:is(.sdr-score:has([data-low]) + .sdr-meter, .sdr-areas [data-low]) i { background: var(--accent); }
+div.sdr-meter::after { content: ""; position: absolute; left: var(--at); top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+.sd-box .sdr-areas { display: grid; gap: 10px; padding: 0; list-style: none; }
+.sdr-areas li { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) 2rem; align-items: center; gap: 12px; }
+.sdr-areas b { text-align: right; }
+.sdr-low details + details { border-top: 1px solid var(--hairline); }
+.sdr-low details > :last-child:not(summary) { margin-bottom: 12px; }
+.sdr-three { display: grid; gap: 16px 32px; }
+.sdr-three > div { display: grid; align-content: start; gap: 6px; font-size: var(--t-small); }
+@media (min-width: 760px) { .sdr-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .sdr-top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 999.98px) { .sdr-foot { padding-bottom: 72px; } }   /* the Ask button floats over the end of the page */

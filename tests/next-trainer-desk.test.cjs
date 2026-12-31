@@ -11,6 +11,8 @@ const ROOT = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const page = read('next/trainer.html');
 
+require('../assets/js/trainer-ui.js'); // the page loads it before the desk
+
 test('AC-TDESK-1: the old trainer.html forwards to the new desk, keeping ?learner=…&change=… and the #hash', () => {
   const old = read('trainer.html');
   const js = /<script>\n([\s\S]*?)<\/script>/.exec(old)[1];
@@ -50,7 +52,7 @@ test('AC-TDESK-3: the desk page is a D shell page and links no old page', () => 
   const hrefs = [...page.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(hrefs.filter((h) => /^\.\.\/.*\.html|weeks\//.test(h)), [], 'no old pages');
   assert.doesNotMatch(page, /Run the accepted Week 1–10 map/, 'the old launch card is gone');
-  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
+  for (const s of ['shell.js', '../assets/js/auth.js', '../assets/js/trainer-ui.js?v=2', '../assets/js/trainer-leads.js', '../assets/js/trainer-desk.js', '../assets/js/trainer-email-signin.js', '../assets/js/trainer-logins.js', '../assets/js/trainer-alert-test.js']) {
     assert.ok(page.includes('src="' + s + '"'), s);
   }
 });
@@ -75,7 +77,7 @@ test('AC-TDESK-4: the desk is one bar: one h1 for screen readers, then the cohor
   assert.match(bridge.week.innerHTML, /<h2 class="dk-wk-h">Week 1<\/h2>/);
   desk.state.bridge = null;
   // One list beside the board says who needs you, and the circle keeps its mark.
-  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-in"><h2 class="dk-nd-h" id="dk-nd-h">1 needs you<\/h2>/);
+  assert.match(h, /<section class="dk-nd" aria-labelledby="dk-nd-h"><div class="dk-nd-h"><h2 id="dk-nd-h">1 needs you<\/h2>/);
   assert.match(h, /aria-label="Where everyone is, Weeks 1 and 2"/);
   assert.match(h, /<button type="button" class="dk-lc"[^>]* data-open="a{32}" data-need="(urgent|soon)" data-tip="Test Learner: [^"]+"[^>]* aria-label="Test Learner, needs you: [^"]+"/);
   assert.match(h, /<span class="dk-lc-nd" aria-hidden="true">!<\/span>/);
@@ -261,8 +263,8 @@ test('AC-TDESK-14: Admin is owners only and holds its cards; rollback moved into
   assert.match(page, /data-tab="admin" tabindex="-1" type="button" data-owner-only hidden>Admin<\/button>/, 'Admin is hidden from non-owners');
   const admin = page.slice(page.indexOf('// ----- Admin panel'), page.indexOf("'</div>';\n\n    // tab switching"));
   assert.match(admin, /'<div class="cards2 ad-cards">' \+\n\s+'<section class="card" aria-labelledby="tc-h"><h2 id="tc-h">Who sees which cohort<\/h2>'/);
-  assert.match(admin, /<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did<\/h2>/);
-  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
+  assert.match(admin, /<section class="card" id="au-card" aria-labelledby="au-h"><div class="ad-head"><h2 id="au-h">What trainers did<\/h2>/);
+  assert.match(admin, /<section class="card" id="bk-card" aria-labelledby="bk-card-h"><div class="ad-head"><h2 id="bk-card-h">Change a whole cohort<\/h2>/);
   assert.match(admin, /<button class="hold" id="bk-hold" type="button" aria-describedby="bk-how" disabled hidden><i class="fill"><\/i><span>Hold for 10 seconds<\/span><\/button>/);
   assert.match(admin, /<ul class="ad-log" id="au-list"><\/ul>/);
   assert.doesNotMatch(page, /id="sn-who"|Roll back reading progress<\/h2>/, 'per-learner rollback is on the Access tab now');

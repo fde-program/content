@@ -63,6 +63,17 @@
     });
     return out;
   }
+  // The day parts to count by: today's pages (day-parts.js), with the days this login's batch reads in another version
+  // (day-parts-v2.js, versionOf from open-weeks.js) in their place, so a day is never counted by the other page's chapters.
+  function partsFor(parts, byVersion, versionOf) {
+    var out = {}, all = parts || {};
+    Object.keys(all).forEach(function (day) {
+      var v = versionOf ? versionOf(+day.slice(1, 3)) : "";
+      if (!v) out[day] = all[day];
+      else if (byVersion && byVersion[v] && byVersion[v][day]) out[day] = byVersion[v][day];
+    });
+    return out;
+  }
   // Whether this store has a day copyBodies may still send (needs no totals), so the page loads day-parts.js only then.
   function copyPending(store, skip) {
     var lesson = (store && store.lesson) || {}, copied = (store && store.dayPartCopied) || {};
@@ -72,6 +83,6 @@
       return (Array.isArray(st.reached) && st.reached.length > 0) || Object.keys(c).some(function (k) { return c[k] && c[k].done; });
     });
   }
-  root.FDE_DAY_PART = { slots: slots, doneSlots: doneSlots, pct: pct, COUNTS: COUNTS, copyBodies: copyBodies, copyPending: copyPending };
+  root.FDE_DAY_PART = { slots: slots, doneSlots: doneSlots, pct: pct, COUNTS: COUNTS, copyBodies: copyBodies, copyPending: copyPending, partsFor: partsFor };
   if (typeof module !== "undefined" && module.exports) module.exports = root.FDE_DAY_PART;
 })(typeof window !== "undefined" ? window : globalThis);

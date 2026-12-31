@@ -23,7 +23,7 @@ test("a normal week: tickets by the end of Tuesday, the pull request by Friday n
     ["tickets", "Write your tickets", "Due Tue 12/8", "Open tickets", "client-lead.html#requirements", false],
     ["pr", "Open your pull request", "Due Fri 12/11, noon", "Open it", "client-lead.html#requirements", false],
     ["interview", "AI interview", "Due Fri 12/11", "Start", "ai-interview.html", true],
-    ["design", "System design", "Due Fri 12/11", "Start", "system-design.html", true],
+    ["design", "System design", "Due Fri 12/11", "Start", "ai-interview.html?design", true],
   ]);
   const undone = work(HALF, "none");
   assert.equal(row(rows(undone, at(12, 8, 23, 59)), "tickets").state, "open");
@@ -109,6 +109,8 @@ test("late rows come first, then the nearest deadline", () => {
 });
 
 const LEARNER = { name: "Avery Quinn", role: "learner" };
+// 1 while next/open-weeks.js lists a batch with its own pages, else 0: only then does it ask which batch a login is in
+const LISTED = Number(/^window\.FDE_BATCHES = \[\{/m.test(require("node:fs").readFileSync(require("node:path").join(__dirname, "../next/open-weeks.js"), "utf8")));
 const SCRIPTS = ["data.js", "pages.js", "shell.js", "learner.js", "ai-ring.js", "open-weeks.js", "cohort-days.js", "deadlines.js", "hub-core.js", "hub.js"];
 const WEDNESDAY = at(12, 9);
 const route = (tickets, pr, read = true) => ({
@@ -246,7 +248,7 @@ test("a holiday week reads the cohort's own dates once they are known", async ()
     await hub.settle(); await hub.settle();
     assert.equal(line(hub, "tickets"), "Was due Mon 12/21. 2 of 4 signed off");
     assert.equal(line(hub, "interview"), "Due the week's last class day");
-    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1, "asked once");
+    assert.equal(hub.requests.filter((r) => /class-link/.test(r.path || r.url || r)).length, 1 + LISTED, "asked once for the class link, and once for the batch while open-weeks.js lists one");
   }
 });
 

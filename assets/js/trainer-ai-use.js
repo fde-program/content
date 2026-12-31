@@ -10,7 +10,7 @@
   "use strict";
 
   var S = { api: null, data: null, dataCohort: "", readAt: 0, readAgain: false, triedCohort: "", err: "", loading: null, next: null, known: {}, turns: 0,
-    el: null, top: null, opts: null, live: false, table: null, many: false, shownCohort: "", open: null, question: null, inFlight: {}, unconfirmed: {}, said: {} };
+    el: null, top: null, site: null, opts: null, live: false, table: null, many: false, shownCohort: "", open: null, question: null, inFlight: {}, unconfirmed: {}, said: {} };
   var HEX = /^[0-9a-f]{32}$/;
   // The Ask panel's use is counted as "reading".
   var ASK_FEATURE = "reading";
@@ -236,7 +236,8 @@
     var bone = '<span class="bone" data-n="s"></span>', heads = ["Lessons today", "Their apps today", "Paused", "Near their limit"];
     var day = "<h2>" + dayWord(dayNow(S.data), { weekday: "long", month: "short", day: "numeric" }) + "</h2>";
     if (v.is === "wait") return day + '<p class="vh">Loading AI use</p><dl aria-hidden="true">' + heads.map(function (h) { return pair(h, bone); }).join("") + "</dl>";
-    if (v.is !== "ok") return "";
+    // A cohort with nothing in it yet keeps the line and reads zero; a failed or unread cohort has no numbers to show.
+    if (v.is !== "ok" && v.is !== "empty") return "";
     var sum = function (of) { return v.rows.reduce(function (a, r) { return a + num(of(r.today || {})); }, 0); };
     var count = function (is) { return v.rows.filter(function (r) { return status(r).is === is; }).length; };
     var got = [spent(sum(function (t) { return t.usd; })), spent(sum(function (t) { return t.byFeature && t.byFeature[GW_FEATURE] && t.byFeature[GW_FEATURE].usd; })), count("paused"), count("near")];
@@ -244,6 +245,14 @@
   }
   function failHTML(words) { return "<p>" + esc(words) + '</p><button type="button" class="btn btn-quiet" data-us-again>Try again</button>'; }
   function put(at, html) { if (at && at.usHtml !== html) { at.usHtml = html; at.innerHTML = html; } }
+  /* The whole site's three meters, in their own strip. They are the same for every cohort, so the pick never changes them. */
+  function drawSite(v) {
+    var at = S.site;
+    if (!at) return;
+    var bars = v.is === "wait" ? (S.opts.owner && S.opts.owner() ? siteWaitHTML() : "") : siteHTML(S.data && S.data.site);
+    put(at, bars ? '<div class="ai-site-head"><h2 class="sub-h" id="ai-site-h">Whole site today</h2><p>Every cohort together</p></div><div class="ai-site">' + bars + "</div>" : "");
+    at.hidden = !bars;
+  }
   function drawTop(v) {
     var top = S.top;
     if (!top) return;
@@ -324,6 +333,7 @@
     var v = viewOf(c);
     settle();
     drawTop(v);
+    drawSite(v);
     drawTable(v, c);
     renderChart();
     lock();
@@ -848,11 +858,10 @@
       '<p class="vh" id="aic-hint">Use the left and right arrow keys to read each day.</p><p class="vh" id="aic-say" role="status"></p>' +
       '<ol class="ai-ends" id="aic-ends"></ol>' +
       '<p class="ai-more" id="aic-more"><button type="button" class="linkish" id="aic-tbl-btn" aria-expanded="false" aria-controls="aic-tbl">See the numbers by day</button></p>' +
-      '<div class="tbl-wrap" id="aic-tbl" hidden></div></div>' +
-      '<div class="ai-site" id="aic-site" hidden></div>';
+      '<div class="tbl-wrap" id="aic-tbl" hidden></div></div>';
   }
   /* site is null for trainers who aren't owners. */
-  var METERS = ["Whole site, lessons", "Learner apps", "Trainer keys"];
+  var METERS = ["Lessons", "Learner apps", "Trainer keys"];
   function siteHTML(s) {
     if (!s || typeof s !== "object") return "";
     var bf = s.byFeature || {}, b = s.budgets || {};
@@ -950,12 +959,19 @@
       heads.map(function (h) { return '<th scope="col" class="num-r">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
       C.all.map(function (l) { return '<tr><th scope="row">' + esc(l.name) + "</th>" + l.pts.map(function (p, i) { return '<td class="num-r" data-l="' + heads[i] + '">' + fmtV(val(p)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   }
-  var WORDS = { off: "The AI meter isn’t switched on, so there’s no AI use to show.", empty: "No learners to show for this cohort." };
+  /* A cohort with no use yet says so under its own name. A read that failed or hasn't landed keeps its own words. */
+  function stateWord(is) {
+    if (is === "off") return "The AI meter isn’t switched on, so there’s no AI use to show.";
+    if (is !== "empty") return "";
+    var c = cohortNow(), name = everyone(c) || !(S.opts && S.opts.label) ? "" : String(S.opts.label(c) || "");
+    return "No AI use in " + (name || "any cohort") + " yet. " + (name ? "Its" : "The") + " chart and table show here after the first learner uses it.";
+  }
   function renderChart() {
     var el = C.el, v = viewOf(cohortNow()), $ = function (q) { return el.querySelector(q); };
     if (!el) return;
+    var said = stateWord(v.is);
     if (!$("#aic-box")) { el.innerHTML = chartShell(); wireChart(); }
-    put($("#aic-note"), v.is === "failed" ? failHTML(S.err) : WORDS[v.is] ? "<p>" + WORDS[v.is] + "</p>" : "");
+    put($("#aic-note"), v.is === "failed" ? failHTML(S.err) : said ? "<p>" + esc(said) + "</p>" : "");
     var ok = v.is === "ok", cd = ok ? chartLines(S.data, cohortNow()) : { days: [], lines: [], all: [] };
     C.days = cd.days; C.lines = cd.lines; C.all = cd.all; C.focus = Math.max(0, Math.min(C.focus, 6));
     $("#aic-draw").hidden = $(".seg").hidden = !ok && v.is !== "wait";
@@ -964,8 +980,6 @@
     $("#aic-sub").textContent = "Lessons and their own apps together." + (C.lines.some(function (l) { return l.other; }) ? " The three highest, and everyone else." : "");
     $("#aic-tbl").innerHTML = ok ? tableHTML() : "";
     if (!ok) $("#aic-ends").innerHTML = "";
-    var site = $("#aic-site"), sh = v.is === "wait" ? (S.opts && S.opts.owner && S.opts.owner() ? siteWaitHTML() : "") : v.is === "ok" || v.is === "empty" ? siteHTML(S.data.site) : "";
-    put(site, sh); site.hidden = !sh;
     drawChart();
   }
   function wireChart() {
@@ -1013,7 +1027,7 @@
   root.FDETrainerAI = {
     /* opts.wait draws the loading shape and reads nothing; mounting again without it starts the reads. */
     mountRoster: function (el, opts) {
-      S.el = el; S.opts = opts || {}; S.top = S.opts.top || null; S.api = S.api || S.opts.api; S.live = !S.opts.wait;
+      S.el = el; S.opts = opts || {}; S.top = S.opts.top || null; S.site = S.opts.site || null; S.api = S.api || S.opts.api; S.live = !S.opts.wait;
       renderRoster();
       return S.live ? load(false) : Promise.resolve(null);
     },

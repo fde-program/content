@@ -1,0 +1,64 @@
+used {
+  side: 0,
+  start: 779,
+  off: true,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from this week.',
+  cum: 'Also draw from earlier weeks’ material.',
+  why: ''
+} 
+one {
+  side: 0,
+  start: 627,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from this week.',
+  cum: 'Also draw from earlier weeks’ material.',
+  why: ''
+} 
+none {
+  side: 0,
+  start: 627,
+  off: true,
+  mix: '',
+  cum: 'Also draw from earlier weeks’ material.',
+  why: 'Pick at least one week to start.'
+} 
+tab {
+  side: 0,
+  start: 709,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from the weeks you picked.',
+  cum: 'Also draw from earlier weeks’ material.',
+  why: ''
+} 
+cum {
+  side: 0,
+  start: 672,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from the weeks you picked and earlier ones.',
+  cum: 'About 40% of your questions come from Weeks 1 and 2. It varies from one interview to the next.',
+  why: ''
+} 
+phone {
+  side: 0,
+  start: 802,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from the weeks you picked and earlier ones.',
+  cum: 'About 20% of your questions come from Week 1. It varies from one interview to the next.',
+  why: ''
+} 
+many {
+  side: 0,
+  start: 627,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from the weeks you picked.',
+  cum: 'Also draw from earlier weeks’ material.',
+  why: ''
+} 
+dark {
+  side: 0,
+  start: 672,
+  off: false,
+  mix: 'About 6 of your 15 questions are about working with clients and teams. The rest come from the weeks you picked and earlier ones.',
+  cum: 'About 30% of your questions come from Weeks 1 and 3. It varies from one interview to the next.',
+  why: ''
+} 

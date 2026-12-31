@@ -77,10 +77,9 @@
     box.setAttribute("aria-labelledby", "al-h");
     box.className = "card";
     box.innerHTML =
-      '<h2 id="al-h">Alert emails</h2>' +
+      '<div class="ad-head"><h2 id="al-h">Alert emails</h2><div class="ad-acts"><button class="btn btn-quiet btn-sm" type="button" data-alert-test-go>Send a test email</button></div></div>' +
       '<p data-alert-who></p>' +
       '<p class="ad-mail"><span hidden>Last alert: <span data-alert-last></span>. </span><span>Last test: <span data-alert-test-last>not sent yet</span>.</span></p>' +
-      '<div class="row-acts"><button class="btn btn-quiet" type="button" data-alert-test-go>Send a test email</button></div>' +
       '<p class="tr-msg" role="status" aria-live="polite" data-alert-test-out></p>';
     box.querySelector("[data-alert-who]").textContent = whoText(null);
     card.insertBefore(box, card.querySelector("#du-card"));

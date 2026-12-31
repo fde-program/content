@@ -71,7 +71,7 @@ test("retired old pages forward to their new page, keeping ?query and #hash", ()
     "client-delivery.html": "next/client-lead.html", "client-lead.html": "next/client-lead.html",
     "coding-prep.html": "next/coding-prep.html", "delivery-track.html": "next/delivery.html",
     "estimating-delivery.html": "next/delivery.html", "fde-insights.html": "next/index.html",
-    "gauntlet.html": "next/ai-interview.html", "persona-communications.html": "next/persona-communications.html",
+    "gauntlet.html": "next/ai-interview.html", "persona-communications.html": "next/client-lead.html",
     "system-design.html": "next/system-design.html", "atlas/index.html": "../next/atlas.html",
     "trainer.html": "next/trainer.html",
   };

@@ -1,0 +1,456 @@
+{
+ "checks": 90,
+ "failed": 0,
+ "rows": [
+  {
+   "name": "1440 light: Home's footer has no Weekly feedback link",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Home names neither dropped page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the palette offers nothing for \"survey\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the palette offers nothing for \"persona\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the client page signed out names no persona practice",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: and it asks the visitor to sign in",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: the client page signed out has no page error",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: Week 1 Day 5 links to no survey",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: its Next button is Week 2 Day 1",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
+  },
+  {
+   "name": "1440 light: the Friday hand-in still names the prompt library and the readout",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: reading it still records progress",
+   "ok": true,
+   "note": "{\"days\":{\"w01d1\":\"not-started\",\"w01d5\":\"in-progress\"},\"lesson\":{\"w01d5\":{\"pct\":0,\"step\":\"start\"}}}"
+  },
+  {
+   "name": "1440 light: its chapter strip is still there",
+   "ok": true,
+   "note": "9"
+  },
+  {
+   "name": "1440 light: next/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 light: next/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 light: next/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 light: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 light: weeks/w01/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 light: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 light: next/persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 light: persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 light: persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: fde_surveys is untouched",
+   "ok": true,
+   "note": "{\"survey-w01-sampleid\":{\"id\":\"survey-w01-sampleid\",\"type\":\"survey\",\"trainee\":\"sa"
+  },
+  {
+   "name": "1440 light: fde-d:pr-survey-w01 is untouched",
+   "ok": true,
+   "note": "{\"min0\":\"45\",\"diff0\":\"3\",\"conf0\":\"4\",\"hours\":\"31\",\"pace\":\"About right\",\"_submitt"
+  },
+  {
+   "name": "1440 light: fde_local_synthetic_persona_v2:local-sample is untouched",
+   "ok": true,
+   "note": "{\"project\":\"juniper-vale\",\"chat\":[{\"from\":\"learner\",\"text\":\"What is in scope?\"}]"
+  },
+  {
+   "name": "1440 light: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 light: nothing about a survey or the persona practice was sent anywhere",
+   "ok": true,
+   "note": "/uprog/get,/me/class-link,/leads/unread,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog/get,/uprog,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners"
+  },
+  {
+   "name": "1440 light: what the pages asked the service for, all answered on this machine",
+   "ok": true,
+   "note": "/uprog/get /me/class-link /leads/unread /auth/privacy /me/progress /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
+  },
+  {
+   "name": "1440 dark: Home's footer has no Weekly feedback link",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Home names neither dropped page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the palette offers nothing for \"survey\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the palette offers nothing for \"persona\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the client page signed out names no persona practice",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: and it asks the visitor to sign in",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: the client page signed out has no page error",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: Week 1 Day 5 links to no survey",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: its Next button is Week 2 Day 1",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
+  },
+  {
+   "name": "1440 dark: the Friday hand-in still names the prompt library and the readout",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: reading it still records progress",
+   "ok": true,
+   "note": "{\"days\":{\"w01d1\":\"not-started\",\"w01d5\":\"in-progress\"},\"lesson\":{\"w01d5\":{\"pct\":0,\"step\":\"start\"}}}"
+  },
+  {
+   "name": "1440 dark: its chapter strip is still there",
+   "ok": true,
+   "note": "9"
+  },
+  {
+   "name": "1440 dark: next/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 dark: next/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 dark: next/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 dark: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "1440 dark: weeks/w01/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 dark: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 dark: next/persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 dark: persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "1440 dark: persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: fde_surveys is untouched",
+   "ok": true,
+   "note": "{\"survey-w01-sampleid\":{\"id\":\"survey-w01-sampleid\",\"type\":\"survey\",\"trainee\":\"sa"
+  },
+  {
+   "name": "1440 dark: fde-d:pr-survey-w01 is untouched",
+   "ok": true,
+   "note": "{\"min0\":\"45\",\"diff0\":\"3\",\"conf0\":\"4\",\"hours\":\"31\",\"pace\":\"About right\",\"_submitt"
+  },
+  {
+   "name": "1440 dark: fde_local_synthetic_persona_v2:local-sample is untouched",
+   "ok": true,
+   "note": "{\"project\":\"juniper-vale\",\"chat\":[{\"from\":\"learner\",\"text\":\"What is in scope?\"}]"
+  },
+  {
+   "name": "1440 dark: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "1440 dark: nothing about a survey or the persona practice was sent anywhere",
+   "ok": true,
+   "note": "/uprog/get,/me/class-link,/leads/unread,/me/progress,/auth/privacy,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/leads/unread,/me/class-link,/uprog,/notifications,/notifications/banners,/uprog/get,/me/class-link,/leads/unread,/uprog,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners"
+  },
+  {
+   "name": "1440 dark: what the pages asked the service for, all answered on this machine",
+   "ok": true,
+   "note": "/uprog/get /me/class-link /leads/unread /me/progress /auth/privacy /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
+  },
+  {
+   "name": "390 light: Home's footer has no Weekly feedback link",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Home names neither dropped page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the palette offers nothing for \"survey\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the palette offers nothing for \"persona\"",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the client page signed out names no persona practice",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: and it asks the visitor to sign in",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: the client page signed out has no page error",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: Week 1 Day 5 links to no survey",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: its Next button is Week 2 Day 1",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/w02d1.html?batch=2567"
+  },
+  {
+   "name": "390 light: the Friday hand-in still names the prompt library and the readout",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: reading it still records progress",
+   "ok": true,
+   "note": "{\"days\":{\"w01d1\":\"not-started\",\"w01d5\":\"in-progress\"},\"lesson\":{\"w01d5\":{\"pct\":0,\"step\":\"start\"}}}"
+  },
+  {
+   "name": "390 light: its chapter strip is still there",
+   "ok": true,
+   "note": "9"
+  },
+  {
+   "name": "390 light: next/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "390 light: next/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "390 light: next/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: weeks/w01/survey.html hands next/index.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/weeks/w01/survey.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2#top http://127.0.0.1:65323/next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "390 light: weeks/w01/survey.html ends on next/index.html, still carrying w=2",
+   "ok": true,
+   "note": "next/index.html?w=2&batch=2567#top"
+  },
+  {
+   "name": "390 light: weeks/w01/survey.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: next/persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/next/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "390 light: next/persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "390 light: next/persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: persona-communications.html hands next/client-lead.html the ?w=2#top it was given",
+   "ok": true,
+   "note": "http://127.0.0.1:65323/persona-communications.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#top http://127.0.0.1:65323/next/client-lead.html?w=2#workspace http://127.0.0.1:65323/next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "390 light: persona-communications.html ends on next/client-lead.html, still carrying w=2",
+   "ok": true,
+   "note": "next/client-lead.html?w=2&batch=2567#workspace"
+  },
+  {
+   "name": "390 light: persona-communications.html leaves a visitor on a real page",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: fde_surveys is untouched",
+   "ok": true,
+   "note": "{\"survey-w01-sampleid\":{\"id\":\"survey-w01-sampleid\",\"type\":\"survey\",\"trainee\":\"sa"
+  },
+  {
+   "name": "390 light: fde-d:pr-survey-w01 is untouched",
+   "ok": true,
+   "note": "{\"min0\":\"45\",\"diff0\":\"3\",\"conf0\":\"4\",\"hours\":\"31\",\"pace\":\"About right\",\"_submitt"
+  },
+  {
+   "name": "390 light: fde_local_synthetic_persona_v2:local-sample is untouched",
+   "ok": true,
+   "note": "{\"project\":\"juniper-vale\",\"chat\":[{\"from\":\"learner\",\"text\":\"What is in scope?\"}]"
+  },
+  {
+   "name": "390 light: no page errors",
+   "ok": true,
+   "note": ""
+  },
+  {
+   "name": "390 light: nothing about a survey or the persona practice was sent anywhere",
+   "ok": true,
+   "note": "/uprog/get,/leads/unread,/me/class-link,/auth/privacy,/me/progress,/notifications,/notifications/banners,/me/report,/leads/state,/fde-w01d5-lesson-dec6.mp4,/uprog,/uprog/get,/leads/unread,/uprog,/me/class-link,/notifications,/notifications/banners,/me/day-part,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/uprog,/leads/unread,/me/class-link,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners,/uprog/get,/me/codex-review,/leads/state,/leads/unread,/me/class-link,/uprog,/me/class-link,/leads/unread,/notifications,/notifications/banners"
+  },
+  {
+   "name": "390 light: what the pages asked the service for, all answered on this machine",
+   "ok": true,
+   "note": "/uprog/get /leads/unread /me/class-link /auth/privacy /me/progress /notifications /notifications/banners /me/report /leads/state /fde-w01d5-lesson-dec6.mp4 /uprog /me/day-part /me/codex-review"
+  }
+ ]
+}

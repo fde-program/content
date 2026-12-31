@@ -64,5 +64,34 @@
     if (moveFocus) input.focus();
   }
 
-  return { activateTab, bindTabs, clearFieldError, setFieldError };
+  /* Pages for a long list. pageOf says which rows to draw; pagerHTML draws "1 to 5 of 8" with its two buttons, or nothing when
+     one page holds everything. A button at its end stays focusable, so the keyboard never loses its place. */
+  function pageOf(count, per, page) {
+    const last = Math.max(0, Math.ceil(count / per) - 1), at = Math.min(Math.max(0, page), last);
+    return { at: at, last: last, from: at * per, to: Math.min(count, (at + 1) * per), count: count };
+  }
+  function pagerHTML(p, what) {
+    if (!p.last) return "";
+    const b = function (step, word, off, d) {
+      return '<button type="button" class="icon-btn" data-pg="' + step + '" aria-label="' + word + " " + what + '"' + (off ? ' aria-disabled="true"' : "") +
+        '><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg></button>';
+    };
+    return '<span class="pg"><span class="num" role="status">' + (p.from + 1) + " to " + p.to + " of " + p.count + "</span>" +
+      b(-1, "Previous", !p.at, "M15 6l-6 6 6 6") + b(1, "Next", p.at === p.last, "M9 6l6 6-6 6") + "</span>";
+  }
+  /* One listener on the box that holds the list and its pager. turn(step) draws the new page; the rows then slide in from the
+     side they came from, and the focus stays on the button that was pressed. */
+  function bindPager(box, rows, turn) {
+    box.addEventListener("click", function (event) {
+      const b = event.target.closest("[data-pg]");
+      if (!b || b.getAttribute("aria-disabled")) return;
+      const step = Number(b.getAttribute("data-pg"));
+      turn(step);
+      const list = box.querySelector(rows), again = box.querySelector('[data-pg="' + step + '"]');
+      if (list) { list.removeAttribute("data-slide"); void list.offsetWidth; list.setAttribute("data-slide", step > 0 ? "next" : "back"); }
+      if (again) again.focus({ preventScroll: true });
+    });
+  }
+
+  return { activateTab, bindTabs, clearFieldError, setFieldError, pageOf, pagerHTML, bindPager };
 });

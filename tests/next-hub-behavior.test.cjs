@@ -76,7 +76,7 @@ test("a finished week hands over to the next one", async () => {
 test("AC-HOME-PLAIN: Home gives no minutes, no cert review line and no row of other links, as the approved drawing", async () => {
   const hub = await openHub();
   assert.doesNotMatch(text(hub, "#main"), /\d+ min\b|Cert review|Outside the daily lessons/);
-  assert.equal(hub.doc.querySelectorAll('.foot-links a[href="survey.html"]').length, 1, "Weekly feedback stays one click away");
+  assert.equal(hub.doc.querySelectorAll(".foot-links a").length, 0, "the footer carries no link of its own");
 });
 
 test("with every open day finished, the page says so and offers a review", async () => {

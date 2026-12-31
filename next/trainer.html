@@ -64,7 +64,7 @@
 <script src="../assets/js/roster.js"></script>
 <script src="../assets/js/auth.js"></script>
 <script src="learner.js"></script>
-<script src="../assets/js/trainer-ui.js"></script>
+<script src="../assets/js/trainer-ui.js?v=2"></script>
 <script src="../assets/js/trainer-leads.js"></script>
 <script src="../assets/js/trainer-ai-use.js"></script>
 <script src="../assets/js/trainer-facts.js"></script>
@@ -74,8 +74,10 @@
 <script src="code-colors.js"></script>
 <script src="../assets/js/trainer-final-pr.js"></script>
 <script src="cohort-days.js"></script>
+<script src="open-weeks.js"></script>
 <script src="day-part-core.js"></script>
 <script src="day-parts.js"></script>
+<script src="day-parts-v2.js"></script>
 <script src="../assets/js/trainer-desk.js"></script>
 <script src="../assets/js/trainer-day-use.js"></script>
 <script src="../assets/js/trainer-email-signin.js"></script>
@@ -200,11 +202,13 @@
           // assets/js/trainer-report.js draws the cohort report and one learner's report here, in place of the roster.
           '<div class="rp ai-viz" id="rp-view" hidden></div>' +
         '</div>' +
-        // assets/js/trainer-ai-use.js draws the line on top, the chart and the table; next/model-key.js draws Your model key.
+        // assets/js/trainer-ai-use.js draws the line on top, the chart, the table and the whole-site strip; next/model-key.js
+        // draws Your model key. The cohort's own numbers come first, then the site's, then this trainer's key.
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
           '<div id="ai-top"></div>' +
           '<div class="card ai-viz" id="ai-chart"></div>' +
           '<div class="card" id="ai-card"></div>' +
+          '<section class="card ai-site-card" id="ai-site" aria-labelledby="ai-site-h" hidden></section>' +
           '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
             '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
           '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
@@ -305,14 +309,15 @@
               '<p class="muted">No ticks means they see nobody.</p>' +
               '<p class="ad-said" id="tc-said" role="status"></p>' +
             '</section>' +
-            '<section class="card" aria-labelledby="au-h"><h2 id="au-h">What trainers did</h2>' +
+            '<section class="card" id="au-card" aria-labelledby="au-h"><div class="ad-head"><h2 id="au-h">What trainers did</h2><span id="au-pg"></span></div>' +
               '<p class="muted" id="au-msg" role="status"></p>' +
               '<ul class="ad-log" id="au-list"></ul>' +
-              '<div class="row-acts"><button class="btn btn-quiet" id="au-more" type="button" hidden>Show older</button><button class="btn btn-quiet" id="au-load" type="button" hidden>Try again</button></div>' +
+              '<div class="row-acts"><button class="btn btn-quiet" id="au-load" type="button" hidden>Try again</button></div>' +
             '</section>' +
-            '<section class="card" id="bk-card" aria-labelledby="bk-card-h"><h2 id="bk-card-h">Change a whole cohort</h2>' +
-              '<p>This touches everyone in it. We save a copy first, then ask you to type a phrase and hold the button for 10 seconds.</p>' +
-              '<div class="row-acts"><button class="btn btn-quiet" type="button" data-bulk="cohort.rollback" aria-haspopup="dialog">Roll back progress</button><button class="btn btn-quiet btn-danger" type="button" data-bulk="cohort.delete" aria-haspopup="dialog">Delete a cohort</button></div>' +
+            '<section class="card" id="bk-card" aria-labelledby="bk-card-h"><div class="ad-head"><h2 id="bk-card-h">Change a whole cohort</h2><div class="ad-acts"><button class="btn btn-quiet btn-sm" type="button" data-bulk="cohort.rollback" aria-haspopup="dialog">Roll back progress</button><button class="btn btn-quiet btn-danger btn-sm" type="button" data-bulk="cohort.delete" aria-haspopup="dialog">Delete a cohort</button></div></div>' +
+              '<p><b>Roll back progress</b> puts everyone’s reading progress back to how it was at the end of a day you pick. Each learner’s progress is saved first, so you can undo it one learner at a time.</p>' +
+              '<p><b>Delete a cohort</b> takes the cohort and its dates off the desk. Its learners become test logins and keep their work. No copy of the cohort is saved, so nothing here brings it back.</p>' +
+              '<p class="muted">Either one asks you to pick the cohort, type a phrase and hold the button for 10 seconds.</p>' +
               '<p class="ad-said" id="bk-said" role="status"></p>' +
             '</section>' +
             '<section class="card" id="du-card"><h2>Least used in a day</h2><p class="muted">Loading…</p></section>' +
@@ -361,7 +366,7 @@
     loadHidden();
     bindBulk();
     document.getElementById("au-load").addEventListener("click", loadAudit);
-    document.getElementById("au-more").addEventListener("click", olderAudit);
+    window.FDETrainerUI.bindPager(document.getElementById("au-card"), "#au-list", step => { AUDIT_PAGE += step; drawAudit(); });
     loadTeamList();
     // Cohorts load first so the add-login + filter selects are populated before use.
     if (showKept()) { loadCohorts(); loadList(); loadOverview(); }
@@ -431,6 +436,7 @@
         renderLogins();
         if (window.FDETrainerAI) window.FDETrainerAI.renderRoster();
         if (window.FDETrainerDayUse) window.FDETrainerDayUse.onCohort();
+        AUDIT_PAGE = 0; drawAudit();
       },
       // Access tab of the learner panel
       you: function () { return YOU; },
@@ -732,7 +738,8 @@
   let AI_MOUNTED = false;
   function drawAi(wait) {
     const AI = window.FDETrainerAI, opts = {
-      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), owner: () => YOU.owner,
+      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), site: document.getElementById("ai-site"), owner: () => YOU.owner,
+      label: slug => { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : slug; },
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "practice"); }
     };
     if (!AI) return;
@@ -1242,7 +1249,7 @@
         " Some can be skipped, and the result says how many. Each learner’s state is saved first.";
     }
     return "<b>" + name + " is deleted, and " + (n == null ? "its learners become test logins" : n === 0 ? "no learners are in it" : n === 1 ? "its 1 learner becomes a test login" : "its " + each + " become test logins") + ".</b>" + also +
-      " Their work is kept, and each learner’s state is saved first. The desk has no button that brings a cohort back.";
+      " Their work is kept. No copy of the cohort is saved, and the desk has no button that brings one back.";
   }
 
   async function startBulk() {
@@ -1388,7 +1395,7 @@
   }
 
   // ---- owner: what trainers did ----
-  let AUDIT = [], AUDIT_SHOWN = 0, AUDIT_SEQ = 0;
+  let AUDIT = [], AUDIT_PAGE = 0, AUDIT_SEQ = 0, AUDIT_READ = false;
   // Milliseconds, or null for anything that isn't a date.
   const timeOf = at => { const t = +new Date(typeof at === "string" || typeof at === "number" ? at : NaN); return t > 0 ? t : null; };
   const wordsOf = v => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
@@ -1400,28 +1407,24 @@
     if (seq !== AUDIT_SEQ) return;
     const good = r && r.ok && data && data.ok && Array.isArray(data.entries);
     document.getElementById("au-load").hidden = !!good;
-    if (!good) { msg.textContent = (r ? "Could not load the log." : "Roster service is temporarily unavailable.") + (AUDIT.length ? " This is the list from before." : ""); return; }
+    if (!good) { msg.textContent = (r ? "Could not load the log." : "Roster service is temporarily unavailable.") + (AUDIT.length ? " This is the list from before." : ""); AUDIT_READ = false; return; }
     AUDIT = data.entries.filter(Boolean).sort((a, b) => (timeOf(b.at) || 0) - (timeOf(a.at) || 0));
-    AUDIT_SHOWN = 5;
-    msg.textContent = AUDIT.length ? "" : "No changes logged yet.";
+    AUDIT_PAGE = 0; AUDIT_READ = true;
     drawAudit();
   }
-  function olderAudit() {
-    const from = AUDIT_SHOWN;
-    AUDIT_SHOWN += 10;
-    drawAudit();
-    const next = document.querySelectorAll("#au-list li")[from];
-    if (next) next.focus();
-  }
+  // The log follows the bar's cohort. A change that belongs to no cohort, like a tick, shows under All cohorts.
   function drawAudit() {
+    const on = deskCohort(), one = on !== "__all", list = one ? AUDIT.filter(e => wordsOf(e.cohort) === on) : AUDIT, p = window.FDETrainerUI.pageOf(list.length, 5, AUDIT_PAGE);
+    AUDIT_PAGE = p.at;
+    if (AUDIT_READ) document.getElementById("au-msg").textContent = list.length ? "" : one ? "Nothing logged for " + labelOf(on) + "." : "No changes logged yet.";
+    document.getElementById("au-pg").innerHTML = window.FDETrainerUI.pagerHTML(p, "changes");
     const year = new Date().getFullYear();
     const day = { weekday: "short", month: "short", day: "numeric" }, dated = at => (timeOf(at) ? new Date(timeOf(at)) : null);
     const when = t => (!t ? "No date" : t.toLocaleDateString("en-US", t.getFullYear() === year ? day : { ...day, year: "numeric" }));
     const exact = t => (t ? ' title="' + esc(t.toLocaleString("en-US", { ...day, year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })) + '"' : "");
-    document.getElementById("au-list").innerHTML = AUDIT.slice(0, AUDIT_SHOWN).map(e =>
-      '<li tabindex="-1"><span>' + esc(wordsOf(e.actorName) || wordsOf(e.actorId) || "Someone") + " " + esc(wordsOf(e.action) || "made a change") +
-      (wordsOf(e.targetName) ? ", " + esc(wordsOf(e.targetName)) : "") + (wordsOf(e.cohort) ? ", " + esc(labelOf(wordsOf(e.cohort))) : "") + '</span><span class="muted"' + exact(dated(e.at)) + ">" + esc(when(dated(e.at))) + "</span></li>").join("");
-    document.getElementById("au-more").hidden = AUDIT.length <= AUDIT_SHOWN;
+    document.getElementById("au-list").innerHTML = list.slice(p.from, p.to).map(e =>
+      '<li><span>' + esc(wordsOf(e.actorName) || wordsOf(e.actorId) || "Someone") + " " + esc(wordsOf(e.action) || "made a change") +
+      (wordsOf(e.targetName) ? ", " + esc(wordsOf(e.targetName)) : "") + (!one && wordsOf(e.cohort) ? ", " + esc(labelOf(wordsOf(e.cohort))) : "") + '</span><span class="muted"' + exact(dated(e.at)) + ">" + esc(when(dated(e.at))) + "</span></li>").join("");
   }
 
   // ---- for the course team: only the desk asks for this file, so a learner's pages never load it ----
