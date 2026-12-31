@@ -771,9 +771,9 @@ test("AC-USAGE-TABLE: spend under a cent reads the same in the learner panel", a
   const page = await open({ people: [one(1, "Avery Example", flat(0.004))] });
   assert.match(page.cell(1, 1), /^\$0\.004 of \$1\.00/);
   await page.panel(1);
-  assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of their \$1\.00 daily limit/);
+  assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of \$1\.00 today/);
   assert.match(page.say("#dk-ai .d7"), /\$0\.004/);
-  assert.doesNotMatch(page.say("#dk-ai .d7"), /\$0\.00(?!4)/);
+  assert.equal(words(page.doc.querySelectorAll("#dk-ai .d7 b").at(-1)), "$0.004", "today isn't rounded away");
 });
 
 test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", async () => {

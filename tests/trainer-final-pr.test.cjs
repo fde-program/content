@@ -175,10 +175,10 @@ test('AC-FPR-6: Overview week rows show the final PR and open its review (Charle
   const D = globalThis.FDETrainerDesk._test;
   const prog = { week: 2, weeks: [{ week: 1, tickets: {}, ai: {} }, { week: 2, tickets: {}, ai: {}, pr: { state: 'open', number: 4, url: 'https://github.com/fde-program/ada-fork/pull/4' } }] };
   const h = D.weeksHTML(prog, { id: 'a', cohort: 'C12' });
-  assert.match(h, /Pull request into main<\/h4><p><span class="wst" data-s="open">Open<\/span> #9 <button type="button" class="linkish" data-go-pr="2">Review the PR<\/button>/);
-  assert.match(h, /data-s="missing">No dev to main PR<\/span> <button type="button" class="linkish" data-go-pr="1">/);
+  assert.match(h, /<td data-l="Pull request"><span><span>Open<\/span> <b>#9<\/b><\/span><\/td>.*?data-go-pr="2">Review</);
+  assert.match(h, /<th scope="row">Week 1<\/th>.*?<span class="dk-muted">Not in<\/span>.*?data-go-pr="1">Review</);
   assert.doesNotMatch(h, /pull\/4/, 'the any-PR link gives way to the final PR');
-  assert.doesNotMatch(D.weeksHTML(prog, { id: 'a', cohort: 'C13' }), /No dev to main PR/, 'a read for one cohort says nothing about a learner in another');
+  assert.doesNotMatch(D.weeksHTML(prog, { id: 'a', cohort: 'C13' }), /#9/, 'a read for one cohort says nothing about a learner in another');
   const desk = read('assets/js/trainer-desk.js');
   assert.match(desk, /closest\("\[data-go-pr\]"\)/);
   assert.match(desk, /mount\(d\.querySelector\("#dk-final"\), l, S\.bridge\.api, t \? weekOf\(t\) : 0, goWeek \|\| undefined, undefined, undefined, undefined, nextOn\(l\.id\)\)/);
