@@ -1,31 +1,44 @@
 /* The Usage tab on the trainer desk (trainer-ai-use.js): the line on top, the table and the question in a row.
    The chart's rules and colors are in assets/css/trainer-desk.css, because the learner panel draws with them too. */
 
-/* ---------- The line on top ---------- */
-.us-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 56px; min-height: 44px; margin: 4px 0 20px; padding: 0 8px; }
+/* ---------- The bar above the two cards ---------- */
+.us-line { margin: 4px 0 20px; padding: 0 8px; }
 .us-line:empty { display: none; }
-.us-line h2 { margin: 0; font-size: var(--t-title); }
-.us-line dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 48px; margin: 0; }
-.us-line dl > div { display: flex; align-items: baseline; gap: 8px; }
-.us-line dt { color: var(--text-muted); font-size: var(--t-small); }
-.us-line dd { margin: 0; font-size: var(--t-title); font-weight: 650; }
-.us-line dd .bone { width: 3em; height: 0.7em; }
-.us-fail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
-.us-fail p { margin: 0; font-size: var(--t-small); }
-#ai-top > .us-fail:not(:empty) { margin-bottom: 16px; padding: 12px 20px; border-radius: var(--r-panel); background: var(--surface-1); }
-#aic-note:not(:empty) { margin-top: 8px; }
-.us-fail .btn { background: var(--surface-3); }
-.us-said { margin: 0; font-size: var(--t-small); overflow-wrap: anywhere; }
-.us-said[data-bad] { color: var(--fault); }
-#ai-top > .us-said:not(:empty) { margin-bottom: 16px; padding: 0 8px; }
+.mk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 44px; }
+.mk-bar h2 { margin: 0; font-size: var(--t-title); }
+.mk-bar h2:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.mk-bar .icon-btn { flex: none; }
+.mk-bar .switcher { margin-left: auto; }
+.mk-now { color: var(--text-muted); font-size: var(--t-small); }
+.mk-now b { color: var(--text); }
+.mk-now .bone { display: inline-block; width: 7rem; height: 0.7em; }
 
-/* ---------- Whole site today: its own strip, never mixed into a cohort's numbers ---------- */
-.ai-site-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 40px; align-items: start; }
-.ai-site-head h2 { margin: 0; }
-.ai-site-head p { margin: 2px 0 0; font-size: var(--t-small); color: var(--text-muted); }
-.ai-site { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 12px 24px; margin: 0; }
-.ai-site div { display: grid; gap: 6px; font-size: var(--t-small); color: var(--text-muted); }
-@media (min-width: 900px) { .ai-site-card { grid-template-columns: auto minmax(0, 1fr); } }
+/* ---------- Platform and Their apps: one card each, never added together ---------- */
+#ai-chart { display: grid; gap: 14px; }
+.mk-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.mk-two > section { min-width: 0; }
+.mk-two .wl-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.mk-two h3 { margin: 0; font-size: var(--t-body); }
+.mk-src { margin: 2px 0 0; color: var(--text-muted); font-size: var(--t-small); }
+.mk-big { margin: 0; font-size: var(--t-page); font-weight: 650; font-variant-numeric: tabular-nums; }
+.mk-big small { color: var(--text-muted); font-size: var(--t-small); font-weight: 400; }
+.mk-big .bone { display: inline-block; width: 4rem; height: 0.7em; }
+.mk-cap { margin: 8px 0 0; color: var(--text-muted); font-size: var(--t-small); }
+.mk-cap b { color: var(--text); font-variant-numeric: tabular-nums; }
+.mk-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 0 8px; }
+#aic-draw > p { margin: 0 8px; }
+#aic-tbl { margin: 0 8px; }
+
+/* ---------- The learners, a page at a time ---------- */
+.mk-hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.mk-hd h2 { margin: 0; }
+.mk-hd p { margin: 0; color: var(--text-muted); font-size: var(--t-small); }
+.mk-pg { display: flex; align-items: center; gap: 6px; margin-left: auto; color: var(--text-muted); font-size: var(--t-small); }
+
+/* ---------- One learner's own cost, in their panel ---------- */
+.mk-lr { display: grid; gap: 12px; }
+.mk-lr .mk-bar { min-height: 0; }
+.mk-lr .mk-bar h2 { font-size: var(--t-body); }
 
 /* ---------- Your model key: one full-width card, in three columns where there is room ---------- */
 .ai-key .kp-main, .ai-key .kp-side { grid-template-columns: minmax(0, 1fr); }
@@ -55,13 +68,24 @@
 
 /* ---------- The question, in a row or in the learner panel ---------- */
 .us-ask { scroll-margin: 80px 0 56px; margin-bottom: 8px; padding: 16px; border-radius: var(--r-ctl); background: var(--bg); }
-.us-ask p, .us-ask label { display: block; max-width: 44rem; margin: 0; font-size: var(--t-small); font-weight: 400; overflow-wrap: anywhere; }
+.us-ask p, .us-ask label, .us-ask .us-lbl { display: block; max-width: 44rem; margin: 0; font-size: var(--t-small); font-weight: 400; overflow-wrap: anywhere; }
 .us-field { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .us-field input { width: 8rem; font-variant-numeric: tabular-nums; }
 .us-field input[aria-invalid="true"] { border-color: var(--fault); }
 .us-btns { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
 .us-btns .btn { background: var(--surface-3); }
 .us-btns .btn[aria-disabled="true"] { color: var(--text-muted); cursor: default; }
+/* ---------- Both daily limits in one form, each in dollars ---------- */
+.mk-lim h4 { margin: 0; font-size: var(--t-body); font-weight: 650; }
+.mk-lim .f { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 12px; }
+.mk-lim .f > div { min-width: 13rem; }
+.mk-lim .us-field { margin-top: 6px; }
+.mk-lim .us-field input { background: var(--surface-1); }
+.mk-lim .n { display: block; margin-top: 6px; color: var(--text-muted); font-size: var(--t-small); }
+.mk-lim .n b { color: var(--text); }
+.mk-lim .k { margin: 16px 0 0; color: var(--text-muted); font-size: var(--t-small); }
+.mk-lim .switcher { margin-top: 8px; width: max-content; max-width: 100%; }
+
 #dk-ai-ask, #dk-tries-ask { margin-top: 8px; }
 #dk-ai-ask:empty, #dk-tries-ask:empty { display: none; }
 #dk-ai .us-said { margin-top: 8px; }
@@ -84,10 +108,21 @@
   .us-tbl tbody td[data-l]:not(:nth-child(4))::before { content: attr(data-l); display: block; margin-bottom: 2px; color: var(--text-muted); font-size: var(--t-label); }
   .us-tbl .rname { display: inline-flex; align-items: center; min-height: 44px; }
 }
+@media (max-width: 899px) {
+  .mk-two { grid-template-columns: minmax(0, 1fr); }
+  .mk-two .wl-top { display: block; }
+  .mk-bar .switcher { margin-left: 0; width: 100%; }
+  .mk-bar .switcher > button { flex: 1 1 auto; }
+  .mk-bar h2 { font-size: var(--t-title); }
+}
 @media (max-width: 767px) {
   .us-line { padding: 0; }
-  .us-line dl { gap: 4px 24px; }
   .us-tbl tbody tr > * { grid-column: span 6; }
+  .us-tbl tr:has(.mk-lim), .us-tbl td:has(.mk-lim) { display: block; width: 100%; }
+  .mk-lim .f { display: block; }
+  .mk-lim .f > div { min-width: 0; width: 100%; margin-top: 16px; }
+  .mk-lim .f > div:first-child { margin-top: 0; }
+  .mk-links, #aic-draw > p, #aic-tbl { margin-inline: 0; }
 }
 @media (max-width: 899px) {
   .us-days, .us-days tbody { display: block; }
