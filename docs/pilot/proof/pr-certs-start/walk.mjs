@@ -4,6 +4,7 @@
    Writes the pictures and run.json beside this file. */
 import fs from "node:fs";
 import http from "node:http";
+import { execSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
@@ -201,7 +202,8 @@ if (chosen(only, "keyboard")) {
   await p.ctx.close();
 }
 
-const run = { ok: !bad, url: origin + PAGE, rev: (process.env.REV || "").trim(), path: "next/certifications.html", steps, network: { stubbed: ["https://*.workers.dev/me/progress"], live: [] }, evidence: "docs/pilot/proof/pr-certs-start" };
+const head = () => { try { return execSync("git rev-parse --short HEAD", { cwd: ROOT, encoding: "utf8" }).trim(); } catch { return ""; } };
+const run = { ok: !bad, url: origin + PAGE, rev: head(), path: "next/certifications.html", steps, network: { stubbed: ["https://*.workers.dev/me/progress"], live: [] }, evidence: "docs/pilot/proof/pr-certs-start" };
 fs.writeFileSync(path.join(here, "run.json"), JSON.stringify(run, null, 2) + "\n");
 console.log("failed", bad);
 await browser.close();
