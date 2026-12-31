@@ -68,6 +68,7 @@ for name, find in (("by word", by_word), ("by meaning", by_meaning), ("both", se
    missed: My snowball bush has yellow leaves | wanted: Iron shortage | got: ['TM-S-31-4-0']
 by meaning found 4 of 4
 both found 4 of 4</pre>
+<p>Meaning found all four too, so four questions can’t tell you which search to keep. More product codes might.</p>
 <p>The balcony question isn’t in that count, because a search always returns something. Ask for the whole answer instead, and expect nothing:</p>
 <p class="code-cap"><code>answer</code> is yesterday’s. Each question here costs one model call.</p>
 <pre data-lang="python">for question, sheet, _ in CASES:

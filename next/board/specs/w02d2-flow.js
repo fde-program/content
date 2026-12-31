@@ -52,8 +52,25 @@ export default {
    ]
   },
   {
+   "id": "label",
+   "col": 1.9,
+   "kind": "check",
+   "name": "In use?",
+   "lane": "guard",
+   "parts": [
+    "Current issue",
+    "Old issue"
+   ],
+   "does": "A label on every piece. The search reads only pieces marked as in use.",
+   "fails": "Leave it out and an old page wins on wording.",
+   "scenarios": [
+    "happy",
+    "old"
+   ]
+  },
+  {
    "id": "store",
-   "col": 1.2,
+   "col": 2.6,
    "kind": "vector",
    "name": "Store",
    "lane": "memory",
@@ -64,23 +81,6 @@ export default {
    ],
    "does": "Keeps each piece with its labels, and with numbers that stand for its meaning.",
    "fails": "It always returns something, even when nothing fits.",
-   "scenarios": [
-    "happy",
-    "old"
-   ]
-  },
-  {
-   "id": "label",
-   "col": 2.6,
-   "kind": "check",
-   "name": "In use?",
-   "lane": "guard",
-   "parts": [
-    "Current issue",
-    "Old issue"
-   ],
-   "does": "A label on every piece. The search reads only pieces marked as in use.",
-   "fails": "Leave it out and an old page wins on wording.",
    "scenarios": [
     "happy",
     "old"
@@ -111,14 +111,14 @@ export default {
   },
   {
    "from": "meaning",
-   "to": "store"
-  },
-  {
-   "from": "store",
    "to": "label"
   },
   {
    "from": "label",
+   "to": "store"
+  },
+  {
+   "from": "store",
    "to": "answer"
   }
  ],
@@ -146,7 +146,20 @@ export default {
        "log": "The question becomes numbers. Similar meanings get similar numbers"
       },
       {
-       "go": "meaning>store"
+       "go": "meaning>label"
+      },
+      {
+       "pass": "label",
+       "note": "in use only",
+       "log": "The search looks only at sheets in use",
+       "open": true,
+       "parts": [
+        "pass",
+        "idle"
+       ]
+      },
+      {
+       "go": "label>store"
       },
       {
        "pass": "store",
@@ -160,20 +173,7 @@ export default {
        ]
       },
       {
-       "go": "store>label"
-      },
-      {
-       "pass": "label",
-       "note": "in use",
-       "log": "The search only looked at sheets in use",
-       "open": true,
-       "parts": [
-        "pass",
-        "idle"
-       ]
-      },
-      {
-       "go": "label>answer"
+       "go": "store>answer"
       },
       {
        "pass": "answer",
@@ -212,25 +212,21 @@ export default {
        "go": "ask>meaning"
       },
       {
-       "go": "meaning>store"
+       "go": "meaning>label"
       },
       {
-       "fail": "store",
+       "fail": "label",
        "note": "both issues",
        "log": "A snowball bush is a hydrangea. TM-S-31, the hydrangea sheet, says late winter. TM-S-12, the old hydrangea sheet, says autumn",
        "open": true,
        "parts": [
         "pass",
-        "pass",
-        "idle"
+        "fail"
        ]
       },
       {
-       "go": "store>label"
-      },
-      {
        "decide": "label",
-       "question": "How do you choose?",
+       "question": "Two sheets are just as close. How do you choose?",
        "options": [
         "Ask the model to prefer the newer one",
         "Keep old issues out of the search"
@@ -241,7 +237,7 @@ export default {
       {
        "recover": "label",
        "note": "old one skipped",
-       "log": "The search itself now skips every sheet marked as old",
+       "log": "The search now skips every sheet marked as old",
        "open": true,
        "parts": [
         "pass",
@@ -249,7 +245,21 @@ export default {
        ]
       },
       {
-       "go": "label>answer"
+       "go": "label>store"
+      },
+      {
+       "pass": "store",
+       "note": "TM-S-31",
+       "log": "The closest piece is from the sheet in use",
+       "open": true,
+       "parts": [
+        "pass",
+        "pass",
+        "pass"
+       ]
+      },
+      {
+       "go": "store>answer"
       },
       {
        "pass": "answer",

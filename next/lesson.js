@@ -493,6 +493,7 @@
   function sendPart(leaving) {
     clearTimeout(partTimer); partTimer = 0;
     if (!DP || !cores.length || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;   // FDE_LEAVING: open-weeks.js is moving to this batch's own page
+    if (window.FDE_BATCH_WAIT) { if (!leaving) window.FDE_BATCH_WAIT.then(function () { sendPart(false); }); return; }   // open-weeks.js is still asking which batch this is
     var body = JSON.stringify(dayPart());
     if (body === partSent) return;
     var tok = "";
@@ -514,6 +515,7 @@
   function qcLogin() { try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   function copyEarlierDays() {
     if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;
+    if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", copyEarlierDays); return; }   // open-weeks.js, further down the page, says which version each week is
     var tok = "";
     try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
     if (!tok || !DP.copyPending(F.readStore(), DAY)) return;

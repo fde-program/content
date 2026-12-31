@@ -35,8 +35,9 @@ async function run({ page = 'index.html', who, answer, batches = [NEW], cache, l
   const fetch = async (u, o) => { calls.push([u, o]); if (down) throw new Error('offline'); return answer; };
   const src = SRC.replace(/window\.FDE_BATCHES = \[.*\];/, () => 'window.FDE_BATCHES = ' + JSON.stringify(batches) + ';');
   new Function('window', 'document', 'localStorage', 'location', 'fetch', src)(window, document, localStorage, location, fetch);
+  const waited = !!window.FDE_BATCH_WAIT;
   await new Promise((r) => setTimeout(r, 5));
-  return { open: window.FDE_OPEN_WEEKS, weeks: window.WEEKS, minutes: window.FDE_DAY_MINUTES, went, calls, writes, reloads, store, links: anchors.map((a) => (a.locked ? 'locked' : a.href)), gated: main.hidden };
+  return { open: window.FDE_OPEN_WEEKS, wait: window.FDE_BATCH_WAIT, waited, weeks: window.WEEKS, went, calls, writes, reloads, store, links: anchors.map((a) => (a.locked ? 'locked' : a.href)), gated: main.hidden };
 }
 const says = (cohort) => ({ ok: true, json: async () => ({ ok: true, link: null, cohort }) });
 const A = { code: 'login-a', role: 'learner' }, B = { code: 'login-b', role: 'learner' }, T = { code: 'login-t', role: 'trainer' };
@@ -64,7 +65,6 @@ test('AC-BATCH-3: the listed batch gets its own pages, open weeks and titles, th
   const hub = await run({ who: A, cache, links: ['w01d1.html', 'w01d3.html#check', 'w02d1.html', 'certifications.html', 'https://x.test/w01d1.html'] });
   assert.deepEqual(hub.open, [1]);
   assert.equal(hub.weeks[0].days[0].t, NEW_MONDAY);
-  assert.equal(hub.minutes.w01d1.req, TITLES[1].days[0].min);
   assert.deepEqual(hub.links, ['w01d1v2.html', 'w01d3v2.html#check', 'locked', 'certifications.html', 'https://x.test/w01d1.html']);
   const full = await run({ who: A, cache, links: ['https://site.test/content/next/w01d1.html?batch=2601', 'https://site.test/content/weeks/w01d1.html', 'https://site.test/content/next/w01d2v2.html?batch=2601'] });
   assert.deepEqual(full.links, ['https://site.test/content/next/w01d1v2.html?batch=2601', 'https://site.test/content/weeks/w01d1.html', 'https://site.test/content/next/w01d2v2.html?batch=2601'], 'batch-context.js writes links in full, and they still go straight to the new page');
@@ -107,4 +107,23 @@ test('AC-BATCH-7: a version named in the live list has its five pages, each keep
   }
   assert.doesNotMatch(SRC, /method:\s*["'](POST|PUT|PATCH|DELETE)/i, 'this file never writes to the server');
   assert.doesNotMatch(SRC, /removeItem|\.clear\(/, 'and never clears anything saved in the browser');
+});
+
+test('AC-BATCH-8: a first visit holds its reading until the batch is known, and any answer or failure lets it go', async () => {
+  for (const o of [{ answer: says('2480') }, { answer: says('2601') }, { answer: { ok: false } }, { down: true }]) {
+    const r = await run({ who: A, page: 'w01d1.html', ...o });
+    assert.deepEqual([r.waited, r.wait], [true, null]);
+  }
+  assert.equal((await run({ who: A, page: 'w01d1.html', cache: { ...await remembered(A, '2480'), at: 0 }, answer: says('2480') })).waited, false, 'a known batch never waits');
+});
+
+test('AC-BATCH-9: a QC auditor opens either version and is never sent to the other', async () => {
+  const Q = { code: 'login-q', role: 'qc' }, GATE = fs.readFileSync(path.join(NEXT, 'batch-gate.js'), 'utf8');
+  for (const page of ['w01d1.html', 'w01d1v2.html']) assert.deepEqual((await run({ who: Q, page, answer: says('2480') })).went, []);
+  for (const [who, sent] of [[Q, 0], [T, 0], [A, 1]]) {
+    const went = [], attrs = { 'data-day': 'w01d1', 'data-version': 'v2' }, window = {};
+    new Function('window', 'document', 'localStorage', 'location', GATE)(window, { currentScript: { getAttribute: (k) => attrs[k] }, querySelector: () => null },
+      { getItem: (k) => (k === 'fde_identity' ? JSON.stringify(who) : null) }, { search: '', hash: '', replace: (u) => went.push(u) });
+    assert.equal(went.length, sent, who.role);
+  }
 });

@@ -1,24 +1,26 @@
 2480 pages that remember only the batch number: 13
 w01d2 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-1","#which-model-should-we","#capability-fit-the-task","#cost-a => …","http://HOST/next/w01d2v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-1","#which-model-should-we","#capability-fit-the-task","#cost-and-late
+   links @1497: …","HOST/next/index.html?batch=2567#week-1","#which-model-should-we","#capability-fit-the-task","#cost-a => …","HOST/next/w01d2v2.html?batch=2567","HOST/next/index.html?batch=2567#week-1","#which-model-should-we","#capability-fit-the-task","#cost-and-late
 w01d1 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-1","#one-window","#capabilities-limits","#history","#room-to-an => …","http://HOST/next/w01d1v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-1","#one-window","#capabilities-limits","#history","#room-to-answer","
+   links @1497: …","HOST/next/index.html?batch=2567#week-1","#one-window","#capabilities-limits","#history","#room-to-an => …","HOST/next/w01d1v2.html?batch=2567","HOST/next/index.html?batch=2567#week-1","#one-window","#capabilities-limits","#history","#room-to-answer","
 w01d3 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-1","#a-prompt-is-an","#keep-user-input-as","#structured-output- => …","http://HOST/next/w01d3v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-1","#a-prompt-is-an","#keep-user-input-as","#structured-output-pin-the
+   links @1497: …","HOST/next/index.html?batch=2567#week-1","#a-prompt-is-an","#keep-user-input-as","#structured-output- => …","HOST/next/w01d3v2.html?batch=2567","HOST/next/index.html?batch=2567#week-1","#a-prompt-is-an","#keep-user-input-as","#structured-output-pin-the
 w01d4 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-1","#cost-comes-from-the","#prompt-caching-stop-paying","#carry => …","http://HOST/next/w01d4v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-1","#cost-comes-from-the","#prompt-caching-stop-paying","#carry-less-a
+   links @1497: …","HOST/next/index.html?batch=2567#week-1","#cost-comes-from-the","#prompt-caching-stop-paying","#carry => …","HOST/next/w01d4v2.html?batch=2567","HOST/next/index.html?batch=2567#week-1","#cost-comes-from-the","#prompt-caching-stop-paying","#carry-less-a
 w02d1 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-2","#two-kinds-of-memory","#retrieval-vs-fine-tuning","#size-th => …","http://HOST/next/w02d1v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-2","#two-kinds-of-memory","#retrieval-vs-fine-tuning","#size-the-corpu
+   links @1497: …","HOST/next/index.html?batch=2567#week-2","#two-kinds-of-memory","#retrieval-vs-fine-tuning","#size-th => …","HOST/next/w02d1v2.html?batch=2567","HOST/next/index.html?batch=2567#week-2","#two-kinds-of-memory","#retrieval-vs-fine-tuning","#size-the-corpu
 w01d5 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-1","#the-client-is-a","#production-means-planning-for","#never- => …","http://HOST/next/w01d5v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-1","#the-client-is-a","#production-means-planning-for","#never-trust-t
+   links @1497: …","HOST/next/index.html?batch=2567#week-1","#the-client-is-a","#production-means-planning-for","#never- => …","HOST/next/w01d5v2.html?batch=2567","HOST/next/index.html?batch=2567#week-1","#the-client-is-a","#production-means-planning-for","#never-trust-t
 w02d3 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-2","#retrieval-is-where-rag","#dense-search-matches-meaning","# => …","http://HOST/next/w02d3v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-2","#retrieval-is-where-rag","#dense-search-matches-meaning","#sparse-
+   links @1497: …","HOST/next/index.html?batch=2567#week-2","#retrieval-is-where-rag","#dense-search-matches-meaning","# => …","HOST/next/w02d3v2.html?batch=2567","HOST/next/index.html?batch=2567#week-2","#retrieval-is-where-rag","#dense-search-matches-meaning","#sparse-
 w02d2 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-2","#an-embedding-turns-text","#dimensionality-is-a-budget","#y => …","http://HOST/next/w02d2v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-2","#an-embedding-turns-text","#dimensionality-is-a-budget","#you-can-
+   links @1497: …","HOST/next/index.html?batch=2567#week-2","#an-embedding-turns-text","#dimensionality-is-a-budget","#y => …","HOST/next/w02d2v2.html?batch=2567","HOST/next/index.html?batch=2567#week-2","#an-embedding-turns-text","#dimensionality-is-a-budget","#you-can-
 w02d5 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-2","#a-pipeline-you-can","#chunking-is-a-retrieval","#embedding => …","http://HOST/next/w02d5v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-2","#a-pipeline-you-can","#chunking-is-a-retrieval","#embeddings-go-in
+   links @1497: …","HOST/next/index.html?batch=2567#week-2","#a-pipeline-you-can","#chunking-is-a-retrieval","#embedding => …","HOST/next/w02d5v2.html?batch=2567","HOST/next/index.html?batch=2567#week-2","#a-pipeline-you-can","#chunking-is-a-retrieval","#embeddings-go-in
 w02d4 trainer 
-   links @1497: …","http://HOST/next/index.html?batch=2567#week-2","#a-rag-system-is","#context-recall-did-we","#context-precis => …","http://HOST/next/w02d4v2.html?batch=2567","http://HOST/next/index.html?batch=2567#week-2","#a-rag-system-is","#context-recall-did-we","#context-precision-are
+   links @1497: …","HOST/next/index.html?batch=2567#week-2","#a-rag-system-is","#context-recall-did-we","#context-precis => …","HOST/next/w02d4v2.html?batch=2567","HOST/next/index.html?batch=2567#week-2","#a-rag-system-is","#context-recall-did-we","#context-precision-are
 trainer trainer 
-   links @109: …","http://HOST/next/client-lead.html?batch=2567","http://HOST/next/news.html?batch=2567","http://HOST/next/tra => …","http://HOST/next/news.html?batch=2567","http://HOST/next/trainer.html?batch=2567","http://HOST/next/progress.html?batch=2567","#","http://HOST/next/certifica
+   links @109: …","HOST/next/client-lead.html?batch=2567","HOST/next/news.html?batch=2567","HOST/next/tra => …","HOST/next/news.html?batch=2567","HOST/next/trainer.html?batch=2567","HOST/next/progress.html?batch=2567","#","HOST/next/certifica
 identical: 29 of 40
+
+Read three more times on each version once the page had settled, the trainer desk has 43 links on both, so that line is loading time. The ten lesson lines are the new "This day has 2 versions" links trainers get.

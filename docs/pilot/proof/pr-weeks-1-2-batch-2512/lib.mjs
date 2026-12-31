@@ -8,7 +8,7 @@ const tok="h."+Buffer.from(JSON.stringify({exp:4102444800,role:"learner"})).toSt
 export async function open(page,{cohort="2512",w=1440,h=1000,theme="light",openAll=true,role="learner",who=true,seed}={}){
  const c=await b.newContext({viewport:{width:w,height:h},colorScheme:theme,timezoneId:"America/New_York",hasTouch:w<500,isMobile:w<500}),p=await c.newPage(),E=[],req=[];
  p.on("pageerror",e=>E.push(e.message));p.on("console",m=>{if(m.type()==="error"&&!/Failed to load resource|ERR_|WebGL/.test(m.text()))E.push(m.text())});
- await c.route("**/*",r=>{const q=r.request(),u=new URL(q.url());if(u.protocol==="blob:"||u.protocol==="data:")return r.continue();
+ await c.route("**/*",r=>{const q=r.request(),u=new URL(q.url());if(u.protocol==="blob:"||u.protocol==="data:"||u.hostname==="videos.jestercharles.com")return r.continue();
   if(u.hostname==="127.0.0.1"){if(openAll&&u.pathname.endsWith("/next/open-weeks.js"))return r.fulfill({contentType:"text/javascript",body:fs.readFileSync(root+"/next/open-weeks.js","utf8").replace('cohort: "2512", open: [1], version','cohort: "2512", open: [1, 2], version').replace(/(window\.FDE_BATCHES = \[\{ cohort: "2512", open: )\[1\]/,"$1[1, 2]")});return r.continue()}
   const J=d=>r.fulfill({status:200,contentType:"application/json",headers:{"access-control-allow-origin":"*","access-control-allow-headers":"*"},body:JSON.stringify(d)});if(q.method()==="OPTIONS")return J({});
   req.push(q.method()+" "+u.pathname+(q.postData()?" "+q.postData():""));

@@ -76,6 +76,8 @@ function linesOf(lang, src) {
 /* ---------- one page ---------- */
 const one = (s, a, b) => { if (s.split(a).length !== 2) throw new Error("expected once in the built page: " + a); return s.replace(a, () => b); };
 const VIZ = (id, w) => ["v2/" + id + "-viz.js", "w3/viz-motion.js", "w3/viz-opt-detail.js", "v2/w" + w + "-viz-detail.js", "w3/viz-opt-core.js", "w3/viz-opt-a.js", "w3/viz-opt-b.js", "w3/w3-viz.js"];
+// how long each day's video runs, in whole minutes; the shared page says 5
+const MINUTES = { w01d1: 4, w01d2: 4, w01d3: 3, w01d4: 3, w01d5: 3, w02d1: 4, w02d2: 3, w02d3: 3, w02d4: 3, w02d5: 3 };
 // what Ask knows on this page: its chapters, goals and the rest of the week, in the shape of ask-context.js
 function askContext(id, D, html, L) {
   const W = VERSIONS[V][D.week].days, at = (n) => ({ d: n, day: NAMES[n - 1], t: W[n - 1].t, s: W[n - 1].s });
@@ -93,6 +95,9 @@ function buildDay(id) {
   h = one(h, '<script src="' + id + '-data.js"></script>', '<script src="' + file + '-data.js"></script>');
   h = one(h, '<link rel="stylesheet" href="board/flow3d.css">', '<link rel="stylesheet" href="change.css">\n<link rel="stylesheet" href="board/flow3d.css">');
   h = one(h, '<script src="demos.js"></script>', '<script src="demos.js"></script>\n<script src="change.js"></script>');
+  h = one(h, "<span>Video, 5 min</span>", "<span>Video, " + MINUTES[id] + " min</span>");
+  h = one(h, "Today's video, 5 min", "Today's video, " + MINUTES[id] + " min");
+  h = one(h, "<b>Today in 5 minutes.</b>", "<b>Today in " + MINUTES[id] + " minutes.</b>");
   const vizTags = (list) => list.map((f) => '<script src="viz/' + f + '"></script>\n').join("");
   h = one(h, vizTags(VIZ(id, D.week).map((f) => f.replace(/^v2\//, "w" + D.week + "/"))), vizTags(VIZ(id, D.week)));
   h = eachSample(h, { lines: linesOf, pre: (lang, src) => '<pre class="w3-code" data-lang="' + lang + '" tabindex="0"><code>' + linesOf(lang, src).join("") + "</code></pre>" });
