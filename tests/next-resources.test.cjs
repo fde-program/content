@@ -50,15 +50,6 @@ test("live.js is the one way resource pages send, to the program's service and l
   for (const f of ["practice.js", "news.js", "news-story.js", "news-rules.js", "news-pics.js", "news-ask.js", "news-data.js", "sd-brief.js"]) assert.doesNotMatch(read(f), /\bfetch\(/, f + " sends nothing itself");
 });
 
-test("the survey sends the current survey's record through live.js, with no preview banner left", () => {
-  const html = read("survey.html"), js = read("practice.js");
-  assert.doesNotMatch(html, /sim-banner|weeks\/w01\/survey\.html/, "no banner or old-page link");
-  assert.match(html, /<script src="\.\.\/assets\/js\/roster\.js"><\/script>\n<script src="\.\.\/assets\/js\/auth\.js"><\/script>\n<script src="learner\.js"><\/script>\n<script src="live\.js"><\/script>\n<script src="practice\.js"><\/script>/);
-  assert.match(js, /live\.post\("\/track", rec\)/);
-  assert.match(js, /id: "survey-w" \+ PR\.week, type: "survey", trainee: trainee, week: PR\.week/, "the record id carries no access code");
-  assert.doesNotMatch(js, /"survey-w" \+ PR\.week \+ "-"/, "nothing joins the code onto the id");
-});
-
 test("the coding thinking partner talks to /coach through live.js, with the code only in the body", () => {
   const html = read("coding-prep.html"), js = read("practice.js");
   assert.doesNotMatch(html, /sim-banner|\.\.\/coding-prep\.html/, "no banner or old-page link");
@@ -169,8 +160,8 @@ test("the interview's Save as PDF draws the report in the browser with this site
 
 test("the curriculum page, the resource pages, News and the top bar link only to pages in next/", () => {
   // Lesson pages have their own check in next-shell.test.cjs; the client pages and the staging shell are listed below.
-  const own = ["index.html", "news.html", "news-story.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html", "survey.html",
-    "persona-communications.html", "certifications.html", "alternatives.html",
+  const own = ["index.html", "news.html", "news-story.html", "atlas.html", "ai-interview.html", "system-design.html", "coding-prep.html",
+    "certifications.html", "alternatives.html",
     "delivery.html"];
   const old = /(?:href=|\.href = )["']\.\.\/(?!assets\/)[^"'#?]*(?:\.html|\/)["'#?]/;
   for (const f of own) {
@@ -185,7 +176,6 @@ test("the curriculum page, the resource pages, News and the top bar link only to
     assert.ok(nav.includes('"' + h + '"'), "top bar: " + h);
     assert.ok(fs.existsSync(path.join(__dirname, "..", "next", h)), h + " exists in next/");
   }
-  assert.ok(!nav.includes("persona-communications.html"), "Persona communications left the menu; its page stays, listed above");
 });
 
 // next-news.test.cjs opens every story and checks its source links.

@@ -1,170 +1,25 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#17191d" media="(prefers-color-scheme: dark)">
-<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("fde-d:theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
-<link rel="stylesheet" href="shell.css">
-<meta name="fde-shell" content="next">
-<meta name="fde-root" content="../">
-<title>Persona Communications | FDE program</title>
-<meta name="description" content="Practise the conversation with a local, scripted technical lead and stakeholder inbox for Juniper Vale and Morrowfield, with formative coaching. Not graded.">
-<link rel="stylesheet" href="learner.css">
-<link rel="stylesheet" href="persona.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Persona communications | FDE program</title>
+<!-- Retired page. The persona practice is gone; the client workspace is where you talk to a client lead. This only
+     forwards there, keeping the address's ?query and #hash for links people bookmarked or got in an email.
+     Practice already saved in a browser is untouched: no code here reads, moves or clears it. -->
+<script>
+(function () {
+  var l = window.location;
+  l.replace("client-lead.html" + (l.search || "") + (l.hash || ""));
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0; url=client-lead.html"></noscript>
+<link rel="canonical" href="client-lead.html">
 </head>
-<body data-page="persona" data-ask-context="persona">
-<a class="skip" href="#main">Skip to content</a>
-<header class="topbar material">
-  <div class="wrap topbar-in">
-    <a class="brand" href="index.html" aria-label="FDE program, curriculum">
-      <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false"><rect x="1" y="1" width="20" height="20" rx="6"/><path d="M7 15.5V6.5h7M7 11h5.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="brand-text">FDE program</span>
-    </a>
-    <nav class="topnav" aria-label="Primary">
-      <a href="index.html">Curriculum</a>
-      <a href="index.html#resources" data-nav="resources" aria-current="true">Resources</a>
-      <a href="client-lead.html">Client</a>
-      <a href="news.html" data-nav="news">News</a>
-    </nav>
-    <button type="button" class="search-btn" data-palette-open aria-keyshortcuts="Control+K Meta+K /"><span data-icon="search"></span><span class="lbl">Search</span><kbd>/</kbd></button>
-    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
-  </div>
-</header>
-
-<main id="main" tabindex="-1">
-  <div class="wrap">
-    <div class="page-head is-work">
-      <div>
-        <h1>Persona communications</h1>
-        <p class="page-sub">Practice the conversation, not a model call. Chat with a scripted technical lead, message stakeholders, and get coaching on how you wrote. Each client keeps the same facts in every channel.</p>
-        <p class="pcs-mark"><span>A local simulation with made-up clients. Nothing is sent and nothing is graded.</span> <span>Browser identity: <strong id="pc-identity-name">checking…</strong></span></p>
-      </div>
-    </div>
-
-    <div class="pcs" data-persona-app>
-      <section class="pcs-gate" id="pc-auth-gate" hidden aria-labelledby="pc-auth-title">
-        <h2 id="pc-auth-title">Use your existing learner sign-in first</h2>
-        <p>This local inbox reads the platform's existing browser identity seam. It does not request a credential, validate a code, contact the FDE backend, or create a separate authentication system.</p>
-        <p><a class="btn btn-primary" href="client-lead.html">Go to your client lead to sign in</a></p>
-      </section>
-
-      <section class="pcs-exp" id="pc-experience" hidden aria-label="Persona communication simulation">
-        <div class="pcs-bar">
-          <div class="switcher is-tall pcs-proj" role="tablist" aria-label="Project scenario">
-            <button type="button" role="tab" data-project-tab="juniper-vale" aria-selected="true" tabindex="0"><b>Juniper Vale</b><span>P&amp;C insurance, legacy modernization</span></button>
-            <button type="button" role="tab" data-project-tab="morrowfield" aria-selected="false" tabindex="-1"><b>Morrowfield</b><span>Payments services, platform engagement</span></button>
-          </div>
-          <div class="pcs-reset">
-            <button class="btn btn-quiet pcs-reset-btn" id="pc-reset" type="button">Reset local simulation</button>
-            <span class="pcs-note" id="pc-reset-status" role="status" aria-live="polite"></span>
-            <span class="pcs-note" id="pc-legacy-note" hidden></span>
-          </div>
-        </div>
-
-        <div class="pcs-grid" id="pc-workspace">
-          <aside class="pcs-context" aria-labelledby="pc-project-title">
-            <h2 id="pc-project-title">Juniper Vale Mutual · Loss Desk</h2>
-            <p class="pcs-phase" id="pc-project-phase"></p>
-            <p class="pcs-intro" id="pc-project-intro"></p>
-            <h3>Shared scenario truth</h3>
-            <ul class="pcs-facts" id="pc-facts"></ul>
-            <p class="callout is-plain pcs-boundary"><b>Simulation boundary.</b> Responses come only from these repository-authored synthetic facts. The technical lead has no tools, model, credential, production access, or authority to act.</p>
-          </aside>
-
-          <div class="pcs-card pcs-desk">
-            <div class="pcs-clock" id="pc-clock-tools" hidden role="status">
-              <b>Accelerated test clock</b>
-              <button class="btn btn-outline" type="button" data-clock-advance="15">Advance 15 min</button>
-              <button class="btn btn-outline" type="button" data-clock-advance="30">Advance 30 min</button>
-              <span>Enabled only by <code>?simClock=accelerated</code>.</span>
-            </div>
-            <div class="tabrow pcs-tabs" role="tablist" aria-label="Communication channel">
-              <button type="button" role="tab" id="pc-tab-chat" aria-controls="pc-panel-chat" aria-selected="true" tabindex="0" data-channel-tab="chat">Technical-lead chat</button>
-              <button type="button" role="tab" id="pc-tab-inbox" aria-controls="pc-panel-inbox" aria-selected="false" tabindex="-1" data-channel-tab="inbox">Stakeholder inbox</button>
-              <button type="button" role="tab" id="pc-tab-coaching" aria-controls="pc-panel-coaching" aria-selected="false" tabindex="-1" data-channel-tab="coaching">Formative coaching</button>
-            </div>
-
-            <section class="pcs-panel pcs-chat" id="pc-panel-chat" role="tabpanel" aria-labelledby="pc-tab-chat" data-channel-panel="chat">
-              <header class="pcs-head">
-                <h3 id="pc-lead-label">Juniper Vale claims-platform lead</h3>
-                <p>Ask for clarification, negotiate scope, or test respectful pushback. Replies are deterministic and scenario-grounded.</p>
-              </header>
-              <div class="pcs-log" id="pc-chat-log" aria-label="Technical-lead chat transcript"></div>
-              <p class="sr-only" id="pc-chat-announcer" role="status" aria-live="polite"></p>
-              <form class="pcs-compose" id="pc-chat-form">
-                <div class="pcs-prompts" id="pc-chat-prompts" aria-label="Suggested prompts"></div>
-                <label class="sr-only" for="pc-chat-input">Message the technical lead</label>
-                <div class="pcs-row">
-                  <textarea id="pc-chat-input" rows="2" required placeholder="Ask a question or propose how you would respond…"></textarea>
-                  <button class="btn btn-primary" type="submit">Send locally</button>
-                </div>
-              </form>
-            </section>
-
-            <section class="pcs-panel pcs-inbox" id="pc-panel-inbox" role="tabpanel" aria-labelledby="pc-tab-inbox" data-channel-panel="inbox" hidden>
-              <aside class="pcs-threads" aria-label="Synthetic stakeholder threads">
-                <h3>Inbox</h3>
-                <div id="pc-inbox-list"></div>
-              </aside>
-              <div class="pcs-read">
-                <div class="pcs-thread" id="pc-thread-view"></div>
-                <p class="sr-only" id="pc-inbox-announcer" role="status" aria-live="polite"></p>
-                <div class="pcs-mail">
-                  <h3>Compose a local message</h3>
-                  <form class="pcs-form" id="pc-compose-form">
-                    <div class="pcs-field">
-                      <label for="pc-compose-to">To</label>
-                      <input id="pc-compose-to" type="text" readonly>
-                    </div>
-                    <div class="pcs-field">
-                      <label for="pc-compose-subject">Subject</label>
-                      <input id="pc-compose-subject" type="text" maxlength="140" required>
-                    </div>
-                    <div class="pcs-field pcs-wide">
-                      <label for="pc-compose-body">Message</label>
-                      <textarea id="pc-compose-body" maxlength="3000" required placeholder="Set the expectation, evidence boundary, owner, and next step."></textarea>
-                    </div>
-                    <div class="pcs-wide pcs-actions">
-                      <button class="btn btn-primary" type="submit">Send in simulation</button>
-                      <span class="pcs-note" id="pc-compose-status" role="status" aria-live="polite"></span>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </section>
-
-            <section class="pcs-panel pcs-coaching" id="pc-panel-coaching" role="tabpanel" aria-labelledby="pc-tab-coaching" data-channel-panel="coaching" hidden>
-              <header class="pcs-head">
-                <h3>Communication coaching</h3>
-                <p>Review your local chat and stakeholder messages for clarity, question quality, persuasion, respectful pushback, expectation-setting, and rapport. This is formative practice only.</p>
-              </header>
-              <div class="pcs-actions">
-                <button class="btn btn-primary" id="pc-run-coaching" type="button">Review my communication</button>
-                <span class="pcs-note" id="pc-coaching-status" role="status" aria-live="polite"></span>
-              </div>
-              <div class="pcs-coach" id="pc-coaching-results"></div>
-              <p class="callout is-plain pcs-boundary"><b>Hard boundary:</b> coaching does not determine, change, export, or feed grades, assessment results, progress completion, trainer manifests, or scored rubrics.</p>
-            </section>
-          </div>
-        </div>
-      </section>
-      <noscript><p class="pcs-note">This simulation needs JavaScript to run.</p></noscript>
-    </div>
-  </div>
+<body>
+<main>
+  <p>The persona practice has been retired. <a href="client-lead.html">Open your client lead</a>.</p>
 </main>
-
-<footer class="site-foot">
-  <div class="wrap"><p>FDE program. Local synthetic persona communications; nothing is sent.</p><p><a class="linkish" href="client-lead.html#requirements">This week's client ask</a></p></div>
-</footer>
-
-<script src="../assets/js/roster.js"></script>
-<script src="data.js"></script>
-<script src="pages.js"></script>
-<script src="shell.js"></script>
-<script src="learner.js"></script>
-<script src="../assets/js/persona-communications-fixtures.js"></script>
-<script src="../assets/js/persona-communications.js"></script>
 </body>
 </html>

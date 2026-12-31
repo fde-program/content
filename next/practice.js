@@ -1,4 +1,4 @@
-/* Practice pages template: interview, coding and survey pages.
+/* Practice pages template: the interview and coding pages.
    Data comes inline in each page as window.PR (copied from the current site's pages for the approved drafts);
    Coding prep writes its modules into the page itself, so its outside links are plain new-tab anchors.
    No network calls. Storage is per-viewer convenience only, under "fde-d:pr-", and every access is wrapped. */
@@ -33,7 +33,6 @@
   function ls(k, fb) { try { var v = localStorage.getItem("fde-d:pr-" + k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
   function save(k, v) { try { localStorage.setItem("fde-d:pr-" + k, JSON.stringify(v)); } catch (e) { /* storage blocked: keep going */ } }
   function reduced() { return F.reducedMotion ? F.reducedMotion() : false; }
-  function typing(e) { return F.isTyping ? F.isTyping(e) : /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || ""); }
   function enter(el, dir) {
     el.removeAttribute("data-enter");
     void el.offsetWidth; // restart the keyframe
@@ -49,46 +48,6 @@
   function scrollToTop(el) {
     var top = el.getBoundingClientRect().top;
     if (top < 60 || top > window.innerHeight * 0.6) el.scrollIntoView({ block: "start", behavior: reduced() ? "auto" : "smooth" });
-  }
-
-  /* ---------- stepper: one pre-rendered section at a time, with pips, Previous/Next and arrow keys ---------- */
-  function Stepper(root, key, onChange) {
-    var secs = $$(".pr-step", root), pips = $$(".pr-pip", root);
-    var bar = $(".pr-stepbar", root), prev = $("[data-prev]", bar), next = $("[data-next]", bar), count = $(".pr-count", bar);
-    bar.hidden = false;
-    var cur = Math.max(0, Math.min(secs.length - 1, ls(key, 0) | 0));
-    secs.forEach(function (s, i) { if ("#" + s.id === location.hash) cur = i; });
-    function go(i, user) {
-      i = Math.max(0, Math.min(secs.length - 1, i));
-      var dir = i < cur ? "back" : "fwd";
-      secs.forEach(function (s, j) { s.toggleAttribute("data-current", j === i); });
-      pips.forEach(function (p, j) { if (j === i) p.setAttribute("aria-current", "step"); else p.removeAttribute("aria-current"); });
-      prev.hidden = i === 0;
-      next.hidden = i === secs.length - 1;
-      next.textContent = i + 1 < secs.length ? "Next: " + (pips[i + 1].querySelector(".pr-pip-t").textContent) : "Next";
-      count.textContent = "Step " + (i + 1) + " of " + secs.length;
-      if (user && i !== cur) {
-        enter(secs[i], dir);
-        scrollToTop(root);
-        $(".pr-step-h", secs[i]).focus({ preventScroll: true });
-        try { history.replaceState(null, "", "#" + secs[i].id); } catch (e) { /* file: or sandboxed */ }
-      }
-      if (user) pips[i].scrollIntoView({ block: "nearest", inline: "nearest" });
-      cur = i;
-      save(key, i);
-      if (onChange) onChange(i, user);
-    }
-    prev.addEventListener("click", function () { go(cur - 1, true); });
-    next.addEventListener("click", function () { go(cur + 1, true); });
-    pips.forEach(function (p, i) { p.addEventListener("click", function () { go(i, true); }); });
-    document.addEventListener("keydown", function (e) {
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
-      if (e.target.closest && e.target.closest("input, select, textarea, details, [role=tablist], [contenteditable]")) return;
-      if (e.key === "ArrowRight") { go(cur + 1, true); e.preventDefault(); }
-      if (e.key === "ArrowLeft") { go(cur - 1, true); e.preventDefault(); }
-    });
-    go(cur, false);
-    return { go: go, cur: function () { return cur; }, mark: function (i, on) { if (pips[i]) pips[i].toggleAttribute("data-done", !!on); } };
   }
 
   /* tablist keyboard: arrows, Home, End */
@@ -2128,70 +2087,7 @@
     if (first && first.el) reveal(first.el);
   }
 
-  /* =================================================================== survey */
-  function survey() {
-    var root = $("#sv-steps"); if (!root) return;
-    var vals = ls("survey-w" + PR.week, {}), topics = PR.topics || [];
-    $$("[data-sv]", root).forEach(function (el) {
-      var k = el.getAttribute("data-sv"), v = vals[k];
-      if (v == null) return;
-      if (el.type === "radio") el.checked = String(v) === el.value; else el.value = v;
-    });
-    function answered(i) { return !!(vals["min" + i] || vals["diff" + i] || vals["conf" + i]); }
-    var stepper = Stepper(root, "survey-step", function (i) { if (i === topics.length + 1) summary(); });
-    function sync() {
-      var n = 0;
-      topics.forEach(function (t, i) { var a = answered(i); if (a) n++; stepper.mark(i, a); });
-      stepper.mark(topics.length, PR.qs.some(function (q) { return vals[q.k]; }));
-      stepper.mark(topics.length + 1, !!vals._submitted);
-      $("#sv-prog").textContent = n + " of " + topics.length + " topics answered";
-      $("#sv-bar").style.setProperty("--p", (n / topics.length).toFixed(3));
-    }
-    function summary() {
-      var dash = '<span class="pr-hint">—</span>';
-      $("#sv-summary").innerHTML = '<div class="sv-wrap"><table class="sv-sum"><thead><tr>' + PR.cols.map(function (c) { return '<th scope="col">' + esc(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        topics.map(function (t, i) {
-          return '<tr><th scope="row">' + esc(t.replace(" · ", ": ")) + '</th><td class="num">' + (vals["min" + i] ? esc(vals["min" + i]) : dash) + '</td><td class="num">' + (vals["diff" + i] || dash) + '</td><td class="num">' + (vals["conf" + i] || dash) + "</td></tr>";
-        }).join("") + "</tbody></table></div>" +
-        '<dl class="pc-req sv-dl">' + PR.qs.map(function (q) { return "<dt>" + q.label + "</dt><dd>" + (vals[q.k] ? esc(vals[q.k]) : dash) + "</dd>"; }).join("") + "</dl>";
-    }
-    root.addEventListener("input", onIn); root.addEventListener("change", onIn);
-    function onIn(e) {
-      var k = e.target.getAttribute && e.target.getAttribute("data-sv"); if (!k) return;
-      vals[k] = e.target.value; delete vals._submitted;
-      save("survey-w" + PR.week, vals); sync();
-      $("#sv-msg").textContent = "";
-    }
-    // Submit sends the same record the current survey page sends, to the program's /track,
-    // through next/live.js. Answers stay saved in this browser either way.
-    var btn = $("#sv-submit"), msg = $("#sv-msg");
-    btn.addEventListener("click", function () {
-      var live = window.FDE_LIVE, trainee = live ? live.code() : "";
-      save("survey-w" + PR.week, vals);
-      if (!live || !live.ready()) { msg.textContent = "Saved in this browser. Sending isn't available right now, so try again later."; return; }
-      if (!trainee) { msg.textContent = "Sign in first, then submit, so your answers reach the program. They're saved in this browser meanwhile."; return; }
-      // The id carries no access code: the service files the record under the login it resolves from
-      // trainee, which travels only in the body and is dropped before the record is stored.
-      var rec = {
-        id: "survey-w" + PR.week, type: "survey", trainee: trainee, week: PR.week,
-        topics: topics.map(function (t, i) {
-          return { topic: t, minutes: Number(vals["min" + i] || 0), difficulty: vals["diff" + i] || null, confidence: vals["conf" + i] || null };
-        }),
-        hours: vals.hours || "", pace: vals.pace || "", quota: vals.quota || "", stuck: vals.stuck || "", feedback: vals.feedback || "",
-        ts: new Date().toISOString()
-      };
-      btn.disabled = true; msg.textContent = "Sending…";
-      function notSent() { msg.textContent = "It didn't send. Your answers are saved here, so try again in a moment."; }
-      live.post("/track", rec).then(function (r) {
-        if (!r.ok || (r.data && r.data.ok === false)) return notSent();
-        vals._submitted = rec.ts; save("survey-w" + PR.week, vals); sync();
-        msg.textContent = "Sent to the program. Thank you.";
-      }, notSent).then(function () { btn.disabled = false; });
-    });
-    sync();
-  }
-
   var page = document.body.getAttribute("data-page");
-  var run = { interview: interview, coding: coding, survey: survey }[page];
+  var run = { interview: interview, coding: coding }[page];
   if (run) run();
 })();

@@ -66,7 +66,6 @@ test("AC-CLOUD-MENU: this week's practice is one press away, then three groups; 
   assert.ok(sheet.querySelector("*") === sheet.querySelector(".nm-cloud"), "the phone's menu starts with it too");
   assert.deepEqual([...sheet.childNodes].filter((n) => /^(H3|A)$/.test(n.tagName)).map(words), want.flat(2), "same groups, same order on a phone");
   assert.ok(!menu.innerHTML.includes("persona-communications"), "out of the menu");
-  assert.ok(readRepo("next/persona-communications.html").length > 0, "the page stays");
 });
 
 test("AC-CLOUD-MENU: with no open week known it still opens the page, says which week, and never calls it this week", async () => {

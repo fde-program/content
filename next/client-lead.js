@@ -985,13 +985,12 @@
     Bar.sync();
     var words = {
       signin: ["Sign in to talk to your client lead", "Use the access code from your trainer to see the requirements and the architecture and to talk to your client lead."],
-      closed: ["Your client lead isn’t open yet", "Your trainer opens the client lead for your cohort. Until then, practise with Persona communications."],
+      closed: ["Your client lead isn’t open yet", "Your trainer opens the client lead for your cohort. Until then, carry on with this week’s lessons."],
       error: [(S.own ? "Week " + S.own : "Your week") + " couldn’t load", "Check your connection, then try again. If it keeps happening, tell your trainer."]
     }[kind];
     if (!words) return;
     $("#cl-gate-title").textContent = words[0];
     $("#cl-gate-body").textContent = words[1];
-    $("#cl-gate-practice").hidden = kind !== "closed";
     $("#cl-gate-signin").hidden = kind !== "signin";
     $("#cl-gate-retry").hidden = kind !== "error";
   }

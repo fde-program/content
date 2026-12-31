@@ -101,9 +101,5 @@
       "no-duplicate-selectors": 1
     }
   },
-  "html-validate": {
-    "next/persona-communications.html": {
-      "aria-label-misuse": 2
-    }
-  }
+  "html-validate": {}
 }
