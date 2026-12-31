@@ -1,0 +1,328 @@
+{
+  "ok": true,
+  "url": "http://127.0.0.1:61372/next/certifications.html",
+  "rev": "e82a150c",
+  "path": "next/certifications.html",
+  "steps": [
+    {
+      "step": "scene aws-w3-part-1440-light",
+      "seen": {
+        "head": "Week 3 on AWS",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w3-part-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w3-part-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w3-part-1440-dark",
+      "seen": {
+        "head": "Week 3 on AWS",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w3-part-1440-dark",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w3-part-1440-dark.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w3-part-820",
+      "seen": {
+        "head": "Week 3 on AWS",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w3-part-820",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w3-part-820.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w3-part-390",
+      "seen": {
+        "head": "Week 3 on AWS",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w3-part-390",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w3-part-390.png",
+      "ok": true
+    },
+    {
+      "step": "scene gcp-w3-part-1440-light",
+      "seen": {
+        "head": "Week 3 on Google Cloud",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=gcp-w3-part-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/gcp-w3-part-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene both-w3-part-1440-light",
+      "seen": {
+        "head": "Week 3 on both clouds",
+        "solid": [
+          "Continue Day 2"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=both-w3-part-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/both-w3-part-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w1-1440-light",
+      "seen": {
+        "head": "Week 1 on AWS",
+        "solid": [
+          "Start Day 2"
+        ],
+        "rows": 2,
+        "weeks": [
+          "..",
+          "..",
+          ".....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w1-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w1-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w3-done-1440-light",
+      "seen": {
+        "head": "Week 3 on AWS",
+        "solid": [
+          "Practice questions"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          "#####",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w3-done-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w3-done-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w4-nothing-1440-light",
+      "seen": {
+        "head": "Week 4 on AWS",
+        "solid": [
+          "Start Day 1"
+        ],
+        "rows": 5,
+        "weeks": [
+          "..",
+          "..",
+          ".....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w4-nothing-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w4-nothing-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene aws-w5-no-cloud-lessons-1440-light",
+      "seen": {
+        "head": "Which policy version applied?",
+        "solid": [
+          "Start practice"
+        ],
+        "rows": 0,
+        "weeks": [
+          "..",
+          "..",
+          ".....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=aws-w5-no-cloud-lessons-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/aws-w5-no-cloud-lessons-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene signed-out-1440-light",
+      "seen": {
+        "head": "A short cloud practice each week",
+        "solid": [
+          "Start with Week 1"
+        ],
+        "rows": 0,
+        "weeks": [
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=signed-out-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/signed-out-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "scene week-read-failed-1440-light",
+      "seen": {
+        "head": "A short cloud practice each week",
+        "solid": [
+          "Start with Week 1"
+        ],
+        "rows": 0,
+        "weeks": [
+          "..",
+          "..",
+          "#....",
+          ".....",
+          ""
+        ]
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=week-read-failed-1440-light",
+      "file": "docs/pilot/proof/pr-certs-start/week-read-failed-1440-light.png",
+      "ok": true
+    },
+    {
+      "step": "Continue Day 2 lands on that lesson's AWS part, on screen",
+      "seen": {
+        "url": "/next/w03d2.html#cloud",
+        "onScreen": true,
+        "panes": [
+          "AWS"
+        ],
+        "step": "finish"
+      },
+      "ok": true
+    },
+    {
+      "step": "shot name=lands-on-the-aws-part",
+      "file": "docs/pilot/proof/pr-certs-start/lands-on-the-aws-part.png",
+      "ok": true
+    },
+    {
+      "step": "saved progress is byte for byte what it was",
+      "seen": {
+        "before": "[{\"w03d1\":\"done\",\"w03d2\":\"in-progress\"},{}]",
+        "after": "[{\"w03d1\":\"done\",\"w03d2\":\"in-progress\"},{}]"
+      },
+      "ok": true
+    },
+    {
+      "step": "Tab reaches both buttons and Enter follows the solid one",
+      "seen": {
+        "seen": [
+          "Continue Day 2",
+          "Practice questions"
+        ],
+        "ring": "3px",
+        "url": "/next/w03d2.html#cloud"
+      },
+      "ok": true
+    }
+  ],
+  "network": {
+    "stubbed": [
+      "https://*.workers.dev/me/progress"
+    ],
+    "live": []
+  },
+  "evidence": "docs/pilot/proof/pr-certs-start"
+}
