@@ -514,13 +514,15 @@
   // A QC auditor's login is view-only and never counted as a learner, so its reading isn't sent.
   function qcLogin() { try { var i = JSON.parse(localStorage.getItem("fde_identity") || "null"); return !!(i && i.role === "qc"); } catch (e) { return false; } }
   function copyEarlierDays() {
-    if (copyBusy || !DP || !DP.copyBodies || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;
+    if (copyBusy || !DP || !DP.partsFor || !runUrl() || typeof fetch !== "function" || qcLogin() || window.FDE_LEAVING) return;
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", copyEarlierDays); return; }   // open-weeks.js, further down the page, says which version each week is
     var tok = "";
     try { tok = localStorage.getItem("fde_session") || ""; } catch (e) { tok = ""; }
     if (!tok || !DP.copyPending(F.readStore(), DAY)) return;
     copyBusy = true;
     function go() {
+      if (window.FDE_BATCH_WAIT) { window.FDE_BATCH_WAIT.then(go); return; }
+      if (window.FDE_LEAVING) { copyBusy = false; return; }
       var list = DP.copyBodies(F.readStore(), DP.partsFor(window.FDE_DAY_PARTS, window.FDE_DAY_PARTS_BY_VERSION, window.FDE_versionOf), DAY);
       (function next(i) {
         if (i >= list.length) { copyBusy = false; return; }
