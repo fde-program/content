@@ -1,7 +1,8 @@
 /* Ask: one study-assistant launcher, the same on every page of the FDE program site.
    The page's context (body[data-ask-context], else the file name) in window.ASK_CONTEXT (ask-context.js) fills the
    panel's heading, summary and suggestions. Answers come only from the study assistant: the panel sends the page's
-   name, a news story's id or the week on show, and the question. It never sends the page's text, dates or progress. Signed out, or when the assistant doesn't answer,
+   name, a news story's id or the week on show, and the question; for a trainer, also the cohort they picked. It never
+   sends the page's text, dates or progress. Signed out, or when the assistant doesn't answer,
    Ask says so. It never makes up a reply. Any [data-ask-open] opens it: data-ask-q asks its question at once,
    data-ask-draft only writes it in the box for the learner to send. */
 (function () {
@@ -26,9 +27,10 @@
   }
 
   function suggestions() {
-    if (ctx.questions) return ctx.questions.concat(["Where do I go next?"]);
-    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return ["Explain " + ctx.delivers[0] + " with an example", "Where do I go next?"];
-    return ["What is this page for?", "Where do I go next?"];
+    var last = picked() === null ? "Where do I go next?" : "What\u2019s going on this week?";
+    if (ctx.questions) return ctx.questions.concat([last]);
+    if ((ctx.kind === "day" || ctx.kind === "hub") && ctx.delivers[0]) return ["Explain " + ctx.delivers[0] + " with an example", last];
+    return ["What is this page for?", last];
   }
 
   /* ---------- markup ---------- */
@@ -112,12 +114,18 @@
     var page = /^w\d{2}d[1-5]v\d$/.test(file) ? file : /^w\d{2}d[1-5]$/.test(day) ? day : file;
     return { page: page, week: page === "index" ? +document.body.getAttribute("data-ask-week") || 0 : 0, story: page === "news-story" ? String(window.FDE_ASK_STORY || (location.hash || "").slice(1)) : "" };
   }
+  // The cohort a trainer last picked on the curriculum page or their desk ("" for none yet), or null for anyone else.
+  function picked() {
+    var i = who();
+    if (!i || i.role !== "trainer") return null;
+    try { return sessionStorage.getItem("fde-desk:cohort") || ""; } catch (e) { return ""; }
+  }
   // A conversation belongs to one sign-in, so the next person on this browser starts their own. The mark is a short
   // number made from the code, never the code.
   function sidKey(at, i) {
     var n = 0, c = String(i.code);
     for (var k = 0; k < c.length; k++) n = (n * 31 + c.charCodeAt(k)) >>> 0;
-    return "fde-ask-sid-" + n.toString(36) + "-" + at.page + (at.story ? "-" + at.story : at.week ? "-" + at.week : "");
+    return "fde-ask-sid-" + n.toString(36) + "-" + at.page + (at.story ? "-" + at.story : at.week ? "-" + at.week : "") + (picked() ? "-" + picked() : "");
   }
   function saved(key, value) {
     try {
@@ -182,7 +190,7 @@
     log.appendChild(wait); log.scrollTop = log.scrollHeight;
     function end() { busy = false; if (wait.parentNode) wait.parentNode.removeChild(wait); }
     // The first question starts the conversation itself, so it is one trip.
-    post("/reading/message", sid ? { sessionId: sid, text: q } : Object.assign({ passcode: i.code, page: at.page, story: at.story, text: q }, at.week ? { week: at.week } : {})).then(function (d) {
+    post("/reading/message", sid ? { sessionId: sid, text: q } : Object.assign({ passcode: i.code, page: at.page, story: at.story, text: q }, at.week ? { week: at.week } : {}, picked() ? { cohort: picked() } : {})).then(function (d) {
       var err = d && d.error;
       if (sid && err === "session_not_found" && !retried) { saved(key, ""); askAgain(); return; }
       end();

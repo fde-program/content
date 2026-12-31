@@ -14,7 +14,7 @@ const SITE = "https://fde-program.github.io/content/";
 function store() { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; }
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
 
-function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store() } = {}) {
+function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", script = true, story = "", hash = "", answers = [], session = store(), role = "learner" } = {}) {
   const doc = new Document("<html><head>" + (day ? '<meta name="fde-day" content="' + day + '">' : "") + "<title>Page | FDE</title></head><body></body></html>");
   doc.readyState = "complete";
   if (week) doc.body.setAttribute("data-ask-week", String(week));
@@ -27,7 +27,7 @@ function open(file, { day = "", week = 0, signedIn = true, code = "SYNTHETIC", s
     return next instanceof Error || !next ? Promise.reject(next || new Error("offline")) : Promise.resolve({ ok: !next.error, json: () => Promise.resolve(next) });
   };
   const win = { document: doc, location: { pathname: "/content/next/" + file, hash }, localStorage: store(), sessionStorage: session, FDE: {}, FDE_RUN_URL: "https://run.example", FDE_ASK_STORY: story,
-    FDE_getIdentity: () => (signedIn ? { code, role: "learner" } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
+    FDE_getIdentity: () => (signedIn ? { code, role } : null), fetch, setTimeout, clearTimeout, addEventListener() {},
     matchMedia: () => ({ matches: true, addEventListener() {} }), requestAnimationFrame: (f) => f() };
   if (!script) { delete win.FDE_getIdentity; if (signedIn) win.localStorage.setItem("fde_identity", '{"code":"SYNTHETIC","role":"learner"}'); }
   win.window = win;
@@ -113,6 +113,34 @@ test("AC-ASK-13: a place to go is linked as one, and nothing promises dates or p
   assert.equal(said.textContent, "It lists your finished days.Go to: Your progress");
   assert.equal(said.querySelector("a").getAttribute("href"), "../next/progress.html");
   assert.doesNotMatch(read("ask.js"), /What's due this week|Your week:|your own week/);
+});
+
+test("AC-ASK-14: a trainer's question carries the cohort they picked, and each cohort has its own conversation", async () => {
+  const session = store();
+  session.setItem("fde-desk:cohort", "2512");
+  const p = open("news.html", { role: "trainer", session, answers: [answer({ sessionId: "a" }), answer()] });
+  assert.match(p.doc.querySelector(".ask-sugg").textContent, /What\u2019s going on this week\?/);
+  await p.ask("What does Week 3 cover?");
+  assert.deepEqual(p.calls[0].body, { passcode: "SYNTHETIC", page: "news", story: "", text: "What does Week 3 cover?", cohort: "2512" });
+  session.setItem("fde-desk:cohort", "2480");
+  await p.ask("And here?");
+  assert.deepEqual([p.calls[1].body.cohort, p.calls[1].body.sessionId], ["2480", undefined]);
+  const none = open("news.html", { role: "trainer", answers: [answer()] });
+  await none.ask("Hi");
+  assert.equal("cohort" in none.calls[0].body, false, "nothing picked yet: the service uses their newest");
+  const learner = open("news.html", { session, answers: [answer()] });
+  await learner.ask("Hi");
+  assert.equal("cohort" in learner.calls[0].body, false, "never for a learner");
+  assert.match(learner.doc.querySelector(".ask-sugg").textContent, /Where do I go next\?/);
+});
+
+test("AC-ASK-15: no page tells a reader that Ask is a draft or makes no network calls", () => {
+  const files = fs.readdirSync(dir).filter((f) => /\.(html|js)$/.test(f));
+  assert.ok(files.length > 40);
+  for (const f of files) {
+    const seen = f.endsWith(".js") ? read(f).replace(/\/\*[\s\S]*?\*\//g, "") : read(f);
+    assert.doesNotMatch(seen, /no network calls|drafted repl|draft reply|class=\\?"ask-mock/i, f);
+  }
 });
 
 test("AC-ASK-5: an answer links its source, and general knowledge is set apart in words", async () => {
