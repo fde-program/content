@@ -29,6 +29,7 @@
     banner: '<path d="M4 10v4l3 .5V9.5zM7 9.5 18 5v14L7 14.5"/><path d="M9 15l1 4.5h2.5L12 16"/>',
     next: '<path d="m9 5 7 7-7 7"/>',
     done: '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     out: '<path d="M10 5H5v14h14v-5M14 4h6v6M20 4l-9 9"/>'
   };
   function ic(n) { return '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + I[n] + "</svg>"; }
@@ -181,7 +182,7 @@
      (GET /trainer/learner/progress weeks[].pr; GET /trainer/overview weekPrs). There is no trainer
      review step yet, so a merged PR shows as Merged, not Reviewed (Charles, Dec 9: Friday review is
      Codex and his own read). The roster column and the Client work tab now read each learner's
-     dev-to-main PR from trainer-final-pr.js; this map stays for Week by week on Overview. */
+     dev-to-main PR from trainer-final-pr.js, and Week by week asks prOf for the same. */
   var PR_WORD = { merged: ["merged", "Merged"], open: ["submitted", "PR open"], closed: ["late", "Closed, not merged"], unknown: ["late", "Status unknown"] };
   function weekOf(day) { return day ? Math.ceil(day / 5) : 0; }
   function workState(prs, wk, cur) {
@@ -203,15 +204,6 @@
     var st = workState(prs, wk, cur);
     return { html: '<span class="wst" data-s="' + st.s + '">W' + wk + ": " + esc(st.w) + "</span>", state: prs[wk] || "" };
   }
-  function prMap(prog) {
-    var m = {};
-    (prog.weeks || []).forEach(function (w) { if (w.pr) m[w.week] = w.pr.state || "unknown"; });
-    return m;
-  }
-  function prLink(pr) {
-    var t = esc(pr.title || ("Pull request " + pr.number));
-    return /^https:\/\/github\.com\//.test(String(pr.url || "")) ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">' + t + "</a>" : t;
-  }
   function finalOf(l, w, cur) {
     var FP = root.FDETrainerFinalPR;
     if (!FP || !FP.weekState || (FP.readState && FP.readState(l.cohort, cur) === "none")) return null;
@@ -225,30 +217,57 @@
     var w = { approved: "Signed off", changes_requested: "Changes asked for", rejected: "Not signed off" }[so.decision] || String(so.decision || "");
     return w + (so.overridden ? " (trainer decision)" : "");
   }
-  function weeksHTML(prog, l) {
-    if (!prog) return '<p class="dk-muted">Loading their weeks…</p>';
-    if (prog.fail) return '<p class="dk-muted">' + esc(prog.fail) + "</p>";
-    var list = (prog.weeks || []).slice().reverse(), prs = prMap(prog);
-    if (!list.length) return '<p class="dk-muted">No weeks yet.</p>';
-    return list.map(function (w) {
-      var t = w.tickets || {}, by = t.byKind || {}, ai = w.ai || {}, cur = w.week === prog.week;
-      var iv = cur && scored(l) ? '<span class="wk-s">' + ic("mic") + (l.weeklyInterviewDone ? "<b>Interview done</b>" : '<span class="dk-muted">No interview</span>') + "</span>" : "";
-      // The week's dev-to-main PR from the roster's final PR read when it has that week, and a way into
-      // its review on Client work (files, viewer, Monday questions) so no tab is a dead end.
-      var FP = root.FDETrainerFinalPR, wait = prRead(l, w.week) === "wait", fw = wait ? null : finalOf(l, w.week, prog.week);
-      var st = wait ? null : fw || (w.pr || scored(l) ? workState(prs, w.week, prog.week) : null);
-      var prLine = wait ? '<span class="dk-muted">Checking…</span>' : fw ? '<span class="wst" data-s="' + esc(fw.s) + '">' + esc(fw.w) + "</span>" + (fw.number ? " #" + esc(fw.number) : "") :
-        (w.pr ? prLink(w.pr) + ", " + esc((PR_WORD[w.pr.state] || PR_WORD.unknown)[1]) : '<span class="dk-muted">None read from their fork' + (cur ? " yet." + (scored(l) ? " Due Friday." : "") : ".") + "</span>");
-      var body = "<h4>Pull request into main</h4><p>" + prLine + (FP ? ' <button type="button" class="linkish" data-go-pr="' + w.week + '">Review the PR</button>' : "") + "</p>" +
-        "<h4>Tickets</h4><p>" + (t.total ? esc(t.done + " of " + t.total + " done: " + plural(by.task || 0, "task", "tasks") + ", " + plural(by.requirement || 0, "requirement", "requirements") + ", " + plural(by.user_story || 0, "user story", "user stories")) : '<span class="dk-muted">None on their lead page.</span>') + "</p>" +
-        "<h4>Client sign-off</h4><p>" + (w.signoff ? esc(signoffWord(w.signoff)) + (w.signoff.summary ? ": " + esc(w.signoff.summary) : "") : '<span class="dk-muted">Not yet.</span>') + "</p>" +
-        "<h4>AI use</h4><p>" + esc(plural(ai.n || 0, "request", "requests")) + (ai.usd ? ", about $" + Number(ai.usd).toFixed(2) : "") + "</p>";
-      return '<details class="wk"' + (cur ? " open" : "") + '><summary><b>Week ' + w.week + "</b>" + iv +
-        '<span class="wk-s">' + ic("scope") + (t.total ? '<b class="num">' + esc(t.done + "/" + t.total) + "</b> tickets" : '<span class="dk-muted">No tickets</span>') + "</span>" +
-        '<span class="wk-s">' + ic("spark") + '<b class="num">' + esc(ai.n || 0) + "</b> AI</span>" +
-        (st ? '<span class="wst" data-s="' + esc(st.s) + '">' + esc(st.w) + "</span>" : "") + "</summary>" +
-        '<div class="wk-b">' + body + "</div></details>";
-    }).join("");
+  /* Week by week: a row a week, newest first, up to the class's week or theirs if they are ahead. The days come from the
+     roster, so they show while the rest is read. tix: each week's ticket verdicts, read when the list is opened. */
+  function weeksHTML(prog, l, lt, tix) {
+    var ok = prog && !prog.fail, cur = ok ? prog.week || 0 : lt ? wk(lt) : 0, list = (ok && prog.weeks) || [];
+    var last = Math.max.apply(null, [cur, wk(reachOf(l))].concat(list.map(function (w) { return w.week; }))), rows = "";
+    var why = !prog ? (last ? "" : "Loading their weeks…") : prog.fail || (last ? "" : "No weeks yet.");
+    for (var w = last; w > 0; w--) rows += weekRow(w, cur, prog, l, lt, tix || {});
+    return (why ? '<p class="dk-muted">' + esc(why) + "</p>" : "") + (rows ? '<table class="wks"><caption class="vh">Week by week</caption><thead><tr><th scope="col">Week</th><th scope="col">Days</th><th scope="col">Pull request</th><th scope="col">Tickets</th><th scope="col">Lesson AI</th><th scope="col"><span class="vh">Review</span></th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      '<p class="dk-muted">A check is a finished day. A part-read day shows its percent, and 80% or more counts as finished for pace.</p>' : "");
+  }
+  function weekRow(w, cur, prog, l, lt, tix) {
+    var row = ((prog && prog.weeks) || []).find(function (x) { return x.week === w; }), ai = (row && row.ai) || {}, money = (root.FDETrainerAI || {}).spent || function (v) { return "$" + Number(v || 0).toFixed(2); };
+    var cell = function (name, html) { return '<td data-l="' + name + '"><span>' + html + "</span></td>"; };
+    return '<tr><th scope="row">Week ' + w + (w === cur ? ' <span class="wks-now">Now</span>' : "") + "</th>" + cell("Days", daysHTML(l, w, lt)) +
+      cell("Pull request", prHTML(prOf(l, w, cur, prog), w < cur) || dim("Checking…")) + cell("Tickets", ticketsHTML(tix[w], row && row.tickets)) +
+      cell("Lesson AI", !prog ? bone("s") : prog.fail ? dim("Couldn’t load") : ai.n || ai.usd ? '<b class="num">' + esc(money(ai.usd)) + "</b> " + dim(esc(plural(ai.n || 0, "request", "requests"))) : dim("None")) +
+      "<td>" + (root.FDETrainerFinalPR ? '<button type="button" class="btn btn-quiet btn-sm" data-go-pr="' + w + '">Review<span class="vh"> Week ' + w + "</span></button>" : "") + "</td></tr>";
+  }
+  function daysHTML(l, w, lt) {
+    var h = "", o = openedSet(l);
+    for (var i = 1; i <= 5; i++) {
+      var d = (w - 1) * 5 + i, done = d <= (l.furthestDay || 0), p = done ? 0 : pctOf(l, d), st = done ? "done" : p ? "part" : o[d] ? "open" : "";
+      h += '<span class="wks-d' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + ">" + (done ? ic("check") : p ? p + "%" : "D" + i) +
+        '<span class="vh"> Day ' + i + (d === lt ? ", today" : "") + (done ? ", finished" : p ? ", part read" : st ? ", opened, not finished" : l.daysOpened == null ? ", not finished" : ", not opened") + ". </span></span>";
+    }
+    return h;
+  }
+  /* A ticket's verdict comes by email (the ticket-counts read). Only a service without that read falls back to the lead's list. */
+  function ticketsHTML(x, old) {
+    if (!x || x === "wait") return bone("s");
+    if (x === "failed") return dim("Couldn’t load");
+    if (x === "gone") return old && old.total ? '<b class="num">' + esc(old.done + " of " + old.total) + "</b> signed off" : dim("None yet");
+    return !x.approved && !x.sentBack ? dim("None yet") : '<b class="num">' + esc(x.approved) + "</b> signed off" + (x.sentBack ? ', <b class="num">' + esc(x.sentBack) + "</b> sent back" : "");
+  }
+  function dim(x) { return '<span class="dk-muted">' + x + "</span>"; }
+  /* A pull request's state and number. Empty while it is being read. */
+  function prHTML(pr, past) {
+    if (pr.state === "loading") return "";
+    if (pr.state === "failed") return dim("Couldn’t load");
+    if (pr.state === "none") return dim("None yet");
+    if (pr.state === "missing") return dim(esc(pr.words || (past ? "Not in" : "Not yet")));
+    return "<span>" + esc(PR_WORD[pr.state][1].replace("PR open", "Open")) + "</span> " + (!pr.number ? "" : pr.url ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + ic("out") + '<span class="vh"> on GitHub</span></a>' : "<b>#" + esc(pr.number) + "</b>");
+  }
+  async function loadTickets(l, ctx) {
+    if (!S.bridge || !S.bridge.api || !TL() || !l.cohort) return;
+    await Promise.all(ctx.weeks().filter(function (w) { return !ctx.tix[w]; }).map(async function (w) {
+      ctx.tix[w] = "wait";
+      var res = await S.bridge.api("/trainer/ticket-counts?cohort=" + encodeURIComponent(l.cohort) + "&week=" + w);
+      ctx.tix[w] = res.ok ? TL().verdictRow(res.data, l.id) || "failed" : res.status === 404 ? "gone" : "failed";
+      ctx.draw();
+    }));
   }
   async function loadProgress(l, ctx) {
     if (!S.bridge || !S.bridge.api) return;
@@ -749,24 +768,6 @@
     if (nb) nb.addEventListener("click", function () { loadReport(d, l, true); });
   }
 
-  function daysGridHTML(l, lt) {
-    if (l.daysOpened == null) return "";
-    var f = l.furthestDay || 0, o = openedSet(l), s = sectionOf(wk(Math.max(1, lt || reachOf(l) || 1))), rows = "", list = [];
-    for (var w = s.a; w <= s.b; w++) {
-      var cells = "";
-      for (var i = 1; i <= 5; i++) {
-        var d = (w - 1) * 5 + i, p = d <= f ? 0 : pctOf(l, d), st = d <= f ? "done" : p ? "part" : o[d] ? "open" : "";
-        if (st === "open" || st === "part") list.push(shortDay(d) + (p ? " (" + p + "%)" : ""));
-        cells += '<span class="dk-dc' + (d === lt ? " now" : "") + '"' + (st ? ' data-s="' + st + '"' : "") + (p ? ' style="--p:' + p / 100 + '"' : "") + "><span>D" + i + "</span>" + (p ? "<small>" + p + "%</small>" : "") +
-          '<span class="vh">' + (d === lt ? ", today" : "") + (st === "done" ? ", finished" : st === "part" ? ", " + p + " percent read" + (p >= COUNTS ? ", counts as finished for pace" : "") : st === "open" ? ", opened, not finished" : ", not opened") + "</span></span>";
-      }
-      rows += '<div class="dk-dg-wk"><span>Week ' + w + "</span>" + cells + "</div>";
-    }
-    return '<div class="dk-dg" role="group" aria-label="' + esc(s.name) + ', day by day">' + rows + "</div>" +
-      '<p class="dk-dg-line">' + (list.length ? "Opened, not finished: " + list.join(", ") + "." : f ? "Nothing opened past the days finished." : "Nothing opened yet.") + "</p>" +
-      '<p class="dk-muted">A percent is chapters reached plus checks answered. 80% or more counts as finished for pace. The site keeps which days were opened and how far in, not when or for how long.</p>';
-  }
-
   function hasStarted(l) {
     return !!(l.lastActive || reachOf(l) || Object.keys(openedSet(l)).length || Object.keys(l.dayPct || {}).length || (l.privacyAck && l.privacyAck.at) ||
       l.interviewBest != null || l.sdBest != null || l.collabBest != null || l.interviewPending === true || l.weeklyInterviewDone);
@@ -870,12 +871,10 @@
     var from = (w - 1) * 5 + 1, f = l.furthestDay || 0, done = 0, read = 0, wait = bone("s");
     for (var d = from; d < from + 5; d++) { var p = d <= f ? 100 : pctOf(l, d); read += p; if (p >= COUNTS) done++; }
     var pct = Math.round(read / 5), row = ((prog && prog.weeks) || []).find(function (x) { return x.week === w; }), t = row && row.tickets, pr = prOf(l, w, cur, prog);
-    var ok = ic("done"), dim = function (x) { return '<span class="dk-muted">' + x + "</span>"; }, off = dim("Couldn’t load");
+    var ok = ic("done"), off = dim("Couldn’t load");
     var rows = [["Lessons", (done === 5 ? ok : "") + "<b>" + done + " of 5</b>"],
       ["Tickets", !prog ? wait : prog.fail ? off : t && t.total ? (t.done >= t.total ? ok : "") + "<b>" + esc(t.done + " of " + t.total) + "</b>" : dim("None yet")]];
-    var num = pr.number ? (pr.url ? '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + ic("out") + '<span class="vh"> on GitHub</span></a>' : "<b>#" + esc(pr.number) + "</b>") : "";
-    rows.push(["Pull request", pr.state === "loading" ? wait : pr.state === "failed" ? off : pr.state === "none" ? dim("None yet") : pr.state === "missing" ? dim(esc(pr.words || (w < cur ? "Not in" : "Not yet"))) :
-      (pr.state === "merged" ? ok : "") + "<span>" + esc(PR_WORD[pr.state][1].replace("PR open", "Open")) + "</span> " + num]);
+    rows.push(["Pull request", (pr.state === "merged" ? ok : "") + (prHTML(pr, w < cur) || wait)]);
     if (w === cur && scored(l)) rows.push(["AI interview", l.weeklyInterviewDone ? ok + "<b>Done</b>" : dim("Not yet")]);
     return '<section class="ld-blk wkc"><div class="wkc-h"><h3>' + (w === cur ? "This week" : "Last week") + " <span>Week " + w + '</span></h3><b class="num">' + pct + '%<span class="vh"> of its lessons read</span></b></div>' +
       '<span class="sp-bar"><i style="width:' + pct + '%"></i></span><dl>' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></section>";
@@ -899,7 +898,7 @@
     return '<div class="ov"><section class="ld-blk look-c" aria-labelledby="dk-look-h"><h3 id="dk-look-h" tabindex="-1">Needs a look</h3><div class="tl-lead" id="dk-flags"></div><div id="dk-again"></div>' +
       '<ul class="look" id="dk-look">' + lookHTML(rows) + '</ul><p class="dk-muted" id="dk-look-note" role="status">' + esc(lookNote(l, t, null, rows, lead)) + '</p><p class="vh" id="dk-look-said" role="status">' + esc(lookSaid(l, lead)) + "</p></section>" +
       '<div class="ov-wks" id="dk-wks">' + weekCards(l, t, null, lead) + "</div></div>" +
-      '<details class="ld-blk more"' + (t ? "" : " open") + '><summary>' + ic("next") + 'Week by week and more</summary><dl class="dk-facts">' + factsHTML(l) + '</dl><div id="dk-days">' + daysGridHTML(l, t) + '</div><div id="dk-weeks">' + weeksHTML(null, l) + "</div></details>";
+      '<details class="ld-blk more"' + (t ? "" : " open") + '><summary>' + ic("next") + 'Week by week and more</summary><dl class="dk-facts">' + factsHTML(l) + '</dl><div id="dk-weeks">' + weeksHTML(null, l, t) + "</div></details>";
   }
 
   function scoresHTML(l) {
@@ -1037,9 +1036,10 @@
       if (!here() || gone) return;
       var rows = lookRows(l, lsch, t, ctx.prog, lead), none = frame.querySelector("#dk-none"), idle = startedOf(l, t ? wk(t) : 0, ctx.prog, lead) === "no";
       put(".ld-who .dk-sub", subHTML(l, p && p.w === "Not started" && !idle ? { w: "No lesson finished yet", tone: p.tone } : p, acc));
-      put(".dk-facts", factsHTML(l)); put("#dk-days", daysGridHTML(l, t)); put(".pr-g", scoresHTML(l));
+      put(".dk-facts", factsHTML(l)); put(".pr-g", scoresHTML(l));
       put("#dk-again", againHTML(rows, lead)); put("#dk-look", lookHTML(rows)); put("#dk-look-note", esc(lookNote(l, t, ctx.prog, rows, lead))); put("#dk-look-said", esc(lookSaid(l, lead)));
-      put("#dk-wks", weekCards(l, t, ctx.prog, lead)); put("#dk-weeks", weeksHTML(ctx.prog, l));
+      put("#dk-wks", weekCards(l, t, ctx.prog, lead)); put("#dk-weeks", weeksHTML(ctx.prog, l, t, ctx.tix));
+      if (more && more.open) loadTickets(l, ctx);
       if (none) none.hidden = !idle;
       if (l.role !== was) drawAI();
     }
@@ -1048,7 +1048,13 @@
       b.setAttribute("aria-disabled", "true"); // disabled would drop focus
       lent.again().then(function () { b.removeAttribute("aria-disabled"); });
     }
-    var ctx = { prog: null, draw: function () { drawOverview(); drawAI(); } };
+    var more = frame.querySelector("details.more");
+    var ctx = { prog: null, tix: {}, draw: function () { drawOverview(); drawAI(); }, weeks: function () { return Array.from(more.querySelectorAll("[data-go-pr]")).map(function (b) { return Number(b.getAttribute("data-go-pr")); }); } };
+    if (more) more.addEventListener("toggle", function () {
+      if (!more.open) return;
+      Object.keys(ctx.tix).forEach(function (w) { if (ctx.tix[w] === "failed") delete ctx.tix[w]; });
+      drawOverview();
+    });
     function drawAI() {
       var AI = root.FDETrainerAI, box = frame.querySelector("#dk-ai");
       if (!AI || !box || !here()) return;
@@ -1423,6 +1429,6 @@
       again: function () { S.bridge.again(); },
       prOf: prOf, signoffWord: signoffWord
     },
-    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, daysGridHTML: daysGridHTML, weeksHTML: weeksHTML }
+    _test: { needOf: needOf, defaultCohort: defaultCohort, hasUat: hasUat, PICK_KEY: PICK_KEY, reportHTML: reportHTML, accessHTML: accessHTML, groups: groups, undatedHTML: undatedHTML, render: render, schedule: schedule, schedOf: schedOf, pace: pace, todayDay: todayDay, sectionOf: sectionOf, state: S, reasons: reasons, focusOf: focusOf, zoomOk: zoomOk, scheduleBody: scheduleBody, learnerHTML: learnerHTML, accessFor: accessFor, returnTo: returnTo, rosterInfo: rosterInfo, ticksHTML: ticksHTML, paceDay: paceDay, chip: chip, boardHTML: boardHTML, weeksHTML: weeksHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

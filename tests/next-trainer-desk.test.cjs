@@ -338,29 +338,26 @@ test('AC-TDESK-16: learner panel shows Week by week and Deliverables from the tr
   const l = { id: 'a', name: 'Ada', weeklyInterviewDone: true };
   const html = T.weeksHTML(prog, l);
   assert.ok(html.indexOf('Week 2') < html.indexOf('Week 1'), 'newest week first');
-  assert.match(html, /<details class="wk" open><summary><b>Week 2<\/b>/);
-  assert.match(html, /<b>Interview done<\/b>/);
-  assert.match(html, /<span class="wst" data-s="merged">Merged<\/span>/, 'merged, not reviewed: Friday review is Codex and the trainer');
-  assert.match(html, /<b class="num">2\/3<\/b> tickets/);
-  assert.match(html, /<b class="num">12<\/b> AI/);
-  assert.match(html, /Week 1 &lt;intake&gt;/, 'titles are escaped');
-  assert.match(html, /href="https:\/\/github\.com\/fde-program\/x\/pull\/4"/);
-  assert.match(html, /1 request</);
+  const row = (h, w) => h.split('<tr>').find((r) => r.includes('Week ' + w + '<') || r.includes('Week ' + w + ' <span class="wks-now">'));
+  assert.match(row(html, 2), /<span class="wks-now">Now<\/span>/);
+  assert.match(row(html, 1), /<span>Merged<\/span> <a href="https:\/\/github\.com\/fde-program\/x\/pull\/4"/, 'merged, not reviewed: Friday review is Codex and the trainer');
+  assert.match(row(html, 1), /data-l="Lesson AI"><span><b class="num">\$0\.03<\/b> <span class="dk-muted">12 requests</);
+  assert.match(row(html, 2), />1 request</);
+  assert.match(row(html, 2), />Not yet</, 'this week is not due yet');
+  const gone = T.weeksHTML(prog, l, 0, { 1: 'gone', 2: 'gone' });
+  assert.match(row(gone, 1), /<b class="num">2 of 3<\/b> signed off/, "a service without the verdicts falls back to the lead's list");
   const bad = T.weeksHTML({ week: 1, weeks: [{ week: 1, pr: { number: 1, title: 't', state: 'open', url: 'javascript:alert(1)' }, tickets: { byKind: {} }, ai: {} }] }, l);
   assert.doesNotMatch(bad, /javascript:/, 'only github.com links');
-  const rows = (p) => Object.fromEntries(T.weeksHTML(p, l).split('<details').slice(1).map((h) => [/Week (\d)/.exec(h)[1], (/<span class="wst" data-s="(\w+)">([^<]+)<\/span><\/summary>/.exec(h) || []).slice(1).join()]));
-  assert.equal(rows(prog)[1], 'merged,Merged');
-  assert.doesNotMatch(rows(prog)[2], /missing|Not in/, 'this week is not due yet');
-  assert.equal(rows({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] })[1], 'missing,Not in');
+  assert.match(row(T.weeksHTML({ week: 3, weeks: [{ week: 1, pr: null }, { week: 2, pr: { state: 'open', title: 'x' } }, { week: 3, pr: null }] }, l), 1), />Not in</);
   assert.match(T.weeksHTML({ fail: 'Could not load their weeks (404).' }, l), /Could not load their weeks/);
   const js = read('assets/js/trainer-desk.js');
   assert.match(js, /"\/trainer\/learner\/progress\?id=" \+ encodeURIComponent\(l\.id\)/);
-  assert.match(js, /Week by week and more<\/summary>.*[\s\S]{0,700}<div id="dk-weeks">' \+ weeksHTML\(null, l\)/, 'every week is one press away on Overview');
+  assert.match(js, /Week by week and more<\/summary>.*[\s\S]{0,700}<div id="dk-weeks">' \+ weeksHTML\(null, l, t\)/, 'every week is one press away on Overview');
   // Client work now holds the Friday PR review (trainer-final-pr.js), which replaces the Deliverables list.
   assert.match(js, /var work = '<div id="dk-final">' \+ \(FPm && FPm\.loadingHTML \? FPm\.loadingHTML\(\) : '<p class="dk-muted">Loading their pull request…<\/p>'\) \+ "<\/div>";/, 'the final PR review comes first on Client work, with its loading frame');
   assert.doesNotMatch(js, /<h3 class="cw-dh">Deliverables<\/h3>/);
   const css = read('next/trainer.css');
-  for (const sel of ['.wk summary', '.wk-b h4', '.wst[data-s="missing"]', '.wl-top']) assert.ok(css.includes(sel), sel);
+  for (const sel of ['.wks tbody th', '.wst[data-s="missing"]', '.wl-top']) assert.ok(css.includes(sel), sel);
 });
 
 test('AC-TDESK-D4: the desk head goes straight to "Where everyone is", and the learner dialog keeps one size on every tab (draft 4; Charles, Dec 10)', () => {

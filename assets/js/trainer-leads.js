@@ -799,6 +799,7 @@
     reasonWord: reasonWord,
     urgent: function (r) { return !!URGENT[r]; },
     counts: counts,
+    verdictRow: verdictRow,
     _test: { counts: counts, summarize: summarize, tickets: tickets, verdictRow: verdictRow, ticketTiles: ticketTiles, leadName: leadName, bannerLink: bannerLink, failWord: failWord, reviewAgainWord: reviewAgainWord, reviewAgainDone: reviewAgainDone, decisionOf: decisionOf, when: when, readRecent: readRecent, writeRecent: writeRecent }
   };
 })(typeof window !== "undefined" ? window : globalThis);

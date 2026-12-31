@@ -72,11 +72,11 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   const ai = { metered: true, today: { usd: 0.9, n: 40, byFeature: { reading: { usd: 0.4, n: 12 } } }, limit: 1, paused: null, trend: [{ date: '2026-12-06', usd: 0.5, n: 20 }, { date: '2026-12-07', usd: 0.9, n: 40 }] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
   assert.match(h, /<h3>AI today<\/h3>/);
-  assert.match(h, /<dt>Ask requests<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
+  assert.match(h, /<dt>Of those, Ask<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
   assert.equal(T.ASK_FEATURE, 'reading');
   assert.doesNotMatch(h, /Lead messages/, 'the client lead box below has those counts');
-  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.00<\/dd>/, 'no app calls yet: zeros');
-  assert.match(h, /<dt>App requests<\/dt><dd class="num">0<\/dd>/);
+  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.00<\/b>/, 'no app calls yet: zeros');
+  assert.match(h, /<dt>Answered<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>AI flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
   assert.equal((h.match(/<ul class="audit">(.*?)<\/ul>/s)[1].match(/<li>/g) || []).length, 1, 'only injection tries are listed; a distress flag is answered on Overview');
@@ -84,7 +84,8 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   assert.match(h, /never what it said/);
   assert.match(h, /<h3>Last 7 days<\/h3>/);
   const days = /<ol class="d7">(.*?)<\/ol>/s.exec(h)[1].split('</li>').filter(Boolean).map((d) => d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  assert.deepEqual(days, ['20 requests Sun Sun, Dec 6, $0.50', '40 requests Mon Mon, Dec 7, $0.90'], 'each day says its date, its requests and what it cost');
+  assert.equal(days.length, 7);
+  assert.deepEqual(days.slice(5), ['Sun, Dec 6: $0.50 . Sun 6', 'Mon, Dec 7: $0.90 . Today 7'], 'each day says its date and what it cost');
   assert.doesNotMatch(h, /Paused/, 'no per-day Paused column: the meter does not store it per day');
 });
 
@@ -93,9 +94,9 @@ test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today
   T.state.data = burn();
   const ai = { metered: true, today: { usd: 0.2, n: 5, byFeature: { 'learner-gateway': { usd: 0.4567, n: 60, req: 63, peak: 14 } } }, limit: 1, paused: null, trend: [] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
-  assert.match(h, /<dt>App spend \(model key\)<\/dt><dd class="num">\$0\.46<\/dd>/);
-  assert.match(h, /<dt>App requests<\/dt><dd class="num">63<\/dd>/);
-  assert.match(h, /<dt>App busiest minute<\/dt><dd class="num">14<\/dd>/);
+  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.46<\/b> <span class="muted">today</);
+  assert.match(h, /<dt>Requests<\/dt><dd class="num">63<\/dd>/);
+  assert.match(h, /<dt>Busiest minute<\/dt><dd class="num">14<\/dd>/);
 });
 
 // ---- learner panel: tabs, weekly report under the name, scores and AI use together, Delete on Access
