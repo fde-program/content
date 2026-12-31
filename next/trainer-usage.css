@@ -24,7 +24,6 @@
 .mk-src { margin: 2px 0 0; color: var(--text-muted); font-size: var(--t-small); }
 .mk-big { margin: 0; font-size: var(--t-page); font-weight: 650; font-variant-numeric: tabular-nums; }
 .mk-big small { color: var(--text-muted); font-size: var(--t-small); font-weight: 400; }
-.mk-big .bone { display: inline-block; width: 4rem; height: 0.7em; }
 .mk-cap { margin: 8px 0 0; color: var(--text-muted); font-size: var(--t-small); }
 .mk-cap b { color: var(--text); font-variant-numeric: tabular-nums; }
 .mk-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 0 8px; }

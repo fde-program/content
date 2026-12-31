@@ -1187,6 +1187,32 @@ test("AC-COST-GAP-2: a day whose own kind is missing is a gap, and the record st
   assert.equal(T.costAt(h, "platform", "usd", "2026-12-21", "2026-12-23", "days"), 3, "the kind it did write still adds up");
 });
 
+const bare = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/ \./g, ".").trim();
+test("AC-COST-PAST-1: a total names its own day, week or month, and one the record can't give says so instead of loading", () => {
+  const card = (mode, day, total) => {
+    at(mode, day);
+    return bare(T.cardsHTML({ idbase: "x", cls: "c", by: "day", spec: () => ({ total, money: true }) }));
+  };
+  assert.match(card("day", TODAY, 2), /\$2\.00 today/);
+  assert.match(card("day", "2026-12-20", 2), /\$2\.00 that day/);
+  assert.match(card("week", TODAY, 2), /\$2\.00 this week/);
+  assert.match(card("week", "2026-12-09", 2), /\$2\.00 that week/);
+  assert.match(card("month", TODAY, 2), /\$2\.00 this month/);
+  assert.match(card("month", "2026-11-30", 2), /\$2\.00 that month/);
+  assert.match(card("day", "2026-12-20", null), /No full record for that day/);
+  assert.match(card("month", TODAY, null), /No full record for this month/);
+  at("month", TODAY);
+  assert.doesNotMatch(T.cardsHTML({ idbase: "x", cls: "c", by: "day", spec: () => ({ total: null, money: true }) }), /class="bone"/, "a finished read never looks like one still loading");
+});
+
+test("AC-COST-PAST-2: only a month still running gets a pace", () => {
+  const h = { is: "ok", since: "2026-11-01", days: {}, site: { "2026-11-10": { platform: { usd: 30, n: 3 }, apps: { usd: 0, n: 0 } }, "2026-12-10": { platform: { usd: 23, n: 3 }, apps: { usd: 0, n: 0 } } } };
+  at("month", TODAY);
+  assert.match(bare(T.capHTML("platform", h, null, {})), /Whole site: \$23\.00\. About \$\d+ by Dec 31 at this pace/);
+  at("month", "2026-11-30");
+  assert.equal(bare(T.capHTML("platform", h, null, {})), "Whole site: $30.00.");
+});
+
 test("AC-COST-MARK-3: a cohort is read against the whole site's own limit, a learner against their own", () => {
   const site = { usd: 2, n: 9, ceiling: 10, budgets: { learnerApps: 5 }, byFeature: { "learner-gateway": { usd: 1, n: 4 } } };
   const rec = { limits: { day: { platform: 1, apps: 2 }, month: { platform: 200, apps: 500 } } };

@@ -63,6 +63,9 @@
     "ok   recordmonth 1440 dark",
     "ok   recordmonth 1440 light",
     "ok   recordmonth 390 light",
+    "ok   recordpast 1440 dark",
+    "ok   recordpast 1440 light",
+    "ok   recordpast 390 light",
     "ok   recordweek 1440 dark",
     "ok   recordweek 1440 light",
     "ok   recordweek 390 light",
@@ -71,6 +74,6 @@
     "ok   week 390 light"
   ],
   "failed": 0,
-  "of": 60,
+  "of": 63,
   "evidence": "docs/pilot/proof/pr-usage-line-graphs/shots (a few of them, compressed; the walk writes every shot to p/, which is not committed)"
 }

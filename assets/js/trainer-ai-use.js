@@ -1303,13 +1303,19 @@
 
   /* ---------- The two cards ----------
      who: the cohort's line, or one learner's. The gray line is the whole site, which only owners are told about. */
+  // "today", or "that day" once the arrows have gone back past it.
+  function unitWord() {
+    var sp = SPANS[CH.mode], p = sp.period(CH.at, CH.today);
+    return within(CH.today, p.from, p.to) ? sp.unit : "that " + CH.mode;
+  }
   function cardsHTML(c) {
+    var unit = unitWord();
     return '<div class="mk-two ai-viz">' + KINDS.map(function (K) {
       var id = c.idbase + "-" + K.k, spec = c.spec(K);
       return '<section class="' + c.cls + '"><div class="wl-top"><div><h3 id="' + id + '-h">' + K.head + '</h3>' +
         '<p class="mk-src">' + K.src + "</p></div>" +
-        '<p class="mk-big">' + (spec.total == null ? '<span class="bone" data-n="s"></span>' : esc(fmtAt(spec.total, spec.money))) +
-        " <small>" + esc(SPANS[CH.mode].unit) + "</small></p></div>" +
+        '<p class="mk-big">' + (spec.total == null ? "<small>No full record for " + unit + "</small>" :
+          esc(fmtAt(spec.total, spec.money)) + " <small>" + unit + "</small>") + "</p></div>" +
         chartHTML(id, c.by) + (c.cap ? c.cap(K.k) : "") + "</section>";
     }).join("") + "</div>";
   }
@@ -1333,7 +1339,7 @@
     if (v == null) return "";
     var pot = lims && (CH.mode === "month" ? lims.month : CH.mode === "day" ? lims.day : null), cap = pot ? pot[kind] : null;
     var words = "Whole site: <b>" + spent(v) + "</b>" + (cap == null ? "" : " of " + money0(cap)) + ".";
-    if (CH.mode === "month") {
+    if (CH.mode === "month" && stop === CH.today && stop !== monthLast(CH.at)) {
       var done = Number(stop.slice(8)), all = Number(monthLast(CH.at).slice(8));
       words += " About " + money0(Math.round(v / done * all)) + " by " + dayLabel(monthLast(CH.at)) + " at this pace.";
     }
@@ -1564,6 +1570,6 @@
     _test: { state: S, cost: CH, triesHTML: triesHTML, rosterHTML: rosterHTML, pageOf: pageOf, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE,
       SPANS: SPANS, normAt: normAt, weekBuckets: weekBuckets, monthBuckets: monthBuckets, monday: monday, shift: shift,
       historyOf: historyOf, limitsOf: limitsOf, limitBody: limitBody, historyPath: historyPath, daysFromRows: daysFromRows,
-      costAt: costAt, lineOf: lineOf, markOf: markOf, siteLimits: siteLimits, ownLimits: ownLimits, stepOf: stepOf }
+      costAt: costAt, lineOf: lineOf, markOf: markOf, siteLimits: siteLimits, ownLimits: ownLimits, stepOf: stepOf, cardsHTML: cardsHTML, capHTML: capHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -207,6 +207,20 @@ const S = {
     await mark(p, "#ai-chart .limt", /^Limit \$200 a month$/);
     await look(p, w);
   } },
+  // The arrows go back past today: a total names its own day, and a day before the record says so.
+  recordpast: { act: async (p, w) => {
+    await tab(p, "ai");
+    await service(p, { record: true });
+    await tab(p, "ai");
+    const back = async (n) => { for (let i = 0; i < n; i++) { await p.click('#ai-top [data-cost-go="-1"]'); await wait(p, 250); } await wait(p, 500); };
+    await back(1);
+    await texts(p, "#ai-chart .mk-big", /^\$[\d.]+ that day$/);
+    await back(22);
+    await texts(p, "#aic-h", /Nov 30$/);
+    await texts(p, "#ai-chart .mk-big", /^No full record for that day$/);
+    say(await p.locator("#ai-chart .bone").count() === 0, "a finished read still looks like one loading");
+    await look(p, w);
+  } },
   // A trainer who is not the owner gets their cohort's own numbers, and nothing of the whole site.
   other: { act: async (p, w) => {
     await tab(p, "ai");
