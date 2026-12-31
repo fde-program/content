@@ -132,7 +132,7 @@ def notify(state: dict) -&gt; dict:                        # a side effect: runs
 
 builder.add_node(check_permission, retry_policy=RetryPolicy(max_attempts=3, retry_on=TimeoutError))
 builder.add_node(notify)
-builder.add_edge("check_permission", "notify")</pre><p>Retry only errors that a second try can fix, like a timeout. A refusal or a bad input will fail the same way three times, so let it through to a person. And when a write itself must be retried, give it a request key, as in Week 3, so a second try returns the first result.</p><p>Your own key has a limit too: 1,000 requests or $2 a day, whichever comes first, and it starts again at midnight Eastern. Run one item before you run twelve, save each answer so a rerun doesn&rsquo;t pay twice, and run your tests on the no-model path.</p>
+builder.add_edge("check_permission", "notify")</pre><p>Retry only errors that a second try can fix, like a timeout. A refusal or a bad input will fail the same way three times, so let it through to a person. And when a write itself must be retried, give it a request key, as in Week 3, so a second try returns the first result.</p><p>Your own key has a limit too: 3,000 requests or $2 a day, whichever comes first, and it starts again at midnight Eastern. Run one item before you run twelve, save each answer so a rerun doesn&rsquo;t pay twice, and run your tests on the no-model path.</p>
       </section>
       <details class="deep w1-optional step" data-core="optional" data-diagram="0" data-step="2">
         <summary>Deeper: Worked example: A retry repeats everything in the step, including what already happened · outside Core 30</summary>
