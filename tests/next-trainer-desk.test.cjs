@@ -435,7 +435,7 @@ test('AC-TDESK-PARTS: the desk uses the shared head, tabs and switches, keeps ev
   const css = read('next/trainer.css') + read('assets/css/trainer-desk.css') + read('next/trainer-facts.css');
   const scripts = ['trainer-desk', 'trainer-final-pr', 'trainer-ai-use', 'trainer-facts', 'trainer-leads', 'trainer-alert-test'].map((f) => read('assets/js/' + f + '.js')).join('\n');
   assert.match(page, /'<div class="dk-bar">' \+\n\s+'<div class="tabrow tr-tabs"/, 'one bar, on the shared row of tabs');
-  assert.match(scripts, /'<div class="switcher seg" role="group" aria-label="Show">/, 'Spend and Requests');
+  assert.match(scripts, /'<div class="switcher seg" role="group" aria-label="Show">/, 'Daily, Weekly and Monthly');
   assert.match(scripts, /'<div class="switcher" role="group" aria-label="Show">/, 'the Settled filter');
   assert.match(scripts, /querySelector\("\.ld > \.tabs"\)\.classList\.add\("tabrow"\)/, 'the learner panel tabs');
   assert.match(scripts, /'<div class="switcher rv-tabs" role="tablist"/, 'Tickets, Files and Questions');

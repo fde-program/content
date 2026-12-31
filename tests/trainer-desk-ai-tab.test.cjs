@@ -44,6 +44,8 @@ function setup(data, opts) {
   const api = async (p, o) => {
     calls.push(p);
     if (o && o.method === 'POST') { sent.push({ p, body: JSON.parse(o.body) }); return { ok: true, status: 200, data: { ok: true, active: false } }; }
+    // Today's service keeps no record of past days, so the cost view falls back to each learner's trend.
+    if (p.startsWith('/trainer/burn/history')) return { ok: false, status: 404, data: { ok: false } };
     if (p.startsWith('/trainer/burn')) return { ok: true, status: 200, data };
     const id = decodeURIComponent((p.split('id=')[1] || ''));
     if (p.startsWith('/trainer/gateway?id=')) return { ok: true, status: 200, data: id === A ? { ok: true, active: true, expiresAt: '2026-12-17T20:00:00Z' } : id === B ? { ok: true, active: false, endedByTrainer: true } : { ok: true, active: false } };
@@ -63,6 +65,7 @@ test('AC-DESKAI-1 AI tab: a tab of its own, Usage, after Roster, holding the cha
   assert.deepEqual(tabs, ['reports', 'ai', 'facts', 'logins', 'admin'], 'the approved order: Roster, Usage, Working assumptions, Logins, Admin');
   const panel = PAGE.slice(PAGE.indexOf('id="panel-ai"'), PAGE.indexOf('// ----- Logins panel'));
   assert.match(panel, /id="ai-chart"/);
+  assert.doesNotMatch(panel, /id="ai-site"/, 'the whole site is a line and a caption now, not a strip');
   assert.match(panel, /id="ai-card"/);
   assert.match(panel, /id="mk-root"/);
   assert.match(panel, /You never see what a learner wrote to the AI or what their apps sent\./);
@@ -70,84 +73,61 @@ test('AC-DESKAI-1 AI tab: a tab of its own, Usage, after Roster, holding the cha
   assert.match(PAGE, /window\.FDE_MODEL_KEY\.mount\(mk\)/);
 });
 
-test('AC-DESKAI-1 AI tab chart: 7 days ending today, lessons plus their own apps, missing days as zero, the cohort only', () => {
+test('AC-DESKAI-1 AI tab cost: a cohort\u2019s own days come from the trends, Platform and their apps apart', () => {
   const { T } = setup(burn());
-  const cd = T.chartLines(burn(), '2480');
-  assert.deepEqual([...cd.days], ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15']);
-  assert.deepEqual([...cd.lines.map((l) => l.name)], ['Marisol Example', 'Avery Example'], 'Kofi is in another cohort');
-  const m = cd.lines[0];
-  assert.deepEqual({ ...m.pts[6] }, { lessonUsd: 0.86, lessonN: 61, appUsd: 0.18, appN: 64 });
-  assert.deepEqual({ ...m.pts[0] }, { lessonUsd: 0, lessonN: 0, appUsd: 0, appN: 0 }, 'a day with no use is zero');
-  assert.equal(cd.lines[1].pts[0].lessonUsd, 0.21);
-  assert.equal(cd.lines.find((l) => l.name === 'Avery Example').slot, 1, 'colors go by name, so a learner keeps theirs');
-  assert.equal(cd.lines.find((l) => l.name === 'Marisol Example').slot, 2);
-});
-
-test('AI tab chart: past 4 learners the rest fold into Everyone else, in gray, and each learner drawn has a slot of their own', () => {
-  const { T } = setup(burn());
-  const many = { ...burn(), learners: Array.from({ length: 10 }, (_, i) => ({ id: String(i).repeat(32).slice(0, 32).replace(/\d/g, 'abcdef0123'[i]), name: 'Learner ' + i, cohort: '2480', today: { usd: i / 10, n: i }, trend: [{ date: '2026-12-15', usd: i / 10, n: i, byFeature: {} }] })) };
-  const cd = T.chartLines(many, '2480');
-  assert.deepEqual([...cd.lines.map((l) => l.name)], ['Learner 9', 'Learner 8', 'Learner 7', 'Everyone else']);
-  const other = cd.lines.find((l) => l.other);
-  assert.equal(other.slot, undefined, 'gray, never a learner color');
-  assert.equal(Math.round(other.pts[6].lessonUsd * 10), 0 + 1 + 2 + 3 + 4 + 5 + 6, 'the seven others, summed');
-  assert.deepEqual([...cd.lines.filter((l) => !l.other).map((l) => l.slot)].sort(), [1, 2, 3]);
-  assert.equal(cd.all.length, 10, 'and the numbers by day keep every learner');
-  assert.match(CSS, /--ai-s1:#257de0; --ai-s2:#f47230; --ai-s3:#00b894; --ai-s4:#f2a600; --ai-s5:#ee7fac; --ai-s6:#008a17; --ai-s7:#6a4ce2; --ai-s8:#ec4647;/, 'the reference palette in its fixed order');
+  const mine = burn().learners.filter((l) => l.cohort === '2480');
+  const h = T.daysFromRows(mine);
+  assert.equal(h.since, '2026-12-09', 'the record starts at the first day a trend holds');
+  assert.deepEqual({ ...h.days['2026-12-15'].platform }, { usd: 0.86, n: 61 });
+  assert.deepEqual({ ...h.days['2026-12-15'].apps }, { usd: 0.18, n: 64 }, 'their apps are their own, never added to Platform');
+  assert.equal(h.days['2026-12-10'], undefined, 'a day with no row is absent, not a zero');
+  const bs = T.SPANS.day.buckets('2026-12-15', '2026-12-15');
+  assert.deepEqual([...T.lineOf(h, 'platform', 'usd', bs, false, 'days', '2026-12-15')], [0.21, 0, 0, 0, 0, 0.18, 0.86], 'inside the record a day with no row is a real zero');
+  assert.deepEqual([...T.lineOf(h, 'apps', 'usd', bs, false, 'days', '2026-12-15')], [0, 0, 0, 0, 0, 0, 0.18]);
+  assert.equal(T.lineOf(h, 'platform', 'usd', T.SPANS.day.buckets('2026-12-11', '2026-12-15'), false, 'days', '2026-12-15')[0], null, 'and before it, a gap');
+  assert.match(CSS, /--ai-s1:#257de0; --ai-s2:#f47230;/, 'two lines, so two colors');
   assert.match(CSS, /:root\[data-theme="dark"\] \.ai-viz \{ --ai-s1:#338ced;/, 'dark steps for the dark surface');
 });
 
-test('AI tab chart card: no legend beside the named lines, numbers by day behind one click, Spend and Requests, owner site meters', async () => {
-  const s = setup(burn());
-  await s.mount();
-  const el = s.doc.getElementById('ai-chart');
-  assert.equal(el.querySelector('#aic-h').textContent, 'AI use, last 7 days');
+test('AI tab cost card: two line graphs, the whole site as the owner\u2019s caption, numbers by day behind one click', async () => {
+  const s2 = setup(burn());
+  await s2.mount();
+  const el = s2.doc.getElementById('ai-chart');
   assert.equal(el.querySelector('.ai-legend'), null);
-  el.querySelector('#aic-box').clientWidth = 700;
-  s.AI.drawChart();
-  assert.deepEqual(el.querySelectorAll('#aic-svg .lbl').map((t) => t.textContent), ['Marisol Example', 'Avery Example'], 'each line is named at its end');
-  assert.equal(el.querySelectorAll('#aic-ends li').length, 0, 'and only there');
-  const tbl = el.querySelector('#aic-tbl');
-  assert.equal(tbl.hidden, true);
-  const btn = el.querySelector('#aic-tbl-btn');
-  btn.click();
-  assert.equal(tbl.hidden, false);
-  assert.equal(btn.getAttribute('aria-expanded'), 'true');
-  const day = (name) => el.querySelectorAll('#aic-tbl tbody tr').find((r) => r.querySelector('th').textContent === name).querySelectorAll('td');
-  assert.equal(tbl.querySelectorAll('thead th').length, 8, 'the learner, then 7 days');
-  assert.equal(tbl.querySelectorAll('tbody tr').length, 2, 'a row for each learner');
-  assert.equal(day('Marisol Example').length, 7);
-  assert.equal(day('Marisol Example')[6].textContent, '$1.04', 'today: Marisol lessons $0.86 plus apps $0.18');
-  el.querySelectorAll('.seg button')[1].click();
-  assert.equal(el.querySelectorAll('.seg button')[1].getAttribute('aria-pressed'), 'true');
-  assert.equal(day('Marisol Example')[6].textContent, '125', 'requests: 61 lessons plus 64 apps');
-  const site = s.doc.getElementById('ai-site');
-  assert.equal(site.hidden, false);
-  assert.equal(el.querySelector('#aic-site'), null, 'the site meters are not inside the AI use card');
-  assert.match(site.textContent, /Whole site today/);
-  assert.match(site.textContent, /Every cohort together/);
-  assert.match(site.textContent, /Lessons: \$2\.31 of \$10\.00/);
-  assert.match(site.textContent, /Learner apps: \$0\.62 of \$5\.00/);
-  assert.match(site.textContent, /Trainer keys: \$0\.08 of \$5\.00/);
+  assert.deepEqual([...el.querySelectorAll('.mk-two h3').map((t) => t.textContent)], ['Platform', 'Their apps']);
+  assert.deepEqual([...el.querySelectorAll('.mk-big').map((t) => t.textContent.trim())], ['$1.27 today', '$0.18 today'], 'each kind keeps its own total, today read from the meter itself');
+  assert.deepEqual([...el.querySelectorAll('.mk-cap').map((t) => t.textContent)], [
+    'Whole site: $2.31 of $10.',
+    'Whole site: $0.62 of $5. Trainers\u2019 own keys: $0.08 of $5, their own budget.',
+  ], 'every site budget, said apart and never added in');
+  assert.equal(el.querySelector('#aic-tbl').hidden, true);
+  el.querySelector('[data-cost-tbl]').click();
+  assert.equal(el.querySelector('#aic-tbl').hidden, false);
+  assert.equal(el.querySelector('[data-cost-tbl]').getAttribute('aria-expanded'), 'true');
+  const line = (name) => el.querySelectorAll('#aic-tbl tbody tr').find((r) => r.querySelector('th').textContent === name).querySelectorAll('td');
+  assert.equal(el.querySelectorAll('#aic-tbl thead th').length, 8, 'the line, then its seven days');
+  assert.deepEqual([...el.querySelectorAll('#aic-tbl tbody th').map((t) => t.textContent)], ['Platform', 'Their apps'], 'a row each, never one summed row');
+  assert.equal(line('Platform')[6].textContent, '$1.27', 'today, from the meter itself');
+  assert.equal(line('Their apps')[6].textContent, '$0.18');
+  el.querySelector('[data-cost-metric]').click();
+  assert.equal(line('Platform')[6].textContent, '99');
+  assert.equal(line('Their apps')[6].textContent, '64');
   const t = setup(burn(null));
   await t.mount();
-  assert.equal(t.doc.getElementById('ai-site').hidden, true, 'other trainers see no site meters');
+  assert.deepEqual([...t.doc.getElementById('ai-chart').querySelectorAll('.mk-cap').map((x) => x.textContent)], [], 'other trainers see no site numbers');
 });
 
-test('AI tab chart: draws one line per learner with end labels spaced apart once the tab has a width', async () => {
-  const s = setup(burn());
-  await s.mount();
-  const box = s.doc.getElementById('aic-box');
+test('AI tab cost: draws the cohort\u2019s own line with its limit marked, and no site line without a record', async () => {
+  const s2 = setup(burn());
+  await s2.mount();
+  const box = s2.doc.getElementById('aic-platform');
   box.clientWidth = 700;
-  s.doc.getElementById('aic-svg').clientHeight = 260;
-  s.AI.drawChart();
-  const svg = s.doc.getElementById('aic-svg');
-  assert.equal(svg.querySelectorAll('.ln').length, 2);
-  const labels = svg.querySelectorAll('.lbl');
-  assert.deepEqual(labels.map((l) => l.textContent).sort(), ['Avery Example', 'Marisol Example']);
-  const ys = labels.map((l) => Number(l.getAttribute('y'))).sort((a, b) => a - b);
-  assert.ok(ys[1] - ys[0] >= 15, 'labels never overlap');
-  assert.deepEqual(svg.querySelectorAll('.ln').map((l) => l.getAttribute('stroke')).sort(), ['var(--ai-s1)', 'var(--ai-s2)']);
+  s2.AI.drawChart();
+  const svg = box.querySelector('svg');
+  assert.equal(svg.querySelectorAll('.ln').length, 1, 'today\u2019s service keeps no record of the whole site by day');
+  assert.deepEqual([...svg.querySelectorAll('.lbl').map((l) => l.textContent)], [], 'and one line needs no name');
+  assert.deepEqual([...svg.querySelectorAll('.ln').map((l) => l.getAttribute('stroke'))], ['var(--ai-s2)']);
+  assert.equal([...svg.querySelectorAll('.limt').map((t) => t.textContent)][0], 'Limit $10 a day', 'and the limit is marked');
 });
 
 test('AC-DESKAI-2 AI tab Today: lessons, their apps with requests and busiest minute, model key status, and only key dates', async () => {
@@ -155,7 +135,7 @@ test('AC-DESKAI-2 AI tab Today: lessons, their apps with requests and busiest mi
   await s.mount();
   const card = s.doc.getElementById('ai-card');
   const head = card.querySelectorAll('thead th').map((th) => th.textContent);
-  assert.deepEqual(head, ['Learner', 'Lessons', 'Their apps', 'Status', 'Model key', 'Flags', 'Actions']);
+  assert.deepEqual([...head], ['Learner', 'Platform', 'Their apps', 'Status', 'Model key', 'Flags', 'Actions']);
   const rows = card.querySelectorAll('tbody tr');
   const mar = rows.find((r) => /Marisol/.test(r.textContent));
   assert.match(mar.textContent, /\$0\.18/);
@@ -169,11 +149,13 @@ test('AC-DESKAI-2 AI tab Today: lessons, their apps with requests and busiest mi
   assert.doesNotMatch(SRC, /\/gateway\/key\/reveal/, 'the tab never shows a key');
 });
 
-test('AI tab: practice and trainer rows stay off the chart (only learner ids), and nothing reads chat text', () => {
-  const { T } = setup(burn());
+test('AI tab: practice and trainer rows stay out of the cost and the table (only learner ids), and nothing reads chat text', async () => {
   const d = burn();
-  d.learners.push({ id: 'trainer-1', name: 'Some Trainer', cohort: '2480', today: { usd: 1, n: 1 }, trend: [] });
-  assert.equal(T.chartLines(d, '2480').lines.some((l) => l.name === 'Some Trainer'), false);
+  d.learners.push({ id: 'trainer-1', name: 'Some Trainer', cohort: '2480', today: { usd: 1, n: 1 }, trend: [{ date: '2026-12-15', usd: 1, n: 1, byFeature: {} }] });
+  const s2 = setup(d);
+  await s2.mount();
+  assert.doesNotMatch(s2.doc.getElementById('ai-card').textContent, /Some Trainer/);
+  assert.equal(s2.doc.getElementById('ai-chart').querySelectorAll('.mk-big')[0].textContent.trim(), '$1.27 today', 'and their spend is not in the total');
   assert.doesNotMatch(SRC, /\b(r|row|l)\.(prompt|messages|content|text)\b/, 'no learner text is read');
 });
 

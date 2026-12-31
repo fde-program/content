@@ -202,13 +202,12 @@
           // assets/js/trainer-report.js draws the cohort report and one learner's report here, in place of the roster.
           '<div class="rp ai-viz" id="rp-view" hidden></div>' +
         '</div>' +
-        // assets/js/trainer-ai-use.js draws the line on top, the chart, the table and the whole-site strip; next/model-key.js
-        // draws Your model key. The cohort's own numbers come first, then the site's, then this trainer's key.
+        // assets/js/trainer-ai-use.js draws the bar on top, the two cost graphs and the table; next/model-key.js draws
+        // Your model key. The cohort's own numbers come first, the whole site's beside them, then this trainer's key.
         '<div class="tr-tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai" hidden>' +
           '<div id="ai-top"></div>' +
-          '<div class="card ai-viz" id="ai-chart"></div>' +
-          '<div class="card" id="ai-card"></div>' +
-          '<section class="card ai-site-card" id="ai-site" aria-labelledby="ai-site-h" hidden></section>' +
+          '<div class="ai-viz" id="ai-chart"></div>' +
+          '<section class="card" id="ai-card" aria-labelledby="us-list-h"></section>' +
           '<section class="card ai-key" id="mk-card" aria-labelledby="mk-h"><h2 class="sub-h" id="mk-h">Your model key</h2>' +
             '<div class="kp kp-desk" id="mk-root"><p class="muted">Loading…</p></div></section>' +
           '<p class="privacy">You see dollars, counts, flags and key dates. You never see what a learner wrote to the AI or what their apps sent.</p>' +
@@ -738,7 +737,7 @@
   let AI_MOUNTED = false;
   function drawAi(wait) {
     const AI = window.FDETrainerAI, opts = {
-      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), site: document.getElementById("ai-site"), owner: () => YOU.owner,
+      api: deskApi, cohort: deskCohort, wait, top: document.getElementById("ai-top"), owner: () => YOU.owner,
       label: slug => { const c = COHORTS.find(x => x.slug === slug); return c ? (c.label || c.slug) : slug; },
       open: (id, b) => { if (window.FDETrainerDesk) window.FDETrainerDesk.openLearner(id, b, null, "practice"); }
     };

@@ -102,6 +102,6 @@ test('AC-TRY-5: redraws of the meter keep the tries without reading them again',
   await settle();
   AI.renderPanel(box, { metered: true, today: { usd: 0.1, n: 2 }, limit: 1, trend: [] }, L, null);
   await settle();
-  assert.equal(calls.length, 1);
+  assert.equal(calls.filter((c) => c.p.startsWith('/trainer/attempts')).length, 1);
   assert.equal(row(box, 'AI interview'), 'AI interview 2 of 4 used, 2 leftAdd a try');
 });

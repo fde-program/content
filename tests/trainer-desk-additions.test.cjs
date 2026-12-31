@@ -40,15 +40,14 @@ function burn() {
 
 test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded status, escaped names, flag counts only', () => {
   const T = load(['assets/js/trainer-ai-use.js']).FDETrainerAI._test;
-  const h = T.rosterHTML(burn(), 'C12');
+  const h = T.rosterHTML(burn(), 'C12', T.pageOf(burn().learners.filter((l) => l.cohort === 'C12')));
   assert.match(h, /<caption class="vh">AI use today, by learner<\/caption>/);
-  assert.doesNotMatch(h, /Whole site/, 'the whole-site meters have their own strip, not a column in this table');
-  assert.match(T.siteHTML(burn().site), /Lessons: <b class="num">\$4\.20<\/b> of \$20\.00/, 'owners see the whole-site meter');
-  assert.equal(T.siteHTML(null), '', 'trainers do not');
+  assert.doesNotMatch(h, /Whole site/, 'the whole site is a line and a caption above, not a column in this table');
+  assert.doesNotMatch(h, /\$4\.20/, 'and none of its numbers leak into a learner row');
   assert.match(h, /data-open="a{32}">Synthetic Learner Alpha<\/button>/);
   assert.match(h, /Synthetic &lt;b&gt;Beta&lt;\/b&gt;/, 'names are text');
   assert.doesNotMatch(h, /Synthetic Gamma/, 'another cohort is not shown');
-  assert.match(T.rosterHTML(burn(), '__all'), /Synthetic Gamma<\/button><span class="rco">C13<\/span>/, 'All cohorts shows everyone with their cohort');
+  assert.match(T.rosterHTML(burn(), '__all', T.pageOf(burn().learners)), /Synthetic Gamma<\/button><span class="rco">C13<\/span>/, 'All cohorts shows everyone with their cohort');
   assert.match(h, /<span class="wst" data-on="watch">Near limit<\/span>/);
   assert.match(h, /<span class="wst" data-on="off">Paused at limit<\/span>/);
   assert.match(h, /2 injection tries/);
@@ -62,7 +61,7 @@ test('AC-DADD-1: AI use today: one row per learner in the picked cohort, worded 
   assert.equal(T.parseLimit('-1').ok, false);
   T.state.data = burn();
   assert.equal(T.lastAlert().what, 'An injection try');
-  assert.ok(page.includes('<div class="card" id="ai-card">'), 'the card sits on the AI tab');
+  assert.ok(page.includes('<section class="card" id="ai-card"'), 'the card sits on the AI tab');
 });
 
 test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused column and no text from any chat', () => {
@@ -75,17 +74,16 @@ test('AC-DADD-2: AI use: AI today, AI flags and Last 7 days, with no Paused colu
   assert.match(h, /<dt>Of those, Ask<\/dt><dd class="num">12<\/dd>/, 'Ask is the meter feature "reading"');
   assert.equal(T.ASK_FEATURE, 'reading');
   assert.doesNotMatch(h, /Lead messages/, 'the client lead box below has those counts');
-  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.00<\/b>/, 'no app calls yet: zeros');
+  assert.match(h, /<h3>Their apps<\/h3><\/div><p class="meter"><b class="num">\$0\.00<\/b>/, 'no app calls yet: zeros');
   assert.match(h, /<dt>Answered<\/dt><dd class="num">0<\/dd>/);
   assert.match(h, /<h3>AI flags<\/h3>/);
   assert.match(h, /<b>Injection try<\/b> In Ask\./);
   assert.equal((h.match(/<ul class="audit">(.*?)<\/ul>/s)[1].match(/<li>/g) || []).length, 1, 'only injection tries are listed; a distress flag is answered on Overview');
   assert.doesNotMatch(h, /distress/i);
   assert.match(h, /never what it said/);
-  assert.match(h, /<h3>Last 7 days<\/h3>/);
-  const days = /<ol class="d7">(.*?)<\/ol>/s.exec(h)[1].split('</li>').filter(Boolean).map((d) => d.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim());
-  assert.equal(days.length, 7);
-  assert.deepEqual(days.slice(5), ['Sun, Dec 6: $0.50 . Sun 6', 'Mon, Dec 7: $0.90 . Today 7'], 'each day says its date and what it cost');
+  assert.match(h, /<section class="mk-lr" id="dk-cost">/, 'their own days are two line graphs above');
+  assert.deepEqual([...h.matchAll(/data-cost-span="(\w+)"/g)].map((m) => m[1]), ['day', 'week', 'month'], 'daily, weekly, monthly, in that order');
+  assert.match(h, /Reading the record…/, 'until the record lands');
   assert.doesNotMatch(h, /Paused/, 'no per-day Paused column: the meter does not store it per day');
 });
 
@@ -94,7 +92,7 @@ test('AC-DADD-2b: AI use tab shows the learner app gateway spend, requests today
   T.state.data = burn();
   const ai = { metered: true, today: { usd: 0.2, n: 5, byFeature: { 'learner-gateway': { usd: 0.4567, n: 60, req: 63, peak: 14 } } }, limit: 1, paused: null, trend: [] };
   const h = T.aiTabHTML(ai, { id: A, name: 'Synthetic Learner Alpha' });
-  assert.match(h, /<h3>Their own app<\/h3><\/div><p class="meter"><b class="num">\$0\.46<\/b> <span class="muted">today</);
+  assert.match(h, /<h3>Their apps<\/h3><\/div><p class="meter"><b class="num">\$0\.46<\/b> <span class="muted">today</);
   assert.match(h, /<dt>Requests<\/dt><dd class="num">63<\/dd>/);
   assert.match(h, /<dt>Busiest minute<\/dt><dd class="num">14<\/dd>/);
 });

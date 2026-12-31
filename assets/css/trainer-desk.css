@@ -381,20 +381,21 @@ button.mq-b { cursor: pointer; }
 /* ---------- AI tab (fde-program/desk-ai-tab/index.html, approved Dec 15) ----------
    Rules come from the draft's own <style>; every colour is a shell.css token except the chart's series, which are the
    dataviz reference palette's categorical slots 1 to 8 in fixed order, light and dark (validated adjacent pairs). */
-.ai-viz { --ai-s1:#257de0; --ai-s2:#f47230; --ai-s3:#00b894; --ai-s4:#f2a600; --ai-s5:#ee7fac; --ai-s6:#008a17; --ai-s7:#6a4ce2; --ai-s8:#ec4647; }
-:root[data-theme="dark"] .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; --ai-s3:#00a888; --ai-s4:#d28e05; --ai-s5:#e24d8b; --ai-s6:#0aac23; --ai-s7:#9887ef; --ai-s8:#eb6263; }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; --ai-s3:#00a888; --ai-s4:#d28e05; --ai-s5:#e24d8b; --ai-s6:#0aac23; --ai-s7:#9887ef; --ai-s8:#eb6263; } }
-.ai-viz .ai-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
-.ai-viz .ai-head h2 { margin: 0; }
-.ai-viz .chart-sub { margin: 0 0 8px; font-size: var(--t-small); color: var(--text-muted); }
-.ai-chart { position: relative; touch-action: pan-y; }
-.ai-chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.ai-viz { --ai-s1:#257de0; --ai-s2:#f47230; }
+:root[data-theme="dark"] .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .ai-viz { --ai-s1:#338ced; --ai-s2:#e76624; } }
+.ai-chart { position: relative; margin-top: 14px; touch-action: pan-y; }
+.ai-chart svg { display: block; width: 100%; height: 240px; overflow: visible; }
 .ai-chart:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .ai-chart .grid { stroke: var(--hairline); stroke-width: 1; }
 .ai-chart .ax { fill: var(--text-muted); font-size: var(--t-label); font-variant-numeric: tabular-nums; }
 .ai-chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .ai-chart .dot { stroke: var(--surface-1); stroke-width: 2; }
 .ai-chart .lbl { fill: var(--text); font-size: var(--t-label); font-weight: 600; }
+/* The limit, marked. There is no weekly limit, so the weekly mark is worded as a share of the month's. */
+.ai-chart .lim { stroke: var(--fault); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.ai-chart .limt { fill: var(--fault); font-size: var(--t-label); font-weight: 600; }
+.ai-chart .lbl, .ai-chart .limt { paint-order: stroke; stroke: var(--surface-1); stroke-width: 6px; stroke-linejoin: round; }
 .ai-chart .xh { stroke: var(--control-line); stroke-width: 1; }
 .ai-tip { position: absolute; top: 0; pointer-events: none; background: var(--surface-1); color: var(--text); box-shadow: var(--shadow-float);
   border-radius: var(--r-ctl); padding: 8px 10px; font-size: var(--t-label); min-width: 13rem; max-width: min(100%, 22rem); opacity: 0; transition: opacity var(--dur-press) var(--ease-out); }
@@ -404,19 +405,15 @@ button.mq-b { cursor: pointer; }
 .ai-tip li { display: grid; grid-template-columns: 14px 1fr auto; gap: 6px; align-items: center; }
 .ai-tip li > span, .ai-ends li > span { min-width: 0; overflow-wrap: anywhere; }
 .ai-tip .sw, .ai-ends .sw { flex: none; width: 12px; height: 3px; background: var(--tone); display: inline-block; }
-.ai-tip .split { grid-column: 2 / 4; color: var(--text-muted); margin-top: -2px; }
-.ai-chart .ld { stroke-width: 1; }
 /* The names, when the chart is too narrow to hold them at the ends of its lines. */
 .ai-ends { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--t-small); }
 .ai-ends:empty { display: none; }
 .ai-ends li { display: flex; align-items: center; gap: 8px; }
-.ai-viz .ai-bone { display: block; width: auto; height: 260px; }
-.ai-more { margin: 10px 0 0; }
 #aic-tbl { margin-top: 10px; }
 /* The whole-site strip and Your model key are the desk's own, so their rules live in next/trainer-usage.css. */
 .kp-desk { margin: 0; max-width: none; gap: 0; }
 .kp-desk .kp-card { box-shadow: none; padding: 14px 0; border-radius: 0; background: transparent; }
 .kp-desk .kp-card + .kp-card { border-top: 1px solid var(--hairline); }
 .kp-desk .kp-card h2 { font-size: var(--t-body, 1rem); }
-@media (max-width: 599px) { .ai-chart svg, .ai-viz .ai-bone { height: 220px; } }
+@media (max-width: 599px) { .ai-chart svg { height: 210px; } }
 @media (prefers-reduced-motion: reduce) { .ai-tip { transition: none; } }

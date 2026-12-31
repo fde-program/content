@@ -17,6 +17,7 @@ const TODAY = "2026-12-23", NOW = Date.parse(TODAY + "T17:00:00Z");
 const DAYS = ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", TODAY];
 const LIMIT = "/trainer/burn/limit", UNPAUSE = "/trainer/burn/unpause", END = "/trainer/gateway/revoke", GRANT = "/trainer/attempts/grant";
 const BURN = "/trainer/burn", KEY = "/trainer/gateway", TRIES = "/trainer/attempts", OVER = "/trainer/overview";
+const HIST = "/trainer/burn/history";
 const SITE = { date: TODAY, usd: 2.31, n: 210, ceiling: 10, byFeature: { "learner-gateway": { usd: 0.62 }, "trainer-gateway": { usd: 0.08 } }, budgets: { learnerApps: 5, trainerKeys: 5 } };
 const COHORTS = [{ slug: "C-A", label: "Cohort A", start: "2026-12-07", holidays: [] }, { slug: "C-B", label: "Cohort B", start: "2026-12-07", holidays: [] }];
 const PAUSED = { reason: "daily_cap", at: TODAY + "T15:00:00Z" };
@@ -34,17 +35,41 @@ const PEOPLE = [
   one(5, "Emery Example", flat(0.2), { uncapped: true, limit: null, asks: flat(400) }),
   one(6, "Harper Example", flat(0.1), { tries: 2 }),
 ];
+// One set of made-up days for the tests that need a service with the history route.
+const RECORD = (over = {}) => {
+  const days = [];
+  for (let d = 1; d <= 23; d++) days.push({ date: `2026-12-${String(d).padStart(2, "0")}`, platform: { usd: 2, n: 4 }, apps: { usd: 1, n: 2 } });
+  return { since: "2026-12-01", days, site: days.map((d) => ({ ...d, platform: { usd: 3, n: 5 } })), limits: { day: { platform: 10, apps: 6 }, month: { platform: 200, apps: 500 } }, ...over };
+};
 const drop = () => { throw new Error("dropped"); };
 const refuse = (status, error) => () => ({ status, body: { ok: false, error } });
 function gate() { let free; const until = new Promise((r) => { free = r; }); return { until, free }; }
 
-async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW } = {}) {
-  const live = { over, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
+/* The service change this screen waits for: a limit per budget, in dollars, that an owner may raise, for today or
+   until they change it. `soon` makes the stub answer that way; without it the stub is today's live service. */
+const LIMS = (platform = 1, apps = 5, when = null) => ({ platform: { usd: platform, base: 1, for: when }, apps: { usd: apps, base: 5, for: when } });
+async function open({ people = PEOPLE, owner = true, metered = true, over = {}, tab = true, cohorts = COHORTS, now = NOW, history = null, soon = false, lims = null } = {}) {
+  const live = { over, history, soon, people: structuredClone(people), keys: { [id(1)]: "on", [id(6)]: "ended" }, extra: 0, asked: [] };
+  if (soon) live.people.forEach((l) => { l.limits = l.limits || LIMS(l.limit == null ? null : l.limit); });
+  if (soon && lims) live.people.find((l) => l.id === id(1)).limits = lims;
   const who = (n) => live.people.find((l) => l.id === n);
   const kinds = () => [{ kind: "iv", used: 2, allowed: 3 + live.extra, extra: live.extra, left: 1 + live.extra, canAdd: true }, { kind: "sd", used: 1, allowed: 3, extra: 0, left: 2, canAdd: true }];
   // What the service does when a request reaches it, whether or not its answer makes it back.
   live.does = {
-    [LIMIT](b) { who(b.id).limit = b.usd === null ? 1 : b.usd; return { ok: true, ...(b.usd === null ? {} : { limit: b.usd }) }; },
+    [LIMIT](b) {
+      const l = who(b.id);
+      if (!live.soon) { l.limit = b.usd === null ? 1 : b.usd; return { ok: true, ...(b.usd === null ? {} : { limit: b.usd }) }; }
+      for (const k of ["platform", "apps"]) {
+        if (b[k] === undefined) continue;
+        const bound = k === "platform" ? SITE.ceiling : SITE.budgets.learnerApps;
+        if (b[k] !== null && b[k] > bound) return { status: 400, body: { ok: false, error: "above_site_limit", max: bound } };
+        if (b[k] !== null && !owner && b[k] > l.limits[k].base) return { status: 403, body: { ok: false, error: "owner_only_raise", base: l.limits[k].base } };
+        const was = b[k] === null ? l.limits[k].base : b[k];
+        l.limits[k] = { ...l.limits[k], usd: was + (l.limits[k].allowance || 0), for: b[k] === null ? null : b["for"] };
+      }
+      if (b.platform !== undefined) l.limit = l.limits.platform.usd;
+      return { ok: true, limit: l.limit, limits: l.limits, stopped: { platform: false, apps: false } };
+    },
     [UNPAUSE](b) { who(b.id).paused = null; return { ok: true }; },
     [END](b) { live.keys[b.id] = "ended"; return { ok: true, active: false }; },
     [GRANT]() { live.extra += 1; return { ok: true, kinds: kinds() }; },
@@ -57,10 +82,12 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
       const at = route.split("?")[0], body = init.body ? JSON.parse(init.body) : null, co = (/cohort=([^&]+)/.exec(route) || [])[1], who1 = (/id=([^&]+)/.exec(route) || [])[1];
       if (live.over[at]) { const own = await live.over[at](body, route); if (own) return own; }
       if (live.does[at] && body) return live.does[at](body);
+      // Today's service has no history route at all. A test that wants one hands over what it answers.
+      if (at === HIST) return live.history ? { ok: true, ...live.history(route) } : { status: 404, body: { ok: false } };
       return structuredClone({ ok: true, ...({
         "/trainer/cohorts": { cohorts }, "/auth/list": { you: { id: id(9), owner, cohorts: ["C-A", "C-B"] }, logins: live.people.map((l) => ({ id: l.id, name: l.name, role: "learner", cohort: l.cohort })), revoked: [] },
         [OVER]: { today: TODAY, cohort: co, learners: rows(co).map((l) => ({ id: l.id, name: l.name, role: "learner", cohort: l.cohort, lastActive: TODAY, furthestDay: 13, daysCompleted: 13, daysOpened: [], dayPct: {} })), counts: {} },
-        [BURN]: { metered, cohort: co || "__all", site: owner && metered ? SITE : null, learners: metered ? rows(co) : [], events: [] },
+        [BURN]: { metered, cohort: co || "__all", site: owner && metered ? SITE : null, learners: metered ? rows(co) : [], events: [], ...(soon ? { canRaise: owner } : {}) },
         [KEY]: { active: live.keys[who1] === "on", expiresAt: "2026-12-24T17:00:00Z", endedByTrainer: live.keys[who1] === "ended" },
         [TRIES]: { date: TODAY, kinds: kinds() },
         "/trainer/learner/progress": { week: 3, weeks: [], ai: { metered: true, today: (who(who1) || {}).today, limit: (who(who1) || {}).limit, paused: (who(who1) || {}).paused, trend: [] } },
@@ -81,6 +108,7 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
   page.click = async (q, more = {}) => { const n = typeof q === "string" ? page.$(q) : q; assert.ok(page.shown(n) && !n.disabled, q + " is there to press"); n.focus(); n.dispatch("click", more); await page.settleAll(); };
   page.key = async (key, more = {}) => { let stopped = false; page.doc.activeElement.dispatch("keydown", { key, preventDefault() { stopped = true; }, ...more }); await page.settleAll(); return stopped; };
   page.type = (value) => { page.$("#us-lim").value = value; };
+  page.fill = (k, value) => { const n = page.$(`[data-us-lim="${k}"]`); n.value = value; n.dispatch("input", { target: n }); };
   page.at = (q, why) => assert.ok(!!page.$(q) && page.doc.activeElement === page.$(q), why || "focus is on " + q);
   page.row = (n) => `[data-us-row="${id(n)}"]`;
   page.cell = (n, i) => words(page.$(page.row(n)).querySelectorAll("th, td")[i]);
@@ -91,8 +119,14 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
   page.sent = () => page.requests.filter((r) => r.init.method === "POST").map((r) => [new URL(r.url).pathname, JSON.parse(r.init.body)]).filter(([p]) => p in live.does);
   page.reads = (at) => page.requests.filter((r) => new URL(r.url).pathname === at && r.init.method !== "POST").length;
   page.pick = async (slug) => { const s = page.$("#dk-tools select"); s.value = slug; s.dispatch("change", { target: s }); await page.settleAll(); };
-  page.draw = (width) => { page.$("#aic-box").clientWidth = width; page.window.FDETrainerAI.drawChart(); };
-  page.lines = () => Object.fromEntries(page.$$("#aic-svg .lbl").map((t, i) => [words(t), page.$$("#aic-svg .dot").reverse()[i].getAttribute("fill")]));
+  page.draw = (width) => { page.$$(".ai-chart").forEach((b) => { b.clientWidth = width; }); page.window.FDETrainerAI.drawChart(); };
+  page.svg = (kind) => page.$("#aic-" + kind + " svg");
+  page.lines = (kind) => page.$$("#aic-" + kind + " svg .lbl").map(words);
+  page.marks = () => { page.draw(900); return page.$$("#ai-chart .limt").map(words); };
+  page.now = () => page.$$("#ai-top .mk-now").map(words);
+  page.big = () => page.$$("#ai-chart .mk-big").map(words);
+  page.caps = () => page.$$("#ai-chart .mk-cap").map(words);
+  page.span = (word) => page.click(`#ai-top [data-cost-span="${word}"]`);
   page.panel = async (n) => { await page.click(`#ai-card [data-open="${id(n)}"]`); await page.click("#dk-tb-practice"); };
   if (tab) await page.click("#tab-ai");
   return page;
@@ -100,102 +134,136 @@ async function open({ people = PEOPLE, owner = true, metered = true, over = {}, 
 const GO = '[data-us="go"]', NO = '[data-us="no"]', TRY = '[data-try-add="iv"]';
 const only = (n) => PEOPLE.slice(0, n);
 
-test("AC-USAGE-TOP: the meter's day, then spend and people that add up to the table under them", async () => {
+test("AC-USAGE-TOP: the meter's day, who is paused, and each budget's own total", async () => {
   const page = await open();
   assert.equal(page.say("#ai-top h2"), "Wednesday, Dec 23", "Eastern, though it is Thursday where this trainer sits");
-  assert.deepEqual(page.top(), { "Lessons today": "$2.68", "Their apps today": "$0.31", "Paused": "1", "Near their limit": "1" });
+  assert.deepEqual(page.now(), ["1 paused now", "1 near their daily limit"]);
+  assert.deepEqual(page.big(), ["$2.68 today", "$0.31 today"], "Platform and Their apps, never one number for both");
   const status = page.$$("#ai-card tbody tr").map((r) => words(r.querySelectorAll("td")[2]));
   assert.deepEqual(["Paused at limit", "Near limit", "AI off"].map((w) => status.filter((s) => s === w).length), [1, 1, 1], "a limit of 0 is off, not paused");
 });
 
 test("AC-USAGE-TOP: the numbers follow the cohort in the bar", async () => {
   const page = await open({ people: [...only(2), one(7, "Parker Example", flat(0.4), { cohort: "C-B" })] });
-  assert.equal(page.top()["Lessons today"], "$1.38");
+  assert.equal(page.big()[0], "$1.38 today");
   await page.pick("C-B");
   assert.deepEqual(page.names(), ["Parker Example"]);
-  assert.equal(page.top()["Lessons today"], "$0.40");
+  assert.equal(page.big()[0], "$0.40 today");
   await page.pick("__all");
-  assert.equal(page.top()["Lessons today"], "$1.78");
+  assert.equal(page.big()[0], "$1.78 today");
 });
 
 test("AC-USAGE-TOP: bones, never a zero, before the read lands", async () => {
   const g = gate(), page = await open({ over: { [BURN]: async () => { await g.until; } } });
   assert.equal(page.say("#ai-top h2"), "Wednesday, Dec 23");
-  assert.ok(page.$$("#ai-top dd .bone").length === 4 && page.$("#ai-card .bone") && page.shown(page.$("#aic-wait")));
+  assert.ok(page.$("#ai-top .mk-now .bone") && page.$("#ai-card .bone"));
   for (const q of ["#ai-top", "#ai-chart", "#ai-card"]) assert.doesNotMatch(page.say(q), /\$|\b0\b/, q);
   g.free();
   await page.settleAll();
-  assert.equal(page.top()["Paused"], "1");
-  assert.ok(!page.shown(page.$("#aic-wait")));
+  assert.deepEqual(page.now(), ["1 paused now", "1 near their daily limit"]);
 });
 
-test("AC-USAGE-CHART: the three highest by the measure on show, everyone else summed, each named at its end", async () => {
+test("AC-USAGE-COST: one line graph each, the picked cohort in its own colour, and the limit marked", async () => {
   const page = await open();
   page.draw(900);
-  assert.deepEqual(Object.keys(page.lines()).sort(), ["Avery Example", "Blake Example", "Casey Example", "Everyone else"]);
-  assert.match(page.say("#aic-sub"), /The three highest, and everyone else\./);
-  assert.ok(page.$("#ai-chart .ai-legend") === null);
-  const before = page.lines();
-  await page.click('#ai-chart [data-m="n"]');
+  assert.deepEqual(page.$$("#ai-chart h3").map(words), ["Platform", "Their apps"]);
+  assert.deepEqual(page.$$("#ai-chart .mk-src").map(words), ["The site’s own AI, on the Anthropic key", "The apps learners build, on the Bedrock key"]);
+  assert.deepEqual(page.marks(), ["Limit $10 a day", "Limit $5 a day"], "each budget against its own limit");
+  const line = (k) => page.$(`#aic-${k} svg .ln`).getAttribute("points").split(" ").map((p) => +p.split(",")[1]);
+  assert.equal(new Set(line("platform")).size, 1, "a flat week of lessons draws flat");
+  assert.notEqual(page.$("#aic-platform svg .dot").getAttribute("fill"), page.$("#aic-apps svg .dot").getAttribute("fill"));
+  assert.equal(page.$$("#ai-chart .ai-chart").length, 2, "two graphs, never a third that adds them");
+});
+
+test("AC-USAGE-COST: the whole site is the owner's gray line and caption; other trainers see neither", async () => {
+  const page = await open();
+  assert.deepEqual(page.caps(), [
+    "Whole site: $2.31 of $10.",
+    "Whole site: $0.62 of $5. Trainers’ own keys: $0.08 of $5, their own budget.",
+  ]);
   page.draw(900);
-  const after = page.lines();
-  assert.ok("Emery Example" in after, "the most requests, though not the most spend");
-  const stay = Object.keys(after).filter((n) => before[n]);
-  assert.ok(stay.length >= 2);
-  stay.forEach((n) => assert.equal(after[n], before[n], n + " keeps their color"));
-  assert.equal(new Set(Object.values(after)).size, 4, "no two lines share one");
+  assert.deepEqual(page.lines("platform"), [], "today's service keeps no site history, so there is no gray line");
+  const plain = await open({ owner: false });
+  assert.deepEqual(plain.caps(), [], "a trainer who isn't an owner is told nothing about the whole site");
+  assert.deepEqual(plain.marks(), [], "and no limit they can't be told");
 });
 
-test("AC-USAGE-CHART: four learners or fewer are all drawn, with no Everyone else", async () => {
-  for (const n of [1, 4]) {
-    const page = await open({ people: only(n) });
-    page.draw(900);
-    assert.deepEqual(Object.keys(page.lines()).sort(), only(n).map((l) => l.name));
-    assert.doesNotMatch(page.say("#aic-sub"), /everyone else/i);
-  }
+test("AC-USAGE-COST: Daily, Weekly and Monthly in that order; without the record the last two say so", async () => {
+  const page = await open();
+  assert.deepEqual(page.$$("#ai-top [data-cost-span]").map(words), ["Daily", "Weekly", "Monthly"]);
+  assert.equal(page.$("#ai-top [data-cost-span=\"day\"]").getAttribute("aria-pressed"), "true");
+  await page.span("week");
+  assert.equal(page.say("#ai-top h2"), "Week of Dec 21");
+  assert.match(page.say("#aic-draw"), /^Full weeks and months aren’t saved yet, so only the daily view has numbers\.$/);
+  await page.span("month");
+  assert.equal(page.say("#ai-top h2"), "December");
+  await page.span("day");
+  assert.deepEqual(page.big(), ["$2.68 today", "$0.31 today"], "Daily still comes from the seven-day trend");
+  assert.equal(page.reads(HIST), 1, "a service without the route is asked once, never again");
 });
 
-test("AC-USAGE-CHART: names that don't fit become numbers with the names whole under the chart", async () => {
-  const long = "Maximiliana Featherstonehaugh-Montgomery de la Fuente", page = await open({ people: PEOPLE.map((l) => (l.id === id(1) ? { ...l, name: long } : l)) });
-  page.draw(320);
-  assert.deepEqual(page.$$("#aic-svg .lbl").map(words), ["1", "2", "3", "4"]);
-  const list = page.$$("#aic-ends li").map(words);
-  assert.equal(list.length, 4);
-  assert.ok(list.some((t) => t.endsWith(long)));
-  page.draw(1600);
-  assert.equal(page.$$("#aic-ends li").length, 0, "and only one of the two is ever shown");
-  assert.ok(page.$$("#aic-svg .lbl").map(words).includes(long));
-});
-
-test("AC-USAGE-CHART: ends that meet keep their names apart and inside the chart", async () => {
-  const page = await open({ people: only(4).map((l, i) => one(i + 1, l.name, [i / 10, 0, 0, 0, 0, 0, 0])) });
+test("AC-USAGE-COST: with the record, Weekly's mark is a guide and Monthly runs up toward the month's limit", async () => {
+  const page = await open({ history: () => RECORD() });
+  await page.span("week");
+  assert.deepEqual(page.marks(), ["$46, a week of $200", "$115, a week of $500"]);
+  page.marks().forEach((t) => assert.doesNotMatch(t, /limit/i, "there is no weekly limit, so the mark never claims one"));
+  assert.equal(page.big()[0], "$6.68 this week", "Dec 21 to 23");
+  await page.span("month");
+  assert.deepEqual(page.marks(), ["Limit $200 a month", "Limit $500 a month"]);
+  assert.equal(page.big()[0], "$46.68 this month");
+  assert.match(page.caps()[0], /^Whole site: \$68\.31 of \$200\. About \$92 by Dec 31 at this pace\.$/);
   page.draw(900);
-  const ys = page.$$("#aic-svg .lbl").map((t) => +t.getAttribute("y"));
-  ys.slice(1).forEach((y, i) => assert.ok(y - ys[i] >= 16, "a line apart: " + ys));
-  assert.ok(Math.min(...ys) > 0 && Math.max(...ys) < 240, "above the days");
+  assert.deepEqual(page.lines("platform").sort(), ["Cohort A", "Whole site"], "the cohort in colour, the whole site in gray");
 });
 
-test("AC-USAGE-CHART: every grid label is the exact value of its line", async () => {
-  for (const [spend, want] of [[1.25, ["$0", "$0.50", "$1.00", "$1.50"]], [0.0008, ["$0", "$0.001"]], [0, ["$0", "$0.50", "$1.00"]], [38, ["$0", "$10", "$20", "$30", "$40"]]]) {
+test("AC-USAGE-COST: the earlier arrow walks back where there is a record, and never past the meter's own day", async () => {
+  const bare = await open();
+  assert.ok(bare.$("#ai-top [data-cost-go=\"-1\"]").disabled, "nothing earlier is saved, so there is nowhere to go");
+  assert.ok(bare.$("#ai-top [data-cost-go=\"1\"]").disabled, "there is no day after today");
+  const page = await open({ history: () => RECORD() });
+  await page.click("#ai-top [data-cost-go=\"-1\"]");
+  assert.equal(page.say("#ai-top h2"), "Tuesday, Dec 22");
+  page.draw(900);
+  assert.deepEqual(page.$$("#aic-platform svg .ax").map(words).slice(-1), ["Tue"], "an earlier day is named, never called Today");
+  await page.click("#ai-top [data-cost-go=\"1\"]");
+  assert.equal(page.say("#ai-top h2"), "Wednesday, Dec 23");
+  assert.ok(page.$("#ai-top [data-cost-go=\"1\"]").disabled);
+});
+
+test("AC-USAGE-COST: every grid label is the exact value of its line", async () => {
+  for (const [spend, want] of [[1.25, ["$0", "$5", "$10", "$15"]], [0, ["$0", "$5", "$10", "$15"]]]) {
     const page = await open({ people: [one(1, "Avery Example", flat(spend))] });
     page.draw(900);
-    assert.deepEqual(page.$$("#aic-svg .ax").map(words).filter((t) => t.startsWith("$")), want);
-    assert.equal(page.$$("#aic-svg .ax").map(words).at(-1), "Today");
+    assert.deepEqual(page.$$("#aic-platform svg .ax").map(words).filter((t) => t.startsWith("$")), want, "the grid keeps a step of room above the limit, so its words are never cut");
+    assert.equal(page.$$("#aic-platform svg .ax").map(words).at(-1), "Today");
   }
+  const plain = await open({ owner: false, people: [one(1, "Avery Example", flat(1.25))] });
+  plain.draw(900);
+  assert.deepEqual(plain.$$("#aic-platform svg .ax").map(words).filter((t) => t.startsWith("$")), ["$0", "$0.50", "$1.00", "$1.50"], "with no limit to mark, the lines set it");
 });
 
-test("AC-USAGE-CHART: arrow keys read each day aloud, and the numbers by day keep every learner", async () => {
+test("AC-USAGE-COST: arrow keys read each point aloud, and the numbers behind the cards open", async () => {
   const page = await open();
   page.draw(900);
-  const box = page.$("#aic-box");
+  const box = page.$("#aic-platform");
   box.focus(); box.dispatch("focus");
   await page.key("ArrowLeft");
-  assert.match(page.say("#aic-say"), /^Tue, Dec 22\. .*Casey Example, \$1\.00\. Lessons \$1\.00, apps \$0\.00/);
+  assert.match(page.say("#aic-platform ~ .ai-say"), /^Platform, Tue\. \$2\.68\.$/);
   await page.key("ArrowRight");
-  assert.match(page.say("#aic-say"), /^Today, Wed, Dec 23\. .*Avery Example, \$0\.81\. Lessons \$0\.50, apps \$0\.31/);
-  await page.click("#aic-tbl-btn");
-  assert.deepEqual(page.$$("#aic-tbl tbody th").map(words), PEOPLE.map((l) => l.name));
+  assert.match(page.say("#aic-platform ~ .ai-say"), /^Platform, Today\./);
+  await page.click("#ai-chart [data-cost-tbl]");
+  assert.deepEqual(page.$$("#aic-tbl tbody th").map(words), ["Platform", "Their apps"]);
   assert.equal(words(page.$("#aic-tbl thead").querySelectorAll("th").at(-1)), "Today");
+});
+
+test("AC-USAGE-COST: requests instead of spend drops the dollar marks and the whole-site caption", async () => {
+  const page = await open();
+  await page.click("#ai-chart [data-cost-metric]");
+  assert.deepEqual(page.marks(), []);
+  assert.deepEqual(page.caps(), []);
+  assert.deepEqual(page.big(), ["450 today", "57 today"]);
+  await page.click("#ai-chart [data-cost-metric]");
+  assert.deepEqual(page.big(), ["$2.68 today", "$0.31 today"]);
 });
 
 test("AC-USAGE-TABLE: paused first, then near their limit, then by name, with everything each row knows", async () => {
@@ -257,7 +325,7 @@ test("AC-USAGE-LIMIT: asks in the row from their limit, and sends the amount tha
   assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), usd: 0.6 }]]);
   assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limit is \$0\.60 a day\./);
   assert.match(page.cell(1, 1), /^\$0\.50 of \$0\.60/);
-  assert.equal(page.top()["Near their limit"], "2", "$0.50 of $0.60 is near it");
+  assert.deepEqual(page.now()[1], "2 near their daily limit", "$0.50 of $0.60 is near it");
   page.at(page.opener("limit", 1), "back on the button that opened it");
   assert.deepEqual(page.live.asked, [], "no browser box");
 });
@@ -284,7 +352,7 @@ test("AC-USAGE-LIMIT: 0 turns their AI off, and that is not counted as paused", 
   page.type("0");
   await page.click(GO);
   assert.equal(page.cell(1, 3), "AI off");
-  assert.equal(page.top()["Paused"], "1");
+  assert.deepEqual(page.now()[0], "1 paused now");
 });
 
 test("AC-USAGE-LIMIT: Cancel and Escape send nothing and go back to the button; one question at a time", async () => {
@@ -333,7 +401,7 @@ test("AC-USAGE-UNPAUSE: says what it gives before it sends, then the row and the
   await page.click(GO);
   assert.deepEqual(page.sent(), [[UNPAUSE, { id: id(3) }]]);
   assert.match(page.say(page.row(3)), /Unpaused\. Their AI tools work again\./);
-  assert.equal(page.top()["Paused"], "0");
+  assert.deepEqual(page.now()[0], "0 paused now");
   page.at(page.opener("limit", 3), "on what took the button's place");
 });
 
@@ -344,7 +412,7 @@ test("AC-USAGE-UNPAUSE: a yes from the service shows in the row even when the ne
   await page.click(GO);
   assert.match(page.say(page.row(3)), /Unpaused\. Their AI tools work again\./);
   assert.ok(!page.$(page.opener("unpause", 3)) && page.cell(3, 3) !== "Paused at limit");
-  assert.equal(page.top()["Paused"], "0");
+  assert.deepEqual(page.now()[0], "0 paused now");
 });
 
 test("AC-USAGE-UNPAUSE: a double-click opens the question and never answers it", async () => {
@@ -465,7 +533,7 @@ test("AC-USAGE-UNSURE: an unpause that went through is found by the read, with n
   await page.click(GO);
   assert.match(page.say(page.row(3)), /couldn’t be confirmed at first\. Casey Example isn’t paused now\./);
   assert.ok(!page.$(".us-ask") && !page.$(page.opener("unpause", 3)));
-  assert.equal(page.top()["Paused"], "0");
+  assert.deepEqual(page.now()[0], "0 paused now");
 });
 
 test("AC-USAGE-UNSURE: when the read fails too, it says neither could be read, and the doubt outlives a new pick", async () => {
@@ -528,7 +596,7 @@ test("AC-USAGE-STATES: older numbers stay after a failed read, with when they we
   await page.window.FDETrainerAI.load(true);
   await page.settleAll();
   assert.match(page.say("#ai-top .us-fail"), /can’t be read right now\. These numbers were read \w{3} \d+:\d\d [AP]M\./);
-  assert.equal(page.top()["Lessons today"], "$2.68");
+  assert.equal(page.big()[0], "$2.68 today");
   assert.equal(page.names().length, 6);
   page.live.over = {};
   await page.click("#ai-top [data-us-again]");
@@ -595,7 +663,7 @@ test("AC-USAGE-UNPAUSE: a yes is not undone by a read that began before it, even
   await page.settleAll();
   assert.match(line(page, 3), /^Unpaused\./);
   assert.equal(page.cell(3, 3), "Near limit");
-  assert.equal(page.top()["Paused"], "0");
+  assert.deepEqual(page.now()[0], "0 paused now");
   assert.ok(!page.$(page.opener("unpause", 3)), "nothing offers a second allowance");
 });
 
@@ -619,7 +687,7 @@ test("AC-USAGE-UNPAUSE: a yes in the panel outlives the panel's own older read, 
   g.free();
   await page.settleAll();
   assert.ok(!offered());
-  assert.equal(page.top()["Paused"], "0");
+  assert.deepEqual(page.now()[0], "0 paused now");
 });
 
 test("AC-USAGE-UNPAUSE: when the read after a yes still shows them paused, it says so and a repeat names its risk", async () => {
@@ -720,7 +788,7 @@ test("AC-USAGE-STATES: older numbers keep their line and Try again under another
   page.live.over[BURN] = refuse(500, "");
   await readAgain(page);
   await page.pick("C-B");
-  assert.equal(page.top()["Lessons today"], "$0.40");
+  assert.equal(page.big()[0], "$0.40 today");
   assert.match(page.say("#ai-top .us-fail"), /can’t be read right now\. These numbers were read \w{3} \d+:\d\d [AP]M\. ?Try again$/);
   page.live.over = {};
   await page.click("#ai-top [data-us-again]");
@@ -772,8 +840,10 @@ test("AC-USAGE-TABLE: spend under a cent reads the same in the learner panel", a
   assert.match(page.cell(1, 1), /^\$0\.004 of \$1\.00/);
   await page.panel(1);
   assert.match(page.say("#dk-ai .meter"), /^\$0\.004 of \$1\.00 today/);
-  assert.match(page.say("#dk-ai .d7"), /\$0\.004/);
-  assert.equal(words(page.doc.querySelectorAll("#dk-ai .d7 b").at(-1)), "$0.004", "today isn't rounded away");
+  page.draw(900);
+  page.$("#dkc-platform").focus(); page.$("#dkc-platform").dispatch("focus");
+  await page.key("ArrowRight");
+  assert.match(page.say("#dkc-platform ~ .ai-say"), /\$0\.004\.$/, "today isn't rounded away");
 });
 
 test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", async () => {
@@ -781,37 +851,42 @@ test("AC-USAGE-STATES: the tab still loads when the roster's own read fails", as
   assert.equal(page.names().length, 6);
 });
 
-test("AC-USAGE-ROLES: the three site meters are for owners; other trainers get the rest, on the same day", async () => {
+test("AC-USAGE-ROLES: the whole site is the owner's; other trainers get the rest, on the same day", async () => {
   const page = await open();
-  assert.match(page.say("#ai-site"), /Lessons: \$2\.31 of \$10\.00.*Learner apps: \$0\.62 of \$5\.00.*Trainer keys: \$0\.08 of \$5\.00/);
+  assert.deepEqual(page.caps(), [
+    "Whole site: $2.31 of $10.",
+    "Whole site: $0.62 of $5. Trainers’ own keys: $0.08 of $5, their own budget.",
+  ], "every site budget an owner was told before, still said apart");
   const other = await open({ owner: false });
-  assert.ok(!other.shown(other.$("#ai-site")));
+  assert.deepEqual(other.caps(), []);
   assert.equal(other.say("#ai-top h2"), "Wednesday, Dec 23", "with no date from the meter");
-  assert.deepEqual(other.top(), page.top());
+  assert.deepEqual(other.now(), page.now());
+  assert.deepEqual(other.big(), page.big(), "their cohort's own numbers are theirs either way");
   assert.ok(other.$(other.opener("limit", 1)) && other.$(other.opener("unpause", 3)));
 });
 
-// The two approved pictures (r62, 2 and 4): the line on top always there, an empty cohort named, the whole-site
-// bars in their own strip, and Your model key as one full-width card.
-test("AC-DESK-USAGE-1: the line on top follows the pick and reads zero for a cohort with nothing in it yet", async () => {
+// The approved pictures (r62, e-day, e-week, e-month): the bar always there, an empty cohort named, the whole site
+// as a caption under each card, and Your model key as one full-width card.
+test("AC-DESK-USAGE-1: the bar on top follows the pick and reads zero for a cohort with nothing in it yet", async () => {
   const page = await open();
-  assert.deepEqual(page.top(), { "Lessons today": "$2.68", "Their apps today": "$0.31", "Paused": "1", "Near their limit": "1" });
+  assert.deepEqual(page.now(), ["1 paused now", "1 near their daily limit"]);
+  assert.deepEqual(page.big(), ["$2.68 today", "$0.31 today"]);
   await page.pick("C-B");
   assert.equal(page.say("#ai-top h2"), "Wednesday, Dec 23", "the date stays");
-  assert.deepEqual(page.top(), { "Lessons today": "$0.00", "Their apps today": "$0.00", "Paused": "0", "Near their limit": "0" });
+  assert.deepEqual(page.now(), ["0 paused now", "0 near their daily limit"]);
   await page.pick("C-A");
-  assert.equal(page.top()["Lessons today"], "$2.68", "and comes back with the cohort");
+  assert.equal(page.big()[0], "$2.68 today", "and comes back with the cohort");
 });
 
 test("AC-DESK-USAGE-2: an empty cohort says so under its own name; a failed or loading read keeps its own words", async () => {
   const page = await open();
   await page.pick("C-B");
-  assert.equal(page.say("#aic-note"), "No AI use in Cohort B yet. Its chart and table show here after the first learner uses it.");
+  assert.equal(page.say("#aic-note"), "No AI use in Cohort B yet. Its cost and table show here after the first learner uses it.");
   await page.pick("__all");
   assert.equal(page.say("#aic-note"), "", "every cohort together still has use");
   const none = await open({ people: [] });
   await none.pick("__all");
-  assert.equal(none.say("#aic-note"), "No AI use in any cohort yet. The chart and table show here after the first learner uses it.");
+  assert.equal(none.say("#aic-note"), "No AI use in any cohort yet. The cost and table show here after the first learner uses it.");
   const failed = await open({ over: { [BURN]: refuse(500, "") } });
   assert.doesNotMatch(failed.say("#aic-note"), /No AI use/);
   const g = gate(), loading = await open({ over: { [BURN]: async () => { await g.until; } } });
@@ -819,19 +894,20 @@ test("AC-DESK-USAGE-2: an empty cohort says so under its own name; a failed or l
   g.free();
 });
 
-test("AC-DESK-USAGE-3: the whole-site bars have their own strip, once, whichever cohort is picked", async () => {
-  const page = await open();
-  const SITE = /^Whole site today\s*Every cohort together\s*Lessons: \$2\.31 of \$10\.00\s*Learner apps: \$0\.62 of \$5\.00\s*Trainer keys: \$0\.08 of \$5\.00$/;
-  const strip = () => page.say("#ai-site");
-  assert.match(strip(), SITE);
-  assert.equal(page.$$("#ai-site").length, 1, "one strip");
-  assert.equal(page.$("#ai-chart .ai-site"), null, "they left the AI use card");
-  assert.doesNotMatch(page.say("#ai-chart"), /Whole site|\$2\.31/, "and are not mixed into the cohort's numbers");
-  for (const slug of ["C-B", "__all", "C-A"]) {
+test("AC-DESK-USAGE-3: the whole site is a line and a caption of its own, never added into the cohort's", async () => {
+  const page = await open({ history: () => RECORD() });
+  const CAP = /^Whole site: \$2\.31 of \$10\.$/;   // today is the meter's own number, never the record's
+  assert.match(page.caps()[0], CAP);
+  page.draw(900);
+  assert.deepEqual(page.lines("platform").sort(), ["Cohort A", "Whole site"]);
+  assert.deepEqual(page.lines("apps").sort(), ["Cohort A", "Whole site"]);
+  assert.equal(page.big()[0], "$2.68 today", "the cohort's own number is the cohort's alone");
+  for (const slug of ["__all", "C-A"]) {
     await page.pick(slug);
-    assert.ok(page.shown(page.$("#ai-site")), slug + " still shows the strip");
-    assert.match(strip(), SITE, slug);
+    assert.match(page.caps()[0], CAP, slug + " still reads the whole site the same way");
   }
+  await page.pick("C-B");
+  assert.deepEqual(page.caps(), [], "a cohort with nothing in it says so instead");
 });
 
 test("AC-DESK-USAGE-4: Your model key is one full-width card on the desk, and nothing else uses that look", async () => {
@@ -853,4 +929,299 @@ test("AC-USAGE-ROLES: the tab asks for nothing more than before: the meter once,
   assert.equal(page.reads(BURN), 1);
   assert.equal(page.reads(KEY), 6);
   assert.deepEqual(page.sent(), []);
+});
+
+/* ---- raising a limit in dollars: the service change this screen waits for (r62, e-raise) ---- */
+
+test("AC-USAGE-RAISE: a field per budget, only what the trainer changed is sent, and for how long", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  assert.equal(page.say("#us-q"), "Avery Example’s daily limits");
+  assert.deepEqual(page.$$(".us-ask label").map(words), ["Platform", "Their apps"], "one dollar field each");
+  assert.deepEqual(page.$$(".us-ask [data-us-lim]").map((n) => n.value), ["1.00", "5.00"], "each starts at the limit it has now");
+  assert.deepEqual(page.$$(".us-ask [data-us-note]").map(words), ["$0.50 used today, $0.50 left at this limit", "$0.31 used today, $4.69 left at this limit"]);
+  assert.deepEqual(page.$$(".us-ask [data-us-for]").map(words), ["Today only", "Until I change it"]);
+  assert.equal(page.$('[data-us-for="today"]').getAttribute("aria-pressed"), "true", "today only, until the trainer says otherwise");
+  assert.equal(page.say("[data-us-back]"), "Back to $1.00 and $5.00 at midnight Eastern");
+  page.fill("platform", "2.50");
+  assert.equal(page.say('[data-us-note="platform"]'), "$0.50 used today, $2.00 left at this limit");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 2.5, for: "today" }]], "their apps were left alone, so nothing was sent for them");
+  assert.match(page.say(page.row(1)), /Saved\. Avery Example’s limits read \$2\.50 for Platform and \$5 for Their apps today only\./);
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$2\.50/);
+});
+
+test("AC-USAGE-RAISE: an unpause's extra day is not a figure anyone typed, and still says what is left", async () => {
+  // usd is the figure in force: the $1.00 they were given plus the $0.75 an unpause added for today.
+  const lims = LIMS();
+  lims.platform = { usd: 1.75, base: 1, allowance: 0.75, for: "today" };
+  const page = await open({ soon: true, lims });
+  await page.ask("limit", 1);
+  assert.equal(page.$$(".us-ask [data-us-lim]").map((n) => n.value)[0], "1.00", "the field shows what a trainer set, not the extra day");
+  assert.equal(page.say('[data-us-note="platform"]'), "$0.50 used today, $1.25 left at this limit", "what is left is measured against the figure in force");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [], "nothing was changed, so nothing is sent");
+  assert.match(page.say(page.row(1)), /Change an amount or how long first, or press Cancel\./);
+});
+
+test("AC-USAGE-RAISE: Until I change it says so, and sends both fields when both were typed", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  await page.click('[data-us-for="changed"]');
+  assert.equal(page.say("[data-us-back]"), "Until someone changes it again");
+  assert.equal(page.$('[data-us-for="changed"]').getAttribute("aria-pressed"), "true");
+  page.fill("platform", "3");
+  page.fill("apps", "4.25");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 3, apps: 4.25, for: "changed" }]]);
+  assert.match(page.say(page.row(1)), /read \$3 for Platform and \$4\.25 for Their apps until someone changes them\.$/);
+});
+
+test("AC-USAGE-RAISE: a learner stopped at their limit is offered Raise limit; a loop pause still needs Unpause", async () => {
+  const page = await open({ soon: true, people: [PEOPLE[2], one(7, "Parker Example", flat(1), { paused: { reason: "loop", at: TODAY + "T15:00:00Z" } })] });
+  assert.equal(page.say(page.opener("limit", 3)), "Raise limit", "in place of Unpause, as the drawing has it");
+  assert.ok(!page.$(page.opener("unpause", 3)));
+  assert.equal(page.say(page.opener("unpause", 7)), "Unpause", "a loop pause is not about the limit");
+  assert.ok(!page.$(page.opener("limit", 7)));
+  await page.ask("limit", 3);
+  page.fill("platform", "2");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(3), platform: 2, for: "today" }]]);
+});
+
+test("AC-USAGE-RAISE: a trainer who is not the owner may lower a limit but never raise one past the default", async () => {
+  const page = await open({ soon: true, owner: false });
+  await page.ask("limit", 1);
+  assert.match(page.say(".us-ask"), /Only the program owner can raise one above the default\./);
+  page.fill("platform", "2.50");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [], "the page never offers what the service would refuse");
+  assert.match(page.say(page.row(1)), /Only the program owner can take Platform above \$1\.00 a day\./);
+  assert.equal(page.$('[data-us-lim="platform"]').getAttribute("aria-invalid"), "true");
+  page.fill("platform", "0.40");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 0.4, for: "today" }]]);
+  // The service says the same thing in its own words where a trainer gets past the page.
+  page.live.over[LIMIT] = () => ({ status: 403, body: { ok: false, error: "owner_only_raise", base: 1 } });
+  await page.ask("limit", 1);
+  page.fill("apps", "4");
+  await page.click(GO);
+  assert.match(page.say(page.row(1)), /Only the program owner can raise a limit above the default, which is \$1\.00 a day\. Nothing changed\.$/);
+});
+
+test("AC-USAGE-RAISE: above the whole site's own limit the service refuses, and says which limit", async () => {
+  const page = await open({ soon: true });
+  await page.ask("limit", 1);
+  assert.match(page.say(".us-ask"), /The whole site still stops at \$10 a day for Platform and \$5 for apps\./);
+  page.fill("platform", "12");
+  await page.click(GO);
+  assert.deepEqual(page.sent(), [[LIMIT, { id: id(1), platform: 12, for: "today" }]]);
+  assert.match(page.say(page.row(1)), /That’s more than the whole site allows in a day, which is \$10\. Nothing changed\.$/);
+  assert.match(page.cell(1, 1), /^\$0\.50 of \$1\.00/, "and nothing was saved");
+});
+
+test("AC-USAGE-RAISE: a reply that never arrives is settled by a re-read, and is never sent twice", async () => {
+  const page = await open({ soon: true });
+  page.live.over[LIMIT] = (b) => { page.live.does[LIMIT](b); drop(); };   // it reaches the service; the answer never comes back
+  await page.ask("limit", 1);
+  page.fill("platform", "2.50");
+  await page.click(GO);
+  assert.match(page.say(page.row(1)), /This couldn’t be confirmed at first\. Platform reads \$2\.50 and Their apps \$5 now, today only\.$/, "the re-read settles it");
+  assert.equal(page.sent().length, 1, "and the amount reached the service once");
+  await page.ask("limit", 1);
+  assert.equal(page.$('[data-us-lim="platform"]').value, "2.50", "and the form opens on what is now true");
+});
+
+test("AC-USAGE-RAISE: the old single field is what today's service still gets", async () => {
+  const page = await open();
+  await page.ask("limit", 1);
+  assert.equal(page.$$("[data-us-lim]").length, 0, "no per-budget fields the service couldn't honor");
+  assert.equal(page.$$("[data-us-for]").length, 0, "and no How long it couldn't keep");
+  assert.equal(page.$("#us-lim").value, "1.00");
+  assert.equal(page.say(page.opener("unpause", 3)), "Unpause", "a paused learner is unpaused, never raised");
+});
+
+/* The day, week and month maths behind the two line graphs, and everything the page reads out of the burn service's
+   answers, with no document in the way. These live here rather than in a file of their own so the test shards stay
+   as they are: one more file in tests/ moves every later file to another shard, and one shard then runs long. */
+// The page script in this realm, with a bare window: nothing here touches the document.
+const where = { ResizeObserver: undefined };
+new Function("window", fs.readFileSync(path.join(__dirname, "../assets/js/trainer-ai-use.js"), "utf8"))(where);
+const T = where.FDETrainerAI._test;
+const spanAt = (mode, at, today = TODAY) => T.SPANS[mode].buckets(at, today);
+const labels = (bs) => bs.map((b) => b.label);
+const ends = (bs) => bs.map((b) => b.from + ".." + b.to);
+// The page keeps the day on show in one place; these tests set it the way a press on the bar does.
+function at(mode, day, metric = "usd") { T.cost.mode = mode; T.cost.at = day; T.cost.today = TODAY; T.cost.metric = metric; }
+
+test("AC-COST-SPAN-1: Daily is the seven days ending on the day shown, and only the meter's own day reads Today", () => {
+  assert.deepEqual(ends(spanAt("day", TODAY)).map((x) => x.split("..")[0]),
+    ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23"]);
+  assert.deepEqual(labels(spanAt("day", TODAY)), ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Today"]);
+  assert.deepEqual(labels(spanAt("day", "2026-12-20")).at(-1), "Sun", "an earlier day is named, never called Today");
+  assert.equal(T.SPANS.day.title(TODAY), "Wednesday, Dec 23");
+});
+
+test("AC-COST-SPAN-2: Weekly is that month's Monday weeks, cut at the month's own edges, across a year's end too", () => {
+  assert.deepEqual(ends(spanAt("week", TODAY)),
+    ["2026-12-01..2026-12-06", "2026-12-07..2026-12-13", "2026-12-14..2026-12-20", "2026-12-21..2026-12-27", "2026-12-28..2026-12-31"]);
+  assert.deepEqual(labels(spanAt("week", TODAY)), ["Dec 1", "Dec 7", "Dec 14", "This week", "Dec 28"]);
+  assert.deepEqual(ends(spanAt("week", "2027-01-03", "2027-01-03")).slice(0, 2), ["2027-01-01..2027-01-03", "2027-01-04..2027-01-10"]);
+  assert.deepEqual(T.SPANS.week.period(TODAY, TODAY), { from: "2026-12-21", to: "2026-12-27" });
+  assert.equal(T.SPANS.week.title(TODAY), "Week of Dec 21");
+});
+
+test("AC-COST-SPAN-3: Monthly is the month's own days, and its line is the month's running total", () => {
+  const bs = spanAt("month", TODAY);
+  assert.equal(bs.length, 31);
+  assert.deepEqual(T.SPANS.month.period(TODAY, TODAY), { from: "2026-12-01", to: TODAY });
+  assert.equal(T.SPANS.month.title(TODAY), "December");
+  const h = { is: "ok", since: "2026-12-01", days: {}, site: null };
+  [1, 2, 3].forEach((d) => { h.days["2026-12-0" + d] = { platform: { usd: 1, n: 2 }, apps: { usd: 0, n: 0 } }; });
+  at("month", TODAY);
+  const run = T.lineOf(h, "platform", "usd", bs, true, "days", TODAY);
+  assert.deepEqual(run.slice(0, 5), [1, 2, 3, 3, 3], "each day carries the month so far");
+  assert.equal(run[22], 3);
+  assert.equal(run[23], null, "nothing is drawn past the meter's own day");
+});
+
+test("AC-COST-SPAN-4: stepping back and forward never runs past the meter's own day", () => {
+  assert.equal(T.normAt("day", T.SPANS.day.step(TODAY, -1), TODAY), "2026-12-22");
+  assert.equal(T.normAt("day", T.SPANS.day.step(TODAY, 1), TODAY), TODAY);
+  assert.equal(T.normAt("week", T.SPANS.week.step(TODAY, -1), TODAY), "2026-12-14");
+  assert.equal(T.normAt("week", T.SPANS.week.step("2026-12-14", 1), TODAY), TODAY, "a step into this week lands on today");
+  assert.equal(T.normAt("month", T.SPANS.month.step(TODAY, -1), TODAY), "2026-11-30");
+  assert.equal(T.normAt("month", T.SPANS.month.step("2026-11-30", 1), TODAY), TODAY);
+});
+
+test("AC-COST-GAP-1: a day before the record starts is a gap in the line; a day inside it with no row is a real zero", () => {
+  at("day", TODAY);
+  const h = { is: "ok", since: "2026-12-21", days: { "2026-12-22": { platform: { usd: 2, n: 4 }, apps: { usd: 0, n: 0 } } }, site: null };
+  const pts = T.lineOf(h, "platform", "usd", spanAt("day", TODAY), false, "days", TODAY);
+  assert.deepEqual(pts, [null, null, null, null, 0, 2, 0]);
+  assert.equal(T.costAt(h, "platform", "usd", "2026-12-17", "2026-12-20", "days"), null, "a window wholly before the record has no number");
+  assert.equal(T.costAt(h, "platform", "n", "2026-12-21", TODAY, "days"), 4);
+});
+
+test("AC-COST-MARK-1: the daily and monthly marks are limits; the weekly mark is a guide and never says limit", () => {
+  const lims = { day: { platform: 10, apps: 6 }, month: { platform: 200, apps: 500 } };
+  assert.deepEqual(T.markOf("day", "platform", "usd", lims), { v: 10, t: "Limit $10 a day" });
+  assert.deepEqual(T.markOf("month", "apps", "usd", lims), { v: 500, t: "Limit $500 a month" });
+  assert.deepEqual(T.markOf("week", "platform", "usd", lims), { v: 46, t: "$46, a week of $200" });
+  assert.deepEqual(T.markOf("week", "apps", "usd", lims), { v: 115, t: "$115, a week of $500" });
+  assert.doesNotMatch(T.markOf("week", "platform", "usd", lims).t, /limit|of \$200 a/i);
+  assert.equal(T.markOf("week", "platform", "usd", { day: { platform: 10 }, month: null }), null, "no month, no weekly guide");
+  assert.deepEqual(T.markOf("day", "platform", "usd", { day: { platform: 3 } }, true), { v: 3, t: "Their limit, $3 a day" });
+});
+
+test("AC-COST-MARK-2: the requests view has no dollar mark, and a trainer with no site numbers gets none either", () => {
+  assert.equal(T.markOf("day", "platform", "n", { day: { platform: 10 } }), null);
+  assert.equal(T.siteLimits({ site: null }), null);
+  assert.deepEqual(T.siteLimits({ site: { ceiling: 10, budgets: { learnerApps: 6 } } }), { day: { platform: 10, apps: 6 }, month: null });
+  assert.deepEqual(T.ownLimits({ limit: 3, uncapped: false }), { day: { platform: 3, apps: null }, month: null });
+  assert.equal(T.ownLimits({ limit: null, uncapped: true }), null);
+});
+
+test("AC-COST-WIRE-1: no history route is not a failure, and a whole-site line is drawn only when the answer carries one", () => {
+  assert.deepEqual(T.historyOf({ ok: false, status: 404 }), { is: "none" });
+  assert.deepEqual(T.historyOf({ ok: false, status: 500 }), { is: "failed" });
+  assert.deepEqual(T.historyOf({ ok: false, status: 0 }), { is: "failed" });
+  const got = T.historyOf({ ok: true, status: 200, data: { since: "2026-12-01", days: [{ date: TODAY, platform: { usd: 1, n: 2 }, apps: { usd: 3, n: 4 } }], limits: { day: { platform: 10 } } } });
+  assert.equal(got.is, "ok");
+  assert.equal(got.site, null, "no site in the answer, no whole-site line");
+  assert.deepEqual(got.days[TODAY], { platform: { usd: 1, n: 2 }, apps: { usd: 3, n: 4 } });
+  assert.deepEqual(got.limits, { day: { platform: 10 } });
+  assert.ok(T.historyOf({ ok: true, status: 200, data: { since: "2026-12-01", days: [], site: [{ date: TODAY, platform: { usd: 9 } }] } }).site[TODAY]);
+  assert.match(T.historyPath({ from: "2026-12-01", to: TODAY, cohort: "C-A" }), /^\/trainer\/burn\/history\?from=2026-12-01&to=2026-12-23&cohort=C-A$/);
+  assert.match(T.historyPath({ from: "2026-12-01", to: TODAY, id: "ab" }), /&id=ab$/);
+});
+
+test("AC-COST-WIRE-2: a learner with no limits is on today's service, and only a limit the trainer changed is sent", () => {
+  assert.equal(T.limitsOf({ id: "a" }), null, "today's service: one amount, no form");
+  T.state.data = { canRaise: true };
+  // usd is what stops them today and takes in an unpause's extra allowance; the typed figure is what a trainer set.
+  const L = T.limitsOf({ id: "a", limits: { platform: { usd: 4, allowance: 1, base: 3, for: "today" }, apps: { usd: 2, base: 2, for: null } } });
+  assert.deepEqual(L.platform, { usd: 4, typed: 3, allow: 1, base: 3, when: "today" }, "an unpause's extra day is not a figure anyone typed");
+  assert.deepEqual(L.apps, { usd: 2, typed: 2, allow: 0, base: 2, when: null }, "with nothing added, the two are the same");
+  assert.equal(L.canRaise, true);
+  T.state.data = { canRaise: false };
+  assert.equal(T.limitsOf({ id: "a", canRaise: true, limits: { platform: { usd: 4 } } }).canRaise, false, "who may raise is said once for the whole read, never per learner");
+  assert.deepEqual(T.limitBody({ id: "a", send: { platform: 4, when: "today" } }), { id: "a", platform: 4, for: "today" });
+  assert.deepEqual(T.limitBody({ id: "a", send: { platform: null, apps: null, when: "changed" } }), { id: "a", platform: null, apps: null, for: "changed" });
+});
+
+test("AC-COST-WIRE-3: without the history route the daily view still comes from the seven-day trend, and never adds the two budgets", () => {
+  const rows = [{ trend: [{ date: "2026-12-22", usd: 1, n: 3, byFeature: { "learner-gateway": { usd: 0.5, n: 7 } } }, { date: TODAY, usd: 2, n: 4 }] }];
+  const h = T.daysFromRows(rows);
+  assert.equal(h.since, "2026-12-22");
+  assert.deepEqual(h.days["2026-12-22"], { platform: { usd: 1, n: 3 }, apps: { usd: 0.5, n: 7 } });
+  assert.deepEqual(h.days[TODAY], { platform: { usd: 2, n: 4 }, apps: { usd: 0, n: 0 } });
+  assert.equal(h.site, null, "the trend knows nothing about the whole site");
+  at("day", TODAY);
+  assert.deepEqual(T.lineOf(h, "platform", "usd", spanAt("day", TODAY), false, "days", TODAY).slice(-2), [1, 2]);
+  assert.deepEqual(T.lineOf(h, "apps", "usd", spanAt("day", TODAY), false, "days", TODAY).slice(-2), [0.5, 0]);
+});
+
+test("AC-COST-TICKS-1: a grid step is a round amount, so every grid label is exact in the digits it shows", () => {
+  assert.equal(T.stepOf(10, true), 5);
+  assert.equal(T.stepOf(0.03, true), 0.01);
+  assert.equal(T.stepOf(200, true), 50);
+  assert.equal(T.stepOf(0, true), 0.01);
+  assert.equal(T.stepOf(9, false), 5);
+});
+
+test("AC-COST-GAP-2: a day whose own kind is missing is a gap, and the record starts at its first day without a since", () => {
+  const h = T.historyOf({ ok: true, status: 200, data: { days: [
+    { date: "2026-12-21", platform: { usd: 1, n: 2 }, apps: { usd: 0.5, n: 1 } },
+    { date: "2026-12-22", partial: true, platform: { usd: 2, n: 3 }, apps: null },
+    { date: "2026-12-23", platform: { usd: 0, n: 0 }, apps: { usd: 0, n: 0 } },
+  ] } });
+  assert.equal(h.since, "2026-12-21", "without a since, the record starts where its days do");
+  const bs = T.SPANS.day.buckets("2026-12-23", "2026-12-23");
+  assert.deepEqual([...T.lineOf(h, "apps", "usd", bs, false, "days", "2026-12-23")],
+    [null, null, null, null, 0.5, null, 0], "the day the service could not finish is a gap, never a zero");
+  assert.deepEqual([...T.lineOf(h, "platform", "usd", bs, false, "days", "2026-12-23")],
+    [null, null, null, null, 1, 2, 0], "and the kind it did write is still a number");
+  assert.equal(T.costAt(h, "apps", "usd", "2026-12-21", "2026-12-23", "days"), null,
+    "a span holding that day is a gap too, because a total that left it out would read as the truth");
+  assert.equal(T.costAt(h, "platform", "usd", "2026-12-21", "2026-12-23", "days"), 3, "the kind it did write still adds up");
+});
+
+const bare = (html) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/ \./g, ".").trim();
+test("AC-COST-PAST-1: a total names its own day, week or month, and one the record can't give says so instead of loading", () => {
+  const card = (mode, day, total) => {
+    at(mode, day);
+    return bare(T.cardsHTML({ idbase: "x", cls: "c", by: "day", spec: () => ({ total, money: true }) }));
+  };
+  assert.match(card("day", TODAY, 2), /\$2\.00 today/);
+  assert.match(card("day", "2026-12-20", 2), /\$2\.00 that day/);
+  assert.match(card("week", TODAY, 2), /\$2\.00 this week/);
+  assert.match(card("week", "2026-12-09", 2), /\$2\.00 that week/);
+  assert.match(card("month", TODAY, 2), /\$2\.00 this month/);
+  assert.match(card("month", "2026-11-30", 2), /\$2\.00 that month/);
+  assert.match(card("day", "2026-12-20", null), /No full record for that day/);
+  assert.match(card("month", TODAY, null), /No full record for this month/);
+  at("month", TODAY);
+  assert.doesNotMatch(T.cardsHTML({ idbase: "x", cls: "c", by: "day", spec: () => ({ total: null, money: true }) }), /class="bone"/, "a finished read never looks like one still loading");
+});
+
+test("AC-COST-PAST-2: only a month still running gets a pace", () => {
+  const h = { is: "ok", since: "2026-11-01", days: {}, site: { "2026-11-10": { platform: { usd: 30, n: 3 }, apps: { usd: 0, n: 0 } }, "2026-12-10": { platform: { usd: 23, n: 3 }, apps: { usd: 0, n: 0 } } } };
+  at("month", TODAY);
+  assert.match(bare(T.capHTML("platform", h, null, {})), /Whole site: \$23\.00\. About \$\d+ by Dec 31 at this pace/);
+  at("month", "2026-11-30");
+  assert.equal(bare(T.capHTML("platform", h, null, {})), "Whole site: $30.00.");
+});
+
+test("AC-COST-MARK-3: a cohort is read against the whole site's own limit, a learner against their own", () => {
+  const site = { usd: 2, n: 9, ceiling: 10, budgets: { learnerApps: 5 }, byFeature: { "learner-gateway": { usd: 1, n: 4 } } };
+  const rec = { limits: { day: { platform: 1, apps: 2 }, month: { platform: 200, apps: 500 } } };
+  // The record's day limits are a learner's default, so they never set the mark on a cohort's own line.
+  assert.deepEqual(T.siteLimits({ site }, rec), { day: { platform: 10, apps: 5 }, month: { platform: 200, apps: 500 } });
+  const kinds = { ...site, kinds: { platform: { usd: 3, n: 9, limit: 12 }, apps: { usd: 1, n: 4, limit: 6 } } };
+  assert.deepEqual(T.siteLimits({ site: kinds }, rec).day, { platform: 12, apps: 6 }, "where the service says it by kind, that is the limit");
+  T.state.data = { canRaise: false };
+  const own = { id: "a", limits: { platform: { usd: 3, limit: 3, base: 1, for: "today" }, apps: {} } };
+  assert.deepEqual(T.ownLimits(own, rec).day, { platform: 3, apps: 2 }, "their own figure, then the default for the one they have none for");
+  assert.deepEqual(T.ownLimits({ id: "b", limit: null, uncapped: true }, rec).day, { platform: 1, apps: 2 }, "and the default alone for a learner with none");
 });

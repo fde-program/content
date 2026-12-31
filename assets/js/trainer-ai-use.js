@@ -78,7 +78,10 @@
     if (Object.keys(was).some(function (f) { return was[f] !== undefined && JSON.stringify(was[f]) !== JSON.stringify(data[f]); })) unsay(what, id);
   }
   function learnMeter(r, from) {
-    learn("limit", r.id, from, { limit: r.limit == null ? null : r.limit, uncapped: r.uncapped != null ? !!r.uncapped : r.limit == null && !!known("limit", r.id).data.uncapped });
+    var was = known("limit", r.id).data;
+    // The panel's own read is not the meter's, and it carries no limits. What was read stays until a read brings new ones.
+    learn("limit", r.id, from, { limit: r.limit == null ? null : r.limit, uncapped: r.uncapped != null ? !!r.uncapped : r.limit == null && !!was.uncapped,
+      limits: r.limits !== undefined ? r.limits : was.limits });
     learn("unpause", r.id, from, { paused: r.paused ? { reason: r.paused.reason } : null });
   }
   function latest(r) { return Object.assign({}, r, known("limit", r.id).data, known("unpause", r.id).data); }
@@ -116,7 +119,7 @@
 
   var COLS = [
     { head: "Learner", html: function (r, data, many) { return '<button type="button" class="linkish rname" data-open="' + esc(r.id) + '">' + esc(r.name) + "</button>" + (many && r.cohort ? '<span class="rco">' + esc(r.cohort) + "</span>" : ""); } },
-    { head: "Lessons", html: function (r) {
+    { head: "Platform", html: function (r) {
       var t = r.today || {}, u = num(t.usd), none = r.uncapped || r.limit == null;
       return '<span class="num">' + spent(u) + (none ? "" : " of " + usd(r.limit)) + "</span>" + (none ? "" : barHTML(pct(u, num(r.limit)), status(r))) + '<span class="us-sub num">' + plural(num(t.n), "request", "requests") + "</span>";
     } },
@@ -129,10 +132,14 @@
     { head: "Model key", html: function (r) { return keyWord(known("endkey", r.id)); } },
     { head: "Flags", num: true, html: function (r, data) { var f = flagCount(r, data); return f ? '<span class="wst" data-s="late">' + plural(f, "injection try", "injection tries") + "</span>" : "0"; } }
   ];
-  function openersOf(r) { return [r.paused ? "unpause" : "limit"].concat(known("endkey", r.id).data.active ? ["endkey"] : []); }
+  /* A learner stopped by their daily limit is raised past it, where the service takes a dollar amount and this trainer
+     may raise one. A loop or a cool-down is still an unpause, and so is every pause on today's service. */
+  function raises(r) { var L = limitsOf(r); return !!(L && L.canRaise && r.paused && r.paused.reason === "daily_cap"); }
+  function openersOf(r) { return [r.paused && !raises(r) ? "unpause" : "limit"].concat(known("endkey", r.id).data.active ? ["endkey"] : []); }
+  function openerWord(what, r) { return what === "limit" && raises(r) ? "Raise limit" : ACTS[what].opener; }
   function openerHTML(what, r) {
-    var act = ACTS[what];
-    return '<button type="button" class="btn btn-quiet btn-sm" aria-label="' + act.opener + " for " + esc(r.name) + '" ' + act.attr + '="' + esc(r.id) + '">' + act.opener + "</button>";
+    var act = ACTS[what], word = openerWord(what, r);
+    return '<button type="button" class="btn btn-quiet btn-sm" aria-label="' + word + " for " + esc(r.name) + '" ' + act.attr + '="' + esc(r.id) + '">' + word + "</button>";
   }
   function cellHTML(col, i, inner) {
     var tag = i ? "td" : "th";
@@ -145,9 +152,35 @@
   function headHTML() {
     return "<thead><tr>" + COLS.map(function (col) { return '<th scope="col"' + (col.num ? ' class="num-r"' : "") + ">" + col.head + "</th>"; }).join("") + '<th scope="col"><span class="vh">Actions</span></th></tr></thead>';
   }
-  function rosterHTML(data, cohort) {
+  /* The list is read a page at a time, never all at once. A row someone is working in stays on the page they are on. */
+  var PAGE = 8;
+  function busyRow(id) {
+    var a = S.question;
+    return !!(S.said[id] || (a && a.at === "table" && a.id === id) ||
+      Object.keys(S.inFlight).some(function (k) { return k.slice(k.indexOf(" ") + 1).indexOf(id) === 0; }) ||
+      Object.keys(S.unconfirmed).some(function (k) { return S.unconfirmed[k].id === id; }));
+  }
+  function pageOf(rows) {
+    var all = sorted(rows), pages = Math.max(1, Math.ceil(all.length / PAGE));
+    CH.page = Math.max(0, Math.min(num(CH.page), pages - 1));
+    var from = CH.page * PAGE, list = all.slice(from, from + PAGE);
+    all.forEach(function (r) { if (list.indexOf(r) < 0 && busyRow(r.id)) list.push(r); });
+    return { list: list, all: all, pages: pages, from: from };
+  }
+  function pageArrow(dir, on) {
+    return '<button type="button" class="icon-btn" data-us-page="' + dir + '" aria-label="' + (dir < 0 ? "Previous" : "Next") + ' learners"' + (on ? "" : " disabled") + '>' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="' + (dir < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6") + '"/></svg></button>';
+  }
+  function cardHeadHTML(p) {
+    return '<h2 class="sub-h" id="us-list-h">Learners</h2><p>Today. Paused first, then near their limit, then the rest by name</p>' +
+      '<span class="mk-pg"><span role="status">' + (p.from + 1) + " to " + Math.min(p.from + PAGE, p.all.length) + " of " + p.all.length + "</span>" +
+      pageArrow(-1, CH.page > 0) + pageArrow(1, CH.page < p.pages - 1) + "</span>";
+  }
+  function rosterHTML(data, cohort, p) {
     var many = everyone(cohort);
-    return '<table class="rt us-tbl"><caption class="vh">AI use today, by learner</caption>' + headHTML() + sorted(rowsOf(data, cohort)).map(function (r) { return rowHTML(r, data, many); }).join("") + "</table>";
+    return '<div class="mk-hd">' + cardHeadHTML(p) + '</div><table class="rt us-tbl"><caption class="vh">AI use today, by learner</caption>' + headHTML() +
+      p.list.map(function (r) { return rowHTML(r, data, many); }).join("") + "</table>";
   }
   function waitTableHTML() {
     var bone = '<span class="bone" data-n="s"></span>';
@@ -162,19 +195,21 @@
     var el = S.el;
     el.hidden = v.is !== "ok" && v.is !== "wait";
     if (v.is !== "ok") { S.table = null; el.innerHTML = v.is === "wait" ? waitTableHTML() : ""; return; }
-    var many = everyone(c), live = S.table && S.many === many;
+    var many = everyone(c), live = S.table && S.many === many, p = pageOf(v.rows);
     if (!live) {
       S.many = many;
-      el.innerHTML = rosterHTML(S.data, c);
+      el.innerHTML = rosterHTML(S.data, c, p);
       var table = el.querySelector("table");
       if (!table) return;
-      S.table = { node: table, rows: {} };
+      S.table = { node: table, rows: {}, head: el.querySelector(".mk-hd") };
       table.querySelectorAll("[data-us-row]").forEach(keep);
       table.addEventListener("click", pressed);
       table.addEventListener("keydown", held);
+      el.addEventListener("click", paged);
     }
     var t = S.table, shown = {};
-    v.rows.forEach(function (r) {
+    put(t.head, cardHeadHTML(p));
+    p.list.forEach(function (r) {
       shown[r.id] = true;
       if (!t.rows[r.id]) {
         var made = el.ownerDocument.createElement("table");
@@ -186,8 +221,14 @@
     Object.keys(t.rows).forEach(function (id) { if (!shown[id]) { t.rows[id].node.remove(); delete t.rows[id]; } });
     // Rows keep their places while someone is working in them.
     if (t.node.contains(active()) || (S.question && S.question.at === "table")) return;
-    var now = Array.from(t.node.querySelectorAll("[data-us-row]")), want = sorted(v.rows).map(function (r) { return t.rows[r.id].node; });
+    var now = Array.from(t.node.querySelectorAll("[data-us-row]")), want = sorted(p.list).map(function (r) { return t.rows[r.id].node; });
     if (want.some(function (n, i) { return n !== now[i]; })) want.forEach(function (n) { t.node.appendChild(n); });
+  }
+  function paged(e) {
+    var b = e.target.closest("[data-us-page]");
+    if (!b || b.disabled) return;
+    CH.page = num(CH.page) + Number(b.getAttribute("data-us-page"));
+    renderRoster();
   }
   function keep(node) {
     var cells = Array.from(node.querySelectorAll("td, th"));
@@ -203,7 +244,8 @@
     var want = openersOf(r), had = t.acts.contains(active());
     Array.from(t.acts.children).forEach(function (b) { if (want.indexOf(actionOf(b)) < 0) b.remove(); });
     want.forEach(function (what, i) {
-      if (t.acts.querySelector("[" + ACTS[what].attr + "]")) return;
+      var had2 = t.acts.querySelector("[" + ACTS[what].attr + "]");
+      if (had2) { var w = openerWord(what, r); if (had2.textContent !== w) { had2.textContent = w; had2.setAttribute("aria-label", w + " for " + r.name); } return; }
       var made = t.acts.ownerDocument.createElement("div");
       made.innerHTML = openerHTML(what, r);
       t.acts.insertBefore(made.children[0], t.acts.children[i] || null);
@@ -231,43 +273,33 @@
     p.toggleAttribute("data-bad", !!(said && said.bad));
   }
 
-  function lineHTML(v) {
-    var pair = function (label, value) { return "<div><dt>" + label + '</dt><dd class="num">' + value + "</dd></div>"; };
-    var bone = '<span class="bone" data-n="s"></span>', heads = ["Lessons today", "Their apps today", "Paused", "Near their limit"];
-    var day = "<h2>" + dayWord(dayNow(S.data), { weekday: "long", month: "short", day: "numeric" }) + "</h2>";
-    if (v.is === "wait") return day + '<p class="vh">Loading AI use</p><dl aria-hidden="true">' + heads.map(function (h) { return pair(h, bone); }).join("") + "</dl>";
-    // A cohort with nothing in it yet keeps the line and reads zero; a failed or unread cohort has no numbers to show.
-    if (v.is !== "ok" && v.is !== "empty") return "";
-    var sum = function (of) { return v.rows.reduce(function (a, r) { return a + num(of(r.today || {})); }, 0); };
+  /* The bar above the cards: the day, week or month on show, who is paused or near their limit, and the pick. */
+  function countsHTML(v) {
     var count = function (is) { return v.rows.filter(function (r) { return status(r).is === is; }).length; };
-    var got = [spent(sum(function (t) { return t.usd; })), spent(sum(function (t) { return t.byFeature && t.byFeature[GW_FEATURE] && t.byFeature[GW_FEATURE].usd; })), count("paused"), count("near")];
-    return day + "<dl>" + heads.map(function (h, i) { return pair(h, got[i]); }).join("") + "</dl>";
+    if (v.is === "wait") return '<span class="mk-now"><span class="bone" data-n="s"></span></span>';
+    if (v.is !== "ok" && v.is !== "empty") return "";
+    return '<span class="mk-now"><b>' + count("paused") + '</b> paused now</span><span class="mk-now"><b>' + count("near") + "</b> near their daily limit</span>";
   }
   function failHTML(words) { return "<p>" + esc(words) + '</p><button type="button" class="btn btn-quiet" data-us-again>Try again</button>'; }
   function put(at, html) { if (at && at.usHtml !== html) { at.usHtml = html; at.innerHTML = html; } }
-  /* The whole site's three meters, in their own strip. They are the same for every cohort, so the pick never changes them. */
-  function drawSite(v) {
-    var at = S.site;
-    if (!at) return;
-    var bars = v.is === "wait" ? (S.opts.owner && S.opts.owner() ? siteWaitHTML() : "") : siteHTML(S.data && S.data.site);
-    put(at, bars ? '<div class="ai-site-head"><h2 class="sub-h" id="ai-site-h">Whole site today</h2><p>Every cohort together</p></div><div class="ai-site">' + bars + "</div>" : "");
-    at.hidden = !bars;
-  }
   function drawTop(v) {
     var top = S.top;
     if (!top) return;
     if (!top.querySelector(".us-line")) {
       top.innerHTML = '<div class="us-line"></div><div class="us-fail" role="status"></div><p class="us-said" role="status"></p>';
       top.addEventListener("click", again);
+      top.addEventListener("click", costPressed);
     }
-    put(top.querySelector(".us-line"), lineHTML(v));
+    var line = top.querySelector(".us-line");
+    if (!line.querySelector(".mk-bar")) line.innerHTML = spanBarHTML("aic-h", "h2");
+    syncBar(line, countsHTML(v));
     put(top.querySelector(".us-fail"), v.old ? failHTML(S.err + " These numbers were read " + when(S.readAt) + ".") : "");
     tell(top.querySelector(".us-said"), S.said[""]);
   }
   async function again(e) {
     if (!e.target.closest("[data-us-again]") || S.loading) return;
     await load(true);
-    var h = C.el && C.el.querySelector("#aic-h");
+    var h = S.top && S.top.querySelector("#aic-h");
     if (h && lost()) h.focus({ preventScroll: true });
   }
 
@@ -325,17 +357,17 @@
     if (!S.el) return;
     var c = cohortNow();
     if (S.shownCohort !== c) {
-      S.shownCohort = c; S.table = null; S.said = {};
+      S.shownCohort = c; S.table = null; S.said = {}; CH.page = 0;
       if (S.question && S.question.at === "table") shut(S.question);
     }
     // A cohort whose read just failed waits for Try again, or this would loop.
     if (S.live && S.api && !covers(c) && !S.loading && S.triedCohort !== c) load(false);
+    dayShown();
     var v = viewOf(c);
     settle();
     drawTop(v);
-    drawSite(v);
     drawTable(v, c);
-    renderChart();
+    deskCost(v);
     lock();
     if (S.live) loadKeys();
   }
@@ -368,17 +400,36 @@
     limit: {
       attr: "data-ai-limit", path: "/trainer/burn/limit", opener: "Set limit", go: "Save", busy: "Saving…", no: "The limit didn’t save.", look: "their limit", safe: " Saving the same limit twice does no harm.",
       ask: function (a) { return "Daily AI limit for " + a.name + ", in dollars. 0 turns their AI off."; },
-      told: function (r) { var now = r.data && r.data.limit; return typeof now === "number" ? { limit: now, uncapped: false } : { limit: undefined, uncapped: undefined }; },
+      told: function (r) {
+        var d = r.data || {}, now = d.limit;
+        // stopped says whether each budget still holds them after the save, which a raise too small does not change.
+        if (d.limits !== undefined) return { limits: d.limits, stopped: d.stopped || null };
+        return typeof now === "number" ? { limit: now, uncapped: false } : { limit: undefined, uncapped: undefined };
+      },
       done: function (a) {
-        var now = known("limit", a.id).data.limit;
-        return "Saved. " + (now !== undefined ? a.name + "’s limit is " + usd(now) + " a day." : a.sent === null ? a.name + " is back on the default limit." : "The limit sent for " + a.name + " was " + usd(a.sent) + " a day.");
+        var d = known("limit", a.id).data, L;
+        if (a.lims) {
+          L = limitsOf({ limits: d.limits });
+          return L ? "Saved. " + a.name + "’s limits read " + money0(L.platform.typed) + " for Platform and " + money0(L.apps.typed) + " for Their apps" + forWord(L.platform.when) + "." + stoppedWord(d.stopped) : "Saved.";
+        }
+        return "Saved. " + (d.limit !== undefined ? a.name + "’s limit is " + usd(d.limit) + " a day." : a.sent === null ? a.name + " is back on the default limit." : "The limit sent for " + a.name + " was " + usd(a.sent) + " a day.");
       },
       open: function () { return true; },
       read: readMeter,
       was: function (a) { return known("limit", a.id).data.limit; },
       shows: function (a) {
-        var now = known("limit", a.id).data.limit;
-        return { yes: a.sent === null ? now !== a.was : now === a.sent, t: now == null ? "They have no limit now." : "Their limit reads " + usd(now) + " a day now." };
+        var d = known("limit", a.id).data, now = d.limit, L;
+        if (!a.lims) return { yes: a.sent === null ? now !== a.was : now === a.sent, t: now == null ? "They have no limit now." : "Their limit reads " + usd(now) + " a day now." };
+        L = limitsOf({ limits: d.limits });
+        if (!L) return { yes: false, t: "Their limits couldn’t be read." };
+        var yes = true;
+        ["platform", "apps"].forEach(function (k) {
+          var want = a.send[k], at = L[k];
+          if (want === undefined) return;
+          if (want === null) { if (at.typed != null && at.base != null && Math.abs(at.typed - at.base) > 0.004) yes = false; }
+          else if (at.typed == null || Math.abs(num(at.typed) - want) > 0.004 || at.when !== a.send.when) yes = false;
+        });
+        return { yes: yes, t: "Platform reads " + money0(L.platform.typed) + " and Their apps " + money0(L.apps.typed) + " now," + (forWord(L.platform.when) || " until someone changes them") + "." };
       }
     },
     unpause: {
@@ -428,7 +479,12 @@
   }
   function whyNot(a, r) {
     var act = ACTS[a.what], err = r.data && r.data.error, still = S.unconfirmed[doubtOf(a)] ? " This second try changed nothing." : " Nothing changed.";
+    var d = r.data || {}, bound = d.max != null ? d.max : d.base;
     return (err === "owner_only_over_limit" ? "They’re over their daily limit, so only the program owner can unpause them." :
+      err === "owner_only_raise" ? "Only the program owner can raise a limit above the default" + (bound == null ? "" : ", which is " + usd(bound) + " a day") + "." :
+      err === "above_site_limit" ? "That’s more than the whole site allows in a day" + (bound == null ? "" : ", which is " + money0(bound)) + "." :
+      err === "bad_limit" ? "That isn’t a dollar amount the service will take." :
+      err === "bad_scope" ? "That isn’t a length of time the service will take." :
       err === "grant_limit" ? "That’s the most extra tries for one day." :
       r.status === 401 ? "Your trainer session has expired. Sign in again." :
       r.status === 403 ? "You can only change learners in cohorts you train." : act.no + " The service refused it (error " + r.status + ").") + still;
@@ -511,21 +567,30 @@
     a.node.setAttribute("aria-labelledby", "us-q");
     a.node.addEventListener("click", answered);
     a.node.addEventListener("keydown", typed);
+    a.node.addEventListener("input", function () { if (S.question === a && a.lims) noteForm(a); });
     S.question = a;
     place();
     fill(a, true);
     lock();
     if (S.unconfirmed[doubtOf(a)] && a.what === "unpause") load(true);
   }
+  function limsOf(id) { return limitsOf({ limits: known("limit", id).data.limits }); }
   function fill(a, fresh) {
     var act = ACTS[a.what], risk = !!S.unconfirmed[doubtOf(a)], had = fresh || a.node.contains(active()) || lost();
     var b = function (does, word) { return '<button type="button" class="btn btn-quiet" data-us="' + does + '">' + word + "</button>"; };
     a.go = risk ? act.again : act.go;
-    a.node.innerHTML = (a.what === "limit" ? '<label for="us-lim" id="us-q">' + esc(act.ask(a)) + '</label><div class="us-field"><span aria-hidden="true">$</span><input id="us-lim" type="text" inputmode="decimal" autocomplete="off"></div>' :
-      '<p id="us-q">' + esc(risk ? act.risk(a) : act.ask(a)) + "</p>") +
+    if (a.what === "limit") { a.lims = limsOf(a.id); a.send = a.send || { when: "today" }; }
+    a.node.classList.toggle("mk-lim", !!a.lims);
+    a.node.innerHTML = (a.what !== "limit" ? '<p id="us-q">' + esc(risk ? act.risk(a) : act.ask(a)) + "</p>" :
+      a.lims ? limitFormHTML(a) :
+      '<label for="us-lim" id="us-q">' + esc(act.ask(a)) + '</label><div class="us-field"><span aria-hidden="true">$</span><input id="us-lim" type="text" inputmode="decimal" autocomplete="off"></div>') +
       '<div class="us-btns">' + b("no", "Cancel") + (a.what === "limit" ? b("default", "Use the default") : "") + b("go", a.go) + "</div>";
     var box = a.node.querySelector("input"), now = known("limit", a.id).data;
-    if (box) box.value = now.limit == null || now.uncapped ? "" : num(now.limit).toFixed(2);
+    if (a.lims) limitFields(a).forEach(function (f) {
+      var at = a.node.querySelector('[data-us-lim="' + f.k + '"]');
+      if (at) at.value = f.lim.typed == null ? "" : num(f.lim.typed).toFixed(2);
+    });
+    else if (box) box.value = now.limit == null || now.uncapped ? "" : num(now.limit).toFixed(2);
     if (!had) return;
     (box || a.node.querySelector('[data-us="no"]')).focus({ preventScroll: true });
     if (box) box.setSelectionRange(0, box.value.length);
@@ -554,16 +619,37 @@
     (b && !b.disabled ? b : t.acts.children[0]).focus({ preventScroll: true });
   }
   function answered(e) {
-    var a = S.question, b = e.target.closest("[data-us]");
-    if (!a || !b || e.detail > 1 || S.inFlight[lockOf(a)]) return;
+    var a = S.question, how = e.target.closest("[data-us-for]"), b = e.target.closest("[data-us]");
+    if (!a || e.detail > 1 || S.inFlight[lockOf(a)]) return;
+    if (how && a.lims) { pickHow(a, how); return; }
+    if (!b) return;
     var does = b.getAttribute("data-us");
     if (does === "no") { shut(a, true); return; }
     if (a.what !== "limit") { send(a, a.kind ? { kind: a.kind } : {}); return; }
+    if (a.lims) { saveLimits(a, does); return; }
     var box = a.node.querySelector("input"), p = does === "default" ? { ok: true, usd: null } : parseLimit(box.value);
     var bad = !p.ok || (does === "go" && p.usd === null);
     if (bad) box.setAttribute("aria-invalid", "true"); else box.removeAttribute("aria-invalid");
     if (bad) { say(a, "Enter a dollar amount like 0.50, or press Use the default.", true); box.focus(); return; }
     send(a, { usd: p.usd });
+  }
+  function pickHow(a, how) {
+    var when = how.getAttribute("data-us-for"), back = a.node.querySelector("[data-us-back]");
+    a.send.when = when;
+    a.node.querySelectorAll("[data-us-for]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === how)); });
+    if (back) back.textContent = backWord(a);
+  }
+  function saveLimits(a, does) {
+    if (does === "default") { a.send = { platform: null, apps: null, when: "changed" }; send(a, limitBody(a)); return; }
+    var got = readForm(a), bad;
+    if (got.bad) { say(a, got.bad, true); bad = a.node.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); return; }
+    if (got.send.platform === undefined && got.send.apps === undefined) {
+      if (got.send.when === (a.lims.platform.when || "changed")) { say(a, "Change an amount or how long first, or press Cancel.", true); return; }
+      ["platform", "apps"].forEach(function (k) { if (a.lims[k].typed != null) got.send[k] = a.lims[k].typed; });
+      if (got.send.platform === undefined && got.send.apps === undefined) { say(a, "Set an amount first: there is no limit to hold for " + forWord(got.send.when).trim() + ".", true); return; }
+    }
+    a.send = got.send;
+    send(a, limitBody(a));
   }
   function held(e) { if (e.key === "Enter" && e.repeat) e.preventDefault(); }
   function typed(e) {
@@ -588,7 +674,12 @@
   }
 
   function actionOf(b) { return Object.keys(ACTS).find(function (k) { return b && b.hasAttribute && b.hasAttribute(ACTS[k].attr); }); }
-  function spotOf(b) { var by = b && b.getAttribute && b.getAttribute("data-d7"); if (by) return '[data-d7="' + by + '"]'; var k = actionOf(b); return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : ""; }
+  var COST_SPOT = ["data-cost-go", "data-cost-span", "data-cost-metric", "data-cost-tbl"];
+  function spotOf(b) {
+    var k = actionOf(b), was = b && b.getAttribute && COST_SPOT.filter(function (a) { return b.hasAttribute(a); })[0];
+    if (was) return "[" + was + '="' + b.getAttribute(was) + '"]';
+    return k ? "[" + ACTS[k].attr + '="' + b.getAttribute(ACTS[k].attr) + '"]' : "";
+  }
   function lock() {
     var a = S.question;
     [S.el, S.open && S.open.box].forEach(function (at) {
@@ -607,7 +698,7 @@
       if (box) box.readOnly = on;
       if (go) go.textContent = on ? ACTS[a.what].busy : a.go;
     }
-    [S.top, C.el].forEach(function (at) {
+    [S.top, CH.el].forEach(function (at) {
       if (at) at.querySelectorAll("[data-us-again]").forEach(function (b) { b.textContent = S.loading ? "Reading…" : "Try again"; if (S.loading) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); });
     });
     refocus();
@@ -644,36 +735,23 @@
       }).join("") + "</ul>" : '<p class="dk-muted">' + noFlags(l, row, today) + "</p>") +
       '<p class="dk-muted">You see when and where a message was flagged, never what it said.</p></div>';
   }
-  /* Seven calendar days ending today. split: the read says which spend was their own app's. */
-  function days7(ai, l) {
-    var row = rowFor(l.id), src = row && (row.trend || []).length ? row : ai, today = dayNow(S.data);
-    var list = (src.trend || []).filter(function (d) { return d && d.date; });
-    if (!list.length && ai.today) list = [Object.assign({}, ai.today, { date: today })];
-    return { split: list.some(function (d) { return d.byFeature; }), pts: lastDays(today).map(function (d) { return Object.assign({ date: d }, dayOf({ trend: list }, d)); }) };
+  // What the openers read: the learner's row from the meter where there is one, else the panel's own read.
+  /* A learner opened without the Usage tab has no meter read, so their limits and who may raise are unknown and the
+     panel would fall back to today's one amount. The read is asked for once, and the panel is drawn again when it lands. */
+  function askMeter(l) {
+    var c = cohortNow();
+    if (!S.api || S.loading || covers(c) || S.triedCohort === c) return;
+    load(false).then(function () { if (S.open && S.open.refresh && panelHas(l.id)) S.open.refresh(); });
   }
-  function barsHTML(week, by) {
-    var n = by === "n", val = function (p) { return n ? [p.appN, p.lessonN] : [p.appUsd, p.lessonUsd]; }, word = function (v) { return n ? v.toLocaleString("en-US") : spent(v); };
-    var all = function (p) { return val(p)[0] + val(p)[1]; }, top = Math.max.apply(null, week.pts.map(all)), sum = function (k) { return word(week.pts.reduce(function (a, p) { return a + val(p)[k]; }, 0)); };
-    var part = function (v, s) { return v ? '<i style="height:' + pct(v, top) + "%;--tone:var(--ai-s" + s + ')"></i>' : ""; };
-    return (week.split ? '<ul class="d7-key"><li style="--tone:var(--ai-s1)">Their own app <b class="num">' + sum(0) + '</b></li><li style="--tone:var(--ai-s2)">Lessons <b class="num">' + sum(1) + "</b></li></ul>" : "") +
-      '<ol class="d7">' + week.pts.map(function (p, i) {
-        var v = val(p), parts = week.split ? "Their own app " + word(v[0]) + ", lessons " + word(v[1]) : "", now = i === 6;
-        return "<li" + (now ? ' class="now"' : "") + (parts ? ' title="' + parts + '"' : "") + '><span class="d7-bar"><span class="vh">' + esc(dayWord(p.date)) + ": </span><b" + (all(p) ? "" : ' class="muted"') + ">" + word(all(p)) + '</b><span class="vh">' + (n ? " requests" : "") + (parts ? ". " + parts : "") + ".</span>" + part(v[1], 2) + part(v[0], 1) + "</span>" +
-          '<span aria-hidden="true">' + (now ? "Today" : esc(shortDay(p.date))) + ' <span class="muted">' + Number(p.date.slice(8)) + "</span></span></li>";
-      }).join("") + "</ol>" + (week.split ? "" : '<p class="dk-muted">Lessons only. Their own app isn’t split out here.</p>');
-  }
-  function weekHTML(ai, l) {
-    var week = days7(ai, l), by = (S.open && S.open.by) || "usd";
-    if (!week.pts.some(function (p) { return p.lessonN || p.appN || p.lessonUsd || p.appUsd; })) return '<section class="ld-blk"><h3>Last 7 days</h3><p class="dk-muted">No AI use in the last 7 days.</p></section>';
-    return '<section class="ld-blk ai-viz d7-card"><div class="wl-top"><h3>Last 7 days</h3><div class="switcher" role="group" aria-label="Show">' + [["usd", "Spend"], ["n", "Requests"]].map(function (x) {
-      return '<button type="button" data-d7="' + x[0] + '" aria-pressed="' + (by === x[0]) + '">' + x[1] + "</button>";
-    }).join("") + '</div></div><div id="dk-d7">' + barsHTML(week, by) + "</div></section>";
+  function panelRow(ai, l) {
+    var row = rowFor(l.id);
+    return row || { id: l.id, name: l.name, paused: ai && ai.paused, limits: ai && ai.limits };
   }
   function aiTabHTML(ai, l) {
-    var side = '<div class="ai-side">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return '<div class="ai-low">' + first + side + "</div>"; };
+    var side = '<div class="ai-side ai-side-2">' + (ai && !ai.fail && !ai.metered ? "" : aiFlagsHTML(l)) + TRIES_SLOT + "</div>", low = function (first) { return (first || "") + side; };
     var said = function (title, why, wait) { return '<section class="ld-blk' + (wait ? " ai-wait" : "") + '"><h3>' + title + '</h3><p class="dk-muted">' + why + "</p></section>"; };
     var head = '<div class="ai-top"><h3>AI today</h3><p class="dk-muted">Both reset at midnight Eastern.</p></div>';
-    if (!ai) return head + '<div class="ai-two">' + said("Lessons", "Loading their AI use…", true) + said("Their own app", "Loading…", true) + "</div>" + low(said("Last 7 days", "Loading…", true));
+    if (!ai) return head + '<div class="ai-two">' + said("Platform", "Loading their AI use…", true) + said("Their apps", "Loading…", true) + "</div>" + low();
     if (ai.fail) return low(said("AI today", esc(ai.fail)));
     if (!ai.metered) return low(said("AI today", "The AI meter isn’t switched on, so there’s no AI use to show."));
     var t = ai.today || {}, u = num(t.usd), lim = ai.limit == null || ai.uncapped ? null : num(ai.limit), st = status(ai), by = t.byFeature || {}, gw = by[GW_FEATURE] || {};
@@ -681,12 +759,12 @@
       return '<section class="ld-blk ai-c"><div class="wl-top"><h3>' + title + "</h3>" + chip + '</div><p class="meter"><b class="num">' + spent(money) + '</b> <span class="muted">' + of + "today</span></p>" + bar +
         "<dl>" + rows.map(function (r) { return "<div><dt>" + r[0] + '</dt><dd class="num">' + num(r[1]).toLocaleString("en-US") + "</dd></div>"; }).join("") + "</dl>" + acts + "</section>";
     };
-    return head + '<div class="ai-two">' +
-      card("Lessons", '<span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span>", u, lim == null ? "" : "of " + usd(lim) + " ", lim == null ? "" : barHTML(pct(u, lim), st), [["Requests", t.n], ["Of those, Ask", (by[ASK_FEATURE] || {}).n]],
-        '<div class="row-acts">' + (ai.paused ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
-        '<button type="button" class="btn btn-quiet btn-sm" data-ai-limit="' + esc(l.id) + '">Set limit</button></div>' +
+    return panelCostHTML(ai, l) + head + '<div class="ai-two">' +
+      card("Platform", '<span class="wst" data-on="' + st.on + '">' + esc(st.w) + "</span>", u, lim == null ? "" : "of " + usd(lim) + " ", lim == null ? "" : barHTML(pct(u, lim), st), [["Requests", t.n], ["Of those, Ask", (by[ASK_FEATURE] || {}).n]],
+        '<div class="row-acts">' + (ai.paused && !raises(panelRow(ai, l)) ? '<button type="button" class="btn btn-quiet btn-sm" data-ai-unpause="' + esc(l.id) + '">Unpause</button>' : "") +
+        openerHTML("limit", panelRow(ai, l)) + "</div>" +
         '<div id="dk-ai-ask"></div><p class="us-said" id="dk-ai-msg" role="status" aria-live="polite"></p>') +
-      card("Their own app", "", gw.usd, "", "", [["Requests", gw.req], ["Answered", gw.n], ["Busiest minute", gw.peak]], "") + "</div>" + low(weekHTML(ai, l));
+      card("Their apps", "", gw.usd, "", "", [["Requests", gw.req], ["Answered", gw.n], ["Busiest minute", gw.peak]], "") + "</div>" + low();
   }
 
   /* Adding a try only raises today's allowance: past attempts, scores and reports stay as they are. The block has
@@ -768,7 +846,7 @@
       // The desk draws the panel first and then asks for the learner's own meter (ai), so that read is no older than this.
       S.open = { box: box, spot: "", said: {}, from: turn() };
     }
-    S.open.l = l; S.open.refresh = refresh;
+    S.open.l = l; S.open.refresh = refresh; S.open.ai = ai;
     if (ai && ai.metered) {
       ai = Object.assign({}, ai, { id: l.id });
       learnMeter(ai, S.open.from);
@@ -779,13 +857,9 @@
     paint(function () {
       box.innerHTML = aiTabHTML(ai, l);
       fillTries();
-      box.querySelectorAll("[data-d7]").forEach(function (b, i, both) {
-        b.addEventListener("click", function () {
-          S.open.by = b.getAttribute("data-d7");
-          both.forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
-          box.querySelector("#dk-d7").innerHTML = barsHTML(days7(ai, l), S.open.by);
-        });
-      });
+      var cost = box.querySelector("#dk-cost");
+      if (cost) { cost.addEventListener("click", costPressed); syncBar(cost, ""); }
+      panelCostDraw(ai, l);
       ["limit", "unpause"].forEach(function (what) {
         var b = box.querySelector("[" + ACTS[what].attr + "]");
         if (!b) return;
@@ -797,226 +871,678 @@
     if (S.api && l.role !== "practice" && (tries.wait || Date.now() - tries.at >= 30000)) loadTries(l.id, false).then(onTries || function () {});
   }
 
-  /* Lesson spend (today.usd) and app spend (byFeature["learner-gateway"]) are separate budgets, added here. */
-  var TOP = 3;
-  // slots: each learner's color, 1 to 8. A learner keeps theirs for as long as they are among the highest by either measure.
-  var C = { el: null, metric: "usd", focus: 6, geo: null, days: [], lines: [], all: [], slots: {}, ro: null };
-  function lastDays(today) {
-    var p = String(today || "").split("-"), out = [];
-    var base = p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : Date.now();
-    for (var i = 6; i >= 0; i--) out.push(new Date(base - i * 864e5).toISOString().slice(0, 10));
-    return out;
-  }
-  function dayOf(row, iso) {
-    var d = (row.trend || []).find(function (t) { return t && t.date === iso; }) || {};
-    var app = (d.byFeature && d.byFeature[GW_FEATURE]) || {};
-    return { lessonUsd: num(d.usd), lessonN: num(d.n), appUsd: num(app.usd), appN: num(app.n) };
-  }
-  function highest(all, metric) {
-    var total = function (l) { return l.pts.reduce(function (a, p) { return a + val(p, metric); }, 0); };
-    return all.slice().sort(function (a, b) { return total(b) - total(a) || byName(a, b); }).slice(0, TOP);
-  }
-  /* Four learners or fewer are all drawn; past that, the three highest by the measure on show and "Everyone else". */
-  function chartLines(data, cohort) {
-    var days = lastDays(dayNow(data));
-    var all = rowsOf(data, cohort).map(function (r) { return { id: r.id, name: String(r.name || "Learner"), pts: days.map(function (d) { return dayOf(r, d); }) }; });
-    var few = all.length <= TOP + 1, lines = few ? all.slice() : highest(all, C.metric);
-    var kept = few ? all : highest(all, "usd").concat(highest(all, "n")).filter(function (l, i, a) { return a.indexOf(l) === i; });
-    var was = C.slots, taken = {};
-    C.slots = {};
-    kept.forEach(function (l) { if (was[l.id]) { C.slots[l.id] = was[l.id]; taken[was[l.id]] = true; } });
-    kept.slice().sort(byName).forEach(function (l) {
-      for (var n = 1; !C.slots[l.id]; n++) if (!taken[n]) { C.slots[l.id] = n; taken[n] = true; }
-    });
-    lines.forEach(function (l) { l.slot = C.slots[l.id]; });
-    if (!few) lines.push({ id: "", name: "Everyone else", other: true, pts: days.map(function (_, i) {
-      return all.reduce(function (a, l) { var p = l.pts[i]; return lines.indexOf(l) >= 0 ? a : { lessonUsd: a.lessonUsd + p.lessonUsd, lessonN: a.lessonN + p.lessonN, appUsd: a.appUsd + p.appUsd, appN: a.appN + p.appN }; }, { lessonUsd: 0, lessonN: 0, appUsd: 0, appN: 0 });
-    }) });
-    return { days: days, lines: lines, all: all.sort(byName) };
-  }
-  function val(p, metric) { return (metric || C.metric) === "usd" ? p.lessonUsd + p.appUsd : p.lessonN + p.appN; }
-  function fmtV(v) { return C.metric === "usd" ? spent(v) : String(Math.round(v)); }
-  function stroke(l) { return l.other ? "var(--text-muted)" : "var(--ai-s" + l.slot + ")"; }
-  /* Steps of 1, 2 or 5 (and tens of them), so each grid label is exact in the digits it shows. */
-  function ticksOf(max) {
-    var step = C.metric === "usd" ? 0.001 : 1, up = [2, 2.5, 2], i = 0;
-    max = max || 1;
-    while (max / step > 4) step = +(step * up[i++ % 3]).toPrecision(1);
-    var out = [], digits = C.metric !== "usd" || step >= 1 ? 0 : step >= 0.01 ? 2 : 3;
-    for (var k = 0; k * step < max + step; k++) out.push({ v: k * step, t: (C.metric === "usd" ? "$" : "") + (k ? (k * step).toFixed(digits) : "0") });
-    return out;
-  }
-  function endWord(i) { return i === C.days.length - 1 ? "Today" : ""; }
+  /* ---------- Cost over time ----------
+     Platform (the site's own AI) and Their apps (the apps learners build) are two budgets. They are drawn apart and
+     never added together. Days are the meter's own Eastern days, as "YYYY-MM-DD" strings, so no clock here turns one
+     day into another. */
+  var KINDS = [
+    { k: "platform", head: "Platform", src: "The site’s own AI, on the Anthropic key", tone: 2 },
+    { k: "apps", head: "Their apps", src: "The apps learners build, on the Bedrock key", tone: 1 }
+  ];
+  var MONTH_WORD = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function dnum(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? Date.UTC(+p[0], +p[1] - 1, +p[2]) : NaN; }
+  function diso(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function shift(iso, days) { return diso(dnum(iso) + days * 864e5); }
+  function monday(iso) { var w = new Date(dnum(iso)).getUTCDay(); return shift(iso, w === 0 ? -6 : 1 - w); }
+  function monthFirst(iso) { return String(iso).slice(0, 8) + "01"; }
+  function monthLast(iso) { var p = String(iso).split("-"); return diso(Date.UTC(+p[0], +p[1], 1) - 864e5); }
+  function within(d, a, z) { return dnum(d) >= dnum(a) && dnum(d) <= dnum(z); }
+  function dayLabel(iso) { return dayWord(iso, { month: "short", day: "numeric" }); }
+  function lastDays(at) { var out = [], i; for (i = 6; i >= 0; i--) out.push(shift(at, -i)); return out; }
 
-  function chartShell() {
-    return '<div class="ai-head"><h2 class="sub-h" id="aic-h" tabindex="-1">AI use, last 7 days</h2>' +
-      '<div class="switcher seg" role="group" aria-label="Show"><button type="button" aria-pressed="true" data-m="usd">Spend</button><button type="button" aria-pressed="false" data-m="n">Requests</button></div></div>' +
-      '<div class="us-fail" id="aic-note" role="status"></div>' +
-      '<div id="aic-draw"><p class="chart-sub" id="aic-sub"></p>' +
-      '<div class="bone ai-bone" id="aic-wait"></div>' +
-      '<div class="ai-chart" id="aic-box" tabindex="0" role="img" aria-labelledby="aic-h aic-sub" aria-describedby="aic-hint"><svg id="aic-svg" aria-hidden="true"></svg><div class="ai-tip" id="aic-tip" aria-hidden="true"></div></div>' +
-      '<p class="vh" id="aic-hint">Use the left and right arrow keys to read each day.</p><p class="vh" id="aic-say" role="status"></p>' +
-      '<ol class="ai-ends" id="aic-ends"></ol>' +
-      '<p class="ai-more" id="aic-more"><button type="button" class="linkish" id="aic-tbl-btn" aria-expanded="false" aria-controls="aic-tbl">See the numbers by day</button></p>' +
-      '<div class="tbl-wrap" id="aic-tbl" hidden></div></div>';
+  function weekBuckets(at, today) {
+    var z = monthLast(at), out = [], from = monthFirst(at), to;
+    while (dnum(from) <= dnum(z)) {
+      to = shift(monday(from), 6);
+      if (dnum(to) > dnum(z)) to = z;
+      out.push({ from: from, to: to, label: within(today, from, to) ? "This week" : dayLabel(from) });
+      from = shift(to, 1);
+    }
+    return out;
   }
-  /* site is null for trainers who aren't owners. */
-  var METERS = ["Lessons", "Learner apps", "Trainer keys"];
-  function siteHTML(s) {
-    if (!s || typeof s !== "object") return "";
-    var bf = s.byFeature || {}, b = s.budgets || {};
-    var meter = function (label, v, cap) {
-      return "<div><span>" + label + ': <b class="num">' + usd(v) + "</b>" + (cap ? " of " + usd(cap) : "") + "</span>" + barHTML(pct(num(v), num(cap))) + "</div>";
+  function monthBuckets(at) {
+    var z = monthLast(at), out = [], d = monthFirst(at);
+    while (dnum(d) <= dnum(z)) { out.push({ from: d, to: d, label: dayLabel(d) }); d = shift(d, 1); }
+    return out;
+  }
+  function everyTick(b) { return b.map(function (x, i) { return [i, x.label]; }); }
+  /* Daily: the seven days ending on the day shown. Weekly: that month's weeks, Monday to Sunday, cut at the month's
+     edges. Monthly: that month's days, each one the month's running total. */
+  var SPANS = {
+    day: {
+      word: "Daily", unit: "today", by: "day",
+      title: function (at) { return dayWord(at, { weekday: "long", month: "short", day: "numeric" }); },
+      period: function (at) { return { from: at, to: at }; },
+      buckets: function (at, today) { return lastDays(at).map(function (d) { return { from: d, to: d, label: d === today ? "Today" : shortDay(d) }; }); },
+      ticks: everyTick,
+      step: function (at, n) { return shift(at, n); }
+    },
+    week: {
+      word: "Weekly", unit: "this week", by: "week",
+      title: function (at) { return "Week of " + dayLabel(monday(at)); },
+      period: function (at, today) {
+        var b = weekBuckets(at, today).filter(function (x) { return within(at, x.from, x.to); })[0];
+        return { from: b.from, to: b.to };
+      },
+      buckets: weekBuckets,
+      ticks: everyTick,
+      step: function (at, n) { return shift(monday(at), 7 * n); }
+    },
+    month: {
+      word: "Monthly", unit: "this month", by: "week", run: true,
+      title: function (at) { return MONTH_WORD[+String(at).slice(5, 7) - 1]; },
+      period: function (at) { return { from: monthFirst(at), to: at }; },
+      buckets: monthBuckets,
+      ticks: function (b, at, today) {
+        var last = b.length - 1, here = b.length, i;
+        for (i = 0; i < b.length; i++) if (b[i].from === at) here = i;
+        var out = [[0, dayLabel(b[0].from)], [7, "8"], [14, "15"], [last, String(last + 1)]];
+        if (here > 15 && here < last - 2) out.splice(3, 0, [here, at === today ? "Today" : String(here + 1)]);
+        return out;
+      },
+      step: function (at, n) { return n < 0 ? monthLast(shift(monthFirst(at), -1)) : monthFirst(shift(monthLast(at), 1)); }
+    }
+  };
+  // The day shown never runs past the meter's own day, and a step into the week or month holding it lands on it.
+  function normAt(mode, at, today) {
+    if (!at || isNaN(dnum(at)) || dnum(at) >= dnum(today)) return today;
+    if (mode === "week" && monday(at) === monday(today)) return today;
+    if (mode === "month" && String(at).slice(0, 7) === today.slice(0, 7)) return today;
+    return at;
+  }
+
+  /* ---------- What the burn service says ----------
+     Every name the service uses for limits and history is read here and nowhere else, so a change to one of them is a
+     change to this block. A learner with no limits is on today's service: one dollar amount, and no history route. */
+  // A kind the record has no row for is a gap. Only a row of its own is a number, and a zero in one is a real zero.
+  function pairOf(x) { return x == null ? null : { usd: num(x.usd), n: num(x.n) }; }
+  /* usd is the figure in force and takes in an unpause's extra allowance for the day; typed is the figure a trainer
+     set, which is what the form shows and what a save is measured against. Who may raise is said once, for the whole
+     read, not per learner. */
+  function limitsOf(r) {
+    var l = r && r.limits;
+    if (!l || typeof l !== "object" || (!l.platform && !l.apps)) return null;
+    var one = function (k) {
+      var x = l[k] || {}, now = x.usd == null ? null : num(x.usd), allow = num(x.allowance);
+      var typed = now == null ? null : now - allow;
+      return { usd: now, typed: typed, allow: allow, base: x.base == null ? null : num(x.base), when: x["for"] == null ? null : String(x["for"]) };
     };
-    return meter(METERS[0], s.usd, s.ceiling) +
-      meter(METERS[1], bf[GW_FEATURE] && bf[GW_FEATURE].usd, b.learnerApps) +
-      meter(METERS[2], bf[TK_FEATURE] && bf[TK_FEATURE].usd, b.trainerKeys);
+    return { platform: one("platform"), apps: one("apps"), canRaise: !!(S.data && S.data.canRaise) };
   }
-  function siteWaitHTML() { return METERS.map(function (m) { return "<div><span>" + m + ': <span class="bone" data-n="s"></span></span>' + barHTML(0) + "</div>"; }).join(""); }
+  // Absent leaves a limit alone, so only what the trainer changed is sent. null is the default.
+  function limitBody(a) {
+    var b = { id: a.id };
+    if (a.send.platform !== undefined) b.platform = a.send.platform;
+    if (a.send.apps !== undefined) b.apps = a.send.apps;
+    b["for"] = a.send.when;
+    return b;
+  }
+  /* The meter's own `today` is the live number. The record may not hold today's row yet, and never holds the part of
+     today still being spent, so today is always taken from the meter and put in the record's place. */
+  function todayPair(t) {
+    var gw = ((t && t.byFeature) || {})[GW_FEATURE] || {};
+    return { platform: { usd: num(t && t.usd), n: num(t && t.n) }, apps: { usd: num(gw.usd), n: num(gw.n) } };
+  }
+  function siteTodayPair(s) {
+    var k = s && s.kinds;
+    if (k && (k.platform || k.apps)) return { platform: pairOf(k.platform) || { usd: 0, n: 0 }, apps: pairOf(k.apps) || { usd: 0, n: 0 } };
+    return todayPair(s);
+  }
+  function sumToday(rows) {
+    var out = { platform: { usd: 0, n: 0 }, apps: { usd: 0, n: 0 } };
+    (rows || []).forEach(function (r) {
+      var one = todayPair(r && r.today);
+      ["platform", "apps"].forEach(function (k) { out[k].usd += one[k].usd; out[k].n += one[k].n; });
+    });
+    return out;
+  }
+  function withToday(h, rows) {
+    if (h.is !== "ok" || !CH.today) return h;
+    h.days[CH.today] = sumToday(rows);
+    if (h.site && S.data && S.data.site) h.site[CH.today] = siteTodayPair(S.data.site);
+    if (!h.since || dnum(CH.today) < dnum(h.since)) h.since = CH.today;
+    return h;
+  }
+  function historyPath(q) {
+    return "/trainer/burn/history?from=" + q.from + "&to=" + q.to +
+      (q.cohort ? "&cohort=" + encodeURIComponent(q.cohort) : "") + (q.id ? "&id=" + encodeURIComponent(q.id) : "");
+  }
+  /* none: this service has no history route. failed: it has one and it didn't answer. Days with no row are absent, so
+     a day before "since" is a gap in the record and a day after it is a real zero. */
+  function historyOf(res) {
+    var d = res && res.data, days = {}, site = {};
+    if (res && (res.status === 404 || res.status === 501)) return { is: "none" };
+    if (!res || !res.ok || !d || !Array.isArray(d.days)) return { is: "failed" };
+    var first = "";
+    var put = function (at, row) {
+      if (!row || !row.date) return;
+      at[row.date] = { platform: pairOf(row.platform), apps: pairOf(row.apps) };
+      if (at === days && (!first || dnum(row.date) < dnum(first))) first = row.date;
+    };
+    d.days.forEach(function (row) { put(days, row); });
+    (Array.isArray(d.site) ? d.site : []).forEach(function (row) { put(site, row); });
+    // since is not written until the first nightly rollup, so until then the record starts at its own first day.
+    return { is: "ok", since: d.since || first, days: days, site: Array.isArray(d.site) ? site : null, limits: d.limits || null };
+  }
+  // Today's service keeps seven days of each learner's own trend. Lesson spend is Platform; the gateway is Their apps.
+  function daysFromRows(rows) {
+    var days = {}, since = "";
+    rows.forEach(function (r) {
+      (r.trend || []).forEach(function (t) {
+        if (!t || !t.date) return;
+        var at = days[t.date] || (days[t.date] = { platform: { usd: 0, n: 0 }, apps: { usd: 0, n: 0 } });
+        var gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
+        at.platform.usd += num(t.usd); at.platform.n += num(t.n);
+        at.apps.usd += num(gw.usd); at.apps.n += num(gw.n);
+        if (!since || dnum(t.date) < dnum(since)) since = t.date;
+      });
+    });
+    return { is: "ok", since: since, days: days, site: null, limits: null, short: true };
+  }
 
-  var GAP = 18;
-  function widest(svg, names) {
-    svg.innerHTML = names.map(function (n) { return '<text class="lbl">' + esc(n) + "</text>"; }).join("");
-    return Math.max.apply(null, Array.from(svg.querySelectorAll(".lbl")).map(function (t) { return t.getComputedTextLength ? t.getComputedTextLength() : t.textContent.length * 7.5; }));
+  /* ---------- The reads ----------
+     One answer for each window asked for, kept under its own key, so an answer that lands late can never paint over a
+     newer one. A 404 is remembered: a service without the route is never asked twice. */
+  var CH = { mode: "day", at: "", today: "", metric: "usd", tbl: false, page: 0, none: false, hist: {}, charts: {}, focus: 6, el: null };
+  function histKey(q) { return [q.cohort || "", q.id || "", q.from, q.to].join("|"); }
+  function readHistory(q, redraw) {
+    var key = histKey(q), got = CH.hist[key];
+    if (CH.none) return { is: "none" };
+    if (got) return got;
+    if (!S.api) return { is: "wait" };
+    CH.hist[key] = { is: "wait" };
+    S.api(historyPath(q)).then(function (res) { return res; }, function () { return { ok: false, status: 0 }; }).then(function (res) {
+      var h = historyOf(res);
+      if (h.is === "none") CH.none = true;
+      CH.hist[key] = h;
+      if (redraw) redraw();
+    });
+    return CH.hist[key];
   }
-  function drawChart() {
-    var el = C.el;
-    if (!el) return;
-    var box = el.querySelector("#aic-box"), svg = el.querySelector("#aic-svg"), list = el.querySelector("#aic-ends");
-    if (!box || !svg || !C.lines.length) return;
-    var W = box.clientWidth;
-    if (!W) return;                                 // the tab is hidden; the ResizeObserver draws it when shown
-    var H = svg.clientHeight || 260, n = C.days.length, max = 0;
-    C.lines.forEach(function (l) { l.pts.forEach(function (p) { max = Math.max(max, val(p)); }); });
-    var ticks = ticksOf(max), top = ticks[ticks.length - 1].v;
-    // A name goes at the end of its line when every one fits there whole. Otherwise a number does, and the names go under the chart.
-    var room = widest(svg, C.lines.map(function (l) { return l.name; })) + 22, fits = room <= W * 0.36;
-    var padL = 14 + 8 * Math.max.apply(null, ticks.map(function (t) { return t.t.length; })), padR = fits ? room : 34, padT = 12, padB = 26;
-    var x = function (i) { return padL + i * (W - padL - padR) / (n - 1); };
-    var y = function (v) { return padT + (H - padT - padB) * (1 - v / top); };
-    C.geo = { x: x, y: y, W: W };
+  function historyFor(q, rows, redraw) {
+    var h = readHistory(q, redraw);
+    // Daily still reads from the seven-day trend where the service keeps no history.
+    if (h.is === "none" && CH.mode === "day" && rows) h = daysFromRows(rows);
+    return withToday(h, rows);
+  }
+
+  /* ---------- One chart ----------
+     spec: { xs, lines: [{ name, stroke, pts: [number|null] }], mark: { v, t }|null, ticks, money }. A point is null
+     where the record does not reach, so a line starts where the record does instead of reading as a zero. */
+  var GAP = 18;
+  function stepOf(max, money) {
+    var step = money ? 0.01 : 1, up = [2, 2.5, 2], i = 0;
+    max = max || (money ? 0.04 : 4);
+    while (max / step > 4) step = +(step * up[i++ % 3]).toPrecision(1);
+    return step;
+  }
+  function tickWord(v, step, money) {
+    if (!money) return String(Math.round(v));
+    return "$" + (v ? v.toFixed(step >= 1 ? 0 : step >= 0.01 ? 2 : 3) : "0");
+  }
+  function drawOne(c) {
+    var el = c.el, svg = el && el.querySelector("svg"), spec = c.spec;
+    if (!svg || !spec || !spec.lines.length) return;
+    var W = el.clientWidth, H = svg.clientHeight || 240;
+    if (!W) return;                                  // the tab is hidden; the ResizeObserver draws it when it shows
+    var seen = [], named = spec.lines.some(function (l) { return !!l.name; });
+    spec.lines.forEach(function (l) { l.pts.forEach(function (v) { if (v != null) seen.push(v); }); });
+    var most = Math.max.apply(null, seen.concat([0])), high = Math.max(most, spec.mark ? spec.mark.v : 0);
+    var step = stepOf(high, spec.money), top = Math.ceil((high || step) / step - 0.0001) * step;
+    if (spec.mark && top - spec.mark.v < step / 2) top += step;   // the limit keeps a step of room above it for its words
+    var ticks = [], v;
+    for (v = 0; v <= top + step / 1000; v += step) ticks.push(v);
+    var padL = 14 + 8 * Math.max.apply(null, ticks.map(function (t) { return tickWord(t, step, spec.money).length; }));
+    var room = widest(svg, spec.lines.map(function (l) { return l.name; })) + 22, fits = named && room <= W * 0.4;
+    var padR = fits ? room : 14, padT = 22, padB = 26;
+    var x = function (i) { return padL + i * (W - padL - padR) / Math.max(1, spec.xs - 1); };
+    var y = function (val) { return padT + (H - padT - padB) * (1 - val / (top || 1)); };
+    c.geo = { x: x, y: y, W: W };
     var h = "";
     ticks.forEach(function (t) {
-      h += '<line class="grid" x1="' + padL + '" x2="' + (W - padR + 8) + '" y1="' + y(t.v) + '" y2="' + y(t.v) + '"/>';
-      h += '<text class="ax" x="' + (padL - 8) + '" y="' + (y(t.v) + 4) + '" text-anchor="end">' + t.t + "</text>";
+      h += '<line class="grid" x1="' + padL + '" x2="' + (W - padR + 8) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>' +
+        '<text class="ax" x="' + (padL - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + tickWord(t, step, spec.money) + "</text>";
     });
-    var every = x(1) - x(0) < 40 ? 2 : 1;
-    C.days.forEach(function (d, i) { if ((n - 1 - i) % every === 0) h += '<text class="ax" x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + (endWord(i) || esc(shortDay(d))) + "</text>"; });
-    h += '<line class="xh" id="aic-xh" x1="0" x2="0" y1="' + padT + '" y2="' + (H - padB) + '" visibility="hidden"/>';
-    C.lines.slice().reverse().forEach(function (l) { h += '<polyline class="ln" points="' + l.pts.map(function (p, i) { return x(i) + "," + y(val(p)); }).join(" ") + '" stroke="' + stroke(l) + '"/>'; });
-    var ends = C.lines.map(function (l) { return { l: l, y: y(val(l.pts[n - 1])) }; });
-    // Lines that end level are named in the order they came in, the higher one first.
-    ends.sort(function (a, b) {
-      for (var i = n - 1; i >= 0; i--) { var d = val(b.l.pts[i]) - val(a.l.pts[i]); if (Math.abs(d) > 1e-9) return d; }
-      return 0;
+    spec.ticks.forEach(function (t) {
+      if (t[0] >= spec.xs) return;
+      h += '<text class="ax" x="' + x(t[0]) + '" y="' + (H - 6) + '" text-anchor="' + (!fits && t[0] === spec.xs - 1 ? "end" : "middle") + '">' + esc(t[1]) + "</text>";
     });
-    ends.forEach(function (e, k) { e.ly = k === 0 ? e.y : Math.max(e.y, ends[k - 1].ly + GAP); });
-    // Names stay above the day row: when many lines end low, the stack moves up instead of off the chart.
-    ends.forEach(function (e, k) { e.ly = Math.min(e.ly, H - padB - 6 - (ends.length - 1 - k) * GAP); });
-    var at = x(n - 1);
-    ends.forEach(function (e, k) {
-      if (Math.abs(e.ly - e.y) > 4) h += '<line class="ld" x1="' + (at + 5) + '" y1="' + e.y + '" x2="' + (at + 13) + '" y2="' + e.ly + '" stroke="' + stroke(e.l) + '"/>';
-      h += '<text class="lbl" x="' + (at + 16) + '" y="' + (e.ly + 4) + '">' + (fits ? esc(e.l.name) : k + 1) + "</text>";
+    if (spec.mark) h += '<line class="lim" x1="' + padL + '" x2="' + (W - padR + 8) + '" y1="' + y(spec.mark.v) + '" y2="' + y(spec.mark.v) + '"/>' +
+      '<text class="limt" x="' + (padL + 4) + '" y="' + (y(spec.mark.v) - 7) + '">' + esc(spec.mark.t) + "</text>";
+    h += '<line class="xh" x1="0" x2="0" y1="' + padT + '" y2="' + (H - padB) + '" visibility="hidden"/>';
+    spec.lines.slice().reverse().forEach(function (l) {
+      var runs = [], now = [];
+      l.pts.forEach(function (val, i) { if (val == null) { if (now.length) runs.push(now); now = []; } else now.push(x(i) + "," + y(val)); });
+      if (now.length) runs.push(now);
+      runs.forEach(function (r) { h += '<polyline class="ln" points="' + r.join(" ") + '" stroke="' + l.stroke + '"/>'; });
     });
-    // Where ends meet, the dot on top is the one named first.
-    ends.slice().reverse().forEach(function (e) { h += '<circle class="dot" cx="' + at + '" cy="' + e.y + '" r="4" fill="' + stroke(e.l) + '"/>'; });
+    var ends = spec.lines.map(function (l) {
+      var i = l.pts.length - 1;
+      while (i >= 0 && l.pts[i] == null) i -= 1;
+      return i < 0 ? null : { l: l, i: i, y: y(l.pts[i]) };
+    }).filter(Boolean).sort(function (a, b) { return a.y - b.y; });
+    ends.forEach(function (e, k) { e.ly = k ? Math.max(e.y, ends[k - 1].ly + GAP) : e.y; });
+    ends.forEach(function (e, k) { e.ly = Math.min(e.ly, H - padB - 4 - (ends.length - 1 - k) * GAP); });
+    ends.slice().reverse().forEach(function (e) {
+      h += '<circle class="dot" cx="' + x(e.i) + '" cy="' + e.y + '" r="4" fill="' + e.l.stroke + '"/>';
+      if (fits && e.l.name) h += '<text class="lbl" x="' + (x(e.i) + 12) + '" y="' + (e.ly + 4) + '">' + esc(e.l.name) + "</text>";
+    });
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.innerHTML = h + '<g id="aic-hov"></g>';
-    list.innerHTML = fits ? "" : ends.map(function (e, k) { return '<li><b class="num">' + (k + 1) + '</b><span class="sw" style="--tone:' + stroke(e.l) + '"></span><span>' + esc(e.l.name) + "</span></li>"; }).join("");
-    if (box.classList.contains("hot")) showDay(C.focus);
+    svg.innerHTML = h + '<g class="hov"></g>';
+    c.fits = fits;
+    var key = el.parentNode && el.parentNode.querySelector(".ai-ends");
+    if (key) key.innerHTML = fits || !named ? "" : spec.lines.map(function (l) {
+      return '<li><span class="sw" style="--tone:' + l.stroke + '"></span><span>' + esc(l.name) + "</span></li>";
+    }).join("");
+    if (el.classList.contains("hot")) showAt(c, CH.focus);
   }
-  function splitWord(p) { return C.metric === "usd" ? "Lessons " + spent(p.lessonUsd) + ", apps " + spent(p.appUsd) : "Lessons " + p.lessonN + ", apps " + p.appN; }
-  function showDay(i, aloud) {
-    var el = C.el, g = C.geo;
-    if (!el || !g) return;
-    C.focus = i;
-    var xh = el.querySelector("#aic-xh"), hov = el.querySelector("#aic-hov"), tip = el.querySelector("#aic-tip"), xx = g.x(i);
+  function widest(svg, names) {
+    svg.innerHTML = names.map(function (n) { return '<text class="lbl">' + esc(n) + "</text>"; }).join("");
+    return Math.max.apply(null, Array.from(svg.querySelectorAll(".lbl")).map(function (t) {
+      return t.getComputedTextLength ? t.getComputedTextLength() : t.textContent.length * 7.5;
+    }).concat([0]));
+  }
+  function fmtAt(v, money) { return v == null ? "no record" : money ? spent(v) : String(Math.round(v)); }
+  function showAt(c, i, aloud) {
+    var el = c.el, g = c.geo, spec = c.spec;
+    if (!el || !g || !spec) return;
+    CH.focus = i = Math.max(0, Math.min(i, spec.xs - 1));
+    var svg = el.querySelector("svg"), xh = svg && svg.querySelector(".xh"), hov = svg && svg.querySelector(".hov"), tip = el.querySelector(".ai-tip");
+    var said = el.parentNode && el.parentNode.querySelector(".ai-say");
     if (!xh || !hov || !tip) return;
+    var xx = g.x(i);
     xh.setAttribute("x1", xx); xh.setAttribute("x2", xx); xh.setAttribute("visibility", "visible");
-    hov.innerHTML = C.lines.map(function (l) { return '<circle class="dot" cx="' + xx + '" cy="' + g.y(val(l.pts[i])) + '" r="4.5" fill="' + stroke(l) + '"/>'; }).join("");
-    var day = (endWord(i) ? endWord(i) + ", " : "") + dayWord(C.days[i]), order = C.lines.slice().sort(function (a, b) { return val(b.pts[i]) - val(a.pts[i]); });
-    tip.innerHTML = "<b>" + day + "</b><ul>" + order.map(function (l) {
-      return '<li><span class="sw" style="--tone:' + stroke(l) + '"></span><span>' + esc(l.name) + '</span><span class="num">' + fmtV(val(l.pts[i])) + '</span><span class="split">' + splitWord(l.pts[i]) + "</span></li>";
+    hov.innerHTML = spec.lines.map(function (l) {
+      return l.pts[i] == null ? "" : '<circle class="dot" cx="' + xx + '" cy="' + g.y(l.pts[i]) + '" r="4.5" fill="' + l.stroke + '"/>';
+    }).join("");
+    var when = spec.ticks.length === spec.xs ? spec.ticks[i][1] : spec.when[i];
+    tip.innerHTML = "<b>" + esc(spec.head + ", " + when) + "</b><ul>" + spec.lines.map(function (l) {
+      return '<li><span class="sw" style="--tone:' + l.stroke + '"></span><span>' + esc(l.name || spec.head) + '</span><span class="num">' + fmtAt(l.pts[i], spec.money) + "</span></li>";
     }).join("") + "</ul>";
+    if (aloud && said) said.textContent = spec.head + ", " + when + ". " + spec.lines.map(function (l) { return (l.name ? l.name + ", " : "") + fmtAt(l.pts[i], spec.money); }).join(". ") + ".";
     var tw = tip.offsetWidth || 0, left = xx + 14;
-    if (left + tw > g.x(C.days.length - 1)) left = xx - tw - 14; // clear of the names
+    if (left + tw > g.W) left = xx - tw - 14;
     tip.style.left = Math.max(0, left) + "px";
     tip.classList.add("on");
-    if (aloud) el.querySelector("#aic-say").textContent = day + ". " + order.map(function (l) { return l.name + ", " + fmtV(val(l.pts[i])) + ". " + splitWord(l.pts[i]); }).join(". ") + ".";
   }
-  function hideDay() {
-    var el = C.el;
-    if (!el) return;
-    var box = el.querySelector("#aic-box"), tip = el.querySelector("#aic-tip"), xh = el.querySelector("#aic-xh"), hov = el.querySelector("#aic-hov");
-    if (box) box.classList.remove("hot");
+  function hideAt(c) {
+    var el = c.el, svg = el && el.querySelector("svg");
+    if (!el || !svg) return;
+    el.classList.remove("hot");
+    var tip = el.querySelector(".ai-tip"), xh = svg.querySelector(".xh"), hov = svg.querySelector(".hov");
     if (tip) tip.classList.remove("on");
     if (xh) xh.setAttribute("visibility", "hidden");
     if (hov) hov.innerHTML = "";
   }
-  function tableHTML() {
-    var heads = C.days.map(function (d, i) { return endWord(i) || dayWord(d); });
-    return '<table class="rt us-days"><caption class="vh">' + (C.metric === "usd" ? "Spend" : "Requests") + ', lessons and apps together, by day</caption><thead><tr><th scope="col">Learner</th>' +
-      heads.map(function (h) { return '<th scope="col" class="num-r">' + h + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      C.all.map(function (l) { return '<tr><th scope="row">' + esc(l.name) + "</th>" + l.pts.map(function (p, i) { return '<td class="num-r" data-l="' + heads[i] + '">' + fmtV(val(p)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+  function chartHTML(id, head) {
+    return '<div class="ai-chart" id="' + id + '" tabindex="0" role="img" aria-labelledby="' + id + '-h" aria-describedby="' + id + '-hint">' +
+      '<svg aria-hidden="true"></svg><div class="ai-tip" aria-hidden="true"></div></div>' +
+      '<p class="vh" id="' + id + '-hint">Use the left and right arrow keys to read each ' + esc(head) + ".</p>" +
+      '<p class="vh ai-say" role="status"></p><ol class="ai-ends"></ol>';
   }
+  function wireOne(c) {
+    var el = c.el;
+    var nearest = function (clientX) {
+      var r = el.getBoundingClientRect(), px = clientX - r.left, best = 0, bd = 1e9, i;
+      for (i = 0; i < c.spec.xs; i++) { var d = Math.abs(c.geo.x(i) - px); if (d < bd) { bd = d; best = i; } }
+      return best;
+    };
+    var point = function (e) { if (!c.geo) return; el.classList.add("hot"); showAt(c, nearest(e.clientX)); };
+    el.addEventListener("pointermove", point);
+    el.addEventListener("pointerdown", point);
+    el.addEventListener("pointerleave", function () { hideAt(c); });
+    el.addEventListener("focus", function () { el.classList.add("hot"); showAt(c, CH.focus); });
+    el.addEventListener("blur", function () { hideAt(c); });
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowLeft") { e.preventDefault(); showAt(c, CH.focus - 1, true); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); showAt(c, CH.focus + 1, true); }
+      else if (e.key === "Escape") hideAt(c);
+    });
+    if (typeof root.ResizeObserver === "function") { c.ro = new root.ResizeObserver(function () { drawOne(c); }); c.ro.observe(el); }
+    else if (typeof root.addEventListener === "function") root.addEventListener("resize", function () { drawOne(c); });
+  }
+  function chartAt(el, spec) {
+    if (!el) return;
+    var c = CH.charts[el.id];
+    if (!c || c.el !== el) { c = CH.charts[el.id] = { el: el, spec: spec }; wireOne(c); }
+    c.spec = spec;
+    drawOne(c);
+  }
+  function drawCharts() {
+    Object.keys(CH.charts).forEach(function (k) {
+      var c = CH.charts[k];
+      if (c.el.isConnected === false) delete CH.charts[k]; else drawOne(c);
+    });
+  }
+
+  /* ---------- From the record to one line ----------
+     A day the record does not reach is null, so the line starts where the record starts instead of reading as a zero.
+     A day inside the record with no row is a real zero. */
+  function costAt(h, kind, metric, from, to, which) {
+    var at = which === "site" ? h.site : h.days, got = null, d = from, row, one;
+    if (!at) return null;
+    while (dnum(d) <= dnum(to)) {
+      if (!h.since || dnum(d) >= dnum(h.since)) {
+        row = at[d];
+        one = row ? row[kind] : null;
+        /* Inside the record a day with no row is a real zero. A day whose own kind the service could not finish leaves
+           a gap: a total that quietly left it out would read as the truth. */
+        if (row && !one) return null;
+        got = (got || 0) + (one ? num(one[metric === "n" ? "n" : "usd"]) : 0);
+      }
+      d = shift(d, 1);
+    }
+    return got;
+  }
+  function lineOf(h, kind, metric, bs, run, which, stop) {
+    return bs.map(function (b) {
+      if (dnum(b.from) > dnum(stop)) return null;
+      return costAt(h, kind, metric, run ? bs[0].from : b.from, dnum(b.to) > dnum(stop) ? stop : b.to, which);
+    });
+  }
+  function money0(v) { var n = num(v); return "$" + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n))); }
+  // There is no weekly limit. The weekly line is a month's limit spread over its weeks, and is worded as a guide.
+  function markOf(mode, kind, metric, lims, own) {
+    if (metric === "n" || !lims) return null;
+    var day = lims.day ? lims.day[kind] : null, month = lims.month ? lims.month[kind] : null;
+    if (mode === "day") return day == null ? null : { v: num(day), t: (own ? "Their limit, " : "Limit ") + money0(day) + " a day" };
+    if (mode === "month") return month == null ? null : { v: num(month), t: (own ? "Their limit, " : "Limit ") + money0(month) + " a month" };
+    if (month == null) return null;
+    var w = Math.round(num(month) * 7 / 30.44);
+    return { v: w, t: money0(w) + ", a week of " + money0(month) };
+  }
+  /* The whole site's own daily limit, which is what a cohort's line is read against. The record's day limits are a
+     learner's default, never the site's, so they are only ever used in one learner's own panel. */
+  function siteLimits(data, h) {
+    var s = data && data.site, b = (s && s.budgets) || {}, k = (s && s.kinds) || {};
+    var month = (h && h.limits && h.limits.month) || null;
+    // The month limits are the record's and every trainer sees them. The day limit is the site's, which only owners read.
+    if (!s) return month ? { day: null, month: month } : null;
+    var one = function (kind, old) { var x = k[kind]; return x && x.limit != null ? num(x.limit) : old == null ? null : num(old); };
+    return { day: { platform: one("platform", s.ceiling), apps: one("apps", b.learnerApps) }, month: month };
+  }
+  function ownLimits(row, h) {
+    var L = limitsOf(row), was = (h && h.limits && h.limits.day) || null, pick = function (v, k) { return v != null ? v : was && was[k] != null ? num(was[k]) : null; };
+    if (L) return { day: { platform: pick(L.platform.usd, "platform"), apps: pick(L.apps.usd, "apps") }, month: null };
+    if (!row || row.uncapped || row.limit == null) return was ? { day: { platform: pick(null, "platform"), apps: pick(null, "apps") }, month: null } : null;
+    return { day: { platform: num(row.limit), apps: pick(null, "apps") }, month: null };
+  }
+  function siteToday(data, kind) {
+    var s = data && data.site, k = s && s.kinds && s.kinds[kind];
+    if (!s) return null;
+    if (k && k.usd != null) return num(k.usd);
+    if (kind === "platform") return num(s.usd);
+    var gw = (s.byFeature || {})[GW_FEATURE];
+    return gw ? num(gw.usd) : null;
+  }
+
+  /* ---------- The bar above the cards ---------- */
+  function arrowHTML(dir, on, word) {
+    return '<button type="button" class="icon-btn" data-cost-go="' + dir + '" aria-label="' + word + '"' + (on ? "" : " disabled") + '>' +
+      '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="' + (dir < 0 ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6") + '"/></svg></button>';
+  }
+  function switcherHTML(mode) {
+    return '<div class="switcher seg" role="group" aria-label="Show">' + ["day", "week", "month"].map(function (m) {
+      return '<button type="button" data-cost-span="' + m + '" aria-pressed="' + (m === mode) + '">' + SPANS[m].word + "</button>";
+    }).join("") + "</div>";
+  }
+  function spanBarHTML(hid, head) {
+    return '<div class="mk-bar">' + arrowHTML(-1, false, "Earlier") +
+      "<" + head + ' class="mk-ttl" id="' + hid + '" tabindex="-1"></' + head + ">" +
+      arrowHTML(1, false, "Later") + '<span class="mk-counts"></span>' + switcherHTML(CH.mode) + "</div>";
+  }
+  function syncBar(box, counts) {
+    var bar = box.querySelector(".mk-bar"), ttl = bar.querySelector(".mk-ttl"), title = SPANS[CH.mode].title(CH.at);
+    if (ttl.textContent !== title) ttl.textContent = title;
+    bar.querySelector('[data-cost-go="-1"]').disabled = !!CH.none;
+    bar.querySelector('[data-cost-go="1"]').disabled = CH.at === CH.today;
+    bar.querySelectorAll("[data-cost-span]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-cost-span") === CH.mode)); });
+    put(bar.querySelector(".mk-counts"), counts || "");
+  }
+
+  /* ---------- The two cards ----------
+     who: the cohort's line, or one learner's. The gray line is the whole site, which only owners are told about. */
+  // "today", or "that day" once the arrows have gone back past it.
+  function unitWord() {
+    var sp = SPANS[CH.mode], p = sp.period(CH.at, CH.today);
+    return within(CH.today, p.from, p.to) ? sp.unit : "that " + CH.mode;
+  }
+  function cardsHTML(c) {
+    var unit = unitWord();
+    return '<div class="mk-two ai-viz">' + KINDS.map(function (K) {
+      var id = c.idbase + "-" + K.k, spec = c.spec(K);
+      return '<section class="' + c.cls + '"><div class="wl-top"><div><h3 id="' + id + '-h">' + K.head + '</h3>' +
+        '<p class="mk-src">' + K.src + "</p></div>" +
+        '<p class="mk-big">' + (spec.total == null ? "<small>No full record for " + unit + "</small>" :
+          esc(fmtAt(spec.total, spec.money)) + " <small>" + unit + "</small>") + "</p></div>" +
+        chartHTML(id, c.by) + (c.cap ? c.cap(K.k) : "") + "</section>";
+    }).join("") + "</div>";
+  }
+  function specFor(h, K, bs, lims, own, name, siteToo) {
+    var sp = SPANS[CH.mode], p = sp.period(CH.at, CH.today);
+    var pTo = dnum(p.to) > dnum(CH.today) ? CH.today : p.to;
+    var mine = lineOf(h, K.k, CH.metric, bs, sp.run, "days", CH.today);
+    var lines = [{ name: siteToo ? name : "", stroke: "var(--ai-s" + K.tone + ")", pts: mine }];
+    if (siteToo) lines.push({ name: "Whole site", stroke: "var(--text-muted)", pts: lineOf(h, K.k, CH.metric, bs, sp.run, "site", CH.today) });
+    return {
+      xs: bs.length, lines: lines, money: CH.metric !== "n", head: K.head,
+      mark: markOf(CH.mode, K.k, CH.metric, lims, own),
+      ticks: sp.ticks(bs, CH.at, CH.today), when: bs.map(function (b) { return b.label; }),
+      total: costAt(h, K.k, CH.metric, p.from, pTo, "days")
+    };
+  }
+  function capHTML(kind, h, lims, data) {
+    if (CH.metric === "n") return "";
+    var sp = SPANS[CH.mode], p = sp.period(CH.at, CH.today), stop = dnum(p.to) > dnum(CH.today) ? CH.today : p.to;
+    var v = h.site ? costAt(h, kind, "usd", p.from, stop, "site") : (CH.mode === "day" && CH.at === CH.today ? siteToday(data, kind) : null);
+    if (v == null) return "";
+    var pot = lims && (CH.mode === "month" ? lims.month : CH.mode === "day" ? lims.day : null), cap = pot ? pot[kind] : null;
+    var words = "Whole site: <b>" + spent(v) + "</b>" + (cap == null ? "" : " of " + money0(cap)) + ".";
+    if (CH.mode === "month" && stop === CH.today && stop !== monthLast(CH.at)) {
+      var done = Number(stop.slice(8)), all = Number(monthLast(CH.at).slice(8));
+      words += " About " + money0(Math.round(v / done * all)) + " by " + dayLabel(monthLast(CH.at)) + " at this pace.";
+    }
+    var tk = kind === "apps" ? trainerKeysWord(data) : "";
+    return '<p class="mk-cap">' + words + (tk ? " " + tk : "") + "</p>";
+  }
+  // Trainers' own keys are a budget of their own, never part of the learners' apps, so they are said apart.
+  function trainerKeysWord(data) {
+    var s = data && data.site;
+    if (!s || CH.mode !== "day" || CH.at !== CH.today) return "";
+    var tk = (s.byFeature || {})[TK_FEATURE], cap = (s.budgets || {}).trainerKeys;
+    if (!tk) return "";
+    return "Trainers’ own keys: <b>" + spent(tk.usd) + "</b>" + (cap == null ? "" : " of " + money0(cap)) + ", their own budget.";
+  }
+
+  /* ---------- The numbers behind the cards ---------- */
+  function numbersHTML(specs, bs) {
+    var heads = bs.map(function (b) { return b.label; });
+    return '<table class="rt us-days"><caption class="vh">' + (CH.metric === "n" ? "Requests" : "Spend") + " by " + SPANS[CH.mode].by +
+      ', Platform and Their apps apart</caption><thead><tr><th scope="col">Line</th>' +
+      heads.map(function (h) { return '<th scope="col" class="num-r">' + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      specs.map(function (s) {
+        return s.lines.map(function (l) {
+          return '<tr><th scope="row">' + esc(s.head + (l.name ? ", " + l.name : "")) + "</th>" +
+            l.pts.map(function (v, i) { return '<td class="num-r" data-l="' + esc(heads[i]) + '">' + esc(fmtAt(v, s.money)) + "</td>"; }).join("") + "</tr>";
+        }).join("");
+      }).join("") + "</tbody></table>";
+  }
+
+  /* ---------- The Usage tab ---------- */
+  var NO_HISTORY = "Full weeks and months aren’t saved yet, so only the daily view has numbers.";
   /* A cohort with no use yet says so under its own name. A read that failed or hasn't landed keeps its own words. */
   function stateWord(is) {
     if (is === "off") return "The AI meter isn’t switched on, so there’s no AI use to show.";
     if (is !== "empty") return "";
     var c = cohortNow(), name = everyone(c) || !(S.opts && S.opts.label) ? "" : String(S.opts.label(c) || "");
-    return "No AI use in " + (name || "any cohort") + " yet. " + (name ? "Its" : "The") + " chart and table show here after the first learner uses it.";
+    return "No AI use in " + (name || "any cohort") + " yet. " + (name ? "Its" : "The") + " cost and table show here after the first learner uses it.";
   }
-  function renderChart() {
-    var el = C.el, v = viewOf(cohortNow()), $ = function (q) { return el.querySelector(q); };
+  function costShell() {
+    return '<div class="us-fail" id="aic-note" role="status"></div><div id="aic-draw"></div>';
+  }
+  function deskCost(v) {
+    var el = CH.el, data = S.data;
     if (!el) return;
-    var said = stateWord(v.is);
-    if (!$("#aic-box")) { el.innerHTML = chartShell(); wireChart(); }
-    put($("#aic-note"), v.is === "failed" ? failHTML(S.err) : said ? "<p>" + esc(said) + "</p>" : "");
-    var ok = v.is === "ok", cd = ok ? chartLines(S.data, cohortNow()) : { days: [], lines: [], all: [] };
-    C.days = cd.days; C.lines = cd.lines; C.all = cd.all; C.focus = Math.max(0, Math.min(C.focus, 6));
-    $("#aic-draw").hidden = $(".seg").hidden = !ok && v.is !== "wait";
-    $("#aic-wait").hidden = ok;
-    $("#aic-box").hidden = $("#aic-more").hidden = !ok;
-    $("#aic-sub").textContent = "Lessons and their own apps together." + (C.lines.some(function (l) { return l.other; }) ? " The three highest, and everyone else." : "");
-    $("#aic-tbl").innerHTML = ok ? tableHTML() : "";
-    if (!ok) $("#aic-ends").innerHTML = "";
-    drawChart();
+    if (!el.querySelector("#aic-draw")) { el.innerHTML = costShell(); el.addEventListener("click", costPressed); el.addEventListener("click", again); }
+    var said = stateWord(v.is), draw = el.querySelector("#aic-draw");
+    put(el.querySelector("#aic-note"), v.is === "failed" ? failHTML(S.err) : said ? "<p>" + esc(said) + "</p>" : "");
+    if (v.is !== "ok") { draw.hidden = true; putCost(draw, ""); return; }
+    draw.hidden = false;
+    var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today);
+    var q = { from: bs[0].from, to: bs[bs.length - 1].to, cohort: everyone(cohortNow()) ? "" : cohortNow() };
+    var h = historyFor(q, v.rows, renderRoster);
+    if (h.is === "wait") { putCost(draw, '<p class="dk-muted">Reading the record…</p>'); return; }
+    if (h.is === "failed") { putCost(draw, failHTML("The record of past days couldn’t be read right now.")); return; }
+    if (h.is === "none") { putCost(draw, "<p>" + NO_HISTORY + "</p>"); return; }
+    var lims = siteLimits(data, h), name = cohortWord();
+    var specs = KINDS.map(function (K) { return specFor(h, K, bs, lims, false, name, !!h.site); });
+    putCost(draw, cardsHTML({
+      idbase: "aic", cls: "mk-card", by: sp.by,
+      spec: function (K) { return specs[KINDS.indexOf(K)]; },
+      cap: function (k) { return capHTML(k, h, lims, data); }
+    }) + '<p class="mk-links"><button type="button" class="linkish" data-cost-metric>' + (CH.metric === "n" ? "Show spend instead" : "Show requests instead") +
+      '</button><button type="button" class="linkish" data-cost-tbl aria-expanded="' + CH.tbl + '" aria-controls="aic-tbl">' +
+      (CH.tbl ? "Hide" : "See") + " the numbers by " + sp.by + '</button></p><div class="tbl-wrap" id="aic-tbl"' + (CH.tbl ? "" : " hidden") + "></div>");
+    draw.querySelector("#aic-tbl").innerHTML = CH.tbl ? numbersHTML(specs, bs) : "";
+    KINDS.forEach(function (K, i) { chartAt(draw.querySelector("#aic-" + K.k), specs[i]); });
   }
-  function wireChart() {
-    var el = C.el, box = el.querySelector("#aic-box");
-    var nearest = function (clientX) {
-      var r = box.getBoundingClientRect(), px = clientX - r.left, best = 0, bd = 1e9;
-      C.days.forEach(function (_, i) { var d = Math.abs(C.geo.x(i) - px); if (d < bd) { bd = d; best = i; } });
-      return best;
-    };
-    var point = function (e) { if (!C.geo) return; box.classList.add("hot"); showDay(nearest(e.clientX)); };
-    box.addEventListener("pointermove", point);
-    box.addEventListener("pointerdown", point);
-    box.addEventListener("pointerleave", hideDay);
-    box.addEventListener("focus", function () { box.classList.add("hot"); showDay(C.focus); });
-    box.addEventListener("blur", hideDay);
-    box.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") { e.preventDefault(); showDay(Math.max(0, C.focus - 1), true); }
-      else if (e.key === "ArrowRight") { e.preventDefault(); showDay(Math.min(C.days.length - 1, C.focus + 1), true); }
-      else if (e.key === "Escape") hideDay();
-    });
-    el.addEventListener("click", again);
-    el.querySelectorAll(".seg button").forEach(function (b) {
-      b.addEventListener("click", function () {
-        C.metric = b.getAttribute("data-m") === "n" ? "n" : "usd";
-        el.querySelectorAll(".seg button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
-        renderChart();
+  function putCost(draw, html) { if (draw.costHtml !== html) { draw.costHtml = html; draw.innerHTML = html; } }
+  // The day on show. It follows the meter's own day, and never runs past it.
+  function dayShown() {
+    CH.today = dayNow(S.data);
+    CH.at = normAt(CH.mode, CH.at, CH.today);
+  }
+  function cohortWord() {
+    var c = cohortNow();
+    if (everyone(c)) return "Every cohort";
+    return (S.opts && S.opts.label && String(S.opts.label(c) || "")) || "This cohort";
+  }
+  function costPressed(e) {
+    var b = e.target.closest("[data-cost-go], [data-cost-span], [data-cost-metric], [data-cost-tbl]");
+    if (!b || b.disabled) return;
+    if (b.hasAttribute("data-cost-go")) CH.at = normAt(CH.mode, SPANS[CH.mode].step(CH.at, Number(b.getAttribute("data-cost-go"))), CH.today);
+    else if (b.hasAttribute("data-cost-span")) { CH.mode = b.getAttribute("data-cost-span"); CH.at = normAt(CH.mode, CH.at, CH.today); CH.focus = 6; }
+    else if (b.hasAttribute("data-cost-metric")) CH.metric = CH.metric === "n" ? "usd" : "n";
+    else CH.tbl = !CH.tbl;
+    renderRoster();
+    if (S.open && S.open.refresh) S.open.refresh();
+  }
+
+  /* ---------- One learner's own cost, in their panel ----------
+     Their own limit is the mark, never the whole site's, and the whole site is not drawn here at all. */
+  function panelCostHTML(ai, l) {
+    dayShown();
+    askMeter(l);
+    var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
+    var q = { from: bs[0].from, to: bs[bs.length - 1].to, id: l.id };
+    // The panel's own read is what the cards under the graphs say, so the graphs read it too and the two agree.
+    var h = historyFor(q, [ai], function () { if (S.open && S.open.refresh) S.open.refresh(); });
+    var bar = spanBarHTML("dk-cost-h", "h3"), body;
+    if (h.is === "wait") body = '<p class="dk-muted">Reading the record…</p>';
+    else if (h.is === "failed") body = '<p class="dk-muted">The record of past days couldn’t be read right now.</p>';
+    else if (h.is === "none") body = "<p class=\"dk-muted\">" + NO_HISTORY + "</p>";
+    else {
+      var lims = ownLimits(row || ai, h);
+      body = cardsHTML({
+        idbase: "dkc", cls: "ld-blk", by: sp.by,
+        spec: function (K) { return specFor(h, K, bs, lims, true, "", false); }
       });
-    });
-    var tb = el.querySelector("#aic-tbl-btn");
-    tb.addEventListener("click", function () {
-      var t = el.querySelector("#aic-tbl"), open = t.hidden;
-      t.hidden = !open; tb.setAttribute("aria-expanded", String(open));
-      tb.textContent = open ? "Hide the numbers by day" : "See the numbers by day";
-    });
-    if (typeof root.ResizeObserver === "function") { C.ro = new root.ResizeObserver(function () { drawChart(); }); C.ro.observe(box); }
-    else if (typeof root.addEventListener === "function") root.addEventListener("resize", drawChart);
+    }
+    return '<section class="mk-lr" id="dk-cost">' + bar + body + "</section>";
   }
+  function panelCostDraw(ai, l) {
+    var box = S.open && S.open.box, at = box && box.querySelector("#dk-cost");
+    if (!at || !at.querySelector("#dkc-platform")) return;
+    dayShown();
+    var sp = SPANS[CH.mode], bs = sp.buckets(CH.at, CH.today), row = rowFor(l.id) || ai;
+    var h = historyFor({ from: bs[0].from, to: bs[bs.length - 1].to, id: l.id }, [ai]);
+    if (h.is !== "ok") return;
+    var lims = ownLimits(row || ai, h);
+    KINDS.forEach(function (K) { chartAt(at.querySelector("#dkc-" + K.k), specFor(h, K, bs, lims, true, "", false)); });
+  }
+
+  /* ---------- Raising a limit, in dollars ----------
+     One form for both budgets. Absent leaves a limit alone, so only a field the trainer changed is sent. */
+  function limitFields(a) {
+    /* What they have used today comes from the same read as the numbers beside the question: the panel's own where the
+       question is asked there, the meter's on the desk. Two reads of one day would otherwise disagree in one card. */
+    var pan = a.at === "panel" && S.open && panelHas(a.id) ? S.open.ai : null;
+    var row = pan || rowFor(a.id) || {}, t = row.today || {}, gw = (t.byFeature && t.byFeature[GW_FEATURE]) || {};
+    return [
+      { k: "platform", head: "Platform", used: num(t.usd), lim: a.lims.platform },
+      { k: "apps", head: "Their apps", used: num(gw.usd), lim: a.lims.apps }
+    ];
+  }
+  function leftWord(f, typed) {
+    var want = typed == null ? f.lim.usd : typed + f.lim.allow;   // an unpause's extra day stands whatever is typed
+    if (want == null) return "<b>" + spent(f.used) + "</b> used today";
+    return "<b>" + spent(f.used) + "</b> used today, <b>" + usd(Math.max(0, want - f.used)) + "</b> left at this limit";
+  }
+  function siteLeftWord() {
+    var s = S.data && S.data.site;
+    if (!s) return "";
+    var p = s.ceiling == null ? null : num(s.ceiling) - num(s.usd), gw = (s.byFeature || {})[GW_FEATURE];
+    var cap = (s.budgets || {}).learnerApps, a = cap == null || !gw ? null : num(cap) - num(gw.usd);
+    if (p == null && a == null) return "";
+    return " The whole site still stops at " + money0(s.ceiling) + " a day for Platform and " + money0(cap) + " for apps." +
+      (p == null || a == null ? "" : " It has " + usd(p) + " and " + usd(a) + " left today.");
+  }
+  function limitFormHTML(a) {
+    var fs = limitFields(a), base = a.lims;
+    var field = function (f) {
+      return '<div><label for="us-lim-' + f.k + '">' + f.head + '</label><div class="us-field"><span aria-hidden="true">$</span>' +
+        '<input id="us-lim-' + f.k + '" data-us-lim="' + f.k + '" type="text" inputmode="decimal" autocomplete="off"></div>' +
+        '<span class="n" data-us-note="' + f.k + '">' + leftWord(f, undefined) + "</span></div>";
+    };
+    var when = a.send.when || "today";
+    return '<h4 id="us-q">' + esc(a.name) + "’s daily limits</h4><div class=\"f\">" + fs.map(field).join("") +
+      '<div><span class="us-lbl" id="us-how">How long</span><div class="switcher" role="group" aria-labelledby="us-how">' +
+      [["today", "Today only"], ["changed", "Until I change it"]].map(function (x) {
+        return '<button type="button" data-us-for="' + x[0] + '" aria-pressed="' + (x[0] === when) + '">' + x[1] + "</button>";
+      }).join("") + '</div><span class="n" data-us-back>' + esc(backWord(a)) + "</span></div></div>" +
+      '<p class="k">What they’ve used stays counted.' + siteLeftWord() + "</p>" +
+      (base.canRaise ? "" : '<p class="k">You can lower a limit. Only the program owner can raise one above the default.</p>');
+  }
+  function backWord(a) {
+    if ((a.send.when || "today") !== "today") return "Until someone changes it again";
+    var back = ["platform", "apps"].map(function (k) { return a.lims[k].base == null ? "no limit" : usd(a.lims[k].base); });
+    return "Back to " + back[0] + " and " + back[1] + " at midnight Eastern";
+  }
+  function readForm(a) {
+    var out = { when: a.send.when || "today" }, bad = null;
+    limitFields(a).forEach(function (f) {
+      var box = a.node.querySelector('[data-us-lim="' + f.k + '"]'), was = f.lim.typed;
+      if (!box) return;
+      var p = parseLimit(box.value);
+      if (!p.ok) { bad = bad || "Enter a dollar amount for " + f.head + ", like 0.50."; box.setAttribute("aria-invalid", "true"); return; }
+      box.removeAttribute("aria-invalid");
+      if (p.usd === null) return;                   // left blank: this one is left alone
+      if (was != null && Math.abs(p.usd - was) <= 0.004) return;   // left as it was: nothing to send, nothing to check
+      if (!a.lims.canRaise && f.lim.base != null && p.usd > f.lim.base) {
+        bad = bad || "Only the program owner can take " + f.head + " above " + usd(f.lim.base) + " a day.";
+        box.setAttribute("aria-invalid", "true"); return;
+      }
+      out[f.k] = p.usd;
+    });
+    return bad ? { bad: bad } : { send: out };
+  }
+  function noteForm(a) {
+    limitFields(a).forEach(function (f) {
+      var box = a.node.querySelector('[data-us-lim="' + f.k + '"]'), note = a.node.querySelector('[data-us-note="' + f.k + '"]');
+      if (!box || !note) return;
+      var p = parseLimit(box.value);
+      note.innerHTML = leftWord(f, p.ok && p.usd !== null ? p.usd : null);
+    });
+  }
+  /* A raise that does not clear what already stopped them leaves them stopped, and the trainer is told so rather than
+     left to read it off the row. */
+  function stoppedWord(st) {
+    if (!st) return "";
+    var on = KINDS.filter(function (k) { return st[k.k]; }).map(function (k) { return k.head; });
+    return on.length ? " They’re still stopped on " + on.join(" and ") + "." : "";
+  }
+  function forWord(when) { return when === "today" ? " today only" : " until someone changes them"; }
 
   var ALERT_WORD = { soft: "A learner near their limit", hard: "A learner paused at their limit", loop: "A learner paused for a loop", site80: "Site at 80%", site100: "Site at 100%", injection: "An injection try" };
   function lastAlert() {
@@ -1031,8 +1557,8 @@
       renderRoster();
       return S.live ? load(false) : Promise.resolve(null);
     },
-    mountChart: function (el) { C.el = el; renderChart(); return S.live ? load(false) : Promise.resolve(null); },
-    drawChart: drawChart,
+    mountChart: function (el) { CH.el = el; dayShown(); deskCost(viewOf(cohortNow())); return S.live ? load(false) : Promise.resolve(null); },
+    drawChart: drawCharts,
     use: function (api) { S.api = api; },
     load: load,
     renderRoster: renderRoster,
@@ -1041,6 +1567,9 @@
     spent: spent,
     lastAlert: lastAlert,
     alertsRead: function () { return !!(S.data && Array.isArray(S.data.events)); },
-    _test: { state: S, triesHTML: triesHTML, chartLines: chartLines, siteHTML: siteHTML, rosterHTML: rosterHTML, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE }
+    _test: { state: S, cost: CH, triesHTML: triesHTML, rosterHTML: rosterHTML, pageOf: pageOf, aiTabHTML: aiTabHTML, parseLimit: parseLimit, lastAlert: lastAlert, ASK_FEATURE: ASK_FEATURE,
+      SPANS: SPANS, normAt: normAt, weekBuckets: weekBuckets, monthBuckets: monthBuckets, monday: monday, shift: shift,
+      historyOf: historyOf, limitsOf: limitsOf, limitBody: limitBody, historyPath: historyPath, daysFromRows: daysFromRows,
+      costAt: costAt, lineOf: lineOf, markOf: markOf, siteLimits: siteLimits, ownLimits: ownLimits, stepOf: stepOf, cardsHTML: cardsHTML, capHTML: capHTML }
   };
 })(typeof window !== "undefined" ? window : globalThis);
