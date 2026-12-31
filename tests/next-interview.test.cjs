@@ -39,7 +39,7 @@ const picture = (node) => (node.nodeType === 3 ? node.data : `<${node.localName}
 
 // judge(n, attempt) and finish(attempt) answer "hold", "fail", "off" (nothing comes back) or nothing for a normal reply.
 // judge can also answer "later" (saved, graded later), and finish a whole reply. general: false keeps every question in the week. mark is added to every text the service sends.
-async function open({ judge = () => "", finish = () => "", attempts = 3, practice = false, best = false, week = 3, total = 10, general = true, width, mark = "" } = {}) {
+async function open({ judge = () => "", finish = () => "", attempts = 3, practice = false, best = false, week = 3, total = 10, general = true, width, mark = "", stay = false } = {}) {
   const asked = {}, held = {}, lost = new Set();
   let finishes = 0;
   const hold = (key) => new Promise((resolve) => { held[key] = resolve; });
@@ -99,6 +99,7 @@ async function open({ judge = () => "", finish = () => "", attempts = 3, practic
   await page.click('[data-mode="interview"]');
   await page.click('[data-week="1"]');
   await page.click(`[data-week="${week}"]`);
+  if (stay) return page; // still on the setup screen
   await page.click("#iv-start");
   assert.equal(page.screen(), "question");
   return page;
@@ -791,3 +792,24 @@ for (const [name, total, judge, finish, heading, line, stages] of LATE) {
     assert.deepEqual([words(page.$("#iv-s-h")), words(page.$("#iv-s-msg")), page.stage().slice(1).join(" ")], [heading, line, stages]);
   });
 }
+
+test("AC-IV-SETUP: each picked week gets a card of its lessons, and Start sits in the settings", async () => {
+  const page = await open({ week: 3, stay: true });
+  const cards = () => page.$$(".ivp-topic:not(.ivp-more-wk)").map((c) => [words(c.querySelector("h4")), c.querySelectorAll("li").length]);
+  assert.deepEqual(cards(), [["Week 3", 5]]);
+  await page.click('[data-week="1"]');
+  assert.deepEqual(cards(), [["Week 1", 5], ["Week 3", 5]], "a card each, in week order");
+  assert.ok(page.$("#iv-start").closest(".iv-panel").querySelector("#ivp-count"), "Start is in the same panel as the settings");
+});
+
+test("AC-IV-SETUP: Cumulative says how much comes from the weeks not picked, and takes it back when it is off", async () => {
+  const page = await open({ week: 3, stay: true }), hint = () => words(page.$("#ivp-cum-h"));
+  await page.click("#ivp-cum");
+  assert.match(hint(), /^About 40% of your questions come from Weeks 1 and 2\./);
+  await page.click('[data-week="1"]');
+  assert.match(hint(), /^About 20% of your questions come from Week 2\./);
+  await page.click('[data-week="2"]');
+  assert.match(hint(), /nothing earlier to add/);
+  await page.click("#ivp-cum");
+  assert.equal(hint(), "Also draw from earlier weeks\u2019 material.");
+});
