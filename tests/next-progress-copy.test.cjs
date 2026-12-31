@@ -81,7 +81,7 @@ test('AC-COPY-4: the lesson page copies once, marks a day only when the server k
   assert.match(fn, /authorization: "Bearer " \+ tok/);
   assert.match(fn, /if \(!tok \|\| !DP\.copyPending\(F\.readStore\(\), DAY\)\) return;/, 'signed out or nothing left: no request, no script load');
   assert.match(fn, /d && d\.ok && d\.kept === true && d\.day === b\.day\) F\.patchStore/, 'a practice login (kept: false) or a failure leaves the day to try again');
-  assert.match(fn, /sc\.src = "day-parts\.js"/);
+  assert.match(fn, /load\("day-parts\.js", own \? function \(\) \{ load\("day-parts-v2\.js", go\); \} : go\)/, "today's names, and the other version's only for a batch that reads it");
   assert.doesNotMatch(fn, /\.sel\b|\.notes|textContent|\.value/, 'no answers, notes or typed text');
   assert.doesNotMatch(fn, /DELETE|removeItem|writeStore|delete /, 'the copy only adds a mark; it removes nothing in the browser');
   assert.match(src, /notePart\(\);[^\n]*\n  copyEarlierDays\(\);/, 'runs at lesson boot, right after the open day\'s own send');

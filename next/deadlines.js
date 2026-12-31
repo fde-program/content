@@ -45,7 +45,7 @@
       row("tickets", "Write your tickets", tickets(w.tickets), at(dates.tix, 24), on.ticketsDay.slice(0, 3) + " " + md(dates.tix), "Open tickets", ASK),
       row("pr", "Open your pull request", PR[w.pr] || UNKNOWN, at(dates.pr, on.prHour || 12), on.prDay.slice(0, 3) + " " + md(dates.pr) + (on.prWhen ? ", end of day" : ", noon"), "Open it", ASK),
       row("interview", "AI interview", UNKNOWN, lastBy, lastDay, "Start", "ai-interview.html", true),
-      row("design", "System design", UNKNOWN, lastBy, lastDay, "Start", "system-design.html", true)
+      row("design", "System design", UNKNOWN, lastBy, lastDay, "Start", "ai-interview.html?design", true)
     ]).sort(function (a, b) {
       return ORDER[a.state] - ORDER[b.state] || (a.by == null) - (b.by == null) || (a.by || 0) - (b.by || 0);
     }).map(function (r) { delete r.by; return r; });
