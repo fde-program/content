@@ -873,7 +873,7 @@
     var pct = Math.round(read / 5), row = ((prog && prog.weeks) || []).find(function (x) { return x.week === w; }), t = row && row.tickets, pr = prOf(l, w, cur, prog);
     var ok = ic("done"), off = dim("Couldn’t load");
     var rows = [["Lessons", (done === 5 ? ok : "") + "<b>" + done + " of 5</b>"],
-      ["Tickets", !prog ? wait : prog.fail ? off : t && t.total ? (t.done >= t.total ? ok : "") + "<b>" + esc(t.done + " of " + t.total) + "</b>" : dim("None yet")]];
+      ["Tickets", !prog ? wait : prog.fail || (t && t.total === null) ? off : t && t.total ? (t.done >= t.total ? ok : "") + "<b>" + esc(t.done + " of " + t.total) + "</b>" : dim("None yet")]];
     rows.push(["Pull request", (pr.state === "merged" ? ok : "") + (prHTML(pr, w < cur) || wait)]);
     if (w === cur && scored(l)) rows.push(["AI interview", l.weeklyInterviewDone ? ok + "<b>Done</b>" : dim("Not yet")]);
     return '<section class="ld-blk wkc"><div class="wkc-h"><h3>' + (w === cur ? "This week" : "Last week") + " <span>Week " + w + '</span></h3><b class="num">' + pct + '%<span class="vh"> of its lessons read</span></b></div>' +

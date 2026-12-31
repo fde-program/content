@@ -50,12 +50,11 @@
     if (pr && pr.slice(0, before).indexOf("unknown") !== -1) pr = null;
     if (tk && tk.indexOf(null) !== -1) tk = null;
     var due = pr && pr.filter(function (x) { return x !== "upcoming" && x !== "unknown"; }).length;
-    var merged = pr && pr.filter(function (x) { return x === "merged"; }).length, written = tk && sum(tk, function (x) { return x.sent; });
+    var merged = pr && pr.filter(function (x) { return x === "merged"; }).length, reviewed = tk && sum(tk, function (x) { return x.reviewed; });
     return [
       s.days.weeks && { key: "days", label: "Days finished", value: String(sum(s.days.weeks)), of: "of " + DAYS, example: s.days.source === "example" },
       pr && { key: "pr", label: "Pull requests merged to main", value: due ? String(merged) : "None due yet", of: due ? "of " + due + " due" : "", example: s.pr.source === "example" },
-      // "done" is the learner's own tick, not a client sign-off
-      tk && { key: "tickets", label: "Tickets done", value: written ? String(sum(tk, function (x) { return x.signed; })) : "None written yet", of: written ? "of " + written + " written" : "", example: s.tickets.source === "example" }
+      tk && { key: "tickets", label: "Tickets signed off", value: reviewed ? String(sum(tk, function (x) { return x.signed; })) : "None reviewed yet", of: reviewed ? "of " + reviewed + " reviewed" : "", example: s.tickets.source === "example" }
     ].filter(Boolean);
   }
   // The three facts Week by week used to hold, inside the days opener.
@@ -269,8 +268,8 @@
     drawLead(data);
     setText("pg-due", data.over || pr === "merged" ? "" : prDue());
     markEx("pg-week-h", s.pr.source === "example");
-    setText("pg-tix-s", !tk ? OFF : tk.sent ? tk.signed + " of " + tk.sent + " done" : "None written yet");
-    D.getElementById("pg-tix").toggleAttribute("data-done", !!(tk && tk.sent && tk.signed >= tk.sent));
+    setText("pg-tix-s", !tk ? OFF : tk.reviewed ? tk.signed + " of " + tk.reviewed + " signed off" + (tk.signed < tk.reviewed ? ", " + (tk.reviewed - tk.signed) + " sent back" : "") : "None reviewed yet");
+    D.getElementById("pg-tix").toggleAttribute("data-done", !!(tk && tk.reviewed && tk.signed >= tk.reviewed));
     setText("pg-pr-s", !pr ? OFF : (data.pull && data.pull.number && PULL[pr] ? "#" + data.pull.number + ". " : "") + (PULL[pr] || (data.forkFailed ? "Your fork couldn't be read just now" : "One a week, dev into main")));
     D.getElementById("pg-pr-s").toggleAttribute("data-plain", !!pr && !PULL[pr] && !data.forkFailed);   // the final review's own line says as much
     var row = D.getElementById("pg-pr");

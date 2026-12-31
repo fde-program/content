@@ -5,7 +5,8 @@
      days     days finished, 0 to 5; on a failed load, only what this browser has
      pr       "merged" | "open" | "closed" | "missing" | "upcoming" | "unknown"; unknown when that client's fork wasn't read
      codex    { runs, passed }
-     tickets  { sent, signed }, or null when the counts didn't come; signed is the learner's own tick
+     tickets  { reviewed, signed } by the client, or null when the counts didn't come. A ticket counts once, in the week
+              it was first reviewed
      ai       number of AI requests, or null when it didn't come
      scores   not ten entries: one { week, interview, design } for each week that has a finished score, lowest week
               first. A missing or unfinished score is null, never a zero, so a pending score never draws a point.
@@ -30,8 +31,8 @@
     pr: ["merged", "merged", "open", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming"],
     codex: [{ runs: 2, passed: 2 }, { runs: 2, passed: 1 }, { runs: 1, passed: 0 }, { runs: 0, passed: 0 }, { runs: 0, passed: 0 },
             { runs: 0, passed: 0 }, { runs: 0, passed: 0 }, { runs: 0, passed: 0 }, { runs: 0, passed: 0 }, { runs: 0, passed: 0 }],
-    tickets: [{ sent: 4, signed: 4 }, { sent: 5, signed: 4 }, { sent: 3, signed: 1 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 },
-              { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }, { sent: 0, signed: 0 }],
+    tickets: [{ reviewed: 4, signed: 4 }, { reviewed: 5, signed: 4 }, { reviewed: 3, signed: 1 }, { reviewed: 0, signed: 0 }, { reviewed: 0, signed: 0 },
+              { reviewed: 0, signed: 0 }, { reviewed: 0, signed: 0 }, { reviewed: 0, signed: 0 }, { reviewed: 0, signed: 0 }, { reviewed: 0, signed: 0 }],
     ai: [38, 52, 61, 17, 0, 0, 0, 0, 0, 0],
     scores: [{ week: 1, interview: 72, design: 70 }, { week: 2, interview: 78, design: 75 }, { week: 3, interview: null, design: 68 }],
     position: { week: 4, day: 3 },
@@ -160,7 +161,7 @@
       // due Friday at noon, so this week is never missing
       pr.push(p ? (PR_STATE[p.state] || "open") : later ? "upcoming" : !f || f.read !== true ? "unknown" : w < real ? "missing" : "upcoming");
       var total = count(tk.total), done = count(tk.done);
-      tickets.push(later && !x ? { sent: 0, signed: 0 } : total === null || done === null ? null : { sent: total, signed: done });
+      tickets.push(later && !x ? { reviewed: 0, signed: 0 } : total === null || done === null ? null : { reviewed: total, signed: done });
       ai.push(later && !x ? 0 : count(x && x.ai && x.ai.n));
     }
     var codexOn = !!(r.codex && r.codex.available && Array.isArray(r.codex.weeks));
